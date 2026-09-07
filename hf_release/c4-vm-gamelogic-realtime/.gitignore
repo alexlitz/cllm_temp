@@ -1,0 +1,11 @@
+# The exported weights are a regenerable, deterministic snapshot (run
+# export_weights.py).  They are staged on disk (LEAN COO, ~3.6 MB) and uploaded to
+# the HF hub via push.sh (LFS-tracked there via .gitattributes); not committed to
+# the source repo's git history.  Regenerate LEAN (no dense model, no GPU) against
+# the doom-native-efficient-qwen build code (hier default ON):
+#   PYTHONHASHSEED=0 OMP_NUM_THREADS=4 \
+#     PYTHONPATH=/path/to/doom-native-efficient-qwen/c4_release python export_weights.py
+model_coo.safetensors
+*.safetensors
+__pycache__/
+*.pyc

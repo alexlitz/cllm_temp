@@ -1,0 +1,28 @@
+# Pins that verify the NATIVE-efficient game-logic c4-VM byte-exact (see README
+# "Byte-exact provenance").  torch 2.10 / transformers 4.57.6 / safetensors 0.8 /
+# Python 3.12 were the versions used to export + verify:
+#   * COO export round-trips L-inf=0 vs a fresh NATIVE-hier qwen_vanilla_vm.build
+#     (duplicate ONE-lane weight+bias coords SUMMED via coalesce, as the dense bake does)
+#   * conditional-only fused decode L-inf=4.88e-3 (< 0.5-nibble -> byte-exact) over 11
+#     ops incl DIV/MUL/SI/BZ; base dense==gathered L-inf=1.19e-6
+#   * weight-agnostic degeneracy on RANDOM dense weights: every layer/unit kept, L-inf=0
+#   * the shared c4vm_runtime dispatcher L-inf=0 on BOTH c4-VM + normal-qwen weights
+# The vanilla-loop path had a 4.57 fetch/decode drift historically; this build verifies
+# byte-exact on transformers==4.57.6.
+torch==2.10.0
+transformers==4.57.6
+safetensors==0.8.0
+numpy>=1.24
+huggingface_hub>=0.24
+
+# The shared weight-guarded runtime lives at hf_release/c4vm_runtime/ (imported by
+# modeling_c4vm as `c4vm_runtime`).  Keep it importable (it ships next to this repo dir
+# under hf_release/, and modeling_c4vm adds the parent to sys.path).
+
+# The clean-room c4_min VM package on the NATIVE-hier build branch
+# (doom-native-efficient-qwen): weight authoring + fused-Qwen driver, where
+# hier_bytesplit_enabled() defaults ON.  Needed for the FULL byte-exact bytecode path
+# (run_bytecode, opt-in dense VM) and to re-export the COO; the lean conditional-only
+# gates run without it.  Install/expose that checkout so `import c4_min` resolves, e.g.:
+#   pip install -e /path/to/doom-native-efficient-qwen/c4_release
+# or add it to PYTHONPATH.
