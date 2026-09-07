@@ -1,0 +1,8 @@
+# Vendored at push time by push_space.sh (single source of truth lives elsewhere):
+c4vm_runtime/
+c4_min/
+models/
+# weights / caches
+*.safetensors
+__pycache__/
+*.pyc

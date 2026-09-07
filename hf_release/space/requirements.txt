@@ -1,0 +1,16 @@
+# c4-VM live Space — pins that verify byte-exact (same as the model repos).
+gradio>=4.44,<5
+torch==2.10.0
+transformers==4.57.6
+safetensors==0.8.0
+numpy>=1.24
+huggingface_hub>=0.24
+
+# The clean-room c4 VM package (weight authoring + pure-forward driver + the d64
+# CleverVM interpreter + isa.interpret golden + mandelbrot_native).  The light demos
+# (Run C, Mandelbrot) run byte-exact only with `import c4_min` resolving.  Install the
+# c4_release repo, e.g. in the Dockerfile:  pip install -e /path/to/c4_release
+# or vendor the c4_min subtree next to app.py and add it to PYTHONPATH.
+#
+# The shared weight-guarded runtime is vendored at space/c4vm_runtime (push_space.sh
+# copies hf_release/c4vm_runtime); the light model repos ride under space/models/.
