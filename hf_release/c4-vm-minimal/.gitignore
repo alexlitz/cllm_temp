@@ -1,0 +1,9 @@
+# The exported weights are a regenerable, deterministic snapshot (run
+# export_weights.py). They are NOT committed to the source repo's git history;
+# they are staged on disk and uploaded to the HF hub via push.sh (LFS-tracked
+# there via .gitattributes). Regenerate with:
+#   PYTHONHASHSEED=0 PYTHONPATH=/path/to/c4_release/c4_release \
+#       python export_weights.py
+model.safetensors
+__pycache__/
+*.pyc

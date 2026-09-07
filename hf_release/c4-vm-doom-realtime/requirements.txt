@@ -1,0 +1,26 @@
+# Pins that verify the Doom-realtime c4-VM byte-exact (see README "Byte-exact
+# provenance").  torch 2.10 / transformers 4.57.6 / safetensors 0.8 / Python 3.12
+# were the versions used to export + verify:
+#   * COO export round-trips L-inf=0 vs a fresh lean qwen_vanilla_vm.build
+#   * render-fold FIXEDMUL/FIXEDDIV L-inf=0, 5026 cases each on the real c4vm32
+#   * fp32-exact hier-split emit 100% byte-exact (0 fails incl SP=0x10000)
+#   * the c4vm_runtime guarded dispatcher L-inf=0 on BOTH c4-VM + normal-qwen weights
+# The vanilla-loop path had a 4.57 fetch/decode drift historically; this build
+# verifies byte-exact on transformers==4.57.6.
+torch==2.10.0
+transformers==4.57.6
+safetensors==0.8.0
+numpy>=1.24
+huggingface_hub>=0.24
+
+# The shared weight-guarded runtime lives at hf_release/c4vm_runtime/ (imported by
+# modeling_c4vm as `c4vm_runtime`).  Keep it importable (it ships next to this repo
+# dir under hf_release/, and modeling_c4vm adds the parent to sys.path).
+
+# The clean-room c4_min VM package (weight authoring + fused-Qwen driver + the
+# doom_render_fold macro-op references + the isa golden).  Needed for the FULL
+# byte-exact bytecode path (run_bytecode, opt-in dense VM) and to probe the REAL
+# FIXEDMUL/FIXEDDIV macro-ops; the lean guarded gates run without it.  Install the
+# c4_release repo so `import c4_min` resolves, e.g.:
+#   pip install -e /path/to/c4_release/c4_release
+# or add it to PYTHONPATH.

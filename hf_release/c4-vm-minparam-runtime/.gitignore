@@ -1,0 +1,4 @@
+# No exported weights (weight-agnostic runtime). Only Python bytecode caches.
+__pycache__/
+*.pyc
+*.json.tmp

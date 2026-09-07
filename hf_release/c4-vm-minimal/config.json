@@ -1,0 +1,24 @@
+{
+  "model_type": "c4vm",
+  "architectures": [
+    "C4VMModel"
+  ],
+  "auto_map": {
+    "AutoConfig": "configuration_c4vm.C4VMConfig",
+    "AutoModel": "modeling_c4vm.C4VMModel"
+  },
+  "dim": 700,
+  "n_blocks": 29,
+  "n_heads": 20,
+  "hidden": 512,
+  "vocab_size": 267,
+  "max_seq_len": 8192,
+  "code_size": 16,
+  "include_memory": false,
+  "include_cmp": true,
+  "include_bitwise": true,
+  "total_params": 88445443,
+  "nonzero_params": 11356,
+  "unique_nonzero_values": 162,
+  "torch_dtype": "float32"
+}

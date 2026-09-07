@@ -1,0 +1,20 @@
+# Pins that verify the min-param CleverVM byte-exact (see README "Byte-exact
+# provenance"). This is a REFERENCE RUNTIME, not a transformers model: there are
+# NO learned weights to load, so `transformers` / `safetensors` are NOT required.
+# torch 2.10 / numpy 2.2 / Python 3.12 were the versions used to verify
+# register+memory L-inf = 0 vs the ./c4 oracle (dense) and vs the dense
+# interpreter (op-gather fast path), PYTHONHASHSEED=0.
+torch==2.10.0
+numpy>=1.24
+
+# Optional: the op-gather fast path and the dense interpreter are pure-torch and
+# need nothing else. A fused Triton megakernel variant exists in the source repo
+# (branch `doom-minflop-megakernel`) and would additionally need:
+#   triton>=3.0     # only for the fused single-launch megakernel step (optional)
+
+# The clean-room c4 minimal-VM package supplies the reference oracle
+# (`c4_min.isa`, `c4_min.nibble_pure_forward_complete.ref_interpret`, the
+# ./c4-equivalent value oracle) that `clever_vm_runtime` imports. Install the
+# c4_release repo so `import c4_min` resolves, e.g.:
+#   pip install -e /path/to/c4_release/c4_release
+# or add it to PYTHONPATH.

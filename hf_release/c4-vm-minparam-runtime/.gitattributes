@@ -1,0 +1,6 @@
+# This repo ships NO weights (the min-param CleverVM is weight-agnostic — the c4
+# semantics live in hand-written elementwise opcode logic, not learned tensors).
+# Kept for parity with the sibling repos: any future safetensors/npz fixture is
+# LFS-tracked.
+*.safetensors filter=lfs diff=lfs merge=lfs -text
+*.npz filter=lfs diff=lfs merge=lfs -text
