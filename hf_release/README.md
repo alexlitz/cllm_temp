@@ -1,0 +1,79 @@
+# c4-VM — a byte-exact C virtual machine in a transformer's weights (release index)
+
+Five HuggingFace model repos + a shared runtime package + a live Space, all built from
+the same **c4 neural virtual machine**: a real C VM whose datapath (opcode decode →
+dispatch → ALU → branch → register emit) is placed **by hand into a transformer's
+weights** — no training. Each repo is a self-contained HF model directory (config +
+weights + `trust_remote_code` modeling + handler + example + card + staged push).
+
+## The five model repos
+
+| repo | substrate | one-line honest descriptor |
+|---|---|---|
+| [`c4-vm-qwen2.5-0.5b`](./c4-vm-qwen2.5-0.5b) | stock **Qwen2.5-0.5B** (d896 / 24L, genuine `Qwen2ForCausalLM`) | The **base ISA** baked into the *exact* released 0.5B geometry: runs C **byte-exact in `model.forward`**, compile-and-run-in-one-forward. Golden `069cc32f`. |
+| [`c4-vm-doom-realtime`](./c4-vm-doom-realtime) | **d3200 / 131L** full-ISA vanilla Qwen (`Qwen2ForCausalLM` geometry) | Byte-exact Doom **gameplay** realtime (**36.28 fps 2-GPU**, 42.09 with delta-emit) via **weight-guarded** render superinstructions + fp32-exact hier-split emit — a **model change**, self-validating. Weights ship **sparse COO** (~3.84 MB). |
+| [`c4-vm-gamelogic-realtime`](./c4-vm-gamelogic-realtime) | **d3200 / 136L** native-efficient vanilla Qwen (`Qwen2ForCausalLM` geometry) | Byte-exact Doom **game-logic** realtime (**66.74 fps 2-GPU**, 77.45 with delta-emit) via **conditional-only weight-agnostic** optimizations (op-gather / activation-sparse / COO-input-gather) — **no render fold, no gated flag**; render offloaded. Weights ship **sparse COO** (~3.63 MB). |
+| [`c4-vm-minimal`](./c4-vm-minimal) | hand-built **hidden-256** pure-forward transformer | The pedagogical VM: one VM step = one `model.forward`, ~800 nonzero weights. Runs tiny C programs byte-exact vs the `./c4` golden. |
+| [`c4-vm-minparam-runtime`](./c4-vm-minparam-runtime) | **d64** tensor-VM | The min-param CleverVM — a **reference RUNTIME, NOT a `transformers` model** (no `Qwen2ForCausalLM`, no `AutoModel`): registers are fp32 tensors, dispatch is a one-hot commit, memory is a softmax1-CAM. Byte-exact per-step machine state vs `./c4`. |
+
+## Shared
+
+- [`c4vm_runtime/`](./c4vm_runtime) — the importable **weight-guarded self-validating**
+  runtime (guarded FFN dispatcher: shared-gate GEMM, activation-gather / narrow-emit /
+  COO-gather / render-fold guards) that the four `modeling_c4vm.py` files import. Single
+  source of truth; no per-repo kernel copies. `test_guarded.py` proves L∞ = 0 on **both**
+  the c4-VM weights (fast) and normal-Qwen weights (dense fallback).
+- [`space/`](./space) — a **live HF Space** (Gradio / Docker, GPU-capable): pick a
+  version → run a C program byte-exact, render a small c4-VM fixed-point Mandelbrot, or
+  show the measured Doom / game-logic fps. Runs the **light** models live (minimal +
+  minparam); references the heavy ones.
+- [`CONVENTIONS.md`](./CONVENTIONS.md) — the per-repo layout + card spec every repo follows.
+- [`push_all.sh`](./push_all.sh) — the master **staged** push script (calls each repo's
+  `push.sh` + the Space; review + `export HF_NAMESPACE=…` then run — **not** executed here).
+
+## Honest caveats (read before believing any headline)
+
+These apply across the release (CONVENTIONS §4–5):
+
+- **Weight-guarded, not "gated".** The doom / gamelogic fast paths **inspect the actual
+  weights/activations, PROVE byte-exactness, and take the fast path only if the proof
+  holds** — else the correct dense/unfolded fallback runs. Inference is **valid on ANY
+  weights** (correct dense fallback on stock Qwen) and **fast on the c4-VM weights**.
+  There is no `C4_*` env flag deciding correctness.
+  - `c4-vm-doom-realtime` is nevertheless a **MODEL CHANGE**: render superinstructions
+    (opcodes 50–54) + a re-baked fp32-exact emit. Framed as guards, it self-validates,
+    but it is **not** a runtime trick on unchanged stock weights (pure-unchanged-weights
+    ceiling ≈ **0.0136 fps**).
+  - `c4-vm-gamelogic-realtime` is **conditional-only weight-agnostic**: every lever
+    degenerates to the correct dense forward on any weights (**random-weight L∞ = 0**),
+    and the efficient emit is the **native bake**, not a flag.
+- **d3200 ≠ 0.5B.** The **full** Doom ISA (MUL/DIV/MOD/bitwise/compares/memory in the
+  forward) runs only at the **d3200 / 131–136L** geometry — **bigger than a literal
+  0.5B**. Only the **base ISA** fits a literal 0.5B (`c4-vm-qwen2.5-0.5b`). Do **not**
+  read "Doom realtime on Qwen-0.5B".
+- **fps is spec-decode / whole-frame-batch throughput** (measured-per-step ×
+  measured-emit-count, 2-GPU = the 1-GPU per-step halved across the independent-lane
+  batch), **not** single-step latency.
+- **min-param is not a Qwen forward.** `c4-vm-minparam-runtime` is a tensor-VM
+  **interpreter** shipped as a reference runtime — no `AutoModel` / `Qwen2ForCausalLM`.
+- **Never dense.** The c4-VM is a **~0.003 %-nnz gather-in-a-megakernel**, not a dense
+  model. The heavy builds ship **sparse COO** (~3.6–3.8 MB); a dense d3200 build is the
+  ~45 GB OOM strawman, and every fps/memory number uses the sparse-gather path.
+- **Pins.** All repos verify byte-exact on `transformers==4.57.6` / `torch==2.10.0` /
+  `safetensors==0.8.0` / Python 3.12, `PYTHONHASHSEED=0`. The vanilla-loop path had a
+  4.57 fetch/decode drift historically; these builds verify clean on 4.57.6.
+- **Golden untouched.** All exports are **READ-ONLY** of the built model; the golden
+  state-dict fingerprints `e50521f3` / `174ece66` / `1c04c3fd` / `069cc32f` stay
+  byte-identical (no build-path file is modified by packaging).
+
+## Push (staged)
+
+```bash
+export HF_NAMESPACE=youruser      # your HF user or org
+# review each repo's push.sh + space/push_space.sh first, then:
+bash push_all.sh                  # calls every repo's push.sh + the Space (staged)
+```
+
+## License
+
+MIT. Cite the c4 neural-VM blog draft.
