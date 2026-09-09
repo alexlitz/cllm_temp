@@ -1,0 +1,2277 @@
+{
+ "cts_20000314-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 3"
+ },
+ "cts_20000412-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "vm_error",
+  "detail": "IndexError: bytearray index out of range"
+ },
+ "cts_20000412-5": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 9"
+ },
+ "cts_20000511-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20000605-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 31"
+ },
+ "cts_20000605-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20000717-4": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 10"
+ },
+ "cts_20000801-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 41"
+ },
+ "cts_20000808-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 65"
+ },
+ "cts_20000815-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 57 at line 4"
+ },
+ "cts_20001024-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20001101": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_20001203-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 8"
+ },
+ "cts_20001228-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 8"
+ },
+ "cts_20010116-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20010409-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 3"
+ },
+ "cts_20010518-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: a_struct at line 29"
+ },
+ "cts_20010904-1": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20010904-2": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20010924-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20011008-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20011113-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_20020129-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_20020206-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: a at line 22"
+ },
+ "cts_20020320-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 21"
+ },
+ "cts_20020402-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 42"
+ },
+ "cts_20020402-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "vm_error",
+  "detail": "did not halt within 40,000,000 cycles (cyc=40,000,000)"
+ },
+ "cts_20020404-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 6"
+ },
+ "cts_20020418-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 58 at line 5"
+ },
+ "cts_20020529-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20020615-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 57 at line 34"
+ },
+ "cts_20020619-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 4"
+ },
+ "cts_20020920-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20021024-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 58 at line 22"
+ },
+ "cts_20030224-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 9"
+ },
+ "cts_20030323-1": {
+  "verdict": "OOB",
+  "tag": "gnu_builtin",
+  "reason": "GNU-only builtin has no c4 integer-word lowering (stack/ABI/EH introspection)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined function: __builtin_return_address"
+ },
+ "cts_20030408-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: a at line 61"
+ },
+ "cts_20030613-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 2"
+ },
+ "cts_20030626-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20031201-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 9"
+ },
+ "cts_20031215-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 2"
+ },
+ "cts_20040703-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 51 at line 76"
+ },
+ "cts_20040811-1": {
+  "verdict": "OOB",
+  "tag": "vla",
+  "reason": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+  "stage": "vm_error",
+  "detail": "did not halt within 40,000,000 cycles (cyc=40,000,000)"
+ },
+ "cts_20041011-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 7"
+ },
+ "cts_20041218-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 8"
+ },
+ "cts_20041218-2": {
+  "verdict": "OOB",
+  "tag": "vla",
+  "reason": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20050316-1": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: V2SI at line 4"
+ },
+ "cts_20050316-3": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: V2USI at line 6"
+ },
+ "cts_20050607-1": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 23 at line 9"
+ },
+ "cts_20050713-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 57 at line 127"
+ },
+ "cts_20050826-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 50, got 4 at line 8"
+ },
+ "cts_20050826-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20051113-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 1 at line 29"
+ },
+ "cts_20060412-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 18"
+ },
+ "cts_20060910-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20070212-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20070614-1": {
+  "verdict": "OOB",
+  "tag": "float_complex",
+  "reason": "c4 is an integer-word VM: no _Complex / imaginary type",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_20070724-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20070824-1": {
+  "verdict": "OOB",
+  "tag": "gnu_builtin",
+  "reason": "GNU-only builtin has no c4 integer-word lowering (stack/ABI/EH introspection)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 17"
+ },
+ "cts_20070919-1": {
+  "verdict": "OOB",
+  "tag": "vla",
+  "reason": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: w at line 14"
+ },
+ "cts_20071018-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 1"
+ },
+ "cts_20071029-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 7"
+ },
+ "cts_20071108-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 5"
+ },
+ "cts_20071120-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 1"
+ },
+ "cts_20071202-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 52 at line 31"
+ },
+ "cts_20071210-1": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 11 at line 33"
+ },
+ "cts_20071211-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 58 at line 13"
+ },
+ "cts_20071219-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 28"
+ },
+ "cts_20080519-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_20090113-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 52 at line 72"
+ },
+ "cts_20090113-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 30"
+ },
+ "cts_20090113-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 28"
+ },
+ "cts_20090814-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 51 at line 19"
+ },
+ "cts_20091229-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20100416-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20101011-1": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: SIGFPE at line 19"
+ },
+ "cts_20111208-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 11 at line 4"
+ },
+ "cts_20120111-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20120427-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20120427-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20120817-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 4"
+ },
+ "cts_20131127-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 57 at line 5"
+ },
+ "cts_20170111-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20180112-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20180131-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 1 at line 5"
+ },
+ "cts_20181120-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 7"
+ },
+ "cts_20190820-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 11"
+ },
+ "cts_20230509-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=30 port=0"
+ },
+ "cts_20230630-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20230630-2": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 1"
+ },
+ "cts_20230630-3": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_20230630-4": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 1"
+ },
+ "cts_920302-1": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_920409-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Not a function: x"
+ },
+ "cts_920428-2": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: goto at line 1"
+ },
+ "cts_920501-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "vm_error",
+  "detail": "did not halt within 40,000,000 cycles (cyc=40,000,000)"
+ },
+ "cts_920501-4": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 58 at line 32"
+ },
+ "cts_920501-5": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 23 at line 15"
+ },
+ "cts_920501-6": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 52, got 11 at line 31"
+ },
+ "cts_920501-7": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: goto at line 3"
+ },
+ "cts_920501-9": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_920612-2": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 57 at line 5"
+ },
+ "cts_920618-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 2 at line 8"
+ },
+ "cts_920728-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: A at line 24"
+ },
+ "cts_920810-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 1"
+ },
+ "cts_930208-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 3"
+ },
+ "cts_930513-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_930603-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_930713-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 3"
+ },
+ "cts_930718-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 3"
+ },
+ "cts_930921-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "vm_error",
+  "detail": "did not halt within 40,000,000 cycles (cyc=40,000,000)"
+ },
+ "cts_931005-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 5"
+ },
+ "cts_931102-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: T at line 5"
+ },
+ "cts_931102-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: T at line 5"
+ },
+ "cts_931110-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 15"
+ },
+ "cts_950426-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_950605-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_950607-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 51"
+ },
+ "cts_950809-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_960117-1": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 5"
+ },
+ "cts_960416-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 6"
+ },
+ "cts_970214-1": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=49"
+ },
+ "cts_970214-2": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 1 at line 9"
+ },
+ "cts_980223": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_980506-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 15"
+ },
+ "cts_980526-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 51 at line 43"
+ },
+ "cts_980612-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_980707-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_981130-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_990127-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_990128-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_990525-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_990531-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 14"
+ },
+ "cts_991016-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: T2 at line 15"
+ },
+ "cts_alias-2": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: b at line 20"
+ },
+ "cts_alias-3": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: b at line 7"
+ },
+ "cts_alias-4": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 57 at line 17"
+ },
+ "cts_alias-access-path-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 57 at line 1"
+ },
+ "cts_align-3": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_bitfld-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 57 at line 39"
+ },
+ "cts_bitfld-6": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_bitfld-7": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_bitfld-8": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_bitfld-9": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_bitfld-signed1-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=254 port=0"
+ },
+ "cts_bswap-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: union at line 15"
+ },
+ "cts_bswap-2": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 4"
+ },
+ "cts_built-in-setjmp": {
+  "verdict": "OOB",
+  "tag": "setjmp",
+  "reason": "c4 has no setjmp/longjmp non-local control-flow / trampolines",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined function: __builtin_longjmp"
+ },
+ "cts_builtin-bitops-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 9"
+ },
+ "cts_builtin-prefetch-6": {
+  "verdict": "OOB",
+  "tag": "gnu_builtin",
+  "reason": "GNU-only builtin has no c4 integer-word lowering (stack/ABI/EH introspection)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 57 at line 26"
+ },
+ "cts_cmpsi-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 51 at line 38"
+ },
+ "cts_comp-goto-2": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 23 at line 4"
+ },
+ "cts_const-addr-expr-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 20 at line 2"
+ },
+ "cts_doloop-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_doloop-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_ffs-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_fprintf-1": {
+  "verdict": "OOB",
+  "tag": "stdio_FILE",
+  "reason": "c4 provides no <stdio.h> FILE* stream layer (fopen/fprintf/stdout stream object)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: stdout at line 9"
+ },
+ "cts_frame-address": {
+  "verdict": "OOB",
+  "tag": "gnu_builtin",
+  "reason": "GNU-only builtin has no c4 integer-word lowering (stack/ABI/EH introspection)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_longlong": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 11"
+ },
+ "cts_loop-2c": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_loop-2d": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_loop-2f": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: O_RDONLY at line 29"
+ },
+ "cts_loop-2g": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: O_RDONLY at line 29"
+ },
+ "cts_mayalias-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_mayalias-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: test at line 5"
+ },
+ "cts_mayalias-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 1"
+ },
+ "cts_memchr-1": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=244 port=134; stdout gcc='' port='assertion failed on line 0: memchr (\""
+ },
+ "cts_memcpy-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 57 at line 29"
+ },
+ "cts_mul-sext": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=1 port=0"
+ },
+ "cts_pr102134": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_pr103209": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 57 at line 20"
+ },
+ "cts_pr103255": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 39"
+ },
+ "cts_pr10352-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 57 at line 7"
+ },
+ "cts_pr104604": {
+  "verdict": "OOB",
+  "tag": "float_complex",
+  "reason": "c4 is an integer-word VM: no _Complex / imaginary type",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 13"
+ },
+ "cts_pr108498-2": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 15"
+ },
+ "cts_pr109040": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr110115": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=20 port=0"
+ },
+ "cts_pr110252-4": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr110817-1": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 51 at line 13"
+ },
+ "cts_pr110817-3": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_pr111422": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=1 port=0"
+ },
+ "cts_pr111613": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 3"
+ },
+ "cts_pr113010": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr114207": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr115033": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr116799": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=244 port=0"
+ },
+ "cts_pr117095": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=1 port=0"
+ },
+ "cts_pr118623": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=1 port=0"
+ },
+ "cts_pr118638": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=255 port=0"
+ },
+ "cts_pr118915": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=234 port=0"
+ },
+ "cts_pr119071": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=244 port=0"
+ },
+ "cts_pr119291": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=42 port=0"
+ },
+ "cts_pr119428": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=254 port=0"
+ },
+ "cts_pr122943": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=1 port=134"
+ },
+ "cts_pr123625-2": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 52 at line 10"
+ },
+ "cts_pr123753": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 20 at line 10"
+ },
+ "cts_pr123864": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 42 at line 1"
+ },
+ "cts_pr125291": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 42 at line 11"
+ },
+ "cts_pr126501": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 4"
+ },
+ "cts_pr126994": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr15296": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 57 at line 3"
+ },
+ "cts_pr19515": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: aun at line 10"
+ },
+ "cts_pr19687": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_pr22061-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 55 at line 4"
+ },
+ "cts_pr22061-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 55 at line 3"
+ },
+ "cts_pr22061-4": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 55 at line 3"
+ },
+ "cts_pr22141-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr22141-2": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr23467": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr24135": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: goto at line 4"
+ },
+ "cts_pr24716": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: do at line 21"
+ },
+ "cts_pr30185": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 36"
+ },
+ "cts_pr30778": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 6"
+ },
+ "cts_pr31448-2": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 3"
+ },
+ "cts_pr31448": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 37 at line 4"
+ },
+ "cts_pr32244-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr33992": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr34154": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 1"
+ },
+ "cts_pr34176": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 5"
+ },
+ "cts_pr34971": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr35472": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: i at line 15"
+ },
+ "cts_pr37573": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 11"
+ },
+ "cts_pr38048-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr38051": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 316"
+ },
+ "cts_pr38236": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 15"
+ },
+ "cts_pr38422": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 6"
+ },
+ "cts_pr39100": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 2"
+ },
+ "cts_pr39339": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 52 at line 47"
+ },
+ "cts_pr40493": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 23"
+ },
+ "cts_pr41395-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 9"
+ },
+ "cts_pr41463": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 4"
+ },
+ "cts_pr41935": {
+  "verdict": "OOB",
+  "tag": "vla",
+  "reason": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 5"
+ },
+ "cts_pr42833": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr43008": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 5"
+ },
+ "cts_pr43220": {
+  "verdict": "OOB",
+  "tag": "vla",
+  "reason": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+  "stage": "vm_error",
+  "detail": "did not halt within 40,000,000 cycles (cyc=40,000,000)"
+ },
+ "cts_pr43784": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr43835": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 1"
+ },
+ "cts_pr43987": {
+  "verdict": "OOB",
+  "tag": "stdio_FILE",
+  "reason": "c4 provides no <stdio.h> FILE* stream layer (fopen/fprintf/stdout stream object)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: T at line 5"
+ },
+ "cts_pr44164": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr44555": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr47237": {
+  "verdict": "OOB",
+  "tag": "gnu_builtin",
+  "reason": "GNU-only builtin has no c4 integer-word lowering (stack/ABI/EH introspection)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined function: __builtin_apply_args"
+ },
+ "cts_pr49419": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 45"
+ },
+ "cts_pr49886": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 56 at line 3"
+ },
+ "cts_pr51447": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: goto at line 5"
+ },
+ "cts_pr52129": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr54985": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: item at line 11"
+ },
+ "cts_pr55750": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 6"
+ },
+ "cts_pr56799": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 30 at line 14"
+ },
+ "cts_pr57321": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 42 at line 9"
+ },
+ "cts_pr58277-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 11 at line 54"
+ },
+ "cts_pr58365": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 5"
+ },
+ "cts_pr58640": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 14 at line 44"
+ },
+ "cts_pr58831": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 11 at line 49"
+ },
+ "cts_pr58943": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr58984": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 1 at line 27"
+ },
+ "cts_pr59101": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr60003": {
+  "verdict": "OOB",
+  "tag": "setjmp",
+  "reason": "c4 has no setjmp/longjmp non-local control-flow / trampolines",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined function: __builtin_longjmp"
+ },
+ "cts_pr60017": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 52 at line 13"
+ },
+ "cts_pr60960": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: v4qi at line 53"
+ },
+ "cts_pr63209": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 1 at line 24"
+ },
+ "cts_pr64242": {
+  "verdict": "OOB",
+  "tag": "setjmp",
+  "reason": "c4 has no setjmp/longjmp non-local control-flow / trampolines",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined function: __builtin_longjmp"
+ },
+ "cts_pr64255": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 58, got 56 at line 15"
+ },
+ "cts_pr65170": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 36 at line 84"
+ },
+ "cts_pr65369": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 2 at line 50"
+ },
+ "cts_pr66556": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 57 at line 6"
+ },
+ "cts_pr67226": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_pr68648": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=5 port=0"
+ },
+ "cts_pr70005": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr70127": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_pr70602": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 16"
+ },
+ "cts_pr71083": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 3"
+ },
+ "cts_pr71494": {
+  "verdict": "OOB",
+  "tag": "nested_fn",
+  "reason": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: label at line 2"
+ },
+ "cts_pr71626-1": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 20 at line 4"
+ },
+ "cts_pr78617": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr78622": {
+  "verdict": "OOB",
+  "tag": "stdio_FILE",
+  "reason": "c4 provides no <stdio.h> FILE* stream layer (fopen/fprintf/stdout stream object)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134; stdout gcc='\"9\" => 1\\n\"32\" => 2\\n\"127\" => 3\\n\"-128\" => 4\\n\""
+ },
+ "cts_pr79327": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr80692": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: _Decimal64 at line 7"
+ },
+ "cts_pr81588": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 58 at line 4"
+ },
+ "cts_pr81913": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr82210": {
+  "verdict": "OOB",
+  "tag": "vla",
+  "reason": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 1 at line 11"
+ },
+ "cts_pr82387": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 4"
+ },
+ "cts_pr82388": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: struct at line 4"
+ },
+ "cts_pr83362": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr84169": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 4"
+ },
+ "cts_pr84521": {
+  "verdict": "OOB",
+  "tag": "setjmp",
+  "reason": "c4 has no setjmp/longjmp non-local control-flow / trampolines",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined function: __builtin_longjmp"
+ },
+ "cts_pr86714": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr87053": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 52 at line 2"
+ },
+ "cts_pr87623": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr88693": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr88714": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr90949": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 11 at line 6"
+ },
+ "cts_pr91450-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr91635": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 23 at line 4"
+ },
+ "cts_pr94412": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 38"
+ },
+ "cts_pr94524-1": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr94524-2": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr94591": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: V2SI_u at line 3"
+ },
+ "cts_pr94809": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pr97421-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=244 port=0"
+ },
+ "cts_pr97421-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=3 port=0"
+ },
+ "cts_pr98366": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Unexpected token: 52 at line 25"
+ },
+ "cts_pr98474": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 1 at line 4"
+ },
+ "cts_pr98736": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=244 port=0"
+ },
+ "cts_pta-field-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_pta-field-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_return-addr": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=113 port=0; stdout gcc='0xffb84371 0xffb84371 0xffb84371 0xffb84371\\n' "
+ },
+ "cts_scal-to-vec2": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 20 at line 36"
+ },
+ "cts_shiftdi": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 16"
+ },
+ "cts_signed1bitfield-1": {
+  "verdict": "OOB",
+  "tag": "bitfield",
+  "reason": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=244 port=0"
+ },
+ "cts_simd-5": {
+  "verdict": "OOB",
+  "tag": "vector_simd",
+  "reason": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 3"
+ },
+ "cts_strcpy-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 51, got 2 at line 23"
+ },
+ "cts_strct-pack-2": {
+  "verdict": "OOB",
+  "tag": "attr_link",
+  "reason": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: A at line 18"
+ },
+ "cts_string-opt-5": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_strlen-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=2 port=134; stdout gcc='' port='assertion on line 0: strlen (a[v0]) == "
+ },
+ "cts_strlen-3": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134; stdout gcc='' port='assertion on line 0: strlen (a[0][0]) ="
+ },
+ "cts_strlen-4": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 1"
+ },
+ "cts_strlen-5": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 17"
+ },
+ "cts_strlen-6": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134; stdout gcc='' port='line 0: strlen ((i0 ? \"1\" : ca[0]) = (\""
+ },
+ "cts_struct-ini-4": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Undefined: c at line 10"
+ },
+ "cts_wchar_t-1": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_widechar-1": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "transpile_error",
+  "detail": "error: octal escape value \\400 outside of range 0-0o377 at position 3"
+ },
+ "cts_widechar-2": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 2"
+ },
+ "cts_widechar-3": {
+  "verdict": "OOB",
+  "tag": "widechar",
+  "reason": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+  "stage": "MISMATCH",
+  "detail": "exit gcc=0 port=134"
+ },
+ "cts_zero-struct-2": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 56, got 2 at line 4"
+ },
+ "cts_zerolen-1": {
+  "verdict": "FIXABLE",
+  "tag": "",
+  "reason": "",
+  "stage": "compile_error",
+  "detail": "SyntaxError: Expected 2, got 51 at line 10"
+ }
+}

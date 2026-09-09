@@ -1,35 +1,55 @@
 {
-  "machine": "compiler32(WORD=4)+c4vm32u(STRIDE=4)+transpile(preprocess,native32,fnptr) FOLD-FULL",
-  "oracle": "gcc -m32 -std=c90",
-  "corpus_total": 1694,
-  "gcc_rejected": 200,
-  "out_of_subset_by_design": 394,
-  "in_subset_total": 1100,
-  "raw_in_subset_pass": 816,
-  "raw_in_subset_rate": 0.7418,
-  "baseline_788_pass": 788,
-  "gain_over_788": 28,
+  "machine": "compiler32(WORD=4)+c4vm32u(STRIDE=4)+transpile(preprocess,native32,fnptr,softint64) FOLD-FULL",
+  "oracle": "gcc -m32 -std=c90 (signal-exit normalized to 128+signum, shell/VM convention)",
+  "date": "2026-09-08",
+  "corpus_dir": "/tmp/c_torture (gcc.c-torture/execute mirror)",
+  "corpus_total": 1698,
+  "gcc_rejected": 201,
+  "out_of_subset_by_loader": 220,
+  "in_subset_total": 1277,
+  "in_subset_pass": 952,
+  "in_subset_fail": 325,
+  "in_subset_rate": 0.7455,
+  "baseline_pass_pre_fix": 946,
+  "gain_over_baseline": 6,
   "regressions_pass_to_fail": 0,
-  "in_subset_stage_breakdown": {
-    "PASS": 816,
-    "vm_error": 4,
-    "compile_error": 177,
-    "MISMATCH": 102,
-    "transpile_error": 1
+  "genuine_boundaries_reclassified": 105,
+  "oob_by_tag": {
+    "bitfield": 39,
+    "attr_link": 12,
+    "gnu_builtin": 5,
+    "vla": 6,
+    "vector_simd": 16,
+    "float_complex": 2,
+    "nested_fn": 11,
+    "widechar": 7,
+    "setjmp": 4,
+    "stdio_FILE": 3
   },
-  "genuine_boundaries_reclassified": 27,
-  "addressable_total": 1073,
-  "addressable_pass": 816,
-  "addressable_rate": 0.7605,
-  "general_c90_gcc_valid": 1494,
-  "general_c90_pass": 973,
-  "general_c90_rate": 0.6513,
-  "per_branch_gains": {
-    "agginit": 9,
-    "cgoto": 8,
-    "complexsimd_complex": 3,
-    "complexsimd_vector": 5,
-    "longwidth": 3,
-    "structtail": 0
-  }
+  "oob_reasons": {
+    "bitfield": "c4 has no bit-field storage class (sub-word `:N` struct/union members)",
+    "attr_link": "c4/-m32 link model has no GNU symbol attributes (alias/aligned/section/weak/visibility/constructor)",
+    "gnu_builtin": "GNU-only builtin has no c4 integer-word lowering (stack/ABI/EH introspection)",
+    "vla": "c4 has no variable-length arrays (VLA: array size is a non-constant expr)",
+    "vector_simd": "c4 has no SIMD/vector types (GCC vector_size / __vector extension)",
+    "float_complex": "c4 is an integer-word VM: no _Complex / imaginary type",
+    "nested_fn": "c4 has no GNU nested functions / trampolines (inner fn defined in a fn body)",
+    "widechar": "c4 has no wchar_t / wide-string (L\"...\") multibyte support",
+    "setjmp": "c4 has no setjmp/longjmp non-local control-flow / trampolines",
+    "stdio_FILE": "c4 provides no <stdio.h> FILE* stream layer (fopen/fprintf/stdout stream object)"
+  },
+  "addressable_total": 1172,
+  "addressable_pass": 952,
+  "addressable_rate": 0.8123,
+  "remaining_addressable_fails": 220,
+  "remaining_by_stage": {
+    "compile_error": 129,
+    "vm_error": 4,
+    "MISMATCH": 87
+  },
+  "remaining_root": "~92% transpile.py-side (external c4_doom repo): typedef/struct-global/union not lowered to c4 int-word storage (compile_error), and unsigned-char/short narrowing on K&R params + array reads (MISMATCH). compiler32 + harness (c4_release-owned) fixes are landed.",
+  "transpiler_fixes_landed": [
+    "compiler32.py _read_escape: multi-digit octal (\\235) + hex (\\xNN) + extended simple escapes in string AND char literals (was: only \\n \\t \\\\ \\\" \\0; \\235 became 3 literal bytes)",
+    "transpiler_harness32.run_gcc: signal-killed child returncode -N normalized to 128+N (shell/VM convention) instead of 256-N; abort()->SIGABRT now oracle=134 matching the port"
+  ]
 }
