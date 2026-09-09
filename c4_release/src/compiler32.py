@@ -181,6 +181,39 @@ class Lexer:
             self.line += 1
         return ch
 
+    # Simple single-char C escapes (the backslash has already been consumed).
+    _SIMPLE_ESCAPES = {
+        'n': 10, 't': 9, 'r': 13, 'b': 8, 'f': 12, 'v': 11, 'a': 7,
+        '\\': 92, "'": 39, '"': 34, '?': 63, '0': 0,
+    }
+
+    def _read_escape(self) -> int:
+        """Read a C escape sequence, ASSUMING the leading backslash is already
+        consumed and ``self.peek()`` is the first char after it.  Handles simple
+        one-char escapes, 1-3 digit OCTAL escapes (``\\235``) and ``\\xNN`` HEX
+        escapes.  Returns the resulting byte value (0-255)."""
+        c = self.peek()
+        # octal escape: \o, \oo, \ooo (1-3 octal digits)
+        if c in '01234567':
+            val = 0
+            n = 0
+            while n < 3 and self.peek() in '01234567':
+                val = val * 8 + int(self.advance())
+                n += 1
+            return val & 0xFF
+        # hex escape: \xH...  (one or more hex digits; C truncates to char here)
+        if c in 'xX':
+            self.advance()               # consume the 'x'
+            val = 0
+            got = False
+            while self.peek() in '0123456789abcdefABCDEF':
+                val = val * 16 + int(self.advance(), 16)
+                got = True
+            return (val & 0xFF) if got else ord('x')
+        # simple escape: consume the one char
+        esc = self.advance()
+        return self._SIMPLE_ESCAPES.get(esc, ord(esc)) & 0xFF
+
     def skip_whitespace(self):
         while self.peek() and self.peek() in ' \t\n\r':
             self.advance()
@@ -237,12 +270,11 @@ class Lexer:
 
         if ch == "'":
             self.advance()                 # opening '
-            c = self.advance()             # first char inside the quotes
-            if c == '\\':                  # escape: test the FIRST inner char (was mis-testing the next)
-                esc = self.advance()
-                val = {'n': 10, 't': 9, '\\': 92, "'": 39, '0': 0}.get(esc, ord(esc))
+            if self.peek() == '\\':        # escape sequence
+                self.advance()             # consume the backslash
+                val = self._read_escape()  # octal / hex / simple, byte value
             else:
-                val = ord(c)
+                val = ord(self.advance())  # ordinary char inside the quotes
             self.advance()                 # closing '
             return (TokenType.NUM, val, line)
 
@@ -250,11 +282,12 @@ class Lexer:
             self.advance()
             str_start = self.data_offset
             while self.peek() and self.peek() != '"':
-                c = self.advance()
-                if c == '\\':
-                    esc = self.advance()
-                    c = {'n': '\n', 't': '\t', '\\': '\\', '"': '"', '0': '\0'}.get(esc, esc)
-                self.data.append(ord(c))
+                if self.peek() == '\\':
+                    self.advance()             # consume the backslash
+                    byte = self._read_escape() # octal / hex / simple, byte value
+                else:
+                    byte = ord(self.advance())
+                self.data.append(byte & 0xFF)
                 self.data_offset += 1
             self.advance()
             self.data.append(0)

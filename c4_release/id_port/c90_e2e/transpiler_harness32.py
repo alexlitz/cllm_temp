@@ -151,8 +151,17 @@ def run_gcc(src: str, stdin: bytes, timeout: int = 20) -> Tuple[Optional[int], s
                                 timeout=timeout)
         except subprocess.TimeoutExpired:
             return None, "", "gcc-run: TIMEOUT"
-        # strip the harmless ld.so preload warning that leaks to child stdout? it's stderr; keep stdout clean
-        return rp.returncode & 0xFF, rp.stdout.decode("latin-1", "replace"), ""
+        # Exit-code convention: match the SHELL / c4-VM encoding.  Python's
+        # subprocess.returncode is NEGATIVE (`-signum`) when the child was killed
+        # by a signal (e.g. abort() -> SIGABRT = -6).  The shell (and the c4 VM's
+        # corpus_libc abort(), which exit(128+6)=134) reports such a death as
+        # ``128 + signum``.  The prior ``returncode & 0xFF`` gave ``256 - signum``
+        # (250 for SIGABRT) -- an ENCODING artifact that spuriously MISMATCHed the
+        # port's faithful 134.  Normalize signal deaths to 128+signum so the
+        # oracle and the port speak the same exit-code language.
+        rc = rp.returncode
+        exit_code = (128 + (-rc)) & 0xFF if rc < 0 else rc & 0xFF
+        return exit_code, rp.stdout.decode("latin-1", "replace"), ""
 
 
 import re as _re
