@@ -348,11 +348,19 @@ class Fp32LimbFullISAVM:
         self.halted = torch.zeros(B, dtype=torch.bool, device=self.device)
         # bit-serial bitwise cell, fp32
         self.bitwise = BitSerialBitwise(32, FP)
-        # the I/O boundary (unchanged from the fp64 machine — pure python side)
+        # the I/O boundary (unchanged from the fp64 machine — pure python side).
+        # ATTENTION MODE: the fp32-limb datapath's defining contract is "NO fp64 on
+        # the datapath" (asserted by verify_syscalls_limb's _Fp64Tripwire).  The
+        # canonical normal-softmax+RoPE READ head needs fp64 for its rotary-distance
+        # precision over long buffers, so it would trip that contract.  fp32-limb
+        # therefore stays on the LEGACY softmax1+ALiBi 256-one-hot head (fp32, no
+        # tripwire hit) — byte-exact and contract-preserving.  See
+        # docs/SOFTMAX_ROPE_CONVERSION_REPORT.md (d).
+        from c4_min.nibble_io_position import ATTN_MODE_LEGACY
         self.files = dict(files or {})
         self.stdin_bytes = bytes(stdin_bytes)
         self.io = NeuralIO(files=self.files, stdin_bytes=self.stdin_bytes,
-                           neural_stdin=neural_stdin)
+                           neural_stdin=neural_stdin, attn_mode=ATTN_MODE_LEGACY)
         self.syscalls_hit = set()
         if mem_init:
             for addr, val in mem_init.items():

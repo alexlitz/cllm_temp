@@ -426,13 +426,16 @@ class NeuralIO:
     ``tool_calls`` is the emitted TOOL_CALL token log (the tool-calling-mode proof).
     """
 
-    def __init__(self, files=None, stdin_bytes=b"", neural_stdin=True):
+    def __init__(self, files=None, stdin_bytes=b"", neural_stdin=True,
+                 attn_mode=None):
         self.runner = NFS.FileRunner(
             fs=NFS.StubFilesystem(dict(files or {})),
-            stdin=NFS.InputKVStream(bytes(stdin_bytes), neural=neural_stdin))
+            stdin=NFS.InputKVStream(bytes(stdin_bytes), neural=neural_stdin,
+                                    attn_mode=attn_mode))
         self.stdout = self.runner.stdout            # bytearray PRTF appends to (§700)
         self.tool_calls: List = self.runner.log     # emitted TOOL_CALL/RESPONSE log
         self.neural_stdin = neural_stdin
+        self.attn_mode = attn_mode
         self._fid = 1
 
     def dispatch(self, op: int, ax: int, imm: int, mem_shim, pop) -> int:
@@ -499,7 +502,7 @@ class FullISACleverVM(CleverVM):
 
     def __init__(self, code, B=1, device="cpu", mask=MASK8,
                  files=None, stdin_bytes=b"", mem_init=None, neural_stdin=True,
-                 dtype=None):
+                 dtype=None, attn_mode=None):
         # VALUE-WIDTH DTYPE: the datapath must represent every value EXACTLY.  fp32
         # is exact only to 2^24, so a full 32-bit value (heap pointers ~0x30008, a
         # signed-LC negative masked to ~0xFFFFFFAB, a memcmp diff) needs fp64 (exact
@@ -513,10 +516,15 @@ class FullISACleverVM(CleverVM):
         self.bitwise = BitSerialBitwise(32, dtype)
         # the I/O boundary layer (§851): tool-call files + neural stdin + think-tag
         # stdout.  MALC/FREE/MSET/MCMP need NO handler — they are inlined bytecode.
+        # attn_mode: this fp64 whole-value machine defaults to the canonical
+        # normal-softmax+RoPE READ head (the fp64 datapath is fp64 anyway); passing
+        # None here uses nibble_io_position._default_attn_mode (RoPE unless
+        # C4_ATTN_LEGACY=1).
         self.files = dict(files or {})
         self.stdin_bytes = bytes(stdin_bytes)
+        self.attn_mode = attn_mode
         self.io = NeuralIO(files=self.files, stdin_bytes=self.stdin_bytes,
-                           neural_stdin=neural_stdin)
+                           neural_stdin=neural_stdin, attn_mode=attn_mode)
         self.syscalls_hit = set()
         # pre-seed the data §Memory (static literals — e.g. a printf C-string) into
         # the direct-CAM as value-per-slot writes, matching isa.interpret(mem_init).
@@ -1539,44 +1547,74 @@ def _lib_subroutine_new_params() -> Dict[str, int]:
             "per_subroutine": per}
 
 
-def _neural_io_head_nonzero(n_heads: int = 8) -> Dict[str, int]:
+def _neural_io_head_nonzero(n_heads: int = 8, attn_mode: str = None) -> Dict[str, int]:
     """The REAL nonzero parameter count of the position-signature STDIN read head
-    (§704-712) — the ONLY neural weights the I/O pathway adds (files/printf are
-    tool-call, §851).  Built EXACTLY as ``IOPositionBuffer.read_run_neural``: a
-    shared BOS key (Q/K) per head + the ALiBi slope ladder (the GENUINE nh-head
-    multi-slope position signature) + a HEAD-0-ONLY value passthrough / output fold.
+    (§704-717) — the ONLY neural weights the I/O pathway adds (files/printf are
+    tool-call, §851).  Built EXACTLY as ``IOPositionBuffer.read_run_neural`` for
+    the selected ``attn_mode`` (default = the runtime default, i.e. the RoPE+sink
+    head unless ``C4_ATTN_LEGACY=1``).
 
-    NARROWED VALUE PROJECTION (#972): the multi-slope BOS position signature genuinely
-    spans ALL nh heads (W_q/W_k/ALiBi), but only HEAD 0's value is ever folded into
-    the residual by W_o — heads 1..nh-1's value-passthrough identity was dead weight
-    (``(nh-1)*256`` unrolled nonzeros whose attention output is discarded).  So the
-    census mirrors the runtime: W_v is restricted to head 0's 256 one-hot byte lanes.
-    Byte-identical reads verified (read-region L-inf==0 vs the full-width head +
-    verify_syscalls_fp64 byte-exact).  The 256-wide one-hot is load-bearing (the soft
-    softmax1 peak ~0.37 -> argmax over one-hot lanes recovers the byte EXACTLY; a
-    scalar/8-bit band would blend neighbours and break byte-exactness)."""
+    CANONICAL (``rope_sink``, DEFAULT): normal softmax + a 0-logit BOS sink + RoPE
+    binary-distance position matching (identity Q/K on ``2·n_freqs`` rotary lanes)
+    + a COMPACT 8-BIT value band (passthrough + fold).  A SINGLE head suffices
+    (RoPE binary matching needs no multi-slope ladder), and the sharp hard-select
+    lets the value band go 256 -> 8 byte-exact.  Head U:
+    ``W_q=2·n_freqs, W_k=2·n_freqs, W_v=8, W_o=8`` (n_freqs=16 baseline -> 80; the
+    ``_softmax_rope_probe`` 48 uses n_freqs=8, valid only for short buffers).
+
+    LEGACY (``softmax1_alibi``): the historical softmax1 + multi-slope BOS ALiBi
+    (§704) + a 256-wide one-hot value band, HEAD-0-only value fold (#972) — head U
+    ``W_q=8, W_k=8, W_v=256, W_o=256, alibi_slopes=8`` = 536.  Kept for the
+    bounded-KV generic-runtime oracle (relies on softmax1's exact-0 sink)."""
     from c4_min.blogspec_model import Attn
-    d_key, d_val = 1, 256
-    head_dim = d_key + d_val
-    dim = head_dim * n_heads
-    attn = Attn(dim=dim, n_heads=n_heads, max_seq_len=64)
+    from c4_min import nibble_io_position as NIOP
+    if attn_mode is None:
+        attn_mode = NIOP._default_attn_mode()
+
+    if attn_mode == NIOP.ATTN_MODE_LEGACY:
+        d_key, d_val = 1, 256
+        head_dim = d_key + d_val
+        dim = head_dim * n_heads
+        attn = Attn(dim=dim, n_heads=n_heads, max_seq_len=64)
+        with torch.no_grad():
+            attn.W_q.zero_(); attn.W_k.zero_(); attn.W_v.zero_(); attn.W_o.zero_()
+            for h in range(n_heads):
+                base = h * head_dim
+                attn.W_q[base + 0, 0] = 30.0                # shared BOS key: Q ...
+                attn.W_k[base + 0, 0] = 1.0                 #             ... and K
+            for v in range(d_val):                          # HEAD-0-ONLY value path
+                attn.W_v[0 + d_key + v, d_key + v] = 1.0
+                attn.W_o[d_key + v, 0 + d_key + v] = 1.0
+        return {
+            "W_q(shared BOS key, per head)": int((attn.W_q != 0).sum()),
+            "W_k(shared BOS key, per head)": int((attn.W_k != 0).sum()),
+            "W_v(head-0 value passthrough, 256)": int((attn.W_v != 0).sum()),
+            "W_o(head-0 value fold, 256)": int((attn.W_o != 0).sum()),
+            "alibi_slopes(distinct/head)": n_heads,
+        }
+
+    # CANONICAL rope_sink head: single head, 2·n_freqs rotary lanes + 8-bit band.
+    n_freqs = 16                                            # baseline byte-exact floor
+    d_pos, d_val = 2 * n_freqs, 8
+    head_dim = d_pos + d_val
+    dim = head_dim                                          # nh == 1
+    attn = Attn(dim=dim, n_heads=1, max_seq_len=64,
+                positional="alibi", sink="bos_sink")
     with torch.no_grad():
+        attn.alibi_slopes.zero_()                           # no additive recency
         attn.W_q.zero_(); attn.W_k.zero_(); attn.W_v.zero_(); attn.W_o.zero_()
-        for h in range(n_heads):
-            base = h * head_dim
-            attn.W_q[base + 0, 0] = 30.0                    # shared BOS key: Q ...
-            attn.W_k[base + 0, 0] = 1.0                     #             ... and K
-        for v in range(d_val):                              # HEAD-0-ONLY value path
-            attn.W_v[0 + d_key + v, d_key + v] = 1.0        # base==0 for head 0
-            attn.W_o[d_key + v, 0 + d_key + v] = 1.0        # fold head-0 values back
-    nz = {
-        "W_q(shared BOS key, per head)": int((attn.W_q != 0).sum()),
-        "W_k(shared BOS key, per head)": int((attn.W_k != 0).sum()),
-        "W_v(head-0 value passthrough, 256)": int((attn.W_v != 0).sum()),
-        "W_o(head-0 value fold, 256)": int((attn.W_o != 0).sum()),
-        "alibi_slopes(distinct/head)": n_heads,
+        for j in range(d_pos):                              # identity Q/K rotary lanes
+            attn.W_q[j, j] = 1.0
+            attn.W_k[j, j] = 1.0
+        for v in range(d_val):                              # 8-bit value passthrough/fold
+            attn.W_v[d_pos + v, d_pos + v] = 1.0
+            attn.W_o[d_pos + v, d_pos + v] = 1.0
+    return {
+        "W_q(RoPE rotary lanes, 2*n_freqs)": int((attn.W_q != 0).sum()),
+        "W_k(RoPE rotary lanes, 2*n_freqs)": int((attn.W_k != 0).sum()),
+        "W_v(8-bit value passthrough)": int((attn.W_v != 0).sum()),
+        "W_o(8-bit value fold)": int((attn.W_o != 0).sum()),
     }
-    return nz
 
 
 def syscall_param_account(n_heads: int = 8) -> dict:
