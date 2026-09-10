@@ -2,19 +2,45 @@
 Nibble-Based Bytecode Executor
 
 Executes C4 bytecode programs through the neural VM with nibble-based arithmetic.
+
+NOTE (golden-deleted branch): the corrector-heavy production golden VM this
+executor drives (``neural_vm.vm_step.AutoregressiveVM`` +
+``neural_vm.nibble_embedding.NibbleVMEmbedding`` + the ``weight_loader``) was
+surgically removed (see ``docs/GOLDEN_DELETED.md``). Those imports are now
+guarded so this module still IMPORTS cleanly — it is kept for its reference
+unsigned-32-bit floor-division / modulo *semantics*, which ``c4_min`` mirrors
+in ``c4_min/nibble_muldivmod.py``. Instantiating :class:`NibbleBytecodeExecutor`
+now raises, since the golden classes it needs are gone (recover them from git
+history / the ``hf-release-consolidated`` branch to run the old executor).
 """
 
 import torch
 from typing import List, Dict, Optional, Tuple
-from neural_vm.vm_step import AutoregressiveVM
-from neural_vm.nibble_embedding import NibbleVMEmbedding
 from neural_vm.embedding import Opcode
+
+try:  # golden runner (deleted on golden-deleted branch) — import lazily
+    from neural_vm.vm_step import AutoregressiveVM  # type: ignore
+    from neural_vm.nibble_embedding import NibbleVMEmbedding  # type: ignore
+    _GOLDEN_AVAILABLE = True
+except ImportError:  # golden removed — keep the module importable
+    AutoregressiveVM = object  # type: ignore
+    NibbleVMEmbedding = object  # type: ignore
+    _GOLDEN_AVAILABLE = False
 
 
 class NibbleBytecodeExecutor:
     """Executes C4 bytecode using the neural VM."""
 
-    def __init__(self, vm: AutoregressiveVM, embed: NibbleVMEmbedding):
+    def __init__(self, vm: "AutoregressiveVM", embed: "NibbleVMEmbedding"):
+        if not _GOLDEN_AVAILABLE:
+            raise RuntimeError(
+                "NibbleBytecodeExecutor requires the golden VM "
+                "(neural_vm.vm_step.AutoregressiveVM + "
+                "neural_vm.nibble_embedding.NibbleVMEmbedding), which was "
+                "deleted on the golden-deleted branch. Recover it from git "
+                "history / the hf-release-consolidated branch, or use the "
+                "min-flop VM in c4_min/ + examples/ instead."
+            )
         self.vm = vm
         self.embed = embed
         self.max_cycles = 10000  # Safety limit
