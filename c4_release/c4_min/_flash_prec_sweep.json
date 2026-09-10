@@ -1,0 +1,49 @@
+{
+  "floor_us": 2.75168690647482,
+  "precisions": {
+    "qk=tf32,pv=tf32": {
+      "us": 6.851791404187679,
+      "xfloor": 2.4900330731905447,
+      "cam_linf": 0.004546165466308594,
+      "reg_mm": 1106147,
+      "reg_ck": 1348822993,
+      "decode_exact": false
+    },
+    "qk=tf32x3,pv=tf32": {
+      "us": 14.889868907630444,
+      "xfloor": 5.411178456602035,
+      "cam_linf": 0.0004100799560546875,
+      "reg_mm": 0,
+      "reg_ck": 1348822993,
+      "decode_exact": true
+    },
+    "qk=tf32,pv=tf32x3": {
+      "us": 46.9875056296587,
+      "xfloor": 17.07589098130873,
+      "cam_linf": 0.004474639892578125,
+      "reg_mm": 1115533,
+      "reg_ck": 1348822993,
+      "decode_exact": false
+    },
+    "qk=tf32x3,pv=tf32x3": {
+      "us": 31.37520048767328,
+      "xfloor": 11.402169488776606,
+      "cam_linf": 3.719329833984375e-05,
+      "reg_mm": 0,
+      "reg_ck": 1348822993,
+      "decode_exact": true
+    },
+    "qk=ieee,pv=ieee": {
+      "us": 554.2934266850352,
+      "xfloor": 201.43768005755396,
+      "cam_linf": 2.193450927734375e-05,
+      "reg_mm": 0,
+      "reg_ck": 1348822993,
+      "decode_exact": true
+    }
+  },
+  "best_decode_exact": {
+    "prec": "qk=tf32x3,pv=tf32",
+    "us": 14.889868907630444
+  }
+}

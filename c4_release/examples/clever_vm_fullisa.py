@@ -174,10 +174,21 @@ class BitSerialBitwise(torch.nn.Module):
     # per-op weights (2 or 3 nonzeros).  Radix-2 peel base (2.0) is shared.
     _COEFFS = {"AND": (0.0, 0.0, 1.0), "OR": (1.0, 1.0, -1.0), "XOR": (1.0, 1.0, -2.0)}
 
-    def __init__(self, width: int = 32, dtype=torch.float64):
+    # §593 BLOG_SPEC "bit-explosion" fold (task #960): compute the per-bit product
+    # term ``a_k·b_k`` with the §593 two-node SwiGLU gate (the "direct thing in the
+    # ffn") instead of a bare ``*``.  This is the exact mechanism
+    # clever_fp64_blogspec_alu.BitExplodeBitwiseCell uses (AND=a·b, OR=a+b−a·b,
+    # XOR=a+b−2·a·b, per-bit §593 product + §591 place-value recombine).  The bits
+    # are in {0,1}, so the §593 product is trivially fp32-exact (0/1 operands).  The
+    # class default is the SwiGLU form; the plain ``*`` is kept as a toggle for the
+    # byte-identity escape hatch.
+    _SCALE_593 = 4096.0                 # fp32-safe SiLU-identity scale (power of two)
+
+    def __init__(self, width: int = 32, dtype=torch.float64, use_swiglu_product: bool = True):
         super().__init__()
         self.width = width
         self.dtype = dtype
+        self.use_swiglu_product = use_swiglu_product
         # the three op coefficient rows (3 ops x 3 coeffs) — the entire per-op LUT
         # replacement.  Zeros are NOT counted; count_nonzero() reports the truth.
         coeffs = torch.tensor([self._COEFFS[o] for o in ("OR", "AND", "XOR")],
@@ -187,6 +198,18 @@ class BitSerialBitwise(torch.nn.Module):
         # place-recompose base 2^k generator (base 2.0).  Two scalars, shared.
         self.radix2_base = torch.nn.Parameter(torch.tensor(2.0, dtype=dtype),
                                               requires_grad=False)
+        # the §593 per-bit product gate (blog-spec bit-explosion): the two SwiGLU
+        # nodes (up +S / -S on a_k, gate=1 on b_k, down=1/S) — 6 weights, SHARED
+        # across all `width` bits (reused per-bit == depth, not replicas).  Declared
+        # as real params so count_nonzero reports the true footprint.
+        self.prod_up_pos = torch.nn.Parameter(torch.tensor(self._SCALE_593, dtype=dtype),
+                                               requires_grad=False)
+        self.prod_up_neg = torch.nn.Parameter(torch.tensor(-self._SCALE_593, dtype=dtype),
+                                               requires_grad=False)
+        self.prod_gate = torch.nn.Parameter(torch.tensor(1.0, dtype=dtype),
+                                            requires_grad=False)
+        self.prod_down = torch.nn.Parameter(torch.tensor(1.0 / self._SCALE_593, dtype=dtype),
+                                            requires_grad=False)
         self.op_index = {"OR": 0, "AND": 1, "XOR": 2}
 
     @staticmethod
@@ -196,9 +219,20 @@ class BitSerialBitwise(torch.nn.Module):
         f = torch.floor(s)
         return f - 2.0 * torch.floor(f / 2.0)                    # in {0,1}, exact
 
+    def _bit_product(self, a_k: torch.Tensor, b_k: torch.Tensor) -> torch.Tensor:
+        """The per-bit product a_k·b_k.  §593 SwiGLU gate (blog-spec bit-explosion)
+        when ``use_swiglu_product``, else a bare ``*``.  Bits are {0,1} so both
+        forms are exact; the SwiGLU form is the mechanism the spec specifies."""
+        if not self.use_swiglu_product:
+            return a_k * b_k
+        S = self._SCALE_593
+        silu = torch.nn.functional.silu
+        # §593: (SiLU(S·a) + SiLU(-S·a))·b/S == a·b for non-negative a (bits are 0/1).
+        return (silu(S * a_k) + silu(-S * a_k)) * b_k / S
+
     def _bit_op(self, op: str, a_k: torch.Tensor, b_k: torch.Tensor) -> torch.Tensor:
         c1, c2, c3 = self._COEFFS[op]
-        return c1 * a_k + c2 * b_k + c3 * (a_k * b_k)            # {0,1}, exact
+        return c1 * a_k + c2 * b_k + c3 * self._bit_product(a_k, b_k)   # {0,1}, exact
 
     def forward(self, a: torch.Tensor, b: torch.Tensor, op: str) -> torch.Tensor:
         """Bit-serial OR/AND/XOR of fp32-integer tensors a,b (values < 2^width).
@@ -216,12 +250,22 @@ class BitSerialBitwise(torch.nn.Module):
 
         op_coeffs: OR (1,1,-1)=3 + AND (0,0,1)=1 + XOR (1,1,-2)=3 = 7 nonzero.
         radix2_base: 1 shared scalar (2.0).  The per-bit place 2^k is GENERATED
-        from that base (a shift), not stored per bit.  Total = 8.
+        from that base (a shift), not stored per bit.
+        §593 per-bit product gate (blog-spec bit-explosion): 4 SwiGLU scalars
+        (up +S / -S, gate 1, down 1/S), SHARED across all bits — this is the
+        "direct thing in the ffn" replacing the bare ``*`` term.  When the SwiGLU
+        product is disabled (escape hatch) those 4 scalars are still declared but
+        the cell reduces to the 8-position bit-peel form.
         """
-        return {
+        out = {
             "op_coeffs(OR3+AND1+XOR3)": int((self.op_coeffs != 0).sum()),
             "radix2_base(shared peel/recompose)": int((self.radix2_base != 0).sum()),
         }
+        if self.use_swiglu_product:
+            out["§593_product_gate(up±S,gate,down)"] = int(
+                (self.prod_up_pos != 0).sum() + (self.prod_up_neg != 0).sum()
+                + (self.prod_gate != 0).sum() + (self.prod_down != 0).sum())
+        return out
 
 
 def verify_bit_serial_bitwise(n=20000, seed=20260809, width=32) -> dict:

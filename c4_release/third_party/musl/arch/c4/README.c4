@@ -1,0 +1,52 @@
+c4 musl arch port — the transformer target
+===========================================
+
+This directory configures musl for a NEW static, single-threaded, ILP32
+(WORD=4) target "c4" whose only OS boundary is one c4 VM primitive.
+
+Files written for this port:
+  arch/c4/syscall_arch.h    __syscall0..6 -> the c4 `__c4_syscall` intrinsic
+                            (one opcode / tagged ECALL); __SYSCALL_LL_E off_t
+                            splitter (off_t is 64-bit, i386-style hi/lo).
+  arch/c4/crt_arch.h        _start (c4-subset C) -> _start_c(__c4_stack_base())
+  arch/c4/atomic_arch.h     a_cas/a_barrier/a_crash = plain single-thread ops
+                            (rest of a_* synthesized by src/internal/atomic.h)
+  arch/c4/pthread_arch.h    __get_tp -> __c4_get_tp (fixed static TLS slot)
+  arch/c4/bits/*.h(.in)     32-bit type sizes (int=long=ptr=32, long long=64,
+                            off_t=64) — seeded from i386 (identical ILP32 ABI)
+  arch/c4/bits/setjmp.h     jmp_buf = unsigned long[6]
+  arch/c4/reloc.h           static-only reloc stub (no dynamic linker)
+  arch/c4/arch.mak          arch make fragment (seeded from i386)
+  src/thread/c4/__set_thread_area.c   no-op (single thread, no %gs)
+  src/setjmp/c4/setjmp.c    setjmp/longjmp in c4-subset C (asm has no c4 form)
+
+c4 intrinsics the port assumes the compiler/VM provide (all resolve to the
+single c4 SYSCALL opcode or a driver-seeded value; see
+docs/MUSL_ON_C4_MILESTONE1.md):
+  long  __c4_syscall(long n, long a1..a6)   the OS-boundary opcode
+  long *__c4_stack_base(void)               initial SysV init-stack pointer
+  uintptr_t __c4_get_tp(void)               fixed static TLS pointer
+
+CONFIGURE INVOCATION (static, single-threaded, no shared, GC-linked closure):
+
+  cd third_party/musl
+  ./configure \
+      --target=c4 \
+      --disable-shared \
+      --enable-static \
+      --disable-optimize \
+      CC=<the c4 C compiler>          # compiler32-derived front-end
+      CFLAGS="-ffreestanding -fno-stack-protector" \
+      && make CROSS_COMPILE= \
+              AR=<c4 ar> RANLIB=<c4 ranlib>
+
+  Link the program's transitive closure only (static link + --gc-sections):
+      <c4 ld> --gc-sections crt1.o <objs> libc.a -o hello.c4x
+
+STATUS (2026-09-09, milestone 1): the arch/c4 tree above is written and is the
+correct musl extension point, BUT the c4 C front-end (compiler32) is a
+four-function c4-subset compiler and CANNOT parse musl's C (0/21 hello-closure
+files compile — no #include/struct/typedef/unsigned/long/for/varargs/
+weak_alias/static/designated-init). So `./configure CC=compiler32 && make` does
+not produce libc.a today. The blocker is the FRONT-END, not this arch port; see
+docs/MUSL_ON_C4_MILESTONE1.md for the exact per-file frontier.

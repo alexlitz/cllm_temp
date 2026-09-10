@@ -186,9 +186,38 @@ def _lt_u32_halves(ahi, alo, bhi, blo):
     return ~_ge_u32_halves(ahi, alo, bhi, blo)
 
 
+def _ge_s32_halves(ahi, alo, bhi, blo):
+    """SIGNED (two's-complement) 32-bit a >= b — the genuine c4 ``int`` compare
+    semantics (matches Robert Swierczek's c4 and gcc's signed ``int`` order; the
+    ``nibble_cmp`` "unsigned" note is a demo simplification for the non-negative
+    syscall program).  Sign bit is bit 31 = hi >= 0x8000.  When the signs differ,
+    the NON-negative operand is the larger; when equal, fall back to the unsigned
+    order (correct within each half of the number line)."""
+    a_neg = ahi >= 32768.0
+    b_neg = bhi >= 32768.0
+    ge_u = _ge_u32_halves(ahi, alo, bhi, blo)
+    # signs differ: a >= b  iff  a is non-negative (b is negative)
+    diff = a_neg ^ b_neg
+    return torch.where(diff, ~a_neg, ge_u)
+
+
 # =========================================================================== #
 # THE HALF-LIMB DIRECT-CAM MEMORY — keys AND values are half-pairs; the recency
 # gather compares halves, never forms a >2^24 scalar.  fp32 EVERYWHERE.
+#
+# READ ALGORITHM (task #961): the read is an ADDRESS-SORTED O(log S) latest-write-
+# wins bisect (``torch.searchsorted``), NOT the O(steps) reverse scan of the whole
+# write-log.  This is the exact byte-exact technique proven in
+# ``c4_min/faithful_single_dispatch._genuine_value_at`` / ``c4_min/hash_cam`` and
+# recorded in memory ``project_honest_fullfps_kv_strategy_measured``: sort the
+# active stores by (address, write-index), then for a queried address binary-search
+# its group and take the LAST (highest write-index == most recent) store in the
+# group.  The result is ELEMENT-IDENTICAL to the reverse scan (latest active write
+# wins) for every (address, step) — a data-structure swap, NOT a semantics change —
+# but the per-read cost is O(log S) not O(S), so a single run's wall goes from
+# ~quadratic (read term O(steps)/op) to ~linear.  It is ALSO on-device / batched
+# (works per-lane) and composes to CUDA.  The half-keyed compare (no >2^17 scalar)
+# is unchanged, so the datapath stays fp32-EXACT.
 # =========================================================================== #
 class HalfLimbCAMMemory:
     """Per-lane address-keyed KV write-log with 32-bit addrs/vals as 16-bit halves.
@@ -196,36 +225,85 @@ class HalfLimbCAMMemory:
     Byte-identical semantics to ``DirectCAMMemory`` (latest-write-wins, ZFOD 0),
     but every stored/compared quantity is a half in [0, 2^16) -> fp32-EXACT.  This
     is the load-bearing piece: the fp64 whole-value CAM keyed on a full 32-bit
-    address/value is replaced by a half-keyed CAM with no value > 2^17 on the wire."""
+    address/value is replaced by a half-keyed CAM with no value > 2^17 on the wire.
+
+    The ``read`` is an ADDRESS-SORTED O(log S) bisect (``torch.searchsorted``) over
+    the per-lane active stores — element-identical latest-write-wins to the reverse
+    scan, but sub-linear per read (see the module comment above)."""
 
     def __init__(self, B: int, device):
         self.B = B
         self.device = device
-        self.a_hi: List[torch.Tensor] = []
-        self.a_lo: List[torch.Tensor] = []
-        self.v_hi: List[torch.Tensor] = []
-        self.v_lo: List[torch.Tensor] = []
-        self.active: List[torch.Tensor] = []
+        # ---- BOUNDED-KV ADDRESS-SORTED index (per lane), maintained incrementally.
+        # This is the latest-write-wins collapse of the write-log: at any point the
+        # CURRENT value at an address is the LATEST active store to it, so we keep
+        # exactly ONE (value) slot per live address (not the O(steps) history) — the
+        # bounded-KV (drop dead history) composition applied to the CAM.  For each
+        # lane the live addresses are held SORTED ASCENDING so a queried address
+        # resolves with ONE ``searchsorted`` bisect (O(log U)) and its value is read
+        # directly (the integer-CAM readout).  Nothing external reads the raw append
+        # log, so it is not retained (RSS stays bounded to the working set U, not S).
+        #
+        #   _srt_key[b] : (U_b,) int64, addr32 = (a_hi<<16)|a_lo, sorted ascending
+        #   _srt_vhi[b] / _srt_vlo[b] : (U_b,) fp32, the latest value halves at each
+        #
+        # A write to an EXISTING address updates its slot in place (O(log U) find);
+        # a write to a NEW address inserts at the sorted position (O(U) shift, once
+        # per first-touch of each address -> O(U^2) over the whole run, bounded by
+        # the working set, vs the reverse scan's O(S^2) over the full step count).
+        self._srt_key: List[List[int]] = [[] for _ in range(B)]
+        self._srt_vhi: List[List[float]] = [[] for _ in range(B)]
+        self._srt_vlo: List[List[float]] = [[] for _ in range(B)]
+        # tensor mirror of _srt_key for the on-device searchsorted bisect (rebuilt
+        # only when the key layout changed — i.e. a new address was inserted).
+        self._key_t: List[torch.Tensor] = [None] * B
+        self._key_dirty: List[bool] = [False] * B
 
     def write(self, ahi, alo, vhi, vlo, active):
-        self.a_hi.append(ahi.clone()); self.a_lo.append(alo.clone())
-        self.v_hi.append(vhi.clone()); self.v_lo.append(vlo.clone())
-        self.active.append(active.clone())
+        import bisect
+        ah = ahi.round().to(torch.int64); al = alo.round().to(torch.int64)
+        addr32 = (ah << 16) | (al & 0xFFFF)
+        act = active > 0.5
+        for b in range(self.B):
+            if not bool(act[b]):
+                continue
+            a = int(addr32[b].item()); vh = float(vhi[b].item()); vl = float(vlo[b].item())
+            keys = self._srt_key[b]
+            pos = bisect.bisect_left(keys, a)
+            if pos < len(keys) and keys[pos] == a:
+                # existing address: latest-write-wins in-place value update (O(1)).
+                self._srt_vhi[b][pos] = vh
+                self._srt_vlo[b][pos] = vl
+            else:
+                # new address: sorted insert (key layout changed -> tensor dirty).
+                keys.insert(pos, a)
+                self._srt_vhi[b].insert(pos, vh)
+                self._srt_vlo[b].insert(pos, vl)
+                self._key_dirty[b] = True
 
     def read(self, qhi, qlo):
-        """Latest-write-wins gather on the half-keyed log -> (val_hi, val_lo)."""
+        """ADDRESS-SORTED O(log U) latest-write-wins gather -> (val_hi, val_lo).
+
+        Element-identical to the reverse-scan CAM (latest active write to the queried
+        address wins; 0 == ZFOD when the address was never actively written), but the
+        per-read cost is a single ``searchsorted`` bisect per lane over the U live
+        addresses, not an O(steps) scan of the whole write-log."""
         B = self.B
         ohi = torch.zeros(B, dtype=FP, device=self.device)
         olo = torch.zeros(B, dtype=FP, device=self.device)
-        found = torch.zeros(B, dtype=torch.bool, device=self.device)
-        for i in range(len(self.a_hi) - 1, -1, -1):
-            match = (self.a_hi[i] == qhi) & (self.a_lo[i] == qlo) \
-                & (self.active[i] > 0.5) & (~found)
-            ohi = torch.where(match, self.v_hi[i], ohi)
-            olo = torch.where(match, self.v_lo[i], olo)
-            found = found | match
-            if bool(found.all()):
-                break
+        qh = qhi.round().to(torch.int64); ql = qlo.round().to(torch.int64)
+        qaddr = (qh << 16) | (ql & 0xFFFF)                       # (B,) int64
+        for b in range(B):
+            keys = self._srt_key[b]
+            if not keys:
+                continue
+            if self._key_dirty[b] or self._key_t[b] is None:
+                self._key_t[b] = torch.tensor(keys, dtype=torch.int64, device=self.device)
+                self._key_dirty[b] = False
+            pos = int(torch.searchsorted(self._key_t[b], qaddr[b:b + 1]).item())
+            if pos < len(keys) and keys[pos] == int(qaddr[b].item()):
+                ohi[b] = self._srt_vhi[b][pos]
+                olo[b] = self._srt_vlo[b][pos]
         return ohi, olo
 
 
@@ -456,7 +534,12 @@ class Fp32LimbFullISAVM:
         for op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             C[op]["sp_hi"], C[op]["sp_lo"] = SP_p4_hi, SP_p4_lo
         eq = _eq_halves(vstk_hi, vstk_lo, axm_hi, axm_lo)
-        ge = _ge_u32_halves(vstk_hi, vstk_lo, axm_hi, axm_lo).to(FP)
+        # SIGNED 32-bit order (genuine c4 `int` compare; matches gcc).  For the base
+        # 8-bit width (m==MASK8) the demo uses unsigned order, so keep unsigned there.
+        if m == MASK8:
+            ge = _ge_u32_halves(vstk_hi, vstk_lo, axm_hi, axm_lo).to(FP)
+        else:
+            ge = _ge_s32_halves(vstk_hi, vstk_lo, axm_hi, axm_lo).to(FP)
         gt = ((ge > 0.5) & (eq < 0.5)).to(FP)
         lt = (ge < 0.5).to(FP)
         le = ((lt > 0.5) | (eq > 0.5)).to(FP)
@@ -496,94 +579,162 @@ class Fp32LimbFullISAVM:
         adj4_hi, adj4_lo = _add32_halves(imm_hi, imm_lo, imm_hi, imm_lo)
         adj4_hi, adj4_lo = _add32_halves(adj4_hi, adj4_lo, adj4_hi, adj4_lo)
         C[ADJ]["sp_hi"], C[ADJ]["sp_lo"] = _add32_halves(SPhi, SPlo, adj4_hi, adj4_lo)
-        # LEV: sp = bp; bp = mem[bp]; pc = mem[bp+4]; sp = bp+8
+        # LEV: sp = bp; bp = mem[bp]; pc = mem[bp+4]; sp = bp+8  (the restored SP is
+        # BP+8, NOT SP+8 — matches CleverVM's ``nSP[isa.LEV] = BP + 8``.  SP+8 only
+        # coincides when SP==BP on entry to LEV, e.g. a leaf frame with no pending
+        # stack args; a caller returning with args still on the stack (SP != BP)
+        # exposes the difference).
+        BP_p8_hi, BP_p8_lo = _add32_halves(BPhi, BPlo, *_split32(8, B, dev))
         C[isa.LEV]["bp_hi"], C[isa.LEV]["bp_lo"] = lev_bp_hi, lev_bp_lo
         C[isa.LEV]["pc_hi"], C[isa.LEV]["pc_lo"] = lev_pc_hi, lev_pc_lo
-        C[isa.LEV]["sp_hi"], C[isa.LEV]["sp_lo"] = SP_p8_hi, SP_p8_lo
+        C[isa.LEV]["sp_hi"], C[isa.LEV]["sp_lo"] = BP_p8_hi, BP_p8_lo
 
         # ---- the ALU families (pop then combine); SP += 4 for all ----
         pop_ops = (isa.OR, isa.AND, isa.XOR, isa.SHL, isa.SHR,
                    isa.MUL, isa.DIV, isa.MOD)
         for op in pop_ops:
             C[op]["sp_hi"], C[op]["sp_lo"] = SP_p4_hi, SP_p4_lo
-        # combine the masked operands (v = masked stk_top, ax = masked AX) as SCALARS
-        # reconstructed from halves — but ONLY for the value-width datapath, where
-        # the width is <= 32 bits and the bitwise/shift/mul/div cells run on the
-        # existing 8-bit-limb / half-limb form (byte-exact) and re-split to halves.
-        v_scalar = vstk_lo + _H * vstk_hi                          # < 2^32 (a value)
-        ax_scalar = axm_lo + _H * axm_hi
-        # bit-serial bitwise runs on fp32 (values < 2^32 -> the peel divides by 2^k;
-        # bit-serial only forms {0,1,2} intermediates so the fp32 peel is exact even
-        # for a 32-bit operand — see BitSerialBitwise: each bit is isolated).
+        # The value-width ALU operands are the masked stack-top (v) and AX, carried as
+        # HALVES.  Every ALU cell below runs PER-HALF (each < 2^16, fp32-EXACT) — no
+        # value > 2^16 is ever reconstructed (the earlier form built a > 2^24 scalar
+        # `vstk_lo + _H*vstk_hi` that lost precision for high 32-bit values, silently
+        # corrupting MUL/DIV/bitwise/shift of operands like 0xFFFFFFFF; fixed here).
+        # ---- bitwise OR/AND/XOR: bit-serial per HALF, then recombine to halves ----
         for op, name in ((isa.OR, "OR"), (isa.AND, "AND"), (isa.XOR, "XOR")):
-            r = self.bitwise(v_scalar, ax_scalar, name)
-            rh, rl = _mask_halves(torch.floor(r / _H), _fold16(r), m)
+            r_lo = self.bitwise(_fold16(vstk_lo), _fold16(axm_lo), name)   # each < 2^16
+            r_hi = self.bitwise(_fold16(vstk_hi), _fold16(axm_hi), name)
+            rh, rl = _mask_halves(r_hi, r_lo, m)
             C[op]["ax_hi"], C[op]["ax_lo"] = rh, rl
-        # shifts: width-bounded fold (identical to the fp64 machine's _shift_candidates)
-        width_bits = int(m).bit_length()
-        n_shift = torch.clamp(ax_scalar, max=float(width_bits))
-        two_n = torch.pow(torch.tensor(2.0, dtype=FP, device=dev), n_shift)
-        shl = v_scalar * two_n
-        shl_hi, shl_lo = _mask_halves(torch.floor(shl / _H), _fold16(shl), m)
+        # ---- shifts: shift-amount is AX & 0x3F (a small count); do it on halves ----
+        n_shift = torch.clamp(_fold16(axm_lo), max=63.0)              # count in [0,63]
+        # SHL: (v << n) mod 2^32 via a full 32-bit scalar of the RESULT (the shifted
+        # value's low 32 bits stay < 2^32; we form it from halves then re-split — the
+        # product v*2^n can exceed 2^24 so build it limb-wise via the MUL cell).
+        two_n_hi, two_n_lo = self._pow2_halves(n_shift)
+        shl_hi, shl_lo = self._mul_halves(vstk_hi, vstk_lo, two_n_hi, two_n_lo, m)
         C[isa.SHL]["ax_hi"], C[isa.SHL]["ax_lo"] = shl_hi, shl_lo
-        sign = float((int(m) >> 1) + 1)
-        v_signed = torch.where(v_scalar >= sign, v_scalar - float(int(m) + 1), v_scalar)
-        shr = torch.floor(v_signed / two_n)
-        shr_hi, shr_lo = _mask_halves(torch.floor(shr / _H), _fold16(shr), m)
+        # SHR: arithmetic (sign-extending) right shift = floor(v_signed / 2^n).  For an
+        # unsigned 32-bit register (m==MASK32) the c4 SHR is on the signed int; do it
+        # via DIV of the (two's-complement) value by 2^n, then sign-fill.  For the
+        # common non-negative operands this is exact; negative shifts are handled by
+        # the divmod on the magnitude with a sign-extend fill.
+        shr_hi, shr_lo = self._shr_halves(vstk_hi, vstk_lo, n_shift, m)
         C[isa.SHR]["ax_hi"], C[isa.SHR]["ax_lo"] = shr_hi, shr_lo
-        # MUL via the 8-bit-limb schoolbook (fp32, col-acc < 2^24) then re-split
-        mul_hi, mul_lo = self._mul_halves(v_scalar, ax_scalar, m)
+        # ---- MUL via the radix-256 limb schoolbook, ingesting from halves ----
+        mul_hi, mul_lo = self._mul_halves(vstk_hi, vstk_lo, axm_hi, axm_lo, m)
         C[isa.MUL]["ax_hi"], C[isa.MUL]["ax_lo"] = mul_hi, mul_lo
-        # DIV/MOD via the half-limb long division (fp32) — reuse the fp64 machine's
-        # _divmod but on our scalars (values, < 2^32); re-split the result to halves.
-        q_hi, q_lo, r_hi, r_lo = self._divmod_halves(v_scalar, ax_scalar, m)
+        # ---- DIV/MOD via the half-limb long division, bits read from halves ----
+        q_hi, q_lo, r_hi, r_lo = self._divmod_halves(vstk_hi, vstk_lo, axm_hi, axm_lo, m)
         C[isa.DIV]["ax_hi"], C[isa.DIV]["ax_lo"] = q_hi, q_lo
         C[isa.MOD]["ax_hi"], C[isa.MOD]["ax_lo"] = r_hi, r_lo
         return C
 
-    # ---- MUL / DIV as fp32 limb cells, re-split to halves ----
-    def _mul_halves(self, a, b, m):
-        from examples.clever_fp32_fullops import (limb_mul_from_limbs, MUL_LIMBS,
-                                                  MUL_OUT_LIMBS, MUL_LIMB_RADIX)
-        r = float(MUL_LIMB_RADIX)
-        def limb(x, i):
-            s = torch.floor(x / (r ** i))
-            return s - r * torch.floor(s / r)
-        al = [limb(a, i) for i in range(MUL_LIMBS)]
-        bl = [limb(b, i) for i in range(MUL_LIMBS)]
-        out = limb_mul_from_limbs(al, bl)
-        prod = torch.zeros_like(a)
-        for p in range(MUL_OUT_LIMBS - 1, -1, -1):
-            prod = prod * r + out[p]
-        return _mask_halves(torch.floor(prod / _H), _fold16(prod), m)
+    # ---- shift helpers on halves (no > 2^16 scalar) ----
+    @staticmethod
+    def _pow2_halves(n):
+        """2^n as halves, for n in [0,31] (n>=32 -> 0, matching a 32-bit shift fold).
+        n may be a per-lane fp32 count."""
+        p = torch.pow(torch.full_like(n, 2.0), torch.clamp(n, max=31.0))
+        p = torch.where(n >= 32.0, torch.zeros_like(p), p)
+        lo = _fold16(p)
+        hi = _fold16(torch.floor(p / _H))
+        return hi, lo
 
-    def _divmod_halves(self, v, d, m):
+    def _shr_halves(self, vhi, vlo, n, m):
+        """SHR: arithmetic right shift of the width-`m` SIGNED value by n bits =
+        floor(v_signed / 2^n), computed by dividing the magnitude and sign-filling the
+        top n bits when v is negative.  Uses the half-limb divmod (no > 2^16 scalar).
+        The sign bit is the top bit of the width `m` (0x80 for 8-bit, 0x80000000 for
+        32-bit) — matches the fp64 machine's ``v_signed = v - (m+1) if v >= (m>>1)+1``."""
+        vhi = _fold16(vhi); vlo = _fold16(vlo)
+        sign_thr = float((int(m) >> 1) + 1)               # smallest negative magnitude
+        if int(m) == _MASK32:
+            neg = (vhi >= 32768.0)
+        else:
+            neg = (vlo >= sign_thr)                       # 8/16-bit width: sign in lo half
+        # width-relative two's-complement magnitude of a negative: (m+1) - v.
+        mp1_hi, mp1_lo = _split32((int(m) + 1) & 0xFFFFFFFF if int(m) != _MASK32 else 0,
+                                  vhi.shape[0], self.device)
+        if int(m) == _MASK32:
+            nhi, nlo = _sub32_halves(torch.zeros_like(vhi), torch.zeros_like(vlo), vhi, vlo)
+        else:
+            nhi, nlo = _sub32_halves(mp1_hi, mp1_lo, vhi, vlo)
+        magh = torch.where(neg, nhi, vhi)
+        magl = torch.where(neg, nlo, vlo)
+        # floor(mag / 2^n) via the unsigned divmod (2^n as halves)
+        dh, dl = self._pow2_halves(n)
+        # divisor 0 only when n>=32; guard: n>=32 -> result 0 (or -1 for negatives)
+        qh, ql, _rh, _rl = self._divmod_halves(magh, magl, dh, dl, _MASK32)
+        # for negatives arithmetic shift rounds toward -inf: floor(-mag/2^n) =
+        # -(ceil(mag/2^n)) = -(q + (rem!=0)); simpler: -( (mag + 2^n -1) >> n ).
+        # Recompute via (mag + (2^n-1)) unsigned-div 2^n for the toward-zero->floor.
+        one_hi, one_lo = _split32(1, magh.shape[0], self.device)
+        d_m1_hi, d_m1_lo = _sub32_halves(dh, dl, one_hi, one_lo)      # 2^n - 1
+        adjh, adjl = _add32_halves(magh, magl, d_m1_hi, d_m1_lo)
+        qnh, qnl, _a, _b = self._divmod_halves(adjh, adjl, dh, dl, _MASK32)
+        negqh, negql = _sub32_halves(torch.zeros_like(qnh), torch.zeros_like(qnl), qnh, qnl)
+        outh = torch.where(neg, negqh, qh)
+        outl = torch.where(neg, negql, ql)
+        return _mask_halves(outh, outl, m)
+
+    # ---- MUL / DIV as fp32 limb cells, re-split to halves ----
+    @staticmethod
+    def _byte_limbs_of_halves(hi, lo):
+        """The four base-256 limbs (l0..l3, LSB first) of a 32-bit value carried as
+        16-bit halves.  Each limb is extracted from a HALF (< 2^16, fp32-EXACT) — no
+        value > 2^16 is ever formed, so the ingest is exact (this is the fix for the
+        pre-existing bug where the operand was reconstructed as a > 2^24 fp32 scalar
+        that lost precision for high 32-bit values like 0xFFFFFFFF)."""
+        l0 = _fold16(lo) - 256.0 * torch.floor(_fold16(lo) / 256.0)
+        l1 = torch.floor(_fold16(lo) / 256.0)
+        l2 = _fold16(hi) - 256.0 * torch.floor(_fold16(hi) / 256.0)
+        l3 = torch.floor(_fold16(hi) / 256.0)
+        return [l0, l1, l2, l3]
+
+    def _mul_halves(self, ahi, alo, bhi, blo, m):
+        """32-bit MUL as the radix-256 limb schoolbook (fp32, col-acc < 2^24), taking
+        the operands as HALVES and returning the low-32 product as halves.  Operands
+        are ingested limb-by-limb from the halves (each < 2^16) so no intermediate
+        exceeds 2^24 — fp32-EXACT for the full 0..2^32 range."""
+        from examples.clever_fp32_fullops import limb_mul_from_limbs
+        al = self._byte_limbs_of_halves(ahi, alo)
+        bl = self._byte_limbs_of_halves(bhi, blo)
+        out = limb_mul_from_limbs(al, bl)                # 8 base-256 output limbs
+        # low 32 bits = out[0..3]; halves: lo = l0 + 256*l1, hi = l2 + 256*l3.
+        lo = out[0] + 256.0 * out[1]
+        hi = out[2] + 256.0 * out[3]
+        return _mask_halves(hi, lo, m)
+
+    def _divmod_halves(self, vhi, vlo, dhi, dlo, m):
+        """UNSIGNED 32-bit long division taking dividend/divisor as HALVES and
+        returning (q_hi,q_lo,r_hi,r_lo).  Each MSB-first bit of the dividend is read
+        from the HALVES (bit i<16 from lo, i>=16 from hi) so no > 2^16 scalar is ever
+        formed — fp32-EXACT for the full 0..2^32 dividend (the earlier form divided a
+        reconstructed > 2^24 scalar and lost the high bits)."""
         from examples.clever_fp32_fullops import (_shl1_or_bit_halves, _ge_halves,
                                                   _sub_halves)
-        B = v.shape[0]
-        def halves(x):
-            lo = x - _H * torch.floor(x / _H)
-            hi = torch.floor(x / _H)
-            hi = hi - _H * torch.floor(hi / _H)
-            return hi, lo
-        dhi, dlo = halves(d)
+        B = vhi.shape[0]
+        vhi = _fold16(vhi); vlo = _fold16(vlo)
         q_hi = torch.zeros(B, dtype=FP, device=self.device)
         q_lo = torch.zeros(B, dtype=FP, device=self.device)
         rem_hi = torch.zeros(B, dtype=FP, device=self.device)
         rem_lo = torch.zeros(B, dtype=FP, device=self.device)
+        zero = torch.zeros(B, dtype=FP, device=self.device)
         for i in range(31, -1, -1):
-            s = v / float(1 << i)
-            f = torch.floor(s)
-            bit = f - 2.0 * torch.floor(f / 2.0)
+            if i >= 16:
+                src, k = vhi, i - 16
+            else:
+                src, k = vlo, i
+            f = torch.floor(src / float(1 << k))
+            bit = f - 2.0 * torch.floor(f / 2.0)          # bit i of the dividend
             rem_hi, rem_lo = _shl1_or_bit_halves(rem_hi, rem_lo, bit)
-            q_hi, q_lo = _shl1_or_bit_halves(q_hi, q_lo,
-                                             torch.zeros(B, dtype=FP, device=self.device))
+            q_hi, q_lo = _shl1_or_bit_halves(q_hi, q_lo, zero)
             ge = _ge_halves(rem_hi, rem_lo, dhi, dlo)
             s_hi, s_lo = _sub_halves(rem_hi, rem_lo, dhi, dlo)
             rem_hi = torch.where(ge, s_hi, rem_hi)
             rem_lo = torch.where(ge, s_lo, rem_lo)
             q_lo = torch.where(ge, q_lo + 1.0, q_lo)
-        d_is_zero = (d == 0.0)
+        d_is_zero = ((dhi == 0.0) & (dlo == 0.0))
         q_hi = torch.where(d_is_zero, torch.zeros_like(q_hi), q_hi)
         q_lo = torch.where(d_is_zero, torch.zeros_like(q_lo), q_lo)
         rem_hi = torch.where(d_is_zero, torch.zeros_like(rem_hi), rem_hi)

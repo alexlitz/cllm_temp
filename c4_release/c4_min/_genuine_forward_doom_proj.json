@@ -1,0 +1,14 @@
+{
+ "mode": "gpu-layer-projection",
+ "hidden": 3200,
+ "inter": 7920,
+ "n_layers": 136,
+ "FL": 46,
+ "is_qwen_cfg": true,
+ "per_layer_fwd_ms": 0.01273985765874386,
+ "per_op_ms": 79.70054951310158,
+ "fps_folded_1gpu": 2.3622365181067542e-06,
+ "fps_folded_2gpu": 4.7244730362135085e-06,
+ "fps_nofold_1gpu": 1.4050352670194968e-06,
+ "fps_nofold_2gpu": 2.8100705340389936e-06
+}

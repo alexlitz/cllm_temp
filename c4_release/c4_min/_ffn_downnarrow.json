@@ -1,0 +1,11 @@
+{
+  "NLIVE": 1181,
+  "FL": 46,
+  "B": 16384,
+  "max_linf_full": 0.0001220703125,
+  "max_linf_decode": 0.0001220703125,
+  "us_full": 56.469362607458606,
+  "us_narrow": 8.773134322836995,
+  "speedup": 6.4366235064320705,
+  "bit_identical": false
+}

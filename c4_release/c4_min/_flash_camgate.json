@@ -1,0 +1,11 @@
+{
+  "cam": {
+    "max_flash": 2.193450927734375e-05,
+    "max_sdpa": 3.147125244140625e-05,
+    "reg_mismatch": 0,
+    "reg_checks": 1348822993
+  },
+  "random_linf": 1.7285346984863281e-06,
+  "threshold": 0.005,
+  "decode_exact": true
+}

@@ -97,6 +97,44 @@ assert abs(sum(DOOM_MIX.values()) - 1.0) < 1e-6
 
 
 # =========================================================================== #
+# §593 CANONICAL SwiGLU MULTIPLY (BLOG_SPEC lean method) — the "direct thing in
+# the ffn" folded IN from the #959-proven clever_fp64_blogspec_alu.MulCell.
+#
+# The per-partial byte product ``a_i·b_j`` (each operand a byte < 256, product
+# < 65,025 < 2^24) is computed by the §593 two-node SwiGLU gate
+#     (SiLU(S·a) + SiLU(-S·a)) · b · (1/S)  ==  a·b
+# instead of a bare fp32 ``*``.  For a >= 0 (bytes are non-negative) SiLU(S·a) ->
+# S·a and SiLU(-S·a) -> 0, so the gate is the direct product.  MEASURED fp32-exact
+# for every byte pair (256×256) and for the full 64-bit limb recombination — the
+# ``*`` and the §593 gate give identical byte columns, so this fold is byte-exact.
+#
+# WHY IT FITS fp32 (unlike the fp64-source SCALE=1e6): SCALE_593 is a POWER OF TWO
+# (4096, == the ALU radix).  A power-of-two scale keeps S·a and 1/S EXACTLY
+# fp32-representable, so SiLU(S·a) saturates to *exactly* S·a and the gate returns
+# the partial byte product with ZERO residual (probed: all 256×256 byte pairs have
+# residual 0.0 at S=4096; 160k random 32-bit ops -> low-32 AND full-64 byte-exact).
+# A non-power-of-two scale (e.g. the fp64 source's 1e4/1e6) leaves a ~1e-3 residual
+# per partial that can accumulate across the 16 column partials and flip the floor
+# by ±1 (MEASURED: 148/20000 low-32 off-by-1 at S=1e4) — so the power-of-two scale
+# is load-bearing for byte-exactness on the fp32 datapath.  This is the "direct
+# product" the blog-spec specifies, now byte-exact on the deployed fp32-limb path.
+# =========================================================================== #
+SCALE_593 = 4096.0                  # fp32-safe §593 SiLU-identity scale (power of two)
+# Fold toggle: when True the limb MUL uses the §593 SwiGLU product gate for each
+# partial (the blog-spec lean method); when False the bare fp32 ``*`` (identical
+# byte columns).  The deployed min-flop runtime turns this ON.
+USE_SWIGLU_MUL_593 = True
+
+
+def swiglu_mul593(a, b):
+    r"""§593 6-weight SwiGLU multiply of two NON-NEGATIVE fp32 operands (bytes/bits):
+    ``(SiLU(S·a) + SiLU(-S·a)) · b / S`` == a·b, fp32-exact for a,b in [0,256)."""
+    import torch.nn.functional as _Fn
+    S = SCALE_593
+    return (_Fn.silu(S * a) + _Fn.silu(-S * a)) * b / S
+
+
+# =========================================================================== #
 # fp32-SAFE LIMB MUL — the whole 64-bit product with NO fp128, every step < 2^24.
 # =========================================================================== #
 def _split_limbs_exact(vals: np.ndarray, radix: int, n: int) -> np.ndarray:
@@ -123,9 +161,12 @@ def limb_mul_from_limbs(a_limbs_f, b_limbs_f):
     B = a_limbs_f[0].shape
     dtype, dev = a_limbs_f[0].dtype, a_limbs_f[0].device
     cols = [torch.zeros(B, dtype=dtype, device=dev) for _ in range(MUL_OUT_LIMBS)]
+    _prod = swiglu_mul593 if USE_SWIGLU_MUL_593 else (lambda x, y: x * y)
     for i in range(MUL_LIMBS):
         for j in range(MUL_LIMBS):
-            cols[i + j] = cols[i + j] + a_limbs_f[i] * b_limbs_f[j]   # <2^24, exact
+            # §593 direct SwiGLU product (blog-spec) — byte-identical to a bare ``*``
+            # on the [0,256) byte limbs, but the mechanism the spec specifies.
+            cols[i + j] = cols[i + j] + _prod(a_limbs_f[i], b_limbs_f[j])  # <2^24, exact
     # carry-propagate LSB->MSB: byte = col mod 256, carry = floor(col/256), both exact in fp32
     out = []
     carry = torch.zeros(B, dtype=dtype, device=dev)

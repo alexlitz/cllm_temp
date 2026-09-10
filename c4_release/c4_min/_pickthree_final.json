@@ -1,0 +1,47 @@
+{
+  "components": {
+    "ffn_doom_mix_us": 14.526,
+    "ffn_doom_mix_delta_us": 12.201,
+    "attn_fused_fp32_us": 16.259370992581047,
+    "attn_fused_fp16_us": 4.841356227795283,
+    "lm_sparse_us": 1.0121919331140816,
+    "decode_us": 0.0,
+    "base_attn_sdpa_us": 42.642,
+    "base_lm_dense_us": 8.61,
+    "base_per_op_us": 65.778
+  },
+  "emits": {
+    "folded_gameplay": 3668,
+    "nofold_render": 8930000
+  },
+  "table": {
+    "doom-mix|fused-fp32-EXACT": {
+      "per_op_1gpu_us": 31.79756292569513,
+      "folded_fps_1gpu": 8.573868879845769,
+      "nofold_fps_1gpu": 0.003521719042695888,
+      "folded_fps_2gpu": 17.147737759691537,
+      "nofold_fps_2gpu": 0.007043438085391776
+    },
+    "doom-mix|fused-fp16-<=1/2nib": {
+      "per_op_1gpu_us": 20.379548160909366,
+      "folded_fps_1gpu": 13.377535805552915,
+      "nofold_fps_1gpu": 0.005494826577241667,
+      "folded_fps_2gpu": 26.75507161110583,
+      "nofold_fps_2gpu": 0.010989653154483334
+    },
+    "doom-mix+delta|fused-fp32-EXACT": {
+      "per_op_1gpu_us": 29.47256292569513,
+      "folded_fps_1gpu": 9.250235071544086,
+      "nofold_fps_1gpu": 0.0037995366452882096,
+      "folded_fps_2gpu": 18.500470143088172,
+      "nofold_fps_2gpu": 0.007599073290576419
+    },
+    "doom-mix+delta|fused-fp16-<=1/2nib": {
+      "per_op_1gpu_us": 18.054548160909366,
+      "folded_fps_1gpu": 15.100246918049894,
+      "nofold_fps_1gpu": 0.006202430648981749,
+      "folded_fps_2gpu": 30.20049383609979,
+      "nofold_fps_2gpu": 0.012404861297963497
+    }
+  }
+}

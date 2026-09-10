@@ -1,0 +1,56 @@
+{
+ "isinstance_qwen2": true,
+ "device": "cuda:0",
+ "linear_density": 9.925447685759587e-05,
+ "dense_ok_vs_oracle": true,
+ "stages": {
+  "dense_kernel": {
+   "sparse_eq_dense": true,
+   "sparse_oracle_ok": true,
+   "isinstance_qwen2": true,
+   "sparsified_linears": 127,
+   "per_prog": {
+    "add_3_5": {
+     "eq_to_dense": true,
+     "oracle_ok": true
+    },
+    "sub_20_7": {
+     "eq_to_dense": true,
+     "oracle_ok": true
+    },
+    "chain_add": {
+     "eq_to_dense": true,
+     "oracle_ok": true
+    },
+    "countdown": {
+     "eq_to_dense": true,
+     "oracle_ok": true
+    }
+   }
+  },
+  "sparse_mm": {
+   "sparse_eq_dense": false,
+   "sparse_oracle_ok": false,
+   "isinstance_qwen2": true,
+   "sparsified_linears": 127,
+   "per_prog": {
+    "add_3_5": {
+     "eq_to_dense": false,
+     "oracle_ok": false
+    },
+    "sub_20_7": {
+     "eq_to_dense": false,
+     "oracle_ok": false
+    },
+    "chain_add": {
+     "eq_to_dense": false,
+     "oracle_ok": false
+    },
+    "countdown": {
+     "eq_to_dense": false,
+     "oracle_ok": false
+    }
+   }
+  }
+ }
+}

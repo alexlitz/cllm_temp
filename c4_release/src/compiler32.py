@@ -419,6 +419,14 @@ class Compiler32:
         self.symbols['getchar'] = Symbol('getchar', 'Sys', INT, Op.GETCHAR)
         self.symbols['putchar'] = Symbol('putchar', 'Sys', INT, Op.PUTCHAR)
 
+        # Raw PRTF alias (task #958): lets a user-defined printf/vfprintf (which
+        # SHADOWS the built-in `printf` syscall symbol) still reach the raw PRTF
+        # output path for single-byte emission (`__c4_prtf("%c", c)`), so ALL
+        # formatting runs in transformer-executed bytecode while only the final
+        # byte write goes through the syscall.  Purely a front-end symbol alias
+        # to Op.PRTF.
+        self.symbols['__c4_prtf'] = Symbol('__c4_prtf', 'Sys', INT, Op.PRTF)
+
     def emit(self, op: Op, imm: int = 0):
         self.code.append(int(op) + (imm << 8))
 

@@ -1,0 +1,65 @@
+{
+  "render_span": 8934937,
+  "render_fold_curve": {
+    "0": 8934937,
+    "8": 237525,
+    "12": 235785,
+    "20": 225369,
+    "30": 215154,
+    "31": 63039,
+    "39": 1673,
+    "77": 1396
+  },
+  "render_residual_top39": 1673,
+  "gamesim_per_tic": 1995,
+  "residual_emits_per_frame": {
+    "render_residual": 1673,
+    "gamesim": 1995,
+    "tail": 0,
+    "total_emits": 3668
+  },
+  "fold_ratio_vs_shallow": 1448.0580697928026,
+  "integrated_measured": true,
+  "hier_byte_exact_linf": 0.0048828125,
+  "hier_on": true,
+  "per_step_us_1gpu": {
+    "fused_composed": 15.031153914579814,
+    "fused_delta_composed": 12.95382455460565,
+    "flop_floor": 0.066,
+    "psh_archetype": 18.632367573445663
+  },
+  "fps": {
+    "INTEGRATED fused+hier (15.0us)": {
+      "kind": "MEASURED",
+      "us1": 15.031153914579814,
+      "fps_1gpu": 18.137538659564463,
+      "fps_2gpu": 36.275077319128926,
+      "clears_35_2gpu": true
+    },
+    "INTEGRATED fused+hier+delta (13.0us)": {
+      "kind": "MEASURED",
+      "us1": 12.95382455460565,
+      "fps_1gpu": 21.046150044283554,
+      "fps_2gpu": 42.09230008856711,
+      "clears_35_2gpu": true
+    },
+    "FLOP floor (0.066us)": {
+      "kind": "FLOOR",
+      "us1": 0.066,
+      "fps_1gpu": 4130.729321569016,
+      "fps_2gpu": 8261.458643138032,
+      "clears_35_2gpu": true
+    }
+  },
+  "integrated_fps_2gpu": {
+    "fused": 36.275077319128926,
+    "fused_delta": 42.09230008856711
+  },
+  "integrated_fps_1gpu": {
+    "fused": 18.137538659564463,
+    "fused_delta": 21.046150044283554
+  },
+  "clears_35_2gpu": true,
+  "us_needed_1g_to_clear35_2gpu": 15.578750584203148,
+  "measured_note": "LIVE INTEGRATED re-measure \u2014 HIER byte-split ON (fp32-EXACT carry, 100%% incl SP=0x10000), byte-exact L-inf=4.9e-03, 136L NLIVE=1181"
+}

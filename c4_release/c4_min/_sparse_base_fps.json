@@ -1,0 +1,113 @@
+{
+ "base": {
+  "BASE": {
+   "geometry": {
+    "hidden": 896,
+    "inter": 5210,
+    "layers": 13,
+    "qheads": 14,
+    "kv": 2,
+    "hd": 64,
+    "FRAME_LEN": 31
+   },
+   "dense_equiv_params": 205913344,
+   "nnz": {
+    "ffn": 28842,
+    "attn": 171,
+    "emb": 1013,
+    "lm": 36,
+    "total": 30062,
+    "per_layer_ffn": [
+     250,
+     250,
+     0,
+     115,
+     7,
+     290,
+     98,
+     22,
+     8,
+     20820,
+     6600,
+     279,
+     103
+    ]
+   },
+   "sparse_eq_dense_linf": 5.364418029785156e-07,
+   "flop_floor": {
+    "macs_per_token": 29049,
+    "macs_per_step": 900519,
+    "flops_per_step": 1801038,
+    "flop_floor_us_1gpu": 0.06478553956834532,
+    "flop_floor_us_2gpu": 0.03239276978417266
+   },
+   "batched_sweep": [
+    {
+     "B": 1,
+     "us_per_step": 73175.09651184082,
+     "us_per_lane_token": 2360.4869842529297,
+     "peak_gb": 0.000728064
+    },
+    {
+     "B": 64,
+     "us_per_step": 1172.7477113405864,
+     "us_per_lane_token": 37.830571333567306,
+     "peak_gb": 0.006434304
+    },
+    {
+     "B": 1024,
+     "us_per_step": 380.8135399594903,
+     "us_per_lane_token": 12.28430774062872,
+     "peak_gb": 0.093341184
+    },
+    {
+     "B": 16384,
+     "us_per_step": 411.81075357599184,
+     "us_per_lane_token": 13.28421785729006,
+     "peak_gb": 1.485424128
+    },
+    {
+     "B": 65536,
+     "us_per_step": 955.8861886034721,
+     "us_per_lane_token": 30.835038342047486,
+     "peak_gb": 5.93348352
+    }
+   ],
+   "best_us_per_step": 380.8135399594903,
+   "fps": {
+    "no-fold 8.93M|sparse 1GPU": {
+     "fps": 0.00029406013997993244,
+     "gap": 119023.2719143387
+    },
+    "no-fold 8.93M|sparse 2GPU": {
+     "fps": 0.0005881202799598649,
+     "gap": 59511.63595716935
+    },
+    "no-fold 8.93M|FLOPfloor 1GPU": {
+     "fps": 1.7285042868031708,
+     "gap": 20.248720392086327
+    },
+    "no-fold 8.93M|FLOPfloor 2GPU": {
+     "fps": 3.4570085736063416,
+     "gap": 10.124360196043163
+    },
+    "folded 5.31M|sparse 1GPU": {
+     "fps": 0.0004943930002936654,
+     "gap": 70793.88255741948
+    },
+    "folded 5.31M|sparse 2GPU": {
+     "fps": 0.0009887860005873307,
+     "gap": 35396.94127870974
+    },
+    "folded 5.31M|FLOPfloor 1GPU": {
+     "fps": 2.906073636608483,
+     "gap": 12.043741617244963
+    },
+    "folded 5.31M|FLOPfloor 2GPU": {
+     "fps": 5.812147273216966,
+     "gap": 6.021870808622482
+    }
+   }
+  }
+ }
+}

@@ -86,6 +86,28 @@ from .qwen_full_vm import (
 from .nibble_vm import S, SILU_S, RELU_S, _empty_spec
 from . import nibble_alu32 as A
 
+import os
+
+
+def hier_bytesplit_enabled() -> bool:
+    """True iff the HIERARCHICAL byte-split emit variant is active
+    (``C4_HIER_BYTESPLIT != '0'``, default OFF).  A MODEL CHANGE (re-bakes the
+    OUT_NIB emit weights) → gated so the OFF build is byte-identical to the golden
+    ``e50521f3`` / ``174ece66`` and the ON build produces its own fingerprint.
+
+    Motivation (measured, docs/SPARSEVM_HIERSPLIT_*): the current byte-split
+    ``byte_i = floor(V/256^i) - 256*floor(V/256^{i+1})`` puts a ``-256`` down-scale
+    on a ``RELU_S*V``-magnitude relu activation (~6.5M), so the OUT_BYTE down-row
+    reduction spans ~33M > 2^24 and is fp32-fragile → the fan-out-1 narrow output
+    GEMM tiles the huge reduction in a different order and yields WRONG nibbles,
+    FORCING the full-width dense reduction (the ~18µs binder). The hierarchical
+    variant STAGES the extract: r1=floor(V/256) into its OWN lane (scale +1, peak
+    130K) and byte0 = V - 256*r1 as a LINEAR combo of two BOUNDED lanes (each
+    ≤65536), so every down-row peak is ≤65536 < 2^24 → the down is NARROW (fan-out
+    ~2, gather-friendly) and byte-exact under a narrowed reduction. Same emitted
+    nibbles (byte-exact), narrower/sparsifiable down."""
+    return os.environ.get("C4_HIER_BYTESPLIT", "0") != "0"
+
 
 # ===========================================================================
 # The vanilla FRAME the model emits each VM step (all DISCRETE tokens).
@@ -180,6 +202,20 @@ class VanillaLayout:
         n_reg = len(CAM_REGS)
 
         self.OUT_BYTE = self._band("OUT_BYTE", n_reg * self.OUT_BYTES, off); off = self._off
+        # HIER byte-split scratch (flag-gated, default OFF -> band absent -> golden layout
+        # byte-identical): 2 carry lanes r1=floor(V/256), r2=floor(V/256^2) per register.
+        # Only allocated when C4_HIER_BYTESPLIT is ON so the OFF build's D_used / dim /
+        # weight hash are UNCHANGED.
+        self.HIER = hier_bytesplit_enabled()
+        if self.HIER:
+            # 5 scratch lanes/reg: q0=floor(rem/256), r2=floor(V/65536),
+            # r_hi=floor(V/4096), rem=V-4096*r_hi, rhi_hi=floor(r_hi/16)=[r_hi>=16].
+            # All bounded (rem<=4095, r_hi<=16, q0<=15) with floor-kmax<=16 -> the whole
+            # carry chain is fp32 NARROW-EXACT (NO quantity exceeds ~4095 -> RELU_S*x <<
+            # 2^23, and NO wide staircase re-summing).  See compile_hier_carry_* below.
+            self.HI_CARRY = self._band("HI_CARRY", n_reg * 5, off); off = self._off
+        else:
+            self.HI_CARRY = None
         self.OUT_NIB = self._band("OUT_NIB", n_reg * W, off); off = self._off
         self.MIRROR = self._band("MIRROR", n_reg * W, off); off = self._off
         self.EMIT_VAL = self._scalar("EMIT_VAL", off); off = self._off
@@ -207,6 +243,16 @@ class VanillaLayout:
 
     def out_byte(self, reg_idx: int, i: int) -> int:
         return self.OUT_BYTE + reg_idx * self.OUT_BYTES + i
+
+    # HI_CARRY scratch lane offsets per register.  HC_R1 now holds q0=floor(rem/256)
+    # (the low byte-1 partial), NOT the wide r1=floor(V/256) (which we no longer form).
+    HC_R1, HC_R2, HC_RHI, HC_REM, HC_RHI_HI = 0, 1, 2, 3, 4
+
+    def hi_carry(self, reg_idx: int, k: int) -> int:
+        """HIER scratch carry lane: k in {HC_R1=q0=floor(rem/256), HC_R2=floor(V/65536),
+        HC_RHI=floor(V/4096), HC_REM=V-4096*r_hi, HC_RHI_HI=floor(r_hi/16)}."""
+        assert self.HI_CARRY is not None, "HI_CARRY band not allocated (flag OFF)"
+        return self.HI_CARRY + reg_idx * 5 + k
 
     def out_nib(self, reg_idx: int, j: int) -> int:
         return self.OUT_NIB + reg_idx * self.REG_WIDTH + j
@@ -328,6 +374,186 @@ def compile_nibble_split(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]
                 u = A._clear(spec, u, dh)
                 u = A._floor_div_pow(spec, u, {b: 1.0}, 0.0, 16, 32, dh, 1.0)
                 u = A._floor_div_pow(spec, u, {b: 1.0}, 0.0, 256, 1, dh, -16.0)
+    return A._truncate(spec, u, dim)
+
+
+# ===========================================================================
+# (1-HIER) HIERARCHICAL byte-split (flag C4_HIER_BYTESPLIT, default OFF).  DISSOLVES
+#   the wide dense byte-split reduction (the ~18µs binder).  The base byte-split puts
+#   a -256 down-scale on a RELU_S*V-magnitude relu activation, so the OUT_BYTE down-row
+#   reduction spans ~33M > 2^24 (fp32-fragile: a narrow output GEMM re-tiles the huge
+#   reduction and yields WRONG nibbles → FORCES the full-width dense reduction).
+#
+#   HIER stages the extract so EVERY down-row reduction stays ≤65536 < 2^24:
+#     Stage A (compile_hier_carry):  r1[reg] = floor(V/256)      (scale +1, peak 130K)
+#                                    r2[reg] = floor(V/256^2)     (scale +1, peak ~1)
+#       Each carry lands on its OWN lane with a +1 down-scale, so the RELU_S*V staircase
+#       is never multiplied by a large scale — peak stays under 2^24.  r1 ≤ 256, r2 ≤ 1.
+#     Stage B (compile_byte_split_hier):  each OUT_BYTE is a LINEAR combo of two BOUNDED
+#       lanes (no wide staircase):
+#         byte_0 = V   - 256*r1     (V≤65536, r1≤256 → peak ≤65536)
+#         byte_1 = r1  - 256*r2     (r1≤256,  r2≤1   → peak ≤256)
+#         byte_2 = r2                                (≤1)
+#       Every down-row is now a 2-term (fan-in ~2) reduction of small-magnitude lanes →
+#       the down GEMM can be OUT-ROW-COMPACTED (narrow, gather-friendly) byte-exactly.
+#   The emitted nibbles are IDENTICAL to the base build (byte-exact); nibble-split runs
+#   UNCHANGED on the OUT_BYTE bytes (each <256, already narrow-safe).
+# ===========================================================================
+# FP32-EXACT CLOSING FIX (all-SP incl 0x10000): the PRIOR design formed the WIDE
+# r1=floor(V/256) (up to 256) and snapped it via a 257-wide relu staircase — but summing
+# ~256 near-1.0 ramp terms in fp32 drifts r1 by ~0.008, then byte0 = V - 256*r1 AMPLIFIES
+# that error x256 -> ~2.0 (crosses the nibble boundary).  ROOT FIX: never form the wide
+# r1; derive EVERY byte from quantities <= 4095, and never multiply a snapped value by a
+# scale > 16, so no fp32 amplification and no wide re-sum.  Key identities (V <= 0x10000):
+#   rem = V - 4096*r_hi     (<=4095, EXACT in fp32: r_hi<=16 clean int, 4096*r_hi & V both
+#                            exact ints <=65536, their difference is exact — no rounding)
+#   byte0 = V mod 256 = rem mod 256 = rem - 256*q0     where q0=floor(rem/256) in [0,15]
+#   byte1 = floor(V/256) mod 256 = 16*(r_hi mod 16) + q0   (r_hi<=16 -> r_hi mod 16<=15,
+#                                                            q0<=15 -> byte1<=255)
+#   byte2 = floor(V/65536) = r2 in {0,1}
+# Peak reduction: byte0 sees +rem(<=4095) and -256*q0(<=3840) -> ~4095 < 2^24; byte1 sees
+# +16*(r_hi mod 16)(<=240) and +q0(<=15) -> ~255.  q0/r_hi/r2 are snapped with kmax<=17
+# (<=17 near-1.0 terms -> no fp32 drift, provably exact).  NO snap wider than 17; NO scale
+# larger than 256 applied to a *snapped-noisy* value (256*q0 with q0 an EXACT small int).
+#   A:  r_hi = floor(V/4096) [kmax16]    r2 = floor(V/65536) [kmax1]
+#   A2: r_hi := snap(r_hi) [kmax17]      r2 := snap(r2) [kmax2]     (clean before use)
+#   B:  rem = V - 4096*r_hi [linear, exact]   rhi_hi = floor(r_hi/16)=[r_hi>=16] [kmax1]
+#   C:  q0 = floor(rem/256) [kmax16, rem<=4095]
+#   C2: q0 := snap(q0) [kmax16]                                      (q0<=15, tiny snap)
+#   byte-split-hier:  byte0 = rem - 256*q0 ; byte1 = 16*(r_hi - 16*rhi_hi) + q0 ; byte2=r2
+_SNAP_KMAX = 17            # r_hi in 0..16 (V<=0x10000 -> floor(V/4096)<=16)
+_SNAP_KMAX_Q0 = 16         # q0=floor(rem/256) in 0..15 (rem<=4095) -> tiny snap
+
+
+def _snap_int(spec, u, src, dst, kmax):
+    """dst := round-to-int(src) for a NEAR-INTEGER src in [0,kmax] (SET). Realised as
+    sum_{k=1..kmax}[src >= k] with the sharp ramp at k-0.5 (src ~n is 0.5 from any ramp
+    -> clean 0/1).  src magnitude small -> RELU_S*src << 2^23, no precision loss."""
+    u = A._clear(spec, u, dst)
+    for k in range(1, kmax + 1):
+        u = A._step_ge(spec, u, {src: 1.0}, 0.0, k, dst, 1.0)
+    return u
+
+
+def compile_hier_carry_a(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]:
+    """Layer A: r_hi=floor(V/4096) [kmax=16], r2=floor(V/65536) [kmax=1]."""
+    L = VL.L
+    A._ONE = L.ONE
+    val_lanes = _reg_val_lanes(L)
+    spec = _empty_spec(dim, len(CAM_REGS) * 40 + 8)
+    u = 0
+    for ri, reg in enumerate(CAM_REGS):
+        vlane = val_lanes[reg]
+        r_hi = VL.hi_carry(ri, VL.HC_RHI)
+        u = A._clear(spec, u, r_hi)
+        u = A._floor_div_pow(spec, u, {vlane: 1.0}, 0.0, 4096, 16, r_hi, 1.0)
+        r2 = VL.hi_carry(ri, VL.HC_R2)
+        u = A._clear(spec, u, r2)
+        u = A._floor_div_pow(spec, u, {vlane: 1.0}, 0.0, 65536, 1, r2, 1.0)
+    return A._truncate(spec, u, dim)
+
+
+def compile_hier_carry_a2(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]:
+    """Layer A2: INTEGER-SNAP r_hi and r2 in place (clean the wide-floor fp noise
+    before it is amplified x4096 in layer B).  r_hi<=16, r2<=1 -> tiny snap."""
+    L = VL.L
+    A._ONE = L.ONE
+    # per reg: snap r_hi (1 clear + 2*_SNAP_KMAX relu) + snap r2 (1 + 2*2). pad.
+    spec = _empty_spec(dim, len(CAM_REGS) * (2 * _SNAP_KMAX + 2 * 2 + 4) + 8)
+    u = 0
+    for ri, reg in enumerate(CAM_REGS):
+        r_hi = VL.hi_carry(ri, VL.HC_RHI)
+        r2 = VL.hi_carry(ri, VL.HC_R2)
+        u = _snap_int(spec, u, r_hi, r_hi, _SNAP_KMAX)
+        u = _snap_int(spec, u, r2, r2, 2)
+    return A._truncate(spec, u, dim)
+
+
+def compile_hier_carry_b(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]:
+    """Layer B: rem = V - 4096*r_hi [linear, EXACT in fp32]; rhi_hi = floor(r_hi/16) =
+    [r_hi>=16] [kmax1].  r_hi is a clean snapped int and V,4096*r_hi are exact ints
+    <=65536, so rem = V - 4096*r_hi is an EXACT fp32 subtraction (<=4095, no rounding)."""
+    L = VL.L
+    A._ONE = L.ONE
+    val_lanes = _reg_val_lanes(L)
+    spec = _empty_spec(dim, len(CAM_REGS) * 8 + 8)
+    u = 0
+    for ri, reg in enumerate(CAM_REGS):
+        vlane = val_lanes[reg]
+        r_hi = VL.hi_carry(ri, VL.HC_RHI)
+        rem = VL.hi_carry(ri, VL.HC_REM)
+        rhi_hi = VL.hi_carry(ri, VL.HC_RHI_HI)
+        u = A._clear(spec, u, rem)
+        u = A._ident(spec, u, {vlane: 1.0}, 0.0, rem, 1.0)          # + V
+        u = A._ident(spec, u, {r_hi: 1.0}, 0.0, rem, -4096.0)       # - 4096*r_hi (exact)
+        u = A._clear(spec, u, rhi_hi)
+        u = A._step_ge(spec, u, {r_hi: 1.0}, 0.0, 16, rhi_hi, 1.0)  # [r_hi>=16] (0/1)
+    return A._truncate(spec, u, dim)
+
+
+def compile_hier_carry_c(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]:
+    """Layer C: q0 = floor(rem/256) [kmax16, rem<=4095 -> q0<=15].  q0 is byte1's low
+    partial AND byte0's high-carry; it is SMALL (<=15) so its snap (C2) is a tiny
+    kmax<=16 staircase — no wide re-sum, fp32-exact."""
+    L = VL.L
+    A._ONE = L.ONE
+    spec = _empty_spec(dim, len(CAM_REGS) * 40 + 8)
+    u = 0
+    for ri, reg in enumerate(CAM_REGS):
+        rem = VL.hi_carry(ri, VL.HC_REM)
+        q0 = VL.hi_carry(ri, VL.HC_R1)
+        u = A._clear(spec, u, q0)
+        u = A._floor_div_pow(spec, u, {rem: 1.0}, 0.0, 256, 16, q0, 1.0)
+    return A._truncate(spec, u, dim)
+
+
+def compile_hier_carry_c2(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]:
+    """Layer C2: INTEGER-SNAP q0=floor(rem/256) (<=15) in place.  q0<=15 -> the snap is a
+    kmax<=16 near-1.0 staircase (<=15 terms) with no fp32 drift; byte0 = rem - 256*q0
+    then multiplies a CLEAN small int by 256 (exact, since q0 is an exact 0..15)."""
+    L = VL.L
+    A._ONE = L.ONE
+    spec = _empty_spec(dim, len(CAM_REGS) * (2 * _SNAP_KMAX_Q0 + 4) + 8)
+    u = 0
+    for ri, reg in enumerate(CAM_REGS):
+        q0 = VL.hi_carry(ri, VL.HC_R1)
+        u = _snap_int(spec, u, q0, q0, _SNAP_KMAX_Q0)
+    return A._truncate(spec, u, dim)
+
+
+def compile_byte_split_hier(VL: VanillaLayout, dim: int) -> Dict[str, torch.Tensor]:
+    """Stage B: OUT_BYTE from LINEAR combos of BOUNDED (<=4095) carry lanes — NO wide r1,
+    NO scale>256 on a noisy value.  Byte identities (V<=0x10000):
+      byte_0 = rem - 256*q0                     (rem<=4095, q0<=15 EXACT -> peak ~4095)
+      byte_1 = 16*(r_hi - 16*rhi_hi) + q0       (r_hi mod 16 <=15, q0<=15 -> byte1<=255)
+      byte_2 = r2                               (<=1)
+    Every down-row is a fan-in<=3 reduction of small lanes -> NARROW + fp32 byte-exact."""
+    L = VL.L
+    A._ONE = L.ONE
+    split_bytes = min(VL.OUT_BYTES, 3)
+    spec = _empty_spec(dim, len(CAM_REGS) * split_bytes * 6 + 4)
+    u = 0
+    for ri, reg in enumerate(CAM_REGS):
+        q0 = VL.hi_carry(ri, VL.HC_R1)
+        r2 = VL.hi_carry(ri, VL.HC_R2)
+        r_hi = VL.hi_carry(ri, VL.HC_RHI)
+        rem = VL.hi_carry(ri, VL.HC_REM)
+        rhi_hi = VL.hi_carry(ri, VL.HC_RHI_HI)
+        if split_bytes >= 1:
+            d0 = VL.out_byte(ri, 0)
+            u = A._clear(spec, u, d0)
+            u = A._ident(spec, u, {rem: 1.0}, 0.0, d0, 1.0)             # + rem
+            u = A._ident(spec, u, {q0: 1.0}, 0.0, d0, -256.0)          # - 256*q0
+        if split_bytes >= 2:
+            d1 = VL.out_byte(ri, 1)
+            u = A._clear(spec, u, d1)
+            u = A._ident(spec, u, {r_hi: 1.0}, 0.0, d1, 16.0)          # + 16*r_hi
+            u = A._ident(spec, u, {rhi_hi: 1.0}, 0.0, d1, -256.0)      # - 256*floor(r_hi/16)
+            u = A._ident(spec, u, {q0: 1.0}, 0.0, d1, 1.0)            # + q0
+        if split_bytes >= 3:
+            d2 = VL.out_byte(ri, 2)
+            u = A._clear(spec, u, d2)
+            u = A._ident(spec, u, {r2: 1.0}, 0.0, d2, 1.0)             # + r2
     return A._truncate(spec, u, dim)
 
 
@@ -553,7 +779,15 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
 
     # -- the fused-VM COMPUTE block specs (reused verbatim; built at L.D but baked into
     #    the full hidden_size, so the vanilla bands past L.D stay 0 through them) -----
-    compute_specs = _block_specs(L, code_size, subset, efficient_alu=subset.muldiv)
+    #    ``code_from_memory`` MUST match the LAYOUT (QwenFullLayout defaults it True):
+    #    True -> a 'code-cam' block fetches instr@PC from KV code frames (baked below,
+    #    program-length-independent); False -> pc-fetch/code-select read a baked
+    #    CODE_OP[k] table sized to code_size.  Previously build() left this at
+    #    _block_specs's default (False) while the layout was True (a 1-slot vestigial
+    #    table) — so no fetch worked past PC=0.  Thread the layout's setting through.
+    code_from_memory = getattr(VL.QL, "code_from_memory", True)
+    compute_specs = _block_specs(L, code_size, subset, efficient_alu=subset.muldiv,
+                                 code_from_memory=code_from_memory)
 
     # -- the vanilla emit/ingest FFN specs (built at the FULL dim: they address the
     #    vanilla bands past L.D) -----------------------------------------------------
@@ -561,10 +795,24 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
         ("ingest-slotdecode", compile_ingest_slotdecode(VL, dim)),
         ("reg-of-nib", compile_reg_of_nib(VL, dim)),
     ]
-    out_split = [
-        ("byte-split", compile_byte_split(VL, dim)),
-        ("nibble-split", compile_nibble_split(VL, dim)),
-    ]
+    if VL.HIER:
+        # HIER byte-split (flag C4_HIER_BYTESPLIT ON): stage the wide extract with only
+        # bounded-kmax (<=16) narrow-EXACT floors so every OUT_BYTE / carry down-row
+        # reduction is narrow-safe. Same emitted nibbles (byte-exact); nibble-split same.
+        out_split = [
+            ("hier-carry-a", compile_hier_carry_a(VL, dim)),
+            ("hier-carry-a2", compile_hier_carry_a2(VL, dim)),
+            ("hier-carry-b", compile_hier_carry_b(VL, dim)),
+            ("hier-carry-c", compile_hier_carry_c(VL, dim)),
+            ("hier-carry-c2", compile_hier_carry_c2(VL, dim)),
+            ("byte-split-hier", compile_byte_split_hier(VL, dim)),
+            ("nibble-split", compile_nibble_split(VL, dim)),
+        ]
+    else:
+        out_split = [
+            ("byte-split", compile_byte_split(VL, dim)),
+            ("nibble-split", compile_nibble_split(VL, dim)),
+        ]
     # muldiv build: the 32-bit MUL/DIV/MOD/SHL/SHR result lives in the L.AX NIBBLE band
     # (the ax-mux wrote it), not AX_VAL — override AX's byte-split OUT_NIB with it.
     if subset.muldiv:
@@ -624,6 +872,17 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
         # attention heads: read CAM (layer read_layer), emit-broadcast (emit_layer).
         _bake_read_cam(qm.layers[read_layer].self_attn, VL, arch)
         _bake_emit_broadcast(qm.layers[emit_layer].self_attn, VL, arch)
+        # CODE CAM (fetch@PC): when the layout is code-from-memory the program lives in
+        # KV §Memory as one CODE frame per instruction, and the compute block list
+        # carries a 'code-cam' block whose self_attn must hold the code fetch CAM (as
+        # qwen_full_vm's build does).  The vanilla build had OMITTED this; bake it here
+        # so fetch@PC works at every PC.  (When code_from_memory is OFF, the program is
+        # a baked CODE_OP[k] table read by the pc-fetch/code-select FFN blocks and
+        # there is no code-cam block — nothing to bake.)
+        code_layer = None
+        if getattr(L, "IS_CODE", None) is not None and "code-cam" in compute_names:
+            code_layer = compute_base + compute_names.index("code-cam")
+            Q._bake_code_cam(qm.layers[code_layer].self_attn, VL.QL, arch, comp, K)
         # memory CAM: the address-keyed KV read (LI/SI store-load), baked onto the
         # 'mem-cam' compute block's self_attn (the SAME _bake_memory_cam qwen_full_vm
         # uses; the store frames ride the token stream as persistent MEM tokens).
@@ -910,8 +1169,10 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
         return ids, ov
 
     # precompute the code-flags as index/value tensors for a fast scatter.
-    cf_keys = torch.tensor(list(cf.keys()), dtype=torch.long) if cf else torch.zeros(0, dtype=torch.long)
-    cf_vals = torch.tensor(list(cf.values()), dtype=torch.float32) if cf else torch.zeros(0)
+    cf_keys = (torch.tensor(list(cf.keys()), dtype=torch.long, device=vm.device)
+               if cf else torch.zeros(0, dtype=torch.long, device=vm.device))
+    cf_vals = (torch.tensor(list(cf.values()), dtype=torch.float32, device=vm.device)
+               if cf else torch.zeros(0, device=vm.device))
 
     def _forward_next_full(prev_frame: List[int], frame: List[int],
                            load_addr: Optional[int]) -> int:

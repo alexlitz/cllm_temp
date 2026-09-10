@@ -1,0 +1,46 @@
+{
+  "components": {
+    "ffn_doom_mix_us": 2.5572710851901377,
+    "ffn_doom_mix_delta_us": 2.14796219631487,
+    "attn_safe_us": 10.64081210643053,
+    "attn_sharp_us": 9.468011558055878,
+    "lm_sparse_us": 1.0126433335244656,
+    "attn_floor_us": 2.75168690647482,
+    "ffn_linf": 0.0050048828125,
+    "attn_safe_cam_linf": 3.719329833984375e-05,
+    "attn_sharp_cam_linf": 0.0004100799560546875
+  },
+  "emits": {
+    "folded_gameplay": 3668,
+    "nofold_render": 8930000
+  },
+  "baseline_pickthree": {
+    "per_op_delta_us": 29.47,
+    "folded_2gpu_fps": 18.5
+  },
+  "table": {
+    "doom-mix|attn-SAFE(both-tf32x3)": {
+      "per_op_1gpu_us": 14.210726525145134,
+      "folded_fps_1gpu": 19.184672559925342,
+      "folded_fps_2gpu": 38.369345119850685
+    },
+    "doom-mix+delta|attn-SAFE(both-tf32x3)": {
+      "per_op_1gpu_us": 13.801417636269866,
+      "folded_fps_1gpu": 19.753632736038178,
+      "folded_fps_2gpu": 39.507265472076355
+    },
+    "doom-mix|attn-SHARP-CAM(pv-tf32)": {
+      "per_op_1gpu_us": 13.037925976770481,
+      "folded_fps_1gpu": 20.910391400387866,
+      "folded_fps_2gpu": 41.82078280077573
+    },
+    "doom-mix+delta|attn-SHARP-CAM(pv-tf32)": {
+      "per_op_1gpu_us": 12.628617087895213,
+      "folded_fps_1gpu": 21.588122699901536,
+      "folded_fps_2gpu": 43.17624539980307
+    }
+  },
+  "best_safe_folded_2gpu_fps": 39.507265472076355,
+  "cleared_35_decode_exact": true,
+  "best_folded_2gpu_fps": 43.17624539980307
+}

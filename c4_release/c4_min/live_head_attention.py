@@ -136,13 +136,48 @@ def live_head_forward(self, x, past_kv=None, q_positions=None, use_cache=False):
     else:
         q_pos = q_positions.to(device=x.device, dtype=torch.long)
 
-    if past_kv is not None:
-        K_cache, V_cache, pos_cache = past_kv
-        K = torch.cat([K_cache, Knew], dim=2)
-        V = torch.cat([V_cache, Vnew], dim=2)
-        k_pos = torch.cat([pos_cache.to(x.device), q_pos], dim=0)
+    # SPLIT-KV (content_bound bounded-KV): the DROP-KV cache hands back a
+    # ``_SplitPastKV`` (global heads' full history + local heads' window-trimmed
+    # history on DIFFERENT position axes).  A live block carries BOTH global (memory/
+    # stack/LEV) and local (frame-ingest) live heads, so we assemble each head's K/V/
+    # k_pos FROM ITS OWN GROUP cache — exactly as ``local_attention.windowed_forward``
+    # does — instead of the single shared axis a plain 3-tuple past-KV allows.  This is
+    # the wire that lets dead-block-fusion + live-head attention compose with the
+    # content_bound bounded-KV cache (the quine/coreutils lever); byte-identical to the
+    # full-history read (dropped local keys are provably weight-0 past the window).
+    from .nibble_pure_forward_cached import _SplitPastKV as _SplitKV
+    split_kv = past_kv if isinstance(past_kv, _SplitKV) else None
+    if split_kv is None:
+        if past_kv is not None:
+            K_cache, V_cache, pos_cache = past_kv
+            K = torch.cat([K_cache, Knew], dim=2)
+            V = torch.cat([V_cache, Vnew], dim=2)
+            k_pos = torch.cat([pos_cache.to(x.device), q_pos], dim=0)
+        else:
+            K, V, k_pos = Knew, Vnew, q_pos
     else:
-        K, V, k_pos = Knew, Vnew, q_pos
+        # per-group assembled caches (used by the group-aware scorers below).
+        gm_all = getattr(self, "_global_head_mask", None)
+        _gidx = split_kv.g_idx.to(x.device)
+        _lidx = split_kv.l_idx.to(x.device)
+        if split_kv.Kg is not None:
+            Kg = torch.cat([split_kv.Kg, Knew[:, _gidx]], dim=2)
+            Vg = torch.cat([split_kv.Vg, Vnew[:, _gidx]], dim=2)
+            posg = torch.cat([split_kv.posg.to(x.device), q_pos], dim=0)
+        else:
+            Kg, Vg, posg = Knew[:, _gidx], Vnew[:, _gidx], q_pos
+        if split_kv.Kl is not None:
+            Kl = torch.cat([split_kv.Kl, Knew[:, _lidx]], dim=2)
+            Vl = torch.cat([split_kv.Vl, Vnew[:, _lidx]], dim=2)
+            posl = torch.cat([split_kv.posl.to(x.device), q_pos], dim=0)
+        else:
+            Kl, Vl, posl = Knew[:, _lidx], Vnew[:, _lidx], q_pos
+        # map a head index -> (its group's full K/V/pos, position-within-group).
+        _grp_of = {int(h): ("g", j) for j, h in enumerate(_gidx.tolist())}
+        _grp_of.update({int(h): ("l", j) for j, h in enumerate(_lidx.tolist())})
+        # for the returned cache, keep the plain new-rows tuple (the driver's commit
+        # re-splits into the two group caches) — matches windowed_forward's contract.
+        K = V = k_pos = None
 
     # Assemble the per-head attention output; dead heads stay ZERO (their true value).
     attn_out = x.new_zeros(B, H, S, HD)
@@ -175,14 +210,16 @@ def live_head_forward(self, x, past_kv=None, q_positions=None, use_cache=False):
             live_loc = live_idx.new_empty(0)
             live_glob = live_idx
 
-        def _full_scored(idx):
-            """Full-causal softmax1+ALiBi context for heads ``idx`` (the global heads /
-            the flag-off path).  Byte-identical to the original scored block."""
+        def _full_scored(idx, Ksrc, Vsrc, kpos_src):
+            """Full-causal softmax1+ALiBi context for heads ``idx`` reading key/value
+            ``Ksrc``/``Vsrc`` on position axis ``kpos_src`` (the SAME axis order as
+            ``idx`` — for split-KV the caller passes the group's slice + local head
+            positions).  Byte-identical to the original scored block."""
             if idx.numel() == 0:
                 return
-            Ql = Q[:, idx]; Kl = K[:, idx]; Vl = V[:, idx]
+            Ql = Q[:, idx]
             slopes = self.alibi_slopes[idx].view(1, -1, 1, 1)
-            scores = torch.matmul(Ql, Kl.transpose(-2, -1)) * self.scale
+            scores = torch.matmul(Ql, Ksrc.transpose(-2, -1)) * self.scale
             if past_kv is None and q_positions is None:
                 pos = torch.arange(S, device=x.device)
                 dist = (pos.unsqueeze(0) - pos.unsqueeze(1)).abs().float()
@@ -191,24 +228,62 @@ def live_head_forward(self, x, past_kv=None, q_positions=None, use_cache=False):
                     torch.full((S, S), float("-inf"), device=x.device), diagonal=1)
                 scores = scores + causal
             else:
-                dist = (q_pos.unsqueeze(1) - k_pos.unsqueeze(0)).abs().float()
+                dist = (q_pos.unsqueeze(1) - kpos_src.unsqueeze(0)).abs().float()
                 scores = scores - slopes * dist.unsqueeze(0)
-                mask = (k_pos.unsqueeze(0) > q_pos.unsqueeze(1))   # [Sq, Sk]
+                mask = (kpos_src.unsqueeze(0) > q_pos.unsqueeze(1))   # [Sq, Sk]
                 scores = scores.masked_fill(
                     mask.unsqueeze(0).unsqueeze(0), float("-inf"))
             a = softmax1(scores, dim=-1)
-            attn_out[:, idx] = torch.matmul(a, Vl)
+            attn_out[:, idx] = torch.matmul(a, Vsrc)
 
-        if live_loc.numel() > 0:
-            from .banded_local_attn import banded_local_context
-            attn_out[:, live_loc] = banded_local_context(
-                Q[:, live_loc], K[:, live_loc], V[:, live_loc], q_pos, k_pos,
-                self.alibi_slopes[live_loc], self.scale, int(W))
-        _full_scored(live_glob)
+        if split_kv is None:
+            # single shared axis (plain 3-tuple / no past): the original path.
+            if live_loc.numel() > 0:
+                from .banded_local_attn import banded_local_context
+                attn_out[:, live_loc] = banded_local_context(
+                    Q[:, live_loc], K[:, live_loc], V[:, live_loc], q_pos, k_pos,
+                    self.alibi_slopes[live_loc], self.scale, int(W))
+            _full_scored(live_glob, K[:, live_glob] if live_glob.numel() else K,
+                         V[:, live_glob] if live_glob.numel() else V, k_pos)
+        else:
+            # SPLIT-KV: each live head reads its OWN group cache.  Partition the live
+            # heads STRICTLY by group membership (a global head is never windowed and
+            # vice versa), then score each set against ITS group's axis: the global
+            # group full-causal, the local group windowed (banded kernel on, else the
+            # trimmed-cache full-scored which is byte-equivalent since the cache already
+            # holds only the in-window rows and out-of-window weight is provably 0).
+            gset = set(int(h) for h in _gidx.tolist())
+            gl = live_idx[torch.tensor([int(h) in gset for h in live_idx.tolist()],
+                                       device=x.device, dtype=torch.bool)]
+            lo = live_idx[torch.tensor([int(h) not in gset for h in live_idx.tolist()],
+                                       device=x.device, dtype=torch.bool)]
+
+            def _group_cols(idx, Kgrp, Vgrp):
+                cols = torch.tensor([_grp_of[int(h)][1] for h in idx.tolist()],
+                                    device=x.device, dtype=torch.long)
+                return Kgrp[:, cols], Vgrp[:, cols]
+
+            if gl.numel() > 0:
+                Kgl, Vgl = _group_cols(gl, Kg, Vg)
+                _full_scored(gl, Kgl, Vgl, posg)
+            if lo.numel() > 0:
+                Klo, Vlo = _group_cols(lo, Kl, Vl)
+                if banded_on:
+                    from .banded_local_attn import banded_local_context
+                    attn_out[:, lo] = banded_local_context(
+                        Q[:, lo], Klo, Vlo, q_pos, posl,
+                        self.alibi_slopes[lo], self.scale, int(W))
+                else:
+                    _full_scored(lo, Klo, Vlo, posl)
 
     out = attn_out.transpose(1, 2).contiguous().view(B, S, D)
     out = x + self.W_o.linear(out)
     if use_cache:
+        if split_kv is not None:
+            # return the plain new-rows tuple; the driver's split-cache commit
+            # re-routes each head group into its own trimmed cache (matches
+            # windowed_forward's use_cache contract).
+            return out, (Knew, Vnew, q_pos)
         return out, (K, V, k_pos)
     return out
 
