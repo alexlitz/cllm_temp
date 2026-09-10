@@ -1542,9 +1542,19 @@ def _lib_subroutine_new_params() -> Dict[str, int]:
 def _neural_io_head_nonzero(n_heads: int = 8) -> Dict[str, int]:
     """The REAL nonzero parameter count of the position-signature STDIN read head
     (§704-712) — the ONLY neural weights the I/O pathway adds (files/printf are
-    tool-call, §851).  Built exactly as ``IOPositionBuffer.read_run_neural``: a
-    shared BOS key (Q/K) per head + a value passthrough (256-wide) + head-0's
-    output fold + the ALiBi slope ladder.  Counted from the built ``Attn``."""
+    tool-call, §851).  Built EXACTLY as ``IOPositionBuffer.read_run_neural``: a
+    shared BOS key (Q/K) per head + the ALiBi slope ladder (the GENUINE nh-head
+    multi-slope position signature) + a HEAD-0-ONLY value passthrough / output fold.
+
+    NARROWED VALUE PROJECTION (#972): the multi-slope BOS position signature genuinely
+    spans ALL nh heads (W_q/W_k/ALiBi), but only HEAD 0's value is ever folded into
+    the residual by W_o — heads 1..nh-1's value-passthrough identity was dead weight
+    (``(nh-1)*256`` unrolled nonzeros whose attention output is discarded).  So the
+    census mirrors the runtime: W_v is restricted to head 0's 256 one-hot byte lanes.
+    Byte-identical reads verified (read-region L-inf==0 vs the full-width head +
+    verify_syscalls_fp64 byte-exact).  The 256-wide one-hot is load-bearing (the soft
+    softmax1 peak ~0.37 -> argmax over one-hot lanes recovers the byte EXACTLY; a
+    scalar/8-bit band would blend neighbours and break byte-exactness)."""
     from c4_min.blogspec_model import Attn
     d_key, d_val = 1, 256
     head_dim = d_key + d_val
@@ -1554,17 +1564,15 @@ def _neural_io_head_nonzero(n_heads: int = 8) -> Dict[str, int]:
         attn.W_q.zero_(); attn.W_k.zero_(); attn.W_v.zero_(); attn.W_o.zero_()
         for h in range(n_heads):
             base = h * head_dim
-            attn.W_q[base + 0, 0] = 30.0
-            attn.W_k[base + 0, 0] = 1.0
-            for v in range(d_val):
-                attn.W_v[base + d_key + v, d_key + v] = 1.0
-            if h == 0:
-                for v in range(d_val):
-                    attn.W_o[d_key + v, base + d_key + v] = 1.0
+            attn.W_q[base + 0, 0] = 30.0                    # shared BOS key: Q ...
+            attn.W_k[base + 0, 0] = 1.0                     #             ... and K
+        for v in range(d_val):                              # HEAD-0-ONLY value path
+            attn.W_v[0 + d_key + v, d_key + v] = 1.0        # base==0 for head 0
+            attn.W_o[d_key + v, 0 + d_key + v] = 1.0        # fold head-0 values back
     nz = {
         "W_q(shared BOS key, per head)": int((attn.W_q != 0).sum()),
         "W_k(shared BOS key, per head)": int((attn.W_k != 0).sum()),
-        "W_v(value passthrough, 256/head)": int((attn.W_v != 0).sum()),
+        "W_v(head-0 value passthrough, 256)": int((attn.W_v != 0).sum()),
         "W_o(head-0 value fold, 256)": int((attn.W_o != 0).sum()),
         "alibi_slopes(distinct/head)": n_heads,
     }

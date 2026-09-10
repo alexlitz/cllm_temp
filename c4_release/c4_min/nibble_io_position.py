@@ -379,11 +379,19 @@ class IOPositionBuffer:
                 base = h * head_dim
                 attn.W_q[base + 0, 0] = BOS_KEY_SCALE      # shared BOS key: Q ...
                 attn.W_k[base + 0, 0] = 1.0                #             ... and K
-                for v in range(d_val):                     # value passthrough
-                    attn.W_v[base + d_key + v, d_key + v] = 1.0
-                if h == 0:                                 # fold head-0 values back
-                    for v in range(d_val):
-                        attn.W_o[d_key + v, base + d_key + v] = 1.0
+            # NARROWED VALUE PROJECTION (#972): the genuine read is the full nh-head
+            # multi-slope BOS position signature (W_q/W_k/ALiBi over ALL heads, above),
+            # but only HEAD 0's value is ever folded into the residual by W_o.  Heads
+            # 1..nh-1's value-passthrough identity was therefore dead weight (7*256 =
+            # 1792 unrolled nonzeros) — their attention output is discarded.  Restrict
+            # the value passthrough + output fold to head 0's 256 one-hot byte lanes.
+            # The 256-wide one-hot is load-bearing (soft softmax1 weights ~0.37 peak ->
+            # argmax over one-hot lanes recovers the byte EXACTLY, where a scalar/8-bit
+            # band would blend neighbours and break byte-exactness).  Byte-identical
+            # reads verified over the neural-stdin battery + verify_syscalls_fp64.
+            for v in range(d_val):                         # head-0 value passthrough
+                attn.W_v[0 + d_key + v, d_key + v] = 1.0   # base==0 for head 0
+                attn.W_o[d_key + v, 0 + d_key + v] = 1.0   # fold head-0 values back
 
         # Residual: every token carries the shared BOS-key lane; byte tokens also
         # carry their one-hot value.  Row 0 is the marker (§706).
