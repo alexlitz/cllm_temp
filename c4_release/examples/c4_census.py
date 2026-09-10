@@ -711,11 +711,89 @@ def golden_check() -> bool:
 # =========================================================================== #
 # MAIN
 # =========================================================================== #
+def _read_head_u() -> Dict[str, dict]:
+    """Measure the neural-READ head U (nonzero W_q/W_k/W_v/W_o, + alibi_slopes for
+    the legacy head) from a REAL ``blogspec_model.Attn`` build of each head — the
+    honest head footprint that the core-only 5-metric table does NOT include.
+
+      * RoPE fp32-native sink head (DEFAULT, both runtimes) — normal-softmax BOS
+        sink + RoPE(theta_k=2^k, n_freqs>=16) + a COMPACT 8-bit value band.
+      * legacy softmax1+ALiBi 256-one-hot head (``C4_ATTN_LEGACY=1``).
+
+    Head U is buffer-length-invariant (weights are the fixed projection layout,
+    not the token count); n_freqs floors at 16 so the deployed RoPE head is
+    d_pos=32 -> W_q=W_k=32.  Whole-model U = core U (the table) + head U."""
+    import torch as _t
+    from c4_min.blogspec_model import Attn
+    from c4_min.nibble_io_position import (
+        _rope_n_freqs, ROPE_SCALE, alibi_slopes, BOS_KEY_SCALE)
+    N = 2048                                  # representative buffer (head U is N-invariant)
+
+    n_freqs = _rope_n_freqs(N + 1)
+    d_pos = 2 * n_freqs; d_val = 8; head_dim = d_pos + d_val
+    attn = Attn(dim=head_dim, n_heads=1, max_seq_len=N + 16,
+                positional="alibi", sink="bos_sink").to(_t.float32)
+    with _t.no_grad():
+        attn.alibi_slopes.copy_(_t.zeros(1, dtype=_t.float32))
+        attn.W_q.zero_(); attn.W_k.zero_(); attn.W_v.zero_(); attn.W_o.zero_()
+        for j in range(d_pos):
+            attn.W_q[j, j] = 1.0; attn.W_k[j, j] = 1.0
+        for v in range(d_val):
+            attn.W_v[d_pos + v, d_pos + v] = 1.0; attn.W_o[d_pos + v, d_pos + v] = 1.0
+    rope_nz = {"W_q": int((attn.W_q != 0).sum()), "W_k": int((attn.W_k != 0).sum()),
+               "W_v": int((attn.W_v != 0).sum()), "W_o": int((attn.W_o != 0).sum())}
+
+    d_key = 1; d_valL = 256; head_dimL = d_key + d_valL; nhL = 8
+    dimL = head_dimL * nhL
+    slopes = alibi_slopes(nhL)
+    attnL = Attn(dim=dimL, n_heads=nhL, max_seq_len=N + 16)
+    with _t.no_grad():
+        attnL.alibi_slopes.copy_(_t.tensor(slopes))
+        attnL.W_q.zero_(); attnL.W_k.zero_(); attnL.W_v.zero_(); attnL.W_o.zero_()
+        for h in range(nhL):
+            base = h * head_dimL
+            attnL.W_q[base + 0, 0] = BOS_KEY_SCALE; attnL.W_k[base + 0, 0] = 1.0
+        for v in range(d_valL):
+            attnL.W_v[0 + d_key + v, d_key + v] = 1.0
+            attnL.W_o[d_key + v, 0 + d_key + v] = 1.0
+    leg_nz = {"W_q": int((attnL.W_q != 0).sum()), "W_k": int((attnL.W_k != 0).sum()),
+              "W_v": int((attnL.W_v != 0).sum()), "W_o": int((attnL.W_o != 0).sum()),
+              "alibi_slopes": nhL}
+    return {"rope_fp32": {"nonzero": rope_nz, "U": sum(rope_nz.values()), "n_freqs": n_freqs},
+            "legacy_softmax1_alibi": {"nonzero": leg_nz, "U": sum(leg_nz.values())}}
+
+
+def print_read_head_census(fp64: MachineCensus, fp32: MachineCensus):
+    """Print the READ-head U + the whole-model U (core + head) for both runtimes,
+    both head modes.  The core 5-metric table is head-agnostic; this adds the
+    head footprint the conversion changed."""
+    heads = _read_head_u()
+    rope_u = heads["rope_fp32"]["U"]
+    leg_u = heads["legacy_softmax1_alibi"]["U"]
+    print("=" * 100)
+    print("NEURAL-READ HEAD U + WHOLE-MODEL U (core table U + READ head U)")
+    print("=" * 100)
+    print(f"  RoPE fp32-native sink head (DEFAULT): U={rope_u}  "
+          f"{heads['rope_fp32']['nonzero']}  (n_freqs={heads['rope_fp32']['n_freqs']})")
+    print(f"  legacy softmax1+ALiBi 256-one-hot   : U={leg_u}  "
+          f"{heads['legacy_softmax1_alibi']['nonzero']}")
+    print(f"  >>> READ head U shrinks {leg_u} (legacy) -> {rope_u} (RoPE compact band)\n")
+    print(f"  {'machine':28s} {'core U':>8s} {'+legacy head':>14s} {'+RoPE head':>12s}")
+    print("  " + "-" * 66)
+    for m, tag in ((fp32, "fp32-limb"), (fp64, "fp64-whole")):
+        print(f"  {tag:28s} {m.U:>8d} {m.U + leg_u:>14d} {m.U + rope_u:>12d}")
+    print("  " + "-" * 66)
+    print(f"  fp32-limb whole-model U: {fp32.U + leg_u} (legacy)  ->  {fp32.U + rope_u} (RoPE, DEFAULT)")
+    print(f"  fp64-whole whole-model U: {fp64.U + rope_u} (RoPE, DEFAULT; unified fp32 head)")
+
+
 def main():
     ap = argparse.ArgumentParser(description="the canonical 5-metric clever-VM census")
     ap.add_argument("--dump-fp64", action="store_true", help="realized-weight dump for fp64-whole")
     ap.add_argument("--reconcile", action="store_true", help="map prior numbers to metrics")
     ap.add_argument("--kernels", action="store_true", help="force the K profiler (needs CUDA)")
+    ap.add_argument("--read-head", action="store_true",
+                    help="also print the READ-head U + whole-model U (core+head)")
     ap.add_argument("--frame", action="store_true", help="include the 30-token register frame")
     ap.add_argument("--golden-check", action="store_true")
     ap.add_argument("--device", default=None)
@@ -727,6 +805,7 @@ def main():
     do_recon = args.reconcile or args.all
     do_kernels = args.kernels or args.all
     do_golden = args.golden_check or args.all
+    do_read_head = args.read_head or args.all
 
     fp64 = build_fp64_whole(frame=args.frame)
     fp32 = build_fp32_limb(frame=args.frame)
@@ -737,6 +816,10 @@ def main():
 
     if do_table:
         print_five_metric_table([fp64, fp32], kernels)
+        print()
+
+    if do_read_head:
+        print_read_head_census(fp64, fp32)
         print()
 
     if do_dump:

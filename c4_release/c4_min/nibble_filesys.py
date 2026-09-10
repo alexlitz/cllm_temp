@@ -272,17 +272,20 @@ class InputKVStream:
     """
 
     def __init__(self, data: bytes = b"", neural: bool = True, n_heads: int = 8,
-                 attn_mode: str = None):
+                 attn_mode: str = None, compute_dtype=None):
         self.data = bytes(data)
         self.pos = 0
         self.neural = neural
         self.n_heads = n_heads
         # attn_mode selects the READ head's attention construction (None = the
-        # runtime default in nibble_io_position._default_attn_mode; the fp64-whole
-        # runtime passes ATTN_MODE_ROPE, the fp32-limb runtime passes
-        # ATTN_MODE_LEGACY — its "no fp64 on the datapath" contract is incompatible
-        # with the fp64-precision RoPE head).
+        # runtime default in nibble_io_position._default_attn_mode; both the
+        # fp64-whole AND the fp32-limb runtime now use the RoPE head).  The
+        # fp32-limb runtime additionally passes ``compute_dtype=torch.float32`` so
+        # the RoPE head runs FP32-NATIVE (no fp64 tensor created) and honors its
+        # strict "no fp64 on the datapath" contract; the fp64-whole runtime leaves
+        # it None (fp64, the runtime is fp64 anyway).
         self.attn_mode = attn_mode
+        self.compute_dtype = compute_dtype
         self._buf = None
         if neural:
             # Lazy import so the transformer dep only loads on the neural path.
@@ -300,7 +303,8 @@ class InputKVStream:
             # advances ``pos`` by exactly the bytes actually present (ZFOD would
             # pad the rest with 0).
             vals = self._buf.read_run_neural(self.pos, avail,
-                                             attn_mode=self.attn_mode)
+                                             attn_mode=self.attn_mode,
+                                             compute_dtype=self.compute_dtype)
             chunk = bytes(vals)
         else:
             chunk = self.data[self.pos:self.pos + n]        # reference slice

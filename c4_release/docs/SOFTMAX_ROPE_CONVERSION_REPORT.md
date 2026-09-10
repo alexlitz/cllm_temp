@@ -1,5 +1,17 @@
 # SOFTMAX + ROPE CONVERSION — min-flop c4-on-transformer VM
 
+> **SUPERSEDED (in part) by [`docs/FP32_ROPE_HEAD_REPORT.md`](FP32_ROPE_HEAD_REPORT.md)
+> (branch `fp32-rope-head`).** Section (d)/(e) below said fp32-limb was DEFERRED to
+> legacy because "the RoPE head needs fp64 rotary precision". That concern was
+> **empirically DISPROVED**: an **fp32-native** RoPE sink head is byte-exact (0
+> mismatch on 256/256 bytes + 20K buffers) — the query and its matching key are
+> rotated by the SAME host-fp64 scalar factors, so an imprecise `cos/sin` at a huge
+> `θ_k·p` angle is IDENTICAL for both and the self-score stays the argmax; the
+> normal-softmax BOS sink then makes the non-match mass underflow the `1 + e^-Δ` add
+> in fp32. fp32-limb is now converted to normal-softmax+RoPE **BY DEFAULT** (0
+> `_Fp64Tripwire` hits), and the fp64-whole runtime shares the SAME fp32 head. See
+> the new report for the fp32 head design, the Δ margin, and all byte-exact gates.
+
 **Branch:** `softmax-rope-convert` (off `softmax-rope-probe` @ `9a2b38d6`, whole-model U=1,199 legacy).
 **Scope:** switch the canonical min-flop READ / dispatch attention from **softmax1 +
 ALiBi + 256-wide one-hot value band** to **normal softmax + RoPE + a compact 8-bit

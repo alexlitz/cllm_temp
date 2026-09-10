@@ -393,7 +393,8 @@ class IOPositionBuffer:
 
     # -- the neural READ run: n sequential bytes through ONE real Attn forward -
     def read_run_neural(self, start: int, n: int,
-                        attn_mode: str | None = None) -> List[int]:
+                        attn_mode: str | None = None,
+                        compute_dtype: "torch.dtype | None" = None) -> List[int]:
         """Retrieve ``n`` consecutive bytes ``[start, start+n)`` through the REAL
         ``blogspec_model.Attn`` forward — the neural stdin / GETCHAR read path
         (§710, §715), the drop-in for a Python buffer slice.
@@ -416,6 +417,14 @@ class IOPositionBuffer:
             the bounded-KV generic-runtime oracle that relies on softmax1's
             exact-0 sink.
 
+        ``compute_dtype`` (RoPE path only) selects the attention datatype:
+        ``torch.float64`` (default) is the historical fp64-precision head;
+        ``torch.float32`` runs the WHOLE head in fp32 with NO fp64 tensor created
+        (the fp32-native head — honors the ``_Fp64Tripwire`` contract).  The fp32
+        head is byte-exact: the normal-softmax BOS sink makes the non-match mass
+        ``e^-Δ`` (Δ≈40) UNDERFLOW the ``1 + e^-Δ`` add in fp32 (fp32 eps ~1.2e-7),
+        so the select stays EXACTLY hard and the 8-bit band reads the byte exactly.
+
         Bytes outside the buffer read as 0 (ZFOD short read).  Byte-for-byte
         identical to ``list(self._bytes[start:start+n])`` in either mode, but
         computed by attention over the token stream, not a Python list slice.
@@ -428,7 +437,7 @@ class IOPositionBuffer:
         mode = attn_mode if attn_mode is not None else _default_attn_mode()
         if mode == ATTN_MODE_LEGACY:
             return self._read_run_softmax1_alibi(start, n)
-        return self._read_run_rope_sink(start, n)
+        return self._read_run_rope_sink(start, n, compute_dtype=compute_dtype)
 
     # -- LEGACY: softmax1 + ALiBi + 256-wide one-hot value band ---------------
     def _read_run_softmax1_alibi(self, start: int, n: int) -> List[int]:
@@ -479,7 +488,8 @@ class IOPositionBuffer:
         return result
 
     # -- DEFAULT: normal softmax + BOS sink + RoPE(b) + compact 8-bit band -----
-    def _read_run_rope_sink(self, start: int, n: int) -> List[int]:
+    def _read_run_rope_sink(self, start: int, n: int,
+                            compute_dtype: "torch.dtype | None" = None) -> List[int]:
         """The canonical READ head: normal softmax over ``[BOS 0-logit sink, keys]``
         (``sink="bos_sink"``) + RoPE binary-distance position matching
         (``theta_k = 2^k``) + a compact 8-BIT value band.  Head U 48.
@@ -491,8 +501,26 @@ class IOPositionBuffer:
         self-score is exactly ``SCALE`` and any other distance decorrelates below
         it (§743).  Biasing the match by ``-ROPE_ZFOD_BIAS·SCALE`` drops every
         non-match below 0 so the BOS sink out-weighs it (exact ZFOD 0).  n_freqs
-        is sized to the buffer distance (>=16) and the whole forward runs in
-        float64 (§595) so the read is byte-exact for arbitrarily long buffers."""
+        is sized to the buffer distance (>=16).
+
+        ``compute_dtype`` selects the attention datatype:
+
+          * ``torch.float64`` (DEFAULT) — the historical fp64-precision head
+            (§595: doubles for the RoPE rotary precision over long buffers).  The
+            fp64-whole runtime is fp64 anyway, so this costs it nothing.
+          * ``torch.float32`` — the **fp32-native** head: the WHOLE forward runs
+            on fp32 tensors and NO fp64 tensor is ever created, so it honors the
+            fp32-limb runtime's strict ``_Fp64Tripwire`` "no fp64 on the datapath"
+            contract.  It is byte-exact: the normal-softmax BOS sink makes the
+            non-match softmax mass ``e^-Δ`` (Δ is the post-scale self-vs-cross
+            logit gap, ≈40 here) UNDERFLOW the ``1 + e^-Δ`` addition in fp32
+            (fp32 eps ~1.2e-7 → the sum rounds to EXACTLY 1.0), so the matched
+            select stays EXACTLY hard (weight indistinguishable from 1); the 8
+            value bits are read at weight ~1 → round → the byte exactly.  The
+            rotary factors ``cos/sin(theta_k·p)`` are host fp64 SCALARS applied to
+            the fp32 tensor identically for the query and the matching key, so the
+            matched-distance self-score (the argmax) is unchanged by the tensor
+            dtype (verified 0-mismatch on 256/256 bytes + a 2K buffer)."""
         from .blogspec_model import Attn
         from . import nibble_rope as R
 
@@ -506,7 +534,7 @@ class IOPositionBuffer:
         nh = 1                                   # RoPE binary match needs no slope ladder
         dim = head_dim
         seq_len = 1 + N                          # MARKER + one row per buffered byte
-        DT = torch.float64                       # §595: doubles for the RoPE precision
+        DT = compute_dtype if compute_dtype is not None else torch.float64
         # ``Attn.forward`` multiplies the raw Q·K dot by ``self.scale = head_dim^-0.5``.
         # We want the POST-scale rotary self-score to equal ``scale`` (SCALE), so the
         # hard-select margin is the full SCALE regardless of head_dim.  Size alpha for
@@ -544,9 +572,10 @@ class IOPositionBuffer:
         # matched read (the probe's ``-0.75·SCALE`` bias is only load-bearing when
         # a no-match must beat the sink WITHOUT the offset guard).
         x = torch.zeros(1, seq_len, dim, dtype=DT)
-        x[0, 0, :d_pos] = R.apply_rope(pos_unit(), 0, n_freqs).to(DT)
+        x[0, 0, :d_pos] = R.apply_rope(pos_unit(), 0, n_freqs, compute_dtype=DT).to(DT)
         for o, byte in enumerate(buf):
-            x[0, 1 + o, :d_pos] = R.apply_rope(pos_unit(), o + 1, n_freqs).to(DT)
+            x[0, 1 + o, :d_pos] = R.apply_rope(
+                pos_unit(), o + 1, n_freqs, compute_dtype=DT).to(DT)
             for bit in range(8):
                 if (byte >> bit) & 1:
                     x[0, 1 + o, d_pos + bit] = 1.0

@@ -325,7 +325,8 @@ class Fp32LimbFullISAVM:
     """
 
     def __init__(self, code, B=1, device="cpu", mask=_MASK32,
-                 files=None, stdin_bytes=b"", mem_init=None, neural_stdin=True):
+                 files=None, stdin_bytes=b"", mem_init=None, neural_stdin=True,
+                 attn_mode=None):
         self.device = torch.device(device)
         self.B = B
         self.mask = mask
@@ -351,16 +352,23 @@ class Fp32LimbFullISAVM:
         # the I/O boundary (unchanged from the fp64 machine — pure python side).
         # ATTENTION MODE: the fp32-limb datapath's defining contract is "NO fp64 on
         # the datapath" (asserted by verify_syscalls_limb's _Fp64Tripwire).  The
-        # canonical normal-softmax+RoPE READ head needs fp64 for its rotary-distance
-        # precision over long buffers, so it would trip that contract.  fp32-limb
-        # therefore stays on the LEGACY softmax1+ALiBi 256-one-hot head (fp32, no
-        # tripwire hit) — byte-exact and contract-preserving.  See
-        # docs/SOFTMAX_ROPE_CONVERSION_REPORT.md (d).
-        from c4_min.nibble_io_position import ATTN_MODE_LEGACY
+        # canonical normal-softmax+RoPE READ head is now the DEFAULT here too: the
+        # fp32-NATIVE RoPE sink head (``read_compute_dtype=torch.float32``) runs the
+        # whole attention on fp32 tensors — NO fp64 tensor is created — so it honors
+        # the contract AND is byte-exact (the normal-softmax BOS 0-logit sink makes
+        # the non-match mass e^-Δ underflow the ``1 + e^-Δ`` add in fp32, so the
+        # RoPE distance select stays EXACTLY hard; verified 0-mismatch on 256/256
+        # bytes + 20K buffers).  The legacy softmax1+ALiBi 256-one-hot head stays
+        # selectable via ``attn_mode="softmax1_alibi"`` / ``C4_ATTN_LEGACY=1``.  See
+        # docs/FP32_ROPE_HEAD_REPORT.md.
+        from c4_min.nibble_io_position import _default_attn_mode
+        mode = attn_mode if attn_mode is not None else _default_attn_mode()
+        self.attn_mode = mode
         self.files = dict(files or {})
         self.stdin_bytes = bytes(stdin_bytes)
         self.io = NeuralIO(files=self.files, stdin_bytes=self.stdin_bytes,
-                           neural_stdin=neural_stdin, attn_mode=ATTN_MODE_LEGACY)
+                           neural_stdin=neural_stdin, attn_mode=mode,
+                           read_compute_dtype=FP)
         self.syscalls_hit = set()
         if mem_init:
             for addr, val in mem_init.items():

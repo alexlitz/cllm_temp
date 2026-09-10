@@ -427,15 +427,21 @@ class NeuralIO:
     """
 
     def __init__(self, files=None, stdin_bytes=b"", neural_stdin=True,
-                 attn_mode=None):
+                 attn_mode=None, read_compute_dtype=None):
+        # ``read_compute_dtype`` (RoPE READ head only) selects the attention
+        # datatype the neural stdin read runs in: fp64 (default) or fp32 (the
+        # fp32-native head — passed by the fp32-limb runtime so its "no fp64 on the
+        # datapath" contract holds).
         self.runner = NFS.FileRunner(
             fs=NFS.StubFilesystem(dict(files or {})),
             stdin=NFS.InputKVStream(bytes(stdin_bytes), neural=neural_stdin,
-                                    attn_mode=attn_mode))
+                                    attn_mode=attn_mode,
+                                    compute_dtype=read_compute_dtype))
         self.stdout = self.runner.stdout            # bytearray PRTF appends to (§700)
         self.tool_calls: List = self.runner.log     # emitted TOOL_CALL/RESPONSE log
         self.neural_stdin = neural_stdin
         self.attn_mode = attn_mode
+        self.read_compute_dtype = read_compute_dtype
         self._fid = 1
 
     def dispatch(self, op: int, ax: int, imm: int, mem_shim, pop) -> int:
@@ -517,14 +523,22 @@ class FullISACleverVM(CleverVM):
         # the I/O boundary layer (§851): tool-call files + neural stdin + think-tag
         # stdout.  MALC/FREE/MSET/MCMP need NO handler — they are inlined bytecode.
         # attn_mode: this fp64 whole-value machine defaults to the canonical
-        # normal-softmax+RoPE READ head (the fp64 datapath is fp64 anyway); passing
-        # None here uses nibble_io_position._default_attn_mode (RoPE unless
-        # C4_ATTN_LEGACY=1).
+        # normal-softmax+RoPE READ head; passing None here uses
+        # nibble_io_position._default_attn_mode (RoPE unless C4_ATTN_LEGACY=1).
+        #
+        # UNIFIED READ HEAD: the fp64-whole runtime shares the SAME fp32-native RoPE
+        # sink head as the fp32-limb runtime (``read_compute_dtype=torch.float32``).
+        # The head returns a byte (an exact small int 0..255), which feeds the fp64
+        # datapath byte-exactly regardless of the head's internal dtype — the fp32
+        # head is byte-identical to the fp64 head on every buffer (verified 256/256
+        # + 2K + 20K), so one shared head is simpler and both runtimes stay
+        # byte-exact.  See docs/FP32_ROPE_HEAD_REPORT.md (c).
         self.files = dict(files or {})
         self.stdin_bytes = bytes(stdin_bytes)
         self.attn_mode = attn_mode
         self.io = NeuralIO(files=self.files, stdin_bytes=self.stdin_bytes,
-                           neural_stdin=neural_stdin, attn_mode=attn_mode)
+                           neural_stdin=neural_stdin, attn_mode=attn_mode,
+                           read_compute_dtype=FP)
         self.syscalls_hit = set()
         # pre-seed the data §Memory (static literals — e.g. a printf C-string) into
         # the direct-CAM as value-per-slot writes, matching isa.interpret(mem_init).

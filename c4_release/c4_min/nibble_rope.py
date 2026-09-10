@@ -309,13 +309,25 @@ class RopeMemory:
 # position machinery moved to RoPE.
 
 
-def apply_rope(vec: torch.Tensor, p: int, n_freqs: int) -> torch.Tensor:
+def apply_rope(vec: torch.Tensor, p: int, n_freqs: int,
+               compute_dtype: torch.dtype | None = None) -> torch.Tensor:
     """Rotate the first ``2*n_freqs`` lanes of ``vec`` by the RoPE angle for
     position ``p`` (``theta_k = 2^k``). Lanes past ``2*n_freqs`` pass through
     unrotated (content lanes). This is the standard rotary application: pair up
     lanes ``(2k, 2k+1)`` and rotate each pair by ``theta_k * p``.
+
+    ``compute_dtype`` selects the tensor used for the rotation (default: fp64 for
+    the historical fp64-precision path).  Pass ``torch.float32`` to keep the
+    rotation ENTIRELY on an fp32 tensor — no fp64 tensor is created — so the head
+    honors a strict "no fp64 on the datapath" contract (``_Fp64Tripwire``).  The
+    per-lane rotation factors ``cos/sin(theta_k·p)`` are computed by python's
+    scalar ``math`` (host fp64 scalars, not torch tensors) then multiplied into
+    the fp32 tensor; the query and the matching key are rotated by the SAME
+    scalar factors, so the matched-distance self-score is unaffected by the tensor
+    dtype and the normal-softmax hard-select is preserved (verified byte-exact).
     """
-    out = vec.clone().to(torch.float64)
+    dt = compute_dtype if compute_dtype is not None else torch.float64
+    out = vec.clone().to(dt)
     thetas = binary_thetas(n_freqs)
     for k in range(n_freqs):
         ang = thetas[k] * float(p)
