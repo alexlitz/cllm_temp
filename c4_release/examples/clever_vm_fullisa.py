@@ -1484,23 +1484,58 @@ def _cam_nz() -> int:
 #   * the opcode one-hot decode: an equality indicator over the dispatch band —
 #     one comparison constant per opcode row (NUM_DISPATCH_OPS nonzeros).
 #   * the dispatch COMMIT: next_R = sum_k onehot_k * cand_k for R in
-#     {PC,SP,BP,AX} + the 3 memory-write channels (addr,val,active) = 7 muxes,
-#     each a length-NUM_DISPATCH_OPS one-hot reduction (7*NUM_DISPATCH_OPS).  This
-#     is the actual gather that routes the winning candidate — the running
-#     machine's dispatch fabric.
+#     {PC,SP,BP,AX} + the 3 memory-write channels (addr,val,active) = 7 muxes.
+#     A NAIVE accounting charges each mux a full length-NUM_DISPATCH_OPS one-hot
+#     reduction (7*NUM_DISPATCH_OPS = 217).  But that OVER-COUNTS: most opcodes
+#     route the IDENTICAL shared default into a channel (nPC=PC+1, nSP=SP, nBP=BP,
+#     nAX=AX, w*=0).  Since exactly one op fires (Σ onehot = 1), the commit is
+#     algebraically  default_R + Σ_k onehot_k·(cand_k − default_R) , and every
+#     non-overriding opcode's delta (cand_k − default_R) is a STRUCTURAL ZERO — not
+#     a stored nonzero.  So the mux carries ONE shared default route per channel +
+#     one nonzero delta route per OVERRIDING opcode.  This collapse is proven
+#     byte-IDENTICAL to the full 7×NUM_DISPATCH_OPS fan across all (op,channel)
+#     pairs (see docs/CORE_REDUCTION_REPORT.md); it is genuine sparsity (identical
+#     shared rows), NOT weight-tying/looping.  The genuine override sets (from
+#     CleverVM/FullISACleverVM._step_candidates), which are what actually consume a
+#     nonzero:
+#       nPC   : JMP,BZ,BNZ,JSR,LEV                                          =  5
+#       nSP   : PSH,SI,SC,ADD,SUB,MUL,DIV,MOD,OR,AND,XOR,SHL,SHR,
+#               EQ,NE,LT,GT,LE,GE,JSR,ENT,ADJ,LEV                           = 23
+#       nBP   : ENT,LEV                                                     =  2
+#       nAX   : IMM,LEA,LI,LC,ADD,SUB,MUL,DIV,MOD,OR,AND,XOR,SHL,SHR,
+#               EQ,NE,LT,GT,LE,GE                                           = 20
+#       wADDR : PSH,SI,SC,JSR,ENT                                           =  5
+#       wVAL  : PSH,SI,SC,JSR,ENT                                           =  5
+#       wACT  : PSH,SI,SC,JSR,ENT                                           =  5
+#     = 65 override deltas + 7 shared default routes = 72  (vs the naive 217).
 #   * the sequential framing scalars every step computes on the shared datapath:
 #     PC+1 bump, SP+/-4 stack step, BP frame, the value-width fold base, the
 #     stack-slot stride (4), the JSR ret+1, the ENT frame consts, the branch
 #     PC-mux gate.  A small fixed set (documented below), shared across all ops.
+#
+# The genuine per-channel commit-mux OVERRIDE counts (each override opcode consumes
+# one nonzero delta route; a channel also carries ONE shared default route).  These
+# are the counts measured from _step_candidates and proven byte-identical to the full
+# fan (see docs/CORE_REDUCTION_REPORT.md).  Independent of num_ops (they are the fixed
+# ISA semantics), so they do NOT scale 7×num_ops.
+_COMMIT_MUX_OVERRIDES = {
+    "nPC": 5, "nSP": 23, "nBP": 2, "nAX": 20, "wADDR": 5, "wVAL": 5, "wACT": 5,
+}
+_COMMIT_MUX_CHANNELS = 7                          # PC/SP/BP/AX + wADDR/wVAL/wACT
+
+
 def _sequencer_dispatch_nonzero(num_ops: int) -> Dict[str, int]:
     onehot_decode = num_ops                     # equality indicator per opcode
-    dispatch_mux = 7 * num_ops                  # PC/SP/BP/AX + wADDR/wVAL/wACT muxes
+    # collapsed commit-mux: 65 genuine override deltas + 7 shared default routes = 72
+    # (the naive 7*num_ops=217 over-counts the identical-shared-default entries as
+    # nonzeros; the collapse is byte-identical — see docs/CORE_REDUCTION_REPORT.md).
+    dispatch_mux = sum(_COMMIT_MUX_OVERRIDES.values()) + _COMMIT_MUX_CHANNELS
     # the shared sequential framing constants the datapath uses every step:
     #   pc_next(+1), stack_stride(4), value_fold_base(mask+1), sign_base,
     #   jsr_ret(+1), ent frame(0), branch gate(0-cmp), lev frame(+8) = 8 scalars.
     framing_scalars = 8
     return {"onehot_decode": onehot_decode,
-            "dispatch_mux(7 channels)": dispatch_mux,
+            "dispatch_mux(7 channels, collapsed)": dispatch_mux,
             "sequencer_framing_scalars": framing_scalars}
 
 

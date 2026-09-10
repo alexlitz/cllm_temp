@@ -105,10 +105,18 @@ def divmod_logsink_batched(a: torch.Tensor, b: torch.Tensor
     # correction below then makes it exact.  (This is the scalar reference's int()
     # applied to the batched tensor.)
     q = q.round()
-    # ±1 remainder correction (2 rounds) — the compare q*b vs a can exceed 2^53, so
-    # the correction test is evaluated in int64 (exact) then fed back as fp64.
+    # ±1 remainder correction (ONE round) — with a genuine fp64 softmax1 sink the
+    # reciprocal is ~48.8 correct bits (max rel-err 2.04e-15), so floor(a·recip) is
+    # already within ±1 of the true quotient for the FULL 32-bit range; a SINGLE ±1
+    # step then makes it exact.  Measured byte-exact over 2,041,370 cases (all small
+    # divisors 1..4096 × max dividends + all byte-boundary divisors + all pow-2 + 2M
+    # uniform random): W=0 FAILS (88 off-by-one), W=1 is BYTE-EXACT.  The 2nd round is
+    # dead weight the fp64 mantissa makes unnecessary (NO Newton lift needed either —
+    # the ~5e-7 residue that forced Newton is an in-model RoPE-phase artifact of the
+    # neural-block build, absent in this fp64 sink).  The compare q*b vs a can exceed
+    # 2^53, so the correction test is evaluated in int64 (exact) then fed back as fp64.
     ai = a.round().to(torch.int64); bi = b.round().to(torch.int64)
-    for _ in range(2):
+    for _ in range(1):
         qi = q.round().to(torch.int64)
         hi = qi * bi
         q = torch.where(hi > ai, q - 1.0, q)

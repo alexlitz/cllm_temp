@@ -128,10 +128,15 @@ def _fp64_alu_cells():
 #   MUL     = 4  3 PARALLEL §593 half-products(1) + 2-stage place-value combine
 #                (p_lh+p_hl then p_ll+…*H)(2) + mask(1)     [mul_direct_halves :130-142]
 #                — NOT the fp32-limb 8-column radix-256 schoolbook (which IS 20).
-#   DIV/MOD = 7  recip-sink log-keys+softmax1(2)+qf §593(1)+§555 magic-floor(1)
-#                +±1 correct ×2 rounds(2)+rem&mask(1)       [divmod_logsink_batched :84-121]
+#   DIV/MOD = 6  recip-sink log-keys+softmax1(2)+qf §593(1)+§555 magic-floor(1)
+#                +±1 correct ×1 round(1)+rem&mask(1)        [divmod_logsink_batched :84-121]
 #                — the DEEPEST fp64-whole op; consistent in-model count, NOT the
 #                fp-family "one reused cell = 1" (which left div incomparable to mul/add).
+#                Was 7 (two ±1 rounds); the fp64 sink reciprocal is ~48.8 correct bits
+#                (rel-err 2.04e-15) so floor(a·recip) is within ±1 for the whole range
+#                and ONE ±1 round is byte-exact — measured over 2,041,370 cases (W=0
+#                FAILs 88 off-by-one, W=1 BYTE-EXACT).  NO Newton stage (the neural-block
+#                build's Newton was an in-model RoPE-phase artifact, absent in the sink).
 #   BITWISE = 3  §593 per-bit product batched(1)+per-bit combine(1)+recombine&mask(1)
 #                [_bitwise_candidates :258-276] — one batched (B,32) op, NOT 32 rounds.
 #   CMP     = 2  signed fold(1)+order predicates from one Δ(1) [_step_candidates :294-305]
@@ -139,7 +144,7 @@ def _fp64_alu_cells():
 _FP64_DEPTH = {
     "ALU add/sub (§591)":            2,
     "ALU mul (§593 direct)":         4,
-    "ALU div/mod (§653 log-sink)":   7,
+    "ALU div/mod (§653 log-sink)":   6,
     "ALU bitwise or (bit-explode)":  3,
     "ALU bitwise and (bit-explode)": 3,
     "ALU bitwise xor (bit-explode)": 3,
@@ -538,12 +543,32 @@ def print_reconciliation():
         "fp64 U no-frame": fp64.U, "fp64 U +frame": fp64f.U,
         "fp32 R (31-op core)": fp32.R, "fp32 U (31-op core)": fp32.U,
     }
+    # --- the PRE-REDUCTION (div-dispatch-reduce, task #975) historical figures.  Two
+    #     byte-exact reductions moved the live numbers below their prior-quoted values,
+    #     so the historical rows are re-derived from the live post-reduction state by
+    #     adding back EXACTLY what each reduction removed (derived, not hand-typed):
+    #       (1) DIV depth 7 -> 6 (dropped the 2nd ±1 correction round; the fp64 sink
+    #           reciprocal is ~48.8 bits so ONE ±1 round is byte-exact, W-sweep proven
+    #           over 2,041,370 cases).  This removed div_R*1 = 31 from U only (R unchanged).
+    #       (2) dispatch commit-mux collapse 217 -> 72 (identical shared-default routes
+    #           are structural ZEROS, not nonzeros; byte-identical to the full 7×31 fan).
+    #           This removed 145 from BOTH R and U (depth-1 component).
+    from examples.clever_vm_fullisa import NUM_DISPATCH_OPS
+    _DISPATCH_COLLAPSE = 7 * NUM_DISPATCH_OPS - (65 + 7)      # 217 - 72 = 145
+    _div_R = next(c.R for c in fp64.components if c.name.startswith("ALU div"))
+    _DIV_2ND_ROUND_U = _div_R * 1                            # the dropped depth (31)
+    live["fp64 R no-frame PRE-reduce"] = fp64.R + _DISPATCH_COLLAPSE          # 231 -> 376
+    live["fp64 R +frame PRE-reduce"] = fp64f.R + _DISPATCH_COLLAPSE          # 288 -> 433
+    live["fp64 U no-frame PRE-reduce"] = fp64.U + _DISPATCH_COLLAPSE + _DIV_2ND_ROUND_U   # 487 -> 663
+    live["fp64 U +frame PRE-reduce"] = fp64f.U + _DISPATCH_COLLAPSE + _DIV_2ND_ROUND_U   # 544 -> 720
     # the uncompressed-log-key fp64 figures (the PRE-#963 build: div stored the 120-row
     # log-key table) — computed here from the live compressed values so the
     # reconciliation is derived, not hand-typed.
     div_comp_R = next(c.R for c in fp64.components if c.name.startswith("ALU div"))
     div_uncomp_R = div_comp_R - (1 + 15 + 1) + 120        # seed(17) -> stored table(120)
-    fp64_R_uncomp = fp64.R - div_comp_R + div_uncomp_R
+    # PRE-reduce R baseline (add back the 145 collapsed dispatch routes) so the historical
+    # 479 (uncompressed-logkey R) re-derives — it predates BOTH reductions.
+    fp64_R_uncomp = (fp64.R + _DISPATCH_COLLAPSE) - div_comp_R + div_uncomp_R
     live["fp64 R uncompressed-logkey"] = fp64_R_uncomp
     # the STALE-DEPTH U (the value 598 was quoted under): mul charged the fp32-limb
     # radix-256 schoolbook depth 20 + add charged the 8-nibble carry-chain depth 11,
@@ -562,7 +587,11 @@ def print_reconciliation():
                          if c.name.startswith("ALU"))
     stale_alu_U = (add_R * 11 + mul_R * 20 + div_comp_R * 1
                    + bw_R * 1 + cmp_R * 1 + sh_R * 1)
-    fp64_U_stale = fp64.U - measured_alu_U + stale_alu_U
+    # PRE-reduce non-ALU U = live non-ALU U + the 145 collapsed dispatch routes (the div
+    # 2nd-round drop is inside measured_alu_U, so it cancels here).  The 598 stale-depth
+    # figure predates the dispatch collapse, so add it back.
+    fp64_nonalu_U_prereduce = (fp64.U + _DISPATCH_COLLAPSE) - measured_alu_U
+    fp64_U_stale = fp64_nonalu_U_prereduce + stale_alu_U
     live["fp64 U STALE-depth (mul=20/add=11, div/bitwise/cmp/shift=1)"] = fp64_U_stale
 
     # the DEPLOYED fp32-limb U (assembled_machine_census) adds a per-stored-layer
@@ -571,7 +600,10 @@ def print_reconciliation():
     # add exactly that term here (derived, not hand-typed) so 2563 reconciles.
     n_arith_layers = 11 + 10 + 20                          # add/div/mul replicated layers
     fp32_u_perlayer_framing = 4 * (n_arith_layers + 1 + 1)  # +bitwise cell +cam cell
-    fp32_U_deployed = fp32.U + fp32_u_perlayer_framing
+    # PRE-reduce baseline: the fp32-limb SHARES the sequencer, so the #975 dispatch
+    # commit-mux collapse (217->72) also dropped its U by 145; the historical 2563
+    # deployed figure predates it, so add the 145 back to re-derive it.
+    fp32_U_deployed = fp32.U + fp32_u_perlayer_framing + _DISPATCH_COLLAPSE
     live["fp32 U deployed(+per-layer framing)"] = fp32_U_deployed
 
     print("=" * 100)
@@ -585,17 +617,25 @@ def print_reconciliation():
                 live["fp64 D no-frame"]),
         (27,    "D", "fp64-whole, WITH 30-token frame (+6 high-nibble ids 10..15)",
                 live["fp64 D +frame"]),
-        (376,   "R", "fp64-whole, NO frame, POST-#963 compressed log-keys (== looped == positions)",
+        (376,   "R", "fp64-whole, NO frame, PRE-reduce (naive 7×31 dispatch fan) — SUPERSEDED by #975",
+                live["fp64 R no-frame PRE-reduce"]),
+        (231,   "R", "fp64-whole, NO frame, POST-#975 (dispatch commit-mux 217->72 collapse; byte-identical)",
                 live["fp64 R no-frame"]),
-        (433,   "R", "fp64-whole, WITH 30-token frame",
+        (433,   "R", "fp64-whole, WITH 30-token frame, PRE-reduce — SUPERSEDED by #975",
+                live["fp64 R +frame PRE-reduce"]),
+        (288,   "R", "fp64-whole, WITH 30-token frame, POST-#975",
                 live["fp64 R +frame"]),
-        (479,   "R", "fp64-whole, NO frame, PRE-#963 (stored 120-row log-key table, div=134)",
+        (479,   "R", "fp64-whole, NO frame, PRE-#963 (stored 120-row log-key table) + PRE-reduce fan",
                 fp64_R_uncomp),
-        (663,   "U", "fp64-whole, NO frame, MEASURED in-model depths (add2/mul4/div7/bitwise3/cmp2/shift2)",
+        (663,   "U", "fp64-whole, NO frame, PRE-reduce (div depth7, naive dispatch fan) — SUPERSEDED by #975",
+                live["fp64 U no-frame PRE-reduce"]),
+        (487,   "U", "fp64-whole, NO frame, POST-#975 (div depth7->6 + dispatch 217->72; both byte-exact)",
                 live["fp64 U no-frame"]),
-        (720,   "U", "fp64-whole, WITH 30-token frame (measured depths)",
+        (720,   "U", "fp64-whole, WITH 30-token frame, PRE-reduce — SUPERSEDED by #975",
+                live["fp64 U +frame PRE-reduce"]),
+        (544,   "U", "fp64-whole, WITH 30-token frame, POST-#975",
                 live["fp64 U +frame"]),
-        (598,   "U", "fp64-whole, NO frame, STALE-DEPTH (mul=20/add=11 fp32-limb + div/bitwise/cmp/shift left at op-family 1) — SUPERSEDED",
+        (598,   "U", "fp64-whole, NO frame, STALE-DEPTH (mul=20/add=11 fp32-limb + div/bitwise/cmp/shift=1) — SUPERSEDED",
                 fp64_U_stale),
         (2563,  "U", "fp32-limb, 31-op core, DEPLOYED accounting (+per-stored-layer framing)",
                 live["fp32 U deployed(+per-layer framing)"]),
@@ -619,9 +659,11 @@ def print_reconciliation():
     print(f"    * TWO framing accountings exist for R/U.  CLEAN rule (this tool's table):")
     print(f"      one physical nnz per cell + shared control ONCE -> fp32-limb R={fp32.R}, U={fp32.U}.")
     print(f"      DEPLOYED assembled_machine_census rule pads a per-STORED-LAYER framing")
-    print(f"      overhead (4 scalars/layer) -> fp32-limb R=477, U=2563 (the quoted figures).")
+    print(f"      overhead (4 scalars/layer) -> fp32-limb R=477, U=2563 (the quoted figures,")
+    print(f"      PRE-#975); the shared #975 dispatch collapse (217->72) also drops the")
+    print(f"      fp32-limb deployed U by 145 -> {live['fp32 U deployed(+per-layer framing)'] - _DISPATCH_COLLAPSE} POST-#975.")
     print(f"      The pad is a framing-bookkeeping convention, NOT extra distinct weights;")
-    print(f"      the tool reconciles the quoted 2563 to it explicitly above.")
+    print(f"      the tool reconciles the quoted 2563 (pre-collapse) to it explicitly above.")
     # self-check assertions (all the integer rows must match the live tool values).
     mismatches = [prior for prior, metric, cfg, val in rows
                   if isinstance(val, int) and val != prior]
