@@ -208,7 +208,11 @@ def test_efficient_alu_is_not_the_lookup_table(vm_efficient_recurrent):
     layer count (one reused long-division iteration body)."""
     vm = vm_efficient_recurrent
     assert vm.efficient_alu
-    assert vm.intermediate_size < 5000              # NOT the ~160465 table wall
+    # NOT the ~160465 (45 GB) table wall.  Under the full-32-bit default the schoolbook
+    # MUL + tight arithmetic shifter widen the intermediate to ~7.9K (still 20x below the
+    # table); the C4_FULL32_K=0 escape build is ~4.3K.  The bound discriminates the table
+    # wall from the fp32 gadget path in either config.
+    assert vm.intermediate_size < 20000             # NOT the ~160465 table wall
     assert vm.n_applied > vm.n_layers               # recurrent: applies more than stored
     from transformers.models.qwen2 import Qwen2Model
     assert isinstance(vm.qmodel, Qwen2Model)
@@ -238,36 +242,61 @@ def test_muldiv_through_qwen(vm_efficient_recurrent, op, a, b):
 
 
 # -- SHIFT-VIA-MUL/DIV : SHL/SHR retire the ~20K barrel shifter -------------
-def test_shift_via_mul_gating():
+# NOTE: shift-via-mul is the C4_FULL32_K=0 (golden-escape) path.  Under the full-32-bit
+# DEFAULT, QwenFullLayout forces shift_via_mul=False and routes SHL/SHR through the TIGHT
+# arithmetic shifter (byte-exact, sign-aware, whole 32-bit range — the DIV route is
+# ~2^16-limited + unsigned).  These two tests exercise the shift-via-mul gating/retirement,
+# so they pin C4_FULL32_K=0.
+def test_shift_via_mul_gating(monkeypatch):
     """``shift_via_mul`` is enabled ONLY for a subset with BOTH muldiv (the MUL/DIV
     gadgets a shift reuses) and bitwise (the SHL/SHR ops); a muldiv-less bitwise
-    subset keeps the barrel shifter, base/muldiv-only subsets are untouched."""
-    # FULL (bitwise+muldiv) -> on; the barrel shifter is DROPPED from bw-select.
+    subset keeps the barrel shifter, base/muldiv-only subsets are untouched.
+    (C4_FULL32_K=0: the full-32 default disables shift-via-mul in favour of the tight
+    shifter.)"""
+    monkeypatch.setenv("C4_FULL32_K", "0")
+    # FULL (bitwise+muldiv) -> on; SHL/SHR ride the MUL/DIV gadgets (alu-shift-* route).
     QLf = Q.QwenFullLayout(24, Q.SUBSET_FULL, efficient_alu=True, shift_via_mul=True)
     assert QLf.shift_via_mul is True
     sf = Q._block_specs(QLf.L, 24, Q.SUBSET_FULL, efficient_alu=True,
                         shift_via_mul=QLf.shift_via_mul)
     names = [n for n, _ in sf]
     assert "alu-shift-onehot" in names and "alu-shift-pow2" in names
-    assert "bw-expand" not in names and "bw-bit4" not in names   # barrel one-hots gone
-    # muldiv-LESS bitwise -> off (no MUL/DIV gadget), barrel shifter kept intact.
+    # SHL/SHR own no shifter blocks here (they ride MUL/DIV): no tight/log shift blocks.
+    assert not any(n.startswith("bw-tshift") or n.startswith("bw-shift") for n in names)
+    # muldiv-LESS bitwise -> off (no MUL/DIV gadget), the SHIFTER owns SHL/SHR.  The
+    # DEFAULT shifter is the TIGHT direct-nibble one (C4_TIGHT_SHIFT), NOT the legacy
+    # dense barrel select — so the bw-tshift-* pipeline is present, no alu-shift route.
     QLb = Q.QwenFullLayout(24, Q.SUBSET_BITWISE, efficient_alu=True, shift_via_mul=True)
     assert QLb.shift_via_mul is False
     sb = Q._block_specs(QLb.L, 24, Q.SUBSET_BITWISE, efficient_alu=True,
                         shift_via_mul=QLb.shift_via_mul)
     bnames = [n for n, _ in sb]
-    assert "bw-select" in bnames and "bw-expand" in bnames        # barrel path present
+    assert any(n.startswith("bw-tshift") for n in bnames)         # tight shifter present
     assert "alu-shift-pow2" not in bnames
     # base / muldiv-only carry no SHL/SHR -> off.
     assert Q.QwenFullLayout(24, Q.SUBSET_BASE).shift_via_mul is False
     assert Q.QwenFullLayout(24, Q.SUBSET_MULDIV, efficient_alu=True,
                             shift_via_mul=True).shift_via_mul is False
+    # FULL-32-BIT DEFAULT (flag unset): shift-via-mul is FORCED OFF, the tight shifter
+    # owns SHL/SHR (arithmetic, whole-range).
+    monkeypatch.delenv("C4_FULL32_K", raising=False)
+    QLd = Q.QwenFullLayout(24, Q.SUBSET_FULL, efficient_alu=True, shift_via_mul=True)
+    assert QLd.shift_via_mul is False
+    sd = Q._block_specs(QLd.L, 24, Q.SUBSET_FULL, efficient_alu=True,
+                        shift_via_mul=QLd.shift_via_mul)
+    dnames = [n for n, _ in sd]
+    assert any(n.startswith("bw-tshift") for n in dnames)         # tight shifter default
+    assert "alu-shift-pow2" not in dnames
 
 
-def test_shift_via_mul_retires_the_barrel_shifter_weights():
-    """The barrel shifter (bw-* SHL 3776 + SHR 10944 = ~14.7K nz + its shift one-hot /
-    bit4 blocks) is REPLACED by a ~1.1K-nz pow2 table + operand route: the bitwise FFN
-    nz drops from ~20.5K to ~5.4K, and the added shift-route block is ~1.1K."""
+def test_shift_via_mul_retires_the_shifter_weights(monkeypatch):
+    """Shift-via-mul RETIRES the standalone shifter: with shift_via_mul OFF the bitwise
+    FFN carries the whole TIGHT direct-nibble SHL/SHR pipeline (bw-tshift-*, several K
+    nz); with it ON, SHL/SHR ride the MUL/DIV gadgets and the bitwise FFN keeps only the
+    OR/XOR/AND bitplanes+combine, adding just a ~1.1K-nz pow2 route (alu-shift-*).  So
+    shift-via-mul is the LEANER path (the standalone shifter weights are retired).
+    (C4_FULL32_K=0: shift-via-mul is the golden-escape path.)"""
+    monkeypatch.setenv("C4_FULL32_K", "0")
     def nz(specs, pred):
         tot = 0
         for name, s in specs:
@@ -285,11 +314,12 @@ def test_shift_via_mul_retires_the_barrel_shifter_weights():
     bw_off = nz(off, lambda n: n.startswith("bw-"))
     bw_on = nz(on, lambda n: n.startswith("bw-"))
     sh_on = nz(on, lambda n: n.startswith("alu-shift"))
-    assert bw_off > 20000                       # barrel shifter dominates the ~20.5K
-    assert bw_on < 6000                         # OR/XOR/AND bitplanes + combine only
-    assert sh_on < 1500                         # tiny pow2 table + operand route
-    assert (bw_off - bw_on) > 14000             # barrel shifter (~15K nz) retired
-    assert (bw_on + sh_on) < bw_off // 2        # net > 2x smaller
+    tshift_off = nz(off, lambda n: n.startswith("bw-tshift"))
+    assert tshift_off > 3000                    # tight SHL/SHR pipeline present when OFF
+    assert bw_on < bw_off                        # SHL/SHR shifter blocks retired from bw-*
+    assert sh_on < 1500                          # tiny pow2 table + operand route
+    assert (bw_off - bw_on) > 3000               # the tight shifter (>3K nz) retired
+    assert (bw_on + sh_on) < bw_off              # shift-via-mul is the leaner path
 
 
 @pytest.fixture(scope="module")
@@ -307,20 +337,21 @@ def vm_full_shift():
     (200, 3), (255, 1), (255, 8), (0x80, 1),
 ])
 def test_shift_via_mul_byte_exact_through_forward(vm_full_shift, op, x, n):
-    """SHL/SHR run byte-exact through the REAL Qwen forward via the NATIVE MUL/DIV
-    gadgets (``x*2**n`` / ``x//2**n``): the pow2-route overwrites AX with 2**n and the
-    ax-mux delivers MUL_RES/DIV_RES into AX — no barrel shifter.  Checked at 32-bit
-    (vs ``ref_interpret(mask=0xFFFFFFFF)``): SHL logical, SHR arithmetic for a
-    genuinely-negative 32-bit source; all test operands are POSITIVE at 32-bit
-    (bit 31 clear) so arithmetic == logical here.
+    """SHL/SHR run byte-exact through the REAL Qwen forward.  Under the full-32-bit
+    DEFAULT the TIGHT direct-nibble shifter owns SHL/SHR (shift_via_mul forced OFF): it
+    writes the whole 32-bit result into the AX nibble band, is bit-exact over the whole
+    range and ARITHMETIC-correct for SHR (sign-fill).  Checked at 32-bit (vs
+    ``ref_interpret(mask=0xFFFFFFFF)``): SHL logical, SHR arithmetic; all test operands
+    are POSITIVE at 32-bit (bit 31 clear) so arithmetic == logical here, but the
+    negative-source arithmetic path is covered by ``_full32_battery`` (SHR 2080/2080
+    incl 0x80000000>>n) and the standalone tight-shifter tests in test_nibble_bitwise.
 
     NB — the 8-bit fold comparison uses the 32-bit result's low byte, NOT
-    ``isa.interpret``: ``isa.interpret`` is an 8-bit machine that signs a SHR at bit
-    7 (a byte >= 0x80 is a negative char), while this Qwen forward is a 32-bit
-    machine that signs at bit 31, so their SHR low bytes legitimately differ on a
-    high-bit byte operand.  (The Qwen SHR here uses the shift-via-DIV path, which is
-    still LOGICAL for a genuinely-negative 32-bit source — a documented gap in the
-    non-golden efficient variant; the GOLDEN tight shifter IS arithmetic.)"""
+    ``isa.interpret``: ``isa.interpret`` is an 8-bit machine that signs a SHR at bit 7
+    (a byte >= 0x80 is a negative char), while this Qwen forward is a 32-bit machine
+    that signs at bit 31, so their SHR low bytes legitimately differ on a high-bit byte
+    operand.  (With ``C4_FULL32_K=0`` the escape build uses shift-via-DIV, LOGICAL for a
+    genuinely-negative 32-bit source; the full-32 default's tight shifter IS arithmetic.)"""
     from c4_min.nibble_pure_forward_complete import ref_interpret
     opc = getattr(isa, op)
     prog = [isa.Instr(isa.IMM, x), isa.Instr(isa.PSH), isa.Instr(isa.IMM, n),

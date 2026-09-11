@@ -1,15 +1,26 @@
 # fits-0.5B whole-ISA: FULL-32-BIT correctness + compact bitwise
 
-Branch `fits05b-full32-lean` (off `fits05b-lean-base @ f4132def`). Golden untouched.
-Everything is gated behind the single reversible flag **`C4_FULL32_K`** (DEFAULT OFF —
-the default/golden 8-bit-fold build is byte-IDENTICAL to `fits05b-lean-base`); when set
-it (a) raises the RMSNorm compensator K 1e8→1e13 so full 32-bit operands load byte-exact,
-(b) selects the full-32-bit MUL/ADD/SUB/CMP methods, and (c) turns on the compact bitwise.
+Branch `fits05b-full32-finish` (off `fits05b-full32-lean @ 280c683a`). Golden untouched.
+
+> **STATUS (finish): FULL-32-BIT IS NOW THE DEFAULT.** All ELEVEN ops + the six CMP
+> verdicts (ADD/SUB/MUL/DIV/MOD/AND/OR/XOR/SHL/SHR + EQ/NE/LT/GT/LE/GE) are byte-exact
+> L-inf=0 over the WHOLE 32-bit range (large random ≥1000/op + full edge grid). `C4_FULL32_K`
+> flipped to **DEFAULT ON**; the reversible escape **`C4_FULL32_K=0`** restores the 8-bit-fold
+> golden build BYTE-IDENTICALLY (K=1e8 `NORM_K`, narrow direct MUL, 8-bit ADD/SUB/CMP scalar,
+> shift-via-mul, 16-nibble bitwise = `fits05b-lean-base @ f4132def`, 137 layers / inter 896).
+> See "FINISH (default-on)" section below for the SHR fix, the XOR/GE resolution, and the
+> refreshed core-U ledger.
+
+The single reversible flag **`C4_FULL32_K`** (now DEFAULT ON) (a) raises the RMSNorm
+compensator K 1e8→1e13 so full 32-bit operands load byte-exact, (b) selects the full-32-bit
+MUL/ADD/SUB/CMP methods, (c) turns on the compact bitwise, and (d) — as of the finish —
+routes SHL/SHR through the TIGHT direct-nibble shifter (arithmetic-correct, whole-range)
+instead of shift-via-mul.
 
 Model = `_e2e_inline_bake_916.build_sparse("full")` (fp64, log-sink div), driven by
 `_token_pipeline_whole_isa` at ≤896 d_model / ≤24 layers-per-token.
 
-Env for all runs: `PYTHONHASHSEED=0 OMP_NUM_THREADS=4 C4_VM_CACHE_DIR=/media/data/connectome/c4cache C4_LOGSINK_DIV=1 C4_FULL32_K=1`.
+Env for all runs: `PYTHONHASHSEED=0 OMP_NUM_THREADS=4 C4_VM_CACHE_DIR=/media/data/connectome/c4cache C4_LOGSINK_DIV=1` (full-32-bit is now the default; add `C4_FULL32_K=0` for the golden escape).
 
 ---
 
@@ -109,33 +120,125 @@ Byte-exact gates (all with `C4_FULL32_K=1`):
 - flag-OFF (default): battery unchanged (137 layers, inter 896) — golden path byte-identical.
 - collateral: `clever_fp64_whole_runtime.py --div-battery --n 20000` L-inf=0; `clever_fp32_fullops.py --verify` all PASS.
 
-## (f) REMAINING FULL-RANGE FRONTIER (honest)
+## (f) PRIOR (lean) frontier — now CLOSED (superseded by the FINISH section)
 
-Three narrow cases are NOT yet full-32-bit exact — all rooted in the SAME documented
-RMSNorm/divide-scratch envelope, not a logic error (the op LOGIC is verified correct via
-lane probes; the residual attenuates the small verdict/result nibble below the LM argmax
-threshold when a ~2e13 scalar co-resides):
+The lean pass left three narrow cases NOT full-32-bit exact: SHR (163/246, routed through
+the ~2^16-limited DIV and unsigned-not-arithmetic), the XOR/bitwise top edge (2/1800), and
+the CMP GE top edge (GE 1/246). **All three are RESOLVED in the finish (see below).**
 
-1. **SHR — the one genuinely broken op (163/246).** SHR routes SHL→MUL / SHR→DIV via
-   `shift_via_mul`; the sparse-forward log-sink DIV is only ~2^16-dividend exact
-   (`DIV(0xFFFFFFFF,1)` garbage) AND SHR must be ARITHMETIC (sign-extending), which
-   `x//2^n` (unsigned floor) is not. FIX (not landed): route SHR through the exact
-   bit-level log-shifter (`shift_via_mul=False`, the barrel/tight shifter is bit-exact and
-   sign-aware) OR through the full-32-bit token-pipeline divide. Distinct sub-problem.
-2. **XOR / bitwise top edge (2/1800):** `0xFFFFFFFE ^ 0xFFFFFFFF` → 0 (want 1). When
-   a·b ≈ 2^64 the log-sink divide's `QF` scratch (≈2.1e13) co-resides and attenuates the
-   result-1 nibble to 0.42 → argmax snaps to 0.
-3. **CMP top edge (GE 1/246):** `GE(0xFFFFFFFF,0xFFFFFFFF)` — same QF-attenuation on the
-   equal-all-0xFF verdict.
+---
 
-A gated divide-scratch scrub (`C4_FULL32_DIVSCRUB`, clears QF/QREM on non-DIV steps) is
-built but DEFAULT-OFF: it fixes the CMP/XOR top edges but perturbs the bitwise high-nibble
-decode, so it needs a cleaner interaction before it can ship. K=1e13 alone lands the whole
-32-bit range for ADD/SUB/MUL/AND/OR/XOR/SHL and CMP within the recompose envelope.
+# FINISH (default-on) — `fits05b-full32-finish`
 
-## Flags (all reversible, DEFAULT OFF ⇒ golden byte-identical)
+## (a) SHR — TRUE bit-shifter route (246/246, whole 32-bit)
 
-- `C4_FULL32_K` — master full-32-bit switch (raises K to 1e13, selects schoolbook MUL,
-  nibble ADD/SUB, nibble-cascade CMP, compact bitwise). `C4_FULL32_K_VALUE` overrides K.
-- `C4_BITWISE_COMPACT` — 8-nibble compact bitwise (auto-ON under `C4_FULL32_K`).
-- `C4_FULL32_DIVSCRUB` — experimental non-DIV divide-scratch scrub (DEFAULT OFF).
+Root cause of SHR 163/246 was `shift_via_mul`: it routed SHL→MUL / SHR→DIV, but the
+sparse-forward log-sink DIV is only ~2^16-dividend exact AND `x//2^n` is UNSIGNED floor,
+whereas c4's `a = *sp++ >> a` is a SIGNED (arithmetic, sign-extending) shift.
+
+**Fix:** under `C4_FULL32_K` (now default), `QwenFullLayout` resolves
+`shift_via_mul = False`, so `build_bitwise_blocks` builds SHL/SHR on the **TIGHT
+direct-8-nibble shifter** (`shift_tight_nibble`, DEFAULT `C4_TIGHT_SHIFT`) instead of
+MUL/DIV. The tight shifter is bit-exact over the whole 32-bit range and ARITHMETIC-correct
+for SHR (its `build_sign_prep`/`build_sign_fill` detect bit-31 and sign-fill the top `n`
+bits), and it writes the full 32-bit result into the AX nibble band the full-32 AX decode
+reads — no MUL/DIV dependency, no ~2^16 cap. One extra guard was added to the tight shifter's
+amount block (`_tight_load_amount_block`, `C4_FULL32_K`-gated): a HIGH-NIBBLE KILL adds 64 to
+the scalar shift count `N` for each nonzero AX nibble 2..7, so a shift amount ≥256 saturates
+`keep = [N<32]` → 0 (the whole-word-shifted-out fold `ref_shift32`'s UNMASKED `n≥32→0`).
+
+Result (`_full32_battery`, direct-seed STACK0=a/AX=n): **SHL 2080/2080 L-inf=0, SHR
+2080/2080 L-inf=0** — edge grid {edge/pow2 sources} × {shift counts 0..0xFFFFFFFF incl
+≥32/≥256} + 1000 random, incl arithmetic SHR of negative sources (`0xFFFFFFFE>>1=0xFFFFFFFF`,
+`0x80000000>>31=0xFFFFFFFF`, `0x80000000>>32=0xFFFFFFFF`) and `x<<n≥32=0`.
+
+## (b) XOR / GE top edge — RESOLVED (no divscrub)
+
+The XOR (`0xFFFFFFFE^0xFFFFFFFF`) and GE (`GE(0xFFFFFFFF,0xFFFFFFFF)`) top edges are now
+byte-exact **without `C4_FULL32_DIVSCRUB`**. K=1e13 already lands them within the recompose
+envelope; the finish build passes XOR **1660/1660** (1000 random 32-bit pairs, many with
+a·b≈2^64, + the full edge grid incl the exact `0xFFFFFFFE^0xFFFFFFFF` case) and GE
+**1660/1660** (incl the `GE(max,max)` equal-all-0xFF verdict). `C4_FULL32_DIVSCRUB` remains
+a DEFAULT-OFF escape (it is no longer needed and it perturbs the bitwise high-nibble decode).
+
+## (c) THE FULL 11-OP + CMP FULL-RANGE BATTERY (`c4_min._full32_battery`)
+
+Direct-seed STACK0=a, AX=b, ONE op step through `build_sparse("full")`, decode 32-bit AX;
+DIV/MOD via the divmod token pipeline (`TPD.run_packed_divmod`, the full-32 path). Each op:
+FULL edge grid (edges/pow2/byte-boundaries {0,1,2,2^16,2^31,2^32-1,byte-boundary,max shifts})
++ ≥1000 random 32-bit pairs. **EVERY op L-inf=0:**
+
+| op | cases | L-inf | | op | cases | L-inf |
+|----|------:|------:|-|----|------:|------:|
+| ADD | 1660 | 0 | | AND | 1660 | 0 |
+| SUB | 1660 | 0 | | OR  | 1660 | 0 |
+| MUL | 1660 | 0 | | XOR | 1660 | 0 |
+| DIV | 1660 | 0 | | SHL | 2080 | 0 |
+| MOD | 1660 | 0 | | SHR | 2080 | 0 |
+| EQ/NE/LT/GT/LE/GE | 1660 each | 0 | | | | |
+
+Edge-only pass (deterministic, all 16 ops) = L-inf=0 on 660–1080 cases/op incl every
+reported prior-frontier case.
+
+## (d) DEFAULT FLIPPED to full-32-bit + reversible escape
+
+`C4_FULL32_K` now DEFAULTS ON via `qwen_full_vm._FULL32_DEFAULT="1"` / `full32_enabled()`
+(all gates route through it; the two lower-level modules — `nibble_bitwise`,
+`nibble_pure_forward` — read the env with default `"1"` in lock-step). The reversible escape
+`C4_FULL32_K=0` restores the 8-bit-fold golden build BYTE-IDENTICALLY.
+
+- **default-on `_e2e_battery_916`** (no flag): 42/42 programs, 246/246 steps, 31/31 divmod,
+  wide 10/10 + 400/400 random; 139 layers. (In-forward DIV OOR still diverges by design —
+  the token pipeline carries full-32 DIV.)
+- **default-on `_token_pipeline_whole_isa`**: **42/42 programs, 246/246 steps, 31/31 divmod,
+  16/16 named + 400/400 random FULL-32 DIV/MOD**; per-token **d_model 460 ≤ 896**, FFN-hidden
+  **1124 ≤ 4864**, ≤24 layers/token (cap 23 + 1 attn) — FIT MAINTAINED.
+- **escape `C4_FULL32_K=0`**: `_e2e_battery_916` = 137 layers / inter 896, 42/42, 246/246 —
+  the golden 8-bit-fold build, byte-identical to `fits05b-lean-base @ f4132def`.
+- **coreutils vs `gcc -m32 -std=c90`** (real `Qwen2ForCausalLM`, vanilla harness, full-32
+  default): **echo == gcc, seq == gcc** byte-exact. `wc` outputs `0 0 0` in BOTH the full-32
+  AND the `C4_FULL32_K=0` configs → PRE-EXISTING stdin/READ-path issue, NOT a full-32
+  regression (the transformer's per-op AX/PC is byte-exact vs its own reference in both).
+- **golden Qwen model untouched**: `neural_vm/` (the golden compiler) has ZERO `C4_FULL32_K`
+  references, so the default flip cannot change the golden `Qwen2ForCausalLM` weights.
+
+## (e) NEW CORE U (nnz) — per-op split, full-32 default vs escape (`_measure_full32_coreU`)
+
+| group | full32 default (ON) | escape (`C4_FULL32_K=0`) |
+|-------|--------------------:|-------------------------:|
+| divide (ls*) | 8,127 | 8,127 |
+| MUL (schoolbook / narrow-direct) | 7,727 | 2,386 |
+| add/sub (nibble ALU32 / 8-bit) | 6,275 | 0 (base 8-bit path) |
+| shift (tight nibble / shift-via-mul) | 3,548 | 1,205 |
+| bitwise (8-nibble compact / 16-nibble) | 2,756 | 5,428 |
+| cmp (nibble cascade / scalar) | 523 | 91 |
+| alu-other | 472 | 472 |
+| base (fetch/decode/dispatch/mem) | 1,781 | 1,781 |
+| **CORE U (block-spec FFN nnz)** | **31,209** | **19,490** |
+
+Honest: the finish grew core U ~+1.0k vs the lean pass's 30,231 — the SHR fix trades the
+~1,205-nnz shift-via-mul route for the ~3,548-nnz TIGHT arithmetic shifter (the tax for a
+byte-exact, sign-aware, whole-range SHR that does NOT lean on the ~2^16-limited DIV).
+Correctness-first per the directive. The escape build (19,490) is the leaner 8-bit-fold
+golden. (This block-spec ledger excludes the ~1.3k attn+embed the lean report folded in.)
+
+## (f) COLLATERAL (regression-clean)
+
+- `clever_fp64_whole_runtime.py --div-battery --n 20000` → **DIV L-inf=0, MOD L-inf=0**.
+- `clever_minflop_fp32_runtime.py --verify` → 31-op + 39-op syscall runtime FP32 byte-exact,
+  zero fp64.
+- `clever_fp32_fullops.py --verify` → all Doom ops fp32 byte-exact (no fp64/fp128).
+
+## Flags (all reversible)
+
+- `C4_FULL32_K` — master full-32-bit switch. **DEFAULT ON** (`_FULL32_DEFAULT`). `=0` = the
+  reversible escape to the 8-bit-fold golden build. `C4_FULL32_K_VALUE` overrides K (1e13).
+- `C4_BITWISE_COMPACT` — 8-nibble compact bitwise (rides `C4_FULL32_K` ON unless `=0`).
+- `C4_FULL32_DIVSCRUB` — non-DIV divide-scratch scrub (DEFAULT OFF; NO LONGER NEEDED — the
+  XOR/GE top edges pass without it).
+
+## Test / measure entry points (this branch)
+
+- `python -m c4_min._full32_battery [--edge-only] [--ops=OP,OP] [--n=N]` — the 11-op+CMP
+  full-range L-inf gate.
+- `python -m c4_min._measure_full32_coreU` (+ `C4_FULL32_K=0`) — the per-op core-U ledger.

@@ -87,18 +87,35 @@ NORM_K = 1e8
 ROPE_THETA = 1_000_000.0
 
 
+# FULL-32-BIT DEFAULT.  Per the "all ops full-32-bit byte-exact" directive, the
+# whole-ISA build is now full-32-bit by DEFAULT: every op (ADD/SUB/MUL/DIV/MOD/AND/
+# OR/XOR/SHL/SHR/CMP) is byte-exact over the WHOLE 32-bit range (proven L-inf=0 by
+# ``_full32_battery``).  The single master switch ``C4_FULL32_K`` now DEFAULTS ON.
+# The REVERSIBLE ESCAPE ``C4_FULL32_K=0`` restores the prior 8-bit-fold build
+# BYTE-IDENTICALLY (K=1e8 ``NORM_K``, narrow direct MUL, 8-bit ADD/SUB/CMP scalar
+# path, shift-via-mul, 16-nibble bitwise) — i.e. the ``fits05b-lean-base @ f4132def``
+# golden documented in docs/FITS05B_FULL32_LEAN_REPORT.md.
+_FULL32_DEFAULT = "1"
+
+
+def full32_enabled() -> bool:
+    """Whether the full-32-bit ALU path is active.  DEFAULT ON (``_FULL32_DEFAULT``);
+    ``C4_FULL32_K=0`` is the reversible escape to the 8-bit-fold golden build."""
+    import os as _os
+    return _os.environ.get("C4_FULL32_K", _FULL32_DEFAULT) == "1"
+
+
 def norm_k() -> float:
-    """The RMSNorm compensator K.  DEFAULT ``NORM_K`` (1e8) — sized so SP/BP scalar
-    recompose (values ~65536) snaps exact.  ``C4_FULL32_K=1`` (the full-32-bit ALU
-    path, #fits05b-full32) raises it to 1e11 so a FULL 32-bit operand (up to
+    """The RMSNorm compensator K.  ``C4_FULL32_K=1`` (DEFAULT, the full-32-bit ALU
+    path, #fits05b-full32) raises it to 1e13 so a FULL 32-bit operand (up to
     4.3e9) survives the register-CAM value-copy → RMSNorm requant into its nibble
     band byte-EXACT (measured: 1e8 drops any operand > ~2^25; 1e11 loads the whole
     32-bit range with 0 error AND keeps CMP's scalar-magnitude ramps clean, while
     1e12+ starts to over-attenuate CMP).  fp64 has the range (the log-sink divide
-    already runs its own K_DIV=1e18 internally).  DEFAULT-OFF (flag unset) leaves
-    the golden 8-bit-fold build byte-identical."""
+    already runs its own K_DIV=1e18 internally).  ``C4_FULL32_K=0`` restores the
+    golden 8-bit-fold build (``NORM_K`` 1e8) byte-identically."""
     import os as _os
-    if _os.environ.get("C4_FULL32_K", "0") == "1":
+    if full32_enabled():
         # 1e13: the compensator then DOMINATES not just the 32-bit operand recompose
         # (~4.3e9) but also the log-sink divide's quotient-scale scratch (QF ~ a/b·scale
         # up to ~4.5e11) which runs UNCONDITIONALLY every step — so a CMP/bitwise step's
@@ -492,8 +509,19 @@ class QwenFullLayout:
         # and the shift ops (bitwise) are present; a muldiv-less bitwise subset keeps
         # the barrel shifter.  ``shift_via_mul`` requests it; ``self.shift_via_mul`` is
         # the RESOLVED flag the block builder reads.
+        #
+        # FULL-32-BIT (``C4_FULL32_K=1``): shift-via-mul routes SHR through the DIV
+        # gadget (``x // 2**n``), but the sparse-forward log-sink DIV is only
+        # ~2^16-dividend exact (DIV(0xFFFFFFFF,1) garbage) AND ``x//2**n`` is UNSIGNED
+        # floor, not the ARITHMETIC (sign-extending) shift c4's signed ``>>`` requires.
+        # So under full-32-bit we DISABLE shift-via-mul and let the TIGHT direct-8-nibble
+        # shifter (``shift_tight_nibble``, DEFAULT ``C4_TIGHT_SHIFT``) own SHL/SHR: it is
+        # bit-exact for the whole 32-bit range and ARITHMETIC-correct for SHR (SIGN
+        # detect + sign-fill), writing the result into the AX nibble band the full-32
+        # AX decode reads — no MUL/DIV dependency, no ~2^16 cap.
+        _full32 = full32_enabled()
         self.shift_via_mul = bool(shift_via_mul and subset.muldiv and subset.bitwise
-                                  and efficient_alu)
+                                  and efficient_alu and not _full32)
         # DIV/MOD default = the fp32 base-16 recurrent/unrolled long division (byte-
         # exact in fp32) or the radix-16 digit-recurrence divide.  The fp64 LOG-SINK
         # reciprocal divide is behind ``C4_LOGSINK_DIV`` (default OFF) — a resurrected
@@ -883,7 +911,7 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         # bake was missing it. clamp01(MAG)+0 is byte-identical to the pre-fix unsigned
         # verdict at the 8-bit fold (SGN_*=0 there), so this is signed-correct and
         # regression-free for the unsigned <2^31 corpus.
-        if os.environ.get("C4_FULL32_K", "0") == "1":
+        if full32_enabled():
             # FULL-32-BIT CMP: the scalar-magnitude MAG_GT/MAG_LT read noisy for a
             # ~2^32 magnitude difference (EQ/LT/GT slip for operands ~2^31); replace the
             # single scalar cmp-compute with the exact BYTE lexicographic cascade (each
@@ -932,7 +960,7 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         # 8 ADD_RES/SUB_RES nibbles) + route them through the ax-mux so ADD/SUB deliver a
         # full 32-bit result into the AX nibble band (decoded like MUL).  Byte-scale
         # carry (<512) -> fp-robust.  Gated on C4_FULL32_K (golden 8-bit path untouched).
-        _full32_addsub = os.environ.get("C4_FULL32_K", "0") == "1"
+        _full32_addsub = full32_enabled()
         if _full32_addsub:
             mux_ops += [isa.ADD, isa.SUB]
         specs.append(("alu-psh-nib", A.compile_psh_nibble_copy(L, dim)))
@@ -1020,7 +1048,7 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         # Gated behind C4_FULL32_DIVSCRUB (DEFAULT OFF — the scrub interacts with the
         # bitwise high-nibble decode; K=1e13 alone already lands the whole 32-bit range
         # for MUL/AND/OR/XOR/SHL and CMP within the recompose envelope).
-        if (use_logsink and os.environ.get("C4_FULL32_K", "0") == "1"
+        if (use_logsink and full32_enabled()
                 and os.environ.get("C4_FULL32_DIVSCRUB", "0") == "1"):
             from . import nibble_logsink_blocks as _LSC
             for p in range(6):
@@ -1809,10 +1837,24 @@ def run_program(vm: QwenFullVM, code: List[isa.Instr], max_steps: int = 64,
         # 32-bit vs the nibble_muldivmod reference).
         # The nibble-decoded AX ops: MUL/DIV/MOD always, and SHL/SHR when they are
         # routed through the native MUL/DIV gadgets (shift-via-mul writes the result to
-        # the AX NIBBLE band via the ax-mux, exactly like MUL/DIV/MOD).
+        # the AX NIBBLE band via the ax-mux, exactly like MUL/DIV/MOD).  Under the
+        # full-32-bit default the ops that route through the full-32 nibble path write
+        # their whole 32-bit result/verdict into the AX nibble band too — decode those
+        # from the nibbles.  SUBSET-AWARE (matches _block_specs): ADD/SUB only when the
+        # subset has muldiv (they ride the ax-mux); CMP verdicts only with subset.cmp;
+        # bitwise + the TIGHT shifter's SHL/SHR only with subset.bitwise.  A subset that
+        # lacks a family keeps the 8-bit AX_VAL scalar for it (e.g. base ADD/SUB).
         _nib_ax_ops = {isa.MUL, isa.DIV, isa.MOD}
         if vm.shift_via_mul:
             _nib_ax_ops |= {isa.SHL, isa.SHR}
+        if full32_enabled():
+            _sub = vm.subset
+            if _sub.muldiv:
+                _nib_ax_ops |= {isa.ADD, isa.SUB}
+            if _sub.cmp:
+                _nib_ax_ops |= {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
+            if _sub.bitwise:
+                _nib_ax_ops |= {isa.OR, isa.XOR, isa.AND, isa.SHL, isa.SHR}
         if vm.efficient_alu and op in _nib_ax_ops:
             ax = _decode_reg_from_nibbles(state, L, L.AX) & mask
         else:

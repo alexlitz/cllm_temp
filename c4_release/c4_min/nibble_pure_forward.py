@@ -166,8 +166,10 @@ class PureForwardLayout(NibbleVMLayout):
             # (byte b = nib_2b + 16*nib_{2b+1}, range 0..255 -> ramps are fp-EXACT) and
             # the running MS->LS equal-above product.  Allocated LAST + only under the
             # full32 flag, so a flag-OFF layout is byte-identical to the golden build.
+            # DEFAULT ON (full-32-bit is the default); ``C4_FULL32_K=0`` escapes to the
+            # 8-bit-fold golden layout (kept in sync with qwen_full_vm._FULL32_DEFAULT).
             import os as _os
-            self._cmp_nibble_cascade = (_os.environ.get("C4_FULL32_K", "0") == "1")
+            self._cmp_nibble_cascade = (_os.environ.get("C4_FULL32_K", "1") == "1")
             if self._cmp_nibble_cascade:
                 self.CMP_BGT = self._band("CMP_BGT", 4)   # [stk_byte_b > ax_byte_b]
                 self.CMP_BLT = self._band("CMP_BLT", 4)   # [stk_byte_b < ax_byte_b]

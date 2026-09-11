@@ -77,8 +77,10 @@ def mul_direct() -> bool:
     only for products < 2^16); the nibble SCHOOLBOOK keeps every column sum < ~1920
     (fp-exact) so it is byte-exact for ALL 32-bit products.  So on the full-32-bit
     path the DEFAULT flips to the schoolbook (``C4_MUL_DIRECT`` unset -> 0); set
-    ``C4_MUL_DIRECT=1`` explicitly to force the leaner-but-narrow direct MUL back."""
-    if os.environ.get("C4_FULL32_K", "0") == "1":
+    ``C4_MUL_DIRECT=1`` explicitly to force the leaner-but-narrow direct MUL back.
+    Full-32-bit DEFAULTS ON, so the schoolbook is the default MUL; ``C4_FULL32_K=0``
+    restores the narrow direct §593 MUL of the golden build."""
+    if os.environ.get("C4_FULL32_K", "1") == "1":
         return os.environ.get("C4_MUL_DIRECT", "0") == "1"   # schoolbook (full-32) default
     return os.environ.get("C4_MUL_DIRECT", "1") != "0"
 

@@ -332,7 +332,8 @@ def run_program(vm: SparseLeanVM, code, max_steps: int = 200, mask: int = 0xFF,
     # FULL-32-BIT bitwise: OR/XOR/AND compute the whole 32-bit result into the AX
     # nibble band (bw-combine over all live nibbles); decode it from the nibbles like
     # MUL, not the 8-bit AX_VAL scalar the golden 8-bit-fold path reads.
-    if os.environ.get("C4_FULL32_K", "0") == "1":
+    from .qwen_full_vm import full32_enabled
+    if full32_enabled():
         _nib_ax |= {isa.OR, isa.XOR, isa.AND}
         # CMP verdict (0/1) is written to the AX nibble band by cmp-nibble (the scalar
         # AX_VAL SET leaves a residue when the old AX held a ~2^32 operand); decode it
@@ -340,6 +341,11 @@ def run_program(vm: SparseLeanVM, code, max_steps: int = 200, mask: int = 0xFF,
         _nib_ax |= {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
         # ADD/SUB now route through the nibble ALU32 addsub + ax-mux (full 32-bit).
         _nib_ax |= {isa.ADD, isa.SUB}
+        # FULL-32-BIT SHL/SHR: shift-via-mul is DISABLED under full-32 (the DIV route is
+        # ~2^16-limited + unsigned-floor, not arithmetic), so the TIGHT direct-nibble
+        # shifter owns SHL/SHR and writes the full 32-bit result into the AX nibble band
+        # (OUT_NIB -> AX for all 8 low nibbles).  Decode it from the nibbles.
+        _nib_ax |= {isa.SHL, isa.SHR}
 
     for _ in range(max_steps):
         op = run_code[cur_pc].op if 0 <= cur_pc < len(run_code) else None

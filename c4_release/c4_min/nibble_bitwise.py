@@ -88,7 +88,9 @@ def bitwise_n_nib() -> int:
     range.  ``recompose`` is unchanged."""
     if os.environ.get("C4_BITWISE_COMPACT", "0") == "1":
         return 8
-    if os.environ.get("C4_FULL32_K", "0") == "1" and \
+    # full-32-bit DEFAULTS ON; the compact 8-nibble bitwise rides it unless explicitly
+    # turned off (C4_BITWISE_COMPACT=0).  C4_FULL32_K=0 -> the 16-nibble golden bitwise.
+    if os.environ.get("C4_FULL32_K", "1") == "1" and \
             os.environ.get("C4_BITWISE_COMPACT", "1") != "0":
         return 8
     return N_NIB
@@ -772,13 +774,28 @@ def _tight_load_amount_block(L: NibbleLayout, bands: Dict[str, int]) -> dict:
     (the AX low byte, 0..255 — the SAME shift-count form the log-shifter takes from
     the AX bit-planes and ``compile_shift_onehot`` takes from AX).  A tiny SET
     block: clear ``N`` then add nib0 + 16*nib1.  Must precede the amount decode,
-    which reads ``N`` as a scalar."""
+    which reads ``N`` as a scalar.
+
+    HIGH-NIBBLE KILL (``C4_FULL32_K`` only): a shift amount whose low byte is < 32
+    but whose HIGH nibbles (AX nibbles 2..7) are nonzero (n >= 256) would otherwise
+    decode as a small in-range count.  Under full-32-bit, add 64 to ``N`` for EACH
+    high AX nibble that is nonzero, so any n >= 256 saturates ``N >= 32`` and the
+    amount decode's ``keep = [N < 32]`` forces the whole word out (result 0), matching
+    ``ref_shift32``'s UNMASKED ``n >= 32 -> 0``.  For a real (byte-loaded, 0..255)
+    shift count this adds nothing, and the extra units are OFF the golden build (the
+    8-bit-fold path never reaches the tight shifter — SHL/SHR go via shift-via-mul)."""
     from . import nibble_alu32 as _alu
     _alu._ONE = L.ONE
-    spec = _alu._empty_spec(L.D, 3)
+    _hi_kill = os.environ.get("C4_FULL32_K", "1") == "1"
+    spec = _alu._empty_spec(L.D, 3 + (12 if _hi_kill else 0))
     u = 0
     u = _alu._clear(spec, u, bands["N"])
     u = _alu._ident(spec, u, {L.AX + 0: 1.0, L.AX + 1: 16.0}, 0.0, bands["N"], 1.0)
+    # + 64 per nonzero high AX nibble (n >= 256 -> N >= 32 -> keep=0 -> result 0).
+    # A nibble is 0..15, so ``[AX+j >= 1]`` fires iff that nibble is nonzero.
+    if _hi_kill:
+        for j in range(2, 8):
+            u = _alu._step_ge(spec, u, {L.AX + j: 1.0}, 0.0, 1, bands["N"], 64.0)
     return _alu._truncate(spec, u, L.D)
 
 
