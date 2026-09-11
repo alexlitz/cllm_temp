@@ -1,0 +1,30 @@
+[package]
+name = "browser_doom"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust c4-ISA VM (64-bit values, 8-byte stride) byte-identical to id_port/c4vm.py; runs the ported Doom bytecode. Compiles native (std, verifier CLI) and to wasm32-unknown-unknown (no_std, raw exports for the browser frontend)."
+
+# The core VM lives in a no_std-friendly module (vm.rs). Two build surfaces:
+#   * native  : `cargo build --release`                    -> a std CLI verifier
+#   * wasm     : `cargo build --target wasm32-unknown-unknown --release --no-default-features`
+[features]
+default = ["std"]
+std = []
+
+[lib]
+# rlib for the native CLI verifier; the wasm build overrides this to cdylib via
+# `--crate-type cdylib` in build_wasm.sh (a native cdylib fails to link in this
+# sandbox for want of -lgcc_s, and is not needed natively).
+crate-type = ["rlib"]
+path = "src/lib.rs"
+
+[[bin]]
+name = "c4verify"
+path = "src/main.rs"
+required-features = ["std"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>c4 Doom — byte-exact in your browser</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; background: #101014; color: #cfd2d6;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 18px 12px 40px;
+  }
+  h1 { font-size: 18px; margin: 6px 0 0; letter-spacing: .5px; }
+  #sub { font-size: 12px; color: #8a8f96; max-width: 720px; text-align: center; line-height: 1.5; }
+  #wrap { position: relative; }
+  canvas {
+    image-rendering: pixelated; border: 1px solid #2a2e35;
+    background: #000; width: 960px; height: 600px;
+  }
+  #status { font-size: 12px; color: #9aa0a8; min-height: 16px; }
+  #hud { font-size: 11px; color: #6f757d; }
+  #keys { font-size: 11px; color: #7f858d; max-width: 720px; text-align: center; line-height: 1.6; }
+  .k { color: #d0d4da; background:#22262d; border:1px solid #333; border-radius:4px; padding:1px 5px; }
+  #drop {
+    border: 1px dashed #3a3f47; border-radius: 8px; padding: 10px 14px;
+    font-size: 12px; color: #9aa0a8; text-align:center; max-width: 720px;
+  }
+  a { color: #7fb2ff; }
+</style>
+</head>
+<body>
+  <h1>c4 Doom — running byte-exact on a Rust→WASM c4 VM</h1>
+  <div id="sub">
+    The ported id&nbsp;Software linuxdoom engine, compiled to <b>c4 bytecode</b> (554,508 instructions),
+    executed by a hand-written <b>Rust c4-ISA VM</b> compiled to <code>wasm32-unknown-unknown</code>
+    (no wasm-bindgen, no emscripten — raw exports + hand-written JS glue).
+    Every rendered frame is <b>byte-for-byte identical</b> to the Python reference <code>c4vm.py</code>.
+  </div>
+  <div id="wrap">
+    <canvas id="screen" width="320" height="200"></canvas>
+  </div>
+  <div id="status">loading…</div>
+  <div id="hud"></div>
+  <div id="keys">
+    <span class="k">ESC</span> menu &nbsp;·&nbsp;
+    <span class="k">↑</span><span class="k">↓</span> move cursor &nbsp;·&nbsp;
+    <span class="k">Enter</span> select &nbsp;·&nbsp;
+    <span class="k">Backspace</span> back &nbsp;·&nbsp;
+    (arrows / fire / use are wired to the engine's input queue)
+  </div>
+  <div id="drop">
+    The WAD (<code>doom1.wad</code>, 4.2&nbsp;MB shareware) must sit next to this page as
+    <code>doom1.wad</code>. If it isn't served, drag&nbsp;&amp;&nbsp;drop your own
+    <code>doom1.wad</code> here.
+  </div>
+
+<script type="module">
+import { C4Doom } from "./c4vm.js";
+
+const IMAGE_URL = "./doom_interactive64.c4img";
+const WAD_URL   = "./doom1.wad";
+const PAL_URL   = "./playpal.json";
+
+const W = 320, H = 200;
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d", { alpha: false });
+const imageData = ctx.createImageData(W, H);
+const statusEl = document.getElementById("status");
+const hudEl = document.getElementById("hud");
+const dropEl = document.getElementById("drop");
+
+// SDL/JS key -> doom keycode (linuxdoom doomdef.h), matches play_doom.py.
+const KEYMAP = {
+  ArrowRight: 0xae, ArrowLeft: 0xac, ArrowUp: 0xad, ArrowDown: 0xaf,
+  Escape: 27, Enter: 13, Tab: 9, Backspace: 127,
+  Control: 0x80 + 0x1d,  // fire
+  " ": 32,               // use
+  Alt: 0x80 + 0x38,      // strafe
+  Shift: 0x80 + 0x36,    // run
+  ",": 44, ".": 46, y: 121, n: 110,
+  1:49,2:50,3:51,4:52,5:53,6:54,7:55,8:56,9:57,
+};
+
+async function fetchBytes(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`fetch ${url} -> ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+let vm = null, palette = null;
+let inputQueue = []; // pending [type, keycode] records for the next tic
+
+function drawFrame(fb) {
+  const px = imageData.data;
+  for (let i = 0; i < fb.length; i++) {
+    const c = palette[fb[i]];
+    const o = i << 2;
+    px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+let lastFpsT = performance.now(), fpsFrames = 0, fps = 0;
+function loop() {
+  if (!vm) return;
+  // feed queued input records + the end-of-batch sentinel for this tic.
+  for (const [t, c] of inputQueue) vm.feedRecord(t, c);
+  inputQueue.length = 0;
+  vm.feedSentinel();
+
+  const fb = vm.runToNextFrame(1_000_000);
+  if (fb) drawFrame(fb);
+
+  fpsFrames++;
+  const now = performance.now();
+  if (now - lastFpsT >= 500) {
+    fps = (fpsFrames * 1000) / (now - lastFpsT);
+    fpsFrames = 0; lastFpsT = now;
+  }
+  hudEl.textContent =
+    `cycle ${vm.cycle().toLocaleString()} · frame ${vm.frameCount} · ${fps.toFixed(1)} fps` +
+    (vm.halted() ? " · HALTED" : "");
+
+  if (vm.halted()) { statusEl.textContent = "VM halted."; return; }
+  requestAnimationFrame(loop);
+}
+
+function wireInput() {
+  window.addEventListener("keydown", (e) => {
+    const code = KEYMAP[e.key];
+    if (code !== undefined) { inputQueue.push([0, code]); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", (e) => {
+    const code = KEYMAP[e.key];
+    if (code !== undefined) { inputQueue.push([1, code]); e.preventDefault(); }
+  });
+}
+
+async function boot(wadBytes) {
+  statusEl.textContent = "compiling wasm + loading image…";
+  const [wasmBytes, imageBytes, palJson] = await Promise.all([
+    fetchBytes("./browser_doom.wasm"),
+    fetchBytes(IMAGE_URL),
+    fetch(PAL_URL).then((r) => r.json()),
+  ]);
+  palette = palJson;
+  vm = await C4Doom.load(wasmBytes);
+  vm.init(imageBytes, wadBytes);
+  wireInput();
+  statusEl.textContent =
+    "booting engine (title frame ≈115M c4 instructions — a moment)…";
+  dropEl.style.display = "none";
+  // kick the loop; the first frame takes the boot cycles, rest are ~7M each.
+  requestAnimationFrame(loop);
+}
+
+// try to load the WAD from the server; if missing, wait for a drag/drop.
+(async () => {
+  try {
+    const wad = await fetchBytes(WAD_URL);
+    await boot(wad);
+  } catch (err) {
+    statusEl.textContent = "doom1.wad not found on the server — drop it below.";
+    dropEl.textContent = "Drop doom1.wad here to start.";
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      const wad = new Uint8Array(await f.arrayBuffer());
+      await boot(wad);
+    });
+  }
+})();
+</script>
+</body>
+</html>

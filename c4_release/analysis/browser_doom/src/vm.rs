@@ -1,0 +1,782 @@
+// vm.rs -- the c4-ISA VM core, a byte-exact port of id_port/c4vm.py (64-BIT).
+//
+// 64-bit two's-complement VALUE width, 8-byte ADDRESSING stride, byte-addressable
+// little-endian memory, the classic c4 stack ABI. Semantics are a line-for-line
+// port of c4vm.py C4VM.run: LI/SI/PSH/pop touch 8 bytes; LC/SC one byte; the ALU
+// wraps and sign-extends at 64 bits; EXIT and MALC halt; MEM_SIZE arena.
+//
+// no_std + no alloc for the VM core so it runs on wasm32-unknown-unknown with only
+// raw exports. Memory is a caller-owned &mut [u8]. Files are provided by a Host
+// trait (native: real fs; wasm: an in-memory WAD buffer). PUTCHAR/PRTF push into a
+// caller-owned stdout Vec-like via the Host trait too.
+#![allow(clippy::too_many_arguments)]
+
+// ---- ISA opcodes (must match c4vm.py) --------------------------------------
+pub const LEA: u8 = 0;
+pub const IMM: u8 = 1;
+pub const JMP: u8 = 2;
+pub const JSR: u8 = 3;
+pub const BZ: u8 = 4;
+pub const BNZ: u8 = 5;
+pub const ENT: u8 = 6;
+pub const ADJ: u8 = 7;
+pub const LEV: u8 = 8;
+pub const LI: u8 = 9;
+pub const LC: u8 = 10;
+pub const SI: u8 = 11;
+pub const SC: u8 = 12;
+pub const PSH: u8 = 13;
+pub const OR: u8 = 14;
+pub const XOR: u8 = 15;
+pub const AND: u8 = 16;
+pub const EQ: u8 = 17;
+pub const NE: u8 = 18;
+pub const LT: u8 = 19;
+pub const GT: u8 = 20;
+pub const LE: u8 = 21;
+pub const GE: u8 = 22;
+pub const SHL: u8 = 23;
+pub const SHR: u8 = 24;
+pub const ADD: u8 = 25;
+pub const SUB: u8 = 26;
+pub const MUL: u8 = 27;
+pub const DIV: u8 = 28;
+pub const MOD: u8 = 29;
+pub const OPEN: u8 = 30;
+pub const READ: u8 = 31;
+pub const CLOS: u8 = 32;
+pub const PRTF: u8 = 33;
+pub const MALC: u8 = 34;
+pub const _FREE: u8 = 35;
+pub const _MSET: u8 = 36;
+pub const _MCMP: u8 = 37;
+pub const EXIT: u8 = 38;
+pub const NOP: u8 = 39;
+pub const LSEEK: u8 = 40;
+pub const FSTAT: u8 = 41;
+pub const GETCHAR: u8 = 64;
+pub const PUTCHAR: u8 = 65;
+
+pub const STRIDE: u64 = 8; // addressing stride
+pub const MASK: u64 = 0xFFFF_FFFF_FFFF_FFFF; // 64-bit
+pub const SIGN: u64 = 1 << 63;
+
+/// The host supplies OS-ish services: file I/O (backed by real fs natively, or an
+/// in-memory WAD in the browser) and stdout. Byte-exact to c4vm.py's syscall
+/// implementations.
+pub trait Host {
+    /// open(path) -> fd (>=3) or -1 (as u64 MASK).
+    fn open(&mut self, path: &[u8]) -> u64;
+    /// read(fd, dst) -> bytes read; dst has already-been-sized to n. fd==0 is stdin.
+    fn read(&mut self, fd: u64, dst: &mut [u8]) -> u64;
+    fn close(&mut self, fd: u64) -> u64;
+    /// lseek(fd, off (signed), whence) -> new pos or -1.
+    fn lseek(&mut self, fd: u64, off: i64, whence: u64) -> u64;
+    /// fstat: return the file size (the port's filelength reads stbuf[0]).
+    fn fstat_size(&mut self, fd: u64) -> Option<u64>;
+    fn putchar(&mut self, c: u8);
+    fn getchar(&mut self) -> u64; // byte or MASK(-1)
+}
+
+pub struct Vm<'a> {
+    pub mem: &'a mut [u8],
+    pub ops: &'a [u8],
+    pub imms: &'a [i64],
+    pub argc_at: &'a [u32], // per code idx, 0 if not a syscall site
+    pub n_code: usize,
+    pub ax: u64,
+    pub sp: u64,
+    pub bp: u64,
+    pub pc: u64, // byte PC, counts in 8-byte instruction units
+    pub cycle: u64,
+    pub halted: bool,
+    pub exit_code: i64,
+}
+
+#[inline(always)]
+fn sx(v: u64) -> i64 {
+    v as i64
+}
+
+impl<'a> Vm<'a> {
+    pub fn new(
+        mem: &'a mut [u8],
+        ops: &'a [u8],
+        imms: &'a [i64],
+        argc_at: &'a [u32],
+        n_code: usize,
+        stack_top: u64,
+    ) -> Vm<'a> {
+        Vm {
+            mem,
+            ops,
+            imms,
+            argc_at,
+            n_code,
+            ax: 0,
+            sp: stack_top,
+            bp: stack_top,
+            pc: 0,
+            cycle: 0,
+            halted: false,
+            exit_code: 0,
+        }
+    }
+
+    #[inline(always)]
+    fn ld(&self, addr: u64) -> u64 {
+        let a = addr as usize;
+        let mut b = [0u8; 8];
+        b.copy_from_slice(&self.mem[a..a + 8]);
+        u64::from_le_bytes(b)
+    }
+    #[inline(always)]
+    fn st(&mut self, addr: u64, val: u64) {
+        let a = addr as usize;
+        self.mem[a..a + 8].copy_from_slice(&val.to_le_bytes());
+    }
+
+    fn cstr_end(&self, addr: u64) -> usize {
+        let a = addr as usize;
+        let mut end = a;
+        while end < self.mem.len() && self.mem[end] != 0 {
+            end += 1;
+        }
+        end
+    }
+
+    fn syscall<H: Host>(&mut self, op: u8, argc: u32, host: &mut H) {
+        // args at [sp], [sp+STRIDE], ...; arg0 deepest (highest addr).
+        // argv[k] = ld(sp + STRIDE*(argc-1-k))
+        let mut argv = [0u64; 8];
+        let n = argc as usize;
+        for k in 0..n {
+            argv[k] = self.ld(self.sp.wrapping_add(STRIDE * (argc - 1 - k as u32) as u64) & MASK);
+        }
+        let r: u64 = match op {
+            OPEN => {
+                let a = argv[0];
+                let end = self.cstr_end(a);
+                let path = &self.mem[a as usize..end];
+                host.open(path)
+            }
+            READ => {
+                let fd = argv[0];
+                let buf = argv[1] as usize;
+                let n = argv[2] as usize;
+                // temporarily read into mem[buf..buf+n]. Host may read fewer.
+                let got = host.read(fd, &mut self.mem[buf..buf + n]);
+                got & MASK
+            }
+            CLOS => host.close(argv[0]) & MASK,
+            PRTF => self.printf(&argv, n, host),
+            LSEEK => host.lseek(argv[0], sx(argv[1]), argv[2]) & MASK,
+            FSTAT => match host.fstat_size(argv[0]) {
+                Some(size) => {
+                    self.st(argv[1] & MASK, size & MASK);
+                    0
+                }
+                None => MASK,
+            },
+            PUTCHAR => {
+                host.putchar((argv[0] & 0xFF) as u8);
+                argv[0]
+            }
+            GETCHAR => host.getchar(),
+            _ => 0,
+        };
+        self.ax = r & MASK;
+    }
+
+    // printf: byte-exact port of c4vm.py._printf (which delegates to Python %).
+    fn printf<H: Host>(&mut self, argv: &[u64; 8], _argc: usize, host: &mut H) -> u64 {
+        let fa = argv[0];
+        let fend = self.cstr_end(fa);
+        // copy fmt out so we can borrow mem for %s later
+        let fmt: alloc_vec = {
+            let mut v = alloc_vec::new();
+            v.extend(&self.mem[fa as usize..fend]);
+            v
+        };
+        let mut out = alloc_vec::new();
+        let mut ai = 1usize;
+        let mut i = 0usize;
+        let n = fmt.len();
+        while i < n {
+            let c = fmt.as_slice()[i];
+            if c != b'%' {
+                out.push(c);
+                i += 1;
+                continue;
+            }
+            i += 1;
+            let mut spec = alloc_vec::new();
+            spec.push(b'%');
+            while i < n && matches!(fmt.as_slice()[i], b'-' | b'+' | b' ' | b'0' | b'#') {
+                spec.push(fmt.as_slice()[i]);
+                i += 1;
+            }
+            while i < n && fmt.as_slice()[i].is_ascii_digit() {
+                spec.push(fmt.as_slice()[i]);
+                i += 1;
+            }
+            if i < n && fmt.as_slice()[i] == b'.' {
+                spec.push(fmt.as_slice()[i]);
+                i += 1;
+                while i < n && fmt.as_slice()[i].is_ascii_digit() {
+                    spec.push(fmt.as_slice()[i]);
+                    i += 1;
+                }
+            }
+            while i < n && matches!(fmt.as_slice()[i], b'l' | b'h' | b'L' | b'q' | b'j' | b'z' | b't') {
+                i += 1;
+            }
+            if i >= n {
+                break;
+            }
+            let conv = fmt.as_slice()[i];
+            i += 1;
+            if conv == b'%' {
+                out.push(b'%');
+                continue;
+            }
+            let arg = if ai < argv.len() { argv[ai] } else { 0 };
+            ai += 1;
+            match conv {
+                b'd' | b'i' => fmt_int(&mut out, spec.as_slice(), sx(arg) as i128, false),
+                b'u' => fmt_int(&mut out, spec.as_slice(), (arg & MASK) as i128, true),
+                b'x' | b'X' => fmt_hex(&mut out, spec.as_slice(), arg & MASK, conv),
+                b'c' => out.push((arg & 0xFF) as u8),
+                b'p' => {
+                    // "0x%x"
+                    push_hex_plain(&mut out, arg & MASK);
+                }
+                b's' => {
+                    let sa = arg;
+                    let send = self.cstr_end(sa);
+                    let mut sv = alloc_vec::new();
+                    sv.extend(&self.mem[sa as usize..send]);
+                    fmt_str(&mut out, spec.as_slice(), sv.as_slice());
+                }
+                _ => {
+                    out.push(b'%');
+                    out.push(conv);
+                }
+            }
+        }
+        let len = out.len() as u64;
+        for &b in out.as_slice() {
+            host.putchar(b);
+        }
+        len
+    }
+
+    /// Run up to `max_cycles` total; returns when halted, pc runs off the end,
+    /// or the budget is exhausted. Byte-exact to c4vm.py C4VM.run.
+    pub fn run<H: Host>(&mut self, max_cycles: u64, host: &mut H) {
+        let ncode = self.n_code;
+        let mut ax = self.ax;
+        let mut sp = self.sp;
+        let mut bp = self.bp;
+        let mut pc = self.pc;
+        let mut cycle = self.cycle;
+        while cycle < max_cycles {
+            let idx = (pc >> 3) as usize;
+            if idx >= ncode {
+                break;
+            }
+            let op = self.ops[idx];
+            let imm = self.imms[idx] as u64;
+            pc = pc.wrapping_add(8);
+            cycle += 1;
+
+            match op {
+                LI => {
+                    let a = (ax & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = u64::from_le_bytes(b);
+                }
+                LEA => ax = bp.wrapping_add(imm) & MASK,
+                IMM => ax = imm & MASK,
+                PSH => {
+                    sp = sp.wrapping_sub(8) & MASK;
+                    let a = sp as usize;
+                    self.mem[a..a + 8].copy_from_slice(&(ax & MASK).to_le_bytes());
+                }
+                ADD => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b).wrapping_add(ax)) & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                SUB => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b).wrapping_sub(ax)) & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                SI => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    let dst = (u64::from_le_bytes(b) & MASK) as usize;
+                    self.mem[dst..dst + 8].copy_from_slice(&(ax & MASK).to_le_bytes());
+                    sp = sp.wrapping_add(8);
+                }
+                LC => {
+                    let a = (ax & MASK) as usize;
+                    let b = self.mem[a];
+                    ax = if b & 0x80 != 0 {
+                        (b as u64).wrapping_sub(0x100) & MASK
+                    } else {
+                        b as u64
+                    };
+                }
+                SC => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    let dst = (u64::from_le_bytes(b) & MASK) as usize;
+                    self.mem[dst] = (ax & 0xFF) as u8;
+                    sp = sp.wrapping_add(8);
+                }
+                JMP => pc = imm.wrapping_mul(8),
+                BZ => {
+                    if ax == 0 {
+                        pc = imm.wrapping_mul(8);
+                    }
+                }
+                BNZ => {
+                    if ax != 0 {
+                        pc = imm.wrapping_mul(8);
+                    }
+                }
+                JSR => {
+                    sp = sp.wrapping_sub(8) & MASK;
+                    let a = sp as usize;
+                    self.mem[a..a + 8].copy_from_slice(&(pc & MASK).to_le_bytes());
+                    pc = imm.wrapping_mul(8);
+                }
+                ENT => {
+                    sp = sp.wrapping_sub(8) & MASK;
+                    let a = sp as usize;
+                    self.mem[a..a + 8].copy_from_slice(&(bp & MASK).to_le_bytes());
+                    bp = sp;
+                    sp = sp.wrapping_sub(imm);
+                }
+                ADJ => sp = sp.wrapping_add(imm),
+                LEV => {
+                    sp = bp;
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    bp = u64::from_le_bytes(b);
+                    sp = sp.wrapping_add(8);
+                    let a2 = (sp & MASK) as usize;
+                    let mut b2 = [0u8; 8];
+                    b2.copy_from_slice(&self.mem[a2..a2 + 8]);
+                    pc = u64::from_le_bytes(b2);
+                    sp = sp.wrapping_add(8);
+                }
+                MUL => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    let x = u64::from_le_bytes(b) as i64;
+                    let y = ax as i64;
+                    ax = (x.wrapping_mul(y)) as u64 & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                EQ => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b) == ax) as u64;
+                    sp = sp.wrapping_add(8);
+                }
+                NE => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b) != ax) as u64;
+                    sp = sp.wrapping_add(8);
+                }
+                LT => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = ((u64::from_le_bytes(b) as i64) < (ax as i64)) as u64;
+                    sp = sp.wrapping_add(8);
+                }
+                GT => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = ((u64::from_le_bytes(b) as i64) > (ax as i64)) as u64;
+                    sp = sp.wrapping_add(8);
+                }
+                LE => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = ((u64::from_le_bytes(b) as i64) <= (ax as i64)) as u64;
+                    sp = sp.wrapping_add(8);
+                }
+                GE => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = ((u64::from_le_bytes(b) as i64) >= (ax as i64)) as u64;
+                    sp = sp.wrapping_add(8);
+                }
+                AND => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b) & ax) & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                OR => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b) | ax) & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                XOR => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b) ^ ax) & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                SHL => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    ax = (u64::from_le_bytes(b).wrapping_shl((ax & 63) as u32)) & MASK;
+                    sp = sp.wrapping_add(8);
+                }
+                SHR => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    let x = u64::from_le_bytes(b) as i64;
+                    ax = (x >> (ax & 63)) as u64 & MASK; // arithmetic shift
+                    sp = sp.wrapping_add(8);
+                }
+                DIV => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    let x = u64::from_le_bytes(b) as i64;
+                    let y = ax as i64;
+                    ax = if y != 0 {
+                        // C trunc-toward-zero. i64 wrapping to match python int(x/y).
+                        (x.wrapping_div(y)) as u64 & MASK
+                    } else {
+                        0
+                    };
+                    sp = sp.wrapping_add(8);
+                }
+                MOD => {
+                    let a = (sp & MASK) as usize;
+                    let mut b = [0u8; 8];
+                    b.copy_from_slice(&self.mem[a..a + 8]);
+                    let x = u64::from_le_bytes(b) as i64;
+                    let y = ax as i64;
+                    ax = if y != 0 {
+                        (x.wrapping_rem(y)) as u64 & MASK
+                    } else {
+                        0
+                    };
+                    sp = sp.wrapping_add(8);
+                }
+                OPEN | READ | CLOS | PRTF | LSEEK | FSTAT | PUTCHAR | GETCHAR => {
+                    self.ax = ax;
+                    self.sp = sp;
+                    self.bp = bp;
+                    self.pc = pc;
+                    self.cycle = cycle;
+                    let argc = self.argc_at.get(idx).copied().unwrap_or(0);
+                    self.syscall(op, argc, host);
+                    ax = self.ax;
+                    sp = self.sp;
+                    bp = self.bp;
+                    pc = self.pc;
+                }
+                EXIT | MALC => {
+                    self.halted = true;
+                    self.exit_code = ax as i64;
+                    break;
+                }
+                NOP => {}
+                _ => {
+                    // unknown op: halt defensively (should never happen on valid image)
+                    self.halted = true;
+                    self.exit_code = -2;
+                    break;
+                }
+            }
+        }
+        self.ax = ax;
+        self.sp = sp;
+        self.bp = bp;
+        self.pc = pc;
+        self.cycle = cycle;
+    }
+}
+
+// -------------------------------------------------------------------------
+// A tiny growable byte buffer so the VM core needs no `Vec` from std/alloc on
+// wasm. Backed by a fixed small stack array + spill; sizes here are bounded
+// (printf output, format specs) so a modest inline capacity plus a heap spill
+// via the `alloc` crate when available keeps it simple. We use a plain heap Vec
+// under `std`/`alloc`; on bare wasm we still have `alloc` (see lib.rs global
+// allocator), so this is just a thin newtype for clarity.
+// -------------------------------------------------------------------------
+extern crate alloc;
+use alloc::vec::Vec as StdVec;
+
+#[allow(non_camel_case_types)]
+struct alloc_vec(StdVec<u8>);
+impl alloc_vec {
+    fn new() -> Self {
+        alloc_vec(StdVec::new())
+    }
+    fn push(&mut self, b: u8) {
+        self.0.push(b);
+    }
+    fn extend(&mut self, s: &[u8]) {
+        self.0.extend_from_slice(s);
+    }
+    fn as_slice(&self) -> &[u8] {
+        &self.0
+    }
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
+
+// ---- printf field formatting (matches Python %-operator on latin-1) --------
+struct Spec {
+    left: bool,
+    plus: bool,
+    space: bool,
+    zero: bool,
+    alt: bool,
+    width: usize,
+    prec: Option<usize>,
+}
+fn parse_spec(spec: &[u8]) -> Spec {
+    let mut s = Spec {
+        left: false,
+        plus: false,
+        space: false,
+        zero: false,
+        alt: false,
+        width: 0,
+        prec: None,
+    };
+    let mut i = 1;
+    while i < spec.len() {
+        match spec[i] {
+            b'-' => s.left = true,
+            b'+' => s.plus = true,
+            b' ' => s.space = true,
+            b'0' => s.zero = true,
+            b'#' => s.alt = true,
+            _ => break,
+        }
+        i += 1;
+    }
+    let mut w = 0usize;
+    while i < spec.len() && spec[i].is_ascii_digit() {
+        w = w * 10 + (spec[i] - b'0') as usize;
+        i += 1;
+    }
+    s.width = w;
+    if i < spec.len() && spec[i] == b'.' {
+        i += 1;
+        let mut p = 0usize;
+        while i < spec.len() && spec[i].is_ascii_digit() {
+            p = p * 10 + (spec[i] - b'0') as usize;
+            i += 1;
+        }
+        s.prec = Some(p);
+    }
+    s
+}
+
+fn push_dec(out: &mut StdVec<u8>, mut mag: u128) {
+    if mag == 0 {
+        out.push(b'0');
+        return;
+    }
+    let mut tmp = [0u8; 40];
+    let mut n = 0;
+    while mag > 0 {
+        tmp[n] = b'0' + (mag % 10) as u8;
+        mag /= 10;
+        n += 1;
+    }
+    for k in (0..n).rev() {
+        out.push(tmp[k]);
+    }
+}
+
+fn push_hex_plain(out: &mut alloc_vec, val: u64) {
+    out.extend(b"0x");
+    if val == 0 {
+        out.push(b'0');
+        return;
+    }
+    let mut tmp = [0u8; 16];
+    let mut v = val;
+    let mut n = 0;
+    while v > 0 {
+        let d = (v & 0xF) as u8;
+        tmp[n] = if d < 10 { b'0' + d } else { b'a' + d - 10 };
+        v >>= 4;
+        n += 1;
+    }
+    for k in (0..n).rev() {
+        out.push(tmp[k]);
+    }
+}
+
+fn pad_and_push(out: &mut alloc_vec, s: &Spec, sign: &[u8], digits: &[u8], zero_ok: bool) {
+    let body_len = sign.len() + digits.len();
+    if body_len >= s.width {
+        out.extend(sign);
+        out.extend(digits);
+        return;
+    }
+    let pad = s.width - body_len;
+    if s.left {
+        out.extend(sign);
+        out.extend(digits);
+        for _ in 0..pad {
+            out.push(b' ');
+        }
+    } else if s.zero && zero_ok {
+        out.extend(sign);
+        for _ in 0..pad {
+            out.push(b'0');
+        }
+        out.extend(digits);
+    } else {
+        for _ in 0..pad {
+            out.push(b' ');
+        }
+        out.extend(sign);
+        out.extend(digits);
+    }
+}
+
+fn fmt_int(out: &mut alloc_vec, spec: &[u8], val: i128, unsigned: bool) {
+    let s = parse_spec(spec);
+    let neg = !unsigned && val < 0;
+    let mag: u128 = if neg { val.unsigned_abs() } else { val as u128 };
+    let mut dv: StdVec<u8> = StdVec::new();
+    push_dec(&mut dv, mag);
+    if let Some(p) = s.prec {
+        if dv.len() < p {
+            let mut z: StdVec<u8> = StdVec::new();
+            for _ in 0..(p - dv.len()) {
+                z.push(b'0');
+            }
+            z.extend_from_slice(&dv);
+            dv = z;
+        }
+        if p == 0 && mag == 0 {
+            dv.clear();
+        }
+    }
+    let sign: &[u8] = if neg {
+        b"-"
+    } else if s.plus {
+        b"+"
+    } else if s.space {
+        b" "
+    } else {
+        b""
+    };
+    let zero_ok = s.prec.is_none();
+    pad_and_push(out, &s, sign, &dv, zero_ok);
+}
+
+fn fmt_hex(out: &mut alloc_vec, spec: &[u8], val: u64, conv: u8) {
+    let s = parse_spec(spec);
+    let mut dv: StdVec<u8> = StdVec::new();
+    if val == 0 {
+        dv.push(b'0');
+    } else {
+        let mut tmp = [0u8; 16];
+        let mut v = val;
+        let mut n = 0;
+        while v > 0 {
+            let d = (v & 0xF) as u8;
+            tmp[n] = if d < 10 {
+                b'0' + d
+            } else if conv == b'X' {
+                b'A' + d - 10
+            } else {
+                b'a' + d - 10
+            };
+            v >>= 4;
+            n += 1;
+        }
+        for k in (0..n).rev() {
+            dv.push(tmp[k]);
+        }
+    }
+    if let Some(p) = s.prec {
+        if dv.len() < p {
+            let mut z: StdVec<u8> = StdVec::new();
+            for _ in 0..(p - dv.len()) {
+                z.push(b'0');
+            }
+            z.extend_from_slice(&dv);
+            dv = z;
+        }
+        if p == 0 && val == 0 {
+            dv.clear();
+        }
+    }
+    let mut prefix: StdVec<u8> = StdVec::new();
+    if s.alt && val != 0 {
+        prefix.push(b'0');
+        prefix.push(conv);
+    }
+    let zero_ok = s.prec.is_none();
+    pad_and_push(out, &s, &prefix, &dv, zero_ok);
+}
+
+fn fmt_str(out: &mut alloc_vec, spec: &[u8], sval: &[u8]) {
+    let s = parse_spec(spec);
+    let text: &[u8] = if let Some(p) = s.prec {
+        &sval[..p.min(sval.len())]
+    } else {
+        sval
+    };
+    if text.len() >= s.width {
+        out.extend(text);
+        return;
+    }
+    let pad = s.width - text.len();
+    if s.left {
+        out.extend(text);
+        for _ in 0..pad {
+            out.push(b' ');
+        }
+    } else {
+        for _ in 0..pad {
+            out.push(b' ');
+        }
+        out.extend(text);
+    }
+}
