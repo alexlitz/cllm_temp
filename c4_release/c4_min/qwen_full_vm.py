@@ -498,7 +498,8 @@ class QwenFullLayout:
                 # remainder into the SAME ALU32 DIV_RES/MOD_RES the ax-mux reads.
                 from . import nibble_logsink_blocks as _LS
                 _LS.extend_layout_for_logsink(L, div_res=L.ALU32.DIV_RES,
-                                              mod_res=L.ALU32.MOD_RES)
+                                              mod_res=L.ALU32.MOD_RES,
+                                              mul_res=L.ALU32.MUL_RES)
             elif self.div_radix16:
                 # LEAN (80 blocks, DEFAULT) vs HARDENED (88 blocks, C4_DIV_LEAN=0).
                 # The two allocate DIFFERENT LEANDIV bands, so the SAME module's
@@ -899,8 +900,23 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
             specs.append(("alu-shift-onehot", A.compile_shift_onehot(L, dim)))
             specs.append(("alu-shift-pow2", A.compile_shift_pow2_route(L, dim)))
         specs.append(("alu-expand", A.compile_expand(L, dim)))
-        for name, spec in A.compile_mul_blocks(L, dim):
-            specs.append((name, spec))
+        # MUL: the nibble SCHOOLBOOK (default), OR — on the fp64 log-sink path with
+        # C4_MUL_DIRECT (default ON) — the DIRECT §593 whole-value product (the form
+        # the fp64-whole MulCell uses), which replaces the ~7.7k-nnz schoolbook
+        # (36 products + split + Kogge-Stone carry resolve) with ONE accumulate block
+        # + the MSB-decompose the nibble register already needs.  The direct path needs
+        # the fp64 log-sink scratch bands (MUL_ACC/MULREM), so it is gated on use_logsink.
+        _mul_direct = False
+        if use_logsink:
+            from . import nibble_logsink_blocks as _LSM
+            _mul_direct = _LSM.mul_direct()
+        if _mul_direct:
+            from . import nibble_logsink_blocks as _LSM
+            for name, spec in _LSM.compile_mul_direct_blocks(L, dim):
+                specs.append((name, spec))
+        else:
+            for name, spec in A.compile_mul_blocks(L, dim):
+                specs.append((name, spec))
         # DIV/MOD builder selection.  When the layout carries the LEANDIV bands
         # (radix-16 default, allocated by QwenFullLayout unless C4_DIV_LONGDIV=1)
         # route DIV/MOD through the fp32 radix-16 digit-recurrence divide instead

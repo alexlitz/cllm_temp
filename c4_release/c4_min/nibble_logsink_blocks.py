@@ -60,6 +60,19 @@ K_DIV = 1.0e18
 _ONE = None            # layout ONE lane, set by the builders
 
 
+def mul_direct() -> bool:
+    """DIRECT §593 MUL toggle (``C4_MUL_DIRECT``, DEFAULT ON in the fp64 log-sink
+    build).  ON  -> the whole-value radix-16 direct product (8 SiLU multiplies with
+    the CLEAN operand-A nibbles on the SiLU side + a per-nibble ``(16^i·b) mod 2^32``
+    LINEAR-FORM gate, accumulated to one fp64 scalar, then MSB-decomposed into the 8
+    MUL_RES nibbles) — the §593 form the fp64-whole ``MulCell`` uses, replacing the
+    nibble SCHOOLBOOK (36 products + split + Kogge-Stone carry resolve).  OFF
+    (``C4_MUL_DIRECT=0``) -> the schoolbook ``compile_mul_blocks`` (byte-identical to
+    the pre-port build).  Only consulted on the log-sink (fp64) path — the fp32
+    golden build never routes through here."""
+    return os.environ.get("C4_MUL_DIRECT", "1") != "0"
+
+
 # ==========================================================================
 # fp64 SwiGLU unit emitters (weights float64 so log-lookup coefficients keep
 # full precision — a float32 log(v)/RELU_S loses ~1e-7 which the reciprocal
@@ -199,7 +212,7 @@ def _nibble_carry_round(spec, u, src, dst, n):
 # Scratch layout (attaches onto L, past the ALU32 bands).
 # ==========================================================================
 class LogSinkBands:
-    def __init__(self, L, div_res=None, mod_res=None):
+    def __init__(self, L, div_res=None, mod_res=None, mul_res=None):
         # If the model already has DIV_RES/MOD_RES result bands (the nibble_alu32
         # scratch the ax-mux reads), WRITE the log-sink quotient/remainder there so
         # the existing opcode-gated ax-mux picks them up unchanged.  Otherwise allocate
@@ -233,12 +246,19 @@ class LogSinkBands:
         # result nibble bands: reuse the ALU32 ones (ax-mux reads them) if given.
         self.DIV_RES = div_res if div_res is not None else L._band("LS_DIV_RES", 8)
         self.MOD_RES = mod_res if mod_res is not None else L._band("LS_MOD_RES", 8)
+        # DIRECT §593 MUL scratch (C4_MUL_DIRECT): MUL_ACC accumulates the whole-value
+        # low-32 product Σ_i A_i·((16^i·b) mod 2^32) as one fp64 SCALAR (< 2^40, exact),
+        # and MULREM is the running-rem the MSB-decompose reduces into MUL_RES nibbles.
+        # 2 scalars — negligible dim.  MUL_RES reuses the ALU32 band the ax-mux reads.
+        self.MUL_ACC = L._scalar("LS_MUL_ACC")     # whole-value low-32 product scalar
+        self.MULREM = L._scalar("LS_MULREM")       # running-rem for the MUL_RES decompose
+        self.MUL_RES = mul_res if mul_res is not None else L._band("LS_MUL_RES", 8)
 
 
-def extend_layout_for_logsink(L, div_res=None, mod_res=None):
+def extend_layout_for_logsink(L, div_res=None, mod_res=None, mul_res=None):
     if getattr(L, "LOGSINK", None) is not None:
         return L.LOGSINK
-    L.LOGSINK = LogSinkBands(L, div_res=div_res, mod_res=mod_res)
+    L.LOGSINK = LogSinkBands(L, div_res=div_res, mod_res=mod_res, mul_res=mul_res)
     while L._off % L.n_heads != 0:
         L._scalar(f"_lspad{L._off}")
     L.D = L._off
@@ -484,6 +504,126 @@ def compile_seed_rem(L, dim, src, rem_band, offset=0.0) -> Dict[str, torch.Tenso
     return _truncate(spec, u, dim)
 
 
+# ==========================================================================
+# DIRECT §593 MUL — the whole-value low-32 product, replacing the nibble SCHOOLBOOK.
+#
+#   a·b mod 2^32 = Σ_i A_i · ((16^i · b) mod 2^32)
+# where A_i are the 8 CLEAN operand-A nibbles (STACK0, 0..15) and b is the linear form
+# of the operand-B nibbles (AX).  (16^i·b) mod 2^32 = Σ_{j: i+j<8} B_j·16^(i+j) (the
+# j with i+j>=8 give a multiple of 2^32 and vanish), a linear form < 2^32.  Each term
+# A_i·((16^i·b) mod 2^32) < 15·2^32 < 2^36 is fp64-EXACT; summed over the 8 nibbles it
+# is < 8·15·2^32 < 2^40 (still fp64-exact).  ONE §593 SiLU multiply per nibble puts the
+# CLEAN nibble A_i on the SiLU side (RMSNorm-preserved to ~1e-16, like the divide's Q_c)
+# and the (16^i·b)-mod-2^32 LINEAR form on the gate.  This is exactly the fp64-whole
+# ``MulCell`` §593 product (radix chunks + place-value), collapsed to the nibble
+# register: it replaces the ~7.7k-nnz schoolbook (36 products + split + carry resolve)
+# with ONE accumulate block + the MSB-decompose the register (nibbles) already needs.
+#
+# The MSB-decompose reads the ~2^40 MUL_ACC scalar; the low 8 nibbles are the result
+# and the top nibbles (c>=8) fall off the running rem (the implicit mod 2^32).  It
+# reuses the SAME extract/snap/reduce library as the divide's result decompose.
+# ==========================================================================
+_MUL_NHI = 10          # decompose nibbles 9..0 (MUL_ACC < 2^40 = 16^10); write c<8.
+
+
+def compile_mul_acc(L, dim) -> Dict[str, torch.Tensor]:
+    """MUL_ACC = Σ_i A_i·((16^i·b) mod 2^32) via 8 §593 SiLU multiplies.
+    A_i = STACK0+i (clean nibble on the SiLU side); the gate is the (16^i·b)-mod-2^32
+    linear form Σ_{j:i+j<8} B_j·16^(i+j) over the AX nibbles."""
+    global _ONE
+    _ONE = L.ONE
+    a = L.LOGSINK
+    spec = _empty64(dim, 1 + 8)
+    u = 0
+    u = _clear(spec, u, a.MUL_ACC)
+    for i in range(8):
+        # up = S*A_i (clean STACK0 nibble) ; gate = Σ_{j:i+j<8} B_j·16^(i+j) ;
+        # down = 1/SILU_S  ->  silu(S*A_i)/SILU_S · gate = A_i·((16^i·b) mod 2^32).
+        spec["W_up"][u, L.STACK0 + i] = S
+        for j in range(8):
+            if i + j < 8:
+                spec["W_gate"][u, L.AX + j] += float(16 ** (i + j))
+        spec["W_down"][a.MUL_ACC, u] += 1.0 / SILU_S
+        u += 1
+    return _truncate(spec, u, dim)
+
+
+def compile_mul_direct_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]]]:
+    """The direct §593 MUL block stack: accumulate MUL_ACC (1 block) then MSB-decompose
+    it into the 8 MUL_RES nibbles the ax-mux reads (the top nibbles c>=8 fall off the
+    running rem = the implicit mod 2^32).  MUL_ACC is a clean-integer sum, so each
+    nibble needs one extract -> snap -> reduce pass (extract at offset 0)."""
+    a = L.LOGSINK
+    blocks: List[Tuple[str, Dict[str, torch.Tensor]]] = []
+    blocks.append(("alu-muld-acc", compile_mul_acc(L, dim)))
+    blocks.append(("alu-muld-seed", compile_seed_rem(L, dim, a.MUL_ACC, a.MULREM, offset=0.0)))
+    # Clear MUL_ACC now (it is copied into MULREM) so ONLY the shrinking MULREM scalar is
+    # present through the decompose — halving the large-scalar RMS deviation the decompose
+    # itself sees.  Chained with the tail clears the ~1e7 residue is driven below 1.
+    for p in range(2):
+        blocks.append((f"alu-muld-clracc{p}", compile_mul_clear(L, dim, only_acc=True)))
+    for c in range(_MUL_NHI - 1, -1, -1):
+        # extract nibble c of the running rem; write only the kept low-8 into MUL_RES
+        # (higher c reduce the rem but are discarded => mod 2^32).  A clean-integer sum
+        # -> round_low keeps the LSB extract robust to the ~4e-7 sharp-floor residue.
+        blocks.append((f"alu-muld-ext{c}",
+                       _msb_extract_block(L, dim, a.MULREM, a.MUL_RES, c,
+                                          round_low=(c == 0)) if c < 8
+                       else _mul_hi_extract_reduce_block(L, dim, a.MULREM, c)))
+        if c < 8:
+            blocks.append((f"alu-muld-snap{c}",
+                           compile_snap_nibbles(L, dim, a.MUL_RES + c, 1)))
+            if c > 0:
+                blocks.append((f"alu-muld-red{c}",
+                               _msb_reduce_block(L, dim, a.MULREM, a.MUL_RES, c)))
+    # CLEAR the MUL scratch (MUL_ACC ~2^40, MULREM residue): the MUL blocks run
+    # UNCONDITIONALLY every step (not opcode-gated; the ax-mux selects the active op),
+    # so on a DIV/MOD instruction any leftover MUL scalar deviates the residual RMS from
+    # unity (~v²/COMP²) and that ~1e-5 leak, x the divide's dividend, tips the ±1
+    # correction (measured: 65535%%255 -> REM2 slips to 1.46 instead of 0).  A SET-clear
+    # (-old) leaves ~1-2% because the RMS scaling isn't exactly 1 while a ~1e7 scalar is
+    # present, so we ITERATE across 3 SEPARATE blocks: each reads the PREVIOUS block's
+    # residue and removes ~98.6% of it (1.67e7 -> 2.3e5 -> 3.3e3 -> 46 -> <1), so by the
+    # divide's first block the MUL scratch is < 1 and cannot pollute its RMS.
+    for p in range(3):
+        blocks.append((f"alu-muld-clr{p}", compile_mul_clear(L, dim)))
+    return blocks
+
+
+def compile_mul_clear(L, dim, only_acc=False) -> Dict[str, torch.Tensor]:
+    """ONE SET-clear pass of MUL_ACC (+ MULREM unless ``only_acc``); each unit reads the
+    block INPUT.  Chained across several blocks it drives the geometric residue (from the
+    ~1-2% RMS-scaling error while a large scalar is present) below 1, so it cannot pollute
+    the downstream DIV/MOD residual RMS."""
+    global _ONE
+    _ONE = L.ONE
+    a = L.LOGSINK
+    spec = _empty64(dim, 1 if only_acc else 2)
+    u = 0
+    u = _clear(spec, u, a.MUL_ACC)
+    if not only_acc:
+        u = _clear(spec, u, a.MULREM)
+    return _truncate(spec, u, dim)
+
+
+def _mul_hi_extract_reduce_block(L, dim, rem_band, c) -> Dict[str, torch.Tensor]:
+    """For the TOP overflow nibbles (c=8,9): extract floor(rem/16^c) into a scratch and
+    subtract it out of the running rem in ONE block (these nibbles are DISCARDED — the
+    implicit mod 2^32 — so no MUL_RES write, no snap).  kmax bounds: MUL_ACC < 2^40 so
+    floor(rem/16^8) < 256 (kmax=15 after the c=9 reduce) and floor(rem/16^9) < 16."""
+    global _ONE
+    _ONE = L.ONE
+    a = L.LOGSINK
+    m = 16 ** c
+    # scratch: reuse MULREM's neighbour — use a dedicated tiny scalar per call would
+    # grow the layout; instead compute floor(rem/16^c) and subtract in place via the
+    # sharp staircase routed straight to the running rem (- m per threshold crossed).
+    kmax = 15 if c == 8 else 15
+    spec = _empty64(dim, kmax * 2)
+    u = 0
+    for k in range(1, kmax + 1):
+        u = _step_ge_sharp(spec, u, {rem_band: 1.0}, k * m - 0.5, rem_band, -float(m))
+    return _truncate(spec, u, dim)
 
 
 # ==========================================================================
