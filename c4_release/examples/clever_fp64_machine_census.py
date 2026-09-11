@@ -89,8 +89,9 @@ DT = torch.float64
 # the fp64-WHOLE machine, AND div/bitwise/cmp/shift were left at the op-family
 # "one reused cell = 1" (a MIXED convention).  The fp64-whole MUL is the DIRECT
 # half-product (4), ADD is one fp64 add + mask (2), and DIV is CONSISTENTLY counted
-# in-model as 7 (the deepest op) — not depth-1.  See docs/UNROLLED_FULLISA_SPEC.md §1.
-_UNROLLED_DEPTHS = {"add": 2, "sub": 2, "mul": 4, "div": 7,
+# in-model as 6 (the §653 log-sink reduction; the deepest op) — not depth-1.
+# See docs/UNROLLED_FULLISA_SPEC.md §1 and c4_census.py::_FP64_DEPTH (must agree).
+_UNROLLED_DEPTHS = {"add": 2, "sub": 2, "mul": 4, "div": 6,
                     "bitwise": 3, "cmp": 2, "shift": 2}
 
 

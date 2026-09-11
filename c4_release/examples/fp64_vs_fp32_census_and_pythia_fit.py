@@ -21,6 +21,15 @@ import sys
 import torch
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
+# `examples/` is nested under the python code root; the `from examples.X import`
+# statements below need that PARENT dir on sys.path.  When this file is run
+# directly (`python examples/fp64_vs_fp32_census_and_pythia_fit.py`) only
+# `examples/` is auto-added, so the package import would raise
+# `ModuleNotFoundError: examples.clever_fp64_machine_census`.  Put the parent
+# (the code root that CONTAINS `examples/`) first so the package resolves.
+_CODE_ROOT = os.path.dirname(_HERE)
+if _CODE_ROOT not in sys.path:
+    sys.path.insert(0, _CODE_ROOT)
 
 
 def _add_path(p):
@@ -40,11 +49,13 @@ def _add_path(p):
 # The SAME depth rule is applied to each machine's OWN cells: each op replicates in
 # `unrolled` by its MEASURED in-model realization-layer depth (one consistent
 # convention — §593/§591 gate=1, place-value combine=1, mask/floor=1, PARALLEL
-# products=1).  fp64-whole: add/sub 2, mul 4, div/mod 7 (deepest), bitwise 3, cmp 2,
-# shift 2; CAM / sequencer / embed shared control = depth 1.  (The old add=11/mul=20/
-# div=1 were the fp32-limb schoolbook/carry depths mis-applied to fp64-whole; fixed.)
+# products=1).  fp64-whole: add/sub 2, mul 4, div/mod 6 (§653 log-sink, deepest),
+# bitwise 3, cmp 2, shift 2; CAM / sequencer / embed shared control = depth 1.  (The
+# old add=11/mul=20/div=1 were the fp32-limb schoolbook/carry depths mis-applied to
+# fp64-whole; fixed.  DIV was also trimmed 7->6 by the §653 divide reduction — kept in
+# lock-step with c4_census._FP64_DEPTH via the shared _UNROLLED_DEPTHS table.)
 # The DIFFERENCE between the two machines' unrolled totals is therefore a HONEST
-# consequence of the DATAPATH (fp64 direct-mul-4 / log-sink-div-7 / bit-explode-3 vs
+# consequence of the DATAPATH (fp64 direct-mul-4 / log-sink-div-6 / bit-explode-3 vs
 # fp32-limb schoolbook-20 / long-division-10 / bit-serial-bitwise-32), NOT a rule change.
 # =========================================================================== #
 
@@ -221,11 +232,12 @@ def main():
     HIDDEN = 64     # compact scoring band (the fp64 ALU cell hidden ~ 32-64; use 64 = 1x d)
     HEADS = 8       # dispatch + CAM head count (attention_head_allocator DEFAULT_LAYER_MAX_HEADS=8)
     # depth: the fp64-whole UNROLLED in-model depth (MEASURED, from _UNROLLED_DEPTHS):
-    # add/sub 2 + mul 4 + div/mod 7 (log-sink, DEEPEST) + bitwise 3 + cmp 2 + shift 2,
+    # add/sub 2 + mul 4 + div/mod 6 (§653 log-sink, DEEPEST) + bitwise 3 + cmp 2 + shift 2,
     # with CAM / dispatch / embed at depth 1.  The BINDING depth a standard transformer
-    # must replicate is the MAX op chain = DIV/MOD = 7 (derived from _UNROLLED_DEPTHS).
+    # must replicate is the MAX op chain = DIV/MOD (derived live from _UNROLLED_DEPTHS,
+    # so it tracks the §653 divide reduction automatically).
     from examples.clever_fp64_machine_census import _UNROLLED_DEPTHS
-    BIND = max(_UNROLLED_DEPTHS.values())      # 7 (div/mod) — the deepest measured op
+    BIND = max(_UNROLLED_DEPTHS.values())      # div/mod — the deepest measured op
     print(f"\n  fp64-whole densified dims: d_model={D}, vocab={VOCAB}, hidden={HIDDEN}, heads={HEADS}")
     variants = {
         "(a) weight-TIED / Universal-Transformer (1 shared block)":
