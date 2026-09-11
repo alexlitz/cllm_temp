@@ -264,6 +264,13 @@ class LogSinkBands:
         # 2 scalars — negligible dim.  MUL_RES reuses the ALU32 band the ax-mux reads.
         self.MUL_ACC = L._scalar("LS_MUL_ACC")     # whole-value low-32 product scalar
         self.MULREM = L._scalar("LS_MULREM")       # running-rem for the MUL_RES decompose
+        # HALF-WORD (16-bit chunk) §593 MUL scratch (C4_MUL_HALFWORD, task-wholeval):
+        # the four 16-bit halves + the mid accumulator (all kept < 2^33 for the RMS envelope).
+        self.MUL_AL = L._scalar("LS_MUL_AL")       # a low 16 bits
+        self.MUL_AH = L._scalar("LS_MUL_AH")       # a high 16 bits
+        self.MUL_BL = L._scalar("LS_MUL_BL")       # b low 16 bits
+        self.MUL_BH = L._scalar("LS_MUL_BH")       # b high 16 bits
+        self.MULMID = L._scalar("LS_MULMID")       # p_lh + p_hl (< 2^33)
         self.MUL_RES = mul_res if mul_res is not None else L._band("LS_MUL_RES", 8)
 
 
@@ -558,6 +565,106 @@ def compile_mul_acc(L, dim) -> Dict[str, torch.Tensor]:
         spec["W_down"][a.MUL_ACC, u] += 1.0 / SILU_S
         u += 1
     return _truncate(spec, u, dim)
+
+
+def mul_halfword() -> bool:
+    """HALF-WORD (16-bit chunk) §593 MUL toggle (``C4_MUL_HALFWORD``, DEFAULT OFF).
+
+    The WHOLE-VALUE redesign probe (task-wholeval).  ON -> the fp64-whole ``MulCell``
+    method: split each 32-bit operand into 2 16-bit HALVES, form the 3 low half-products
+    ``p_ll = al·bl``, ``p_lh = al·bh``, ``p_hl = ah·bl`` (each ``< 2^32``, ONE §593
+    6-weight SwiGLU gate; ``p_hh`` contributes only ``>= 2^32`` so it is dropped), then
+    the low-32 product is ``(p_ll + (p_lh + p_hl)·2^16) mod 2^32``.  To keep every
+    residual scalar SMALL (the shared-RMSNorm envelope is the byte-exact constraint —
+    the whole-value nibble accumulator ``Σ A_i·(16^i·b)`` reaches ~2^40 and its own
+    MSB-decompose mis-fires), the mid term is FOLDED to its low 16 bits BEFORE the
+    2^16 scale, so ``MUL_ACC`` never exceeds ~2^33.  3 §593 products vs the schoolbook's
+    36 nibble products (the "split only where 2^53/RMS forces it" hybrid)."""
+    if os.environ.get("C4_MUL_HALFWORD", "0") != "0":
+        return True
+    return False
+
+
+def compile_mul_halfword_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]]]:
+    """HALF-WORD (16-bit chunk) §593 MUL — the fp64-whole ``MulCell`` method wired into
+    the shared-residual transformer with SMALL intermediates (probe: is a 16-bit split
+    byte-exact full-32 AND leaner than the nibble schoolbook?).
+
+    Blocks:
+      1. halves: al,ah,bl,bh = 16-bit halves of a(STACK0 nibbles)/b(AX nibbles).
+      2. p_ll = al·bl (< 2^32) -> MUL_ACC ; mid = al·bh + ah·bl (< 2^33) -> MULMID.
+      3. mid16 = mid mod 2^16 (decompose 4 low nibbles of MULMID) ; MUL_ACC += mid16·2^16
+         (so MUL_ACC < 2^32 + 2^32 = 2^33, exact) ; then the MSB-decompose reads MUL_ACC
+         mod 2^32 into the 8 MUL_RES nibbles (the top nibble c=8 falls off).
+    Every §593 chunk product is < 2^32 and MUL_ACC/MULMID stay < 2^33 — inside the
+    RMS envelope the whole-value 2^40 accumulator violated."""
+    a = L.LOGSINK
+    H16 = 65536.0
+    blocks: List[Tuple[str, Dict[str, torch.Tensor]]] = []
+
+    # -- block 1: build the four 16-bit halves as scalars from the nibble operands. --
+    def _halves(L, dim):
+        spec = _empty64(dim, 8)
+        u = 0
+        # al = Σ_{i<4} a_i·16^i ; ah = Σ_{4<=i<8} a_i·16^(i-4)   (a = STACK0 nibbles)
+        u = _clear(spec, u, a.MUL_AL); u = _clear(spec, u, a.MUL_AH)
+        u = _clear(spec, u, a.MUL_BL); u = _clear(spec, u, a.MUL_BH)
+        u = _ident(spec, u, {L.STACK0 + i: float(16 ** i) for i in range(4)}, 0.0, a.MUL_AL, 1.0)
+        u = _ident(spec, u, {L.STACK0 + i: float(16 ** (i - 4)) for i in range(4, 8)}, 0.0, a.MUL_AH, 1.0)
+        u = _ident(spec, u, {L.AX + j: float(16 ** j) for j in range(4)}, 0.0, a.MUL_BL, 1.0)
+        u = _ident(spec, u, {L.AX + j: float(16 ** (j - 4)) for j in range(4, 8)}, 0.0, a.MUL_BH, 1.0)
+        return _truncate(spec, u, dim)
+    blocks.append(("alu-mulhw-halves", _halves(L, dim)))
+
+    # -- block 2: the 3 §593 half-products.  p_ll -> MUL_ACC ; p_lh + p_hl -> MULMID. --
+    def _products(L, dim):
+        spec = _empty64(dim, 8)
+        u = 0
+        u = _clear(spec, u, a.MUL_ACC); u = _clear(spec, u, a.MULMID)
+        u = _mul_gate(spec, u, a.MUL_AL, a.MUL_BL, a.MUL_ACC, 1.0)   # p_ll < 2^32
+        u = _mul_gate(spec, u, a.MUL_AL, a.MUL_BH, a.MULMID, 1.0)    # p_lh < 2^32
+        u = _mul_gate(spec, u, a.MUL_AH, a.MUL_BL, a.MULMID, 1.0)    # p_hl < 2^32  (sum < 2^33)
+        return _truncate(spec, u, dim)
+    blocks.append(("alu-mulhw-prod", _products(L, dim)))
+
+    # -- block 3: fold mid to its low 16 bits (only the low 4 nibbles survive the 2^16
+    #    scale into the low-32 product; bits >= 16 of mid become bits >= 32, dropped).
+    #    mid16 = mid mod 2^16.  We extract the low 16 bits by removing floor(mid/2^16)·2^16.
+    blocks.append(("alu-mulhw-midseed", compile_seed_rem(L, dim, a.MULMID, a.MULREM, offset=0.0)))
+    # decompose MULREM (=mid, < 2^33) MSB-first, but we only need to STRIP the bits >= 16:
+    # subtract floor(mid/2^16)·2^16 out of MULREM so MULREM holds mid mod 2^16 (< 2^16).
+    # mid < 2^33 so floor(mid/2^16) < 2^17; extract it nibble-by-nibble (nibbles 4..8 of mid)
+    # and reduce.  Reuse the MUL hi-extract-reduce block for c=4..8 (writes nothing to RES,
+    # just reduces the running rem), leaving MULREM = mid mod 2^16.
+    for c in range(8, 3, -1):
+        blocks.append((f"alu-mulhw-strip{c}", _mul_hi_extract_reduce_block(L, dim, a.MULREM, c)))
+    # MUL_ACC += (mid mod 2^16)·2^16  (MUL_ACC now < 2^32 + 2^32 = 2^33, exact)
+    def _combine(L, dim):
+        spec = _empty64(dim, 2)
+        u = 0
+        u = _ident(spec, u, {a.MULREM: 1.0}, 0.0, a.MUL_ACC, H16)
+        return _truncate(spec, u, dim)
+    blocks.append(("alu-mulhw-combine", _combine(L, dim)))
+    # seed the MSB-decompose running rem from MUL_ACC and clear MUL_ACC/MULMID/MULREM so
+    # only the shrinking decompose rem is present (as the whole-value direct path does).
+    blocks.append(("alu-mulhw-seed", compile_seed_rem(L, dim, a.MUL_ACC, a.MULREM, offset=0.0)))
+    for p in range(2):
+        blocks.append((f"alu-mulhw-clracc{p}", compile_mul_clear(L, dim, only_acc=True)))
+    # MSB-decompose MULREM (< 2^33) into the 8 MUL_RES nibbles (c=8 falls off = mod 2^32).
+    for c in range(_MUL_NHI - 1, -1, -1):
+        blocks.append((f"alu-mulhw-ext{c}",
+                       _msb_extract_block(L, dim, a.MULREM, a.MUL_RES, c,
+                                          round_low=(c == 0)) if c < 8
+                       else _mul_hi_extract_reduce_block(L, dim, a.MULREM, c)))
+        if c < 8:
+            blocks.append((f"alu-mulhw-snap{c}",
+                           compile_snap_nibbles(L, dim, a.MUL_RES + c, 1)))
+            if c > 0:
+                blocks.append((f"alu-mulhw-red{c}",
+                               _msb_reduce_block(L, dim, a.MULREM, a.MUL_RES, c)))
+    for p in range(3):
+        blocks.append((f"alu-mulhw-clr{p}", compile_mul_clear(L, dim)))
+    return blocks
 
 
 def compile_mul_direct_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]]]:
