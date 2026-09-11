@@ -1,0 +1,4293 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d6" for="edge" attr.name="role" attr.type="string" />
+  <key id="d5" for="edge" attr.name="kind" attr.type="string" />
+  <key id="d4" for="edge" attr.name="positions" attr.type="long" />
+  <key id="d3" for="edge" attr.name="both_signs" attr.type="long" />
+  <key id="d2" for="edge" attr.name="sign" attr.type="long" />
+  <key id="d1" for="node" attr.name="utype" attr.type="string" />
+  <key id="d0" for="node" attr.name="kind" attr.type="string" />
+  <graph edgedefault="directed">
+    <node id="REG.operand_a_col">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.operand_b_col">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.carry_in">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ADD.col.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.bias">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ADD.col.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ADD.col.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.raw_col">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.carry_out">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.result_col">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.output_col">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.operand_a_chunk">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.operand_b_chunk">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="MUL.pos.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="MUL.pos.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="MUL.pos.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.chunk_prod">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="MUL.neg.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="MUL.neg.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="MUL.neg.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.mul_result">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.divisor_nib_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logq_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log16">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logkey_builder">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_8">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_9">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_10">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_11">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_12">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_13">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_14">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.log_d_15">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.logkeys">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.sink">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.recip">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.dividend">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.qf.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.qf.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.qf.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.qf_out">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="DIV.q_floor">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.magic_2^52">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.a_i.OR">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.b_i.OR">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.pos.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.pos.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.pos.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.prod">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.neg.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.neg.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.neg.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.OR.result_bit">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.a_i.AND">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.b_i.AND">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.pos.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.pos.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.pos.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.prod">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.neg.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.neg.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.neg.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.AND.result_bit">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.a_i.XOR">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.b_i.XOR">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.pos.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.pos.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.pos.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.prod">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.neg.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.neg.gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.neg.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="BIT.XOR.result_bit">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.cmp_a">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.cmp_b">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.delta">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.zd_hi.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.zd_eps">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.zd_hi.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.eq">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.zd_mid.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.zd_mid.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.zd_lo.up">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CMP.zd_lo.hid">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.cmp_flag">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.shift_a">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ALU.shift_scaled">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.query_addr_nib_0">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="CAM.match">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.query_addr_nib_1">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="REG.query_addr_nib_2">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="REG.query_addr_nib_3">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="REG.query_addr_nib_4">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="REG.query_addr_nib_5">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="REG.query_addr_nib_6">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="REG.query_addr_nib_7">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="CONST.cam_temp">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CAM.wta_select">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="REG.mem_value">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_in_0">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_0">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_1">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_1">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_2">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_2">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_3">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_3">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_4">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_4">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_5">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_5">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_6">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_6">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_7">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_7">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_8">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_8">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_8">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_8">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_9">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_9">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_9">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_9">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_10">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_10">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_10">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_10">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_11">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_11">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_11">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_11">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_12">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_12">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_12">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_12">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_13">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_13">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_13">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_13">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_14">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_14">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_14">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_14">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_15">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_15">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_15">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_15">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_16">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_16">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_16">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_16">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_17">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_17">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_17">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_17">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_18">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_18">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_18">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_18">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_19">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_19">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_19">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_19">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_20">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_20">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_20">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_20">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_21">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_21">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_21">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_21">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_22">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_22">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_22">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_22">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_23">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_23">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_23">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_23">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_24">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_24">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_24">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_24">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_25">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_25">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_25">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_25">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_26">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_26">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_26">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_26">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_27">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_27">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_27">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_27">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_28">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_28">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_28">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_28">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_29">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_29">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_29">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_29">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_30">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_30">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_30">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_30">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.q_in_31">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.q_proj_31">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.k_in_31">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.k_proj_31">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_0">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_1">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_2">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_3">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_4">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_5">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_6">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.v_in_7">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.v_proj_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="ROPE.wta_select">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="POS.o_out_0">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_1">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_2">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_3">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_4">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_5">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_6">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="POS.o_out_7">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="SEQ.opcode_band">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_8">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_9">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_10">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_11">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_12">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_13">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_14">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_15">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_16">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_17">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_18">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_19">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_20">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_21">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_22">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_23">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_24">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_25">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_26">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_27">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_28">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_29">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.onehot_30">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_nPC">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_nPC">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_nSP">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_nSP">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_nBP">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_nBP">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_nAX">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_nAX">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_wADDR">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_wADDR">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_wVAL">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_wVAL">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.default_wACT">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.commit_wACT">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="CONST.framing">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.pc_next+1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.stack_stride4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.value_fold_base">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.sign_base">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.jsr_ret+1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.ent_frame">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.branch_gate">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="SEQ.lev_frame+8">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="IO.token_in">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="EMB.embed_0">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_1">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_2">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_3">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_4">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_5">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_6">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_7">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_8">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_9">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_10">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="EMB.embed_11">
+      <data key="d0">compute</data>
+      <data key="d1">hidden</data>
+    </node>
+    <node id="IO.nibble_out_0">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_1">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_2">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_3">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_4">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_5">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_6">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_7">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_8">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <node id="IO.nibble_out_9">
+      <data key="d0">compute</data>
+      <data key="d1">io</data>
+    </node>
+    <edge source="REG.operand_a_col" target="ADD.col.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.up_in</data>
+    </edge>
+    <edge source="REG.operand_b_col" target="ADD.col.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.up_in</data>
+    </edge>
+    <edge source="ALU.carry_in" target="ADD.col.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.up_in</data>
+    </edge>
+    <edge source="ADD.col.up" target="ADD.col.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.silu</data>
+    </edge>
+    <edge source="CONST.bias" target="ADD.col.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.gate_bias</data>
+    </edge>
+    <edge source="ADD.col.gate" target="ADD.col.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.gmul</data>
+    </edge>
+    <edge source="ADD.col.hid" target="ALU.raw_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.down</data>
+    </edge>
+    <edge source="ALU.raw_col" target="ALU.carry_out">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.carry_thresh</data>
+    </edge>
+    <edge source="ALU.raw_col" target="ALU.result_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.mod_keep</data>
+    </edge>
+    <edge source="ALU.carry_out" target="ALU.result_col">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.mod_base</data>
+    </edge>
+    <edge source="ALU.result_col" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">add591.to_output</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_8">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.output_col" target="IO.nibble_out_9">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.lm_head_decode</data>
+    </edge>
+    <edge source="REG.operand_a_chunk" target="MUL.pos.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593pos.up_in</data>
+    </edge>
+    <edge source="REG.operand_a_chunk" target="MUL.neg.up">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593neg.up_in</data>
+    </edge>
+    <edge source="REG.operand_b_chunk" target="MUL.pos.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593pos.gate_in</data>
+    </edge>
+    <edge source="REG.operand_b_chunk" target="MUL.neg.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593neg.gate_in</data>
+    </edge>
+    <edge source="MUL.pos.up" target="MUL.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593pos.silu</data>
+    </edge>
+    <edge source="MUL.pos.gate" target="MUL.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593pos.gmul</data>
+    </edge>
+    <edge source="MUL.pos.hid" target="ALU.chunk_prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593pos.down</data>
+    </edge>
+    <edge source="ALU.chunk_prod" target="ALU.mul_result">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">2</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593.place_2^16;mul593.place_2^32</data>
+    </edge>
+    <edge source="MUL.neg.up" target="MUL.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593neg.silu</data>
+    </edge>
+    <edge source="MUL.neg.gate" target="MUL.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593neg.gmul</data>
+    </edge>
+    <edge source="MUL.neg.hid" target="ALU.chunk_prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593neg.down</data>
+    </edge>
+    <edge source="ALU.mul_result" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">mul593.to_output</data>
+    </edge>
+    <edge source="REG.divisor_nib_0" target="DIV.logq_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_0" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_1" target="DIV.logq_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_1" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_2" target="DIV.logq_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_2" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_3" target="DIV.logq_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_3" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_4" target="DIV.logq_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_4" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_5" target="DIV.logq_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_5" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_6" target="DIV.logq_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_6" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="REG.divisor_nib_7" target="DIV.logq_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.logq_lane</data>
+    </edge>
+    <edge source="DIV.logq_7" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_recip_route</data>
+    </edge>
+    <edge source="CONST.log16" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log16</data>
+    </edge>
+    <edge source="DIV.logkey_builder" target="DIV.logkeys">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.j_ladder</data>
+    </edge>
+    <edge source="CONST.log_d_1" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_2" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_3" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_4" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_5" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_6" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_7" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_8" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_9" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_10" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_11" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_12" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_13" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_14" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="CONST.log_d_15" target="DIV.logkey_builder">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.seed_log_d</data>
+    </edge>
+    <edge source="DIV.logkeys" target="DIV.sink">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.sink_key</data>
+    </edge>
+    <edge source="DIV.sink" target="DIV.recip">
+      <data key="d2">0</data>
+      <data key="d3">1</data>
+      <data key="d4">2</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">div653.nonlog_role_penalty;div653.sink_value</data>
+    </edge>
+    <edge source="DIV.recip" target="DIV.qf.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.qf_product.gate_in</data>
+    </edge>
+    <edge source="REG.dividend" target="DIV.qf.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.qf_product.up_in</data>
+    </edge>
+    <edge source="DIV.qf.up" target="DIV.qf.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.qf_product.silu</data>
+    </edge>
+    <edge source="DIV.qf.gate" target="DIV.qf.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.qf_product.gmul</data>
+    </edge>
+    <edge source="DIV.qf.hid" target="DIV.qf_out">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.qf_product.down</data>
+    </edge>
+    <edge source="DIV.qf_out" target="DIV.q_floor">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.magic_floor</data>
+    </edge>
+    <edge source="DIV.q_floor" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.qb_pm1_correct</data>
+    </edge>
+    <edge source="CONST.magic_2^52" target="DIV.q_floor">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">div653.magic_floor</data>
+    </edge>
+    <edge source="BIT.a_i.OR" target="BIT.OR.pos.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_pos.up_in</data>
+    </edge>
+    <edge source="BIT.a_i.OR" target="BIT.OR.neg.up">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_neg.up_in</data>
+    </edge>
+    <edge source="BIT.a_i.OR" target="BIT.OR.result_bit">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.combine_a</data>
+    </edge>
+    <edge source="BIT.b_i.OR" target="BIT.OR.pos.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_pos.gate_in</data>
+    </edge>
+    <edge source="BIT.b_i.OR" target="BIT.OR.neg.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_neg.gate_in</data>
+    </edge>
+    <edge source="BIT.b_i.OR" target="BIT.OR.result_bit">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.combine_b</data>
+    </edge>
+    <edge source="BIT.OR.pos.up" target="BIT.OR.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_pos.silu</data>
+    </edge>
+    <edge source="BIT.OR.pos.gate" target="BIT.OR.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_pos.gmul</data>
+    </edge>
+    <edge source="BIT.OR.pos.hid" target="BIT.OR.prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_pos.down</data>
+    </edge>
+    <edge source="BIT.OR.prod" target="BIT.OR.result_bit">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.combine_-p</data>
+    </edge>
+    <edge source="BIT.OR.neg.up" target="BIT.OR.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_neg.silu</data>
+    </edge>
+    <edge source="BIT.OR.neg.gate" target="BIT.OR.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_neg.gmul</data>
+    </edge>
+    <edge source="BIT.OR.neg.hid" target="BIT.OR.prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.prod_neg.down</data>
+    </edge>
+    <edge source="BIT.OR.result_bit" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.OR.recombine_2^i</data>
+    </edge>
+    <edge source="BIT.a_i.AND" target="BIT.AND.pos.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_pos.up_in</data>
+    </edge>
+    <edge source="BIT.a_i.AND" target="BIT.AND.neg.up">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_neg.up_in</data>
+    </edge>
+    <edge source="BIT.b_i.AND" target="BIT.AND.pos.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_pos.gate_in</data>
+    </edge>
+    <edge source="BIT.b_i.AND" target="BIT.AND.neg.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_neg.gate_in</data>
+    </edge>
+    <edge source="BIT.AND.pos.up" target="BIT.AND.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_pos.silu</data>
+    </edge>
+    <edge source="BIT.AND.pos.gate" target="BIT.AND.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_pos.gmul</data>
+    </edge>
+    <edge source="BIT.AND.pos.hid" target="BIT.AND.prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_pos.down</data>
+    </edge>
+    <edge source="BIT.AND.prod" target="BIT.AND.result_bit">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.combine</data>
+    </edge>
+    <edge source="BIT.AND.neg.up" target="BIT.AND.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_neg.silu</data>
+    </edge>
+    <edge source="BIT.AND.neg.gate" target="BIT.AND.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_neg.gmul</data>
+    </edge>
+    <edge source="BIT.AND.neg.hid" target="BIT.AND.prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.prod_neg.down</data>
+    </edge>
+    <edge source="BIT.AND.result_bit" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.AND.recombine_2^i</data>
+    </edge>
+    <edge source="BIT.a_i.XOR" target="BIT.XOR.pos.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_pos.up_in</data>
+    </edge>
+    <edge source="BIT.a_i.XOR" target="BIT.XOR.neg.up">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_neg.up_in</data>
+    </edge>
+    <edge source="BIT.a_i.XOR" target="BIT.XOR.result_bit">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.combine_a</data>
+    </edge>
+    <edge source="BIT.b_i.XOR" target="BIT.XOR.pos.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_pos.gate_in</data>
+    </edge>
+    <edge source="BIT.b_i.XOR" target="BIT.XOR.neg.gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_neg.gate_in</data>
+    </edge>
+    <edge source="BIT.b_i.XOR" target="BIT.XOR.result_bit">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.combine_b</data>
+    </edge>
+    <edge source="BIT.XOR.pos.up" target="BIT.XOR.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_pos.silu</data>
+    </edge>
+    <edge source="BIT.XOR.pos.gate" target="BIT.XOR.pos.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_pos.gmul</data>
+    </edge>
+    <edge source="BIT.XOR.pos.hid" target="BIT.XOR.prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_pos.down</data>
+    </edge>
+    <edge source="BIT.XOR.prod" target="BIT.XOR.result_bit">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.combine_-2p</data>
+    </edge>
+    <edge source="BIT.XOR.neg.up" target="BIT.XOR.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_neg.silu</data>
+    </edge>
+    <edge source="BIT.XOR.neg.gate" target="BIT.XOR.neg.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_neg.gmul</data>
+    </edge>
+    <edge source="BIT.XOR.neg.hid" target="BIT.XOR.prod">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.prod_neg.down</data>
+    </edge>
+    <edge source="BIT.XOR.result_bit" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">bitexp.XOR.recombine_2^i</data>
+    </edge>
+    <edge source="REG.cmp_a" target="CMP.delta">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.sub_a</data>
+    </edge>
+    <edge source="REG.cmp_b" target="CMP.delta">
+      <data key="d2">-1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.sub_b</data>
+    </edge>
+    <edge source="CMP.delta" target="CMP.zd_hi.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_hi.up</data>
+    </edge>
+    <edge source="CMP.delta" target="CMP.zd_mid.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_minus2_mid.up</data>
+    </edge>
+    <edge source="CMP.delta" target="CMP.zd_lo.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_lo.up</data>
+    </edge>
+    <edge source="CMP.delta" target="REG.cmp_flag">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.sign_read_step</data>
+    </edge>
+    <edge source="CMP.zd_hi.up" target="CMP.zd_hi.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_hi.silu</data>
+    </edge>
+    <edge source="CONST.zd_eps" target="CMP.zd_hi.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_hi.eps</data>
+    </edge>
+    <edge source="CONST.zd_eps" target="CMP.zd_lo.up">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_lo.eps</data>
+    </edge>
+    <edge source="CMP.zd_hi.hid" target="CMP.eq">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_hi.down</data>
+    </edge>
+    <edge source="CMP.eq" target="REG.cmp_flag">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.k_normalizer</data>
+    </edge>
+    <edge source="CMP.zd_mid.up" target="CMP.zd_mid.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_minus2_mid.silu</data>
+    </edge>
+    <edge source="CMP.zd_mid.hid" target="CMP.eq">
+      <data key="d2">-2</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_minus2_mid.down</data>
+    </edge>
+    <edge source="CMP.zd_lo.up" target="CMP.zd_lo.hid">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_lo.silu</data>
+    </edge>
+    <edge source="CMP.zd_lo.hid" target="CMP.eq">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">cmp574.zd_plus_lo.down</data>
+    </edge>
+    <edge source="REG.shift_a" target="ALU.shift_scaled">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">shift597.scale_2</data>
+    </edge>
+    <edge source="ALU.shift_scaled" target="REG.output_col">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">shift597.mask_mod</data>
+    </edge>
+    <edge source="REG.query_addr_nib_0" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="CAM.match" target="CAM.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.wta</data>
+    </edge>
+    <edge source="REG.query_addr_nib_1" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="REG.query_addr_nib_2" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="REG.query_addr_nib_3" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="REG.query_addr_nib_4" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="REG.query_addr_nib_5" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="REG.query_addr_nib_6" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="REG.query_addr_nib_7" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_lane</data>
+    </edge>
+    <edge source="CONST.cam_temp" target="CAM.match">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.match_temp</data>
+    </edge>
+    <edge source="CAM.wta_select" target="REG.mem_value">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">cam.value_read</data>
+    </edge>
+    <edge source="POS.q_in_0" target="POS.q_proj_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_0" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_0" target="POS.k_proj_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_0" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_1" target="POS.q_proj_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_1" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_1" target="POS.k_proj_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_1" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_2" target="POS.q_proj_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_2" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_2" target="POS.k_proj_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_2" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_3" target="POS.q_proj_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_3" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_3" target="POS.k_proj_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_3" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_4" target="POS.q_proj_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_4" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_4" target="POS.k_proj_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_4" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_5" target="POS.q_proj_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_5" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_5" target="POS.k_proj_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_5" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_6" target="POS.q_proj_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_6" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_6" target="POS.k_proj_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_6" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_7" target="POS.q_proj_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_7" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_7" target="POS.k_proj_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_7" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_8" target="POS.q_proj_8">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_8" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_8" target="POS.k_proj_8">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_8" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_9" target="POS.q_proj_9">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_9" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_9" target="POS.k_proj_9">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_9" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_10" target="POS.q_proj_10">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_10" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_10" target="POS.k_proj_10">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_10" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_11" target="POS.q_proj_11">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_11" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_11" target="POS.k_proj_11">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_11" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_12" target="POS.q_proj_12">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_12" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_12" target="POS.k_proj_12">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_12" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_13" target="POS.q_proj_13">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_13" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_13" target="POS.k_proj_13">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_13" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_14" target="POS.q_proj_14">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_14" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_14" target="POS.k_proj_14">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_14" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_15" target="POS.q_proj_15">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_15" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_15" target="POS.k_proj_15">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_15" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_16" target="POS.q_proj_16">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_16" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_16" target="POS.k_proj_16">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_16" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_17" target="POS.q_proj_17">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_17" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_17" target="POS.k_proj_17">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_17" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_18" target="POS.q_proj_18">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_18" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_18" target="POS.k_proj_18">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_18" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_19" target="POS.q_proj_19">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_19" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_19" target="POS.k_proj_19">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_19" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_20" target="POS.q_proj_20">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_20" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_20" target="POS.k_proj_20">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_20" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_21" target="POS.q_proj_21">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_21" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_21" target="POS.k_proj_21">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_21" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_22" target="POS.q_proj_22">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_22" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_22" target="POS.k_proj_22">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_22" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_23" target="POS.q_proj_23">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_23" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_23" target="POS.k_proj_23">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_23" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_24" target="POS.q_proj_24">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_24" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_24" target="POS.k_proj_24">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_24" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_25" target="POS.q_proj_25">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_25" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_25" target="POS.k_proj_25">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_25" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_26" target="POS.q_proj_26">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_26" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_26" target="POS.k_proj_26">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_26" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_27" target="POS.q_proj_27">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_27" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_27" target="POS.k_proj_27">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_27" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_28" target="POS.q_proj_28">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_28" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_28" target="POS.k_proj_28">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_28" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_29" target="POS.q_proj_29">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_29" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_29" target="POS.k_proj_29">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_29" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_30" target="POS.q_proj_30">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_30" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_30" target="POS.k_proj_30">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_30" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.q_in_31" target="POS.q_proj_31">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_q</data>
+    </edge>
+    <edge source="POS.q_proj_31" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.k_in_31" target="POS.k_proj_31">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_k</data>
+    </edge>
+    <edge source="POS.k_proj_31" target="ROPE.wta_select">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.qk_score</data>
+    </edge>
+    <edge source="POS.v_in_0" target="POS.v_proj_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_1" target="POS.v_proj_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_2" target="POS.v_proj_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_3" target="POS.v_proj_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_4" target="POS.v_proj_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_5" target="POS.v_proj_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_6" target="POS.v_proj_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="POS.v_in_7" target="POS.v_proj_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_v</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="ROPE.wta_select" target="POS.o_out_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">rwhead</data>
+      <data key="d6">rope.W_o</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_8">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_9">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_10">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_11">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_12">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_13">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_14">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_15">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_16">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_17">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_18">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_19">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_20">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_21">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_22">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_23">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_24">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_25">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_26">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_27">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_28">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_29">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.opcode_band" target="SEQ.onehot_30">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.onehot_decode</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_nPC">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_nBP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_wADDR">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_wVAL">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_0" target="SEQ.commit_wACT">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_nPC">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_nBP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_wADDR">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_wVAL">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_1" target="SEQ.commit_wACT">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_2" target="SEQ.commit_nPC">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_2" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_2" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_2" target="SEQ.commit_wADDR">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_2" target="SEQ.commit_wVAL">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_2" target="SEQ.commit_wACT">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_3" target="SEQ.commit_nPC">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_3" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_3" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_3" target="SEQ.commit_wADDR">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_3" target="SEQ.commit_wVAL">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_3" target="SEQ.commit_wACT">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_4" target="SEQ.commit_nPC">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_4" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_4" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_4" target="SEQ.commit_wADDR">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_4" target="SEQ.commit_wVAL">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_4" target="SEQ.commit_wACT">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_5" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_5" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_6" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_6" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_7" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_7" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_8" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_8" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_9" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_9" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_10" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_10" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_11" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_11" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_12" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_12" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_13" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_13" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_14" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_14" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_15" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_15" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_16" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_16" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_17" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_17" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_18" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_18" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_19" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_19" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_20" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_21" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.onehot_22" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_override</data>
+    </edge>
+    <edge source="SEQ.default_nPC" target="SEQ.commit_nPC">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="SEQ.default_nSP" target="SEQ.commit_nSP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="SEQ.default_nBP" target="SEQ.commit_nBP">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="SEQ.default_nAX" target="SEQ.commit_nAX">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="SEQ.default_wADDR" target="SEQ.commit_wADDR">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="SEQ.default_wVAL" target="SEQ.commit_wVAL">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="SEQ.default_wACT" target="SEQ.commit_wACT">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.commit_default</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.pc_next+1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.stack_stride4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.value_fold_base">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.sign_base">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.jsr_ret+1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.ent_frame">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.branch_gate">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="CONST.framing" target="SEQ.lev_frame+8">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">dispatch.framing_scalar</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_0">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_1">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_2">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_3">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_4">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_5">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_6">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_7">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_8">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_9">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_10">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+    <edge source="IO.token_in" target="EMB.embed_11">
+      <data key="d2">1</data>
+      <data key="d3">0</data>
+      <data key="d4">1</data>
+      <data key="d5">compute</data>
+      <data key="d6">embed.token_embed</data>
+    </edge>
+  </graph>
+</graphml>
