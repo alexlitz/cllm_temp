@@ -327,11 +327,15 @@ def build_bitwise_blocks(L, dim, barrel_shift_ops=(isa.SHL, isa.SHR)
     # ONE shared, opcode-INDEPENDENT bit-plane extraction: STACK0/AX nibbles ->
     # A_BIT/B_BIT (4 planes each).  OR/XOR/AND read A_BIT+B_BIT; the log-shifter
     # reads the source planes A_BIT and the shift-amount bits B_BIT[0..4].
+    # COMPACT bitwise (C4_BITWISE_COMPACT / C4_FULL32_K): extract+combine only the 8
+    # nibbles that carry a 32-bit value (nibbles 8..15 are always 0 -> 0 contribution),
+    # roughly HALVING bw-bitplanes and bw-combine.  DEFAULT 16 (golden byte-identical).
+    _nnib = _bw.bitwise_n_nib()
     planes = _bw.compile_bit_extract(
-        src_bands=[L.STACK0 + j for j in range(_bw.N_NIB)]
-                  + [L.AX + j for j in range(_bw.N_NIB)],
-        bit_bases=[L.A_BIT + j * 4 for j in range(_bw.N_NIB)]
-                  + [L.B_BIT + j * 4 for j in range(_bw.N_NIB)],
+        src_bands=[L.STACK0 + j for j in range(_nnib)]
+                  + [L.AX + j for j in range(_nnib)],
+        bit_bases=[L.A_BIT + j * 4 for j in range(_nnib)]
+                  + [L.B_BIT + j * 4 for j in range(_nnib)],
         one_band=L.ONE, dim=L.D)
     blocks.append(("bw-bitplanes", planes))
     # OR/XOR/AND per-op selects, opcode-gated, merged into ONE combine block.

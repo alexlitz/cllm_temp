@@ -69,7 +69,17 @@ def mul_direct() -> bool:
     nibble SCHOOLBOOK (36 products + split + Kogge-Stone carry resolve).  OFF
     (``C4_MUL_DIRECT=0``) -> the schoolbook ``compile_mul_blocks`` (byte-identical to
     the pre-port build).  Only consulted on the log-sink (fp64) path — the fp32
-    golden build never routes through here."""
+    golden build never routes through here.
+
+    FULL-32-BIT (``C4_FULL32_K=1``, the #fits05b-full32 path): the direct §593 MUL
+    materialises a WHOLE-VALUE scalar accumulator ``MUL_ACC`` (Σ A_i·(16^i·b) up to
+    ~15·2^32 ≈ 2^36) which OVERFLOWS the RMSNorm compensator envelope (byte-exact
+    only for products < 2^16); the nibble SCHOOLBOOK keeps every column sum < ~1920
+    (fp-exact) so it is byte-exact for ALL 32-bit products.  So on the full-32-bit
+    path the DEFAULT flips to the schoolbook (``C4_MUL_DIRECT`` unset -> 0); set
+    ``C4_MUL_DIRECT=1`` explicitly to force the leaner-but-narrow direct MUL back."""
+    if os.environ.get("C4_FULL32_K", "0") == "1":
+        return os.environ.get("C4_MUL_DIRECT", "0") == "1"   # schoolbook (full-32) default
     return os.environ.get("C4_MUL_DIRECT", "1") != "0"
 
 
@@ -588,6 +598,38 @@ def compile_mul_direct_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]
     for p in range(3):
         blocks.append((f"alu-muld-clr{p}", compile_mul_clear(L, dim)))
     return blocks
+
+
+def compile_logsink_scratch_clear(L, dim) -> Dict[str, torch.Tensor]:
+    """FULL-32-BIT (C4_FULL32_K): SET-clear the large quotient-scale divide scalars
+    (QF~2^32, QB~2^34, REM/REM2, QSC/QSC2, QREM/DREM/MREM) — GATED on NOT(DIV|MOD).
+
+    The log-sink divide blocks run UNCONDITIONALLY every step; on a CMP / bitwise /
+    non-div step they leave ``QF ~ a/b·scale`` (~4.5e11 for a,b~2^31) in the residual,
+    which DOMINATES the final RMSNorm and ATTENUATES the small (0/1) CMP verdict + the
+    32-bit bitwise nibbles below the LM argmax threshold (measured: EQ verdict 1 ->
+    0.216 -> snaps to 0).  Clearing them on non-div steps drops the final rms back to
+    the compensator floor so the verdict/nibbles decode byte-exact.  On a real DIV/MOD
+    step the gate is 0 (no clear) — the result (DIV_RES/MOD_RES) is already captured
+    into AX by the ax-mux upstream, so this is a pure post-result scrub.  ONE pass;
+    chain a few blocks to drive the ~1% RMS-scaling residue below 1."""
+    global _ONE
+    _ONE = L.ONE
+    a = L.LOGSINK
+    big = [a.QF, a.QSC, a.QB, a.REM, a.QSC2, a.REM2, a.QREM, a.DREM, a.MREM]
+    spec = _empty64(dim, len(big) + 2)
+    u = 0
+    # NOT(DIV|MOD) gate value: g = 1 - OP_IS[DIV] - OP_IS[MOD] (in {0,1} since one-hot).
+    # SET-clear each big lane, gated: down += -lane · g  (via the guard-style product).
+    for band in big:
+        # up = S*(band) on the SiLU side; gate = (1 - OP_IS[DIV] - OP_IS[MOD]).
+        spec["W_up"][u, band] = S
+        spec["W_gate"][u, L.ONE] = 1.0
+        spec["W_gate"][u, L.OP_IS + isa.DIV] = -1.0
+        spec["W_gate"][u, L.OP_IS + isa.MOD] = -1.0
+        spec["W_down"][band, u] += -1.0 / SILU_S
+        u += 1
+    return _truncate(spec, u, dim)
 
 
 def compile_mul_clear(L, dim, only_acc=False) -> Dict[str, torch.Tensor]:

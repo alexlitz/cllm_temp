@@ -31,7 +31,7 @@ def build_sparse_r16lean(dtype=torch.float32) -> Tuple["E.SparseLeanVM", dict]:
 
     subset = Q.SUBSET_FULL
     arch = Q.QWEN2_5_ARCH
-    K = Q.NORM_K
+    K = Q.norm_k()
     code_size = 24
     efficient_alu = True
     recurrent_divmod = False

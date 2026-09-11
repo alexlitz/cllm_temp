@@ -74,6 +74,26 @@ SHIFT_MASK = WIDTH_BITS - 1  # AX & 0x1F — C's 32-bit shift-count mask.
 LOG_STAGES = 5               # log2(32): shift amounts 1,2,4,8,16 — one stage per n-bit.
 
 
+def bitwise_n_nib() -> int:
+    """Number of operand nibbles the OR/XOR/AND bit-plane path extracts+combines.
+
+    DEFAULT 16 (the historical ``N_NIB`` = full 16-nibble/64-bit register band) —
+    byte-identical to the golden build.  ``C4_BITWISE_COMPACT=1`` (the #fits05b-full32
+    COMPACT bitwise, DEFAULT-ON when ``C4_FULL32_K=1``) restricts it to the 8 nibbles
+    that actually carry a 32-bit value (nibbles 8..15 are always 0 for a 32-bit word,
+    so their bit-planes and per-bit combines contribute nothing).  This roughly HALVES
+    both ``bw-bitplanes`` and ``bw-combine`` — the fp64-whole ``BitExplodeBitwiseCell``
+    lesson (explode only the live bits, ONE shared per-bit §593 combine cell) applied
+    to the whole-ISA nibble register: 32 live bits, byte-EXACT for the full 32-bit
+    range.  ``recompose`` is unchanged."""
+    if os.environ.get("C4_BITWISE_COMPACT", "0") == "1":
+        return 8
+    if os.environ.get("C4_FULL32_K", "0") == "1" and \
+            os.environ.get("C4_BITWISE_COMPACT", "1") != "0":
+        return 8
+    return N_NIB
+
+
 def _relu_t(z: torch.Tensor) -> torch.Tensor:
     """Exact-integer ReLU via silu (BLOG_SPEC §ReLU), vectorised: at RELU_S=200
     the fp result rounds to the exact integer for integer ``z``."""
@@ -499,7 +519,7 @@ def perbit_select_rules(L: NibbleLayout, op: int) -> List[FFNRule]:
     if op not in _PERBIT_COMBINE:
         raise ValueError(f"perbit_select_rules: op {op} not OR/XOR/AND")
     rules: List[FFNRule] = []
-    for j in range(N_NIB):
+    for j in range(bitwise_n_nib()):
         res = L.AX + j
         # SET semantics: cancel the old AX nibble once (same as the table path).
         rules.append(FFNRule([(L.ONE, 0.5, 1.5)],

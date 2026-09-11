@@ -212,7 +212,7 @@ def build_sparse(subset_name: str = "full") -> Tuple[SparseLeanVM, dict]:
     subset = {"full": Q.SUBSET_FULL, "muldiv": Q.SUBSET_MULDIV,
               "mem_cmp": Q.SUBSET_MEM_CMP}[subset_name]
     arch = Q.QWEN2_5_ARCH
-    K = Q.NORM_K
+    K = Q.norm_k()
     code_size = 24
     efficient_alu = True
     recurrent_divmod = False
@@ -329,6 +329,17 @@ def run_program(vm: SparseLeanVM, code, max_steps: int = 200, mask: int = 0xFF,
     _nib_ax = {isa.MUL, isa.DIV, isa.MOD}
     if vm.shift_via_mul:
         _nib_ax |= {isa.SHL, isa.SHR}
+    # FULL-32-BIT bitwise: OR/XOR/AND compute the whole 32-bit result into the AX
+    # nibble band (bw-combine over all live nibbles); decode it from the nibbles like
+    # MUL, not the 8-bit AX_VAL scalar the golden 8-bit-fold path reads.
+    if os.environ.get("C4_FULL32_K", "0") == "1":
+        _nib_ax |= {isa.OR, isa.XOR, isa.AND}
+        # CMP verdict (0/1) is written to the AX nibble band by cmp-nibble (the scalar
+        # AX_VAL SET leaves a residue when the old AX held a ~2^32 operand); decode it
+        # from the nibbles too.
+        _nib_ax |= {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
+        # ADD/SUB now route through the nibble ALU32 addsub + ax-mux (full 32-bit).
+        _nib_ax |= {isa.ADD, isa.SUB}
 
     for _ in range(max_steps):
         op = run_code[cur_pc].op if 0 <= cur_pc < len(run_code) else None

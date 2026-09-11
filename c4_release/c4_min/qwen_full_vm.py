@@ -87,6 +87,29 @@ NORM_K = 1e8
 ROPE_THETA = 1_000_000.0
 
 
+def norm_k() -> float:
+    """The RMSNorm compensator K.  DEFAULT ``NORM_K`` (1e8) — sized so SP/BP scalar
+    recompose (values ~65536) snaps exact.  ``C4_FULL32_K=1`` (the full-32-bit ALU
+    path, #fits05b-full32) raises it to 1e11 so a FULL 32-bit operand (up to
+    4.3e9) survives the register-CAM value-copy → RMSNorm requant into its nibble
+    band byte-EXACT (measured: 1e8 drops any operand > ~2^25; 1e11 loads the whole
+    32-bit range with 0 error AND keeps CMP's scalar-magnitude ramps clean, while
+    1e12+ starts to over-attenuate CMP).  fp64 has the range (the log-sink divide
+    already runs its own K_DIV=1e18 internally).  DEFAULT-OFF (flag unset) leaves
+    the golden 8-bit-fold build byte-identical."""
+    import os as _os
+    if _os.environ.get("C4_FULL32_K", "0") == "1":
+        # 1e13: the compensator then DOMINATES not just the 32-bit operand recompose
+        # (~4.3e9) but also the log-sink divide's quotient-scale scratch (QF ~ a/b·scale
+        # up to ~4.5e11) which runs UNCONDITIONALLY every step — so a CMP/bitwise step's
+        # small (0/1) verdict + 32-bit result nibbles survive the final RMSNorm (measured:
+        # 1e11 attenuates the CMP verdict to 0.216 -> snaps to 0; 1e13 keeps it >0.9).
+        # fp64 has the range (mantissa ~1e-16·1e13 = 1e-3 absolute on the compensator,
+        # negligible vs the 0.5 nibble-argmax margin).
+        return float(_os.environ.get("C4_FULL32_K_VALUE", "1e13"))
+    return NORM_K
+
+
 # ---------------------------------------------------------------------------
 # ALU wiring flags (all default to the SHALLOWER, byte-exact modules; each is a
 # kill-switch back to the older/general path).  See docs/FLAG_REGISTRY.md.
@@ -860,8 +883,19 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         # bake was missing it. clamp01(MAG)+0 is byte-identical to the pre-fix unsigned
         # verdict at the 8-bit fold (SGN_*=0 there), so this is signed-correct and
         # regression-free for the unsigned <2^31 corpus.
-        specs += [("cmp-compute", PF.compile_cmp_compute(L, dim)),
-                  ("cmp-finalize", PF.compile_cmp_signed_finalize(L, dim))]
+        if os.environ.get("C4_FULL32_K", "0") == "1":
+            # FULL-32-BIT CMP: the scalar-magnitude MAG_GT/MAG_LT read noisy for a
+            # ~2^32 magnitude difference (EQ/LT/GT slip for operands ~2^31); replace the
+            # single scalar cmp-compute with the exact BYTE lexicographic cascade (each
+            # byte 0..255 -> fp-exact ramps).  cmp-finalize (sign correction) unchanged.
+            specs += [(nm, sp) for nm, sp in PF.compile_cmp_cascade_blocks(L, dim)]
+            specs += [("cmp-finalize", PF.compile_cmp_signed_finalize(L, dim))]
+            # write the 0/1 verdict into the AX NIBBLE band (decoded byte-exact),
+            # bypassing the scalar-AX_VAL SET residue when the old AX held a ~2^32 operand.
+            specs += [("cmp-nibble", PF.compile_cmp_verdict_to_nibbles(L, dim))]
+        else:
+            specs += [("cmp-compute", PF.compile_cmp_compute(L, dim)),
+                      ("cmp-finalize", PF.compile_cmp_signed_finalize(L, dim))]
     eff_mdm = subset.muldiv and efficient_alu
     if subset.bitwise:
         from .nibble_unified import build_bitwise_blocks, _bw_recompose_spec
@@ -893,6 +927,14 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         mux_ops = list(alu_ops)
         if shift_via_mul:
             mux_ops += [isa.SHL, isa.SHR]
+        # FULL-32-BIT ADD/SUB: the base VM's ADD/SUB is the 8-bit-fold scalar path
+        # (AX_VAL & 0xFF); wire the nibble ALU32 per-byte carry-chain addsub (writes the
+        # 8 ADD_RES/SUB_RES nibbles) + route them through the ax-mux so ADD/SUB deliver a
+        # full 32-bit result into the AX nibble band (decoded like MUL).  Byte-scale
+        # carry (<512) -> fp-robust.  Gated on C4_FULL32_K (golden 8-bit path untouched).
+        _full32_addsub = os.environ.get("C4_FULL32_K", "0") == "1"
+        if _full32_addsub:
+            mux_ops += [isa.ADD, isa.SUB]
         specs.append(("alu-psh-nib", A.compile_psh_nibble_copy(L, dim)))
         if shift_via_mul:
             # one-hot(n) FIRST (its own block: the pow2 write's guard must read it as
@@ -900,6 +942,9 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
             specs.append(("alu-shift-onehot", A.compile_shift_onehot(L, dim)))
             specs.append(("alu-shift-pow2", A.compile_shift_pow2_route(L, dim)))
         specs.append(("alu-expand", A.compile_expand(L, dim)))
+        if _full32_addsub:
+            for name, spec in A.compile_addsub_blocks(L, dim):
+                specs.append((name, spec))
         # MUL: the nibble SCHOOLBOOK (default), OR — on the fp64 log-sink path with
         # C4_MUL_DIRECT (default ON) — the DIRECT §593 whole-value product (the form
         # the fp64-whole MulCell uses), which replaces the ~7.7k-nnz schoolbook
@@ -966,6 +1011,20 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
                     specs.append((name, spec))
             div_end = len(specs)
         specs.append(("alu-ax-mux", A.compile_ax_mux(L, dim, ops=mux_ops)))
+        # FULL-32-BIT: the log-sink divide runs UNCONDITIONALLY every step and leaves
+        # its quotient-scale scratch (QF ~ a/b·scale, up to ~2e13) in the residual;
+        # on a non-DIV step that scalar can DOMINATE the final RMSNorm and attenuate the
+        # small CMP verdict + 32-bit result nibbles below the LM argmax threshold.  Scrub
+        # the big divide scalars on NON-(DIV|MOD) steps (the DIV/MOD result is already in
+        # AX via the ax-mux upstream), iterated so the ~α-per-pass residue drops below 1.
+        # Gated behind C4_FULL32_DIVSCRUB (DEFAULT OFF — the scrub interacts with the
+        # bitwise high-nibble decode; K=1e13 alone already lands the whole 32-bit range
+        # for MUL/AND/OR/XOR/SHL and CMP within the recompose envelope).
+        if (use_logsink and os.environ.get("C4_FULL32_K", "0") == "1"
+                and os.environ.get("C4_FULL32_DIVSCRUB", "0") == "1"):
+            from . import nibble_logsink_blocks as _LSC
+            for p in range(6):
+                specs.append((f"alu-divscrub{p}", _LSC.compile_logsink_scratch_clear(L, dim)))
     disp = base_dispatch_rules(L) + _call_dispatch_rules(L)
     if subset.memory:
         disp = disp + PF.memory_dispatch_rules(L)

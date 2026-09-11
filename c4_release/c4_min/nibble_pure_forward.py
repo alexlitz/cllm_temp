@@ -162,6 +162,17 @@ class PureForwardLayout(NibbleVMLayout):
             self.MAG_LT = self._scalar("MAG_LT")     # UNSIGNED (STK<AX), raw ramp
             self.SGN_STK = self._scalar("SGN_STK")   # 1 iff STK bit31 set (negative)
             self.SGN_AX = self._scalar("SGN_AX")     # 1 iff AX  bit31 set (negative)
+            # FULL-32-BIT nibble-cascade CMP scratch (C4_FULL32_K): per-byte GT/LT/EQ
+            # (byte b = nib_2b + 16*nib_{2b+1}, range 0..255 -> ramps are fp-EXACT) and
+            # the running MS->LS equal-above product.  Allocated LAST + only under the
+            # full32 flag, so a flag-OFF layout is byte-identical to the golden build.
+            import os as _os
+            self._cmp_nibble_cascade = (_os.environ.get("C4_FULL32_K", "0") == "1")
+            if self._cmp_nibble_cascade:
+                self.CMP_BGT = self._band("CMP_BGT", 4)   # [stk_byte_b > ax_byte_b]
+                self.CMP_BLT = self._band("CMP_BLT", 4)   # [stk_byte_b < ax_byte_b]
+                self.CMP_BEQ = self._band("CMP_BEQ", 4)   # [stk_byte_b == ax_byte_b]
+                self.CMP_EQABOVE = self._band("CMP_EQABOVE", 4)  # Π eq of bytes above b
         # (The 256x256x3 MUL/DIV/MOD lookup-table operand one-hot bands MDM_A_OH/
         # MDM_B_OH/MDM_RES have been removed — the table is gone; MUL/DIV/MOD run only
         # through the efficient nibble_alu32 ALU in the Qwen build.)
@@ -1042,6 +1053,210 @@ def compile_cmp_signed_finalize(L, dim: int) -> Dict[str, torch.Tensor]:
         spec["W_down"][L.CMP_LT, u] += lt_c / SILU_S
         u += 1
     return spec
+
+
+# ===========================================================================
+# FULL-32-BIT nibble-cascade CMP (C4_FULL32_K).  The scalar-magnitude MAG_GT/MAG_LT
+# (relu(STK_VAL - AX_VAL)) is only clean for |d| within fp-exact range (~2^24·RELU_S);
+# for a full 32-bit magnitude difference the ~2^32-scale relu cancellation reads
+# NOISY and the finalize's clamp01 + sign correction slips (measured: EQ/LT/GT wrong
+# for operands ~2^31).  This computes the UNSIGNED magnitude verdict EXACTLY by a
+# BYTE lexicographic cascade (each byte 0..255 -> every ramp is fp-exact):
+#     byte b: BGT[b]=[stk_b>ax_b]  BLT[b]=[stk_b<ax_b]  BEQ[b]=[stk_b==ax_b]
+#     eq-above (MS->LS product):  EQABOVE[3]=1, EQABOVE[b]=Π_{b'>b} BEQ[b']
+#     MAG_GT = Σ_b BGT[b]·EQABOVE[b] ;  MAG_LT = Σ_b BLT[b]·EQABOVE[b]
+#     CMP_EQ = Π_b BEQ[b]
+# The SGN_STK/SGN_AX + finalize sign-correction stay identical, so the SIGNED verdict
+# is exact for the full 32-bit range.  Byte b value = STACK0/AX nibbles (2b, 2b+1).
+# ===========================================================================
+_CMP_RW = 0.2   # sharp byte-ramp half-width: a byte diff of 0 (noisy ~0.1) reads 0.
+
+
+def _cmp_byte_val(base, b):
+    """{nibble-dim: coeff} for byte b of a register = nib_2b + 16*nib_{2b+1}."""
+    return {base + 2 * b: 1.0, base + 2 * b + 1: 16.0}
+
+
+def compile_cmp_cascade_blocks(L, dim: int):
+    """Return the 3-block full-32-bit nibble-cascade CMP compute (replaces the single
+    scalar ``compile_cmp_compute`` on the full32 path).  Blocks:
+      1. per-byte BGT/BLT/BEQ + SGN_STK/SGN_AX (all fp-exact byte ramps)
+      2. EQABOVE MS->LS products (sequential eq-above chain)
+      3. MAG_GT/MAG_LT/CMP_EQ from BGT·EQABOVE / the byte-eq product."""
+    a = L.STACK0; b_ = L.AX
+    W = 0.2
+    blocks = []
+
+    # ---- block 1: per-byte GT/LT (robust step ramps) + sign bits ----
+    # BGT/BLT use step(|d|>=1) which tolerates the ~0.1 nibble-recompose attenuation
+    # (the ramp flips at a half-integer -> immune to the residue).  BEQ is derived in
+    # block 2 as 1 - BGT - BLT (a byte is equal iff neither >, nor <) — more robust
+    # than a §584 zero-bump when the byte values are large (~255) and slightly
+    # attenuated.  Ramp threshold: use a SHARP half-integer boundary (thr-0.5) so a
+    # byte-difference of 0 (equal, noisy ~0.1) reads 0 and >=1 reads 1.
+    # 4 bytes * (clear BGT+BLT =2, BGT(2)+BLT(2)) + sign(2+2).
+    spec = _empty_spec(dim, 4 * (2 + 2 + 2) + 4)
+    u = 0
+    HALF = 0.5
+    for byte in range(4):
+        sv = _cmp_byte_val(a, byte); av = _cmp_byte_val(b_, byte)
+        for lane in (L.CMP_BGT + byte, L.CMP_BLT + byte):     # self-clear (SET)
+            spec["W_up"][u, L.ONE] = S; spec["W_gate"][u, lane] = 1.0
+            spec["W_down"][lane, u] += -1.0 / SILU_S; u += 1
+        # BGT = step(sv-av >= 1) via a SHARP unit ramp centred at 0.5 (so a noisy d~0.1
+        # -> 0 and d>=1 -> 1): (relu(d-0.5+w) - relu(d-0.5))/w with w small.  Use the
+        # relu-difference at thresholds {0.5-w, 0.5}: for integer-ish d this is clean.
+        for idx, thr in enumerate((HALF - _CMP_RW, HALF)):
+            for band, c in sv.items():
+                spec["W_up"][u, band] += RELU_S * c
+            for band, c in av.items():
+                spec["W_up"][u, band] += -RELU_S * c
+            spec["b_up"][u] += -RELU_S * thr; spec["W_gate"][u, L.ONE] = 1.0
+            spec["W_down"][L.CMP_BGT + byte, u] += (1.0 if idx == 0 else -1.0) / (RELU_S * _CMP_RW)
+            u += 1
+        # BLT = step(av-sv >= 1) (mirror).
+        for idx, thr in enumerate((HALF - _CMP_RW, HALF)):
+            for band, c in av.items():
+                spec["W_up"][u, band] += RELU_S * c
+            for band, c in sv.items():
+                spec["W_up"][u, band] += -RELU_S * c
+            spec["b_up"][u] += -RELU_S * thr; spec["W_gate"][u, L.ONE] = 1.0
+            spec["W_down"][L.CMP_BLT + byte, u] += (1.0 if idx == 0 else -1.0) / (RELU_S * _CMP_RW)
+            u += 1
+    # SGN_STK / SGN_AX = clamped step(nib7 >= 8) on the small top nibble.
+    lo = 7.5
+    for sign_nib, sgn_lane in ((a + 7, L.SGN_STK), (b_ + 7, L.SGN_AX)):
+        for idx, thr in enumerate((lo, lo + W)):
+            spec["W_up"][u, sign_nib] += RELU_S; spec["b_up"][u] += -RELU_S * thr
+            spec["W_gate"][u, L.ONE] = 1.0
+            spec["W_down"][sgn_lane, u] += (1.0 if idx == 0 else -1.0) / (RELU_S * W)
+            u += 1
+    blocks.append(("cmp-cascade-bytes", _truncate_spec(spec, u, dim)))
+
+    # ---- block 2: EQABOVE[b] = [ no byte b'>b differs ] via the ROBUST BGT/BLT ----
+    # BEQ (the §584 zero-bump / 1-BGT-BLT) reads NOISY-attenuated for large operands
+    # (0.216 at 0x7FFFFFFF).  BGT/BLT are RELU_S-boosted step ramps and stay clean 0/1
+    # even attenuated (0.95-0.998).  So build EQABOVE from DIFF[b']=BGT[b']+BLT[b']:
+    #   EQABOVE[b] = step( Σ_{b'>b} DIFF[b'] < 1 ) = 1 - step( Σ_{b'>b} DIFF[b'] >= 1 ).
+    # DIFF sum ∈ {0,1,2,3} (robust integers) -> a RELU_S half-integer step is exact.
+    spec = _empty_spec(dim, 4 * (1 + 3))
+    u = 0
+
+    def _diff_terms(bytes_above):
+        t = {}
+        for bb in bytes_above:
+            t[L.CMP_BGT + bb] = t.get(L.CMP_BGT + bb, 0.0) + 1.0
+            t[L.CMP_BLT + bb] = t.get(L.CMP_BLT + bb, 0.0) + 1.0
+        return t
+
+    for byte in range(4):
+        lane = L.CMP_EQABOVE + byte
+        above = list(range(byte + 1, 4))
+        # clear (SET)
+        spec["W_up"][u, L.ONE] = S; spec["W_gate"][u, lane] = 1.0
+        spec["W_down"][lane, u] += -1.0 / SILU_S; u += 1
+        # + 1
+        spec["W_up"][u, L.ONE] = S; spec["W_gate"][u, L.ONE] = 1.0
+        spec["W_down"][lane, u] += 1.0 / SILU_S; u += 1
+        if above:
+            # - step( Σ_{b'>b} DIFF >= 1 ) : RELU_S ramp relu(d-0.5+w)-relu(d-0.5) /w.
+            dterms = _diff_terms(above)
+            for idx, thr in enumerate((0.5 - _CMP_RW, 0.5)):
+                for band, c in dterms.items():
+                    spec["W_up"][u, band] += RELU_S * c
+                spec["b_up"][u] += -RELU_S * thr; spec["W_gate"][u, L.ONE] = 1.0
+                spec["W_down"][lane, u] += (-1.0 if idx == 0 else 1.0) / (RELU_S * _CMP_RW)
+                u += 1
+        else:
+            u += 1  # EQABOVE[3] = 1 only (no subtraction); skip the two ramp units
+    blocks.append(("cmp-cascade-eqabove", _truncate_spec(spec, u, dim)))
+
+    # ---- block 3: MAG_GT / MAG_LT / CMP_EQ from BGT/BLT · EQABOVE ----
+    spec = _empty_spec(dim, 3 + 4 + 4 + 1 + 3)
+    u = 0
+    for lane in (L.MAG_GT, L.MAG_LT, L.CMP_EQ):     # self-clear (SET)
+        spec["W_up"][u, L.ONE] = S; spec["W_gate"][u, lane] = 1.0
+        spec["W_down"][lane, u] += -1.0 / SILU_S; u += 1
+    # MAG_GT = Σ_b BGT[b]·EQABOVE[b] ; MAG_LT = Σ_b BLT[b]·EQABOVE[b] (SwiGLU gate mul).
+    # only the first (most-significant) differing byte has BGT/BLT=1 AND EQABOVE=1, so
+    # each sum has at most one live term -> a clean 0/1.
+    for byte in range(4):
+        spec["W_up"][u, L.CMP_BGT + byte] = S
+        spec["W_gate"][u, L.CMP_EQABOVE + byte] = 1.0
+        spec["W_down"][L.MAG_GT, u] += 1.0 / SILU_S; u += 1
+        spec["W_up"][u, L.CMP_BLT + byte] = S
+        spec["W_gate"][u, L.CMP_EQABOVE + byte] = 1.0
+        spec["W_down"][L.MAG_LT, u] += 1.0 / SILU_S; u += 1
+    # CMP_EQ = 1 - step( Σ_b DIFF[b] >= 1 )  (all bytes equal iff none differs).
+    spec["W_up"][u, L.ONE] = S; spec["W_gate"][u, L.ONE] = 1.0
+    spec["W_down"][L.CMP_EQ, u] += 1.0 / SILU_S; u += 1
+    dterms = _diff_terms(list(range(4)))
+    for idx, thr in enumerate((0.5 - _CMP_RW, 0.5)):
+        for band, c in dterms.items():
+            spec["W_up"][u, band] += RELU_S * c
+        spec["b_up"][u] += -RELU_S * thr; spec["W_gate"][u, L.ONE] = 1.0
+        spec["W_down"][L.CMP_EQ, u] += (-1.0 if idx == 0 else 1.0) / (RELU_S * _CMP_RW)
+        u += 1
+    blocks.append(("cmp-cascade-verdict", _truncate_spec(spec, u, dim)))
+    return blocks
+
+
+def _truncate_spec(spec, u, dim):
+    u = max(1, u)
+    return {
+        "W_up": spec["W_up"][:u].contiguous(), "b_up": spec["b_up"][:u].contiguous(),
+        "W_gate": spec["W_gate"][:u].contiguous(), "b_gate": spec["b_gate"][:u].contiguous(),
+        "W_down": spec["W_down"][:, :u].contiguous(),
+        "b_down": spec["b_down"].contiguous(),
+    }
+
+
+def compile_cmp_verdict_to_nibbles(L, dim: int) -> Dict[str, torch.Tensor]:
+    """FULL-32-BIT CMP writeback: SET the AX NIBBLE band to the 0/1 verdict, gated on
+    each CMP op — verdict in nibble 0, nibbles 1..7 cleared.  The scalar-AX_VAL SET the
+    ``cmp_dispatch_rules`` do leaves a ~30 residue when the OLD AX_VAL held a large
+    (~2^32) second operand (the K=1e11 requant of a big-scalar clear is imperfect); the
+    verdict is a clean 0/1, so writing it to the NIBBLE band (decoded byte-exact by the
+    LM per-byte argmax, immune to the scalar residue) is robust.  The bool for each op
+    is the same linear combo of CMP_EQ/GT/LT the dispatch uses."""
+    bool_of = {
+        isa.EQ: [(L.CMP_EQ, 1.0)], isa.NE: [(L.CMP_EQ, -1.0)],
+        isa.LT: [(L.CMP_LT, 1.0)], isa.GT: [(L.CMP_GT, 1.0)],
+        isa.LE: [(L.CMP_GT, -1.0)], isa.GE: [(L.CMP_LT, -1.0)],
+    }
+    const_of = {isa.EQ: 0.0, isa.NE: 1.0, isa.LT: 0.0, isa.GT: 0.0,
+                isa.LE: 1.0, isa.GE: 1.0}
+    ops = list(bool_of)
+    # per op: 8 nibble-clears + 1 verdict write = 9 units.
+    spec = _empty_spec(dim, len(ops) * 9 + 4)
+    u = 0
+    for op in ops:
+        g = (L.OP_IS + op, 1.0, 0.0)
+        for c in range(8):     # clear AX nibble c (gated, SET)
+            u = _guard_pf(spec, u, [g], {L.AX + c: -1.0}, 0.0, L.AX + c, 1.0)
+        # nibble 0 := verdict (0/1) : write const then +/- the CMP lanes, gated on op.
+        # verdict = const + Σ coeff·CMP_lane  (each CMP lane already clean 0/1 in [0,1]).
+        terms = {L.ONE: const_of[op]}
+        for lane, c in bool_of[op]:
+            terms[lane] = c
+        u = _guard_pf(spec, u, [g], terms, 0.0, L.AX + 0, 1.0)
+    return _truncate_spec(spec, u, dim)
+
+
+def _guard_pf(spec, u, windows, value_terms, value_const, dst, scale):
+    """dst += scale * value * AND(windows) — the nibble_alu32._guard form, local to
+    the pure-forward CMP writeback (value byte-bounded)."""
+    from .nibble_vm import SILU_HALF as _SH
+    n = len(windows)
+    for band, coeff, const in windows:
+        spec["W_up"][u, band] += S * coeff
+        spec["b_up"][u] += S * const
+    spec["b_up"][u] += -S * (n - 0.5)
+    for band, coeff in value_terms.items():
+        spec["W_gate"][u, band] += coeff
+    spec["b_gate"][u] += value_const
+    spec["W_down"][dst, u] += scale / _SH
+    return u + 1
 
 
 def cmp_dispatch_rules(L) -> List:

@@ -386,6 +386,13 @@ class ALU32Bands:
         self.shift_via_mul = shift_via_mul
         if shift_via_mul:
             self.SH_N_OH = L._band("ALU_SH_N_OH", 32)   # one-hot(shift count n), s=0..31
+            # SH_HI_NZ = [any of AX nibbles 2..7 is nonzero] i.e. the shift amount
+            # n >= 256 (so certainly n >= 32).  The low-byte one-hot correctly emits 0
+            # for a low byte in [32,255] (no s in 0..31 fires), but a shift amount like
+            # 0x100 has low byte 0 -> would falsely one-hot s=0 -> shift-by-0.  The
+            # pow2 route ANDs NOT-SH_HI_NZ into its write so any n >= 256 -> AX := 0
+            # -> the whole word is shifted out (ISA (x<<n)&2^32 = 0, x//2^n = 0).
+            self.SH_HI_NZ = L._scalar("ALU_SH_HI_NZ")
         # MUL LOOKAHEAD (Kogge-Stone) — resolve scratch, allocated LAST and ONLY when
         # the flag is on so a flag-OFF build's ``L.D`` (and every earlier band offset)
         # is byte-identical to the pre-lookahead layout.  The resolve reduces the 8
@@ -1428,14 +1435,21 @@ def compile_shift_onehot(L, dim) -> Dict[str, torch.Tensor]:
     _ONE = L.ONE
     a = L.ALU32
     n_form = {L.AX + 0: 1.0, L.AX + 1: 16.0}   # AX low byte = shift count n (0..255).
-    # per s: _clear (1) + two _step_ge (2 relu units each) = 5 units.
-    spec = _empty_spec(dim, 32 * 5 + 4)
+    # per s: _clear (1) + two _step_ge (2 relu units each) = 5 units; +SH_HI_NZ (1+2).
+    spec = _empty_spec(dim, 32 * 5 + 3 + 4)
     u = 0
     for s in range(32):
         oh = a.SH_N_OH + s
         u = _clear(spec, u, oh)
         u = _step_ge(spec, u, n_form, 0.0, s, oh, 1.0)
         u = _step_ge(spec, u, n_form, 0.0, s + 1, oh, -1.0)
+    # SH_HI_NZ = [ Σ AX nibbles 2..7 >= 1 ]  (the shift amount has a high nibble set ->
+    # n >= 256 >= 32).  Σ of 6 nibbles in [0,90]; step_ge(.,1) is a clean 0/1 (the
+    # per-nibble values are small integers, so the sharp half-integer ramp is exact).
+    if getattr(a, "SH_HI_NZ", None) is not None:
+        u = _clear(spec, u, a.SH_HI_NZ)
+        hi_form = {L.AX + j: 1.0 for j in range(2, 8)}
+        u = _step_ge(spec, u, hi_form, 0.0, 1, a.SH_HI_NZ, 1.0)
     return _truncate(spec, u, dim)
 
 
@@ -1460,13 +1474,17 @@ def compile_shift_pow2_route(L, dim) -> Dict[str, torch.Tensor]:
     u = 0
     # gated (SHL|SHR) AX := 2**n : clear the 8 AX nibbles, then add 2**s's nibbles for
     # the (single) active one-hot.  n >= 32 -> no one-hot -> AX stays 0 (word shifted out).
+    # NOT-SH_HI_NZ window (indicator = 1 - SH_HI_NZ): forces the pow2 write off when
+    # the shift amount has a high nibble set (n >= 256 >= 32 -> word shifted out -> 0).
+    hi_guard = (a.SH_HI_NZ, -1.0, 1.0) if getattr(a, "SH_HI_NZ", None) is not None else None
     for op in (isa.SHL, isa.SHR):
         g = (L.OP_IS + op, 1.0, 0.0)
         for c in range(8):
             u = _guard(spec, u, [g], {L.AX + c: -1.0}, 0.0, L.AX + c, 1.0)      # clear AX[c]
         for s in range(32):
             oh = (a.SH_N_OH + s, 1.0, 0.0)
+            windows = [g, oh] + ([hi_guard] if hi_guard is not None else [])
             for c, nv in enumerate(nibbles_of_value(1 << s, 8)):
                 if nv:
-                    u = _guard(spec, u, [g, oh], {L.ONE: float(nv)}, 0.0, L.AX + c, 1.0)
+                    u = _guard(spec, u, windows, {L.ONE: float(nv)}, 0.0, L.AX + c, 1.0)
     return _truncate(spec, u, dim)

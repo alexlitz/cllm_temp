@@ -143,6 +143,10 @@ def run_program_pipelined(wp: WholeISATokenPipeline, code, max_steps: int = 120,
     _nib_ax = {isa.MUL, isa.DIV, isa.MOD}
     if vm.shift_via_mul:
         _nib_ax |= {isa.SHL, isa.SHR}
+    if os.environ.get("C4_FULL32_K", "0") == "1":
+        _nib_ax |= {isa.OR, isa.XOR, isa.AND}   # full-32-bit bitwise (decode nibbles)
+        _nib_ax |= {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}   # CMP verdict nibbles
+        _nib_ax |= {isa.ADD, isa.SUB}           # full-32-bit ADD/SUB (nibble ALU32)
 
     tok_counts = []          # base tokens/step
     div_tok = None           # tokens/DIV
