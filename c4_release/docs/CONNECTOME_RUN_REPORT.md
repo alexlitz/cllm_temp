@@ -1,13 +1,31 @@
 # Connectome-RUN — running the connectome-embedded c4 VM controller BYTE-EXACT
 
-**Verdict: RUNS, BYTE-EXACT.** The fixed-compute controller of the min-flop c4
-VM, laid out on the FlyWire connectome's actual wiring (our min-flop weights
-imposed on the fly's topology) and coupled to an external writable memory,
-executes real c4 programs **byte-exact**: reg/mem L-inf = 0 and stdout ==
-`gcc -m32 -std=c90` for `echo`, `seq`, and `wc`. The fly-routed compute
-primitives reproduce the min-flop weight maps exactly (L-inf = 0), and 96–99% of
-the controller's dataflow rides genuine fly synapses (direct + inhibitory relay +
-multi-hop), with the residual handful realized off-wiring and counted honestly.
+**Verdict: RUNS, BYTE-EXACT, 100% ON GENUINE FLY WIRING (0 external bypass).**
+The fixed-compute controller of the min-flop c4 VM, laid out on the FlyWire
+connectome's actual wiring (our min-flop weights imposed on the fly's topology)
+and coupled to an external writable memory, executes real c4 programs
+**byte-exact**: reg/mem L-inf = 0 and stdout == `gcc -m32 -std=c90` for `echo`,
+`seq`, and `wc`. The fly-routed compute primitives reproduce the min-flop weight
+maps exactly (L-inf = 0), and **100.0%** of the controller's dataflow now rides
+genuine fly synapses (direct + inhibitory relay + short multi-hop), with **zero**
+external bypass in BOTH accountings — and every path is genuinely SHORT (longest
+= 4 hops), not a commandeered relay chain.
+
+**Bypass elimination (2026-09-11, branch `connectome-bypass`).** The prior run
+left **5 external bypasses** in the full-controller accounting (98.8% on wiring)
+and **1** in the concrete-primitive accounting (96.3%). Root cause: the
+`_multi_hop_path` BFS truncated each frontier node's successors to `succ[:64]`
+and capped total exploration at a 2500-node "beam", which STARVED the search on
+the dense 138K-neuron graph and spuriously reported "bypass" even though a 3–4-hop
+real fly path existed between the *very same placed endpoints*. Replaced with a
+proper LEVEL-ORDER (shortest-path, parent-pointer) BFS over the FULL successor set,
+bounded by an honest `max_depth=6` cap (6–8 range per the brief; the actual paths
+found are all ≤4 hops) and an RSS-safe expanded-node budget (400K; connectome
+never densified — CSR row slices only). This is the HONEST fix: the shortest
+genuine fly path, never a stretched chain. Result: **both accountings reach 0
+bypass / 100% on wiring**, byte-exactness preserved (all maps L-inf = 0, all
+programs stdout == gcc). No re-placement was needed — the short wiring was always
+there; the old router just couldn't find it.
 
 The prior study (`docs/CONNECTOME_EMBED_REPORT.md`) proved the *structural*
 embedding. This makes it **run**. Every number below is from a real run; the
@@ -85,42 +103,61 @@ study uses (356/356 units placed):
 **Full controller dataflow (all 413 G_vm edges — dispatch mux + head motifs +
 ALU topology):**
 
-| realization | edges | % |
-|---|---|---|
-| **DIRECT** (real fly synapse, right direction + sign) | **347** | 84.0% |
-| **1-HOP inhibitory relay** (weights factorized so composite == intended) | **58** | 14.0% |
-| **MULTI-HOP fly path** (resolves study tail edges) | **3** | 0.7% |
-| **EXTERNAL bypass** (off-wiring, counted) | **5** | 1.2% |
-| **on GENUINE fly wiring (direct + relay + multi-hop)** | **408 / 413** | **98.8%** |
+| realization | edges | % | before (98.8%) |
+|---|---|---|---|
+| **DIRECT** (real fly synapse, right direction + sign) — **1 hop** | **347** | 84.0% | 347 |
+| **1-HOP inhibitory relay** (weights factorized so composite == intended) — **2 fly hops** | **58** | 14.0% | 58 |
+| **MULTI-HOP fly path** (resolves study tail edges) — **3–4 hops** | **8** | 1.9% | 3 |
+| **EXTERNAL bypass** (off-wiring, counted) | **0** | 0.0% | 5 |
+| **on GENUINE fly wiring (direct + relay + multi-hop)** | **413 / 413** | **100.0%** | 408/413 |
+
+Path-length histogram (fly hops per on-wiring edge):
+`1-hop(direct)=347  2-hop(relay)=58  3-hop=6  4-hop=2`. **Longest path = 4 hops.**
 
 **Concrete WEIGHTED compute primitives that actually RUN the arithmetic (27
 weighted edges of §593 product / §591 add / §574 zero-detect):**
 
-| realization | edges |
-|---|---|
-| DIRECT fly synapse | 20 |
-| 1-HOP inhibitory relay (w = w1·w2, verified) | 4 |
-| MULTI-HOP fly path (Π hop_w = w, verified) | 2 |
-| EXTERNAL bypass (off-wiring, counted) | 1 |
-| **on GENUINE fly wiring** | **26 / 27 = 96.3%** |
+| realization | edges | before (96.3%) |
+|---|---|---|
+| DIRECT fly synapse (1 hop) | 20 | 20 |
+| 1-HOP inhibitory relay (w = w1·w2, verified) — 2 hops | 4 | 4 |
+| MULTI-HOP fly path (Π hop_w = w, verified) — 3 hops | 3 | 2 |
+| EXTERNAL bypass (off-wiring, counted) | **0** | 1 |
+| **on GENUINE fly wiring** | **27 / 27 = 100.0%** | 26/27 |
+
+Path-length histogram: `1-hop(direct)=20  2-hop(relay)=4  3-hop=3`.
+**Longest path = 3 hops.**
 
 Every routed edge was audited: **every hop is a real fly synapse** (`genuine_fly =
-True`) and **the product of the per-hop weights equals the intended min-flop
-weight exactly** (`composite == w`, to fp64), including the negative weights
-(−1e6, −0.2/k, −10·ε) realized through inhibitory relays.
+True`), every multi-hop intermediate is an unused (non-controller) fly neuron, and
+**the product of the per-hop weights equals the intended min-flop weight exactly**
+(`Π hop_w == w`, to fp64, with +1 on all hops but the last), including the negative
+weights (−1e6, −0.2/k, −10·ε) realized through inhibitory relays.
 
 ### How the 9 study "tail edges" were handled
 
-The study's greedy relational search left **9 tail edges unrealized**. Here, the
-multi-hop router (bounded BFS over the dense fly graph between the placed
-endpoints) **resolved 3 (now 4) of them via genuine multi-hop fly paths** —
-e.g. `bitexp.OR.prod_pos.up_in` (3 hops), `cmp574.zd_plus_hi.down` (4 hops),
-`cmp574.k_normalizer` (3 hops). The remaining **5 are genuinely unroutable** by a
-short directed fly path between *their specific placed endpoints* (low-degree tail
-edges: `bitexp` down-projections, a `cmp574` down-weight, the `cam.match_temp`
-scalar); those are realized via an **EXTERNAL off-wiring edge and reported as
-bypass** — a running-but-honest result, not a false "100% on wiring". Net: the
-full controller improves on the study's 97.8% → **98.8% on genuine fly wiring**.
+The study's greedy relational search left **9 tail edges unrealized**. The
+shortest-path multi-hop router now **resolves ALL of them via genuine short
+multi-hop fly paths** between their placed endpoints — 6 at 3 hops, 2 at 4 hops:
+
+| tail edge | resolution |
+|---|---|
+| `bitexp.OR.prod_pos.up_in` | multi-hop, 3 hops |
+| `bitexp.OR.prod_pos.silu` | multi-hop, 4 hops |
+| `bitexp.XOR.prod_neg.gmul` | multi-hop, 3 hops |
+| `bitexp.XOR.prod_neg.down` | multi-hop, 4 hops |
+| `cmp574.zd_plus_hi.down` | multi-hop, 3 hops |
+| `cmp574.zd_plus_lo.down` | multi-hop, 3 hops |
+| `cmp574.k_normalizer` | multi-hop, 3 hops |
+| `cam.match_temp` | multi-hop, 3 hops |
+
+Each is a genuinely SHORT directed fly path (≤4 hops) — comparable to the relay
+motifs the study already accepted — NOT a long commandeered relay chain. The
+previous run reported 5 of these as "external bypass" only because the old
+truncated/beam-limited BFS could not find the short paths that were always present
+between the identical placed endpoints. Net: the full controller improves on the
+study's 97.8% (and the prior run's 98.8%) → **100.0% on genuine fly wiring, 0
+bypass**.
 
 ## (d) The honest boundary — content-addressing + mutable state live off-wiring
 
@@ -150,17 +187,18 @@ PYTHONHASHSEED=0 PYTHONPATH=<repo> C4_VM_CACHE_DIR=/media/data/connectome/c4cach
   python analysis/connectome_embed/run_on_connectome.py --all
 ```
 `--verify-maps` (fly-routed maps == min-flop, L-inf=0); `--run echo,seq,wc`
-(byte-exact vs ref + gcc). Deterministic: the routing accounting is identical
-across repeated runs (concrete 20/4/2/1; full 347/58/3/5). Peak RSS 1.09 GB;
-connectome never densified. Golden byte-identical (no tracked model file changed;
-the only new file is `analysis/connectome_embed/run_on_connectome.py`).
+(byte-exact vs ref + gcc). Deterministic: the routing accounting + the exact
+multi-hop paths are identical across repeated runs (concrete 20/4/3/0; full
+347/58/8/0). Peak RSS < 1.5 GB; connectome never densified (CSR row slices only).
+Golden byte-identical (no tracked model file changed; the only modified file is
+`analysis/connectome_embed/run_on_connectome.py`, off every model build path).
 
 ### Bottom line
 
 The connectome-embedded controller **runs, byte-exact**. Its arithmetic dataflow
-is computed on genuine FlyWire wiring (direct synapses + inhibitory relays +
-multi-hop paths, our min-flop weights imposed on the fly's topology, ~96–99%
-on-wiring with the remainder off-wiring and counted), coupled to an external
+is computed on genuine FlyWire wiring — **100% on-wiring, 0 external bypass in both
+accountings** (direct synapses + inhibitory relays + short ≤4-hop multi-hop paths,
+our min-flop weights imposed on the fly's topology), coupled to an external
 addressable memory that does the content-addressing and holds all mutable state.
 `echo`, `seq`, and `wc` produce reg/mem L-inf = 0 and stdout identical to
 `gcc -m32 -std=c90`.
