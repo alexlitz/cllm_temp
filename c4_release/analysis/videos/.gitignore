@@ -1,0 +1,8 @@
+# Large rendered videos — regenerate with make_doom_video.py / make_fly_video.py.
+# (The small GIFs ARE committed; the mp4s are not.)
+*.mp4
+# Regenerable capture (produced by analysis/fly_in_env/capture_flight_log.py).
+_fly_rev.npz
+# scratch frame dirs
+_doom_seq/
+_fly_seq/
