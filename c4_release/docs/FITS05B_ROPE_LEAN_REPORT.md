@@ -109,3 +109,95 @@ DIV/MOD via the divmod token pipeline. FULL edge grid + randoms. **EVERY op L-in
 ---
 
 ## GOAL 2 — softmax1+ALiBi -> RoPE + normal-softmax
+
+### FINDING: the #923 pipeline is ALREADY RoPE + normal-softmax (conversion pre-completed)
+
+Auditing the #923 pipeline (`_e2e_inline_bake_916.build_sparse` + `qwen_full_vm`) on
+`minflop-canonical @ b63ac1e7` shows the softmax1+ALiBi -> RoPE conversion this goal
+describes **was already completed** on this line. The pipeline's attention forward
+(`SparseLeanVM._attn`) is:
+
+```
+q = self._apply_rope(q, cos_q, sin_q);  k = self._apply_rope(k, cos_q, sin_q)
+scores = matmul(q, K^T) * head_dim**-0.5      # standard scale, NOT softmax1
+attn   = torch.softmax(scores, dim=-1)        # PLAIN softmax, NOT (1 + Σ)
+```
+
+There is **NO ALiBi slope and NO softmax1 op** anywhere in the pipeline forward or the
+baked `_StubAttn` (`grep` clean). The four CAMs the goal names are all baked FOR this
+RoPE + normal-softmax forward, using the PROVEN construction from
+`docs/FP32_ROPE_HEAD_REPORT.md` / `SOFTMAX_ROPE_CONVERSION_REPORT.md`:
+
+- **`_bake_register_cam`** — content match on the SLOW (near-identity) RoPE lanes
+  (`_rope_lane_pair(slow=True)`, θ high enough that the content dot is position-invariant
+  = "RoPE handling (b)"), recency on the FAST lane, a query-exclusion penalty so a head
+  only attends register tokens (`IS_TOK`), value copies the register nibbles.
+- **`_bake_code_cam`** — address-keyed instruction fetch (`CODE_KEY_BIN` == PC) on the
+  slow lanes + a bias lane so a NON-exact match sinks below the BOS 0-logit sink + a
+  fetch-enable gate; value copies op/imm.
+- **`_bake_memory_cam`** — per-bit address agreement on the slow lanes, `-hamming` score
+  with a load*store bias so an exact match is `+MATCH > 0` (above the BOS sink) and any
+  mismatch / non-load / non-store row is `<= 0`; RoPE recency (fast lane) breaks
+  same-address re-store ties (latest-write-wins). Explicitly documented "SINK-CLEAN under
+  PLAIN Qwen softmax… the BOS sink is a REAL token at logit 0".
+- **`bake_recip_sink_cam`** (the ONE with "softmax1" in its NAME) — the DIV/MOD reciprocal
+  `1/b`. Its `1/(1 + Σ_j 16^j·d_j)` IS softmax1's denominator, but it is realised via a
+  **REAL BOS/sink row at logit 0 under NORMAL softmax** (sink `exp(0)=1` is the `1+`; the
+  8 log-key rows are the `Σ`; every other row is pushed to `-P^2`). This is exactly the
+  proven `normal-softmax + BOS-sink == softmax1` equivalence — no literal softmax1 op runs.
+
+So RoPE + normal-softmax is **already the default and the SOLE path** for the pipeline;
+there is no softmax1+ALiBi pipeline forward to keep behind a flag. The `C4_ATTN_LEGACY`
+softmax1+ALiBi legacy head exists ONLY in the SEPARATE min-flop *runtime* READ head
+(`nibble_io_position`, gated by its own `C4_ATTN_LEGACY`), not in the #923 pipeline.
+
+### What this goal delivered
+
+- **Verified** each of the 4 CAMs byte-exact under the RoPE + normal-softmax forward on
+  the REAL assembled model (`c4_min/_rope_cam_verify.py`):
+  - `[1]` forward asserted RoPE + plain `torch.softmax`, no ALiBi/softmax1: **True**.
+  - `[2]` register CAM: SP/BP/STACK0 reconstruction over the full 32-bit range, **3/3**.
+  - `[3]` code + memory CAM (multi-op corpus incl branches (code fetch) + LI/SI): **11/11**.
+  - `[4]` memory CAM latest-write-wins (SI;SI same addr;LI): **OK** (== `isa.interpret`).
+  - `[5]` recip-sink CAM (DIV via the 1/b BOS sink), 6 cases: **6/6**.
+  - **ALL 4 CAMs RoPE + normal-softmax byte-exact: True.**
+- **`C4_ATTN_LEGACY` for the pipeline**: since there is no softmax1+ALiBi pipeline forward
+  to fall back to, the verifier REJECTS `C4_ATTN_LEGACY=1` with a clear message (rather
+  than silently ignoring it) — documenting that RoPE + normal softmax is the sole pipeline
+  path. (`PYTHONHASHSEED=0 ... C4_ATTN_LEGACY=1 python -m c4_min._rope_cam_verify` ->
+  `SystemExit` with the explanation.)
+- The Goal-1 gates (42/42 programs, all ops L-inf=0) are themselves end-to-end evidence:
+  every one runs THROUGH these 4 RoPE + normal-softmax CAMs.
+
+### Honest status
+
+No CAM needed converting — all four were already RoPE + normal-softmax and byte-exact.
+Nothing is left on softmax1+ALiBi in the pipeline. (Had a CAM required conversion, per the
+brief it would have been converted with the proven construction — BOS 0-logit sink, Δ≈40
+logit sharpness, θ_k slow/fast lane split, address dims fully rotated on the slow lanes —
+and any that could not convert byte-exact would have been left on softmax1 behind the flag
+and reported. None were in that state.)
+
+---
+
+## APPENDIX — flags + entry points (this branch)
+
+- `C4_ADDSUB_LEAN` (default ON) — shared-staircase ADD/SUB carry chain + MUL split
+  kmax=14. `=0` -> the two-separate-staircase form (byte-identical, 31,209 U).
+- `C4_MUL_BYTE_SCHOOLBOOK` (default OFF) — the verified-but-not-leaner byte x byte MUL.
+- `C4_FULL32_K` (default ON) — the master full-32-bit switch (`=0` = golden 8-bit escape).
+- `C4_ATTN_LEGACY` — softmax1+ALiBi legacy READ head (min-flop RUNTIME only; the #923
+  pipeline REJECTS it — RoPE + normal softmax is the sole pipeline path).
+- `python -m c4_min._full32_battery [--edge-only] [--ops=..] [--n=N]` — 11-op + CMP L-inf.
+- `python -m c4_min._measure_full32_coreU [C4_ADDSUB_LEAN=0]` — per-op core-U ledger.
+- `python -m c4_min._rope_cam_verify` — the 4-CAM RoPE + normal-softmax byte-exact verify.
+
+## Commits
+
+- GOAL 1: `aad5fc5a` — leaner full-32-bit ADD/SUB + MUL split (byte-identical), core U
+  31,209 -> 28,265.
+- GOAL 2: this commit — `_rope_cam_verify` + report (the pipeline was already RoPE +
+  normal-softmax; verified byte-exact, no conversion needed).
+
+Golden `174ece66 / e50521f3 / 1c04c3fd` untouched.
+
