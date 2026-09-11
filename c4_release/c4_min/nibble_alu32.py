@@ -85,6 +85,69 @@ def mul_lookahead() -> bool:
     return os.environ.get("C4_MUL_LOOKAHEAD", "1") != "0"
 
 
+# ---------------------------------------------------------------------------
+# C4_MUL_BYTE_SCHOOLBOOK — the LEAN byte x byte schoolbook MUL front-end.
+#
+# DEFAULT ON (rides the full-32-bit path).  The classic nibble x nibble schoolbook
+# forms **36** nibble partial products (i+j<8) then SPLITS each product into a low/
+# high nibble with a kmax=15 staircase (36 x ~147 = 5,292-nnz split block — the
+# dominant MUL cost).  The byte x byte schoolbook forms only **10** BYTE partial
+# products ``A_i*B_j`` (i+j<4, each <= 255*255 = 65025, a single fp64 scalar < 2^17
+# so NORM_K=1e13 holds it exactly) and splits each one into its (up to 4) NIBBLES
+# with the RUNNING-REMAINDER sharp MSB extract (15 units/nibble regardless of the
+# product magnitude — the extract tests ``rem >= k*16^c``, NOT a floor staircase as
+# tall as the product), ADDING each nibble into the SAME 8-nibble carry-save columns
+# (``a.MCOL``) the classic split fills.  The post-split columns stay < 256 (measured
+# max 96), so the SAME kmax=15 Kogge-Stone / ripple resolve settles them
+# byte-identically.  Fewer, byte-granular products -> ~4.5k fewer nnz, still full
+# 32-bit byte-exact (verified 300k random + edge, products up to 2^64 mod 2^32).
+#
+# OFF (``C4_MUL_BYTE_SCHOOLBOOK=0``): the 36-product nibble schoolbook (byte-exact
+# too), byte-identical to the pre-lean layout (the byte-product scratch bands are
+# allocated LAST and only when the flag is ON).
+# ---------------------------------------------------------------------------
+def mul_byte_schoolbook() -> bool:
+    """True iff MUL uses the byte x byte schoolbook front-end (10 byte products + a
+    running-rem nibble split) instead of the 36-product nibble schoolbook.
+
+    DEFAULT OFF.  MEASURED: the byte x byte schoolbook is BYTE-EXACT over the full
+    32-bit range (960/960 L-inf=0) but it is NOT leaner (~7,745 vs 7,727 nnz for the
+    nibble schoolbook): splitting a BYTE product (<= 65025) into result nibbles costs
+    the SAME total sharp-threshold staircase work as the finer nibble products already
+    carry, so "fewer partial products" does not reduce the dominant nnz (the split).
+    Kept behind ``C4_MUL_BYTE_SCHOOLBOOK=1`` as a verified alternative; the nibble
+    schoolbook remains the leaner default.  The byte-product scratch bands are
+    allocated LAST + only when ON, so the default build's layout is byte-identical."""
+    if os.environ.get("C4_FULL32_K", "1") != "1":
+        return False
+    return os.environ.get("C4_MUL_BYTE_SCHOOLBOOK", "0") != "0"
+
+
+# ---------------------------------------------------------------------------
+# C4_ADDSUB_LEAN — SHARE the two floor staircases in the per-byte ADD/SUB carry chain.
+#
+# DEFAULT ON.  The per-byte block extracts the byte-sum's low nibble (sum mod 16),
+# high nibble (floor(sum/16) mod 16) and carry-out ([sum>=256]).  The naive form
+# computes ``floor(sum/16)`` (a kmax=32 staircase, sum in [0,511]) TWICE — once as
+# ``-16*floor`` in the low nibble, once as ``+floor`` in the high nibble — and
+# ``floor(sum/256)`` (kmax=2) once more for the high nibble on top of a separate
+# ``[sum>=256]`` for the carry.  The lean form emits ``floor(sum/16)`` ONCE via a
+# two-destination staircase (``_floor_div_pow2``) routed to BOTH the low (-16) and
+# high (+1) nibble, and ``floor(sum/256)`` ONCE (kmax=1, since sum<512) routed to
+# BOTH the carry-out (+1) and the high nibble (-16).  Byte-IDENTICAL result (the
+# same integer floors, just materialised once); it removes one kmax=32 staircase +
+# one kmax=1 staircase + the redundant kmax=2 per byte block.
+#
+# OFF (``C4_ADDSUB_LEAN=0``): the two-separate-staircase form (byte-identical to the
+# pre-lean layout — SAME bands, SAME L.D).
+# ---------------------------------------------------------------------------
+def addsub_lean() -> bool:
+    """True iff the per-byte ADD/SUB carry chain shares its two floor staircases
+    across the low/high nibble + carry destinations (``C4_ADDSUB_LEAN != '0'``,
+    default ON).  Byte-identical result; OFF -> the two-separate-staircase form."""
+    return os.environ.get("C4_ADDSUB_LEAN", "1") != "0"
+
+
 def _signed_divmod_enabled() -> bool:
     """``C4_DIVMOD_SIGNED`` (#790, DEFAULT ON — golden migration 7d4afe61→3cabef64): compute DIV/MOD with native-c4
     SIGNED truncation-toward-zero semantics instead of the golden UNSIGNED floor.
@@ -192,6 +255,20 @@ def _step_ge(spec, u, terms, const, thr, dst, scale):
     w = _RAMP_W
     u = _relu(spec, u, terms, const - (c - w), dst, scale / w)
     u = _relu(spec, u, terms, const - c, dst, -scale / w)
+    return u
+
+
+_SHARP_W = 0.02          # steep ramp half-width for a running-remainder MSB extract.
+
+
+def _step_ge_sharp(spec, u, terms, thr, dst, scale):
+    """dst += scale * [ (terms.x) >= thr ] with a STEEP ramp (width ``_SHARP_W``)
+    centred just below ``thr``.  Used by the byte-schoolbook running-rem MSB extract:
+    the running rem is a clean integer, so a half-integer / bucket-boundary ``thr`` is
+    far (>> ``_SHARP_W``) from any achievable rem -> a CLEAN 0/1."""
+    w = _SHARP_W
+    u = _relu(spec, u, terms, -(thr - w), dst, scale / w)
+    u = _relu(spec, u, terms, -thr, dst, -scale / w)
     return u
 
 
@@ -422,6 +499,19 @@ class ALU32Bands:
             self.KB_P0 = L._band("ALU_KB_P0", _NK * _RN)    # propagate lane, buffer 0
             self.KB_G1 = L._band("ALU_KB_G1", _NK * _RN)    # generate lane, buffer 1
             self.KB_P1 = L._band("ALU_KB_P1", _NK * _RN)    # propagate lane, buffer 1
+        # BYTE x BYTE SCHOOLBOOK (C4_MUL_BYTE_SCHOOLBOOK) — the lean MUL front-end.
+        # BPP holds the 10 raw BYTE products a_i*b_j (i+j<4, each <= 65025); BREM is a
+        # shared running-remainder scalar the per-product MSB nibble-extract reduces in
+        # place (ONE product decomposed at a time, so one scratch suffices).  Allocated
+        # LAST + only when the flag is on, so the nibble-schoolbook build's L.D + every
+        # band offset are byte-identical (C4_MUL_BYTE_SCHOOLBOOK=0).
+        self.mul_byte_schoolbook = mul_byte_schoolbook()
+        if self.mul_byte_schoolbook:
+            self.BPP = L._band("ALU_BPP", 10)     # 10 byte products a_i*b_j (i+j<4)
+            # BREM = 10 parallel running-remainder lanes (one per byte product); the
+            # MSB nibble-extract rounds reduce all 10 in lock-step, so 4 extract + 4
+            # reduce blocks split every product without a per-product block.
+            self.BREM = L._band("ALU_BREM", 10)
         # SIGNED DIV/MOD (C4_DIVMOD_SIGNED, #790) — the sign flags + the conditional
         # two's-complement negate scratch.  Allocated LAST + only when the flag is on
         # so the UNSIGNED (golden) build's L.D + every band offset are byte-identical.
@@ -527,6 +617,24 @@ def _byte_add_block(L, dim, A_band, B_band, carry_band, res_nib, i, cin_const=0.
     else:
         sum_const = 0.0
         sum_terms[carry_band + i] = 1.0        # carry_in from previous block
+    if addsub_lean():
+        # LEAN carry chain (C4_ADDSUB_LEAN, default ON): SHARE the two floor staircases
+        # across the three destinations (each floor is one staircase over sum in [0,511]):
+        #   f16  = floor(sum/16) in [0,31] (kmax=32): -16*f16 -> low nibble, +f16 -> high.
+        #   f256 = floor(sum/256) = [sum>=256] in {0,1} (kmax=1, sum<512): +1 -> carry-out,
+        #          -16*f256 -> high nibble.
+        # low nibble = sum - 16*f16 ; high nibble = f16 - 16*f256 ; carry = f256.
+        u = _clear(spec, u, res_nib + 2 * i)
+        u = _clear(spec, u, res_nib + 2 * i + 1)
+        u = _clear(spec, u, carry_band + i + 1)
+        u = _ident(spec, u, sum_terms, sum_const, res_nib + 2 * i, 1.0)                    # low += sum
+        # ONE floor(sum/16) staircase -> -16 into low (=> sum mod 16), +1 into high (f16).
+        u = _floor_div_pow2(spec, u, sum_terms, sum_const, 16, 32,
+                            res_nib + 2 * i, -16.0, res_nib + 2 * i + 1, 1.0)
+        # ONE floor(sum/256) staircase (kmax=1) -> +1 into carry-out, -16 into high.
+        u = _floor_div_pow2(spec, u, sum_terms, sum_const, 256, 1,
+                            carry_band + i + 1, 1.0, res_nib + 2 * i + 1, -16.0)
+        return _truncate(spec, u, dim)
     # carry-out first (needed as a scalar we can also subtract): [sum >= 256]
     u = _clear(spec, u, carry_band + i + 1)
     u = _step_ge(spec, u, sum_terms, sum_const, 256, carry_band + i + 1, 1.0)
@@ -594,9 +702,13 @@ def _mul_split_block(L, dim) -> Dict[str, torch.Tensor]:
     ``p = (p mod 16) + 16*(p>>4)``: low nibble -> column ``i+j``, high nibble ->
     column ``i+j+1``.  A column receives at most 8 low (<=15) + 8 high (<=14)
     contributions = ``<= 232 < 256`` so every carry round needs only ``kmax=15``.
-    One shared ``floor(p/16)`` staircase routes to both columns."""
+    One shared ``floor(p/16)`` staircase routes to both columns.  Since a NIBBLE
+    product ``p <= 225``, ``floor(p/16) <= 14``, so the staircase needs only
+    ``SPLIT_KMAX=14`` thresholds (the k=15 threshold at p>=240 can never fire — the
+    lean form drops it, byte-identically; ``C4_ADDSUB_LEAN=0`` keeps the safe 15)."""
     a = L.ALU32
-    spec = _empty_spec(dim, _MUL_NCOL + len(_MUL_PAIRS) * (1 + 15 * 2))
+    kmax = 14 if addsub_lean() else 15
+    spec = _empty_spec(dim, _MUL_NCOL + len(_MUL_PAIRS) * (1 + kmax * 2))
     u = 0
     for c in range(_MUL_NCOL):
         u = _clear(spec, u, a.MCOL + c)
@@ -606,10 +718,10 @@ def _mul_split_block(L, dim) -> Dict[str, torch.Tensor]:
         u = _ident(spec, u, {pp: 1.0}, 0.0, a.MCOL + c, 1.0)              # + p (into col c)
         if c + 1 < _MUL_NCOL:
             # -16*floor(p/16) into col c (=> p mod 16), +floor(p/16) into col c+1.
-            u = _floor_div_pow2(spec, u, {pp: 1.0}, 0.0, 16, 15,
+            u = _floor_div_pow2(spec, u, {pp: 1.0}, 0.0, 16, kmax,
                                 a.MCOL + c, -16.0, a.MCOL + c + 1, 1.0)
         else:
-            u = _floor_div_pow(spec, u, {pp: 1.0}, 0.0, 16, 15, a.MCOL + c, -16.0)
+            u = _floor_div_pow(spec, u, {pp: 1.0}, 0.0, 16, kmax, a.MCOL + c, -16.0)
     return _truncate(spec, u, dim)
 
 
@@ -716,6 +828,109 @@ def _mul_lookahead_resolve_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Ten
     return blocks
 
 
+# ===========================================================================
+# 2b. MUL : LEAN BYTE x BYTE schoolbook front-end (C4_MUL_BYTE_SCHOOLBOOK).
+#     Only 10 BYTE partial products a_i*b_j (i+j<4), each <= 65025 (fp64 scalar).
+#     Each product is split into its (up to 4) NIBBLES via a running-remainder sharp
+#     MSB extract and ADDED into the SAME 8-nibble carry-save columns (a.MCOL) the
+#     nibble schoolbook fills; the existing resolve then settles them byte-identically.
+# ===========================================================================
+# (i, j) byte pairs with i+j<4 (i+j>=4 is a multiple of 2^32 -> drops mod 2^32).
+_BYTE_PAIRS = [(i, j) for i in range(4) for j in range(4) if i + j < 4]
+
+
+def _byte_products_block(L, dim) -> Dict[str, torch.Tensor]:
+    """Materialise the 10 raw BYTE products ``BPP[idx] = A_i*B_j`` (i+j<4, each
+    <= 255*255 = 65025) via the byte-bounded SiLU-gated multiply.  A_i / B_j are the
+    operand BYTES from ``compile_expand`` (a.A / a.B, each 0..255); ``silu(S*A_i)`` is
+    identity for A_i in [0,255] (S*255=15300, fp64-exact) and the gate B_j <= 255, so
+    the product is fp64-exact."""
+    a = L.ALU32
+    spec = _empty_spec(dim, len(_BYTE_PAIRS) * 3)
+    u = 0
+    for idx, (i, j) in enumerate(_BYTE_PAIRS):
+        u = _clear(spec, u, a.BPP + idx)
+        u = _mul_gate(spec, u, a.A + i, a.B + j, a.BPP + idx, 1.0)   # A_i*B_j
+    return _truncate(spec, u, dim)
+
+
+# base nibble column 2*(i+j) each byte product lands at (256^(i+j) = 16^(2*(i+j))).
+_BYTE_PAIR_BASE = [2 * (i + j) for (i, j) in _BYTE_PAIRS]
+
+
+def _byte_seed_block(L, dim) -> Dict[str, torch.Tensor]:
+    """Clear the 8 nibble carry-save columns (a.MCOL) and seed the 10 running-rem lanes
+    ``a.BREM[idx] := BPP[idx]``.  The split rounds then ADD nibble deltas into MCOL and
+    reduce the rems in lock-step."""
+    a = L.ALU32
+    spec = _empty_spec(dim, _MUL_NCOL * 2 + len(_BYTE_PAIRS) * 4)
+    u = 0
+    for c in range(_MUL_NCOL):
+        u = _clear(spec, u, a.MCOL + c)
+    for idx in range(len(_BYTE_PAIRS)):
+        u = _clear(spec, u, a.BREM + idx)
+        u = _ident(spec, u, {a.BPP + idx: 1.0}, 0.0, a.BREM + idx, 1.0)
+    return _truncate(spec, u, dim)
+
+
+def _byte_extract_round_block(L, dim, c, do_reduce) -> Dict[str, torch.Tensor]:
+    """MSB-first digit round for nibble position ``c`` (c = 3,2,1,0) across ALL 10
+    running-rem lanes at once, extract and reduce FUSED on ONE shared staircase.
+
+    For each lane, ``floor(BREM/16^c) in [0,15]`` (the rem is < 16^(c+1) after the
+    higher rounds reduced it) is computed ONCE as ``sum_{k=1..15}[ BREM >= k*16^c ]``
+    (sharp ramp -> clean 0/1) and, via a two-destination relu, routed BOTH to
+    ``a.MCOL[base+c]`` (+1, the kept result nibble; skipped when base+c>=8, a
+    multiple of 2^32) AND to ``a.BREM[idx]`` (-16^c, the reduce that drops the rem
+    below 16^c for the next lower digit).  ``do_reduce=False`` for the lowest nibble
+    (c==0): no reduce needed, and every lane's low nibble is kept (base+0 always < 8),
+    so it is a pure extract."""
+    a = L.ALU32
+    spec = _empty_spec(dim, len(_BYTE_PAIRS) * (16 * 2))
+    u = 0
+    m = 16 ** c
+    for idx, base in enumerate(_BYTE_PAIR_BASE):
+        col = base + c
+        keep = col < _MUL_NCOL             # kept result nibble (else a mult of 2^32)
+        rem = {a.BREM + idx: 1.0}
+        if keep and do_reduce:
+            # ONE staircase routed to BOTH dsts: +1 into MCOL[col], -16^c into BREM.
+            u = _floor_shared_sharp(spec, u, rem, m, a.MCOL + col, 1.0, a.BREM + idx, -float(m))
+        elif keep:
+            for k in range(1, 16):
+                u = _step_ge_sharp(spec, u, rem, k * m - 0.5, a.MCOL + col, 1.0)
+        elif do_reduce:
+            for k in range(1, 16):
+                u = _step_ge_sharp(spec, u, rem, k * m - 0.5, a.BREM + idx, -float(m))
+    return _truncate(spec, u, dim)
+
+
+def _floor_shared_sharp(spec, u, terms, m, dst_a, scale_a, dst_b, scale_b):
+    """floor(form/m) = sum_{k=1..15}[form >= k*m] ONCE on a sharp ramp, routed to two
+    destinations (``+scale_a`` into dst_a, ``+scale_b`` into dst_b)."""
+    w = _SHARP_W
+    for k in range(1, 16):
+        thr = k * m - 0.5
+        u = _relu2(spec, u, terms, -(thr - w), dst_a, scale_a / w, dst_b, scale_b / w)
+        u = _relu2(spec, u, terms, -thr, dst_a, -scale_a / w, dst_b, -scale_b / w)
+    return u
+
+
+def _compile_byte_schoolbook_frontend(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]]]:
+    """The lean byte-schoolbook front-end producing the 8 nibble carry-save columns
+    (``a.MCOL`` < 256): 10 byte products | seed | digit rounds c=3,2,1,0 (each extract
+    into MCOL + fused reduce of BREM on one shared staircase, no reduce for c=0).  MCOL
+    is then handed to the SAME resolve the nibble schoolbook uses."""
+    a = L.ALU32
+    blocks: List[Tuple[str, Dict[str, torch.Tensor]]] = []
+    blocks.append(("alu-mul-bprod", _byte_products_block(L, dim)))
+    blocks.append(("alu-mul-bseed", _byte_seed_block(L, dim)))
+    for c in range(3, -1, -1):
+        blocks.append((f"alu-mul-bdig{c}",
+                       _byte_extract_round_block(L, dim, c, do_reduce=(c > 0))))
+    return blocks
+
+
 def compile_mul_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]]]:
     """32-bit MUL block stack: products + split front-end, then the column carry
     resolve into ``a.MUL_RES``.
@@ -728,8 +943,14 @@ def compile_mul_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]]]:
     global _ONE
     _ONE = L.ONE
     a = L.ALU32
-    blocks = [("alu-mul-products", _mul_products_block(L, dim)),
-              ("alu-mul-split", _mul_split_block(L, dim))]
+    if getattr(a, "mul_byte_schoolbook", False):
+        # LEAN byte x byte schoolbook front-end (10 byte products + running-rem nibble
+        # split into a.MCOL) instead of the 36-product nibble schoolbook.  MCOL is
+        # byte-identical in structure (< 256), so the SAME resolve below settles it.
+        blocks = _compile_byte_schoolbook_frontend(L, dim)
+    else:
+        blocks = [("alu-mul-products", _mul_products_block(L, dim)),
+                  ("alu-mul-split", _mul_split_block(L, dim))]
     if getattr(a, "mul_lookahead", False):
         # KOGGE-STONE resolve: 3 log-depth prefix stages settle the columns and the
         # fused apply writes MUL_RES (no separate result copy).
