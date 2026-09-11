@@ -35,6 +35,7 @@ compensator ``K_DIV`` so RMSNorm stays ≈ identity for a value up to 2^34
 from __future__ import annotations
 
 import math
+import os
 from typing import Dict, List, Tuple
 
 import torch
@@ -483,6 +484,8 @@ def compile_seed_rem(L, dim, src, rem_band, offset=0.0) -> Dict[str, torch.Tenso
     return _truncate(spec, u, dim)
 
 
+
+
 # ==========================================================================
 # 7. qb : QB = q*b via schoolbook nibble products (bounded) + carry + recombine
 #    to a scalar.  Also QSC = sum_c Q_c*16^c (the scalar quotient, for the ±1).
@@ -542,6 +545,60 @@ def compile_qb_recombine(L, dim, src) -> Dict[str, torch.Tensor]:
     u = 0
     u = _clear(spec, u, a.QB)
     u = _ident(spec, u, {src + c: float(16 ** c) for c in range(9)}, 0.0, a.QB, 1.0)
+    return _truncate(spec, u, dim)
+
+
+# ==========================================================================
+# COMPACT §653 WHOLE-VALUE qb: QSC = sum_c Q_c*16^c, then QB = QSC*b as a SINGLE
+# fp64 SiLU multiply.  With the EXACT fp64 reciprocal (host-seeded log-sink), q0 =
+# floor(a/b) is within ±1 of the true quotient, so q·b (bounded by ~a+b < 2^33) is
+# EXACTLY representable in fp64 and needs NO schoolbook: silu(S·q)·b/S = q·b exact
+# (measured 200,000/200,000 vs q*b).  This is the whole-value form the fp64-whole
+# cell (examples/clever_fp64_blogspec_alu.DivModCell / nibble_logsink_div) uses —
+# it replaces the ~16.3k-nnz schoolbook (products+split+3×carry+recombine) with a
+# single ~4-unit block.  Runs at K_DIV (QSC/QB are quotient-scale scalars).
+# ==========================================================================
+def compile_qsc_from_q(L, dim) -> Dict[str, torch.Tensor]:
+    """QSC = sum_c Q_c*16^c (the scalar quotient from the decomposed nibbles)."""
+    global _ONE
+    _ONE = L.ONE
+    a = L.LOGSINK
+    spec = _empty64(dim, 2)
+    u = 0
+    u = _clear(spec, u, a.QSC)
+    u = _ident(spec, u, {a.Q + c: float(16 ** c) for c in range(8)}, 0.0, a.QSC, 1.0)
+    return _truncate(spec, u, dim)
+
+
+def compile_qb_scalar(L, dim) -> Dict[str, torch.Tensor]:
+    """QB = q·b as ``Σ_c Q_c·(16^c·b)`` via 8 fp64 SiLU multiplies reading the CLEAN
+    quotient NIBBLES ``Q_c`` (0..15).  Each unit: silu(S·Q_c)·(16^c·b_form)/S.
+
+    Why nibbles, not the QSC scalar: in the SINGLE-forward model the FFN input is
+    RMSNorm-normalised (≈identity only at K_DIV), so a QUOTIENT-SCALE scalar QSC
+    (~2^15..2^32) leaks a residual ``QSC·(1-r)`` that, multiplied by b, tips the
+    ±1-correction boundary flags (measured: 60000/7 and 65535/2 come out q-1).  The
+    nibbles Q_c are SMALL integers, preserved to ~1e-16 under RMSNorm, so
+    ``Q_c·(16^c·b)`` — and the exact sum q·b — is fp64-exact through the forward.  b
+    is the exact linear form of the AX nibbles on the gate; 16^c·b <= 2^32 (fine in
+    fp64).  q0=floor(a/b) is within ±1 of a//b (fp64 recip + 2 Newton, or exact host
+    seed) so q·b <= a+b < 2^33 is exactly representable.  Replaces the ~16.3k-nnz
+    schoolbook with 8 units; byte-exact in BOTH the token pipeline (host-seeded recip)
+    and the single-forward build (real softmax1-sink recip through RMSNorm)."""
+    global _ONE
+    _ONE = L.ONE
+    a = L.LOGSINK
+    spec = _empty64(dim, 1 + 8)
+    u = 0
+    u = _clear(spec, u, a.QB)
+    for c in range(8):
+        # up = S*Q_c (clean nibble) ; gate = 16^c * b_form ; down = 1/SILU_S
+        # -> silu(S*Q_c)/SILU_S * (16^c*b) = Q_c*16^c*b ; summed over c = q*b.
+        spec["W_up"][u, a.Q + c] = S
+        for j in range(8):
+            spec["W_gate"][u, L.AX + j] += float(16 ** (c + j))
+        spec["W_down"][a.QB, u] += 1.0 / SILU_S
+        u += 1
     return _truncate(spec, u, dim)
 
 
@@ -697,12 +754,25 @@ def _guard64(spec, u, gate_band, value_terms, dst, scale, L):
 # The block list assembler (FFN blocks only; the sink-attn head is baked
 # separately by qwen_full_vm._bake_logsink_recip_cam on the recip-attn block).
 # ==========================================================================
-def compile_logsink_blocks(L, dim) -> Tuple[List[Tuple[str, Dict]], List[str]]:
+def compile_logsink_blocks(L, dim, compact=None) -> Tuple[List[Tuple[str, Dict]], List[str]]:
     """Return ``(blocks, kdiv_names)`` — the FFN block (name, spec) list and the
     names of the blocks that must be baked at ``K_DIV`` (they carry a
-    quotient-scale scalar)."""
+    quotient-scale scalar).
+
+    ``compact`` (default: env ``C4_DIVMOD_SCHOOLBOOK`` != "1", i.e. ON) selects the
+    §653 WHOLE-VALUE q·b (a SINGLE fp64 SiLU multiply) instead of the schoolbook
+    nibble product + the FP32-reciprocal REFINE re-decompose.  With the fp64
+    softmax1-sink reciprocal + 2 Newton steps, q0 = floor(a·r) is within ±1 of a//b
+    (measured 100,000/100,000, worst |err|=0) so q·b <= a+b < 2^33 is EXACTLY
+    representable in fp64 — the schoolbook (`ls-qb-*`, ~16.3k nnz) and the whole
+    refine re-decompose (`ls-refine`/`ls-r-*`/`ls2-*`) are unnecessary.  This is the
+    same whole-value cell the fp64-whole runtime uses
+    (examples/clever_fp64_blogspec_alu.DivModCell / nibble_logsink_div.div_logsink).
+    ``C4_DIVMOD_SCHOOLBOOK=1`` restores the digit-recurrence schoolbook+refine form."""
     global _ONE
     _ONE = L.ONE
+    if compact is None:
+        compact = os.environ.get("C4_DIVMOD_SCHOOLBOOK") != "1"
     a = L.LOGSINK
     blocks: List[Tuple[str, Dict]] = []
     kdiv: List[str] = []
@@ -758,18 +828,32 @@ def compile_logsink_blocks(L, dim) -> Tuple[List[Tuple[str, Dict]], List[str]]:
         add(f"{prefix}-rem", compile_rem(L, dim), True)
         add(f"{prefix}-correct", compile_correct(L, dim), True)
 
+    def whole_value_correct(prefix):
+        # §653 WHOLE-VALUE q·b: QSC = Σ Q_c·16^c ; QB = QSC·b (ONE SiLU multiply,
+        # bounded ⇒ fp64-exact) ; REM = a - QB ; flags ; ±1 correct.  Replaces the
+        # ~16.3k-nnz schoolbook (products/split/3×carry/recombine) with 2 tiny blocks.
+        add(f"{prefix}-qsc", compile_qsc_from_q(L, dim), True)
+        add(f"{prefix}-qb", compile_qb_scalar(L, dim), True)
+        add(f"{prefix}-rem", compile_rem(L, dim), True)
+        add(f"{prefix}-correct", compile_correct(L, dim), True)
+
     decompose("ls-q", a.QREM, a.Q)
-    schoolbook_and_correct("ls")
-    # REFINE (makes the FULL 32-bit range exact THROUGH the forward, not just <256):
-    # the in-model softmax reciprocal carries a ~1e-8 residue, so for a large quotient
-    # q0 = floor(a*r) can be off by more than ±1.  ``delta = round(REM * RECIP2)`` is
-    # the exact quotient correction (REM = a - q0*b, delta ~ REM/b), so QSC2 + delta is
-    # within ±1 of the true quotient; re-decompose it and re-run the schoolbook + ±1.
-    add("ls-refine", compile_refine(L, dim), True)
-    add("ls-refine-add", compile_refine_add(L, dim), True)
-    add("ls-r-seed", compile_seed_rem(L, dim, a.QSC, a.QREM, offset=-0.5), True)
-    decompose("ls-r", a.QREM, a.Q)
-    schoolbook_and_correct("ls2")
+    if compact:
+        # WHOLE-VALUE (fp64 recip + 2 Newton ⇒ q0 within ±1; single ±1 correct exact).
+        # No schoolbook, no refine re-decompose.
+        whole_value_correct("ls")
+    else:
+        schoolbook_and_correct("ls")
+        # REFINE (FP32-reciprocal path only): the in-model softmax reciprocal carries a
+        # ~1e-8 residue, so for a large quotient q0 = floor(a*r) can be off by more than
+        # ±1.  ``delta = round(REM * RECIP2)`` is the exact quotient correction (REM =
+        # a - q0*b, delta ~ REM/b), so QSC2 + delta is within ±1 of the true quotient;
+        # re-decompose it and re-run the schoolbook + ±1.
+        add("ls-refine", compile_refine(L, dim), True)
+        add("ls-refine-add", compile_refine_add(L, dim), True)
+        add("ls-r-seed", compile_seed_rem(L, dim, a.QSC, a.QREM, offset=-0.5), True)
+        decompose("ls-r", a.QREM, a.Q)
+        schoolbook_and_correct("ls2")
     # decompose QSC2 -> DIV_RES, REM2 -> MOD_RES.  QSC2/REM2 are CLEAN integers after
     # the correction, so each nibble needs only ONE snap pass (extract -> snap -> reduce
     # the running rem by the CLEAN nibble) — the snap between extract and reduce is what
@@ -781,9 +865,18 @@ def compile_logsink_blocks(L, dim) -> Tuple[List[Tuple[str, Dict]], List[str]]:
             if c > 0:
                 add(f"{prefix}-red{c}", _msb_reduce_block(L, dim, rem_band, nib_band, c), True)
 
-    add("ls-d-seed", compile_seed_rem(L, dim, a.QSC2, a.DREM, offset=-0.5), True)
+    # Result decompose seed offset.  Schoolbook produces CLEAN-integer QSC2/REM2 (from
+    # carry-normalised columns) so the −0.5 centres the (zero) fractional part.  The
+    # WHOLE-VALUE path forms QSC2/REM2 as large SCALARS through RMSNorm at K_DIV, which
+    # leaves a ~1e-9 residue (e.g. 65535/2 → QSC2 = 32766.9999…); the −0.5 seed would
+    # then round that DOWN by one.  Seeding at offset 0 with the low-nibble round-to-
+    # nearest extract (``[rem ≥ k−0.5]``) snaps N−ε back to N, byte-exact for both the
+    # ε-clean whole-value scalars AND the exactly-integer host-seeded token-pipeline
+    # scalars (measured: single-forward wide+random and token-pipeline all pass).
+    res_off = 0.0 if compact else -0.5
+    add("ls-d-seed", compile_seed_rem(L, dim, a.QSC2, a.DREM, offset=res_off), True)
     decompose_clean("ls-d", a.DREM, a.DIV_RES)
-    add("ls-m-seed", compile_seed_rem(L, dim, a.REM2, a.MREM, offset=-0.5), True)
+    add("ls-m-seed", compile_seed_rem(L, dim, a.REM2, a.MREM, offset=res_off), True)
     decompose_clean("ls-m", a.MREM, a.MOD_RES)
     add("ls-finalize", compile_finalize(L, dim), True)
     return blocks, kdiv

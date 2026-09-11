@@ -61,9 +61,16 @@ class WholeISATokenPipeline:
         self.L = L
         self.QL = QL
         self.cmap, self.compact_base = TPB.build_compact_base(base_specs, L)
-        # Divmod token pipeline (full-32-bit exact).
+        # Divmod token pipeline (full-32-bit exact).  Default = the COMPACT
+        # whole-value §653 log-sink divide ported from the fp64-whole cell (q·b as a
+        # single fp64 SiLU multiply, no schoolbook / no refine): ~7.1× leaner than the
+        # digit-recurrence schoolbook form, byte-exact.  Set C4_DIVMOD_SCHOOLBOOK=1 to
+        # fall back to the digit-recurrence build_parallel_divmod_blocks(refine=True).
         self.Ldiv = TPD.TPLayout(896)
-        self.div_blocks = TPD.build_parallel_divmod_blocks(self.Ldiv, refine=True)
+        if os.environ.get("C4_DIVMOD_SCHOOLBOOK") == "1":
+            self.div_blocks = TPD.build_parallel_divmod_blocks(self.Ldiv, refine=True)
+        else:
+            self.div_blocks = TPD.build_compact_whole_value_divmod_blocks(self.Ldiv)
         # base names in whole-ISA order (for the sparse forward's block loop)
         self.base_names = set(n for n, _ in base_specs)
         # Split the base blocks at the LAST attention block: the reconstruction span

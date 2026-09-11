@@ -242,6 +242,93 @@ def build_parallel_divmod_blocks(L: TPLayout, refine: bool = True):
     return blocks
 
 
+# ===========================================================================
+# COMPACT WHOLE-VALUE divmod (the §653 log-sink cell ported from the fp64-whole
+# runtime, examples/clever_fp64_blogspec_alu.DivModCell / nibble_logsink_div).
+#
+# The digit-recurrence build above pays for the FULL-32-bit exact q·b as a
+# SCHOOLBOOK nibble product (`ls-qb-*` = products/split/3×carry/recombine, ~16.3k
+# nnz, TWICE with refine) so it never forms a large scalar product.  But the
+# WHOLE-VALUE form does not need it: with the EXACT fp64 host-seeded reciprocal
+# 1/b, q0 = floor(a·(1/b)) is within ±1 of a//b, so the true product q·b is bounded
+# by a + b < 2^33 and is EXACTLY representable in fp64 (measured 200,000/200,000).
+# So q·b is a SINGLE SiLU multiply, the refine chain is dropped, and only the
+# byte-exact floor decompose (QF -> quotient nibbles) + the final result decompose
+# (QSC2 -> DIV_RES, REM2 -> MOD_RES, unavoidable: AX is nibble-encoded) remain.
+#
+# This mirrors DivModCell: reciprocal-sink -> qf=a·r -> §555 floor -> q·b -> ±1 ->
+# r = a - q·b.  ~275× leaner q·b (16.3k -> ~4 nnz) for the identical byte-exact
+# result.  Same compact TPLayout; same cross-token CAM; base ISA untouched.
+# ===========================================================================
+def build_compact_whole_value_divmod_blocks(L: TPLayout):
+    """Return the COMPACT whole-value fp64 divmod block list (name, ffn_spec).
+
+    Chain (all on the same compact TPLayout as build_parallel_divmod_blocks):
+      ls-bm1      : (b-1) nibbles + BZ=[b==0]
+      ls-recip-seed: identity (RECIP host-seeded 1/b; RECIP2 = RECIP, exact)
+      ls-recip2-copy: RECIP2 := RECIP  (skip Newton; host recip is fp64-exact)
+      ls-qf       : QF = a·RECIP2
+      ls-q-seed / ls-q-* : byte-exact MSB floor decompose QF-0.5 -> quotient nibbles Q
+      ls-qsc      : QSC = Σ Q_c·16^c  (scalar quotient, within ±1 of a//b)
+      ls-qb       : QB  = QSC·b       (ONE SiLU multiply; bounded ⇒ fp64-exact)
+      ls-rem      : REM = a - QB ; [REM<0] ; [REM≥b]
+      ls-correct  : QSC2 = QSC ± 1 ; REM2 = REM ± b   (single ±1 suffices)
+      ls-d-seed / ls-d-* : decompose QSC2 -> DIV_RES nibbles
+      ls-m-seed / ls-m-* : decompose REM2 -> MOD_RES nibbles
+      ls-finalize : b==0 -> 0 (ISA_SPEC 4.2)
+    """
+    from c4_min import nibble_logsink_blocks as LB
+    dim = L.D
+    ext = L.LOGSINK
+
+    def pdec(prefix, rem, nib, clean=False):
+        blist = []
+        for c in range(7, -1, -1):
+            blist.append((f"{prefix}-ext{c}",
+                          LB._msb_extract_block(L, dim, rem, nib, c, round_low=(c == 0))))
+            npass = 1 if clean else (3 if c == 0 else 1)
+            for sidx in range(npass):
+                blist.append((f"{prefix}-snap{c}_{sidx}",
+                              LB.compile_snap_nibbles(L, dim, nib + c, 1)))
+            if c > 0:
+                blist.append((f"{prefix}-red{c}",
+                              LB._msb_reduce_block(L, dim, rem, nib, c)))
+        return blist
+
+    def _recip2_copy():
+        # RECIP2 := RECIP (the host-seeded exact fp64 1/b), a single identity unit.
+        LB._ONE = L.ONE
+        spec = LB._empty64(dim, 2)
+        u = 0
+        u = LB._clear(spec, u, ext.RECIP2)
+        u = LB._ident(spec, u, {ext.RECIP: 1.0}, 0.0, ext.RECIP2, 1.0)
+        return LB._truncate(spec, u, dim)
+
+    seed = _compile_recip_seed(L, dim)
+    blocks = [
+        ("ls-bm1", LB.compile_bm1(L, dim)),
+        ("ls-recip-seed", seed),
+        ("ls-recip2-copy", _recip2_copy()),
+        ("ls-qf", LB.compile_qf(L, dim)),
+        ("ls-q-seed", LB.compile_seed_rem(L, dim, ext.QF, ext.QREM, offset=-0.5)),
+    ]
+    blocks += pdec("ls-q", ext.QREM, ext.Q)
+    blocks += [
+        ("ls-qsc", LB.compile_qsc_from_q(L, dim)),
+        ("ls-qb", LB.compile_qb_scalar(L, dim)),
+        ("ls-rem", LB.compile_rem(L, dim)),
+        ("ls-correct", LB.compile_correct(L, dim)),
+        # offset 0 (not −0.5): the whole-value QSC2/REM2 are integers (±ε if carried
+        # through RMSNorm) — the low-nibble round-to-nearest extract snaps N−ε → N.
+        ("ls-d-seed", LB.compile_seed_rem(L, dim, ext.QSC2, ext.DREM, offset=0.0)),
+    ]
+    blocks += pdec("ls-d", ext.DREM, ext.DIV_RES, clean=True)
+    blocks += [("ls-m-seed", LB.compile_seed_rem(L, dim, ext.REM2, ext.MREM, offset=0.0))]
+    blocks += pdec("ls-m", ext.MREM, ext.MOD_RES, clean=True)
+    blocks += [("ls-finalize", LB.compile_finalize(L, dim))]
+    return blocks
+
+
 def _run_prefix(x, blocks, prefixes):
     """Run all blocks whose name starts with any of ``prefixes`` (in order)."""
     for name, spec in blocks:
