@@ -980,10 +980,18 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         # + the MSB-decompose the nibble register already needs.  The direct path needs
         # the fp64 log-sink scratch bands (MUL_ACC/MULREM), so it is gated on use_logsink.
         _mul_direct = False
+        _mul_halfword = False
         if use_logsink:
             from . import nibble_logsink_blocks as _LSM
-            _mul_direct = _LSM.mul_direct()
-        if _mul_direct:
+            _mul_halfword = _LSM.mul_halfword()
+            _mul_direct = (not _mul_halfword) and _LSM.mul_direct()
+        if _mul_halfword:
+            # HALF-WORD (16-bit chunk) §593 MUL — the whole-value MulCell method with
+            # SMALL residual intermediates (task-wholeval).  3 §593 products vs 36.
+            from . import nibble_logsink_blocks as _LSM
+            for name, spec in _LSM.compile_mul_halfword_blocks(L, dim):
+                specs.append((name, spec))
+        elif _mul_direct:
             from . import nibble_logsink_blocks as _LSM
             for name, spec in _LSM.compile_mul_direct_blocks(L, dim):
                 specs.append((name, spec))
