@@ -178,6 +178,15 @@ CONTROLLER_PRIMITIVES = {
 # unrealized), then attach OUR concrete weights, and for the tail edges search a
 # multi-hop fly path.
 # =========================================================================== #
+def _fmt_hop_hist(hist: Dict[int, int]) -> str:
+    """Render a hop-length histogram like '1-hop(direct)=347  2-hop(relay)=58  ...'."""
+    if not hist:
+        return "(none)"
+    label = {1: "1-hop(direct)", 2: "2-hop(relay)"}
+    parts = [f"{label.get(h, f'{h}-hop')}={c}" for h, c in sorted(hist.items())]
+    return "  ".join(parts)
+
+
 def _fly_succ(fly, a: int) -> np.ndarray:
     Acsr = fly["Acsr"]
     return Acsr.indices[Acsr.indptr[a]:Acsr.indptr[a + 1]]
@@ -188,32 +197,49 @@ def _fly_pred(fly, a: int) -> np.ndarray:
     return AcsrT.indices[AcsrT.indptr[a]:AcsrT.indptr[a + 1]]
 
 
-def _multi_hop_path(fly, src: int, dst: int, used: set, max_depth: int = 4,
-                    beam: int = 2500) -> Optional[List[int]]:
-    """BFS a directed fly path src -> ... -> dst (<= max_depth hops) through
-    intermediate neurons not already used as controller units.  Bounded-beam so it
-    stays fast on the dense graph; returns the node list [src,...,dst] or None."""
-    if dst in set(_fly_succ(fly, src).tolist()):
+def _multi_hop_path(fly, src: int, dst: int, used: set, max_depth: int = 6,
+                    node_budget: int = 400000) -> Optional[List[int]]:
+    r"""Find the SHORTEST directed fly path src -> ... -> dst (<= ``max_depth``
+    hops) through intermediate neurons not already used as controller units.
+
+    This is a proper LEVEL-ORDER BFS by hop count (parent-pointer reconstruction),
+    so it returns the *genuinely shortest* real fly path — never a stretched relay
+    chain.  We expand each frontier node's FULL successor set (the prior version
+    truncated to ``succ[:64]`` and used a tiny 2500-node step budget, which STARVED
+    the search and spuriously reported a "bypass" even though a 3-4-hop real path
+    existed between the very same placed endpoints).  Bounded by ``max_depth`` (an
+    HONEST cap, 6-8, so we never commandeer a long chain as pure wire) and a total
+    expanded-node budget (RSS-safe on the dense 138K-neuron graph; the connectome is
+    never densified — CSR row slices only).  Returns [src,...,dst] or None."""
+    if src == dst:
+        return [src]
+    succ0 = set(_fly_succ(fly, src).tolist())
+    if dst in succ0:
         return [src, dst]
-    frontier = deque([(src, [src])])
-    seen = {src}
-    steps = 0
-    while frontier and steps < beam:
-        node, path = frontier.popleft()
-        steps += 1
-        if len(path) > max_depth:
+    parent = {src: -1}
+    q = deque([src])
+    depth = {src: 0}
+    expanded = 0
+    while q and expanded < node_budget:
+        node = q.popleft()
+        expanded += 1
+        d = depth[node]
+        if d >= max_depth:            # a longer path than our honest cap allows
             continue
-        succ = _fly_succ(fly, node)
-        # prefer reaching dst directly from here.
-        if dst in set(succ.tolist()):
-            return path + [dst]
-        # expand a bounded set of intermediates (not used as units, not seen).
-        for w in succ[:64]:
+        for w in _fly_succ(fly, node):
             w = int(w)
-            if w in seen or w in used or w == dst:
+            if w == dst:              # shortest path found — reconstruct via parents
+                path = [dst, node]
+                p = parent[node]
+                while p != -1:
+                    path.append(p)
+                    p = parent[p]
+                return path[::-1]
+            if w in depth or w in used:
                 continue
-            seen.add(w)
-            frontier.append((w, path + [w]))
+            depth[w] = d + 1
+            parent[w] = node
+            q.append(w)
     return None
 
 
@@ -445,6 +471,12 @@ class RoutedController:
         tot = sum(self.accounting.values())
         on_wiring = (self.accounting["direct"] + self.accounting["relay"]
                      + self.accounting["multihop"])
+        # hop-length histogram (auditable): #fly hops per realized on-wiring edge.
+        hop_hist = Counter()
+        for routed in self.routed.values():
+            for e in routed:
+                if e["kind"] != "bypass":
+                    hop_hist[len(e["path"]) - 1] += 1
         return {
             "total_controller_edges": tot,
             "direct": self.accounting["direct"],
@@ -453,6 +485,7 @@ class RoutedController:
             "external_bypass": self.accounting["bypass"],
             "on_wiring": on_wiring,
             "on_wiring_pct": 100.0 * on_wiring / max(1, tot),
+            "hop_hist": dict(sorted(hop_hist.items())),
         }
 
 
@@ -468,6 +501,7 @@ def route_full_controller(fly, edges: List[tuple], placement: Dict[str, int],
     sign = fly["sign"]; inhib = (sign == -1)
     used = set(int(v) for v in placement.values())
     acct = Counter()
+    hop_hist = Counter()                 # hop-count -> #edges (auditable path lengths)
     tail_resolution = []                 # how each edge NOT direct-or-relay resolved
     Acsr = fly["Acsr"]
 
@@ -486,17 +520,20 @@ def route_full_controller(fly, edges: List[tuple], placement: Dict[str, int],
         su = succ_set(fu)
         if fv in su and (int(sign[fu]) == s or s == 0):
             acct["direct"] += 1
+            hop_hist[1] += 1
             continue
-        # 1-hop inhibitory relay
+        # 1-hop inhibitory relay (2 fly hops: fu -> r -| fv)
         pv = pred_set(fv)
         relay = next((int(r) for r in su if inhib[r] and r in pv), None)
         if relay is not None:
             acct["relay"] += 1
+            hop_hist[2] += 1
             continue
-        # MULTI-HOP fly path (the study's 9 tail edges land here).
+        # MULTI-HOP fly path (the study's tail edges land here) — SHORTEST real path.
         path = _multi_hop_path(fly, fu, fv, used)
         if path is not None:
             acct["multihop"] += 1
+            hop_hist[len(path) - 1] += 1
             tail_resolution.append((role, "multihop", len(path) - 1))
         else:
             acct["bypass"] += 1
@@ -507,7 +544,7 @@ def route_full_controller(fly, edges: List[tuple], placement: Dict[str, int],
         "total_edges": tot, "direct": acct["direct"], "relay_1hop": acct["relay"],
         "multihop": acct["multihop"], "external_bypass": acct["bypass"],
         "on_wiring": on_wiring, "on_wiring_pct": 100.0 * on_wiring / max(1, tot),
-        "tail_resolution": tail_resolution,
+        "tail_resolution": tail_resolution, "hop_hist": dict(sorted(hop_hist.items())),
     }
 
 
@@ -906,6 +943,8 @@ def main():
     print(f"      EXTERNAL bypass          = {full['external_bypass']}")
     print(f"    >>> full controller on GENUINE fly wiring = {full['on_wiring']}/"
           f"{full['total_edges']} ({full['on_wiring_pct']:.1f}%)")
+    print(f"    PATH-LENGTH histogram (fly hops per on-wiring edge): "
+          f"{_fmt_hop_hist(full['hop_hist'])}")
     if full["tail_resolution"]:
         print(f"    tail-edge (non-direct/relay) resolutions:")
         for role, how, nh in full["tail_resolution"]:
@@ -925,6 +964,8 @@ def main():
     print(f"      EXTERNAL bypass (off-wiring)  = {rep['external_bypass']}")
     print(f"    >>> on GENUINE fly wiring = {rep['on_wiring']}/{rep['total_controller_edges']} "
           f"({rep['on_wiring_pct']:.1f}%)")
+    print(f"    PATH-LENGTH histogram (fly hops per on-wiring edge): "
+          f"{_fmt_hop_hist(rep['hop_hist'])}")
 
     if args.verify_maps:
         print("\n[3] VERIFYING the fly-routed maps == the min-flop reference (L-inf=0)...")
