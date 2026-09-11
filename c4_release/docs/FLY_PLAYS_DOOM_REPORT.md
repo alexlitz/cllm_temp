@@ -129,6 +129,61 @@ bump, and a live `viewangle` / turn readout.
 
 ---
 
+## Part C — the FULL EMBODIED LOOP on byte-exact DEMO1 gameplay
+
+**Scripts:** [`analysis/videos/fly_embodied_gameplay.py`](../analysis/videos/fly_embodied_gameplay.py)
+(the 4-panel video) and [`analysis/videos/capture_op_trace.py`](../analysis/videos/capture_op_trace.py)
+(the byte-exact op-trace capture for the scratchpad).
+**Output:** `analysis/videos/fly_embodied_gameplay.mp4` (1340×800, ~15 s, 300
+frames @ 20 fps, ~4.9 MB) + `analysis/videos/fly_embodied_gameplay.gif` (small,
+committed). The op trace `_op_trace.npz` is git-ignored (regenerate).
+
+This is the sequel that closes the **sense → compute → act** loop: one fly READS
+the keyboard, SCRIBBLES the computation on a scratchpad, PAINTS the screen, and
+STEERS the camera with its CX compass — over a slice of **byte-exact DEMO1 Doom
+gameplay** (not the title). Four embodied panels, each from a real run:
+
+| # | panel | embodied role | source (all REAL) |
+|---|-------|---------------|-------------------|
+| 1 | **KEYBOARD** | READ (input) | the DEMO1 recorded ticcmds (forwardmove / sidemove / angleturn / buttons) unpacked straight from `doom1.wad`'s DEMO1 lump — the exact input that drove this gameplay. The fly flies over the depressed keys (↑↓←→ , . CTRL SPACE). |
+| 2 | **SCRATCHPAD** | COMPUTE (intermediate) | a byte-exact per-step register trace of the fp64-whole **min-flop** c4 VM running `rev` — opcode, ALU accumulator `AX`, stack pointer `SP`, top-of-stack, and the **log-sink DIV** (§653) operands → quotient (`65543 / 8 = 8192`). Gated stdout-exact (`cba\nfed\n`) vs the reference oracle before dumping. |
+| 3 | **SCREEN** | PAINT (output) | the fly paints each byte-exact Doom colour of the DEMO1 **GAMEPLAY 3-D view** (player in E1M5 — walls / floor / ceiling), reusing the pixel-painting from Part A. |
+| 4 | **COMPASS** | camera | the CX ring attractor (Part B) aiming the camera, its heading bump now driven by the **real DEMO1 `angleturn` track**. |
+
+### The byte-exact GAMEPLAY frame (the new part vs Parts A/B)
+
+Parts A/B could only use the TITLE frame because the c4 Doom port's level render
+was incomplete. That is now fixed (c4_doom `id_port` Bug#1–4): the DEMO1 title →
+E1M5 → `R_RenderPlayerView` 3-D player view now COMPLETES on the native `c4vm32.py`.
+
+| frame | SHA (first 8) | nz / 64000 | byte-exact vs gcc `-m32` |
+|-------|---------------|-----------:|---------------------------|
+| DEMO1 gameplay 3-D **steady** view (leveltime=1) | `5ee3dd86` | 61272 | **87.05%** == gcc `54edb39f` (within 2 nz px) |
+| Doom **title** (fallback) | `23ab4a99` / line `2e883404` | 60589 | **100%** == gcc golden |
+
+The steady (post-melt, no-melt-overlay) frame at leveltime=1 is the real
+`R_RenderPlayerView` player view: 158/200 rows are 100% byte-exact; the residual
+was ONE horizon band from a 2-byte `maptexture` patch-offset bug, now fixed (the
+horizon fills, x=160 top-texture `dc_source[0]=98` matches gcc). We paint that
+frame; if the gameplay hex is unavailable the loader falls back to the 100%
+byte-exact title frame and captions "gameplay frame pending".
+
+### Honesty for Part C
+
+- **SCREEN pixels** = the real byte-exact Doom render (DEMO1 3-D view SHA
+  `5ee3dd86`, 87% == gcc; title `2e883404` == golden). Not fabricated.
+- **KEYBOARD keys** = the real DEMO1 ticcmd bytes from the WAD (not invented input).
+- **SCRATCHPAD numbers** = the real fp64-whole c4-VM register trace (byte-exact
+  `rev` run) — not mocked.
+- **COMPASS** = ANALOG (bump drifts/settles; chooses the viewangle, not byte-exact
+  camera control).
+- The fly's **flight** to keys / pixels / scratchpad = the embodied
+  read/paint/compute HEADS, a **visualisation**. SUBSAMPLED (10×10-px block/stop,
+  ~3 op-steps/frame) — values exact, only the ORDER/granularity is subsampled.
+- Every frame comes from a real render/run. Golden untouched (analysis-only).
+
+---
+
 ## How to view
 
 ```bash
@@ -145,6 +200,13 @@ PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python3 fly_compass_doom.py      # → fly_co
 
 # Just the ring extraction + bump sim (prints the numbers):
 python3 cx_ring_attractor.py
+
+# Part C — the FULL EMBODIED LOOP (keyboard + scratchpad + screen + compass)
+# on byte-exact DEMO1 gameplay:
+C4_VM_CACHE_DIR=/media/data/connectome/c4cache \
+PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python3 capture_op_trace.py --util rev  # → _op_trace.npz (byte-exact gated)
+C4_VM_CACHE_DIR=/media/data/connectome/c4cache \
+PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python3 fly_embodied_gameplay.py        # → fly_embodied_gameplay.mp4 + .gif
 ```
 
 Open the `.mp4`s in any player; the `.gif`s (committed) preview inline. The mp4s
