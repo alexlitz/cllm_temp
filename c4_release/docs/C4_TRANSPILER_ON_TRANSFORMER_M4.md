@@ -196,3 +196,15 @@ function compiled to c4 bytecode, four-way agreement). M5's remaining gap is (a)
 a bounded feature extension of the same emit-core to the compiler's own C
 subset, plus (b) the megablock step-fold for wall time on the full self-compile
 — both concrete, neither a correctness unknown.
+
+**UPDATE — M5 is now DONE.** Both gaps are closed:
+`examples/transpiler_m5/selfhost.c` extends this emit core with exactly the
+features its own source uses (char*/int* types, globals, `[]` indexing, pointer
+arithmetic, casts, prototypes, the string pre-pass for the exact data layout) and
+compiles its OWN source (35,244 B) **byte-exact on the transformer** — all
+**20,932,265 verified steps** matching (`register_linf=0`, `write_linf=0`),
+listing byte-identical FOUR ways (transformer == selfhost_ref == compiler32 ==
+gcc-built selfhost). The ~21 M-step wall is made practical by the spec-verify
+step-parallel K-batch fold (~2,740× vs naive per-step; 0.140 µs/step warm,
+7.16 M steps/s, 2.92 s warm for the whole self-compile). See
+[`docs/TRANSPILER_M5_REPORT.md`](TRANSPILER_M5_REPORT.md).
