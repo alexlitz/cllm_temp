@@ -1,5 +1,13 @@
 # Browser-playable byte-exact c4 Doom
 
+> **SUPERSEDED for gameplay** — this report shipped the byte-exact **title + menu**
+> and noted "in-game play is still engine-stubbed". That caveat is now closed by
+> [`PLAYABLE_BROWSER_DOOM_REPORT.md`](PLAYABLE_BROWSER_DOOM_REPORT.md): the browser
+> boots straight into a **playable, byte-exact E1M1** (keyboard turns/moves/fires
+> the marine) via the `interactive_full` gameplay port, run in the c4 VM's **32-bit
+> VALUE mode** (byte-exact to `c4vm32.py`). The 64-bit title/menu path below is
+> unchanged and still byte-exact.
+
 A `<canvas>` + keyboard frontend running the ported id&nbsp;Software linuxdoom
 engine as **c4 bytecode**, executed by a hand-written **Rust c4-ISA VM compiled to
 `wasm32-unknown-unknown`**, byte-for-byte identical to the Python reference

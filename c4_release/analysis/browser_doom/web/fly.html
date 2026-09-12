@@ -41,11 +41,12 @@
 <body>
   <h1>The FLY plays Doom — byte-exact c4 VM, live in your browser</h1>
   <div id="sub">
-    id&nbsp;Software linuxdoom → <b>c4 bytecode</b> (554,508 instructions), run by a Rust c4-ISA VM
-    compiled to <code>wasm32-unknown-unknown</code>. Every frame is <b>byte-for-byte identical</b> to the
-    Python reference <code>c4vm.py</code> (title framebuffer SHA <code>23ab4a99…</code>, title-line SHA
-    <code>2e883404…</code>). A <b>fly-agent paints</b> those byte-exact pixels; the fly's
-    <b>central-complex ring-attractor compass</b> (real FlyWire connectome) aims the camera; the keyboard drives the VM.
+    id&nbsp;Software linuxdoom → <b>c4 bytecode</b> (574,721 instructions), run by a Rust c4-ISA VM
+    compiled to <code>wasm32-unknown-unknown</code>. This boots straight into a <b>playable, moving E1M1</b>:
+    arrows turn/move the marine, Ctrl fires. Every frame is <b>byte-for-byte identical</b> to the
+    Python reference <code>c4vm32.py</code> (first E1M1 frame SHA <code>615cc11b…</code>) — same pixels the
+    native Rust c4 VM produces. A <b>fly-agent paints</b> those byte-exact pixels; the fly's
+    <b>central-complex ring-attractor compass</b> (real FlyWire connectome) reflects the view angle; the keyboard drives the VM.
   </div>
 
   <div id="stage">
@@ -99,7 +100,7 @@ import { C4Doom } from "./c4vm.js";
 import { FlyPainter } from "./fly_paint.js";
 import { CXCompass } from "./cx_compass.js";
 
-const IMAGE_URL = "./doom_interactive64.c4img";
+const IMAGE_URL = "./doom_interactive_level32.c4img";  // E1M1 level-boot (32-bit VALUE VM, byte-exact to c4vm32.py)
 const WAD_URL   = "./doom1.wad";
 const PAL_URL   = "./playpal.json";
 const RING_URL  = "./cx_ring.json";
@@ -309,7 +310,7 @@ async function boot(wadBytes) {
   vm.init(imageBytes, wadBytes);
   painter = new FlyPainter(ctx, W, H, palette, { stride: 8, stopsPerRender: 60 });
   wireInput();
-  statusEl.textContent = "booting engine (title frame ≈115M c4 instructions — a moment)…";
+  statusEl.textContent = "booting E1M1 (level geometry + first 3D frame ≈156M c4 instructions — a moment)…";
   dropEl.style.display = "none";
   drawCompass(); drawKeys();
   requestAnimationFrame(loop);

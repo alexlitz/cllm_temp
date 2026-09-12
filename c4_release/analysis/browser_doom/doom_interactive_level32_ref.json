@@ -1,0 +1,236 @@
+{
+  "n_frames": 26,
+  "frames": [
+    {
+      "frame": 0,
+      "cycle": 160000000,
+      "dcycle": 160000000,
+      "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232"
+    },
+    {
+      "frame": 1,
+      "cycle": 170000000,
+      "dcycle": 10000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 2,
+      "cycle": 185000000,
+      "dcycle": 15000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 3,
+      "cycle": 195000000,
+      "dcycle": 10000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 4,
+      "cycle": 210000000,
+      "dcycle": 15000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 5,
+      "cycle": 225000000,
+      "dcycle": 15000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 6,
+      "cycle": 235000000,
+      "dcycle": 10000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 7,
+      "cycle": 250000000,
+      "dcycle": 15000000,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e"
+    },
+    {
+      "frame": 8,
+      "cycle": 265000000,
+      "dcycle": 15000000,
+      "sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c"
+    },
+    {
+      "frame": 9,
+      "cycle": 275000000,
+      "dcycle": 10000000,
+      "sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21"
+    },
+    {
+      "frame": 10,
+      "cycle": 290000000,
+      "dcycle": 15000000,
+      "sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724"
+    },
+    {
+      "frame": 11,
+      "cycle": 305000000,
+      "dcycle": 15000000,
+      "sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd"
+    },
+    {
+      "frame": 12,
+      "cycle": 315000000,
+      "dcycle": 10000000,
+      "sha256": "a4963a176b1198715010720ab6c78dd8b0fdabd19dd26fd8ccf05ad653ae0642"
+    },
+    {
+      "frame": 13,
+      "cycle": 330000000,
+      "dcycle": 15000000,
+      "sha256": "4b389e6bde4324a8b4425e8a898275d80adcf895133ed0cead5a71fecc4b5897"
+    },
+    {
+      "frame": 14,
+      "cycle": 340000000,
+      "dcycle": 10000000,
+      "sha256": "00df5be9a4ec5d0a1ead1f2e085f30100537c9cd00dc440f070bfe9923d37908"
+    },
+    {
+      "frame": 15,
+      "cycle": 355000000,
+      "dcycle": 15000000,
+      "sha256": "bd7501d4d6ebfbc40630fbca7c48dd088b2e5e49f83817d5f9640e1b562358fd"
+    },
+    {
+      "frame": 16,
+      "cycle": 370000000,
+      "dcycle": 15000000,
+      "sha256": "6096ff14c36b0ae6a75f9483c693c2a55074b63b9cc2b9629b49112b06e2ef02"
+    },
+    {
+      "frame": 17,
+      "cycle": 380000000,
+      "dcycle": 10000000,
+      "sha256": "8c03b4da9f15c9e488bc1765d80ffa3f7cb0ef8200ef50759db763f7caa1ab8d"
+    },
+    {
+      "frame": 18,
+      "cycle": 395000000,
+      "dcycle": 15000000,
+      "sha256": "57f11a5d808525fc58bc7bf03d348b8ed8e72344ce75d7d14b4c97c097d671ea"
+    },
+    {
+      "frame": 19,
+      "cycle": 410000000,
+      "dcycle": 15000000,
+      "sha256": "ae35ae8b4d58d619015d7615055a1fac26964a480beb04e14ebab3e4a101dba4"
+    },
+    {
+      "frame": 20,
+      "cycle": 420000000,
+      "dcycle": 10000000,
+      "sha256": "bb34a056dd02d3839a21f153a296b88d190de759eb2d9ca0c866b598eabf038e"
+    },
+    {
+      "frame": 21,
+      "cycle": 435000000,
+      "dcycle": 15000000,
+      "sha256": "4137e4a810816e2c4d48519cd34acee4c7f9672f1a038e685c8dbb9bef781f83"
+    },
+    {
+      "frame": 22,
+      "cycle": 450000000,
+      "dcycle": 15000000,
+      "sha256": "7005db41e7abc9338960265293e9430e38f00feb9467a7665341a275e7a4c731"
+    },
+    {
+      "frame": 23,
+      "cycle": 460000000,
+      "dcycle": 10000000,
+      "sha256": "9f56bf6e7f2bea7f6706072ad135cc9c4d87fd2facaec7ca5f21649e5e1789e4"
+    },
+    {
+      "frame": 24,
+      "cycle": 475000000,
+      "dcycle": 15000000,
+      "sha256": "63c3d2018c406aa5bd4f83715f3753103396bdf0aee6a1f53f610a040f9a71d5"
+    },
+    {
+      "frame": 25,
+      "cycle": 490000000,
+      "dcycle": 15000000,
+      "sha256": "a36e9ad0746ec88799f017ae8077e3ad8850c4cc7425ca9399ae289deb8cf289"
+    }
+  ],
+  "input": [
+    [
+      8,
+      [
+        [
+          0,
+          174
+        ]
+      ]
+    ],
+    [
+      12,
+      [
+        [
+          1,
+          174
+        ]
+      ]
+    ],
+    [
+      13,
+      [
+        [
+          0,
+          173
+        ]
+      ]
+    ],
+    [
+      17,
+      [
+        [
+          1,
+          173
+        ]
+      ]
+    ],
+    [
+      18,
+      [
+        [
+          0,
+          172
+        ]
+      ]
+    ],
+    [
+      21,
+      [
+        [
+          1,
+          172
+        ]
+      ]
+    ],
+    [
+      22,
+      [
+        [
+          0,
+          157
+        ]
+      ]
+    ],
+    [
+      23,
+      [
+        [
+          1,
+          157
+        ]
+      ]
+    ]
+  ],
+  "src": "/home/alexlitz/Documents/misc/c4_doom/.wt-playdoom-e1m1/id_port/interactive_full/doom_interactive.c"
+}
