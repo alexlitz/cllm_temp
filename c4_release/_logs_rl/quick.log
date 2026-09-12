@@ -1,0 +1,158 @@
+  VRAM scan: chose cuda:0 (best_free=23.3 GB)
+Host = Qwen/Qwen2.5-0.5B-Instruct  device=cuda:0  quick=True  optimizer=adamw
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1789244213.655304 3332590 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+  host params = 494.03M  RSS after load = 4.37 GB
+
+##### ARCH = SHARED  SCALE=60.0  n_freqs=13  select_gap=31.2
+      construction byte-exact = 128/128 (min bit margin 0.5000)  per-op {'ADD': '16/16', 'SUB': '16/16', 'CMP_LT': '16/16', 'CMP_EQ': '16/16', 'CMP_GT': '16/16', 'LI': '16/16', 'SI': '16/16', 'DIV': '16/16'}
+      host logits graft-off vs stock: max|diff|=0.00e+00
+
+  --- RL regime: shared/agnostic/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=2.33e-05  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=3.89e-05  route=1.000  w_read=+4.000  reward=  -  
+       step   30: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=5.55e-05  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (128/128 -> 128/128, margin 0.5000 -> 0.5000, RLgrad->graft max=2.46e-09, reward=None, route=1.000)
+
+  --- RL regime: shared/reward/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=2.33e-05  route=1.000  w_read=+4.026  reward=0.975
+       step   20: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=3.89e-05  route=1.000  w_read=+4.055  reward=0.974
+       step   30: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=5.55e-05  route=1.000  w_read=+4.084  reward=0.976
+       => SURVIVED: True  (128/128 -> 128/128, margin 0.5000 -> 0.5000, RLgrad->graft max=2.46e-09, reward=0.9755859375, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.883e-11  W_key=0.000e+00  W_q=1.883e-11
+
+##### ARCH = DECOUPLED  SCALE=60.0  n_freqs=13  select_gap=31.2
+      construction byte-exact = 128/128 (min bit margin 0.5000)  per-op {'ADD': '16/16', 'SUB': '16/16', 'CMP_LT': '16/16', 'CMP_EQ': '16/16', 'CMP_GT': '16/16', 'LI': '16/16', 'SI': '16/16', 'DIV': '16/16'}
+      host logits graft-off vs stock: max|diff|=0.00e+00
+
+  --- RL regime: decoupled/agnostic/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   30: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (128/128 -> 128/128, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: decoupled/reward/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=1.79e-05  route=1.000  w_read=+4.029  reward=0.964
+       step   20: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=3.58e-05  route=1.000  w_read=+4.057  reward=0.974
+       step   30: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=5.37e-05  route=1.000  w_read=+4.086  reward=0.978
+       => SURVIVED: True  (128/128 -> 128/128, margin 0.5000 -> 0.5000, RLgrad->graft max=3.14e-11, reward=0.9775390625, route=1.000)
+       => PLATEAU PG-grad at optimum: total=9.468e-12  W_key=0.000e+00  W_q=9.468e-12
+
+##### ARCH = SPLIT  SCALE=120.0  n_freqs=9  select_gap=45.4
+      construction byte-exact = 128/128 (min bit margin 0.5000)  per-op {'ADD': '16/16', 'SUB': '16/16', 'CMP_LT': '16/16', 'CMP_EQ': '16/16', 'CMP_GT': '16/16', 'LI': '16/16', 'SI': '16/16', 'DIV': '16/16'}
+      host logits graft-off vs stock: max|diff|=0.00e+00
+
+  --- RL regime: split/agnostic/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   30: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (128/128 -> 128/128, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: split/reward/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=1.58e-05  route=1.000  w_read=+4.030  reward=0.963
+       step   20: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=3.15e-05  route=1.000  w_read=+4.060  reward=0.971
+       step   30: byte-exact 128/128 (100.0%)  bit-margin +0.5000  drift=4.73e-05  route=1.000  w_read=+4.090  reward=0.981
+       => SURVIVED: True  (128/128 -> 128/128, margin 0.5000 -> 0.5000, RLgrad->graft max=3.11e-17, reward=0.9814453125, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.730e-17  W_key=0.000e+00  W_q=1.730e-17
+
+############ SURVIVAL SUMMARY (arch x mode x lr) ############
+  OK  shared/agnostic/lr3e-03      128/128 (100.0%)  drift=5.6e-05  reward=  -    route=1.000
+  OK  shared/reward/lr3e-03        128/128 (100.0%)  drift=5.6e-05  reward=0.976  route=1.000  plateau_pg=1.9e-11
+  OK  decoupled/agnostic/lr3e-03   128/128 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  OK  decoupled/reward/lr3e-03     128/128 (100.0%)  drift=5.4e-05  reward=0.978  route=1.000  plateau_pg=9.5e-12
+  OK  split/agnostic/lr3e-03       128/128 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  OK  split/reward/lr3e-03         128/128 (100.0%)  drift=4.7e-05  reward=0.981  route=1.000  plateau_pg=1.7e-17
+
+############ P1 USEFUL-TRAINING PROBE: can reward TRAIN the readout ####
+  (decoupled, w_read init 0.5 — an UNCONCENTRATED policy: reward ~0.6;
+   can RL raise reward/routing WITHOUT breaking byte-exactness?)
+       step    0: byte-exact 128/128 (100.0%)  route=1.000  w_read=+0.500  reward=-
+       step   10: byte-exact 128/128 (100.0%)  route=1.000  w_read=+0.501  reward=0.448
+       step   20: byte-exact 128/128 (100.0%)  route=1.000  w_read=+0.502  reward=0.440
+       step   30: byte-exact 128/128 (100.0%)  route=1.000  w_read=+0.503  reward=0.456
+  => P1: w_read 0.5 -> +0.503; reward None -> 0.4560546875; routing 1.000 -> 1.000; byte-exact survived=True
+
+############ P2 PLATEAU-EDGE PROBE: perturb the READ-head W_q ########
+  (decoupled, reward RL at lr 1e-3; W_q noise sweep INSIDE the plateau
+   vs OFF it — does reward RL recover byte-exactness or drift further?)
+
+  --- P2 sigma=0.01 ---
+       post-perturb (pre-RL) byte-exact = 128/128 margin +0.5000
+       step    0: byte-exact 128/128 (100.0%)  drift=2.68e-01  reward=-
+       step   10: byte-exact 128/128 (100.0%)  drift=2.68e-01  reward=0.967
+       step   20: byte-exact 128/128 (100.0%)  drift=2.68e-01  reward=0.964
+       step   30: byte-exact 128/128 (100.0%)  drift=2.68e-01  reward=0.977
+  => P2 sigma=0.01: 128/128 -> 128/128  RECOVERED=True  drift=2.68e-01
+
+  --- P2 sigma=0.05 ---
+       post-perturb (pre-RL) byte-exact = 128/128 margin +0.5000
+       step    0: byte-exact 128/128 (100.0%)  drift=1.25e+00  reward=-
+       step   10: byte-exact 128/128 (100.0%)  drift=1.25e+00  reward=0.982
+       step   20: byte-exact 128/128 (100.0%)  drift=1.25e+00  reward=0.979
+       step   30: byte-exact 128/128 (100.0%)  drift=1.25e+00  reward=0.977
+  => P2 sigma=0.05: 128/128 -> 128/128  RECOVERED=True  drift=1.25e+00
+
+  --- P2 sigma=0.2 ---
+       post-perturb (pre-RL) byte-exact = 78/128 margin -0.4994
+       step    0: byte-exact 127/128 ( 99.2%)  drift=5.20e+00  reward=-
+       step   10: byte-exact 127/128 ( 99.2%)  drift=5.18e+00  reward=0.936
+       step   20: byte-exact 127/128 ( 99.2%)  drift=5.17e+00  reward=0.937
+       step   30: byte-exact 127/128 ( 99.2%)  drift=5.17e+00  reward=0.943
+  => P2 sigma=0.2: 78/128 -> 127/128  RECOVERED=False  drift=5.17e+00
+
+############################### VERDICT ###########################
+{
+  "decoupled_construction_byte_exact": true,
+  "reward_arm_holds_lr": {
+    "shared": 0.003,
+    "decoupled": 0.003,
+    "split": 0.003
+  },
+  "plateau_pg_grad_at_optimum": {
+    "n": 3,
+    "max_total": 1.8826008457997152e-11,
+    "max_W_key": 0.0,
+    "max_W_q": 1.882600846048188e-11
+  },
+  "p1_wread_learn": {
+    "w_read_before": 0.5,
+    "w_read_after": 0.5032901167869568,
+    "reward_before": null,
+    "reward_after": 0.4560546875,
+    "routing_before": 1.0,
+    "routing_after": 1.0,
+    "byte_exact_survived": true
+  },
+  "p2_wq_recovery": [
+    {
+      "sigma": 0.01,
+      "post_perturb": "128/128",
+      "after": "128/128",
+      "recovered": true,
+      "drift": 0.2678008025502252
+    },
+    {
+      "sigma": 0.05,
+      "post_perturb": "128/128",
+      "after": "128/128",
+      "recovered": true,
+      "drift": 1.2537866934027255
+    },
+    {
+      "sigma": 0.2,
+      "post_perturb": "78/128",
+      "after": "127/128",
+      "recovered": false,
+      "drift": 5.165686093885542
+    }
+  ]
+}
+
+Wrote /home/alexlitz/Documents/misc/c4_release/.wt-rl/c4_release/c4_min/_agent_graft_rope_rl_results.json  (elapsed 84.6s, PEAK RSS 6.94 GB)
