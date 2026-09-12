@@ -322,6 +322,296 @@ impl<'a> Vm<'a> {
 
     /// Run up to `max_cycles` total; returns when halted, pc runs off the end,
     /// or the budget is exhausted. Byte-exact to c4vm.py C4VM.run.
+    /// DRAFT SPAN RECORDER: run up to `max_ops` ops, writing a 9xu32 record per
+    /// op into `out` (LE): [stkV, liV, levBpV, levPcV, postPc, postAx, postSp,
+    /// postBp, flags] where the first four are the direct-gather reads
+    /// (mem[SP], mem[AX], mem[BP], mem[BP+STRIDE]) resolved at the step's OWN
+    /// pre-state, the next four are the post-op registers, and flags bit0 marks
+    /// a HOST-serviced op. Returns the number of ops executed. Semantically an
+    /// op-for-op copy of `run` (same match, same cycle accounting); reads past
+    /// the arena record 0 (the step may not consume them).
+    pub fn run_draft<H: Host>(&mut self, max_ops: u64, host: &mut H, out: &mut [u8]) -> u32 {
+        let ncode = self.n_code;
+        // VALUE-width config, hoisted into locals for the hot loop. VAL is the
+        // number of VALUE bytes each word touches (4 for c4vm32, 8 for c4vm.py);
+        // the stack SLOT stride is 8 in BOTH.  WMASK/WSIGN size the value & sign.
+        let val = self.w.val;
+        let wmask = self.w.mask;
+        let wsign = self.w.sign;
+        // load a VALUE word (VAL bytes) from mem, zero-extended, masked.
+        #[inline(always)]
+        fn ldw(mem: &[u8], a: usize, val: usize, wmask: u64) -> u64 {
+            let mut b = [0u8; 8];
+            b[..val].copy_from_slice(&mem[a..a + val]);
+            u64::from_le_bytes(b) & wmask
+        }
+        // store the low VAL bytes of val at a.
+        #[inline(always)]
+        fn stw(mem: &mut [u8], a: usize, v: u64, val: usize) {
+            let bytes = v.to_le_bytes();
+            mem[a..a + val].copy_from_slice(&bytes[..val]);
+        }
+        // sign-extend a VALUE word to i64 per the configured width.
+        let sxw = |v: u64| -> i64 {
+            let v = v & wmask;
+            if v & wsign != 0 {
+                (v | !wmask) as i64
+            } else {
+                v as i64
+            }
+        };
+        let mut ax = self.ax;
+        let mut sp = self.sp;
+        let mut bp = self.bp;
+        let mut pc = self.pc;
+        let mut cycle = self.cycle;
+        let max_out = out.len() / 36;
+        let ldw_ck = |mem: &[u8], a: u64| -> u64 {
+            let a = a as usize;
+            if a >= mem.len() || mem.len() - a < val { return 0; }
+            let mut b = [0u8; 8];
+            b[..val].copy_from_slice(&mem[a..a + val]);
+            u64::from_le_bytes(b) & wmask
+        };
+        let mut put = |k: usize, j: usize, w: u32| {
+            let o = k * 36 + j * 4;
+            out[o..o + 4].copy_from_slice(&w.to_le_bytes());
+        };
+        let mut ran: u32 = 0;
+        let mut k: usize = 0;
+        while (ran as u64) < max_ops && k < max_out {
+            let idx = (pc >> 3) as usize;
+            if idx >= ncode {
+                break;
+            }
+            let op = self.ops[idx];
+            let imm = self.imms[idx] as u64;
+            let rec0 = ldw_ck(self.mem, sp & MASK);
+            let rec1 = ldw_ck(self.mem, ax & wmask);
+            let rec2 = ldw_ck(self.mem, bp & MASK);
+            let rec3 = ldw_ck(self.mem, bp.wrapping_add(STRIDE) & MASK);
+            let is_host = matches!(op, OPEN | READ | CLOS | PRTF | LSEEK | FSTAT | PUTCHAR | GETCHAR);
+            pc = pc.wrapping_add(8);
+            cycle += 1;
+
+            match op {
+                LI => {
+                    let a = (ax & wmask) as usize;
+                    ax = ldw(self.mem, a, val, wmask);
+                }
+                LEA => ax = bp.wrapping_add(imm) & wmask,
+                IMM => ax = imm & wmask,
+                PSH => {
+                    sp = sp.wrapping_sub(STRIDE) & MASK;
+                    stw(self.mem, sp as usize, ax & wmask, val);
+                }
+                ADD => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask).wrapping_add(ax)) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                SUB => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask).wrapping_sub(ax)) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                SI => {
+                    let a = (sp & MASK) as usize;
+                    let dst = (ldw(self.mem, a, val, wmask)) as usize;
+                    stw(self.mem, dst, ax & wmask, val);
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                LC => {
+                    let a = (ax & wmask) as usize;
+                    let b = self.mem[a];
+                    ax = if b & 0x80 != 0 {
+                        (b as u64).wrapping_sub(0x100) & wmask
+                    } else {
+                        b as u64
+                    };
+                }
+                SC => {
+                    let a = (sp & MASK) as usize;
+                    let dst = (ldw(self.mem, a, val, wmask)) as usize;
+                    self.mem[dst] = (ax & 0xFF) as u8;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                JMP => pc = imm.wrapping_mul(8),
+                BZ => {
+                    if ax == 0 {
+                        pc = imm.wrapping_mul(8);
+                    }
+                }
+                BNZ => {
+                    if ax != 0 {
+                        pc = imm.wrapping_mul(8);
+                    }
+                }
+                JSR => {
+                    sp = sp.wrapping_sub(STRIDE) & MASK;
+                    stw(self.mem, sp as usize, pc & wmask, val);
+                    pc = imm.wrapping_mul(8);
+                }
+                ENT => {
+                    sp = sp.wrapping_sub(STRIDE) & MASK;
+                    stw(self.mem, sp as usize, bp & wmask, val);
+                    bp = sp;
+                    sp = sp.wrapping_sub(imm);
+                }
+                ADJ => sp = sp.wrapping_add(imm),
+                LEV => {
+                    sp = bp;
+                    let a = (sp & MASK) as usize;
+                    bp = ldw(self.mem, a, val, wmask);
+                    sp = sp.wrapping_add(STRIDE);
+                    let a2 = (sp & MASK) as usize;
+                    pc = ldw(self.mem, a2, val, wmask);
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                MUL => {
+                    let a = (sp & MASK) as usize;
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    let y = sxw(ax);
+                    ax = (x.wrapping_mul(y)) as u64 & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                EQ => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask) == (ax & wmask)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                NE => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask) != (ax & wmask)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                LT => {
+                    let a = (sp & MASK) as usize;
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) < sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                GT => {
+                    let a = (sp & MASK) as usize;
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) > sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                LE => {
+                    let a = (sp & MASK) as usize;
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) <= sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                GE => {
+                    let a = (sp & MASK) as usize;
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) >= sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                AND => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask) & ax) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                OR => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask) | ax) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                XOR => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask) ^ ax) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                SHL => {
+                    let a = (sp & MASK) as usize;
+                    ax = (ldw(self.mem, a, val, wmask).wrapping_shl((ax & 63) as u32)) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                SHR => {
+                    let a = (sp & MASK) as usize;
+                    // arithmetic shift on the SIGN-EXTENDED value, then re-mask.
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    ax = (x >> (ax & 63)) as u64 & wmask;
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                DIV => {
+                    let a = (sp & MASK) as usize;
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    let y = sxw(ax);
+                    ax = if y != 0 {
+                        // C trunc-toward-zero. i64 wrapping to match python int(x/y).
+                        (x.wrapping_div(y)) as u64 & wmask
+                    } else {
+                        0
+                    };
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                MOD => {
+                    let a = (sp & MASK) as usize;
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    let y = sxw(ax);
+                    ax = if y != 0 {
+                        (x.wrapping_rem(y)) as u64 & wmask
+                    } else {
+                        0
+                    };
+                    sp = sp.wrapping_add(STRIDE);
+                }
+                OPEN | READ | CLOS | PRTF | LSEEK | FSTAT | PUTCHAR | GETCHAR => {
+                    self.ax = ax;
+                    self.sp = sp;
+                    self.bp = bp;
+                    self.pc = pc;
+                    self.cycle = cycle;
+                    let argc = self.argc_at.get(idx).copied().unwrap_or(0);
+                    self.syscall(op, argc, host);
+                    ax = self.ax;
+                    sp = self.sp;
+                    bp = self.bp;
+                    pc = self.pc;
+                }
+                EXIT | MALC => {
+                    self.halted = true;
+                    self.exit_code = sxw(ax);
+                    put(k, 0, rec0 as u32);
+                    put(k, 1, rec1 as u32);
+                    put(k, 2, rec2 as u32);
+                    put(k, 3, rec3 as u32);
+                    put(k, 4, pc as u32);
+                    put(k, 5, ax as u32);
+                    put(k, 6, sp as u32);
+                    put(k, 7, bp as u32);
+                    put(k, 8, if is_host { 1u32 } else { 0u32 });
+                    k += 1;
+                    ran += 1;
+                    break;
+                }
+                NOP => {}
+                _ => {
+                    // unknown op: halt defensively (should never happen on valid image)
+                    self.halted = true;
+                    self.exit_code = -2;
+                    break;
+                }
+            }
+            put(k, 0, rec0 as u32);
+            put(k, 1, rec1 as u32);
+            put(k, 2, rec2 as u32);
+            put(k, 3, rec3 as u32);
+            put(k, 4, pc as u32);
+            put(k, 5, ax as u32);
+            put(k, 6, sp as u32);
+            put(k, 7, bp as u32);
+            put(k, 8, if is_host { 1u32 } else { 0u32 });
+            k += 1;
+            ran += 1;
+        }
+        self.ax = ax;
+        self.sp = sp;
+        self.bp = bp;
+        self.pc = pc;
+        self.cycle = cycle;
+        ran
+    }
+
     pub fn run<H: Host>(&mut self, max_cycles: u64, host: &mut H) {
         let ncode = self.n_code;
         // VALUE-width config, hoisted into locals for the hot loop. VAL is the

@@ -549,6 +549,38 @@ mod wasm_api {
         machine().step(n)
     }
 
+    /// DRAFT SPAN: run up to n ops, recording the per-step 9xu32 verify record
+    /// into the buffer at `out` (previously allocated with bd_alloc, len >= n*36).
+    /// Returns the number of ops executed. The WebGPU verifier consumes this
+    /// buffer directly (writeBuffer -> cellw.wgsl).
+    #[no_mangle]
+    pub extern "C" fn bd_draft_span(out: *mut u8, n: u64) -> u32 {
+        let m = machine();
+        if m.halted {
+            return 0;
+        }
+        let out = unsafe { core::slice::from_raw_parts_mut(out, (n as usize) * 36) };
+        let mut vm = Vm {
+            mem: &mut m.mem,
+            ops: &m.ops,
+            imms: &m.imms,
+            argc_at: &m.argc_at,
+            n_code: m.n_code,
+            ax: m.ax,
+            sp: m.sp,
+            bp: m.bp,
+            pc: m.pc,
+            cycle: m.cycle,
+            halted: m.halted,
+            exit_code: m.exit_code,
+            w: m.word,
+        };
+        let ran = vm.run_draft(n, &mut m.host, out);
+        m.ax = vm.ax; m.sp = vm.sp; m.bp = vm.bp; m.pc = vm.pc;
+        m.cycle = vm.cycle; m.halted = vm.halted; m.exit_code = vm.exit_code;
+        ran
+    }
+
     /// Run up to n cycles WITH the render-superinstruction fold (byte-exact).
     #[no_mangle]
     pub extern "C" fn bd_step_fold(n: u64) -> u64 {
