@@ -108,12 +108,76 @@ python3 analysis/videos/make_fly_video.py analysis/videos/_fly_rev.npz analysis/
 
 ---
 
+## Video 3 — the fly PAINTS 150 byte-exact E1M5 gameplay tics (DEMO1 motion)
+
+- **Output:** `analysis/videos/fly_demo1_gameplay.mp4` (1232×704, **50 s @ 30 fps,
+  1500 frames**, ~21 MB) + `analysis/videos/fly_demo1_gameplay.gif` (360×206,
+  full-run sped-up preview, ~0.85 MB, committed).
+- **What it shows:** the MOTION sequel to Video "fly plays Doom" (which painted the
+  ONE static title frame). Here the fly-agent embodies the Doom renderer across a
+  REAL **150-tic DEMO1 attract-mode playthrough of E1M5** — the player walks
+  (motion begins at `lt=7`), fires the weapon, doors open, and monsters move. For
+  each game tic the fly sweeps the framebuffer in a boustrophedon raster
+  depositing that tic's byte-exact palette-indexed colours, so you see BOTH the
+  gameplay motion AND the fly painting it. **One full screen-sweep == one game
+  tic.** The right panel is a schematic fly + a live per-tic motion gauge
+  (pixels-changed vs the previous tic — the real gameplay-motion magnitude,
+  ~24k px/tic mean, ~37k px/tic peak).
+- **Byte-exact provenance (gated at load; printed per tic):** the 150 frames are
+  `frames.npy` (`uint8 [150,200,320]`, palette-indexed) from
+  `c4_doom/.wt-gameplay-frames/id_port/gameplay_frames/`, produced by id linuxdoom
+  compiled to c4 bytecode and run on the native c4 VM (byte-exact to the reference
+  `c4vm32.py` AND to a gcc `-m32` ground truth). **The script hashes every frame's
+  raw bytes with SHA-256 and asserts it equals that frame's `manifest.json`
+  `sha256_full` before drawing anything — 150/150 must match or it aborts.**
+  Verified 150/150 (e.g. lt=1..6 idle `c5fc6e7863df…`, lt=7 first-motion
+  `0902071338544201…`, lt=150 `b0f302c6ce03…`); 145 distinct frames. These are
+  **100% byte-exact** vs gcc for all 150 tics — unlike the earlier single ~87%
+  steady title frame. RGB via the real `PLAYPAL.bin` (768 bytes).
+- **CX-compass OMITTED (honesty):** the DEMO1 `manifest.json` carries only
+  `{index, leveltime, sha256_full}` — there is **no per-tic angleturn/demo turn
+  field** — so driving the `cx_ring_attractor.py` heading bump would be
+  fabricated input. It is therefore omitted; the panel instead shows the
+  honest measured per-tic pixel-change gauge.
+- **SUBSAMPLED (captioned):** boustrophedon (snake) raster, **16×16-px block per
+  fly-stop** (260 stops/tic), **26 stops per animation-frame** → 10
+  animation-frames per tic → 1500 frames total. Every painted value is the
+  byte-exact Doom pixel for that (tic, cell); subsampling only changes render
+  ORDER / granularity, never the values.
+- **HONEST SCOPE (captioned onto every frame):** pixel VALUES are byte-exact
+  (SHA-gated); the fly's FLIGHT is the embodied RENDER-ORDER (a visualisation);
+  it is a SIMULATION (agent = moving `(x,y)` point, screen = 2-D array, Manhattan
+  flight, no aerodynamics). Every frame is drawn from a real byte-exact render —
+  no mockups.
+
+### How it was made
+1. Frame source: `c4_doom/.wt-gameplay-frames/id_port/gameplay_frames/`
+   (`build_e1m5_c4img.py` → `rust_byteexact_verify.py` → `export_gameplay_frames.py`;
+   see that dir's `README.md`). Read-only inputs.
+2. **`analysis/videos/fly_demo1_gameplay.py`** (new) — loads `frames.npy` +
+   `PLAYPAL.bin` + `manifest.json`, GATES every frame's SHA-256, then drives a
+   `matplotlib` `FuncAnimation` (boustrophedon paint sweep + fly glyph + motion
+   gauge) → mp4 via `FFMpegWriter`, plus a small full-run GIF via an ffmpeg
+   palette pass (PillowWriter fallback). Reuses the paint-sweep idiom from
+   `fly_plays_doom.py`.
+
+Reproduce:
+```sh
+PYTHONHASHSEED=0 python3 analysis/videos/fly_demo1_gameplay.py 16
+# optional: point at a relocated frame dir
+C4_DEMO1_FRAMES_DIR=/path/to/gameplay_frames \
+  PYTHONHASHSEED=0 python3 analysis/videos/fly_demo1_gameplay.py 16
+```
+
+---
+
 ## How to view
 
 ```sh
 # from the media-video worktree root
-xdg-open analysis/videos/c4_doom.mp4        # or c4_doom.gif
-xdg-open analysis/videos/fly_memory.mp4     # or fly_memory.gif
+xdg-open analysis/videos/c4_doom.mp4              # or c4_doom.gif
+xdg-open analysis/videos/fly_memory.mp4           # or fly_memory.gif
+xdg-open analysis/videos/fly_demo1_gameplay.mp4   # or fly_demo1_gameplay.gif
 ```
 
 The committed GIFs (`c4_doom.gif`, `fly_memory.gif`) render inline in any Markdown
