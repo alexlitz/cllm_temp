@@ -366,16 +366,24 @@ impl<'a> Vm<'a> {
         let mut pc = self.pc;
         let mut cycle = self.cycle;
         let max_out = out.len() / 36;
+        let mlen4 = self.mem.len().wrapping_sub(val); // >= 0 (arena >= VAL bytes)
+        // one compare + raw VAL-byte load (the guard also excludes the wrapped
+        // end > start case: a is masked < 2^32 and mlen4 < 2^32)
         let ldw_ck = |mem: &[u8], a: u64| -> u64 {
-            let a = a as usize;
-            if a >= mem.len() || mem.len() - a < val { return 0; }
-            let mut b = [0u8; 8];
-            b[..val].copy_from_slice(&mem[a..a + val]);
-            u64::from_le_bytes(b) & wmask
+            let a = (a as u32) as usize;
+            if a > mlen4 { return 0; }
+            let b = unsafe {
+                let p = mem.as_ptr().add(a);
+                core::ptr::read_unaligned(p)
+            };
+            b as u64 & wmask
         };
-        let mut put = |k: usize, j: usize, w: u32| {
-            let o = k * 36 + j * 4;
-            out[o..o + 4].copy_from_slice(&w.to_le_bytes());
+        // raw u32 stores: the record buffer comes from bd_alloc (malloc-aligned,
+        // len n*36 is 4-byte aligned) -- 9 plain stores per step, no bounds
+        // checks on the hot path (k < max_out is the loop bound).
+        let outp = out.as_mut_ptr() as *mut u32;
+        let mut put = |k: usize, j: usize, w: u32| unsafe {
+            *outp.add(k * 9 + j) = w;
         };
         let mut ran: u32 = 0;
         let mut k: usize = 0;
