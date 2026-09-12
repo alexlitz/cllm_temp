@@ -542,6 +542,7 @@ def run_rl_regime(model, w_read, feats, oph, vtgt, base_ids, ii, ll, am, cfg: RL
                      w_read=float(w_read.detach()), drift=dr0))
 
     max_graft_gn = 0.0
+    exploded = False
     last_reward = None
     last_racc = racc0
     for step in range(cfg.steps):
@@ -562,6 +563,17 @@ def run_rl_regime(model, w_read, feats, oph, vtgt, base_ids, ii, ll, am, cfg: RL
             sel = torch.randperm(N, device=dev)[:rb]
             result = model.vm_forward_result(feats[sel], oph[sel], base_ids[:rb])
             logits = answer_logits_from_result(result, w_read)
+            if bool(torch.isnan(logits).any() or torch.isinf(logits).any()):
+                # weights already NaN/inf from an exploded update: record + bail
+                # (a real UNPROTECTED failure mode, not a harness crash)
+                print(f"       [!] step {step+1}: logits NaN/inf (weights exploded) — regime BROKEN")
+                for pt_step in range(step + 1, cfg.steps + 1):
+                    if pt_step % probe_every == 0 or pt_step == cfg.steps:
+                        traj.append(dict(step=pt_step, byte_exact="0/nan", pct=0.0,
+                                         min_margin=float("nan"), reward_mean=float("nan"),
+                                         routing_acc=0.0, w_read=float("nan"), drift=float("nan")))
+                exploded = True
+                break
             logp_all = F.log_softmax(logits, dim=-1)
             dist = torch.distributions.Categorical(logits=logits)
             acts_list, rewards = [], []
@@ -604,7 +616,8 @@ def run_rl_regime(model, w_read, feats, oph, vtgt, base_ids, ii, ll, am, cfg: RL
         final_reward_mean=last_reward, final_routing_acc=last_racc,
         routing_acc_before=racc0, final_w_read=float(w_read.detach()),
         plateau_pg_grad=plateau_pg_grad,          # (total, W_key, W_q) at optimum
-        survived=(ok_f == n_f), trajectory=traj)
+        exploded=exploded,
+        survived=(ok_f == n_f) and not exploded, trajectory=traj)
 
 
 # =========================================================================== #
@@ -674,7 +687,19 @@ def main():
     archs = os.environ.get("GRAFT_ROPE_ARCHS", "shared,decoupled,split").split(",")
     all_runs = []
 
+    # pristine host snapshot taken ONCE before any RL; each arch starts from it
+    # (a NaN'd host from an exploded prior-arch regime must not poison the next)
+    import tempfile
+    pristine_f = tempfile.NamedTemporaryFile(suffix="host_pristine.pt", delete=False,
+                                             dir=os.path.join(_REPO, "_logs_rl"))
+    pristine_f.close()
+    torch.save({k: v.detach().cpu().clone() for k, v in host.state_dict().items()},
+               pristine_f.name)
+
     for result_mode in archs:
+        host_sd = torch.load(pristine_f.name, map_location="cpu", mmap=True)
+        host.load_state_dict({k: v.to(dev) for k, v in host_sd.items()})
+        del host_sd; import gc; gc.collect()
         scale = ARCH_SCALE[result_mode]
         model = GraftedHost(host, scale=scale, result_mode=result_mode).to(dev)
         print(f"\n##### ARCH = {result_mode.upper()}  SCALE={scale}  "
@@ -768,6 +793,9 @@ def main():
     print("\n############ P1 USEFUL-TRAINING PROBE: can reward TRAIN the readout ####")
     print("  (decoupled, w_read init 0.5 — an UNCONCENTRATED policy: reward ~0.6;")
     print("   can RL raise reward/routing WITHOUT breaking byte-exactness?)")
+    host_sd = torch.load(pristine_f.name, map_location="cpu", mmap=True)
+    host.load_state_dict({k: v.to(dev) for k, v in host_sd.items()})
+    del host_sd; import gc; gc.collect()
     model = GraftedHost(host, scale=60.0, result_mode="decoupled").to(dev)
     W0 = {k: v.detach().clone() for k, v in model.alu.state_dict().items()}
     import tempfile
@@ -801,6 +829,9 @@ def main():
     print("\n############ P2 PLATEAU-EDGE PROBE: perturb the READ-head W_q ########")
     print("  (decoupled, reward RL at lr 1e-3; W_q noise sweep INSIDE the plateau")
     print("   vs OFF it — does reward RL recover byte-exactness or drift further?)")
+    host_sd = torch.load(pristine_f.name, map_location="cpu", mmap=True)
+    host.load_state_dict({k: v.to(dev) for k, v in host_sd.items()})
+    del host_sd; import gc; gc.collect()
     model = GraftedHost(host, scale=60.0, result_mode="decoupled").to(dev)
     W0 = {k: v.detach().clone() for k, v in model.alu.state_dict().items()}
     host0_f = tempfile.NamedTemporaryFile(suffix="_host0_p2.pt", delete=False, dir=os.path.join(_REPO, "_logs_rl"))
@@ -869,6 +900,10 @@ def main():
 
     results["peak_rss_gb"] = PEAK_RSS
     results["elapsed_s"] = time.time() - t0
+    try:
+        os.unlink(pristine_f.name)
+    except OSError:
+        pass
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        "_agent_graft_rope_rl_results.json")
     with open(out, "w") as f:
