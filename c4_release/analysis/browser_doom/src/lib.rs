@@ -23,10 +23,19 @@ pub mod vm;
 use alloc::boxed::Box;
 use alloc::vec;
 use alloc::vec::Vec;
-use vm::{Host, Vm, MASK};
+use vm::{Host, Vm, WordCfg, MASK, W32, W64};
 
-// =====================  IMAGE (C4IMG64) parsing  ===========================
-// header 40 bytes then n_code 9-byte records, n_data bytes, then argc table.
+// =====================  IMAGE (C4IMG64 / C4IMG32) parsing  =================
+// TWO on-disk formats, selected by the 8-byte magic:
+//   * C4IMG64 (64-bit VALUES, c4vm.py): header 40 bytes (u32 n_code, u32 n_data,
+//     u64 data_base, u64 stack_top, u64 mem_size) then n_code 9-byte records,
+//     n_data data bytes, then a u32 n_argc + n_argc (idx:u32, argc:u32) pairs.
+//   * C4IMG32 (32-bit VALUES, c4vm32.py; the DOOM E1M1 gameplay port is byte-exact
+//     on THIS stack): header 8 + six u32s (n_code, n_data, data_base, stack_top,
+//     mem_size, n_argc), then n_code 9-byte records, n_data data bytes, then
+//     n_argc (idx:u32, argc:u32) pairs.  Same 9-byte (op:i8, imm:i64) record.
+// The parsed Image carries a WordCfg (W64/W32) so the VM runs the matching VALUE
+// width -- everything else (image record layout, addressing) is identical.
 pub struct Image {
     pub n_code: usize,
     pub ops: Vec<u8>,
@@ -36,6 +45,7 @@ pub struct Image {
     pub stack_top: u64,
     pub mem_size: u64,
     pub argc_at: Vec<u32>,
+    pub word: WordCfg,
 }
 
 fn rd_u32(b: &[u8], o: usize) -> u32 {
@@ -53,9 +63,19 @@ fn rd_i64(b: &[u8], o: usize) -> i64 {
 }
 
 pub fn parse_image(raw: &[u8]) -> Result<Image, &'static str> {
-    if raw.len() < 40 || &raw[..8] != b"C4IMG64\0" {
-        return Err("bad magic");
+    if raw.len() < 40 {
+        return Err("too short");
     }
+    if &raw[..8] == b"C4IMG64\0" {
+        parse_c4img64(raw)
+    } else if &raw[..8] == b"C4IMG32\0" {
+        parse_c4img32(raw)
+    } else {
+        Err("bad magic")
+    }
+}
+
+fn parse_c4img64(raw: &[u8]) -> Result<Image, &'static str> {
     let n_code = rd_u32(raw, 8) as usize;
     let n_data = rd_u32(raw, 12) as usize;
     let data_base = rd_u64(raw, 16);
@@ -93,6 +113,55 @@ pub fn parse_image(raw: &[u8]) -> Result<Image, &'static str> {
         stack_top,
         mem_size,
         argc_at,
+        word: W64,
+    })
+}
+
+fn parse_c4img32(raw: &[u8]) -> Result<Image, &'static str> {
+    // header: 8-byte magic then SIX u32s (n_code, n_data, data_base, stack_top,
+    // mem_size, n_argc); then n_code 9-byte (op:i8, imm:i64) records; n_data data
+    // bytes; then n_argc (idx:u32, argc:u32) pairs (AFTER the data, count in hdr).
+    if raw.len() < 32 {
+        return Err("c4img32 too short");
+    }
+    let n_code = rd_u32(raw, 8) as usize;
+    let n_data = rd_u32(raw, 12) as usize;
+    let data_base = rd_u32(raw, 16) as u64;
+    let stack_top = rd_u32(raw, 20) as u64;
+    let mem_size = rd_u32(raw, 24) as u64;
+    let n_argc = rd_u32(raw, 28) as usize;
+    let mut ops = vec![0u8; n_code];
+    let mut imms = vec![0i64; n_code];
+    let mut off = 32usize;
+    for i in 0..n_code {
+        ops[i] = raw[off];
+        imms[i] = rd_i64(raw, off + 1);
+        off += 9;
+    }
+    let data = raw[off..off + n_data].to_vec();
+    off += n_data;
+    let mut argc_at = vec![0u32; n_code];
+    for _ in 0..n_argc {
+        if off + 8 > raw.len() {
+            break;
+        }
+        let idx = rd_u32(raw, off) as usize;
+        let ac = rd_u32(raw, off + 4);
+        if idx < n_code {
+            argc_at[idx] = ac;
+        }
+        off += 8;
+    }
+    Ok(Image {
+        n_code,
+        ops,
+        imms,
+        data,
+        data_base,
+        stack_top,
+        mem_size,
+        argc_at,
+        word: W32,
     })
 }
 
@@ -247,6 +316,7 @@ pub struct Machine {
     pub exit_code: i64,
     pub host: MemHost,
     pub screens0_addr: u64, // resolved framebuffer address (0 = unknown)
+    pub word: WordCfg,      // VALUE-width config (W32 for the C4IMG32 E1M1 image)
 }
 
 impl Machine {
@@ -270,6 +340,7 @@ impl Machine {
             exit_code: 0,
             host,
             screens0_addr: 0,
+            word: img.word,
         }
     }
 
@@ -294,6 +365,7 @@ impl Machine {
                 cycle: self.cycle,
                 halted: self.halted,
                 exit_code: self.exit_code,
+                w: self.word,
             };
             vm.run(target, &mut self.host);
             self.ax = vm.ax;

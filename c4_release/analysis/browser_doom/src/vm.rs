@@ -57,9 +57,29 @@ pub const FSTAT: u8 = 41;
 pub const GETCHAR: u8 = 64;
 pub const PUTCHAR: u8 = 65;
 
-pub const STRIDE: u64 = 8; // addressing stride
-pub const MASK: u64 = 0xFFFF_FFFF_FFFF_FFFF; // 64-bit
+pub const STRIDE: u64 = 8; // addressing stride (STACK SLOT size; 8 in BOTH the
+                           // 64-bit c4vm.py AND the 32-bit c4vm32.py -- only the
+                           // VALUE width differs, see WordCfg below).
+pub const MASK: u64 = 0xFFFF_FFFF_FFFF_FFFF; // 64-bit VALUE mask
 pub const SIGN: u64 = 1 << 63;
+
+// ---- word (VALUE) width config -------------------------------------------
+// The c4-ISA has two byte-exact reference VMs: c4vm.py (64-bit values, this file
+// was a line-for-line port) and c4vm32.py (32-bit values, 8-byte stack STRIDE).
+// The DOOM interactive_full E1M1 gameplay port is byte-exact on the 32-BIT stack
+// (c4vm32 <-> native c4draft, DEMO1 whole-run byte-exact); under 64-bit VALUES it
+// computes a wild char* (a 32<->64 pointer-width bug in the port) that c4vm.py and
+// native x86_64 both fault on.  So the browser runs the level image in 32-bit VALUE
+// mode to stay byte-exact to the proven 32-bit reference.  `WordCfg` selects the
+// VALUE width; STACK STRIDE stays 8 in both.
+#[derive(Copy, Clone)]
+pub struct WordCfg {
+    pub val: usize, // VALUE bytes touched by LI/SI/PSH/pop/JSR/ENT/LEV (4 or 8)
+    pub mask: u64,  // value mask (0xFFFF_FFFF for 32-bit, all-ones for 64-bit)
+    pub sign: u64,  // sign bit (1<<31 or 1<<63)
+}
+pub const W64: WordCfg = WordCfg { val: 8, mask: 0xFFFF_FFFF_FFFF_FFFF, sign: 1 << 63 };
+pub const W32: WordCfg = WordCfg { val: 4, mask: 0xFFFF_FFFF, sign: 1 << 31 };
 
 /// The host supplies OS-ish services: file I/O (backed by real fs natively, or an
 /// in-memory WAD in the browser) and stdout. Byte-exact to c4vm.py's syscall
@@ -91,8 +111,10 @@ pub struct Vm<'a> {
     pub cycle: u64,
     pub halted: bool,
     pub exit_code: i64,
+    pub w: WordCfg, // VALUE-width config (W64 default; W32 for the 32-bit port)
 }
 
+#[allow(dead_code)]
 #[inline(always)]
 fn sx(v: u64) -> i64 {
     v as i64
@@ -120,20 +142,44 @@ impl<'a> Vm<'a> {
             cycle: 0,
             halted: false,
             exit_code: 0,
+            w: W64,
         }
     }
 
+    /// Load a VALUE word (VAL bytes) from `addr`, zero-extended to u64.
     #[inline(always)]
-    fn ld(&self, addr: u64) -> u64 {
+    fn ldw(&self, addr: u64) -> u64 {
         let a = addr as usize;
         let mut b = [0u8; 8];
-        b.copy_from_slice(&self.mem[a..a + 8]);
-        u64::from_le_bytes(b)
+        b[..self.w.val].copy_from_slice(&self.mem[a..a + self.w.val]);
+        u64::from_le_bytes(b) & self.w.mask
+    }
+    /// Store the low VAL bytes of `val` at `addr`.
+    #[inline(always)]
+    fn stw(&mut self, addr: u64, val: u64) {
+        let a = addr as usize;
+        let bytes = val.to_le_bytes();
+        self.mem[a..a + self.w.val].copy_from_slice(&bytes[..self.w.val]);
+    }
+    /// Sign-extend a VALUE word to i64 per the configured word width.
+    #[inline(always)]
+    fn sxw(&self, v: u64) -> i64 {
+        let v = v & self.w.mask;
+        if v & self.w.sign != 0 {
+            (v | !self.w.mask) as i64
+        } else {
+            v as i64
+        }
+    }
+
+    // Back-compat aliases for the fixed-64-bit helpers used by syscall/fstat.
+    #[inline(always)]
+    fn ld(&self, addr: u64) -> u64 {
+        self.ldw(addr)
     }
     #[inline(always)]
     fn st(&mut self, addr: u64, val: u64) {
-        let a = addr as usize;
-        self.mem[a..a + 8].copy_from_slice(&val.to_le_bytes());
+        self.stw(addr, val)
     }
 
     fn cstr_end(&self, addr: u64) -> usize {
@@ -170,13 +216,13 @@ impl<'a> Vm<'a> {
             }
             CLOS => host.close(argv[0]) & MASK,
             PRTF => self.printf(&argv, n, host),
-            LSEEK => host.lseek(argv[0], sx(argv[1]), argv[2]) & MASK,
+            LSEEK => host.lseek(argv[0], self.sxw(argv[1]), argv[2]) & self.w.mask,
             FSTAT => match host.fstat_size(argv[0]) {
                 Some(size) => {
-                    self.st(argv[1] & MASK, size & MASK);
+                    self.st(argv[1] & self.w.mask, size & self.w.mask);
                     0
                 }
-                None => MASK,
+                None => self.w.mask,
             },
             PUTCHAR => {
                 host.putchar((argv[0] & 0xFF) as u8);
@@ -185,7 +231,7 @@ impl<'a> Vm<'a> {
             GETCHAR => host.getchar(),
             _ => 0,
         };
-        self.ax = r & MASK;
+        self.ax = r & self.w.mask;
     }
 
     // printf: byte-exact port of c4vm.py._printf (which delegates to Python %).
@@ -242,14 +288,17 @@ impl<'a> Vm<'a> {
             }
             let arg = if ai < argv.len() { argv[ai] } else { 0 };
             ai += 1;
+            // width-aware masking/sign: %d sign-extends at the VALUE width,
+            // %u/%x/%p mask at the VALUE width (byte-exact to c4vm{,32}.py).
+            let wmask = self.w.mask;
             match conv {
-                b'd' | b'i' => fmt_int(&mut out, spec.as_slice(), sx(arg) as i128, false),
-                b'u' => fmt_int(&mut out, spec.as_slice(), (arg & MASK) as i128, true),
-                b'x' | b'X' => fmt_hex(&mut out, spec.as_slice(), arg & MASK, conv),
+                b'd' | b'i' => fmt_int(&mut out, spec.as_slice(), self.sxw(arg) as i128, false),
+                b'u' => fmt_int(&mut out, spec.as_slice(), (arg & wmask) as i128, true),
+                b'x' | b'X' => fmt_hex(&mut out, spec.as_slice(), arg & wmask, conv),
                 b'c' => out.push((arg & 0xFF) as u8),
                 b'p' => {
                     // "0x%x"
-                    push_hex_plain(&mut out, arg & MASK);
+                    push_hex_plain(&mut out, arg & wmask);
                 }
                 b's' => {
                     let sa = arg;
@@ -275,6 +324,34 @@ impl<'a> Vm<'a> {
     /// or the budget is exhausted. Byte-exact to c4vm.py C4VM.run.
     pub fn run<H: Host>(&mut self, max_cycles: u64, host: &mut H) {
         let ncode = self.n_code;
+        // VALUE-width config, hoisted into locals for the hot loop. VAL is the
+        // number of VALUE bytes each word touches (4 for c4vm32, 8 for c4vm.py);
+        // the stack SLOT stride is 8 in BOTH.  WMASK/WSIGN size the value & sign.
+        let val = self.w.val;
+        let wmask = self.w.mask;
+        let wsign = self.w.sign;
+        // load a VALUE word (VAL bytes) from mem, zero-extended, masked.
+        #[inline(always)]
+        fn ldw(mem: &[u8], a: usize, val: usize, wmask: u64) -> u64 {
+            let mut b = [0u8; 8];
+            b[..val].copy_from_slice(&mem[a..a + val]);
+            u64::from_le_bytes(b) & wmask
+        }
+        // store the low VAL bytes of val at a.
+        #[inline(always)]
+        fn stw(mem: &mut [u8], a: usize, v: u64, val: usize) {
+            let bytes = v.to_le_bytes();
+            mem[a..a + val].copy_from_slice(&bytes[..val]);
+        }
+        // sign-extend a VALUE word to i64 per the configured width.
+        let sxw = |v: u64| -> i64 {
+            let v = v & wmask;
+            if v & wsign != 0 {
+                (v | !wmask) as i64
+            } else {
+                v as i64
+            }
+        };
         let mut ax = self.ax;
         let mut sp = self.sp;
         let mut bp = self.bp;
@@ -292,56 +369,45 @@ impl<'a> Vm<'a> {
 
             match op {
                 LI => {
-                    let a = (ax & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = u64::from_le_bytes(b);
+                    let a = (ax & wmask) as usize;
+                    ax = ldw(self.mem, a, val, wmask);
                 }
-                LEA => ax = bp.wrapping_add(imm) & MASK,
-                IMM => ax = imm & MASK,
+                LEA => ax = bp.wrapping_add(imm) & wmask,
+                IMM => ax = imm & wmask,
                 PSH => {
-                    sp = sp.wrapping_sub(8) & MASK;
-                    let a = sp as usize;
-                    self.mem[a..a + 8].copy_from_slice(&(ax & MASK).to_le_bytes());
+                    sp = sp.wrapping_sub(STRIDE) & MASK;
+                    stw(self.mem, sp as usize, ax & wmask, val);
                 }
                 ADD => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b).wrapping_add(ax)) & MASK;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask).wrapping_add(ax)) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 SUB => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b).wrapping_sub(ax)) & MASK;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask).wrapping_sub(ax)) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 SI => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    let dst = (u64::from_le_bytes(b) & MASK) as usize;
-                    self.mem[dst..dst + 8].copy_from_slice(&(ax & MASK).to_le_bytes());
-                    sp = sp.wrapping_add(8);
+                    let dst = (ldw(self.mem, a, val, wmask)) as usize;
+                    stw(self.mem, dst, ax & wmask, val);
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 LC => {
-                    let a = (ax & MASK) as usize;
+                    let a = (ax & wmask) as usize;
                     let b = self.mem[a];
                     ax = if b & 0x80 != 0 {
-                        (b as u64).wrapping_sub(0x100) & MASK
+                        (b as u64).wrapping_sub(0x100) & wmask
                     } else {
                         b as u64
                     };
                 }
                 SC => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    let dst = (u64::from_le_bytes(b) & MASK) as usize;
+                    let dst = (ldw(self.mem, a, val, wmask)) as usize;
                     self.mem[dst] = (ax & 0xFF) as u8;
-                    sp = sp.wrapping_add(8);
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 JMP => pc = imm.wrapping_mul(8),
                 BZ => {
@@ -355,15 +421,13 @@ impl<'a> Vm<'a> {
                     }
                 }
                 JSR => {
-                    sp = sp.wrapping_sub(8) & MASK;
-                    let a = sp as usize;
-                    self.mem[a..a + 8].copy_from_slice(&(pc & MASK).to_le_bytes());
+                    sp = sp.wrapping_sub(STRIDE) & MASK;
+                    stw(self.mem, sp as usize, pc & wmask, val);
                     pc = imm.wrapping_mul(8);
                 }
                 ENT => {
-                    sp = sp.wrapping_sub(8) & MASK;
-                    let a = sp as usize;
-                    self.mem[a..a + 8].copy_from_slice(&(bp & MASK).to_le_bytes());
+                    sp = sp.wrapping_sub(STRIDE) & MASK;
+                    stw(self.mem, sp as usize, bp & wmask, val);
                     bp = sp;
                     sp = sp.wrapping_sub(imm);
                 }
@@ -371,129 +435,98 @@ impl<'a> Vm<'a> {
                 LEV => {
                     sp = bp;
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    bp = u64::from_le_bytes(b);
-                    sp = sp.wrapping_add(8);
+                    bp = ldw(self.mem, a, val, wmask);
+                    sp = sp.wrapping_add(STRIDE);
                     let a2 = (sp & MASK) as usize;
-                    let mut b2 = [0u8; 8];
-                    b2.copy_from_slice(&self.mem[a2..a2 + 8]);
-                    pc = u64::from_le_bytes(b2);
-                    sp = sp.wrapping_add(8);
+                    pc = ldw(self.mem, a2, val, wmask);
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 MUL => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    let x = u64::from_le_bytes(b) as i64;
-                    let y = ax as i64;
-                    ax = (x.wrapping_mul(y)) as u64 & MASK;
-                    sp = sp.wrapping_add(8);
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    let y = sxw(ax);
+                    ax = (x.wrapping_mul(y)) as u64 & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 EQ => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b) == ax) as u64;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask) == (ax & wmask)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 NE => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b) != ax) as u64;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask) != (ax & wmask)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 LT => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = ((u64::from_le_bytes(b) as i64) < (ax as i64)) as u64;
-                    sp = sp.wrapping_add(8);
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) < sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 GT => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = ((u64::from_le_bytes(b) as i64) > (ax as i64)) as u64;
-                    sp = sp.wrapping_add(8);
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) > sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 LE => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = ((u64::from_le_bytes(b) as i64) <= (ax as i64)) as u64;
-                    sp = sp.wrapping_add(8);
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) <= sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 GE => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = ((u64::from_le_bytes(b) as i64) >= (ax as i64)) as u64;
-                    sp = sp.wrapping_add(8);
+                    ax = (sxw(ldw(self.mem, a, val, wmask)) >= sxw(ax)) as u64;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 AND => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b) & ax) & MASK;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask) & ax) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 OR => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b) | ax) & MASK;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask) | ax) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 XOR => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b) ^ ax) & MASK;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask) ^ ax) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 SHL => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    ax = (u64::from_le_bytes(b).wrapping_shl((ax & 63) as u32)) & MASK;
-                    sp = sp.wrapping_add(8);
+                    ax = (ldw(self.mem, a, val, wmask).wrapping_shl((ax & 63) as u32)) & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 SHR => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    let x = u64::from_le_bytes(b) as i64;
-                    ax = (x >> (ax & 63)) as u64 & MASK; // arithmetic shift
-                    sp = sp.wrapping_add(8);
+                    // arithmetic shift on the SIGN-EXTENDED value, then re-mask.
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    ax = (x >> (ax & 63)) as u64 & wmask;
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 DIV => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    let x = u64::from_le_bytes(b) as i64;
-                    let y = ax as i64;
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    let y = sxw(ax);
                     ax = if y != 0 {
                         // C trunc-toward-zero. i64 wrapping to match python int(x/y).
-                        (x.wrapping_div(y)) as u64 & MASK
+                        (x.wrapping_div(y)) as u64 & wmask
                     } else {
                         0
                     };
-                    sp = sp.wrapping_add(8);
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 MOD => {
                     let a = (sp & MASK) as usize;
-                    let mut b = [0u8; 8];
-                    b.copy_from_slice(&self.mem[a..a + 8]);
-                    let x = u64::from_le_bytes(b) as i64;
-                    let y = ax as i64;
+                    let x = sxw(ldw(self.mem, a, val, wmask));
+                    let y = sxw(ax);
                     ax = if y != 0 {
-                        (x.wrapping_rem(y)) as u64 & MASK
+                        (x.wrapping_rem(y)) as u64 & wmask
                     } else {
                         0
                     };
-                    sp = sp.wrapping_add(8);
+                    sp = sp.wrapping_add(STRIDE);
                 }
                 OPEN | READ | CLOS | PRTF | LSEEK | FSTAT | PUTCHAR | GETCHAR => {
                     self.ax = ax;
@@ -510,7 +543,7 @@ impl<'a> Vm<'a> {
                 }
                 EXIT | MALC => {
                     self.halted = true;
-                    self.exit_code = ax as i64;
+                    self.exit_code = sxw(ax);
                     break;
                 }
                 NOP => {}

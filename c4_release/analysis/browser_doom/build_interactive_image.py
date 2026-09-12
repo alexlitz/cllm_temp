@@ -1,38 +1,47 @@
 #!/usr/bin/env python3
-"""build_doom_image.py -- compile the ported Doom (doom_run.c) with the
-c4_release compile_c Compiler and emit a compact binary image ("C4IMG64")
-that the Rust/WASM c4 VM loads.  Also runs the c4vm.py (64-bit) REFERENCE to
-the title frame and records the exact cycle count + framebuffer SHA so the Rust
-VM can be gated byte-exact against it.
+"""build_interactive_image.py -- build the PLAYABLE E1M1 LEVEL-BOOT Doom image
+for the browser/WASM c4 VM.
 
-Image format (little-endian, header 40 bytes):
-  [0:8]   magic  b"C4IMG64\0"
-  [8:12]  n_code   u32   number of (op,imm) records
-  [12:16] n_data   u32   data-segment length in bytes
-  [16:24] data_base u64  load address of the data segment
-  [24:32] stack_top u64  initial SP/BP
-  [32:40] mem_size  u64  total linear-memory size (bytes)
-  then n_code records, each 9 bytes: op:u8, imm:i64 (LE)
-  then n_data bytes of the data segment
-  then a u32 n_argc, then n_argc pairs (idx:u32, argc:u32) for syscall sites
+The interactive_full E1M1 gameplay port (id_port/interactive_full/doom_interactive.c,
+produced by assemble_interactive.py with C4_DOOM_BOOT=level: real G_ driver + full
+play sim, input un-stubbed via fd0, wipe=0, singletics=1) is byte-exact on the
+**32-bit-VALUE** c4 stack (c4vm32.py <-> native c4draft; DEMO1 whole-run byte-exact).
+Under 64-bit VALUES it computes a wild char* (a latent 32<->64 pointer-width bug in
+the port) that both c4vm.py (64-bit) and native x86_64 c4draft FAULT on -- only a
+wasm32 usize truncation would paper over it (non-byte-exact).  So the browser runs
+this image in the c4 VM's **32-bit VALUE mode** (C4IMG32; src/vm.rs WordCfg=W32),
+staying byte-exact to the proven c4vm32.py reference (first E1M1 frame SHA 615cc11b).
 
-The WAD is NOT embedded here; the frontend supplies doom1.wad as a byte array
-that backs the open/read/lseek/close/fstat syscalls in the VM.
+This script emits a C4IMG32 image (same format the native c4vm32.py / c4draft load)
+and records a c4vm32.py per-frame reference (scripted turn/forward/fire input) so
+the Rust/WASM VM can be gated byte-exact.
+
+Image format C4IMG32 (little-endian): 8-byte magic "C4IMG32\0" then six u32
+(n_code, n_data, data_base, stack_top, mem_size, n_argc); then n_code 9-byte
+(op:i8, imm:i64) records; then n_data data bytes; then n_argc (idx:u32, argc:u32)
+pairs.  The WAD is NOT embedded; the frontend supplies doom1.wad.
 """
-import sys, os, struct, time, hashlib, argparse
+import sys, os, struct, time, hashlib, json, argparse
 from pathlib import Path
 
+# The E1M1 level-boot source + the 32-bit build path both live in c4_doom's
+# interactive_full.  Prefer the dedicated task-playdoom-e1m1 worktree.
+IF_DIRS = [
+    Path("/home/alexlitz/Documents/misc/c4_doom/.wt-playdoom-e1m1/id_port/"
+         "interactive_full"),
+    Path("/home/alexlitz/Documents/misc/c4_doom/id_port/interactive_full"),
+]
 ID_PORT = Path("/home/alexlitz/Documents/misc/c4_doom/id_port")
 C4_RELEASE = Path("/home/alexlitz/Documents/misc/c4_release/c4_release")
 sys.path.insert(0, str(C4_RELEASE))
 sys.path.insert(0, str(ID_PORT))
 
 from src.compiler import Compiler, Op, Symbol, INT  # noqa: E402
-import c4vm  # noqa: E402  (the 64-bit reference)
+import c4vm32  # noqa: E402  (the 32-bit reference the E1M1 port is byte-exact to)
 
 LSEEK, FSTAT = 40, 41
-SYSCALL_OPS = {c4vm.OPEN, c4vm.READ, c4vm.CLOS, c4vm.PRTF, LSEEK, FSTAT,
-               c4vm.PUTCHAR, c4vm.GETCHAR}
+SYSCALL_OPS = {c4vm32.OPEN, c4vm32.READ, c4vm32.CLOS, c4vm32.PRTF, LSEEK, FSTAT,
+               c4vm32.PUTCHAR, c4vm32.GETCHAR}
 
 
 def _register_op(value):
@@ -74,15 +83,25 @@ def compute_argc(code):
     return argc_at
 
 
-def compile_doom():
-    src = (ID_PORT / "interactive" / "doom_interactive.c").read_text()
+def _find_src():
+    for d in IF_DIRS:
+        p = d / "doom_interactive.c"
+        if p.exists():
+            return p
+    raise SystemExit(
+        "no interactive_full/doom_interactive.c found -- build it in c4_doom "
+        "first: C4_DOOM_BOOT=level python3 assemble_interactive.py")
+
+
+def compile_doom(src_path):
+    src = Path(src_path).read_text()
     stdlib_path = C4_RELEASE / "src" / "compiler" / "stdlib" / "memory.c4"
     if not stdlib_path.exists():
         stdlib_path = C4_RELEASE / "src" / "stdlib" / "memory.c4"
     stdlib = stdlib_path.read_text()
     sys.setrecursionlimit(1_000_000)
 
-    print("compiling doom_run.c ...", flush=True)
+    print(f"compiling {src_path} (E1M1 level-boot, 32-bit) ...", flush=True)
     t0 = time.time()
     probe = DoomCompiler()
     probe.compile(src + "\n" + stdlib)
@@ -103,70 +122,99 @@ def compile_doom():
 
 def write_image(path, code, data, argc_at):
     with open(path, "wb") as f:
-        f.write(b"C4IMG64\0")
-        f.write(struct.pack("<I", len(code)))
-        f.write(struct.pack("<I", len(data)))
-        f.write(struct.pack("<Q", c4vm.DATA_BASE))
-        f.write(struct.pack("<Q", c4vm.STACK_TOP))
-        f.write(struct.pack("<Q", c4vm.MEM_SIZE))
+        f.write(b"C4IMG32\0")
+        f.write(struct.pack("<IIIIII", len(code), len(data), c4vm32.DATA_BASE,
+                            c4vm32.STACK_TOP, c4vm32.MEM_SIZE, len(argc_at)))
         for op, imm in code:
-            f.write(struct.pack("<b", op if op < 128 else op - 256))
-            f.write(struct.pack("<q", imm))
+            f.write(struct.pack("<bq", op if op < 128 else op - 256, imm))
         f.write(bytes(data))
-        f.write(struct.pack("<I", len(argc_at)))
         for idx, ac in sorted(argc_at.items()):
             f.write(struct.pack("<II", idx, ac))
     print(f"  wrote image -> {path} ({os.path.getsize(path):,} bytes)", flush=True)
 
 
-def run_reference(code, data, argc_at, max_cycles):
+# scripted input (doom keycodes): idle to boot, then turn-right, forward,
+# turn-left, fire.  frame_index -> [(type, keycode), ...] fed BEFORE that tic.
+RIGHT, LEFT, UP, FIRE = 0xae, 0xac, 0xad, 157
+DEFAULT_INPUT = [
+    (8,  [(0, RIGHT)]), (12, [(1, RIGHT)]),
+    (13, [(0, UP)]),    (17, [(1, UP)]),
+    (18, [(0, LEFT)]),  (21, [(1, LEFT)]),
+    (22, [(0, FIRE)]),  (23, [(1, FIRE)]),
+]
+
+
+def run_reference(code, data, argc_at, n_frames, max_cycles):
     os.chdir(str(ID_PORT))  # so open("./doom1.wad") resolves
-    vm = c4vm.C4VM(code, data)
+    sched = {}
+    for fidx, evs in DEFAULT_INPUT:
+        sched.setdefault(fidx, []).extend(evs)
+
+    vm = c4vm32.C4VM32(code, stdin=bytearray(), data=data)
     vm.progress_every = 0
-    print(f"running c4vm.py (64-bit) reference to title frame "
-          f"(max {max_cycles:,} cycles) ...", flush=True)
+    print(f"running c4vm32.py reference for {n_frames} E1M1 frames "
+          f"(scripted input; max {max_cycles:,} cycles) ...", flush=True)
     t0 = time.time()
-    vm.run(max_cycles=max_cycles, syscall_argc=argc_at)
+    scanned = 0
+    prev_cycle = 0
+    frames = []
+    for fidx in range(n_frames):
+        for ty, code_k in sched.get(fidx, []):
+            vm.stdin += bytes([ty, code_k])
+        vm.stdin += b"\xff\x00"
+        got = None
+        while not vm.halted and vm.cycle < max_cycles:
+            vm.run(max_cycles=min(vm.cycle + 5_000_000, max_cycles),
+                   syscall_argc=argc_at)
+            out = bytes(vm.stdout)
+            nl = out.find(b"\n", scanned)
+            while nl != -1:
+                line = out[scanned:nl]
+                if len(line) >= 100000 and all(
+                        c in b"0123456789abcdef" for c in line[:64]):
+                    got = bytes.fromhex(line.decode("ascii"))
+                    scanned = nl + 1
+                    break
+                scanned = nl + 1
+                nl = out.find(b"\n", scanned)
+            if got is not None:
+                break
+        if got is None:
+            print(f"  (no frame {fidx} within budget; halted={vm.halted})",
+                  flush=True)
+            break
+        dcyc = vm.cycle - prev_cycle
+        prev_cycle = vm.cycle
+        sha = hashlib.sha256(got).hexdigest()
+        frames.append({"frame": fidx, "cycle": vm.cycle, "dcycle": dcyc,
+                       "sha256": sha})
+        print(f"  FRAME {fidx:2d} cycle={vm.cycle:,} dcycle={dcyc:,} "
+              f"sha256={sha[:16]}", flush=True)
     dt = time.time() - t0
-    out = bytes(vm.stdout)
-    print(f"  ran {vm.cycle:,} cycles in {dt:.1f}s ({vm.cycle/dt/1e6:.3f}M/s); "
-          f"halted={vm.halted} exit={vm.exit_code} stdout={len(out):,}", flush=True)
-    # extract framebuffer hex line
-    frame = None
-    for ln in out.split(b"\n"):
-        if len(ln) >= 100000 and all(c in b"0123456789abcdef" for c in ln[:64]):
-            frame = ln
-    ref = {
-        "cycle": vm.cycle, "halted": vm.halted, "exit_code": vm.exit_code,
-        "pc": vm.pc, "ax": vm.ax, "sp": vm.sp, "bp": vm.bp,
-        "stdout_len": len(out),
-        "stdout_sha256": hashlib.sha256(out).hexdigest(),
-    }
-    if frame is not None:
-        fb = bytes.fromhex(frame.decode("ascii"))
-        ref["frame_len"] = len(fb)
-        ref["frame_sha256"] = hashlib.sha256(fb).hexdigest()
-        ref["frame_line_sha256"] = hashlib.sha256(frame + b"\n").hexdigest()
-        print(f"  TITLE FRAME: {len(fb):,} px sha256={ref['frame_sha256'][:16]}",
-              flush=True)
-    else:
-        print("  (no full frame emitted within max cycles)", flush=True)
-    return ref
+    print(f"  reference: {len(frames)} frames, {vm.cycle:,} cycles in {dt:.1f}s "
+          f"({vm.cycle/dt/1e6:.3f}M/s)", flush=True)
+    return {"n_frames": len(frames), "frames": frames, "input": DEFAULT_INPUT}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(Path(__file__).parent / "doom64.c4img"))
-    ap.add_argument("--ref-out", default=str(Path(__file__).parent / "doom64_ref.json"))
-    ap.add_argument("--max-cycles", type=int, default=2_000_000_000)
+    ap.add_argument("--src", default=None,
+                    help="interactive_full E1M1 level-boot doom_interactive.c")
+    ap.add_argument("--out", default=str(
+        Path(__file__).parent / "doom_interactive_level32.c4img"))
+    ap.add_argument("--ref-out", default=str(
+        Path(__file__).parent / "doom_interactive_level32_ref.json"))
+    ap.add_argument("--frames", type=int, default=26)
+    ap.add_argument("--max-cycles", type=int, default=4_000_000_000)
     ap.add_argument("--skip-ref", action="store_true")
     args = ap.parse_args()
 
-    code, data, argc_at = compile_doom()
+    src = Path(args.src) if args.src else _find_src()
+    code, data, argc_at = compile_doom(src)
     write_image(args.out, code, data, argc_at)
     if not args.skip_ref:
-        import json
-        ref = run_reference(code, data, argc_at, args.max_cycles)
+        ref = run_reference(code, data, argc_at, args.frames, args.max_cycles)
+        ref["src"] = str(src)
         Path(args.ref_out).write_text(json.dumps(ref, indent=2))
         print(f"  wrote reference -> {args.ref_out}", flush=True)
 
