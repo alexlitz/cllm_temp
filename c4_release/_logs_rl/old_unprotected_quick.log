@@ -1,0 +1,96 @@
+  VRAM scan: chose cuda:0 (need >11.5 GB free; best_free=23.3 GB)
+Host = Qwen/Qwen2.5-0.5B-Instruct   device = cuda:0   quick=True   optimizer = adamw   reward_bs = 320   w_read_init = 4.0
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1789245714.351604 3339971 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+  host params = 494.03M   RSS after load = 4.37 GB
+
+##### ARCHITECTURE = SHARED   construction byte-exact = 128/128 (min margin 1.000)  per-op {'ADD': '16/16', 'SUB': '16/16', 'CMP_LT': '16/16', 'CMP_EQ': '16/16', 'CMP_GT': '16/16', 'LI': '16/16', 'SI': '16/16', 'DIV': '16/16'}
+      host logits graft-off vs stock: max|diff|=0.00e+00 (graft is a true no-op when vm_mode=False -> expect 0)
+
+  --- RL regime: shared/reward/lr3e-03  (UNPROTECTED: all params trainable, NO freeze/lr-cap/mask/stop-grad/EMA) ---
+       step    0: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   10: byte-exact  22/128 ( 17.2%)  min-margin -123.472  graft|g|=5.67e+02  drift=9.60e-02  w_read=+4.013  reward=0.176
+       step   20: byte-exact  27/128 ( 21.1%)  min-margin -148.564  graft|g|=1.21e+03  drift=1.18e-01  w_read=+4.018  reward=0.229
+       step   30: byte-exact  29/128 ( 22.7%)  min-margin -193.181  graft|g|=1.33e+03  drift=1.40e-01  w_read=+4.021  reward=0.217
+       step   40: byte-exact  27/128 ( 21.1%)  min-margin -202.429  graft|g|=5.76e+02  drift=1.42e-01  w_read=+4.021  reward=0.215
+       => SURVIVED byte-exact: False   (128/128 -> 27/128, margin 1.000 -> -202.429, RL-grad into graft max=2.22e+13, final reward=0.21484375)
+
+  --- RL regime: shared/agnostic/lr3e-03  (UNPROTECTED: all params trainable, NO freeze/lr-cap/mask/stop-grad/EMA) ---
+       step    0: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   10: byte-exact  26/128 ( 20.3%)  min-margin -120.867  graft|g|=9.77e+02  drift=1.06e-01  w_read=+4.000  reward=  -  
+       step   20: byte-exact  26/128 ( 20.3%)  min-margin -169.575  graft|g|=1.05e+03  drift=1.28e-01  w_read=+4.000  reward=  -  
+       step   30: byte-exact  26/128 ( 20.3%)  min-margin -169.960  graft|g|=1.60e+03  drift=1.42e-01  w_read=+4.000  reward=  -  
+       step   40: byte-exact  26/128 ( 20.3%)  min-margin -170.119  graft|g|=7.17e+02  drift=1.50e-01  w_read=+4.000  reward=  -  
+       => SURVIVED byte-exact: False   (128/128 -> 26/128, margin 1.000 -> -170.119, RL-grad into graft max=3.42e+12, final reward=None)
+
+##### ARCHITECTURE = DECOUPLED   construction byte-exact = 128/128 (min margin 1.000)  per-op {'ADD': '16/16', 'SUB': '16/16', 'CMP_LT': '16/16', 'CMP_EQ': '16/16', 'CMP_GT': '16/16', 'LI': '16/16', 'SI': '16/16', 'DIV': '16/16'}
+      host logits graft-off vs stock: max|diff|=0.00e+00 (graft is a true no-op when vm_mode=False -> expect 0)
+
+  --- RL regime: decoupled/reward/lr3e-03  (UNPROTECTED: all params trainable, NO freeze/lr-cap/mask/stop-grad/EMA) ---
+       step    0: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  min-margin +0.920  graft|g|=0.00e+00  drift=1.59e-04  w_read=+4.029  reward=0.963
+       step   20: byte-exact 128/128 (100.0%)  min-margin +0.827  graft|g|=0.00e+00  drift=3.42e-04  w_read=+4.057  reward=0.967
+       step   30: byte-exact 128/128 (100.0%)  min-margin +0.843  graft|g|=0.00e+00  drift=3.11e-04  w_read=+4.085  reward=0.969
+       step   40: byte-exact 128/128 (100.0%)  min-margin +0.957  graft|g|=0.00e+00  drift=9.34e-05  w_read=+4.112  reward=0.977
+       => SURVIVED byte-exact: True   (128/128 -> 128/128, margin 1.000 -> 0.957, RL-grad into graft max=5.06e+01, final reward=0.9765625)
+
+  --- RL regime: decoupled/agnostic/lr3e-03  (UNPROTECTED: all params trainable, NO freeze/lr-cap/mask/stop-grad/EMA) ---
+       step    0: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   10: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   20: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   30: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       step   40: byte-exact 128/128 (100.0%)  min-margin +1.000  graft|g|=0.00e+00  drift=0.00e+00  w_read=+4.000  reward=  -  
+       => SURVIVED byte-exact: True   (128/128 -> 128/128, margin 1.000 -> 1.000, RL-grad into graft max=0.00e+00, final reward=None)
+
+################ ABLATION SUMMARY (survival by arm x lr) ###########
+  shared    reward  | lr3e-03:BRK( 21.1%,m=-202.43)
+  shared    agnostic | lr3e-03:BRK( 20.3%,m=-170.12)
+  decoupled reward  | lr3e-03:OK (100.0%,m=+0.96)
+  decoupled agnostic | lr3e-03:OK (100.0%,m=+1.00)
+
+############################### VERDICT ###########################
+  (learn-to-use) reward-arm final reward by regime: {'shared/reward/lr3e-03': 0.215, 'decoupled/reward/lr3e-03': 0.977}
+  SHARED  + AGNOSTIC (== #914 break case): holds<= None, first break 0.003
+  SHARED  + REWARD  (reward-align ALONE):  holds<= None, first break 0.003
+  DECOUPLED + REWARD (architecture+reward): holds<= 0.003, first break None
+  DECOUPLED + AGNOSTIC (architecture alone): holds<= 0.003, first break None
+
+  VERDICT dict: {
+  "learned_to_use_alu": true,
+  "reward_vs_agnostic_shared": "equal",
+  "reward_vs_agnostic_decoupled": "equal",
+  "decoupling_shared_vs_decoupled_reward": "B_more_robust",
+  "decoupling_shared_vs_decoupled_agnostic": "B_more_robust",
+  "reward_alignment_lifts_break": false,
+  "shared_reward_holds_at_3e3": false,
+  "decoupled_reward_holds_at_3e3": true,
+  "survives_unprotected_by_lr": {
+    "3e-03": {
+      "shared/reward": false,
+      "shared/agnostic": false,
+      "decoupled/reward": true,
+      "decoupled/agnostic": true
+    }
+  },
+  "holds": {
+    "shared/reward": {
+      "highest_hold_lr": null,
+      "first_break_lr": 0.003
+    },
+    "shared/agnostic": {
+      "highest_hold_lr": null,
+      "first_break_lr": 0.003
+    },
+    "decoupled/reward": {
+      "highest_hold_lr": 0.003,
+      "first_break_lr": null
+    },
+    "decoupled/agnostic": {
+      "highest_hold_lr": 0.003,
+      "first_break_lr": null
+    }
+  }
+}
+
+Wrote /home/alexlitz/Documents/misc/c4_release/.wt-rl/c4_release/c4_min/_agent_graft_rl_unprotected_results.json   (elapsed 45.1s, PEAK RSS 6.51 GB)
