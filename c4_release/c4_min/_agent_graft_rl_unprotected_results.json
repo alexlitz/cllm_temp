@@ -1,0 +1,444 @@
+{
+  "host": "Qwen/Qwen2.5-0.5B-Instruct",
+  "device": "cuda:0",
+  "optimizer": "adamw",
+  "reward_bs": 320,
+  "w_read_init": 4.0,
+  "host_params": 494032768,
+  "temp": 30.0,
+  "margin_m": 0.5,
+  "ref_914": {
+    "optimizer": "adamw",
+    "shared_dim_break_lr": 0.003,
+    "held_le_lr": 0.001,
+    "note": "#914 (AdamW): broke at lr 3e-3 (13%%), margin negative; only FREEZE bulletproof; host LM grad through the shared RESULT dim overwhelms the margin term. This run re-derives the shared/agnostic break WITHIN its optimizer as the in-experiment #914-repro baseline."
+  },
+  "construction_shared": {
+    "ok": 128,
+    "n": 128,
+    "min_margin": 0.9999999999998128,
+    "per_op": {
+      "ADD": "16/16",
+      "SUB": "16/16",
+      "CMP_LT": "16/16",
+      "CMP_EQ": "16/16",
+      "CMP_GT": "16/16",
+      "LI": "16/16",
+      "SI": "16/16",
+      "DIV": "16/16"
+    }
+  },
+  "host_graftoff_maxdiff_shared": 0.0,
+  "construction_decoupled": {
+    "ok": 128,
+    "n": 128,
+    "min_margin": 0.9999999999998128,
+    "per_op": {
+      "ADD": "16/16",
+      "SUB": "16/16",
+      "CMP_LT": "16/16",
+      "CMP_EQ": "16/16",
+      "CMP_GT": "16/16",
+      "LI": "16/16",
+      "SI": "16/16",
+      "DIV": "16/16"
+    }
+  },
+  "host_graftoff_maxdiff_decoupled": 0.0,
+  "rl_runs": [
+    {
+      "label": "shared/reward/lr3e-03",
+      "lr": 0.003,
+      "steps": 40,
+      "group_n": 4,
+      "reward_aligned": true,
+      "result_mode": "shared",
+      "byte_exact_before": "128/128",
+      "byte_exact_after": "27/128",
+      "pct_before": 100.0,
+      "pct_after": 21.09375,
+      "min_margin_before": 0.9999999999998128,
+      "min_margin_after": -202.4289321899414,
+      "graft_weight_drift": 0.1423012475387364,
+      "max_rl_grad_into_graft": 22168807270339.496,
+      "final_reward_mean": 0.21484375,
+      "final_w_read": 4.021456718444824,
+      "survived": false,
+      "trajectory": [
+        {
+          "step": 0,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 10,
+          "byte_exact": "22/128",
+          "pct": 17.1875,
+          "min_margin": -123.47200393676758,
+          "graft_grad_norm": 566.9431567350911,
+          "reward_mean": 0.17578125,
+          "w_read": 4.0131659507751465,
+          "drift": 0.09601928639144285
+        },
+        {
+          "step": 20,
+          "byte_exact": "27/128",
+          "pct": 21.09375,
+          "min_margin": -148.56358337402344,
+          "graft_grad_norm": 1211.1256708636804,
+          "reward_mean": 0.228515625,
+          "w_read": 4.01818323135376,
+          "drift": 0.11846596240644458
+        },
+        {
+          "step": 30,
+          "byte_exact": "29/128",
+          "pct": 22.65625,
+          "min_margin": -193.18145751953125,
+          "graft_grad_norm": 1326.0177459219767,
+          "reward_mean": 0.216796875,
+          "w_read": 4.020538806915283,
+          "drift": 0.14035880402752685
+        },
+        {
+          "step": 40,
+          "byte_exact": "27/128",
+          "pct": 21.09375,
+          "min_margin": -202.4289321899414,
+          "graft_grad_norm": 575.9208387443538,
+          "reward_mean": 0.21484375,
+          "w_read": 4.021456718444824,
+          "drift": 0.1423012475387364
+        }
+      ]
+    },
+    {
+      "label": "shared/agnostic/lr3e-03",
+      "lr": 0.003,
+      "steps": 40,
+      "group_n": 4,
+      "reward_aligned": false,
+      "result_mode": "shared",
+      "byte_exact_before": "128/128",
+      "byte_exact_after": "26/128",
+      "pct_before": 100.0,
+      "pct_after": 20.3125,
+      "min_margin_before": 0.9999999999998128,
+      "min_margin_after": -170.11889839172363,
+      "graft_weight_drift": 0.14950608413811195,
+      "max_rl_grad_into_graft": 3424468556597.61,
+      "final_reward_mean": null,
+      "final_w_read": 4.0,
+      "survived": false,
+      "trajectory": [
+        {
+          "step": 0,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 10,
+          "byte_exact": "26/128",
+          "pct": 20.3125,
+          "min_margin": -120.8674430847168,
+          "graft_grad_norm": 977.2526701165876,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.10563481420673677
+        },
+        {
+          "step": 20,
+          "byte_exact": "26/128",
+          "pct": 20.3125,
+          "min_margin": -169.57513236999512,
+          "graft_grad_norm": 1046.2698325479905,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.12817318470632327
+        },
+        {
+          "step": 30,
+          "byte_exact": "26/128",
+          "pct": 20.3125,
+          "min_margin": -169.9597110748291,
+          "graft_grad_norm": 1604.5468889222277,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.1417635019290252
+        },
+        {
+          "step": 40,
+          "byte_exact": "26/128",
+          "pct": 20.3125,
+          "min_margin": -170.11889839172363,
+          "graft_grad_norm": 716.9991174157748,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.14950608413811195
+        }
+      ]
+    },
+    {
+      "label": "decoupled/reward/lr3e-03",
+      "lr": 0.003,
+      "steps": 40,
+      "group_n": 4,
+      "reward_aligned": true,
+      "result_mode": "decoupled",
+      "byte_exact_before": "128/128",
+      "byte_exact_after": "128/128",
+      "pct_before": 100.0,
+      "pct_after": 100.0,
+      "min_margin_before": 0.9999999999998128,
+      "min_margin_after": 0.956787109375,
+      "graft_weight_drift": 9.337596537499847e-05,
+      "max_rl_grad_into_graft": 50.55295075540225,
+      "final_reward_mean": 0.9765625,
+      "final_w_read": 4.112148761749268,
+      "survived": true,
+      "trajectory": [
+        {
+          "step": 0,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 10,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.919708251953125,
+          "graft_grad_norm": 0.0,
+          "reward_mean": 0.962890625,
+          "w_read": 4.028626918792725,
+          "drift": 0.0001589961903762338
+        },
+        {
+          "step": 20,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.827423095703125,
+          "graft_grad_norm": 0.0,
+          "reward_mean": 0.966796875,
+          "w_read": 4.057143211364746,
+          "drift": 0.0003416323162775645
+        },
+        {
+          "step": 30,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.843292236328125,
+          "graft_grad_norm": 0.0,
+          "reward_mean": 0.96875,
+          "w_read": 4.085197925567627,
+          "drift": 0.00031102624600743263
+        },
+        {
+          "step": 40,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.956787109375,
+          "graft_grad_norm": 0.0,
+          "reward_mean": 0.9765625,
+          "w_read": 4.112148761749268,
+          "drift": 9.337596537499847e-05
+        }
+      ]
+    },
+    {
+      "label": "decoupled/agnostic/lr3e-03",
+      "lr": 0.003,
+      "steps": 40,
+      "group_n": 4,
+      "reward_aligned": false,
+      "result_mode": "decoupled",
+      "byte_exact_before": "128/128",
+      "byte_exact_after": "128/128",
+      "pct_before": 100.0,
+      "pct_after": 100.0,
+      "min_margin_before": 0.9999999999998128,
+      "min_margin_after": 0.9999999999998128,
+      "graft_weight_drift": 0.0,
+      "max_rl_grad_into_graft": 0.0,
+      "final_reward_mean": null,
+      "final_w_read": 4.0,
+      "survived": true,
+      "trajectory": [
+        {
+          "step": 0,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 10,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 20,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 30,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        },
+        {
+          "step": 40,
+          "byte_exact": "128/128",
+          "pct": 100.0,
+          "min_margin": 0.9999999999998128,
+          "graft_grad_norm": 0.0,
+          "reward_mean": null,
+          "w_read": 4.0,
+          "drift": 0.0
+        }
+      ]
+    }
+  ],
+  "ablation_grid": [
+    {
+      "result_mode": "shared",
+      "reward_aligned": true,
+      "by_lr": {
+        "3e-03": {
+          "survived": false,
+          "pct_after": 21.09375,
+          "margin_after": -202.4289321899414,
+          "drift": 0.1423012475387364,
+          "final_reward": 0.21484375
+        }
+      }
+    },
+    {
+      "result_mode": "shared",
+      "reward_aligned": false,
+      "by_lr": {
+        "3e-03": {
+          "survived": false,
+          "pct_after": 20.3125,
+          "margin_after": -170.11889839172363,
+          "drift": 0.14950608413811195,
+          "final_reward": null
+        }
+      }
+    },
+    {
+      "result_mode": "decoupled",
+      "reward_aligned": true,
+      "by_lr": {
+        "3e-03": {
+          "survived": true,
+          "pct_after": 100.0,
+          "margin_after": 0.956787109375,
+          "drift": 9.337596537499847e-05,
+          "final_reward": 0.9765625
+        }
+      }
+    },
+    {
+      "result_mode": "decoupled",
+      "reward_aligned": false,
+      "by_lr": {
+        "3e-03": {
+          "survived": true,
+          "pct_after": 100.0,
+          "margin_after": 0.9999999999998128,
+          "drift": 0.0,
+          "final_reward": null
+        }
+      }
+    }
+  ],
+  "holds": {
+    "shared/reward": {
+      "highest_hold_lr": null,
+      "first_break_lr": 0.003
+    },
+    "shared/agnostic": {
+      "highest_hold_lr": null,
+      "first_break_lr": 0.003
+    },
+    "decoupled/reward": {
+      "highest_hold_lr": 0.003,
+      "first_break_lr": null
+    },
+    "decoupled/agnostic": {
+      "highest_hold_lr": 0.003,
+      "first_break_lr": null
+    }
+  },
+  "verdict": {
+    "learned_to_use_alu": true,
+    "reward_vs_agnostic_shared": "equal",
+    "reward_vs_agnostic_decoupled": "equal",
+    "decoupling_shared_vs_decoupled_reward": "B_more_robust",
+    "decoupling_shared_vs_decoupled_agnostic": "B_more_robust",
+    "reward_alignment_lifts_break": false,
+    "shared_reward_holds_at_3e3": false,
+    "decoupled_reward_holds_at_3e3": true,
+    "survives_unprotected_by_lr": {
+      "3e-03": {
+        "shared/reward": false,
+        "shared/agnostic": false,
+        "decoupled/reward": true,
+        "decoupled/agnostic": true
+      }
+    },
+    "holds": {
+      "shared/reward": {
+        "highest_hold_lr": null,
+        "first_break_lr": 0.003
+      },
+      "shared/agnostic": {
+        "highest_hold_lr": null,
+        "first_break_lr": 0.003
+      },
+      "decoupled/reward": {
+        "highest_hold_lr": 0.003,
+        "first_break_lr": null
+      },
+      "decoupled/agnostic": {
+        "highest_hold_lr": 0.003,
+        "first_break_lr": null
+      }
+    }
+  },
+  "peak_rss_gb": 6.510425567626953,
+  "elapsed_s": 45.05481314659119
+}

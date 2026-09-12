@@ -1,0 +1,337 @@
+  VRAM scan: chose cuda:0 (best_free=23.3 GB)
+Host = Qwen/Qwen2.5-0.5B-Instruct  device=cuda:0  quick=False  optimizer=adamw
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1789244624.082875 3334527 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+  host params = 494.03M  RSS after load = 4.36 GB
+
+##### ARCH = SHARED  SCALE=60.0  n_freqs=13  select_gap=31.2
+      construction byte-exact = 320/320 (min bit margin 0.5000)  per-op {'ADD': '40/40', 'SUB': '40/40', 'CMP_LT': '40/40', 'CMP_EQ': '40/40', 'CMP_GT': '40/40', 'LI': '40/40', 'SI': '40/40', 'DIV': '40/40'}
+      host logits graft-off vs stock: max|diff|=0.00e+00
+
+  --- RL regime: shared/agnostic/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=3.89e-05  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=7.27e-05  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=1.08e-04  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=1.43e-04  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=1.78e-04  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=2.14e-04  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=2.46e-09, reward=None, route=1.000)
+
+  --- RL regime: shared/reward/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=3.89e-05  route=1.000  w_read=+4.057  reward=0.964
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=7.27e-05  route=1.000  w_read=+4.120  reward=0.979
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=1.08e-04  route=1.000  w_read=+4.201  reward=0.977
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=1.43e-04  route=1.000  w_read=+4.290  reward=0.975
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=1.79e-04  route=1.000  w_read=+4.371  reward=0.982
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=2.14e-04  route=1.000  w_read=+4.447  reward=0.978
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=2.46e-09, reward=0.9781250357627869, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.288e-11  W_key=0.000e+00  W_q=1.288e-11
+
+  --- RL regime: shared/agnostic/lr1e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact  81/320 ( 25.3%)  bit-margin -0.5000  drift=3.13e-01  route=0.253  w_read=+4.000  reward=  -  
+       step   40: byte-exact  60/320 ( 18.8%)  bit-margin -0.5000  drift=5.53e-01  route=0.188  w_read=+4.000  reward=  -  
+       step   60: byte-exact  80/320 ( 25.0%)  bit-margin -0.5000  drift=5.63e-01  route=0.250  w_read=+4.000  reward=  -  
+       step   80: byte-exact  78/320 ( 24.4%)  bit-margin -0.5000  drift=5.56e-01  route=0.244  w_read=+4.000  reward=  -  
+       step  100: byte-exact  80/320 ( 25.0%)  bit-margin -0.5000  drift=5.81e-01  route=0.250  w_read=+4.000  reward=  -  
+       step  120: byte-exact  72/320 ( 22.5%)  bit-margin -0.5000  drift=5.32e-01  route=0.225  w_read=+4.000  reward=  -  
+       => SURVIVED: False  (320/320 -> 72/320, margin 0.5000 -> -0.5000, RLgrad->graft max=1.16e+18, reward=None, route=0.225)
+
+  --- RL regime: shared/reward/lr1e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact  60/320 ( 18.8%)  bit-margin -0.5000  drift=3.27e-01  route=0.188  w_read=+4.074  reward=0.182
+       step   40: byte-exact  58/320 ( 18.1%)  bit-margin -0.5000  drift=5.94e-01  route=0.181  w_read=+4.083  reward=0.182
+       step   60: byte-exact  56/320 ( 17.5%)  bit-margin -0.5000  drift=6.30e-01  route=0.175  w_read=+4.084  reward=0.177
+       step   80: byte-exact  56/320 ( 17.5%)  bit-margin -0.5000  drift=5.84e-01  route=0.175  w_read=+4.084  reward=0.171
+       step  100: byte-exact  56/320 ( 17.5%)  bit-margin -0.5000  drift=6.84e-01  route=0.175  w_read=+4.084  reward=0.171
+       step  120: byte-exact  59/320 ( 18.4%)  bit-margin -0.5000  drift=9.80e-01  route=0.184  w_read=+4.084  reward=0.179
+       => SURVIVED: False  (320/320 -> 59/320, margin 0.5000 -> -0.5000, RLgrad->graft max=inf, reward=0.17929688096046448, route=0.184)
+       => PLATEAU PG-grad at optimum: total=1.926e-11  W_key=0.000e+00  W_q=1.926e-11
+
+  --- RL regime: shared/agnostic/lr3e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact  59/320 ( 18.4%)  bit-margin -0.5000  drift=9.10e-01  route=0.184  w_read=+4.000  reward=  -  
+       step   40: byte-exact  87/320 ( 27.2%)  bit-margin -0.5000  drift=1.21e+00  route=0.272  w_read=+4.000  reward=  -  
+       step   60: byte-exact  92/320 ( 28.8%)  bit-margin -0.5000  drift=1.31e+00  route=0.287  w_read=+4.000  reward=  -  
+       step   80: byte-exact  91/320 ( 28.4%)  bit-margin -0.5000  drift=1.32e+00  route=0.284  w_read=+4.000  reward=  -  
+       step  100: byte-exact  91/320 ( 28.4%)  bit-margin -0.5000  drift=1.32e+00  route=0.284  w_read=+4.000  reward=  -  
+       step  120: byte-exact  91/320 ( 28.4%)  bit-margin -0.5000  drift=1.32e+00  route=0.284  w_read=+4.000  reward=  -  
+       => SURVIVED: False  (320/320 -> 91/320, margin 0.5000 -> -0.5000, RLgrad->graft max=inf, reward=None, route=0.284)
+
+  --- RL regime: shared/reward/lr3e-02  (UNPROTECTED) ---
+       [!] step 35: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact  49/320 ( 15.3%)  bit-margin -0.5000  drift=1.48e+00  route=0.153  w_read=+4.186  reward=0.153
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=inf, reward=0.15390625596046448, route=0.153)
+       => PLATEAU PG-grad at optimum: total=1.746e-11  W_key=0.000e+00  W_q=1.746e-11
+
+##### ARCH = DECOUPLED  SCALE=60.0  n_freqs=13  select_gap=31.2
+      construction byte-exact = 320/320 (min bit margin 0.5000)  per-op {'ADD': '40/40', 'SUB': '40/40', 'CMP_LT': '40/40', 'CMP_EQ': '40/40', 'CMP_GT': '40/40', 'LI': '40/40', 'SI': '40/40', 'DIV': '40/40'}
+      host logits graft-off vs stock: max|diff|=nan
+
+  --- RL regime: decoupled/agnostic/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: decoupled/reward/lr3e-03  (UNPROTECTED) ---
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=1.49e-11, reward=0.975390613079071, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.217e-11  W_key=0.000e+00  W_q=1.217e-11
+
+  --- RL regime: decoupled/agnostic/lr1e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: decoupled/reward/lr1e-02  (UNPROTECTED) ---
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=1.65e-11, reward=0.9683594107627869, route=1.000)
+       => PLATEAU PG-grad at optimum: total=2.012e-11  W_key=0.000e+00  W_q=2.012e-11
+
+  --- RL regime: decoupled/agnostic/lr3e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: decoupled/reward/lr3e-02  (UNPROTECTED) ---
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=1.14e-11, reward=0.975781261920929, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.519e-11  W_key=0.000e+00  W_q=1.519e-11
+
+##### ARCH = SPLIT  SCALE=120.0  n_freqs=9  select_gap=45.4
+      construction byte-exact = 320/320 (min bit margin 0.5000)  per-op {'ADD': '40/40', 'SUB': '40/40', 'CMP_LT': '40/40', 'CMP_EQ': '40/40', 'CMP_GT': '40/40', 'LI': '40/40', 'SI': '40/40', 'DIV': '40/40'}
+      host logits graft-off vs stock: max|diff|=nan
+
+  --- RL regime: split/agnostic/lr3e-03  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: split/reward/lr3e-03  (UNPROTECTED) ---
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=1.98e-17, reward=0.96875, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.216e-17  W_key=0.000e+00  W_q=1.216e-17
+
+  --- RL regime: split/agnostic/lr1e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: split/reward/lr1e-02  (UNPROTECTED) ---
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=1.82e-17, reward=0.967968761920929, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.664e-17  W_key=0.000e+00  W_q=1.664e-17
+
+  --- RL regime: split/agnostic/lr3e-02  (UNPROTECTED) ---
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   40: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   60: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   80: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  100: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step  120: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       => SURVIVED: True  (320/320 -> 320/320, margin 0.5000 -> 0.5000, RLgrad->graft max=0.00e+00, reward=None, route=1.000)
+
+  --- RL regime: split/reward/lr3e-02  (UNPROTECTED) ---
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  bit-margin +0.5000  drift=0.00e+00  route=1.000  w_read=+4.000  reward=  -  
+       step   20: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  bit-margin +nan  drift=nan  route=0.000  w_read=+nan  reward=nan
+       => SURVIVED: False  (320/320 -> 106/320, margin 0.5000 -> nan, RLgrad->graft max=1.43e-17, reward=0.967578113079071, route=1.000)
+       => PLATEAU PG-grad at optimum: total=1.727e-17  W_key=0.000e+00  W_q=1.727e-17
+
+############ SURVIVAL SUMMARY (arch x mode x lr) ############
+  OK  shared/agnostic/lr3e-03      320/320 (100.0%)  drift=2.1e-04  reward=  -    route=1.000
+  OK  shared/reward/lr3e-03        320/320 (100.0%)  drift=2.1e-04  reward=0.978  route=1.000  plateau_pg=1.3e-11
+  BRK shared/agnostic/lr1e-02       72/320 ( 22.5%)  drift=5.3e-01  reward=  -    route=0.225
+  BRK shared/reward/lr1e-02         59/320 ( 18.4%)  drift=9.8e-01  reward=0.179  route=0.184  plateau_pg=1.9e-11
+  BRK shared/agnostic/lr3e-02       91/320 ( 28.4%)  drift=1.3e+00  reward=  -    route=0.284
+  BRK shared/reward/lr3e-02        106/320 ( 33.1%)  drift=nan  reward=0.154  route=0.153  plateau_pg=1.7e-11
+  OK  decoupled/agnostic/lr3e-03   320/320 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  BRK decoupled/reward/lr3e-03     106/320 ( 33.1%)  drift=nan  reward=0.975  route=1.000  plateau_pg=1.2e-11
+  OK  decoupled/agnostic/lr1e-02   320/320 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  BRK decoupled/reward/lr1e-02     106/320 ( 33.1%)  drift=nan  reward=0.968  route=1.000  plateau_pg=2.0e-11
+  OK  decoupled/agnostic/lr3e-02   320/320 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  BRK decoupled/reward/lr3e-02     106/320 ( 33.1%)  drift=nan  reward=0.976  route=1.000  plateau_pg=1.5e-11
+  OK  split/agnostic/lr3e-03       320/320 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  BRK split/reward/lr3e-03         106/320 ( 33.1%)  drift=nan  reward=0.969  route=1.000  plateau_pg=1.2e-17
+  OK  split/agnostic/lr1e-02       320/320 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  BRK split/reward/lr1e-02         106/320 ( 33.1%)  drift=nan  reward=0.968  route=1.000  plateau_pg=1.7e-17
+  OK  split/agnostic/lr3e-02       320/320 (100.0%)  drift=0.0e+00  reward=  -    route=1.000
+  BRK split/reward/lr3e-02         106/320 ( 33.1%)  drift=nan  reward=0.968  route=1.000  plateau_pg=1.7e-17
+
+############ P1 USEFUL-TRAINING PROBE: can reward TRAIN the readout ####
+  (decoupled, w_read init 0.5 — an UNCONCENTRATED policy: reward ~0.6;
+   can RL raise reward/routing WITHOUT breaking byte-exactness?)
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  route=1.000  w_read=+0.500  reward=-
+       step   20: byte-exact   0/nan (  0.0%)  route=0.000  w_read=+nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  route=0.000  w_read=+nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  route=0.000  w_read=+nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  route=0.000  w_read=+nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  route=0.000  w_read=+nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  route=0.000  w_read=+nan  reward=nan
+  => P1: w_read 0.5 -> +nan; reward None -> 0.46562501788139343; routing 1.000 -> 1.000; byte-exact survived=False
+
+############ P2 PLATEAU-EDGE PROBE: perturb the READ-head W_q ########
+  (decoupled, reward RL at lr 1e-3; W_q noise sweep INSIDE the plateau
+   vs OFF it — does reward RL recover byte-exactness or drift further?)
+
+  --- P2 sigma=0.01 ---
+       post-perturb (pre-RL) byte-exact = 320/320 margin +0.5000
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  drift=2.71e-01  reward=-
+       step   20: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+  => P2 sigma=0.01: 320/320 -> 106/320  RECOVERED=False  drift=nan
+
+  --- P2 sigma=0.05 ---
+       post-perturb (pre-RL) byte-exact = 320/320 margin +0.5000
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 320/320 (100.0%)  drift=1.29e+00  reward=-
+       step   20: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+  => P2 sigma=0.05: 320/320 -> 106/320  RECOVERED=False  drift=nan
+
+  --- P2 sigma=0.2 ---
+       post-perturb (pre-RL) byte-exact = 314/320 margin -0.4999
+       [!] step 2: logits NaN/inf (weights exploded) — regime BROKEN
+       step    0: byte-exact 307/320 ( 95.9%)  drift=5.23e+00  reward=-
+       step   20: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   40: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   60: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step   80: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step  100: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+       step  120: byte-exact   0/nan (  0.0%)  drift=nan  reward=nan
+  => P2 sigma=0.2: 314/320 -> 106/320  RECOVERED=False  drift=nan
+
+############################### VERDICT ###########################
+{
+  "decoupled_construction_byte_exact": true,
+  "reward_arm_holds_lr": {
+    "shared": 0.003,
+    "decoupled": 0.003,
+    "split": 0.003
+  },
+  "plateau_pg_grad_at_optimum": {
+    "n": 9,
+    "max_total": 2.011787103836949e-11,
+    "max_W_key": 0.0,
+    "max_W_q": 2.0117870910829616e-11
+  },
+  "p1_wread_learn": {
+    "w_read_before": 0.5,
+    "w_read_after": NaN,
+    "reward_before": null,
+    "reward_after": 0.46562501788139343,
+    "routing_before": 1.0,
+    "routing_after": 1.0,
+    "byte_exact_survived": false
+  },
+  "p2_wq_recovery": [
+    {
+      "sigma": 0.01,
+      "post_perturb": "320/320",
+      "after": "106/320",
+      "recovered": false,
+      "drift": NaN
+    },
+    {
+      "sigma": 0.05,
+      "post_perturb": "320/320",
+      "after": "106/320",
+      "recovered": false,
+      "drift": NaN
+    },
+    {
+      "sigma": 0.2,
+      "post_perturb": "314/320",
+      "after": "106/320",
+      "recovered": false,
+      "drift": NaN
+    }
+  ]
+}
+
+Wrote /home/alexlitz/Documents/misc/c4_release/.wt-rl/c4_release/c4_min/_agent_graft_rope_rl_results.json  (elapsed 267.3s, PEAK RSS 6.85 GB)

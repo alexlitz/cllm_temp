@@ -846,7 +846,9 @@ def main():
         W0 = {k: v.detach().clone() for k, v in model.alu.state_dict().items()}
         host0_f = tempfile.NamedTemporaryFile(
             suffix=f"_host0_{result_mode}.pt", delete=False,
-            dir=os.environ.get("GRAFT_RL_TMP", "/tmp"))
+            dir=os.environ.get("GRAFT_RL_TMP",
+                               os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                            "..", "_logs_rl")))
         host0_f.close()
         torch.save({k: v.detach().cpu().clone() for k, v in model.host.state_dict().items()},
                    host0_f.name)
