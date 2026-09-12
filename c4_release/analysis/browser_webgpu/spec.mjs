@@ -93,12 +93,15 @@ export class ReferenceDraft {
       else if (op === 21) r = v <= a; else r = v >= a;
       this.ax = r ? 1 : 0; break; }
     case 23: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // SHL
-      const n = this.ax & 31;
-      this.ax = ((v >>> 0) * Math.pow(2, n)) >>> 0;
+      // the MODEL's shift count is the full 16-bit low half clamped to 63
+      // (python _pow2_halves) — NOT &31. n>=32 -> 0.
+      const n = Math.min(this.ax & 0xffff, 63);
+      this.ax = n < 32 ? ((v >>> 0) * Math.pow(2, n)) >>> 0 : 0;
       break; }
     case 24: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // SHR
-      const n = this.ax & 31;
-      this.ax = (Math.floor(s32(v) / Math.pow(2, n))) >>> 0; break; }
+      const n = Math.min(this.ax & 0xffff, 63);
+      this.ax = n < 32 ? (Math.floor(s32(v) / Math.pow(2, n))) >>> 0 : 0;
+      break; }
     case 25: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // ADD
       this.ax = ((v >>> 0) + (this.ax >>> 0)) >>> 0; break; }
     case 26: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // SUB
@@ -106,16 +109,13 @@ export class ReferenceDraft {
     case 27: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // MUL
       this.ax = Math.imul(v >>> 0, this.ax >>> 0) >>> 0; break; }
     case 28: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // DIV
-      const a = s32(this.ax), d = s32(v);
-      this.ax = (a === 0 ? 0 : (d >= 0 && a > 0 ? Math.floor(d / a)
-        : d >= 0 && a < 0 ? Math.ceil(d / a)
-        : d < 0 && a > 0 ? Math.ceil(d / a) : Math.floor(d / a))) >>> 0; break; }
+      // the MODEL's divmod is UNSIGNED (restoring long division on halves)
+      const a = this.ax >>> 0, d = v >>> 0;
+      this.ax = (a === 0 ? 0 : Math.floor(d / a)) >>> 0; break; }
     case 29: { const v = rd(this.sp); this.sp = (this.sp + 4) >>> 0;       // MOD
-      const a = s32(this.ax), d = s32(v);
-      this.ax = (a === 0 ? 0 : d - a * (d >= 0 && a > 0 ? Math.floor(d / a)
-        : d >= 0 && a < 0 ? Math.ceil(d / a)
-        : d < 0 && a > 0 ? Math.ceil(d / a) : Math.floor(d / a))) >>> 0; break; }
-    case 38: this.halted = true; return { halt: true };                    // HALT
+      const a = this.ax >>> 0, d = v >>> 0;
+      this.ax = (a === 0 ? 0 : d % a) >>> 0; break; }
+    case 38: this.halted = true; this.pc = (this.pc + 1) >>> 0; return { halt: true }; // HALT (model advances pc)
     case 39: break;                                                        // NOP
     default: break;
     }
@@ -219,7 +219,7 @@ export class Speculative {
 }
 
 // ---- CLI gate vs a python journal ----
-if (process.argv[1].endsWith("spec.mjs")) {
+if (process.argv[1] && process.argv[1].endsWith("spec.mjs")) {
   const args = process.argv.slice(2);
   const path = args[0];
   const K = args.find(a => /^\d+$/.test(a) && a !== path) ? parseInt(args.find(a => /^\d+$/.test(a) && a !== path)) : 512;

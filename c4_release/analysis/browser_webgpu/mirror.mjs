@@ -113,7 +113,7 @@ function shrHalves(vhi, vlo, n) {
 }
 
 const split = (v) => [(v >>> 16) & 0xffff, v & 0xffff];
-const join = (hi, lo) => ((hi >>> 0) << 16) | (lo >>> 0);
+const join = (hi, lo) => (((hi >>> 0) << 16) | (lo >>> 0)) >>> 0;
 
 // open-addressing CAM (same probe sequence as the shader)
 class CAM {
@@ -153,7 +153,8 @@ export function verifyEntry(entry, opts = {}) {
   const corruptAt = opts.corruptAt ?? -1;
   const memCap = opts.memCap ?? 1 << 18;
   const cam = new CAM(memCap);
-  const mem = entry.mem instanceof Map ? entry.mem : Object.entries(entry.mem ?? {})
+  const src = entry.mem instanceof Map ? entry.mem : (entry.mem ?? entry.mem_init ?? {});
+  const mem = entry.mem instanceof Map ? entry.mem : Object.entries(src)
       .map(([k, v]) => [Number(k) >>> 0, v >>> 0]);
   if (entry.mem instanceof Map) { for (const [k, v] of mem) cam.write(k, v); }
   else { for (const [k, v] of mem) cam.write(k, v); }
@@ -300,7 +301,7 @@ export function verifyEntry(entry, opts = {}) {
 }
 
 // ---- CLI ----
-if (process.argv[1].endsWith("mirror.mjs")) {
+if (process.argv[1] && process.argv[1].endsWith("mirror.mjs")) {
   const args = process.argv.slice(2);
   const path = args[0];
   const corrupt = args.includes("--corrupt") ? parseInt(args[args.indexOf("--corrupt") + 1]) : -1;
