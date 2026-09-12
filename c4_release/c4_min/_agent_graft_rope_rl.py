@@ -248,7 +248,7 @@ class GraftedRoPEALU(nn.Module):
         self.register_buffer("bit_tab", bit_tab)            # [256, 8]
         self.d_pos = 2 * self.n_freqs
         self.gamma = GAMMA
-        self.grid = torch.arange(VAL_VOCAB, dtype=torch.float32)
+        self.register_buffer("grid", torch.arange(VAL_VOCAB, dtype=torch.float32))
         self.W_key = nn.Parameter(torch.zeros(N_OPS, IN_DIM))
         self.W_q = nn.Parameter(torch.eye(self.d_pos))
 
@@ -263,7 +263,7 @@ class GraftedRoPEALU(nn.Module):
         # stood-in by a hard gamma-mixture; at integer k this IS rope(k+1) to ~1e-9)
         w_quant = torch.softmax(-self.gamma * (k - self.grid.to(k.dtype)) ** 2, dim=-1)
         q_rot = w_quant @ self.rope_tab.to(k.dtype)          # [..., d_pos]
-        q = q_rot @ self.W_q.T.to(q.dtype)                   # READ-head query proj
+        q = q_rot @ self.W_q.T.to(q_rot.dtype)               # READ-head query proj
         scores = q @ self.rope_tab.T.to(q.dtype)             # [..., 256]
         # NORMAL softmax over [BOS 0-logit sink; keys]
         logits = torch.cat([torch.zeros_like(scores[..., :1]), scores], dim=-1)
@@ -705,8 +705,8 @@ def main():
 
         import tempfile
         W0 = {k: v.detach().clone() for k, v in model.alu.state_dict().items()}
-        host0_f = tempfile.NamedTemporaryFile(suffix=f"_host0_{result_mode}.pt",
-                                              delete=False, dir="/tmp")
+        host0_f = tempfile.NamedTemporaryFile(suffix="host0_arch.pt",
+                                              delete=False, dir=os.path.join(_REPO, "_logs_rl"))
         host0_f.close()
         torch.save({k: v.detach().cpu().clone() for k, v in model.host.state_dict().items()},
                    host0_f.name)
@@ -771,7 +771,7 @@ def main():
     model = GraftedHost(host, scale=60.0, result_mode="decoupled").to(dev)
     W0 = {k: v.detach().clone() for k, v in model.alu.state_dict().items()}
     import tempfile
-    host0_f = tempfile.NamedTemporaryFile(suffix="_host0_p1.pt", delete=False, dir="/tmp")
+    host0_f = tempfile.NamedTemporaryFile(suffix="_host0_p1.pt", delete=False, dir=os.path.join(_REPO, "_logs_rl"))
     host0_f.close()
     torch.save({k: v.detach().cpu().clone() for k, v in model.host.state_dict().items()},
                host0_f.name)
@@ -803,7 +803,7 @@ def main():
     print("   vs OFF it — does reward RL recover byte-exactness or drift further?)")
     model = GraftedHost(host, scale=60.0, result_mode="decoupled").to(dev)
     W0 = {k: v.detach().clone() for k, v in model.alu.state_dict().items()}
-    host0_f = tempfile.NamedTemporaryFile(suffix="_host0_p2.pt", delete=False, dir="/tmp")
+    host0_f = tempfile.NamedTemporaryFile(suffix="_host0_p2.pt", delete=False, dir=os.path.join(_REPO, "_logs_rl"))
     host0_f.close()
     torch.save({k: v.detach().cpu().clone() for k, v in model.host.state_dict().items()},
                host0_f.name)
