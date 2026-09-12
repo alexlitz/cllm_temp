@@ -250,7 +250,10 @@ function loop() {
     for (const [t, c] of inputQueue) vm.feedRecord(t, c);
     inputQueue.length = 0;
     vm.feedSentinel();
-    const fb = vm.runToNextFrame(1_000_000);
+    // RENDER-SUPERINSTRUCTION FOLD + host-present: step to the next framebuffer
+    // present via the byte-exact BLIT/COPY/VPCLEAR macros, reading the finished
+    // 64000-byte framebuffer straight from VM memory (no 128000-hex emit + parse).
+    const fb = vm.runToNextPresent(2_000_000);
     if (fb) {
       curFrame = fb;
       if (flyOn) painter.setFrame(fb);   // begin a fresh fly-paint sweep
@@ -308,6 +311,7 @@ async function boot(wadBytes) {
     `Bump peak = camera viewangle (analog).`;
   vm = await C4Doom.load(wasmBytes);
   vm.init(imageBytes, wadBytes);
+  vm.setFoldPresent(true); // render-superinstruction fold + host-present frames
   painter = new FlyPainter(ctx, W, H, palette, { stride: 8, stopsPerRender: 60 });
   wireInput();
   statusEl.textContent = "booting E1M1 (level geometry + first 3D frame ≈156M c4 instructions — a moment)…";

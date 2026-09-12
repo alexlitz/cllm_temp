@@ -561,6 +561,255 @@ impl<'a> Vm<'a> {
         self.pc = pc;
         self.cycle = cycle;
     }
+
+    /// Run up to `max_cycles` WITH the render superinstructions (crate::fold).
+    /// When the PC lands on a recognized inner-loop head we execute the whole
+    /// loop as ONE native step (byte-identical memory/stdout effects, but a
+    /// single logical cycle).  `host_present=true` offloads the framebuffer emit
+    /// (memory->canvas), so the 128000-hex per frame never hits stdout.  Only
+    /// wired for the 32-bit E1M1 image (W32); byte-exact to `run` otherwise.
+    ///
+    /// `presented` receives the finished 64000-byte framebuffer each blit macro,
+    /// and `present_ct` counts the presents (so the JS side can pull frames).
+    pub fn run_fold<H: Host>(
+        &mut self,
+        max_cycles: u64,
+        fuse: &crate::fold::LoopFuse,
+        host_present: bool,
+        presented: &mut alloc::vec::Vec<u8>,
+        present_ct: &mut u64,
+        host: &mut H,
+    ) {
+        // The fold path is W32-only (the 32-bit E1M1 image); dispatch through the
+        // 64-bit `run` for anything else so we never mis-execute a W64 image.
+        if self.w.val != 4 {
+            self.run(max_cycles, host);
+            return;
+        }
+        let ncode = self.n_code;
+        let slot = fuse.slot.as_slice();
+        let macros = fuse.macros.as_slice();
+        // W32-SPECIALIZED fast helpers: direct 4-byte little-endian VALUE loads /
+        // stores with unchecked indexing (every address the E1M1 bytecode produces
+        // is in-bounds by construction, same arena as c4vm32.py; the byte-exact
+        // gate proves no OOB).  This is the tighter dispatch that closes most of
+        // the WASM-vs-native gap: no 8-byte zero-buffer, no mask/val branches.
+        //
+        // Register state kept in u32 (W32) locals; STRIDE-8 stack slots.
+        let mut ax = self.ax as u32;
+        let mut sp = self.sp as u32;
+        let mut bp = self.bp as u32;
+        let mut pc = self.pc as u32;
+        let mut cycle = self.cycle;
+        const STR: u32 = STRIDE as u32;
+        macro_rules! ld4 {
+            ($a:expr) => {{
+                let a = $a as usize;
+                unsafe {
+                    u32::from_le_bytes([
+                        *self.mem.get_unchecked(a),
+                        *self.mem.get_unchecked(a + 1),
+                        *self.mem.get_unchecked(a + 2),
+                        *self.mem.get_unchecked(a + 3),
+                    ])
+                }
+            }};
+        }
+        macro_rules! st4 {
+            ($a:expr, $v:expr) => {{
+                let a = $a as usize;
+                let b = ($v as u32).to_le_bytes();
+                unsafe {
+                    *self.mem.get_unchecked_mut(a) = b[0];
+                    *self.mem.get_unchecked_mut(a + 1) = b[1];
+                    *self.mem.get_unchecked_mut(a + 2) = b[2];
+                    *self.mem.get_unchecked_mut(a + 3) = b[3];
+                }
+            }};
+        }
+        while cycle < max_cycles {
+            let idx = (pc >> 3) as usize;
+            if idx >= ncode {
+                break;
+            }
+            // ---- render superinstruction dispatch (byte-exact macro) ----
+            // A single cheap 4-byte probe: 0 == not a macro head (the common
+            // case, so the hot per-op path is barely touched); else run the macro.
+            let s = unsafe { *slot.get_unchecked(idx) };
+            if s != 0 {
+                let mac = unsafe { macros.get_unchecked((s - 1) as usize) };
+                let is_blit = matches!(mac, crate::fold::Macro::Blit(_));
+                let (nax, npc) = self.exec_macro(mac, ax, bp, host_present, presented, host);
+                ax = nax;
+                pc = npc;
+                cycle += 1;
+                if is_blit {
+                    *present_ct += 1;
+                }
+                continue;
+            }
+            // ---- ordinary per-op step (byte-exact; W32) ----
+            let op = unsafe { *self.ops.get_unchecked(idx) };
+            let imm = unsafe { *self.imms.get_unchecked(idx) } as u32;
+            pc = pc.wrapping_add(8);
+            cycle += 1;
+            match op {
+                LI => ax = ld4!(ax),
+                LEA => ax = bp.wrapping_add(imm),
+                IMM => ax = imm,
+                PSH => {
+                    sp = sp.wrapping_sub(STR);
+                    st4!(sp, ax);
+                }
+                ADD => {
+                    ax = ld4!(sp).wrapping_add(ax);
+                    sp = sp.wrapping_add(STR);
+                }
+                SUB => {
+                    ax = ld4!(sp).wrapping_sub(ax);
+                    sp = sp.wrapping_add(STR);
+                }
+                SI => {
+                    let dst = ld4!(sp);
+                    st4!(dst, ax);
+                    sp = sp.wrapping_add(STR);
+                }
+                LC => {
+                    let b = unsafe { *self.mem.get_unchecked(ax as usize) };
+                    ax = b as i8 as i32 as u32;
+                }
+                SC => {
+                    let dst = ld4!(sp);
+                    unsafe {
+                        *self.mem.get_unchecked_mut(dst as usize) = (ax & 0xFF) as u8;
+                    }
+                    sp = sp.wrapping_add(STR);
+                }
+                JMP => pc = imm.wrapping_mul(8),
+                BZ => {
+                    if ax == 0 {
+                        pc = imm.wrapping_mul(8);
+                    }
+                }
+                BNZ => {
+                    if ax != 0 {
+                        pc = imm.wrapping_mul(8);
+                    }
+                }
+                JSR => {
+                    sp = sp.wrapping_sub(STR);
+                    st4!(sp, pc);
+                    pc = imm.wrapping_mul(8);
+                }
+                ENT => {
+                    sp = sp.wrapping_sub(STR);
+                    st4!(sp, bp);
+                    bp = sp;
+                    sp = sp.wrapping_sub(imm);
+                }
+                ADJ => sp = sp.wrapping_add(imm),
+                LEV => {
+                    sp = bp;
+                    bp = ld4!(sp);
+                    sp = sp.wrapping_add(STR);
+                    pc = ld4!(sp);
+                    sp = sp.wrapping_add(STR);
+                }
+                MUL => {
+                    let x = ld4!(sp) as i32;
+                    ax = x.wrapping_mul(ax as i32) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                EQ => {
+                    ax = (ld4!(sp) == ax) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                NE => {
+                    ax = (ld4!(sp) != ax) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                LT => {
+                    ax = ((ld4!(sp) as i32) < ax as i32) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                GT => {
+                    ax = ((ld4!(sp) as i32) > ax as i32) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                LE => {
+                    ax = ((ld4!(sp) as i32) <= ax as i32) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                GE => {
+                    ax = ((ld4!(sp) as i32) >= ax as i32) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                AND => {
+                    ax = ld4!(sp) & ax;
+                    sp = sp.wrapping_add(STR);
+                }
+                OR => {
+                    ax = ld4!(sp) | ax;
+                    sp = sp.wrapping_add(STR);
+                }
+                XOR => {
+                    ax = ld4!(sp) ^ ax;
+                    sp = sp.wrapping_add(STR);
+                }
+                SHL => {
+                    ax = ld4!(sp).wrapping_shl(ax & 31);
+                    sp = sp.wrapping_add(STR);
+                }
+                SHR => {
+                    let x = ld4!(sp) as i32;
+                    ax = (x >> (ax & 31)) as u32;
+                    sp = sp.wrapping_add(STR);
+                }
+                DIV => {
+                    let x = ld4!(sp) as i32;
+                    let y = ax as i32;
+                    ax = if y != 0 { x.wrapping_div(y) as u32 } else { 0 };
+                    sp = sp.wrapping_add(STR);
+                }
+                MOD => {
+                    let x = ld4!(sp) as i32;
+                    let y = ax as i32;
+                    ax = if y != 0 { x.wrapping_rem(y) as u32 } else { 0 };
+                    sp = sp.wrapping_add(STR);
+                }
+                OPEN | READ | CLOS | PRTF | LSEEK | FSTAT | PUTCHAR | GETCHAR => {
+                    // syscall goes through the shared (W-generic) path.
+                    self.ax = ax as u64;
+                    self.sp = sp as u64;
+                    self.bp = bp as u64;
+                    self.pc = pc as u64;
+                    self.cycle = cycle;
+                    let argc = self.argc_at.get(idx).copied().unwrap_or(0);
+                    self.syscall(op, argc, host);
+                    ax = self.ax as u32;
+                    sp = self.sp as u32;
+                    bp = self.bp as u32;
+                    pc = self.pc as u32;
+                }
+                EXIT | MALC => {
+                    self.halted = true;
+                    self.exit_code = ax as i32 as i64;
+                    break;
+                }
+                NOP => {}
+                _ => {
+                    self.halted = true;
+                    self.exit_code = -2;
+                    break;
+                }
+            }
+        }
+        self.ax = ax as u64;
+        self.sp = sp as u64;
+        self.bp = bp as u64;
+        self.pc = pc as u64;
+        self.cycle = cycle;
+    }
 }
 
 // -------------------------------------------------------------------------

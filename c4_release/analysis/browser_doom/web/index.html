@@ -110,7 +110,8 @@ function loop() {
   inputQueue.length = 0;
   vm.feedSentinel();
 
-  const fb = vm.runToNextFrame(1_000_000);
+  // render-superinstruction fold + host-present (byte-exact BLIT/COPY/VPCLEAR).
+  const fb = vm.runToNextPresent(2_000_000);
   if (fb) drawFrame(fb);
 
   fpsFrames++;
@@ -148,6 +149,7 @@ async function boot(wadBytes) {
   palette = palJson;
   vm = await C4Doom.load(wasmBytes);
   vm.init(imageBytes, wadBytes);
+  vm.setFoldPresent(true); // render-superinstruction fold + host-present frames
   wireInput();
   statusEl.textContent =
     "booting engine (title frame ≈115M c4 instructions — a moment)…";

@@ -148,6 +148,7 @@ fn main() {
     let mut max_cycles: u64 = 2_000_000_000;
     let mut frames = 0usize; // >0 => interactive multi-frame mode
     let mut input_script = String::new(); // "tic:type:code,tic:type:code" injected at frame `tic`
+    let mut fold = false; // use the render-superinstruction fold
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -171,6 +172,7 @@ fn main() {
                 i += 1;
                 input_script = args[i].clone();
             }
+            "--fold" => fold = true,
             _ => {}
         }
         i += 1;
@@ -230,7 +232,7 @@ fn main() {
             // run until the next complete frame line appears, or halt/budget.
             let mut got = None;
             while !m.halted && m.cycle < max_cycles {
-                let ran = m.step(2_000_000);
+                let ran = if fold { m.step_fold(2_000_000) } else { m.step(2_000_000) };
                 if ran == 0 {
                     break;
                 }
@@ -273,7 +275,7 @@ fn main() {
     // run in slices so we could report progress; here one big slice is fine.
     let mut total = 0u64;
     loop {
-        let ran = m.step(10_000_000);
+        let ran = if fold { m.step_fold(10_000_000) } else { m.step(10_000_000) };
         total += ran;
         if m.halted || total >= max_cycles || ran == 0 {
             break;

@@ -51,6 +51,19 @@ export class C4Doom {
   step(n) {
     return this.w.bd_step(BigInt(n));
   }
+  // Step WITH the render-superinstruction fold (byte-exact BLIT+COPY+VPCLEAR).
+  stepFold(n) {
+    return this.w.bd_step_fold(BigInt(n));
+  }
+  // Enable host-present: the framebuffer is copied to a buffer we read directly
+  // (memory->canvas), emitting NO 128000-hex line -- a big WASM win (skips the
+  // emit cycles AND the JS hex parse).  Frames come via runToNextFramePresented.
+  setFoldPresent(on) {
+    this.w.bd_set_fold_present(on ? 1 : 0);
+  }
+  presentCount() {
+    return Number(this.w.bd_present_ct());
+  }
   cycle() {
     return Number(this.w.bd_cycle());
   }
@@ -130,5 +143,34 @@ export class C4Doom {
     }
     // one last scan (in case the frame completed exactly at the boundary)
     return this.scanFrame();
+  }
+
+  // Read the current host-presented framebuffer (64000 palette idx) as a VIEW.
+  presentedFrame() {
+    const ptr = this.w.bd_presented_ptr();
+    const len = this.w.bd_presented_len();
+    if (len < 64000) return null;
+    // return a COPY (the view is invalidated by the next step's mem growth).
+    return new Uint8Array(this.w.memory.buffer, ptr, 64000).slice();
+  }
+
+  // Run WITH the fold + host-present until the NEXT framebuffer present appears.
+  // Returns the presented frame (Uint8Array 64000) or null.  No stdout / hex.
+  runToNextPresent(slice = 2_000_000, maxCyclesTotal = 4_000_000_000) {
+    this.setFoldPresent(true);
+    const startCt = this.presentCount();
+    while (!this.halted() && this.cycle() < maxCyclesTotal) {
+      const ran = this.stepFold(slice);
+      if (ran === 0n || ran === 0) break;
+      if (this.presentCount() > startCt) {
+        this.frameCount++;
+        return this.presentedFrame();
+      }
+    }
+    if (this.presentCount() > startCt) {
+      this.frameCount++;
+      return this.presentedFrame();
+    }
+    return null;
   }
 }

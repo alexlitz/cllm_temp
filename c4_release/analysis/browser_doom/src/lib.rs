@@ -17,6 +17,7 @@
 
 extern crate alloc;
 
+pub mod fold;
 pub mod vm;
 
 #[cfg(target_arch = "wasm32")]
@@ -317,6 +318,11 @@ pub struct Machine {
     pub host: MemHost,
     pub screens0_addr: u64, // resolved framebuffer address (0 = unknown)
     pub word: WordCfg,      // VALUE-width config (W32 for the C4IMG32 E1M1 image)
+    // ---- render-superinstruction fold state (crate::fold) ----
+    pub fuse: Option<fold::LoopFuse>, // built lazily on first fold step
+    pub fold_present: bool,           // host-present (memory->canvas, no hex emit)
+    pub presented: Vec<u8>,           // last finished framebuffer (host-present)
+    pub present_ct: u64,              // # framebuffer presents (blit macros)
 }
 
 impl Machine {
@@ -341,7 +347,89 @@ impl Machine {
             host,
             screens0_addr: 0,
             word: img.word,
+            fuse: None,
+            fold_present: false,
+            presented: Vec::new(),
+            present_ct: 0,
         }
+    }
+
+    /// Run up to `n` MORE cycles (bounded slice) WITH the render superinstruction
+    /// fold.  The fold table is built once on first call (O(n_code) scan).  When
+    /// `fold_present` is set, the framebuffer emit is offloaded to `presented`
+    /// (memory->canvas) with zero hex output.  Returns cycles actually run.
+    pub fn step_fold(&mut self, n: u64) -> u64 {
+        if self.halted {
+            return 0;
+        }
+        let start = self.cycle;
+        let target = self.cycle + n;
+        // build the fold table once.
+        if self.fuse.is_none() {
+            let probe = Vm {
+                mem: &mut self.mem,
+                ops: &self.ops,
+                imms: &self.imms,
+                argc_at: &self.argc_at,
+                n_code: self.n_code,
+                ax: 0,
+                sp: 0,
+                bp: 0,
+                pc: 0,
+                cycle: 0,
+                halted: false,
+                exit_code: 0,
+                w: self.word,
+            };
+            // Under std (the native verifier) an optional C4_FOLD_MASK selects
+            // which macro families are active (byte-exact bisection).  The wasm
+            // build always uses the full fold.
+            #[cfg(feature = "std")]
+            let mask = std::env::var("C4_FOLD_MASK")
+                .ok()
+                .and_then(|s| s.parse::<u32>().ok())
+                .unwrap_or(fold::M_BYTE_EXACT);
+            #[cfg(not(feature = "std"))]
+            let mask = fold::M_BYTE_EXACT;
+            self.fuse = Some(fold::LoopFuse::build_masked(&probe, mask));
+        }
+        // move the fuse table out for the run (disjoint from mem/host borrows),
+        // then put it back -- avoids a whole-`self` immutable borrow.
+        let fuse = self.fuse.take().unwrap();
+        {
+            let mut vm = Vm {
+                mem: &mut self.mem,
+                ops: &self.ops,
+                imms: &self.imms,
+                argc_at: &self.argc_at,
+                n_code: self.n_code,
+                ax: self.ax,
+                sp: self.sp,
+                bp: self.bp,
+                pc: self.pc,
+                cycle: self.cycle,
+                halted: self.halted,
+                exit_code: self.exit_code,
+                w: self.word,
+            };
+            vm.run_fold(
+                target,
+                &fuse,
+                self.fold_present,
+                &mut self.presented,
+                &mut self.present_ct,
+                &mut self.host,
+            );
+            self.ax = vm.ax;
+            self.sp = vm.sp;
+            self.bp = vm.bp;
+            self.pc = vm.pc;
+            self.cycle = vm.cycle;
+            self.halted = vm.halted;
+            self.exit_code = vm.exit_code;
+        }
+        self.fuse = Some(fuse);
+        self.cycle - start
     }
 
     /// Run up to `n` MORE cycles (bounded slice). Returns cycles actually run.
@@ -459,6 +547,33 @@ mod wasm_api {
     #[no_mangle]
     pub extern "C" fn bd_step(n: u64) -> u64 {
         machine().step(n)
+    }
+
+    /// Run up to n cycles WITH the render-superinstruction fold (byte-exact).
+    #[no_mangle]
+    pub extern "C" fn bd_step_fold(n: u64) -> u64 {
+        machine().step_fold(n)
+    }
+
+    /// Enable/disable host-present (framebuffer memory->canvas, no hex emit).
+    #[no_mangle]
+    pub extern "C" fn bd_set_fold_present(on: i32) {
+        machine().fold_present = on != 0;
+    }
+
+    /// Pointer/len of the last host-presented framebuffer (64000 palette idx).
+    #[no_mangle]
+    pub extern "C" fn bd_presented_ptr() -> *const u8 {
+        machine().presented.as_ptr()
+    }
+    #[no_mangle]
+    pub extern "C" fn bd_presented_len() -> usize {
+        machine().presented.len()
+    }
+    /// Count of framebuffer presents so far (blit macro-steps).
+    #[no_mangle]
+    pub extern "C" fn bd_present_ct() -> u64 {
+        machine().present_ct
     }
 
     #[no_mangle]
