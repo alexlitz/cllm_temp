@@ -1,5 +1,45 @@
 # Realtime browser Doom E1M1 — honest fps report
 
+## UPDATE (task-renderfold): the 3D-render fold IS byte-exact now — 23 fps
+
+The claim below ("the R_DrawColumn / R_DrawSpan fold is not byte-exact, cannot
+ship, 14.5 fps") is **superseded**. The DRAWCOL/DRAWSPANF folds were not a
+fold-semantics limit — they had a **matcher bug**, now fixed.
+
+- **Root cause (pinned pixel-exact, frame 0):** `dc_source` / `dc_colormap`
+  (R_DrawColumn) and `ds_source` / `ds_colormap` (R_DrawSpan) are GLOBAL `char*`
+  variables in the compiled E1M1 Doom, emitted as `IMM <addr>; LI`. The fold's
+  matcher assumed they were frame-relative locals (`LEA <off>; LI`) and its
+  back-scan grabbed the wrong nearby locals (`frac`/`dest`/`spot`/`__do_once0`),
+  so it read texels from garbage addresses → a constant fill. Diff of the
+  per-op vs folded 320×200 frame 0: DRAWCOL wrote a constant `254` across the
+  wall band (rows 65–110, 9,967 px); DRAWSPANF wrote a constant `0` across the
+  floor/ceiling (rows 12–155, 31,429 px). SHA `615cc11b` → `22c446dc` (col) /
+  `698bec57` (span).
+- **Fix:** the matcher now captures the two `IMM <addr>; LI` global loads
+  (colormap OUTER, source INNER) and the macro loads the pointer FROM the global
+  slot (== the interpreted `LI`); it also rejects the multi-store siblings
+  R_DrawColumnLow / R_DrawSpanLow (2 SC/iter) via an `sc == 1` guard. See
+  `analysis/browser_doom/src/fold.rs`.
+- **Byte-exact (the gate):** with DRAWCOL+DRAWSPANF ON, all **26/26** E1M1 frames
+  are byte-identical to (a) the per-op render, (b) the c4vm32.py reference JSON,
+  frame-for-frame incl. the turn/forward/turn/fire sequence (frame 0 `615cc11b`,
+  frame 25 `a36e9ad0`). They are now DEFAULT-ON (`fold::M_BYTE_EXACT`).
+- **Op-reduction:** steady E1M1 frame ~13.2M → ~6.0M c4 ops (**2.2×**, ~55%
+  fewer). (BLIT+COPY+VPCLEAR alone were ~9.5M; the 3D-render fold removes the
+  rest of the per-pixel wall/floor loops.)
+- **fps:** WASM (V8/node, host-present) **23.0 fps** steady (~43.4 ms/frame at
+  ~138M logical steps/s), up from the 14.5 fps byte-exact baseline below.
+  Playability holds: 18/18 input-driven frames distinct.
+- Still short of 35 fps in a pure V8 wasm interpreter (the remaining wall is the
+  ~6M non-render game-sim steps/frame at ~138M steps/s); native c4draft runs the
+  same at ~730M steps/s. But the fold is no longer the blocker, and it is
+  byte-exact.
+
+The original honest report (pre-fix) follows, superseded above.
+
+---
+
 Goal: make Doom E1M1 run realtime (~35 fps target) in the browser, **byte-exact**,
 by bringing the native c4draft render-fold speed to WASM.
 

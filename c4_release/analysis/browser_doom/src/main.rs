@@ -149,6 +149,7 @@ fn main() {
     let mut frames = 0usize; // >0 => interactive multi-frame mode
     let mut input_script = String::new(); // "tic:type:code,tic:type:code" injected at frame `tic`
     let mut fold = false; // use the render-superinstruction fold
+    let mut dump_fb = String::new(); // if set, write each frame's raw bytes to <prefix>_<idx>.bin
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -173,6 +174,10 @@ fn main() {
                 input_script = args[i].clone();
             }
             "--fold" => fold = true,
+            "--dump-fb" => {
+                i += 1;
+                dump_fb = args[i].clone();
+            }
             _ => {}
         }
         i += 1;
@@ -246,6 +251,10 @@ fn main() {
                 Some(fb) => {
                     let dcyc = m.cycle - prev_cycle;
                     prev_cycle = m.cycle;
+                    if !dump_fb.is_empty() {
+                        std::fs::write(format!("{}_{}.bin", dump_fb, fidx), &fb)
+                            .expect("write fb dump");
+                    }
                     println!(
                         "FRAME {} cycle={} dcycle={} sha256={}",
                         fidx,

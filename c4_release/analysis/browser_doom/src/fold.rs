@@ -52,8 +52,12 @@ pub struct DrawColLoop {
     pub exit: usize,
     pub count_off: u32,
     pub dest_off: u32,
-    pub src_off: u32,
-    pub cmap_off: u32,
+    // dc_source / dc_colormap are GLOBAL `char*` vars in the compiled Doom
+    // (loaded `IMM addr; LI`), NOT frame locals -- so these are the ABSOLUTE
+    // addresses of the global pointer slots (the macro loads the current ptr
+    // value with ld(mem, *_addr), exactly like the interpreted LI).
+    pub src_addr: u32,
+    pub cmap_addr: u32,
     pub frac_off: u32,
     pub fracstep_off: u32,
 }
@@ -62,8 +66,9 @@ pub struct DrawSpanLoop {
     pub exit: usize,
     pub count_off: u32,
     pub dest_off: u32,
-    pub src_off: u32,
-    pub cmap_off: u32,
+    // ds_source / ds_colormap: GLOBAL char* (see DrawColLoop) -> absolute addrs.
+    pub src_addr: u32,
+    pub cmap_addr: u32,
     pub xfrac_off: u32,
     pub yfrac_off: u32,
     pub xstep_addr: u32,
@@ -110,13 +115,19 @@ pub const M_DRAWCOL: u32 = 4;
 pub const M_DRAWSPANF: u32 = 8;
 pub const M_COPY: u32 = 16;
 pub const M_ALL: u32 = M_VPCLEAR | M_BLIT | M_DRAWCOL | M_DRAWSPANF | M_COPY;
-// The DEFAULT (production) fold set is the BYTE-EXACT subset only.  The
-// DRAWCOL/DRAWSPANF 3D-render folds match a per-pixel signature that is NOT
-// byte-exact against the current compiler's E1M1 codegen (verified: they diverge
-// on the very first frame, and the native c4draft rendersuper is likewise not
-// byte-exact on this image), so they are OFF by default.  BLIT+COPY+VPCLEAR are
-// proven byte-exact (26/26 E1M1 frames match c4vm32.py, incl. the turn/fire seq).
-pub const M_BYTE_EXACT: u32 = M_VPCLEAR | M_BLIT | M_COPY;
+// The DEFAULT (production) fold set is the BYTE-EXACT subset.  ALL five families
+// are now byte-exact on the E1M1 image and default-ON.  The DRAWCOL/DRAWSPANF
+// 3D-render folds were previously OFF because their matcher mis-recovered the
+// dc_source/dc_colormap (ds_source/ds_colormap) pointers: those are GLOBAL
+// `char*` vars in the compiled Doom (loaded `IMM addr; LI`), NOT frame locals,
+// so the old LEA;LI back-scan grabbed the wrong nearby local (frac/dest/spot)
+// and read texels from garbage -> a constant fill (254 walls / 0 floors) that
+// diverged on frame 0.  The matcher now captures the two `IMM addr; LI` global
+// loads (colormap OUTER, source INNER) and the macro loads the ptr FROM the
+// global slot, and rejects the multi-store siblings (R_DrawColumnLow /
+// R_DrawSpanLow, which write 2 px/iter) via `sc == 1`.  Verified byte-exact:
+// 26/26 E1M1 frames == the per-op render == c4vm32.py, incl. the turn/fire seq.
+pub const M_BYTE_EXACT: u32 = M_VPCLEAR | M_BLIT | M_COPY | M_DRAWCOL | M_DRAWSPANF;
 
 impl LoopFuse {
     pub fn build(vm: &Vm) -> LoopFuse {
@@ -324,15 +335,15 @@ fn match_drawcol_loop(vm: &Vm, h: usize) -> Option<DrawColLoop> {
         co?
     };
     let mut has_stride320 = false;
-    let mut has_texmask = false;
+    let mut texmask_j = None;
     let mut lc = 0;
     let mut sc = 0;
     for j in lo..hi {
         if o[j] == IMM && m[j] == 320 && j + 1 < n && o[j + 1] == ADD {
             has_stride320 = true;
         }
-        if o[j] == IMM && m[j] == 127 && j + 1 < n && o[j + 1] == AND {
-            has_texmask = true;
+        if o[j] == IMM && m[j] == 127 && j + 1 < n && o[j + 1] == AND && texmask_j.is_none() {
+            texmask_j = Some(j);
         }
         if o[j] == LC {
             lc += 1;
@@ -341,7 +352,12 @@ fn match_drawcol_loop(vm: &Vm, h: usize) -> Option<DrawColLoop> {
             sc += 1;
         }
     }
-    if !(has_stride320 && has_texmask && lc >= 2 && sc >= 1) {
+    // R_DrawColumn writes ONE pixel per iter (exactly 1 SC).  R_DrawColumnLow
+    // (the low-detail sibling, `*dest2 = *dest = ...`) has TWO consecutive SC
+    // and a DIFFERENT loop-carried set -- the macro would double-write; REJECT
+    // it (and any other multi-store variant) so the fold only stands in for the
+    // genuine R_DrawColumn shape.
+    if !(has_stride320 && texmask_j.is_some() && lc >= 2 && sc == 1) {
         return None;
     }
     let mut dest_off = None;
@@ -360,31 +376,29 @@ fn match_drawcol_loop(vm: &Vm, h: usize) -> Option<DrawColLoop> {
             fracstep_off = Some(m[j] as i32 as u32);
         }
     }
-    let (mut cmap_off, mut src_off) = (None, None);
-    {
-        let mut shr_j = None;
-        for j in lo..hi {
-            if o[j] == crate::vm::SHR && j >= 2 && o[j - 1] == IMM && m[j - 1] == 16 {
-                shr_j = Some(j);
+    // dc_source / dc_colormap are GLOBAL char* vars: the C expr
+    //   *dest = dc_colormap[dc_source[(frac>>16)&127] & 255];
+    // compiles to  IMM <cmap_addr>;LI;PSH  IMM <src_addr>;LI;PSH  <index...>
+    // i.e. the two globals are loaded `IMM addr; LI` (colormap OUTER first, then
+    // source INNER) right before the index subexpression.  Back-scan from the
+    // texmask `IMM 127;AND` for the two `IMM addr; LI` global loads: the FIRST
+    // (nearest) is dc_source, the SECOND (further back) is dc_colormap.
+    let (mut cmap_addr, mut src_addr) = (None, None);
+    if let Some(tj) = texmask_j {
+        let mut globals: Vec<u32> = Vec::new();
+        let mut j = tj;
+        while j >= lo + 1 {
+            j -= 1;
+            if o[j] == IMM && j + 1 < n && o[j + 1] == LI {
+                globals.push(m[j] as u32);
+            }
+            if globals.len() >= 2 {
                 break;
             }
         }
-        if let Some(sj) = shr_j {
-            let mut loads: Vec<u32> = Vec::new();
-            let mut j = sj;
-            while j >= lo + 1 {
-                j -= 1;
-                if o[j] == LEA && j + 1 < n && o[j + 1] == LI {
-                    loads.push(m[j] as i32 as u32);
-                }
-                if loads.len() >= 3 {
-                    break;
-                }
-            }
-            if loads.len() >= 3 {
-                src_off = Some(loads[1]);
-                cmap_off = Some(loads[2]);
-            }
+        if globals.len() >= 2 {
+            src_addr = Some(globals[0]); // inner (nearest): dc_source
+            cmap_addr = Some(globals[1]); // outer (further): dc_colormap
         }
     }
     let exit = m[{
@@ -401,8 +415,8 @@ fn match_drawcol_loop(vm: &Vm, h: usize) -> Option<DrawColLoop> {
         exit,
         count_off,
         dest_off: dest_off?,
-        src_off: src_off?,
-        cmap_off: cmap_off?,
+        src_addr: src_addr?,
+        cmap_addr: cmap_addr?,
         frac_off: frac_off?,
         fracstep_off: fracstep_off?,
     })
@@ -467,7 +481,11 @@ fn match_drawspanf_loop(vm: &Vm, h: usize) -> Option<DrawSpanLoop> {
             sc += 1;
         }
     }
-    if !(has_mul64 && has_umask63 && !has_stride320 && lc >= 2 && sc >= 1) {
+    // R_DrawSpan writes ONE pixel per iter (exactly 1 SC).  R_DrawSpanLow
+    // (`*dest++ = ...; *dest++ = ...;`, spanfunc=125) has TWO SC per iter and
+    // would be mis-executed as a single-write by this macro; REJECT it so the
+    // fold only stands in for the genuine high-detail R_DrawSpan shape.
+    if !(has_mul64 && has_umask63 && !has_stride320 && lc >= 2 && sc == 1) {
         return None;
     }
     let nearest_lea_before = |mut k: usize| -> Option<u32> {
@@ -510,23 +528,28 @@ fn match_drawspanf_loop(vm: &Vm, h: usize) -> Option<DrawSpanLoop> {
             }
         }
     }
-    let (mut src_off, mut cmap_off) = (None, None);
+    // ds_source / ds_colormap are GLOBAL char* vars (same as R_DrawColumn):
+    //   *dest++ = ds_colormap[ds_source[spot] & 255];
+    // compiles to  IMM <cmap_addr>;LI;PSH  IMM <src_addr>;LI;PSH  <spot...>;LC ...
+    // Back-scan from the FIRST body LC (the ds_source[spot] read) for the two
+    // `IMM addr; LI` global loads: nearest = ds_source, further = ds_colormap.
+    let (mut src_addr, mut cmap_addr) = (None, None);
     for j in body_start..hi {
         if o[j] == LC {
-            let mut loads: Vec<u32> = Vec::new();
+            let mut globals: Vec<u32> = Vec::new();
             let mut k = j;
             while k > lo {
                 k -= 1;
-                if o[k] == LEA {
-                    loads.push(m[k] as i32 as u32);
+                if o[k] == IMM && k + 1 < n && o[k + 1] == LI {
+                    globals.push(m[k] as u32);
                 }
-                if loads.len() >= 3 {
+                if globals.len() >= 2 {
                     break;
                 }
             }
-            if loads.len() >= 3 {
-                src_off = Some(loads[1]);
-                cmap_off = Some(loads[2]);
+            if globals.len() >= 2 {
+                src_addr = Some(globals[0]); // inner (nearest): ds_source
+                cmap_addr = Some(globals[1]); // outer (further): ds_colormap
             }
             break;
         }
@@ -555,8 +578,8 @@ fn match_drawspanf_loop(vm: &Vm, h: usize) -> Option<DrawSpanLoop> {
         exit,
         count_off,
         dest_off: dest_off?,
-        src_off: src_off?,
-        cmap_off: cmap_off?,
+        src_addr: src_addr?,
+        cmap_addr: cmap_addr?,
         xfrac_off: xfrac_off?,
         yfrac_off: yfrac_off?,
         xstep_addr: xstep_addr?,
@@ -768,8 +791,10 @@ impl<'a> Vm<'a> {
                 let mut new_ax = ax;
                 if cnt >= 0 {
                     let mut dst = ld(self.mem, bp.wrapping_add(dc.dest_off));
-                    let src = ld(self.mem, bp.wrapping_add(dc.src_off));
-                    let cmap = ld(self.mem, bp.wrapping_add(dc.cmap_off));
+                    // dc_source / dc_colormap are GLOBALS: load the current ptr
+                    // value FROM the global slot (== the interpreted `IMM addr;LI`).
+                    let src = ld(self.mem, dc.src_addr);
+                    let cmap = ld(self.mem, dc.cmap_addr);
                     let mut frac = ld(self.mem, bp.wrapping_add(dc.frac_off));
                     let fstep = ld(self.mem, bp.wrapping_add(dc.fracstep_off));
                     let iters = (cnt as i64 + 1) as u64;
@@ -796,8 +821,9 @@ impl<'a> Vm<'a> {
                 let mut new_ax = ax;
                 if cnt >= 0 {
                     let mut dst = ld(self.mem, bp.wrapping_add(ds.dest_off));
-                    let src = ld(self.mem, bp.wrapping_add(ds.src_off));
-                    let cmap = ld(self.mem, bp.wrapping_add(ds.cmap_off));
+                    // ds_source / ds_colormap are GLOBALS (see DrawCol).
+                    let src = ld(self.mem, ds.src_addr);
+                    let cmap = ld(self.mem, ds.cmap_addr);
                     let mut xfrac = ld(self.mem, bp.wrapping_add(ds.xfrac_off));
                     let mut yfrac = ld(self.mem, bp.wrapping_add(ds.yfrac_off));
                     let xstep = ld(self.mem, ds.xstep_addr);
