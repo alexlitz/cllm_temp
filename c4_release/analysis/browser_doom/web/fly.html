@@ -70,6 +70,12 @@
   <div id="controls">
     <label class="tgl"><input type="checkbox" id="toggleFly" checked /> fly paints the frame</label>
     <label class="tgl"><input type="checkbox" id="toggleCompassCam" checked /> compass aims camera</label>
+    <label class="tgl">engine:
+      <select id="engineSel">
+        <option value="fold" selected>interpreter (fold)</option>
+        <option value="aot">AOT (draft engine)</option>
+      </select>
+    </label>
     <span id="hud"></span>
   </div>
   <div id="status">loading…</div>
@@ -97,6 +103,7 @@
 
 <script type="module">
 import { C4Doom } from "./c4vm.js";
+import { C4DoomAOT } from "./aot.js";
 import { FlyPainter } from "./fly_paint.js";
 import { CXCompass } from "./cx_compass.js";
 
@@ -144,6 +151,7 @@ async function fetchBytes(url) {
 }
 
 let vm = null, palette = null, painter = null, compass = null;
+let vmEngine = "fold";                // "fold" (interpreter wasm) | "aot" (AOT draft engine)
 let inputQueue = [];              // pending [type, keycode] records for the next tic
 const held = new Set();           // currently-held JS keys (for compass turn + panel)
 let curFrame = null;              // latest byte-exact framebuffer
@@ -250,10 +258,15 @@ function loop() {
     for (const [t, c] of inputQueue) vm.feedRecord(t, c);
     inputQueue.length = 0;
     vm.feedSentinel();
-    // RENDER-SUPERINSTRUCTION FOLD + host-present: step to the next framebuffer
-    // present via the byte-exact BLIT/COPY/VPCLEAR macros, reading the finished
-    // 64000-byte framebuffer straight from VM memory (no 128000-hex emit + parse).
-    const fb = vm.runToNextPresent(2_000_000);
+    // step to the next byte-exact frame:
+    //  * fold engine: render-superinstruction fold + host-present (BLIT/COPY/
+    //    VPCLEAR macros; the framebuffer is read straight from VM memory).
+    //  * AOT engine: the c4 program AOT-compiled to native WASM (plain per-op
+    //    semantics, no folding); 5M-ALIGNED exact-cycle slices -- input
+    //    timing is byte-exact vs c4vm32.py (Doom polls getchar).
+    const fb = vmEngine === "aot"
+      ? vm.runToNextFrameAligned()
+      : vm.runToNextPresent(2_000_000);
     if (fb) {
       curFrame = fb;
       if (flyOn) painter.setFrame(fb);   // begin a fresh fly-paint sweep
@@ -297,8 +310,8 @@ function wireInput() {
 
 async function boot(wadBytes) {
   statusEl.textContent = "compiling wasm + loading image…";
-  const [wasmBytes, imageBytes, palJson, ringJson] = await Promise.all([
-    fetchBytes("./browser_doom.wasm"),
+  vmEngine = document.getElementById("engineSel").value;
+  const [imageBytes, palJson, ringJson] = await Promise.all([
     fetchBytes(IMAGE_URL),
     fetch(PAL_URL).then((r) => r.json()),
     fetch(RING_URL).then((r) => r.json()),
@@ -309,16 +322,36 @@ async function boot(wadBytes) {
     `real FlyWire connectome: ${compass.n} EPG heading cells · ${compass.nDelta7} Δ7 global inhibition · ` +
     `${compass.nPen} PEN turn-shift (${compass.nTotal} neurons, ${compass.nEdges.toLocaleString()} synapses). ` +
     `Bump peak = camera viewangle (analog).`;
-  vm = await C4Doom.load(wasmBytes);
-  vm.init(imageBytes, wadBytes);
-  vm.setFoldPresent(true); // render-superinstruction fold + host-present frames
+  if (vmEngine === "aot") {
+    // AOT draft engine: c4 bytecode compiled to native WASM (each c4 op ->
+    // WASM instructions; plain per-op semantics, NO render folding). Loads as
+    // a 41 MB module; V8 tiers it up after a few seconds of play.
+    const [aotWasm, aotMeta] = await Promise.all([
+      fetchBytes("./browser_doom_aot.wasm"),
+      fetch("./browser_doom_aot.meta.json").then((r) => r.json()),
+    ]);
+    vm = await C4DoomAOT.load(aotWasm, aotMeta, wadBytes);
+  } else {
+    const wasmBytes = await fetchBytes("./browser_doom.wasm");
+    vm = await C4Doom.load(wasmBytes);
+    vm.init(imageBytes, wadBytes);
+    vm.setFoldPresent(true); // render-superinstruction fold + host-present frames
+  }
   painter = new FlyPainter(ctx, W, H, palette, { stride: 8, stopsPerRender: 60 });
   wireInput();
-  statusEl.textContent = "booting E1M1 (level geometry + first 3D frame ≈156M c4 instructions — a moment)…";
+  statusEl.textContent = `booting E1M1 [${vmEngine === "aot" ? "AOT draft engine" : "interpreter fold"}] ` +
+    `(level geometry + first 3D frame ≈156M c4 instructions — a moment)…`;
   dropEl.style.display = "none";
   drawCompass(); drawKeys();
   requestAnimationFrame(loop);
 }
+// engine switch -> full reboot with the other engine (input queue is reset;
+// the held-key set stays so a held key re-feeds on next press).
+document.getElementById("engineSel").addEventListener("change", () => {
+  inputQueue.length = 0;
+  const wad = vm && vm.files && vm.files[0] ? vm.files[0].bytes : null;
+  if (wad) boot(new Uint8Array(wad));
+});
 
 // try to load the WAD from the server; else wait for a drag/drop.
 (async () => {

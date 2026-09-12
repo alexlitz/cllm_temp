@@ -40,7 +40,74 @@ export class C4DoomAOT {
     this.scanned = 0;
     this.frameCount = 0;
     this._flat = null;           // lazily flattened stdout for scanning
+    // ---- draft API state ----
+    this.journalOn = false;      // collect writes? (jrnl build only)
+    this.jAddr = new Int32Array(1 << 20);  // combined store stream (growable)
+    this.jVal = new Int32Array(1 << 20);
+    this.jKind = new Int8Array(1 << 20);   // 0 = 4-byte LE store, 1 = byte store
+    this.jLen = 0;
+    this.jMark = 0;              // index of the last checkpoint's journal mark
   }
+
+  // ---------- draft API: step-batched exec + checkpoints + write journal ----------
+  // Contract (consumed by the WebGPU transformer verifier):
+  //   runSteps(n)  : execute EXACTLY n c4 ops (exact-cycle stop; op i runs
+  //                  iff its pre-cycle < stop). Returns cycles run (n unless
+  //                  halted).
+  //   checkpoint() : snapshot AFTER an exact stop -> {
+  //       cycle, ax, sp, bp, blk, nextPc (byte-pc of the next op to execute:
+  //                  gRES mid-block resume, else last syscall pc), halt, exit,
+  //       journal: {addr: Int32Array, val: Int32Array, n} }
+  //     journal = EVERY memory write since the PREVIOUS checkpoint, from the
+  //     *_jrnl.wasm build, as ONE combined stream in TRUE PROGRAM ORDER:
+  //     journal.addr/.val/.kind/.n with kind[k]==0 -> 4-byte little-endian
+  //     store mem[addr..addr+3] = val(>>>0); kind[k]==1 -> 1-byte store
+  //     mem[addr] = val & 0xff. Replay applies entries in order and is exact
+  //     even when word and byte stores alias. The fast build never calls the
+  //     journal imports -> empty arrays. Host-syscall writes (READ/FSTAT into
+  //     memory) are journaled by the JS host too, so the journal is a
+  //     COMPLETE record of every memory write between checkpoints.
+  //   Re-verify recipe: memory+registers from checkpoint k-1, replay journal
+  //   k-1..k in order -> must equal checkpoint k (registers exact, memory at
+  //   journaled addrs exact). The draft trail is byte-exact vs c4vm32.py.
+  _journal8(addr, val) { this._journalPush(addr, val & 0xff, 1); }
+  _journal(addr, val)  { this._journalPush(addr, val | 0, 0); }
+  _journalPush(addr, val, kind) {
+    if (!this.journalOn) return;
+    if (this.jLen === this.jAddr.length) {
+      const na = new Int32Array(this.jAddr.length * 2);
+      na.set(this.jAddr); this.jAddr = na;
+      const nv = new Int32Array(this.jVal.length * 2);
+      nv.set(this.jVal); this.jVal = nv;
+      const nk = new Int8Array(this.jKind.length * 2);
+      nk.set(this.jKind); this.jKind = nk;
+    }
+    this.jAddr[this.jLen] = addr | 0;
+    this.jVal[this.jLen] = val | 0;
+    this.jKind[this.jLen] = kind;
+    this.jLen++;
+  }
+  runSteps(n) { return this.step(n); }
+  checkpoint() {
+    const e = this.e;
+    const n = this.jLen - this.jMark;
+    const cp = {
+      cycle: this.cycle(),
+      ax: e.gAX.value | 0,
+      sp: e.gSP.value >>> 0,
+      bp: e.gBP.value >>> 0,
+      blk: e.gBLK.value | 0,
+      nextPc: (e.gRES.value >>> 0) || (e.gPC.value >>> 0),
+      halt: e.gHALT.value,
+      exit: e.gEXIT.value,
+      journal: { addr: this.jAddr.slice(this.jMark, this.jLen),
+                 val: this.jVal.slice(this.jMark, this.jLen),
+                 kind: this.jKind.slice(this.jMark, this.jLen), n },
+    };
+    this.jMark = this.jLen;
+    return cp;
+  }
+  journalCount() { return this.jLen; }
 
   static async load(wasmBytes, meta, wadBytes) {
     const memory = new WebAssembly.Memory({ initial: meta.total_pages, maximum: meta.total_pages });
@@ -50,6 +117,8 @@ export class C4DoomAOT {
         memory,
         syscall: (op, argc) => self.ref._syscall(op, argc),
         malc: () => { /* MALC halts; nothing to do here */ },
+        journal: (addr, val) => self.ref._journal(addr, val),   // jrnl build only
+        journal8: (addr, val) => self.ref._journal8(addr, val), // jrnl build only
       },
     };
     const { instance } = await WebAssembly.instantiate(wasmBytes, imports);
@@ -70,6 +139,7 @@ export class C4DoomAOT {
     this.e.gCYC.value = 0n;
     this.e.gHALT.value = 0;
     this.e.gPC.value = 0;
+    if (this.e.gRES) this.e.gRES.value = -1;
     // register the WAD as an in-memory file (fd = 3 + index)
     if (wadBytes) this.files.push({ name: "doom1.wad", bytes: wadBytes, pos: 0 });
   }
@@ -111,7 +181,7 @@ export class C4DoomAOT {
       case FSTAT: {
         const sz = this._fstatSize(argv[0]);
         if (sz === null) { r = MASK32; }
-        else { this._st(argv[1], sz >>> 0); r = 0; }
+        else { this._st(argv[1], sz >>> 0); this._journal(argv[1], sz >>> 0); r = 0; }
         break;
       }
       case PUTCHAR: { this._putchar(argv[0] & 0xff); r = argv[0]; break; }
@@ -146,6 +216,7 @@ export class C4DoomAOT {
       const avail = this.stdin.length - this.stdinPos;
       const take = Math.min(n, Math.max(0, avail));
       for (let k = 0; k < take; k++) this.mem[(buf + k) >>> 0] = this.stdin[this.stdinPos + k];
+      for (let k = 0; k < take; k++) this._journal8((buf + k) >>> 0, this.mem[(buf + k) >>> 0]);
       this.stdinPos += take;
       return take;
     }
@@ -155,6 +226,7 @@ export class C4DoomAOT {
     const avail = f.bytes.length - f.pos;
     const take = Math.min(n, Math.max(0, avail));
     this.mem.set(f.bytes.subarray(f.pos, f.pos + take), buf >>> 0);
+    for (let k = 0; k < take; k++) this._journal8((buf + k) >>> 0, this.mem[(buf + k) >>> 0]);
     f.pos += take;
     return take;
   }
@@ -336,6 +408,21 @@ export class C4DoomAOT {
     return true;
   }
   _hx(c) { return c <= 57 ? c - 48 : c - 87; }
+
+  // 5M-ALIGNED slices from cycle 0 with input fed only after the previous
+  // frame is detected -- REQUIRED for byte-exact play (Doom polls getchar;
+  // when stdin bytes land relative to pause points is semantically visible;
+  // the c4vm32.py reference pauses at exact 5M-cycle boundaries). Feed your
+  // records + sentinel BEFORE calling, once per frame.
+  runToNextFrameAligned(maxCyclesTotal = 4_000_000_000) {
+    while (!this.halted() && this.cycle() < maxCyclesTotal) {
+      const target = (Math.floor(this.cycle() / 5_000_000) + 1) * 5_000_000;
+      this.step(target - this.cycle());
+      const fb = this.scanFrame();
+      if (fb) return fb;
+    }
+    return this.scanFrame();
+  }
 
   runToNextFrame(slice = 2_000_000, maxCyclesTotal = 4_000_000_000) {
     while (!this.halted() && this.cycle() < maxCyclesTotal) {

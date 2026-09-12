@@ -1,0 +1,8 @@
+first-frame SHA : 615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232
+  byte-exact 615cc11b : YES
+idle (frame 7)  : 794e79745c8b9dab
+frames driven distinct from idle (frame >=8): 18 / 18
+total distinct frame SHAs: 19 / 26
+turn-right frame 11 != turn-left frame 16 : YES
+PLAYABLE: live keys drive the AOT view (byte-exact first frame).
+EXIT=124

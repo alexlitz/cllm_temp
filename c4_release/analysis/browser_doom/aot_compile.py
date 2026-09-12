@@ -64,7 +64,8 @@ CHUNK = 1200  # max BLOCKS per wasm function
 CHUNK_OPS = 90_000  # max cumulative OPS per wasm function (V8 ~7.6MB per-fn cap, WITH resume ladder)
 BLOCK_CUT = 20_000  # subdivide any straight-line block longer than this
 import os
-DEBUG_PC = os.environ.get("AOT_DEBUG_PC") == "1"  # spill op idx to gPC each op
+DEBUG_PC = os.environ.get("AOT_DEBUG_PC") == "1"
+JOURNAL = os.environ.get("AOT_JOURNAL") == "1"  # draft-API memory-write journal build  # spill op idx to gPC each op
 
 # ============================ LEB128 + WASM encoder ==========================
 def u32(n):
@@ -193,9 +194,9 @@ def build(img):
     L_MAX,L_BLK,L_AX,L_SP,L_BP,L_CYC,L_T0,L_T1,L_ADDR,L_RES = 0,1,2,3,4,5,6,7,8,9
     G_AX,G_SP,G_BP,G_BLK,G_CYC,G_HALT,G_EXIT,G_PC = range(8)
     G_RESUME=8   # byte-pc of the op to resume at mid-block (-1 = none)
-    # imported: 0 syscall, 1 malc.  chunk fns are func idx 2..2+nchunks-1.
-    F_SYSCALL,F_MALC=0,1
-    FN_CHUNK0=2
+    # imported: 0 syscall, 1 malc, 2 journal(addr,val), 3 journal8(addr,b).
+    F_SYSCALL,F_MALC,F_JOURNAL,F_JOURNAL8=0,1,2,3
+    FN_CHUNK0=4
     FN_RUN=FN_CHUNK0+nchunks   # trampoline is last
 
     def spill():
@@ -212,7 +213,15 @@ def build(img):
         b+=W.GLOBAL_GET+u32(G_RESUME)+W.LOCAL_SET+u32(L_RES)
         return bytes(b)
     def ld():  return W.I32_LOAD+memarg(0,0)   # align hint 0 (byte): c4 mem is byte-addressable
-    def st():  return W.I32_STORE+memarg(0,0)
+    L_JA,L_JV = 10,11   # journal scratch locals (addr/value)
+    def st():
+        if not JOURNAL:
+            return W.I32_STORE+memarg(0,0)
+        # (addr, val) on stack -> store, then report (addr,val) to the host.
+        # For the DRAFT-API journal build only; costs ~2x on stores.
+        return (W.LOCAL_SET+u32(L_JV)+W.LOCAL_TEE+u32(L_JA)+W.LOCAL_GET+u32(L_JV)
+                +W.I32_STORE+memarg(0,0)
+                +W.LOCAL_GET+u32(L_JA)+W.LOCAL_GET+u32(L_JV)+W.CALL+u32(F_JOURNAL))
 
     def div_expr(lx,ly):
         b=bytearray()
@@ -313,7 +322,12 @@ def build(img):
                 b+=W.LOCAL_GET+u32(L_AX)+W.I32_LOAD8_S+memarg(0,0)+W.LOCAL_SET+u32(L_AX)
             elif op==SC:
                 b+=W.LOCAL_GET+u32(L_SP)+ld()+W.LOCAL_SET+u32(L_ADDR)
-                b+=W.LOCAL_GET+u32(L_ADDR)+W.LOCAL_GET+u32(L_AX)+W.I32_STORE8+memarg(0,0)
+                b+=W.LOCAL_GET+u32(L_ADDR)+W.LOCAL_GET+u32(L_AX)
+                if JOURNAL:
+                    b+=(W.I32_STORE8+memarg(0,0)
+                        +W.LOCAL_GET+u32(L_ADDR)+W.LOCAL_GET+u32(L_AX)+W.CALL+u32(F_JOURNAL8))
+                else:
+                    b+=W.I32_STORE8+memarg(0,0)
                 b+=W.LOCAL_GET+u32(L_SP)+c_i32(STRIDE)+W.I32_ADD+W.LOCAL_SET+u32(L_SP)
             elif op==ENT:
                 b+=W.LOCAL_GET+u32(L_SP)+c_i32(STRIDE)+W.I32_SUB+W.LOCAL_TEE+u32(L_SP)
@@ -440,7 +454,7 @@ def build(img):
     locals_decl=vec([
         u32(4)+bytes([I32]),   # 1..4 BLK,AX,SP,BP
         u32(1)+bytes([I64]),   # 5 CYC
-        u32(4)+bytes([I32]),   # 6..9 T0,T1,ADDR,RES
+        u32(6)+bytes([I32]),   # 6..11 T0,T1,ADDR,RES,JA,JV
     ])
     chunk_codes=[]
     for ci in range(nchunks):
@@ -510,8 +524,10 @@ def build(img):
 
     imp_sys=name("env")+name("syscall")+b"\x00"+u32(1)
     imp_malc=name("env")+name("malc")+b"\x00"+u32(2)
+    imp_jrn=name("env")+name("journal")+b"\x00"+u32(1)   # (i32,i32)->()
+    imp_jr8=name("env")+name("journal8")+b"\x00"+u32(1)  # (i32,i32)->() byte write
     imp_mem=name("env")+name("memory")+b"\x02"+b"\x01"+u32(total_pages)+u32(total_pages)
-    imports=vec([imp_sys,imp_malc,imp_mem])
+    imports=vec([imp_sys,imp_malc,imp_jrn,imp_jr8,imp_mem])
 
     # funcs: chunk fns (type0) x nchunks, then run (type3)
     funcs=vec([u32(0)]*nchunks+[u32(3)])
@@ -557,7 +573,7 @@ def build(img):
     mod+=section(10,code)
     mod+=section(11,datas)
 
-    meta=dict(N=N,nchunks=nchunks,chunk=CHUNK,total_pages=total_pages,map_base=map_base,
+    meta=dict(N=N,nchunks=nchunks,chunk=CHUNK,total_pages=total_pages,map_base=map_base,journal=JOURNAL,
               mem_size=mem_size,data_base=data_base,stack_top=img["stack_top"],n_code=n,
               G=dict(ax=G_AX,sp=G_SP,bp=G_BP,blk=G_BLK,cyc=G_CYC,halt=G_HALT,exit=G_EXIT,pc=G_PC))
     return bytes(mod),meta
