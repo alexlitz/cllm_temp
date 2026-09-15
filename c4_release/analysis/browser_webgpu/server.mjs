@@ -159,16 +159,22 @@ async function main() {
     gpu.device.queue.writeBuffer(b.params, 0, new Uint32Array(
       [drafted, gpu.ncode, gpu.spanPre.pc, gpu.spanPre.ax, gpu.spanPre.sp, gpu.spanPre.bp]));
     gpu.device.queue.writeBuffer(b.rec, 0, rec);
+    // the bind group references only STATIC buffers (contents are updated via
+    // writeBuffer) — create it once, not per dispatch (per-dispatch creation
+    // leaked native Dawn objects ~4G/12min and oom-killed the unit).
+    if (!gpu.bindGroup) {
+      gpu.bindGroup = gpu.device.createBindGroup({ layout: gpu.bind, entries: [
+        { binding: 0, resource: { buffer: b.params } },
+        { binding: 1, resource: { buffer: b.code } },
+        { binding: 2, resource: { buffer: b.rec } },
+        { binding: 3, resource: { buffer: b.ok } },
+        { binding: 4, resource: { buffer: b.got } },
+      ] });
+    }
     const enc = gpu.device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setPipeline(gpu.pipeline);
-    pass.setBindGroup(0, gpu.device.createBindGroup({ layout: gpu.bind, entries: [
-      { binding: 0, resource: { buffer: b.params } },
-      { binding: 1, resource: { buffer: b.code } },
-      { binding: 2, resource: { buffer: b.rec } },
-      { binding: 3, resource: { buffer: b.ok } },
-      { binding: 4, resource: { buffer: b.got } },
-    ] }));
+    pass.setBindGroup(0, gpu.bindGroup);
     pass.dispatchWorkgroups(Math.ceil(drafted / 256));
     pass.end();
     enc.copyBufferToBuffer(b.ok, 0, b.okRead, 0, drafted * 4);
