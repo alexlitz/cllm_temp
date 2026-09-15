@@ -71,6 +71,11 @@
   </div>
 
   <div id="controls">
+    <span id="runMode" style="font-size:12px; display:flex; gap:10px; align-items:center;">
+      runs on:
+      <label class="tgl"><input type="radio" name="runmode" value="local" checked /> your GPU</label>
+      <label class="tgl"><input type="radio" name="runmode" value="workstation" /> workstation</label>
+    </span>
     <label class="tgl" id="tglFlyRow" style="display:none"><input type="checkbox" id="toggleFly" checked /> fly paints the frame</label>
     <label class="tgl" id="tglCamRow" style="display:none"><input type="checkbox" id="toggleCompassCam" checked /> compass aims camera</label>
     <span id="hud"></span>
@@ -347,9 +352,18 @@ async function runToNextFrameVerified() {
 let lastFpsT = performance.now(), fpsFrames = 0, fps = 0, verifySpans = 0;
 let looping = false;
 async function loop() {
+  // workstation mode works WITHOUT the local engine ever booting (no local
+  // wasm/WGSL needed — the server owns the compute).
+  if (remote.active && !vm) { remote.sendKeys(inputQueue.splice(0)); remote.tick(); requestAnimationFrame(loop); return; }
   if (!vm || looping) return;
   looping = true;
   try {
+    // workstation mode (local engine booted, then switched): server computes
+    if (remote.active) {
+      remote.sendKeys(inputQueue.splice(0));
+      remote.tick();
+      return;
+    }
     // 0) drain accumulated mouse-turn into key pulses for this tic
     if (window.__drainMouseTurn) window.__drainMouseTurn();
     // 1) advance the compass every animation frame (analog dynamics)
@@ -439,6 +453,93 @@ function wireInput() {
   };
 }
 
+// ---- WORKSTATION mode: the engine runs on alexlitz-workstation's RTX A5000
+// (doom-run.service, Deno/Dawn WGSL verify + wasm draft — the identical loop),
+// frames stream back as PLAYPAL-mapped RGBA over a WebSocket proxied same-origin
+// through /doom/run/. Keys go out as the same [type,keycode] pairs. The local
+// WebGPU path stays the default; switching back resumes it where it left off.
+const remote = {
+  active: false, ws: null, status: null, lastMsgT: 0, mode: "ws",
+  connect() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    const url = `${proto}://${location.host}/doom/run/stream`;
+    statusEl.textContent = `connecting ${url} …`;
+    let ws;
+    try { ws = new WebSocket(url); } catch { this.startPoll(); return; }
+    ws.binaryType = "arraybuffer";
+    const wsTimeout = setTimeout(() => { if (ws.readyState !== 1) { try { ws.close(); } catch {} this.startPoll(); } }, 8000);
+    ws.onopen = () => { clearTimeout(wsTimeout); this.mode = "ws"; this.ws = ws;
+      statusEl.textContent = "workstation stream connected."; };
+    ws.onmessage = (ev) => {
+      this.lastMsgT = performance.now();
+      if (typeof ev.data === "string") {
+        try { this.status = JSON.parse(ev.data); } catch {}
+        return;
+      }
+      const rgba = new Uint8ClampedArray(ev.data);
+      if (rgba.length === 320 * 200 * 4) ctx.putImageData(new ImageData(rgba, 320, 200), 0, 0);
+    };
+    ws.onclose = ws.onerror = () => {
+      if (!this.active) return;
+      if (this.mode === "ws") { this.startPoll(); }  // WS failed mid-run -> poll fallback
+    };
+    this.ws = ws;
+  },
+  // poll fallback: ~5 fps PNG + status JSON
+  startPoll() {
+    this.mode = "poll"; this.ws = null;
+    statusEl.textContent = "WebSocket failed — polling PNG fallback (~5fps).";
+    const poll = async () => {
+      if (!this.active) return;
+      try {
+        const r = await fetch("/doom/run/frame.png", { cache: "no-store" });
+        if (r.ok) {
+          const bmp = await createImageBitmap(await r.blob());
+          ctx.drawImage(bmp, 0, 0, 320, 200); bmp.close?.();
+        }
+        const s = await fetch("/doom/run/status", { cache: "no-store" });
+        if (s.ok) this.status = await s.json();
+      } catch {}
+      setTimeout(poll, 200);
+    };
+    poll();
+  },
+  sendKeys(pairs) {
+    if (this.mode === "ws" && this.ws && this.ws.readyState === 1) {
+      for (const [t, k] of pairs) this.ws.send(JSON.stringify({ t, k }));
+    } // poll mode: keys unsupported (documented limitation)
+  },
+  tick() {
+    if (window.__drainMouseTurn) window.__drainMouseTurn();
+    if (compass) compass.step(turnInput());
+    if (FLY) { drawCompass(); drawKeys(); }
+    if (this.mode === "ws" && this.ws && performance.now() - this.lastMsgT > 15000) {
+      statusEl.textContent = "workstation stream stalled — retrying…";
+      try { this.ws.close(); } catch {}
+      this.connect();
+    }
+    const s = this.status;
+    hudEl.textContent = s
+      ? `workstation · ${s.fps} fps (stream) · frame ${s.frameCount ?? s.frame} · ` +
+        `${((s.verified ?? 0) / 1e6).toFixed(1)}M steps verified · ${s.mismatches} mismatch` +
+        (s.badStep >= 0 ? ` @${s.badStep}` : "") +
+        (s.halted ? " · HALTED" : "")
+      : "workstation mode — waiting for status…";
+  },
+};
+
+function setRunMode(mode) {
+  remote.active = mode === "workstation";
+  if (remote.active) remote.connect();
+  else {
+    if (remote.ws) { try { remote.ws.close(); } catch {} }
+    remote.ws = null; remote.mode = "ws";
+    statusEl.textContent = "local WebGPU mode.";
+  }
+}
+document.querySelectorAll("input[name=runmode]").forEach((r) =>
+  r.addEventListener("change", () => setRunMode(r.value)));
+
 async function boot(wadBytes) {
   statusEl.textContent = "compiling wasm + loading image…";
   const [wasmBytes, imageBytes, palJson, ringJson] = await Promise.all([
@@ -473,6 +574,14 @@ async function boot(wadBytes) {
 
 // try to load the WAD from the server; else wait for a drag/drop.
 (async () => {
+  // ?runmode=workstation — stream-only session (local engine never boots)
+  if (new URLSearchParams(location.search).get("runmode") === "workstation") {
+    const r = document.querySelector('input[name=runmode][value=workstation]');
+    r.checked = true;
+    setRunMode("workstation");
+    requestAnimationFrame(loop);
+    return;
+  }
   try {
     const wad = await fetchBytes(WAD_URL);
     await boot(wad);

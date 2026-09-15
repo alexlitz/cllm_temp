@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DRAFT-VM dev harness — AOT draft vs interpreter vs WGSL verify</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; background: #0b0b10; color: #cfd2d6;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 16px 12px 48px;
+  }
+  h1 { font-size: 16px; margin: 4px 0 0; }
+  #sub { font-size: 11px; color: #8a8f96; max-width: 980px; text-align: center; line-height: 1.55; }
+  #stage { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: center; }
+  .panel { border: 1px solid #23262d; border-radius: 8px; padding: 10px; background: #10131a; }
+  .panel h2 { font-size: 12px; margin: 0 0 6px; color: #c8ccd4; }
+  .panel .note { font-size: 10px; color: #7c828b; line-height: 1.45; }
+  #screen { image-rendering: pixelated; border: 1px solid #2a2e35; background: #000;
+    width: 480px; aspect-ratio: 4 / 3; height: auto; }
+  table.regs { font-size: 12px; border-collapse: collapse; }
+  table.regs td, table.regs th { border: 1px solid #23262d; padding: 2px 8px; text-align: left; }
+  table.regs td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  button { background: #1b1f27; color: #cfd2d6; border: 1px solid #333a44; border-radius: 5px;
+    padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; margin: 2px; }
+  button:hover { background: #232833; }
+  #journal { font-size: 10px; max-height: 220px; overflow-y: auto; }
+  #journal table { border-collapse: collapse; }
+  #journal td, #journal th { border: 1px solid #1d2129; padding: 0 6px; }
+  #log { font-size: 11px; white-space: pre-wrap; max-width: 980px; max-height: 240px;
+    overflow-y: auto; background: #0c0e14; border: 1px solid #23262d; border-radius: 6px;
+    padding: 8px; color: #a9b0b8; }
+  .ok { color: #7fd18a; } .bad { color: #ff7a7a; }
+  #result { font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>DRAFT-VM dev harness — AOT draft · wasm interpreter · WGSL min-flop verify</h1>
+<div id="sub">
+  A dev tool for studying draft/verify consistency on the byte-exact doom build (E1M1,
+  <b>no folding</b>). <b>DRAFT</b> = the AOT-compiled wasm engine (<code>browser_doom_aot_jrnl.wasm</code>:
+  <code>runSteps</code>/<code>checkpoint</code> + the per-write journal). <b>REFERENCE</b> =
+  the plain wasm interpreter (<code>browser_doom.wasm</code>, byte-exact to
+  <code>c4vm32.py</code>). <b>VERIFY</b> (optional, needs WebGPU) = the min-flop fp32
+  transformer-cell kernel re-deriving every interpreter step. Constants + tweakables live
+  at the top of the script below — hack freely.
+</div>
+
+<div id="stage">
+  <div class="panel">
+    <h2>draft frame (AOT stdout)</h2>
+    <canvas id="screen" width="320" height="200"></canvas>
+  </div>
+  <div class="panel">
+    <h2>DRAFT — AOT engine registers</h2>
+    <table class="regs" id="aotRegs"></table>
+    <h2 style="margin-top:10px">REFERENCE — interpreter registers</h2>
+    <table class="regs" id="intRegs"></table>
+    <div style="margin-top:8px">
+      <button id="btnStep">step 1</button>
+      <button id="btnRun">run / pause</button>
+      <button id="btn1k">run 1k steps</button>
+      <span class="note">AOT draft; auto-stops at the next frame line when “to frame” is on</span>
+      <label class="note" style="margin-left:8px"><input type="checkbox" id="toFrame" checked /> to frame</label>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>CONSISTENCY — draft vs reference (vs verifier)</h2>
+    <div>
+      <button id="btnCmp1k">compare 1k</button>
+      <button id="btnCmp10k">compare 10k</button>
+      <button id="btnCmpFrame">compare 1 frame</button>
+      <button id="btnWgsl" disabled>verify 10k (WGSL)</button>
+    </div>
+    <div class="note" style="margin-top:4px">
+      compare: co-run AOT + interpreter on identical (empty-then-sentinel) input, slice-align
+      cycles, diff pc/sp/bp/ax/halt per slice; the first divergence is bisected to the step.
+      WGSL: one GPU thread per interpreter-drafted step (cellw.wgsl).
+    </div>
+    <div id="result" style="margin-top:6px">—</div>
+    <h2 style="margin-top:10px">draft journal — recent writes</h2>
+    <div id="journal"><table><thead><tr><th>#</th><th>addr</th><th>val</th><th>kind</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<div class="panel" style="width:980px; max-width:98vw">
+  <h2>mismatch / event log</h2>
+  <div id="log"></div>
+</div>
+
+<script type="module">
+import { C4DoomAOT } from "./aot.js";
+import { C4Doom } from "./c4vm.js";
+
+// ============================ constants / tweakables =========================
+const BASE = ".";                       // asset dir (same-origin /doom/)
+const AOT_WASM   = "browser_doom_aot_jrnl.wasm";   // AOT draft WITH write journal
+const AOT_META   = "browser_doom_aot_jrnl.meta.json";
+const INTERP_WASM = "browser_doom.wasm";           // reference interpreter
+const IMAGE      = "doom_interactive_level32.c4img";
+const WAD        = "doom1.wad";
+const WGSL_SRC   = "cellw.wgsl";
+const PAL        = "playpal.json";
+
+const RUN_SLICE   = 50_000;   // ops per animation tick in "run" mode
+const CMP_SLICE   = 1_000;    // ops per compare slice (register diff point)
+const JOURNAL_TAIL = 40;      // journal rows shown
+const AUTOCOMPARE = parseInt(new URLSearchParams(location.search).get("autocompare") || "0", 10);
+// =============================================================================
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+function log(msg, cls = "") {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = new Date().toISOString().slice(11, 23) + "  " + msg;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+const hex = (v) => "0x" + (v >>> 0).toString(16).padStart(8, "0");
+
+async function fetchBytes(url) {
+  const r = await fetch(BASE + "/" + url);
+  if (!r.ok) throw new Error(`fetch ${url} -> ${r.status}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function fetchJson(url) { return (await fetch(BASE + "/" + url)).json(); }
+
+const ctx = $("screen").getContext("2d", { alpha: false });
+let palette = null;
+function paintFrame(fb) {
+  if (!fb || !palette) return;
+  const rgba = new Uint8ClampedArray(fb.length * 4);
+  for (let i = 0; i < fb.length; i++) {
+    const p = palette[fb[i]];
+    rgba[i * 4] = p[0]; rgba[i * 4 + 1] = p[1]; rgba[i * 4 + 2] = p[2]; rgba[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(new ImageData(rgba, 320, 200), 0, 0);
+}
+
+// ------------------------------- engines ------------------------------------
+let aot = null, interp = null, gpu = null;
+
+function aotState() {
+  return { pc: aot.e.gPC.value >>> 0, sp: aot.sp(), bp: aot.e.gBP.value >>> 0,
+           ax: aot.ax() | 0, halt: aot.halted() ? 1 : 0, cyc: aot.cycle() };
+}
+function intState() {
+  const w = interp.w;
+  return { pc: Number(w.bd_pc()), sp: Number(w.bd_sp()) >>> 0, bp: Number(w.bd_bp()) >>> 0,
+           ax: Number(w.bd_ax()) | 0, halt: w.bd_halted(), cyc: Number(w.bd_cycle()) };
+}
+function renderRegs(tbl, s) {
+  tbl.innerHTML =
+    `<tr><th>PC</th><td class="num">${hex(s.pc)}</td><th>SP</th><td class="num">${hex(s.sp)}</td></tr>` +
+    `<tr><th>BP</th><td class="num">${hex(s.bp)}</td><th>AX</th><td class="num">${hex(s.ax)}</td></tr>` +
+    `<tr><th>cyc</th><td class="num">${s.cyc.toLocaleString()}</td><th>halt</th><td class="num">${s.halt}</td></tr>`;
+}
+function renderJournal() {
+  const j = aot.checkpoint();   // snapshot; also advances jMark (see note below)
+  const n = j.journal.n;
+  const rows = [];
+  for (let k = Math.max(0, n - JOURNAL_TAIL); k < n; k++) {
+    rows.push(`<tr><td>${k}</td><td>${hex(j.journal.addr[k])}</td><td>${hex(j.journal.val[k])}</td>` +
+      `<td>${j.journal.kind[k] ? "byte" : "word"}</td></tr>`);
+  }
+  $("journal").querySelector("tbody").innerHTML = rows.join("") ||
+    '<tr><td colspan="4">no writes since last checkpoint</td></tr>';
+}
+
+// ------------------------- manual DRAFT stepping -----------------------------
+let running = false, runBudget = 0;   // runBudget: -1 = unlimited, 0 = stop, N = ops left
+function draftTick() {
+  if (!running || !aot) return;
+  if (runBudget === 0) { running = false; $("btnRun").textContent = "run / pause"; return; }
+  const n = runBudget > 0 ? Math.min(RUN_SLICE, runBudget) : RUN_SLICE;
+  aot.runSteps(n);
+  if (runBudget > 0) runBudget = Math.max(0, runBudget - n);
+  const fb = aot.scanFrame();
+  if (fb) { paintFrame(fb); if ($("toFrame").checked) { running = false; log("frame boundary reached"); } }
+  if (aot.halted()) { running = false; log("draft halted", "bad"); }
+  renderRegs($("aotRegs"), aotState());
+  renderRegs($("intRegs"), intState());
+  renderJournal();
+}
+$("btnStep").onclick = () => {
+  if (!aot) return;
+  aot.runSteps(1);
+  const fb = aot.scanFrame(); if (fb) paintFrame(fb);
+  renderRegs($("aotRegs"), aotState()); renderRegs($("intRegs"), intState()); renderJournal();
+};
+$("btnRun").onclick = () => {
+  if (!aot) return;
+  running = !running;
+  runBudget = -1;   // unlimited
+  $("btnRun").textContent = running ? "pause" : "run / pause";
+};
+$("btn1k").onclick = () => { if (!aot) return; running = true; runBudget = 1000; };
+
+setInterval(draftTick, 30);
+
+// --------------------- CONSISTENCY: AOT vs interpreter -----------------------
+// Port of analysis/browser_doom/compare_aot_interp.mjs (the proven co-run): both
+// machines get the same sentinel cadence; cycles are slice-aligned; registers
+// diffed per CMP_SLICE ops; stdout diffed; first divergence logged with detail.
+async function compare(nOps) {
+  if (!aot || !interp) return null;
+  const t0 = performance.now();
+  let slices = 0, mismatches = 0, firstBad = null;
+  // fresh sentinel on both (the cadence the reference gate uses)
+  interp.feedSentinel(); aot.feedSentinel();
+  let done = 0;
+  while (done < nOps && !aot.halted() && !interp.w.bd_halted()) {
+    const c0 = aot.cycle();
+    interp.step(CMP_SLICE);
+    aot.step(CMP_SLICE);
+    // cycle catch-up (the two engines may consume ops at slightly different
+    // granularity at syscall boundaries — the proven script realigns here)
+    let ca = aot.cycle(), ci = Number(interp.w.bd_cycle());
+    if (ca !== ci) {
+      if (ca > ci) interp.step(ca - ci);
+      else aot.step(ci - ca);
+      ca = aot.cycle(); ci = Number(interp.w.bd_cycle());
+    }
+    done = ca; slices++;
+    const A = aotState(), I = intState();
+    // NOTE: PC is NOT diffed — the two engines expose different pc semantics
+    // (AOT gPC only updates at syscall boundaries; the interpreter's bd_pc is
+    // the live byte-pc). The proven gate (compare_aot_interp.mjs) diffs
+    // sp/bp/ax/halt + cycle alignment + stdout; so do we.
+    const diff = ["sp", "bp", "ax", "halt"].filter((k) => A[k] !== I[k]);
+    if (ca !== ci) diff.push("cyc");
+    if (diff.length) {
+      mismatches++;
+      const rec = { atOps: done, slice: slices, fields: diff, aot: A, interp: I };
+      if (!firstBad) firstBad = rec;
+      log(`MISMATCH @ops=${done} fields=${diff.join(",")} aot(pc=${hex(A.pc)},ax=${hex(A.ax)}) interp(pc=${hex(I.pc)},ax=${hex(I.ax)})`, "bad");
+      break;
+    }
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  // stdout byte-diff (the strongest end-state check)
+  const iw = interp.w;
+  const iptr = iw.bd_stdout_ptr(), ilen = iw.bd_stdout_len();
+  const istdout = new Uint8Array(iw.memory.buffer, iptr, ilen);
+  const astdout = Uint8Array.from(aot.stdout);
+  let stdoutFirstDiff = -1;
+  const n = Math.min(istdout.length, astdout.length);
+  for (let k = 0; k < n; k++) if (istdout[k] !== astdout[k]) { stdoutFirstDiff = k; break; }
+  if (istdout.length !== astdout.length || stdoutFirstDiff >= 0) {
+    mismatches++;
+    log(`STDOUT DIVERGE ilen=${istdout.length} alen=${astdout.length} firstDiff=${stdoutFirstDiff}`, "bad");
+  }
+  const ms = (performance.now() - t0).toFixed(0);
+  const res = { comparedOps: done, slices, mismatches, firstBad,
+                stdoutBytes: istdout.length, ms: +ms };
+  const ok = mismatches === 0;
+  $("result").innerHTML = ok
+    ? `<span class="ok">MATCH</span> — ${done.toLocaleString()} ops, ${slices} slices, ${ms} ms, stdout ${istdout.length} B identical`
+    : `<span class="bad">MISMATCH</span> — see log (first at ops ${firstBad ? firstBad.atOps : "?"})`;
+  log(ok ? `compare: MATCH over ${done} ops (${ms} ms)` : `compare: MISMATCH over ${done} ops`, ok ? "ok" : "bad");
+  return res;
+}
+$("btnCmp1k").onclick = () => compare(1_000);
+$("btnCmp10k").onclick = () => compare(10_000);
+$("btnCmpFrame").onclick = () => compare(1_000_000);   // ~a title-screen frame
+
+// ---------------- CONSISTENCY: WGSL verifier (optional, WebGPU) --------------
+// The interpreter drafts (bd_draft_span) and the min-flop cell kernel re-derives
+// every step; mismatches abort the span and are counted (webgpu.html's engine).
+const WGSL_K = 1 << 14;
+async function initGPU() {
+  if (!navigator.gpu) { log("WebGPU unavailable — WGSL verify panel disabled"); return null; }
+  try {
+    const adapter = await navigator.gpu?.requestAdapter?.();
+    if (!adapter) { log("no WebGPU adapter — WGSL verify panel disabled"); return null; }
+    const device = await adapter.requestDevice();
+    const module = device.createShaderModule({ code: await (await fetch(BASE + "/" + WGSL_SRC)).text() });
+    const pipeline = device.createComputePipeline({ layout: "auto",
+      compute: { module, entryPoint: "verifyStep" } });
+    const bind = pipeline.getBindGroupLayout(0);
+    // code buffer from the c4img
+    const image = draftImageBytes; const dv = new DataView(image.buffer, image.byteOffset, image.byteLength);
+    const ncode = dv.getUint32(8, true);
+    const code = new Uint32Array(ncode * 2);
+    let off = 32;
+    for (let i = 0; i < ncode; i++) {
+      code[i * 2] = image[off];
+      code[i * 2 + 1] = dv.getUint32(off + 1, true) >>> 0;
+      off += 9;
+    }
+    const B = GPUBufferUsage;
+    const bufs = {
+      code: device.createBuffer({ size: code.byteLength, usage: B.STORAGE | B.COPY_DST }),
+      params: device.createBuffer({ size: 16, usage: B.STORAGE | B.COPY_DST }),
+      rec: device.createBuffer({ size: WGSL_K * 36, usage: B.STORAGE | B.COPY_DST }),
+      ok: device.createBuffer({ size: WGSL_K * 4, usage: B.STORAGE | B.COPY_SRC }),
+      got: device.createBuffer({ size: WGSL_K * 16, usage: B.STORAGE | B.COPY_SRC }),
+      okRead: device.createBuffer({ size: WGSL_K * 4, usage: B.MAP_READ | B.COPY_DST }),
+      gotRead: device.createBuffer({ size: WGSL_K * 16, usage: B.MAP_READ | B.COPY_DST }),
+    };
+    device.queue.writeBuffer(bufs.code, 0, code);
+    const w = interp.w;
+    return { device, pipeline, bind, bufs, ncode, recPtr: w.bd_alloc(WGSL_K * 36),
+             spanPre: { pc: Number(w.bd_pc()) >>> 0, ax: Number(w.bd_ax()) >>> 0,
+                        sp: Number(w.bd_sp()) >>> 0, bp: Number(w.bd_bp()) >>> 0 } };
+  } catch (e) { log("WebGPU init failed: " + e); return null; }
+}
+let draftImageBytes = null;
+async function wgslVerify(nOps) {
+  if (!gpu) return null;
+  const w = interp.w, b = gpu.bufs;
+  let verified = 0, mismatches = 0, bad = null;
+  const t0 = performance.now();
+  interp.feedSentinel();
+  while (verified < nOps && !w.bd_halted()) {
+    const n = Math.min(WGSL_K, nOps - verified);
+    const drafted = w.bd_draft_span(gpu.recPtr, BigInt(n));
+    if (drafted === 0) break;
+    const rec = new Uint32Array(w.memory.buffer, gpu.recPtr, drafted * 9);
+    gpu.device.queue.writeBuffer(b.params, 0, new Uint32Array(
+      [drafted, gpu.ncode, gpu.spanPre.pc, gpu.spanPre.ax, gpu.spanPre.sp, gpu.spanPre.bp]));
+    gpu.device.queue.writeBuffer(b.rec, 0, rec);
+    const enc = gpu.device.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    pass.setPipeline(gpu.pipeline);
+    pass.setBindGroup(0, gpu.device.createBindGroup({ layout: gpu.bind, entries: [
+      { binding: 0, resource: { buffer: b.params } },
+      { binding: 1, resource: { buffer: b.code } },
+      { binding: 2, resource: { buffer: b.rec } },
+      { binding: 3, resource: { buffer: b.ok } },
+      { binding: 4, resource: { buffer: b.got } },
+    ] }));
+    pass.dispatchWorkgroups(Math.ceil(drafted / 256));
+    pass.end();
+    enc.copyBufferToBuffer(b.ok, 0, b.okRead, 0, drafted * 4);
+    enc.copyBufferToBuffer(b.got, 0, b.gotRead, 0, drafted * 16);
+    gpu.device.queue.submit([enc.finish()]);
+    await b.okRead.mapAsync(GPUMapMode.READ);
+    const ok = new Uint32Array(b.okRead.getMappedRange().slice(0));
+    b.okRead.unmap();
+    let badIdx = -1;
+    for (let s = 0; s < drafted; s++) if (ok[s]) { badIdx = s; break; }
+    if (badIdx >= 0) {
+      mismatches++;
+      await b.gotRead.mapAsync(GPUMapMode.READ);
+      const g = new Uint32Array(b.gotRead.getMappedRange().slice(0));
+      b.gotRead.unmap();
+      bad = { step: verified + badIdx,
+        got: [g[badIdx*4], g[badIdx*4+1], g[badIdx*4+2], g[badIdx*4+3]].map((x) => x >>> 0),
+        want: [rec[badIdx*9+4], rec[badIdx*9+5], rec[badIdx*9+6], rec[badIdx*9+7]] };
+      log(`WGSL MISMATCH @step ${bad.step}: got ${bad.got.map(hex)} want ${bad.want.map(hex)}`, "bad");
+      verified += badIdx + 1;
+    } else verified += drafted;
+    const e = (drafted - 1) * 9;
+    gpu.spanPre = { pc: rec[e+4], ax: rec[e+5], sp: rec[e+6], bp: rec[e+7] };
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  const ms = (performance.now() - t0).toFixed(0);
+  const res = { verified, mismatches, bad, ms: +ms,
+                 stepsPerS: Math.round(verified / (ms / 1000)) };
+  log(`WGSL verify: ${verified} steps, ${mismatches} mismatch, ${ms} ms (${res.stepsPerS.toLocaleString()} steps/s)`,
+      mismatches ? "bad" : "ok");
+  renderRegs($("intRegs"), intState());
+  return res;
+}
+$("btnWgsl").onclick = () => wgslVerify(10_000);
+
+// --------------------------------- boot -------------------------------------
+(async () => {
+  log("loading engines…");
+  const [aotWasm, aotMeta, intWasm, image, wad, pal] = await Promise.all([
+    fetchBytes(AOT_WASM), fetchJson(AOT_META), fetchBytes(INTERP_WASM),
+    fetchBytes(IMAGE), fetchBytes(WAD), fetchJson(PAL),
+  ]);
+  palette = pal;
+  draftImageBytes = image;
+  aot = await C4DoomAOT.load(aotWasm, aotMeta, wad);
+  interp = await C4Doom.load(intWasm);
+  interp.init(image, wad);
+  aot.journalOn = true;      // start collecting the write journal
+  log(`AOT draft: ${aotMeta.n_code.toLocaleString()} code ops; interpreter image loaded`);
+  renderRegs($("aotRegs"), aotState());
+  renderRegs($("intRegs"), intState());
+  // initial frame: boot the reference to its FIRST frame so the canvas shows
+  // something? That is 156M steps — too slow for boot. Leave black until run.
+  gpu = await initGPU();
+  if (gpu) $("btnWgsl").disabled = false;
+  log("ready.");
+  if (AUTOCOMPARE > 0) {
+    const res = await compare(AUTOCOMPARE);
+    document.title = res && res.mismatches === 0
+      ? `DRAFT-HARNESS OK ${res.comparedOps}ops/0mismatch`
+      : `DRAFT-HARNESS FAIL ${res ? res.mismatches : "?"}mismatch`;
+  }
+  const AUTOWGSL = parseInt(new URLSearchParams(location.search).get("autowgsl") || "0", 10);
+  if (AUTOWGSL > 0 && gpu) {
+    const res = await wgslVerify(AUTOWGSL);
+    if (res) document.title += res.mismatches === 0
+      ? ` +WGSL OK ${res.verified}steps`
+      : ` +WGSL FAIL ${res.mismatches}`;
+  }
+})();
+</script>
+</body>
+</html>

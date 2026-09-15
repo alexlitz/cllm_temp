@@ -1,0 +1,1 @@
+{"N": 15118, "nchunks": 17, "chunk": 1200, "total_pages": 4149, "map_base": 269484032, "journal": true, "mem_size": 269484032, "data_base": 65536, "stack_top": 268435456, "n_code": 574721, "G": {"ax": 0, "sp": 1, "bp": 2, "blk": 3, "cyc": 4, "halt": 5, "exit": 6, "pc": 7}}
