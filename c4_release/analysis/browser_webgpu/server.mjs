@@ -242,6 +242,10 @@ async function main() {
           const m = JSON.parse(ev.data);
           if (m && typeof m.t === "number" && typeof m.k === "number") {
             inputQueue.push([m.t & 1, m.k & 0xff]);
+          } else if (m && m.ctl === "tps" && typeof m.v === "number") {
+            // adjustable tic pacing from the page (0 = run flat-out)
+            tps = Math.max(0, m.v);
+            console.log(`[doom-run] tps set to ${tps}`);
           }
         } catch { /* ignore malformed */ }
       };
@@ -267,7 +271,15 @@ async function main() {
   console.log(`[doom-run] http://${HOST}:${PORT} — engine booting (E1M1 boot ≈156M steps)`);
 
   // ---- the game loop (same contract as the page loop) ----
+  let tps = 0;              // 0 = uncapped; N = at most one tic per 1000/N ms
+  let lastTicStart = 0;
   while (!vm.halted()) {
+    // tic pacing (settable from the page): wait out the interval before the next tic
+    if (tps > 0) {
+      const wait = 1000 / tps - (performance.now() - lastTicStart);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    }
+    lastTicStart = performance.now();
     // drain input once per frame (the page's cadence: records + sentinel per tic)
     for (const [t, c] of inputQueue.splice(0)) vm.feedRecord(t, c);
     vm.feedSentinel();

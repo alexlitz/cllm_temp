@@ -76,6 +76,18 @@
       <label class="tgl"><input type="radio" name="runmode" value="local" checked /> your GPU</label>
       <label class="tgl"><input type="radio" name="runmode" value="workstation" /> workstation</label>
     </span>
+    <label class="tgl" style="font-size:12px">tics/s:
+      <select id="ticRate" style="background:#22262d;color:#d0d4da;border:1px solid #333;border-radius:4px;padding:1px 4px">
+        <option value="0">max</option>
+        <option value="35">35 (authentic)</option>
+        <option value="17.5">17.5</option>
+        <option value="8">8</option>
+        <option value="4">4</option>
+        <option value="2">2</option>
+        <option value="1">1</option>
+        <option value="0.5">0.5</option>
+      </select>
+    </label>
     <label class="tgl" id="tglFlyRow" style="display:none"><input type="checkbox" id="toggleFly" checked /> fly paints the frame</label>
     <label class="tgl" id="tglCamRow" style="display:none"><input type="checkbox" id="toggleCompassCam" checked /> compass aims camera</label>
     <span id="hud"></span>
@@ -351,6 +363,31 @@ async function runToNextFrameVerified() {
 
 let lastFpsT = performance.now(), fpsFrames = 0, fps = 0, verifySpans = 0;
 let looping = false;
+// ---- adjustable tic pacing: 0 = uncapped (run flat-out); N = start a new tic
+// at most every 1000/N ms (slow-motion for watching the verified execution).
+// Applies to the local engine (gates runToNextFrameVerified) and is forwarded
+// to the workstation server as a {"ctl":"tps","v":N} message.
+let TPS = Math.max(0, parseFloat(new URLSearchParams(location.search).get("tps") || "0") || 0);
+let lastTicStart = 0;
+function ticPaceReady(now) {
+  if (!TPS) return true;
+  return now - lastTicStart >= 1000 / TPS;
+}
+function setTps(v) {
+  TPS = Math.max(0, parseFloat(v) || 0);
+  if (remote.active && remote.mode === "ws" && remote.ws && remote.ws.readyState === 1) {
+    try { remote.ws.send(JSON.stringify({ ctl: "tps", v: TPS })); } catch {}
+  }
+}
+{
+  const sel = document.getElementById("ticRate");
+  if (TPS) {
+    const opt = [...sel.options].find((o) => parseFloat(o.value) === TPS);
+    if (opt) opt.selected = true; else sel.value = "0";
+  }
+  sel.addEventListener("change", () => setTps(sel.value));
+}
+
 async function loop() {
   // workstation mode works WITHOUT the local engine ever booting (no local
   // wasm/WGSL needed — the server owns the compute).
@@ -375,6 +412,9 @@ async function loop() {
     if (flyOn && painter && !painter.frameDone()) {
       painter.tick();
     } else {
+      // tic pacing: wait until the target tic interval has elapsed (0 = max)
+      if (!ticPaceReady(performance.now())) { requestAnimationFrame(loop); return; }
+      lastTicStart = performance.now();
       for (const [t, c] of inputQueue) vm.feedRecord(t, c);
       inputQueue.length = 0;
       vm.feedSentinel();
@@ -469,7 +509,8 @@ const remote = {
     ws.binaryType = "arraybuffer";
     const wsTimeout = setTimeout(() => { if (ws.readyState !== 1) { try { ws.close(); } catch {} this.startPoll(); } }, 8000);
     ws.onopen = () => { clearTimeout(wsTimeout); this.mode = "ws"; this.ws = ws;
-      statusEl.textContent = "workstation stream connected."; };
+      statusEl.textContent = "workstation stream connected.";
+      if (TPS) { try { ws.send(JSON.stringify({ ctl: "tps", v: TPS })); } catch {} } };
     ws.onmessage = (ev) => {
       this.lastMsgT = performance.now();
       if (typeof ev.data === "string") {
