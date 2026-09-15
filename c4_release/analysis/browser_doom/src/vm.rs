@@ -339,15 +339,21 @@ impl<'a> Vm<'a> {
         let wmask = self.w.mask;
         let wsign = self.w.sign;
         // load a VALUE word (VAL bytes) from mem, zero-extended, masked.
+        // OOB -> 0 (defined): other paths read past the arena via get_unchecked
+        // (silent UB); these helpers must not panic on the same wild address —
+        // the draft record captures already use ldw_ck (OOB -> 0), so this
+        // matches that convention. In-arena behavior is bit-identical.
         #[inline(always)]
         fn ldw(mem: &[u8], a: usize, val: usize, wmask: u64) -> u64 {
+            if a > mem.len().saturating_sub(val) { return 0; }
             let mut b = [0u8; 8];
             b[..val].copy_from_slice(&mem[a..a + val]);
             u64::from_le_bytes(b) & wmask
         }
-        // store the low VAL bytes of val at a.
+        // store the low VAL bytes of val at a. OOB -> dropped (defined).
         #[inline(always)]
         fn stw(mem: &mut [u8], a: usize, v: u64, val: usize) {
+            if a > mem.len().saturating_sub(val) { return; }
             let bytes = v.to_le_bytes();
             mem[a..a + val].copy_from_slice(&bytes[..val]);
         }
@@ -629,15 +635,21 @@ impl<'a> Vm<'a> {
         let wmask = self.w.mask;
         let wsign = self.w.sign;
         // load a VALUE word (VAL bytes) from mem, zero-extended, masked.
+        // OOB -> 0 (defined): other paths read past the arena via get_unchecked
+        // (silent UB); these helpers must not panic on the same wild address —
+        // the draft record captures already use ldw_ck (OOB -> 0), so this
+        // matches that convention. In-arena behavior is bit-identical.
         #[inline(always)]
         fn ldw(mem: &[u8], a: usize, val: usize, wmask: u64) -> u64 {
+            if a > mem.len().saturating_sub(val) { return 0; }
             let mut b = [0u8; 8];
             b[..val].copy_from_slice(&mem[a..a + val]);
             u64::from_le_bytes(b) & wmask
         }
-        // store the low VAL bytes of val at a.
+        // store the low VAL bytes of val at a. OOB -> dropped (defined).
         #[inline(always)]
         fn stw(mem: &mut [u8], a: usize, v: u64, val: usize) {
+            if a > mem.len().saturating_sub(val) { return; }
             let bytes = v.to_le_bytes();
             mem[a..a + val].copy_from_slice(&bytes[..val]);
         }
