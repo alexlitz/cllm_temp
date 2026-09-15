@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>The FLY plays Doom on the TRANSFORMER — WebGPU min-flop verify, no folding</title>
+<title>Doom on the TRANSFORMER — WebGPU min-flop verify, no folding</title>
 <style>
   :root { color-scheme: dark; }
   body {
@@ -39,22 +39,23 @@
 </style>
 </head>
 <body>
-  <h1>The FLY plays Doom on the TRANSFORMER — WebGPU speculative verify, live</h1>
+  <h1 id="h1">Doom on the TRANSFORMER — WebGPU speculative verify, live</h1>
   <div id="sub">
     id&nbsp;Software linuxdoom → <b>c4 bytecode</b> (574,721 instructions). The wasm VM <b>DRAFTS</b> spans of
     ops; a <b>WebGPU compute kernel of min-flop fp32 transformer cells</b> (half-limb add/sub, §593 SwiGLU
     bit products, radix-256 limb MUL, 32-iteration restoring DIV — one GPU thread per drafted step)
     <b>VERIFIES every single step</b>. <b>NO FOLDING</b>, no op skipping. Every frame is <b>byte-for-byte
     identical</b> to <code>c4vm32.py</code> (first E1M1 frame SHA <code>615cc11b…</code>; full 26-frame
-    turn/forward/fire gate PASS). The fly-agent paints the verified pixels; the FlyWire compass reflects
-    the view angle; the keyboard drives the VM.
+    turn/forward/fire gate PASS). The keyboard drives the VM.
+    <span id="subFly" style="display:none">The fly-agent paints the verified pixels; the FlyWire compass
+    reflects the view angle.</span>
   </div>
 
   <div id="stage">
     <div id="screenWrap">
       <canvas id="screen" width="320" height="200"></canvas>
     </div>
-    <div id="side">
+    <div id="side" style="display:none">
       <div class="panel">
         <h2>CX compass — ring attractor</h2>
         <canvas id="compass" class="mini" width="220" height="220"></canvas>
@@ -69,14 +70,14 @@
   </div>
 
   <div id="controls">
-    <label class="tgl"><input type="checkbox" id="toggleFly" checked /> fly paints the frame</label>
-    <label class="tgl"><input type="checkbox" id="toggleCompassCam" checked /> compass aims camera</label>
+    <label class="tgl" id="tglFlyRow" style="display:none"><input type="checkbox" id="toggleFly" checked /> fly paints the frame</label>
+    <label class="tgl" id="tglCamRow" style="display:none"><input type="checkbox" id="toggleCompassCam" checked /> compass aims camera</label>
     <span id="hud"></span>
   </div>
   <div id="status">loading…</div>
 
   <div id="keyhelp">
-    <span class="k">←</span><span class="k">→</span> turn (rotates the compass bump) &nbsp;·&nbsp;
+    <span class="k">←</span><span class="k">→</span> turn &nbsp;·&nbsp;
     <span class="k">↑</span><span class="k">↓</span> move &nbsp;·&nbsp;
     <span class="k">Ctrl</span> fire &nbsp;·&nbsp;
     <span class="k">Space</span> use &nbsp;·&nbsp;
@@ -91,15 +92,31 @@
   </div>
 
   <div id="honest">
-    HONEST: the pixel VALUES are the real byte-exact VM frame — the fly-paint + trail are a
-    VISUALISATION layer over that frame (only the paint order is subsampled, never the values).
-    The compass is ANALOG (the bump drifts/settles); it chooses the viewangle, it is not byte-exact camera control.
+    <span id="honestBase">HONEST: every pixel is the real byte-exact VM frame, verified step-by-step on the
+    GPU by the min-flop transformer cells — no folding, no skipping, no re-render.</span>
+    <span id="honestFly" style="display:none"> With the fly overlay (?fly=1): the pixel VALUES are the real
+    byte-exact VM frame — the fly-paint + trail are a VISUALISATION layer over that frame (only the paint
+    order is subsampled, never the values). The compass is ANALOG (the bump drifts/settles); it chooses the
+    viewangle, it is not byte-exact camera control.</span>
   </div>
 
 <script type="module">
 import { C4Doom } from "./c4vm.js";
 import { FlyPainter } from "./fly_paint.js";
 import { CXCompass } from "./cx_compass.js";
+
+// ?fly=1 gates the fly-paint overlay + CX compass side panels (video-capture
+// machinery; NOT part of the default clean realtime page).
+const FLY = new URLSearchParams(location.search).has("fly");
+if (FLY) {
+  document.getElementById("side").style.display = "";
+  document.getElementById("tglFlyRow").style.display = "";
+  document.getElementById("tglCamRow").style.display = "";
+  document.getElementById("subFly").style.display = "";
+  document.getElementById("honestFly").style.display = "";
+  document.getElementById("h1").textContent = "The FLY plays Doom on the TRANSFORMER — WebGPU speculative verify, live";
+  document.title = "The FLY plays Doom on the TRANSFORMER — WebGPU min-flop verify, no folding";
+}
 
 const IMAGE_URL = "./doom_interactive_level32.c4img";  // E1M1 level-boot (32-bit VALUE VM, byte-exact to c4vm32.py)
 const WAD_URL   = "./doom1.wad";
@@ -340,7 +357,7 @@ async function loop() {
 
     // 2) if the fly is still painting the current frame, keep painting; otherwise
     //    draft+verify to the next byte-exact frame and hand it to the painter.
-    const flyOn = toggleFly.checked;
+    const flyOn = FLY && toggleFly.checked;
     if (flyOn && painter && !painter.frameDone()) {
       painter.tick();
     } else {
@@ -358,9 +375,8 @@ async function loop() {
       }
     }
 
-    // 3) draw the side panels
-    drawCompass();
-    drawKeys();
+    // 3) draw the side panels (fly mode only)
+    if (FLY) { drawCompass(); drawKeys(); }
 
     const now = performance.now();
     if (now - lastFpsT >= 500) {
@@ -420,7 +436,7 @@ async function boot(wadBytes) {
   wireInput();
   statusEl.textContent = "booting E1M1 (level geometry + first 3D frame ≈156M c4 instructions — a moment)…";
   dropEl.style.display = "none";
-  drawCompass(); drawKeys();
+  if (FLY) { drawCompass(); drawKeys(); }
   requestAnimationFrame(loop);
 }
 
