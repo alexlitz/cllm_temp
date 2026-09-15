@@ -122,13 +122,13 @@ async function main() {
   const bind = pipeline.getBindGroupLayout(0);
 
   // ---- wasm draft VM ----
-  const vm = await C4Doom.load(
+  let vm = await C4Doom.load(
     new Uint8Array(readFileSync(HERE + "web/browser_doom.wasm")));
   const image = new Uint8Array(readFileSync(HERE + "web/doom_interactive_level32.c4img"));
   const wad = new Uint8Array(readFileSync(HERE + "web/doom1.wad"));
   vm.init(image, wad);
   const img = parseImage(image);
-  const w = vm.w;
+  let w = vm.w;
 
   // ---- PLAYPAL (server-side palette-index -> RGB conversion) ----
   const palette = JSON.parse(readFileSync(HERE + "web/playpal.json", "utf8"));
@@ -145,7 +145,7 @@ async function main() {
     gotRead: device.createBuffer({ size: K * 16, usage: B.MAP_READ | B.COPY_DST }),
   };
   device.queue.writeBuffer(bufs.code, 0, img.code);
-  const gpu = {
+  let gpu = {
     device, pipeline, bind, bufs, ncode: img.ncode, recPtr: w.bd_alloc(K * 36),
     spanPre: { pc: Number(w.bd_pc()) >>> 0, ax: Number(w.bd_ax()) >>> 0,
                sp: Number(w.bd_sp()) >>> 0, bp: Number(w.bd_bp()) >>> 0 },
@@ -270,10 +270,31 @@ async function main() {
   Deno.serve({ hostname: HOST, port: PORT, idleTimeout: 65535 }, handler);
   console.log(`[doom-run] http://${HOST}:${PORT} — engine booting (E1M1 boot ≈156M steps)`);
 
+  // ---- panic recovery: bd_draft_span has a latent slice-OOB that fires after
+  // long runs (Rust panic -> JS RuntimeError). Rather than dying (and dropping
+  // every socket), catch it, record the failing span for the draft-consistency
+  // work, and reboot the engine in place. The bug itself is the harness's prey.
+  stats.draftPanics = [];
+  async function resetEngine(panicInfo) {
+    console.error("[doom-run] draft panic — recovering:", panicInfo);
+    stats.draftPanics.push(panicInfo);
+    if (stats.draftPanics.length > 10) stats.draftPanics.shift();
+    vm = await C4Doom.load(new Uint8Array(readFileSync(HERE + "web/browser_doom.wasm")));
+    vm.init(image, wad);
+    w = vm.w;
+    gpu.recPtr = w.bd_alloc(K * 36);
+    gpu.spanPre = { pc: Number(w.bd_pc()) >>> 0, ax: Number(w.bd_ax()) >>> 0,
+                    sp: Number(w.bd_sp()) >>> 0, bp: Number(w.bd_bp()) >>> 0 };
+    stats.badStep = -1;
+    stats.reboots = (stats.reboots ?? 0) + 1;
+    console.log("[doom-run] engine rebooted — replaying boot sequence (~32 s to first frame)");
+  }
+
   // ---- the game loop (same contract as the page loop) ----
   let tps = 0;              // 0 = uncapped; N = at most one tic per 1000/N ms
   let lastTicStart = 0;
-  while (!vm.halted()) {
+  while (true) {
+    if (vm.halted()) break;
     // tic pacing (settable from the page): wait out the interval before the next tic
     if (tps > 0) {
       const wait = 1000 / tps - (performance.now() - lastTicStart);
@@ -283,7 +304,17 @@ async function main() {
     // drain input once per frame (the page's cadence: records + sentinel per tic)
     for (const [t, c] of inputQueue.splice(0)) vm.feedRecord(t, c);
     vm.feedSentinel();
-    const fb = await runToNextFrameVerified();
+    let fb;
+    try {
+      fb = await runToNextFrameVerified();
+    } catch (err) {
+      // the draft panicked mid-span: capture what we can, reboot the engine
+      let cycleAt = -1;
+      try { cycleAt = vm.cycle(); } catch {}
+      await resetEngine({ t: Date.now(), cycle: cycleAt, K,
+        spanPre: { ...gpu.spanPre }, msg: String(err).slice(0, 300) });
+      continue;
+    }
     if (fb) {
       stats.frame++;
       lastFrameRGBA = toRGBA(fb);
