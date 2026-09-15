@@ -64,18 +64,22 @@ FRAMES_DIR = os.environ.get(
 W, H = 320, 200
 
 
-def load_byte_exact_frames():
-    """Load the 150 byte-exact DEMO1 E1M5 gameplay framebuffers and GATE each
+def load_byte_exact_frames(expected_n=None):
+    """Load the byte-exact DEMO1 E1M5 gameplay framebuffers and GATE each
     frame's raw-bytes SHA-256 against manifest.json.  Returns
     (idx[N,H,W] uint8 palette indices, pal[256,3] uint8, manifest list)."""
     frames = np.load(os.path.join(FRAMES_DIR, "frames.npy"))
-    assert frames.shape == (150, H, W) and frames.dtype == np.uint8, \
-        f"frames.npy is {frames.shape} {frames.dtype}, expected (150,{H},{W}) uint8"
+    assert frames.ndim == 3 and frames.shape[1:] == (H, W) \
+        and frames.dtype == np.uint8, \
+        f"frames.npy is {frames.shape} {frames.dtype}, expected (N,{H},{W}) uint8"
     pal = np.fromfile(os.path.join(FRAMES_DIR, "PLAYPAL.bin"), dtype=np.uint8)
     assert pal.size == 768, f"PLAYPAL.bin is {pal.size} bytes, expected 768"
     pal = pal.reshape(256, 3)
     manifest = json.load(open(os.path.join(FRAMES_DIR, "manifest.json")))
-    assert len(manifest) == 150, f"manifest has {len(manifest)} entries, expected 150"
+    if expected_n is not None:
+        assert len(manifest) == expected_n, \
+            f"manifest has {len(manifest)} entries, expected {expected_n}"
+    assert len(manifest) == frames.shape[0], "frames.npy / manifest length disagree"
     # GATE: every frame's raw bytes must hash to its manifest sha256_full.
     for e in manifest:
         s = hashlib.sha256(frames[e["index"]].tobytes()).hexdigest()
@@ -98,9 +102,11 @@ def boustrophedon_stops(stride):
     return stops
 
 
-def make_video(stride=16, stops_per_aframe=None, fps=30):
+def make_video(stride=16, stops_per_aframe=None, fps=30, aframes_per_tic=10,
+               bitrate=3500, mp4_name="fly_demo1_gameplay.mp4",
+               gif_name="fly_demo1_gameplay.gif"):
     frames, pal, manifest = load_byte_exact_frames()
-    N = len(frames)                              # 150 tics
+    N = len(frames)                              # tics rendered in the export
     rgb_all = pal[frames]                        # (N,H,W,3) byte-exact RGB
     stops = boustrophedon_stops(stride)          # fly render-order within a tic
     n_stops = len(stops)
@@ -109,8 +115,8 @@ def make_video(stride=16, stops_per_aframe=None, fps=30):
     # number of animation frames (paint several blocks per animation frame so the
     # fly visibly moves and each tic's picture builds in a watchable time).
     if stops_per_aframe is None:
-        # ~10 animation frames per tic → 150*10 = ~1500 frames ≈ 50s @30fps
-        aframes_per_tic = 10
+        # aframes_per_tic animation frames per tic (param; 10 → the original
+        # 150-tic clip pace, 150*10 = ~1500 frames ≈ 50s @30fps)
         stops_per_aframe = max(1, int(np.ceil(n_stops / aframes_per_tic)))
     aframes_per_tic = int(np.ceil(n_stops / stops_per_aframe))
     n_frames = N * aframes_per_tic
@@ -176,7 +182,8 @@ def make_video(stride=16, stops_per_aframe=None, fps=30):
 
     cap = fig.text(0.045, 0.955, "", color="#e0e0f0", fontsize=10, family="monospace")
     fig.text(0.045, 0.070,
-             "PIXEL VALUES = REAL byte-exact Doom DEMO1 E1M5 gameplay (150/150 "
+             f"PIXEL VALUES = REAL byte-exact Doom DEMO1 E1M5 gameplay "
+             f"({N}/{N} "
              "frames SHA-256-gated vs manifest.json == gcc -m32 ground truth); "
              "RGB via real PLAYPAL.bin.",
              color="#8a8aac", fontsize=7.4, family="monospace")
@@ -250,12 +257,12 @@ def make_video(stride=16, stops_per_aframe=None, fps=30):
     anim = animation.FuncAnimation(fig, update, init_func=init,
                                    frames=n_frames, interval=1000 / fps, blit=False)
 
-    mp4 = os.path.join(HERE, "fly_demo1_gameplay.mp4")
-    gif = os.path.join(HERE, "fly_demo1_gameplay.gif")
+    mp4 = os.path.join(HERE, mp4_name)
+    gif = os.path.join(HERE, gif_name)
     wrote_mp4 = False
     try:
         Writer = animation.writers["ffmpeg"]
-        w = Writer(fps=fps, bitrate=3500,
+        w = Writer(fps=fps, bitrate=bitrate,
                    metadata=dict(artist="c4 fly-demo1-gameplay"))
         anim.save(mp4, writer=w, savefig_kwargs={"facecolor": fig.get_facecolor()})
         wrote_mp4 = True
@@ -288,10 +295,24 @@ def make_video(stride=16, stops_per_aframe=None, fps=30):
 
     dur = n_frames / fps
     print(f"duration ~= {dur:.1f}s @ {fps}fps, {n_frames} frames; "
-          f"150/150 tics byte-exact (manifest SHA-gated)")
+          f"{N}/{N} tics byte-exact (manifest SHA-gated)")
     return mp4, gif
 
 
 if __name__ == "__main__":
-    stride = int(sys.argv[1]) if len(sys.argv) > 1 else 16
-    make_video(stride=stride)
+    # usage: fly_demo1_gameplay.py [stride] [aframes_per_tic] [fps] [bitrate]
+    #        [mp4_name] [gif_name]
+    # Frames dir via C4_DEMO1_FRAMES_DIR (defaults to the committed 150-tic
+    # export; set it to a longer export e.g. 600 tics for the long cut).
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stride", type=int, default=16)
+    ap.add_argument("--aframes-per-tic", type=int, default=10)
+    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--bitrate", type=int, default=3500)
+    ap.add_argument("--mp4-name", default="fly_demo1_gameplay.mp4")
+    ap.add_argument("--gif-name", default="fly_demo1_gameplay.gif")
+    a = ap.parse_args()
+    make_video(stride=a.stride, aframes_per_tic=a.aframes_per_tic,
+               fps=a.fps, bitrate=a.bitrate, mp4_name=a.mp4_name,
+               gif_name=a.gif_name)
