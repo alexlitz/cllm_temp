@@ -145,6 +145,20 @@ async function main() {
     gotRead: device.createBuffer({ size: K * 16, usage: B.MAP_READ | B.COPY_DST }),
   };
   device.queue.writeBuffer(bufs.code, 0, img.code);
+  // MAP_WRITE ring for record uploads (see verifySpan)
+  const recRing = (() => {
+    const N = 8;
+    const ring = [...Array(N)].map(() =>
+      device.createBuffer({ size: K * 36, usage: B.MAP_WRITE | B.COPY_SRC }));
+    let i = 0;
+    return {
+      async next(byteLen) {
+        const buf = ring[i = (i + 1) % N];
+        await buf.mapAsync(GPUMapMode.WRITE);
+        return { buf, view: new Uint8Array(buf.getMappedRange(), 0, byteLen) };
+      },
+    };
+  })();
   let gpu = {
     device, pipeline, bind, bufs, ncode: img.ncode, recPtr: w.bd_alloc(K * 36),
     spanPre: { pc: Number(w.bd_pc()) >>> 0, ax: Number(w.bd_ax()) >>> 0,
@@ -158,23 +172,23 @@ async function main() {
     const b = gpu.bufs;
     gpu.device.queue.writeBuffer(b.params, 0, new Uint32Array(
       [drafted, gpu.ncode, gpu.spanPre.pc, gpu.spanPre.ax, gpu.spanPre.sp, gpu.spanPre.bp]));
-    gpu.device.queue.writeBuffer(b.rec, 0, rec);
-    // the bind group references only STATIC buffers (contents are updated via
-    // writeBuffer) — create it once, not per dispatch (per-dispatch creation
-    // leaked native Dawn objects ~4G/12min and oom-killed the unit).
-    if (!gpu.bindGroup) {
-      gpu.bindGroup = gpu.device.createBindGroup({ layout: gpu.bind, entries: [
-        { binding: 0, resource: { buffer: b.params } },
-        { binding: 1, resource: { buffer: b.code } },
-        { binding: 2, resource: { buffer: b.rec } },
-        { binding: 3, resource: { buffer: b.ok } },
-        { binding: 4, resource: { buffer: b.got } },
-      ] });
-    }
+    // upload via a MAP_WRITE ring (queue.writeBuffer staging LEAKS natively
+    // in this Deno/Dawn build at ~2.4MB/dispatch -> oom); 8 reused staging
+    // buffers with natural GPU backpressure.
+    const st = await recRing.next(drafted * 36);
+    st.view.set(new Uint8Array(rec.buffer, rec.byteOffset, drafted * 36));
+    st.buf.unmap();
     const enc = gpu.device.createCommandEncoder();
+    enc.copyBufferToBuffer(st.buf, 0, b.rec, 0, drafted * 36);
     const pass = enc.beginComputePass();
     pass.setPipeline(gpu.pipeline);
-    pass.setBindGroup(0, gpu.bindGroup);
+    pass.setBindGroup(0, gpu.device.createBindGroup({ layout: gpu.bind, entries: [
+      { binding: 0, resource: { buffer: b.params } },
+      { binding: 1, resource: { buffer: b.code } },
+      { binding: 2, resource: { buffer: b.rec } },
+      { binding: 3, resource: { buffer: b.ok } },
+      { binding: 4, resource: { buffer: b.got } },
+    ] }));
     pass.dispatchWorkgroups(Math.ceil(drafted / 256));
     pass.end();
     enc.copyBufferToBuffer(b.ok, 0, b.okRead, 0, drafted * 4);
