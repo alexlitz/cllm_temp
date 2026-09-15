@@ -33,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cx_ring_attractor import extract_cx_subgraph, build_ring, simulate_bump
 from fly_plays_doom import load_byte_exact_frame, W, H
+from fly_sprite import FlyMarker
 
 
 def build_turn_sequence(T):
@@ -116,6 +117,8 @@ def make_video(fps=20, T=240):
     horizon, = axR.plot([], [], color="#ffe14d", lw=1.6, alpha=0.9, zorder=5)
     hmark = axR.scatter([], [], s=120, marker="v", c="#ffe14d",
                         edgecolors="#000", linewidths=0.5, zorder=6)
+    # the fly hovers over the horizon marker, aimed by the bump heading
+    cflym = FlyMarker(axR, size_px=32, zorder=7)
 
     cap = fig.text(0.035, 0.955, "", color="#e0e0f0", fontsize=10, family="monospace")
     fig.text(0.035, 0.045,
@@ -142,6 +145,9 @@ def make_video(fps=20, T=240):
         px = (hd / (2 * np.pi)) * W
         horizon.set_data([0, W], [H * 0.46, H * 0.46])
         hmark.set_offsets([[px, H * 0.46]])
+        # heading (math ccw-from-east) -> sprite angle (0=up, cw on screen)
+        cflym.set(px, H * 0.46 - 20, np.degrees(np.arctan2(np.cos(hd), np.sin(hd))),
+                  np.sin(t * 1.1))
         turn_now = turn[t]
         td = "right ▶" if turn_now > 0 else ("◀ left" if turn_now < 0 else "· hold ·")
         cap.set_text(f"t={t:>3d}/{len(acts)}   turn={turn_now:+.2f} ({td})   "

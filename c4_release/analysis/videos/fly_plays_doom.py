@@ -44,6 +44,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import animation
 
+from fly_sprite import FlyMarker
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRAME_HEX = os.environ.get(
     "C4_DOOM_FRAME_HEX",
@@ -122,8 +124,7 @@ def make_video(stride=8, target_frames=340, fps=24):
                  "BYTE-EXACT colour", color="#d0d0e0", fontsize=11)
 
     trail_line, = ax.plot([], [], color="#ffe14d", lw=0.7, alpha=0.35, zorder=3)
-    brush = ax.scatter([], [], s=170, marker="*", c="#ffe14d",
-                       edgecolors="#000000", linewidths=0.6, zorder=6)
+    flym = FlyMarker(ax, size_px=36, zorder=6)      # a REAL Drosophila sprite
     cell_hi = ax.scatter([], [], s=90, marker="s", facecolors="none",
                          edgecolors="#ff5ce0", linewidths=1.8, zorder=5)
 
@@ -132,9 +133,7 @@ def make_video(stride=8, target_frames=340, fps=24):
     axc.set_xlim(0, 1); axc.set_ylim(0, 1)
     axc.set_title("fly-agent =\nembodied render head", color="#d0d0e0", fontsize=9)
     # a tiny fly glyph (body + wings) that sits in the panel, wings flap per frame
-    body, = axc.plot([], [], color="#ffe14d", lw=3, solid_capstyle="round", zorder=3)
-    wingL, = axc.plot([], [], color="#9ad", lw=1.6, alpha=0.8, zorder=2)
-    wingR, = axc.plot([], [], color="#9ad", lw=1.6, alpha=0.8, zorder=2)
+    flymp = FlyMarker(axc, size_px=110, zorder=3)
     stat = axc.text(0.5, 0.30, "", color="#9ad4a0", fontsize=8.5, ha="center",
                     va="top", transform=axc.transAxes, family="monospace")
     axc.text(0.5, 0.985,
@@ -160,16 +159,10 @@ def make_video(stride=8, target_frames=340, fps=24):
     trail_x, trail_y = [], []
     flight = {"dist": 0.0, "px": 0, "stops": 0, "px_x": 0.0, "px_y": 0.0}
 
-    def fly_glyph(t):
-        # a little animated fly in the panel: body vertical, wings flap with frame t
-        cxp, cyp = 0.5, 0.62
-        body.set_data([cxp, cxp], [cyp - 0.09, cyp + 0.09])
-        flap = 0.05 + 0.05 * abs(np.sin(t * 0.9))
-        wingL.set_data([cxp, cxp - 0.13], [cyp + 0.02, cyp + 0.02 + flap])
-        wingR.set_data([cxp, cxp + 0.13], [cyp + 0.02, cyp + 0.02 + flap])
-
     def init():
-        return im, trail_line, brush, cell_hi, body, wingL, wingR, stat, cap
+        return im, trail_line, cell_hi, stat, cap
+
+    _hd = {"a": 0.0, "x": 0.0, "y": 0.0}
 
     def update(fi):
         s0 = fi * blocks_per_frame
@@ -194,9 +187,13 @@ def make_video(stride=8, target_frames=340, fps=24):
         if len(trail_x) > 60:
             del trail_x[0]; del trail_y[0]
         trail_line.set_data(trail_x, trail_y)
-        brush.set_offsets([[cx_c, cy_c]])
+        dx, dy = cx_c - _hd["x"], cy_c - _hd["y"]
+        if dx or dy:
+            _hd["a"] = np.degrees(np.arctan2(dx, -dy))   # 0=up, cw (screen)
+            _hd["x"], _hd["y"] = cx_c, cy_c
+        flym.set(cx_c, cy_c, _hd["a"], np.sin(fi * 1.3))  # wing-beat
         cell_hi.set_offsets([[cx_c, cy_c]])
-        fly_glyph(fi)
+        flymp.set(0.5, 0.62, 0.0, np.sin(fi * 0.9))
 
         pct = 100.0 * flight["px"] / (W * H)
         stat.set_text(f"stops: {flight['stops']:>5d}\n"
@@ -205,7 +202,7 @@ def make_video(stride=8, target_frames=340, fps=24):
                       f"current cell:\n  ({last_bx:>3d},{last_by:>3d})")
         cap.set_text(f"painting Doom title  ·  {pct:5.1f}% of the byte-exact "
                      f"framebuffer deposited  ·  stop {flight['stops']}/{n_stops}")
-        return im, trail_line, brush, cell_hi, body, wingL, wingR, stat, cap
+        return im, trail_line, cell_hi, stat, cap
 
     anim = animation.FuncAnimation(fig, update, init_func=init,
                                    frames=n_frames, interval=1000 / fps, blit=False)

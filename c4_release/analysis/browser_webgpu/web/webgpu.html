@@ -102,7 +102,7 @@
 
 <script type="module">
 import { C4Doom } from "./c4vm.js";
-import { FlyPainter } from "./fly_paint.js";
+import { FlyPainter, drawFly } from "./fly_paint.js";
 import { CXCompass } from "./cx_compass.js";
 
 // ?fly=1 gates the fly-paint overlay + CX compass side panels (video-capture
@@ -225,15 +225,10 @@ function drawKeys() {
     kctx.font = "11px ui-monospace, monospace"; kctx.textAlign = "center"; kctx.textBaseline = "middle";
     kctx.fillText(KEY_GLYPHS[i].label, x + bw / 2, y + bh / 2);
   }
-  // the fly reading them, bottom-center, wings flapping
+  // the fly reading them, bottom-center (a real Drosophila, wings beating)
   flapPhase += 0.5;
   const fx = cw / 2, fy = ch - 22;
-  const flap = 3 + 3 * Math.abs(Math.sin(flapPhase));
-  kctx.strokeStyle = "#9ad"; kctx.lineWidth = 1.4;
-  kctx.beginPath(); kctx.moveTo(fx, fy); kctx.lineTo(fx - 9, fy - flap); kctx.stroke();
-  kctx.beginPath(); kctx.moveTo(fx, fy); kctx.lineTo(fx + 9, fy - flap); kctx.stroke();
-  kctx.fillStyle = "#ffe14d"; kctx.lineWidth = 3; kctx.strokeStyle = "#ffe14d";
-  kctx.beginPath(); kctx.moveTo(fx, fy - 6); kctx.lineTo(fx, fy + 6); kctx.stroke();
+  drawFly(kctx, fx, fy, 24, 0, Math.sin(flapPhase * 0.9));
   kctx.fillStyle = "#8a9099"; kctx.font = "9px ui-monospace, monospace"; kctx.textAlign = "center"; kctx.textBaseline = "alphabetic";
   kctx.fillText("fly reads input", fx, ch - 3);
 }

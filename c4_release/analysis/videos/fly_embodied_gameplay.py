@@ -62,6 +62,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import animation
+
+from fly_sprite import FlyMarker
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -281,10 +283,8 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
         key_patches[name] = p
         key_texts[name] = axK.text(kx + kw / 2, ky + 0.5, glyph, color="#8a8aac",
                                    ha="center", va="center", fontsize=12, zorder=3)
-    # the fly that flies to the pressed keys
-    kfly_body, = axK.plot([], [], color="#ffe14d", lw=3.0, solid_capstyle="round", zorder=6)
-    kfly_wl, = axK.plot([], [], color="#9ad", lw=1.6, alpha=0.85, zorder=5)
-    kfly_wr, = axK.plot([], [], color="#9ad", lw=1.6, alpha=0.85, zorder=5)
+    # the fly that flies to the pressed keys (a real Drosophila sprite)
+    kflym = FlyMarker(axK, size_px=44, zorder=6)
     ktext = axK.text(0.15, 4.15, "", color="#9ad4a0", fontsize=8.5, va="top", ha="left")
 
     # ---- (3) SCREEN panel (the paint head) ----
@@ -294,8 +294,7 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
     axS.set_title("3. SCREEN  —  the fly PAINTS byte-exact Doom pixels",
                   color="#d0d0e0", fontsize=10)
     strail, = axS.plot([], [], color="#ffe14d", lw=0.7, alpha=0.35, zorder=3)
-    sbrush = axS.scatter([], [], s=150, marker="*", c="#ffe14d",
-                         edgecolors="#000", linewidths=0.6, zorder=6)
+    sflym = FlyMarker(axS, size_px=30, zorder=6)
     strail_x, strail_y = [], []
 
     # ---- (2) SCRATCHPAD panel (compute) ----
@@ -312,10 +311,8 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
     div_box = axP.text(5.2, 8.7, "", color="#ffd27f", fontsize=9.0, family="monospace",
                        va="top", ha="left", zorder=4,
                        bbox=dict(boxstyle="round,pad=0.4", fc="#20160c", ec="#7a5a20"))
-    # the fly (pen) that scribbles
-    pfly_body, = axP.plot([], [], color="#ffe14d", lw=3.0, solid_capstyle="round", zorder=6)
-    pfly_wl, = axP.plot([], [], color="#9ad", lw=1.5, alpha=0.85, zorder=5)
-    pfly_wr, = axP.plot([], [], color="#9ad", lw=1.5, alpha=0.85, zorder=5)
+    # the fly (pen) that scribbles — a real Drosophila sprite
+    pflym = FlyMarker(axP, size_px=44, zorder=6)
     axP.text(0.15, 0.55, "AX=ALU acc · SP=stack · DIV=log-sink §653", color="#6a6a88",
              fontsize=7.0, va="center", ha="left")
 
@@ -351,18 +348,10 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
 
     OP_COL = {0: "#ff9e5a", 1: "#7fd4ff", 2: "#a0a0c0"}  # ALU / MEM / CTRL
 
-    def fly_glyph(bl, wl, wr, cx, cy, t, scale=1.0):
-        s = 0.42 * scale
-        bl.set_data([cx, cx], [cy - 0.22 * s, cy + 0.22 * s])
-        flap = (0.10 + 0.10 * abs(np.sin(t * 0.9))) * s
-        wl.set_data([cx, cx - 0.30 * s], [cy + 0.05 * s, cy + 0.05 * s + flap])
-        wr.set_data([cx, cx + 0.30 * s], [cy + 0.05 * s, cy + 0.05 * s + flap])
-
     state = {"px": 0, "op_head": 0, "scrib": [], "last_div": None}
 
     def init():
-        return (imS, strail, sbrush, hd_line, bump_sc, cap, div_box,
-                pfly_body, pfly_wl, pfly_wr, kfly_body, kfly_wl, kfly_wr, ktext,
+        return (imS, strail, hd_line, bump_sc, cap, div_box, ktext,
                 *scrib_lines)
 
     def update(fi):
@@ -379,9 +368,9 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
         if keys:
             kname = sorted(keys)[0]
             kx, ky, kw, _ = _KEYS[kname]
-            fly_glyph(kfly_body, kfly_wl, kfly_wr, kx + kw / 2, ky + 1.35, fi)
+            kflym.set(kx + kw / 2, ky + 1.35, 0.0, np.sin(fi * 0.9))
         else:
-            fly_glyph(kfly_body, kfly_wl, kfly_wr, 5.0, 3.9, fi)
+            kflym.set(5.0, 3.9, 0.0, np.sin(fi * 0.9))
         gt = 175 + tic_start + ti
         ktext.set_text(f"tic {tic_start+ti}/{len(tics)} (gametic~{gt})\n"
                        f"fwd={fwd:+d} side={side:+d} turn={turn:+d} btn={btn}\n"
@@ -403,7 +392,11 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
         if len(strail_x) > 50:
             del strail_x[0]; del strail_y[0]
         strail.set_data(strail_x, strail_y)
-        sbrush.set_offsets([[cxp, cyp]])
+        dx, dy = cxp - state.get("sx", cxp), cyp - state.get("sy", cyp)
+        if dx or dy:
+            state["sa"] = np.degrees(np.arctan2(dx, -dy))   # 0=up, cw (screen)
+        state["sx"], state["sy"] = cxp, cyp
+        sflym.set(cxp, cyp, state.get("sa", 0.0), np.sin(fi * 1.3))
 
         # ---------- (2) SCRATCHPAD: scribble the op trace ----------
         oh0 = state["op_head"]
@@ -429,7 +422,7 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
             div_box.set_text(f"log-sink DIV (§653)\n{a} / {b}\n = {q}")
         # the scribbling fly rides the newest line
         newest_y = 8.6 - (min(len(recent), 8) - 1) * 0.9 if recent else 8.6
-        fly_glyph(pfly_body, pfly_wl, pfly_wr, 9.2, newest_y - 0.2, fi, scale=0.9)
+        pflym.set(9.2, newest_y - 0.2, 0.0, np.sin(fi * 0.7))
 
         # ---------- (4) COMPASS: bump aims the camera ----------
         r = acts[fi]
@@ -442,8 +435,7 @@ def make_video(stride=10, fps=20, n_frames=300, tic_start=180):
         cap.set_text(f"THE FLY PLAYS DEMO1 DOOM   ·   read -> compute -> paint  ·  "
                      f"frame {fi+1}/{n_frames}   ·   screen {pct:4.1f}% painted   ·   "
                      f"viewangle {np.degrees(hd):5.1f}°")
-        return (imS, strail, sbrush, hd_line, bump_sc, cap, div_box,
-                pfly_body, pfly_wl, pfly_wr, kfly_body, kfly_wl, kfly_wr, ktext,
+        return (imS, strail, hd_line, bump_sc, cap, div_box, ktext,
                 *scrib_lines)
 
     anim = animation.FuncAnimation(fig, update, init_func=init, frames=n_frames,

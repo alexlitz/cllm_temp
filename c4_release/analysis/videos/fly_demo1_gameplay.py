@@ -56,6 +56,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import animation
 
+from fly_sprite import FlyMarker
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRAMES_DIR = os.environ.get(
     "C4_DEMO1_FRAMES_DIR",
@@ -152,8 +154,7 @@ def make_video(stride=16, stops_per_aframe=None, fps=30, aframes_per_tic=10,
                  "= one game tic", color="#d0d0e0", fontsize=11)
 
     trail_line, = ax.plot([], [], color="#ffe14d", lw=0.7, alpha=0.35, zorder=3)
-    brush = ax.scatter([], [], s=150, marker="*", c="#ffe14d",
-                       edgecolors="#000000", linewidths=0.6, zorder=6)
+    flym = FlyMarker(ax, size_px=36, zorder=6)      # a REAL Drosophila sprite
     cell_hi = ax.scatter([], [], s=80, marker="s", facecolors="none",
                          edgecolors="#ff5ce0", linewidths=1.8, zorder=5)
 
@@ -161,9 +162,7 @@ def make_video(stride=16, stops_per_aframe=None, fps=30, aframes_per_tic=10,
     axc.set_xticks([]); axc.set_yticks([])
     axc.set_xlim(0, 1); axc.set_ylim(0, 1)
     axc.set_title("fly-agent =\nembodied render head", color="#d0d0e0", fontsize=9)
-    body, = axc.plot([], [], color="#ffe14d", lw=3, solid_capstyle="round", zorder=3)
-    wingL, = axc.plot([], [], color="#9ad", lw=1.6, alpha=0.8, zorder=2)
-    wingR, = axc.plot([], [], color="#9ad", lw=1.6, alpha=0.8, zorder=2)
+    flymp = FlyMarker(axc, size_px=110, zorder=3)
     # motion gauge: a horizontal bar whose length = this tic's px-change fraction
     gauge_bg = axc.add_patch(plt.Rectangle((0.12, 0.44), 0.76, 0.05,
                              fc="#1c1c28", ec="#333344", lw=0.8, zorder=1))
@@ -200,16 +199,10 @@ def make_video(stride=16, stops_per_aframe=None, fps=30, aframes_per_tic=10,
 
     trail_x, trail_y = [], []
 
-    def fly_glyph(t):
-        cxp, cyp = 0.5, 0.68
-        body.set_data([cxp, cxp], [cyp - 0.08, cyp + 0.08])
-        flap = 0.05 + 0.05 * abs(np.sin(t * 0.9))
-        wingL.set_data([cxp, cxp - 0.12], [cyp + 0.02, cyp + 0.02 + flap])
-        wingR.set_data([cxp, cxp + 0.12], [cyp + 0.02, cyp + 0.02 + flap])
-
     def init():
-        return (im, trail_line, brush, cell_hi, body, wingL, wingR, gauge,
-                stat, cap)
+        return (im, trail_line, cell_hi, gauge, stat, cap)
+
+    _hd = {"a": 0.0, "x": 0.0, "y": 0.0}
 
     def update(fi):
         tic = fi // aframes_per_tic                # which game tic (0..N-1)
@@ -234,9 +227,13 @@ def make_video(stride=16, stops_per_aframe=None, fps=30, aframes_per_tic=10,
         if len(trail_x) > 50:
             del trail_x[0]; del trail_y[0]
         trail_line.set_data(trail_x, trail_y)
-        brush.set_offsets([[cx_c, cy_c]])
+        dx, dy = cx_c - _hd["x"], cy_c - _hd["y"]
+        if dx or dy:
+            _hd["a"] = np.degrees(np.arctan2(dx, -dy))   # 0=up, cw (screen)
+            _hd["x"], _hd["y"] = cx_c, cy_c
+        flym.set(cx_c, cy_c, _hd["a"], np.sin(fi * 1.3))  # wing-beat
         cell_hi.set_offsets([[cx_c, cy_c]])
-        fly_glyph(fi)
+        flymp.set(0.5, 0.68, 0.0, np.sin(fi * 0.9))
 
         # motion gauge: this tic's px-change as a fraction of the max over the run
         mx = max(px_change) or 1
@@ -251,8 +248,7 @@ def make_video(stride=16, stops_per_aframe=None, fps=30, aframes_per_tic=10,
                       f"SHA {sha12}")
         cap.set_text(f"E1M5 DEMO1  ·  tic {tic + 1}/{N} (lt={lt})  ·  sweep "
                      f"{pct:4.0f}%  ·  byte-exact SHA {sha12}...")
-        return (im, trail_line, brush, cell_hi, body, wingL, wingR, gauge,
-                stat, cap)
+        return (im, trail_line, cell_hi, gauge, stat, cap)
 
     anim = animation.FuncAnimation(fig, update, init_func=init,
                                    frames=n_frames, interval=1000 / fps, blit=False)

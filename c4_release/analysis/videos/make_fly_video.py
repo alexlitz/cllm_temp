@@ -34,6 +34,8 @@ import matplotlib.pyplot as plt
 from matplotlib import animation
 from matplotlib.patches import Rectangle
 
+from fly_sprite import FlyMarker
+
 NPZ = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "_fly_rev.npz")
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT, exist_ok=True)
@@ -109,10 +111,9 @@ read_sc = ax.scatter([], [], s=70, marker="s", facecolors="none",
                      edgecolors="#33d6ff", linewidths=1.6, zorder=4, label="READ")
 write_sc = ax.scatter([], [], s=90, marker="s", facecolors="none",
                       edgecolors="#ff5ce0", linewidths=2.0, zorder=5, label="WRITE")
-agent_sc = ax.scatter([], [], s=130, marker="*", c="#ffe14d", edgecolors="#000000",
-                      linewidths=0.5, zorder=6, label="fly-agent")
+flym = FlyMarker(ax, size_px=34, zorder=6)          # the fly-agent (real sprite)
 ax.legend(loc="upper left", fontsize=7, facecolor="#15151f",
-          edgecolor="#333344", labelcolor="#c0c0d0", framealpha=0.9)
+          edgecolor="#333344", labelcolor="#c0c0d0", framealpha=0.9)  # READ/WRITE
 
 cap = fig.text(0.06, 0.955,
                "", color="#e0e0f0", fontsize=10, family="monospace")
@@ -151,8 +152,10 @@ def active_units(oi):
 
 trail_x, trail_y = [], []
 
+_hd = {"a": 0.0, "x": None, "y": None}
+
 def init():
-    return trail_line, read_sc, write_sc, agent_sc, active_pt
+    return trail_line, read_sc, write_sc, active_pt
 
 def update(fi):
     i = keep[fi]
@@ -163,7 +166,12 @@ def update(fi):
     if len(trail_x) > 40:
         del trail_x[0]; del trail_y[0]
     trail_line.set_data(trail_x, trail_y)
-    agent_sc.set_offsets([[x, yr]])
+    if _hd["x"] is not None:
+        dx, dy = x - _hd["x"], yr - _hd["y"]
+        if dx or dy:
+            _hd["a"] = np.degrees(np.arctan2(dx, dy))   # y-axis up -> 0=up
+    _hd["x"], _hd["y"] = x, yr
+    flym.set(x, yr, _hd["a"], np.sin(fi * 1.2))
     if is_write:
         write_sc.set_offsets([[x, yr]]); read_sc.set_offsets(np.empty((0, 2)))
     else:
@@ -174,7 +182,7 @@ def update(fi):
     cap.set_text(
         f"access {i:>4d}/{N}   op={oname:<4s} {opword} addr=0x{int(addr[i]):06x} "
         f"val=0x{int(val[i]) & 0xffffffff:08x}   flight={dist[i]:>10,.0f} tiles")
-    return trail_line, read_sc, write_sc, agent_sc, active_pt, cap
+    return trail_line, read_sc, write_sc, active_pt, cap
 
 anim = animation.FuncAnimation(fig, update, init_func=init,
                                frames=len(keep), interval=90, blit=False)
