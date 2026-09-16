@@ -376,3 +376,107 @@ for "fast" is host dispatch / schedule build, not FLOPs; (d) a real, large, unfo
 > number fixes.* The revisions cluster in (a) the opcode/width tables, (b) upgrading the
 > "we could run a compiler" and "subset of C" sections to the now-demonstrated Doom + compile-in-one-run
 > reality, and (c) filling the performance chapter with the honest measured numbers.
+
+---
+
+# UPDATE — 2026-09-16 (the Sep 10–16 arc)
+
+Everything above was frozen at 2026-08-04 / 2026-09-10 morning. Since then: the canonical line
+consolidated onto one branch, the golden was deleted, attention went to stock RoPE+softmax, full-32-bit
+became the rule, self-hosting landed, and two whole new story arcs (the fly connectome, Doom-in-your-
+browser) were built and measured. New annotations in the same ✅/⚠️/➕ style.
+
+## Part 0.3 — The weight ledger is now three numbers, one rule
+⚠️ Every weight count in the draft and in the notes above predates the reduction arc and the
+reporting rule. The canonical ledger (all MEASURED, all byte-exact, all full-32-bit):
+- **fp64-whole: 567 U** (core 487 + fp32 RoPE READ head 80) — the reduction arc 2,991 → 1,199
+  (I/O-head narrowing) → 743 (RoPE + compact 8-bit band) → 567 (div ±1-round drop + dispatch
+  commit-mux collapse 217→72). Fits **Pythia-14M** (d 64≤128, div depth 6 = its 6 layers).
+- **fp32-limb: 4,719 U** (unrolled; the fp32-pure datapath, fp64-tripwired).
+- **fits-0.5B whole-ISA: 28,265 U** — journey 69,223 (schoolbook divide) → 25,983 (lean §653
+  port) → 20,642 (narrow MUL — NOT full-32) → **28,265 with EVERY op exact over the full 32-bit
+  range** (the correctness tax, honestly paid).
+- **Rule (user directive): quote U only — never distinct/looped — and full-32-bit variants only.**
+  The draft's "5,487 → 1,397 → ~800" lineage is the D-ideal story; keep it clearly labeled as such
+  or replace with the U ledger. The golden (625,129 U, 91% correctors) is DELETED — recoverable on
+  `hf-release-consolidated`; the draft should describe it as the ancestor, not the artifact.
+
+## Part 0.4 — ⚠️ Attention is now STOCK: normal softmax + RoPE (everywhere)
+The draft (and BLOG_SPEC) describe softmax1 + ALiBi. All three canonical models now default to
+**normal softmax + RoPE** — a real construction, not a flag: BOS 0-logit sink (replaces softmax1's
+exact-0 no-match), logit sharpness Δ≈40 (hard select; fp32-safe since e⁻⁴⁰ underflows 1+ε), RoPE
+handling (b) with address dims rotated (partial-RoPE REFUTED — matches the "Emulating ALiBi with
+RoPE" post's failed in-place path). Bonus: the sharp select unlocked the compact 8-bit READ band
+(the old 256-wide one-hot existed only because soft softmax1 blended neighbors). The
+"Emulating ALiBi" post becomes supporting material for this section.
+
+## Part 0.5 — ⚠️ FULL-32-BIT is the rule (audit finding!)
+The audit found the fits-0.5B ops were NOT full-32: ADD/SUB were 8-bit-only, CMP 8-bit, MUL <2¹⁶,
+SHL broken large-n; only DIV/MOD were full-range. All 11 ops + 6 compares are now L∞=0 over the
+whole 32-bit range (edge grids + randoms). The whole-value redesign was MEASURED-REFUTED: the
+shared RMSNorm envelope forces ~13.5K of per-digit decomposes on any 32-bit result ⇒ **28,265 is
+the floor**, not laziness. Draft's arithmetic sections must not quote the old envelopes.
+
+## Part 0.6 — ➕ SELF-HOSTING: done (M5)
+The compiler compiles ITS OWN SOURCE on the transformer, byte-exact FOUR ways
+(transformer == python == compiler32 == gcc), the FULL run (20.93M verified steps, not a slice),
+2.92 s via the spec-verify K-batch (~2,740× over naive). The draft's "3 interlocking
+relationships" section upgrades from sketch to demonstration, with measured numbers.
+
+## Part 0.7 — ➕ NEW ARC: the fly connectome (its own chapter or post)
+- The fixed-compute controller (356 nodes after Dale E/I-split) embeds into the REAL FlyWire
+  adult brain (138,625 neurons): **100% of dataflow edges on genuine synapses** (347 direct + 58
+  one-hop inhib relay + 8 multi-hop ≤4; the last 5 "unroutables" were a BFS-truncation bug).
+- It RUNS byte-exact: echo/seq/wc == gcc, with the ALU computed through fly-routed edges
+  (§593/§591/§574 maps L∞=0). Honest framing: our weights on their TOPOLOGY; an NTM split —
+  fixed wiring can't content-address, so the external memory does addressing + holds state.
+- **World-as-memory**: RAM/stack as an external world of byte-cells; read = fly moves + senses,
+  write = fly moves + deposits (stigmergy). Embodiment IS the address decode. Joined with the
+  connectome compute in ONE byte-exact run (rev/sort == gcc).
+- **The fly plays Doom**: paints every byte-exact pixel by flying to it; camera aimed by a REAL
+  central-complex ring attractor extracted from FlyWire (172 CX neurons, 8,605 synapses; ring
+  order recovered from the wiring). Videos exist (incl. 600-tic DEMO1 gameplay, 100% byte-exact
+  vs gcc). The fly world-model mapping (viewangle↔EB bump, position↔FB vectors) is the conceptual
+  hook: the fly's persistent state lives in recurrent ACTIVITY, the one thing fixed synapses
+  can't hold — same reason the VM needs external memory.
+
+## Part 0.8 — ➕ NEW ARC: Doom in the browser + the transformer in your GPU
+- Byte-exact Doom playable in a browser: Rust c4 VM → 29KB wasm; E1M1 playable (first-frame SHA
+  615cc11b, 4-VM agreement), ~23 fps with the byte-exact render fold (root-caused: a matcher bug
+  reading global char* as frame-relative locals — good cautionary tale).
+- **The genuine transformer verifies in the browser**: WebGPU compute kernel of min-flop fp32
+  cells, ONE GPU THREAD PER DRAFTED STEP; wasm VM drafts. NO FOLDING — the pure architecture.
+  E1M1 gate: 485.9M ops verified, 0 mismatches; a live browser session verified 1.43B steps.
+  Throughput honesty: GPU verify 549M steps/s (headroom) but the SERIAL DRAFT is the wall
+  (~5–6 vm-fps in-page; 0.21–0.38 fps streamed). Longest continuous run: **18.02B steps
+  verified, 0 mismatches, 1h49m**.
+- ➕ The debugging story is blog-worthy on its own: the game reads PAST its arena at ~7 min —
+  every native path silently tolerated it as UB (get_unchecked) while the draft's checked path
+  defined it; plus a Deno/Dawn writeBuffer staging leak (175 MB/s → 0.2 MB/s via a MAP_WRITE
+  ring). "What does byte-exact even mean when the reference is UB" is a real section.
+
+## Part 0.9 — ➕ RL: the plateau is a one-way ratchet (updated experiments)
+Graft the current min-flop into real Qwen2.5-0.5B, fully unprotected RL: decoupled/split wiring
+hold **320/320 byte-exact at every lr** (strictly better than #914); PG gradient at the optimum
+~1e-11 (saturated plateau — the flat basin that makes it stable also gives ~zero learning
+signal); reward trains the ROUTING (→1.0) but not the exact core; a large perturbation knocks
+the graft off-basin and **RL cannot recover it**. Protects-but-blocks-repair: the honest
+summary of what RL can do here.
+
+## Section-by-section deltas (against the Part-1 headers above)
+- *Summary/weight tables*: replace with the U ledger (0.3) + the reporting rule.
+- *Vanillaness*: now TRUER — normal softmax + RoPE (0.4); one fp32 READ head everywhere.
+- *Memory / Neural I/O / RoPE binary matching*: rewrite around the RoPE sink construction (0.4)
+  and note world-as-memory as the embodied reductio (0.7).
+- *Comparisons/Arithmetic/...*: full-32 envelopes only (0.5); div depth-6 story; dispatch 72.
+- *Adapting to Different Precisions*: the measured datapath story (fp64-whole vs fp32-limb:
+  16× CPU, 25× fewer GPU kernels; fp32 wins only FLOP-bound-no-fp64-cores; fits-0.5B nibble
+  encoding and why it's the floor).
+- *Baking Prompts/Programs into Weights*: all verified live (baked CAMs 42/42 byte-exact;
+  compiler-in-weights capstone 10/10; programs-as-data is the default, baked-compiler is the
+  minimal-subset capstone).
+- *Self-Hosting*: M5 done (0.6).
+- *Speculation*: no longer speculative — it's the shipping browser architecture (0.8), with the
+  draft-bound honesty and the 549M/s verify headroom.
+- NEW sections to write: the fly chapter (0.7), the browser/WebGPU chapter (0.8), the RL
+  ratchet (0.9) — each with its own evidence trail in docs/ and analysis/.
