@@ -1,0 +1,43 @@
+
+=== 1. PROBING (train on digit-positions 0-4, eval on 5-10) ===
+L0 carry_in_k  linear: 0.694 (shuffled-ctrl 0.426)
+L0 carry_in_k  mlp   : 0.659 (shuffled-ctrl 0.401)
+L0 digit_a_k   linear: 0.098 (shuffled-ctrl 0.095)
+L0 digit_a_k   mlp   : 0.098 (shuffled-ctrl 0.097)
+L0 digit_b_k   linear: 0.067 (shuffled-ctrl 0.069)
+L0 digit_b_k   mlp   : 0.069 (shuffled-ctrl 0.077)
+L1 carry_in_k  linear: 0.701 (shuffled-ctrl 0.454)
+L1 carry_in_k  mlp   : 0.700 (shuffled-ctrl 0.628)
+L1 digit_a_k   linear: 0.417 (shuffled-ctrl 0.104)
+L1 digit_a_k   mlp   : 0.433 (shuffled-ctrl 0.094)
+L1 digit_b_k   linear: 0.345 (shuffled-ctrl 0.071)
+L1 digit_b_k   mlp   : 0.354 (shuffled-ctrl 0.196)
+L2 carry_in_k  linear: 0.967 (shuffled-ctrl 0.433)
+L2 carry_in_k  mlp   : 0.983 (shuffled-ctrl 0.433)
+L2 digit_a_k   linear: 0.500 (shuffled-ctrl 0.089)
+L2 digit_a_k   mlp   : 0.483 (shuffled-ctrl 0.111)
+L2 digit_b_k   linear: 0.458 (shuffled-ctrl 0.091)
+L2 digit_b_k   mlp   : 0.435 (shuffled-ctrl 0.084)
+
+=== 2. ACTIVATION PATCHING (swap operand digit, measure output-digit changes) ===
+carry-model prediction of output-change sets: 300/300 exact agreements
+patch operand-digit token at L0: answer matches patched-prompt truth 0/180
+patch operand-digit token at L1: answer matches patched-prompt truth 150/180
+patch operand-digit token at L2: answer matches patched-prompt truth 180/180
+
+=== 3. ATTENTION ROLE ANALYSIS ===
+L0H0: avg-argmax targets {'a_operand': 8, 'b_operand': 3, 'prev_answer': 0, 'local': 0, 'other': 0}, per-input operand-argmax frac 1.00
+L0H1: avg-argmax targets {'a_operand': 5, 'b_operand': 6, 'prev_answer': 0, 'local': 0, 'other': 0}, per-input operand-argmax frac 1.00
+L0H2: avg-argmax targets {'a_operand': 4, 'b_operand': 7, 'prev_answer': 0, 'local': 0, 'other': 0}, per-input operand-argmax frac 1.00
+L0H3: avg-argmax targets {'a_operand': 6, 'b_operand': 5, 'prev_answer': 0, 'local': 0, 'other': 0}, per-input operand-argmax frac 1.00
+L1H0: avg-argmax targets {'a_operand': 4, 'b_operand': 6, 'prev_answer': 0, 'local': 0, 'other': 1}, per-input operand-argmax frac 0.75
+L1H1: avg-argmax targets {'a_operand': 1, 'b_operand': 5, 'prev_answer': 3, 'local': 0, 'other': 2}, per-input operand-argmax frac 0.81
+L1H2: avg-argmax targets {'a_operand': 5, 'b_operand': 5, 'prev_answer': 0, 'local': 0, 'other': 1}, per-input operand-argmax frac 0.75
+L1H3: avg-argmax targets {'a_operand': 8, 'b_operand': 3, 'prev_answer': 0, 'local': 0, 'other': 0}, per-input operand-argmax frac 1.00
+
+=== 4. LOGIT LENS DEPTH SCAN ===
+L0: per-digit acc ['0.11', '0.10', '0.10', '0.11', '0.09', '0.09', '0.09', '0.11', '0.09', '0.08', '0.55']
+L1: per-digit acc ['0.19', '0.22', '0.24', '0.24', '0.25', '0.25', '0.23', '0.31', '0.35', '0.43', '0.91']
+L2: per-digit acc ['1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00', '1.00']
+
+saved battery_all.json
