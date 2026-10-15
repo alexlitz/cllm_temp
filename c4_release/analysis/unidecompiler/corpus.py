@@ -7,14 +7,15 @@ hints leak into the blob — that is the accommodation-free constraint: the
 identifier/recoverer downstream sees only (name -> array of numbers).
 
 Versions (each a subprocess so env flags don't bleed):
-  fp64_whole     the §591/§593/§653 ALU cells + sequencer/embed fabric (567 U)
-  fp32_limb      the deployed fp32 half-limb cells (RoPE READ head default)
-  fp32_limb_sm1  fp32-limb with the legacy softmax1+ALiBi READ head
+  fp64_whole     the §591/§593/§653 ALU cells + fabric (567 U unrolled)
+  fp32_limb      the deployed fp32 half-limb cells (bit-serial §593 swiglu)
+  fp32_limb_lut  fp32-limb with the 16x16 nibble-LUT bitwise floor (a
+                 genuinely different stored weight set; the softmax1-legacy
+                 READ-head variant shares weights and is NOT weight-ident.)
   fits_full      c4_min._e2e_inline_bake_916.build_sparse("full") — the
                  nibble-encoded fits-0.5B whole-ISA machine (BIG; dump once)
   fits_mul_direct  fits with C4_MUL_DIRECT=1
-  fits_escape    fits with the escape build (C4_MUL_HALFWORD=1 off-path /
-                 smallest identifiable variant actually produced by flags)
+  fits_escape    fits with C4_MUL_HALFWORD=1 (the escape build)
 """
 from __future__ import annotations
 

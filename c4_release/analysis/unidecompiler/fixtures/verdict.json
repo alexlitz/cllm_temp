@@ -1,0 +1,276 @@
+{
+ "rows": [
+  {
+   "probe": "base",
+   "file": "fp64_whole.npz",
+   "identified_as": "fp64_whole",
+   "score": 1.0,
+   "margin": 0.2857,
+   "verdict": "base version fp64_whole (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 100.0,
+   "raw_residue_nnz": 0,
+   "coef_sets_in_learned_dict": "7/8",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  },
+  {
+   "probe": "base",
+   "file": "fp32_limb.npz",
+   "identified_as": "fp32_limb",
+   "score": 1.0,
+   "margin": 0.2857,
+   "verdict": "base version fp32_limb (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 83.621,
+   "raw_residue_nnz": 19,
+   "coef_sets_in_learned_dict": "1/3",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  },
+  {
+   "probe": "base",
+   "file": "fp32_limb_lut.npz",
+   "identified_as": "fp32_limb_lut",
+   "score": 1.0,
+   "margin": 0.5727,
+   "verdict": "base version fp32_limb_lut (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 77.615,
+   "raw_residue_nnz": 689,
+   "coef_sets_in_learned_dict": "0/1",
+   "regen_bit_identical": true,
+   "secs": 0.1
+  },
+  {
+   "probe": "base",
+   "file": "fits_full.npz",
+   "identified_as": "fits_full",
+   "score": 1.0,
+   "margin": 0.2885,
+   "verdict": "base version fits_full (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 98.619,
+   "raw_residue_nnz": 10274,
+   "coef_sets_in_learned_dict": "300/3932",
+   "regen_bit_identical": true,
+   "secs": 28.5
+  },
+  {
+   "probe": "base",
+   "file": "fits_mul_direct.npz",
+   "identified_as": "fits_mul_direct",
+   "score": 1.0,
+   "margin": 0.0606,
+   "verdict": "base version fits_mul_direct (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 99.344,
+   "raw_residue_nnz": 5650,
+   "coef_sets_in_learned_dict": "260/4158",
+   "regen_bit_identical": true,
+   "secs": 28.4
+  },
+  {
+   "probe": "base",
+   "file": "fits_escape.npz",
+   "identified_as": "fits_escape",
+   "score": 1.0,
+   "margin": 0.0606,
+   "verdict": "base version fits_escape (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 99.391,
+   "raw_residue_nnz": 5650,
+   "coef_sets_in_learned_dict": "266/4319",
+   "regen_bit_identical": true,
+   "secs": 21.7
+  },
+  {
+   "probe": "perturb1",
+   "file": "fp64_whole__perturb1_eps1e-06_s101.npz",
+   "identified_as": "fp64_whole",
+   "score": 1.0,
+   "margin": 0.2857,
+   "verdict": "base version fp64_whole (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 100.0,
+   "raw_residue_nnz": 0,
+   "coef_sets_in_learned_dict": "7/8",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  },
+  {
+   "probe": "perturb10",
+   "file": "fp64_whole__perturb10_eps1e-06_s110.npz",
+   "identified_as": "fp64_whole",
+   "score": 0.9977,
+   "margin": 0.291,
+   "verdict": "base version fp64_whole + 8 deviating weights",
+   "n_deviating": 8,
+   "structure_recovered_pct": 100.0,
+   "raw_residue_nnz": 0,
+   "coef_sets_in_learned_dict": "8/9",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  },
+  {
+   "probe": "perturb1",
+   "file": "fits_full__perturb1_eps1e-06_s101.npz",
+   "identified_as": "fits_full",
+   "score": 1.0,
+   "margin": 0.2885,
+   "verdict": "base version fits_full (exact member of the corpus)",
+   "n_deviating": 0,
+   "structure_recovered_pct": 98.619,
+   "raw_residue_nnz": 10274,
+   "coef_sets_in_learned_dict": "300/3932",
+   "regen_bit_identical": true,
+   "secs": 19.7
+  },
+  {
+   "probe": "perturb10",
+   "file": "fits_full__perturb10_eps1e-06_s110.npz",
+   "identified_as": "fits_full",
+   "score": 1.0,
+   "margin": 0.2885,
+   "verdict": "base version fits_full + 5 deviating weights",
+   "n_deviating": 5,
+   "structure_recovered_pct": 98.619,
+   "raw_residue_nnz": 10274,
+   "coef_sets_in_learned_dict": "301/3934",
+   "regen_bit_identical": true,
+   "secs": 21.8
+  },
+  {
+   "probe": "delblock",
+   "file": "fp64_whole__delblock_s7.npz",
+   "identified_as": "fp64_whole",
+   "score": 0.9995,
+   "margin": 0.29,
+   "verdict": "base version fp64_whole + 1 deviating weights",
+   "n_deviating": 1,
+   "structure_recovered_pct": 100.0,
+   "raw_residue_nnz": 0,
+   "coef_sets_in_learned_dict": "7/8",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  },
+  {
+   "probe": "delblock",
+   "file": "fits_full__delblock_s7.npz",
+   "identified_as": "fits_full",
+   "score": 0.9996,
+   "margin": 0.2877,
+   "verdict": "base version fits_full + 2560 deviating weights",
+   "n_deviating": 2560,
+   "structure_recovered_pct": 98.614,
+   "raw_residue_nnz": 10274,
+   "coef_sets_in_learned_dict": "300/3932",
+   "regen_bit_identical": true,
+   "secs": 21.9
+  },
+  {
+   "probe": "random",
+   "file": "fits_full__random_s5.npz",
+   "identified_as": null,
+   "score": 0.45,
+   "margin": 0.189,
+   "verdict": "UNKNOWN \u2014 nearest match fits_full (score 0.450 < 0.8)",
+   "n_deviating": null,
+   "structure_recovered_pct": 1.086,
+   "raw_residue_nnz": 735689,
+   "coef_sets_in_learned_dict": "6132/6558",
+   "regen_bit_identical": true,
+   "secs": 35.3
+  },
+  {
+   "probe": "shuffled",
+   "file": "fits_full__shuffled_s6.npz",
+   "identified_as": null,
+   "score": 0.9986,
+   "margin": 0.2868,
+   "verdict": "UNKNOWN (corrupted) \u2014 nearest match fits_full (score 0.999): same shape/value inventory but 57845 positions deviate (shuffled or heavily edited?)",
+   "n_deviating": 57845,
+   "structure_recovered_pct": 15.647,
+   "raw_residue_nnz": 627392,
+   "coef_sets_in_learned_dict": "81/755",
+   "regen_bit_identical": true,
+   "secs": 24.6
+  },
+  {
+   "probe": "random",
+   "file": "fp64_whole__random_s5.npz",
+   "identified_as": null,
+   "score": 0.3794,
+   "margin": 0.3118,
+   "verdict": "UNKNOWN \u2014 nearest match fp64_whole (score 0.379 < 0.8)",
+   "n_deviating": null,
+   "structure_recovered_pct": 37.0,
+   "raw_residue_nnz": 63,
+   "coef_sets_in_learned_dict": "21/21",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  },
+  {
+   "probe": "shuffled",
+   "file": "fp64_whole__shuffled_s6.npz",
+   "identified_as": "fp64_whole",
+   "score": 0.9731,
+   "margin": 0.2205,
+   "verdict": "base version fp64_whole + 57 deviating weights",
+   "n_deviating": 57,
+   "structure_recovered_pct": 100.0,
+   "raw_residue_nnz": 0,
+   "coef_sets_in_learned_dict": "4/6",
+   "regen_bit_identical": true,
+   "secs": 0.0
+  }
+ ],
+ "perturbation_sweep": [
+  {
+   "n_perturbed": 1,
+   "coverage_pct": 100.0,
+   "raw_units": 0
+  },
+  {
+   "n_perturbed": 5,
+   "coverage_pct": 100.0,
+   "raw_units": 0
+  },
+  {
+   "n_perturbed": 10,
+   "coverage_pct": 100.0,
+   "raw_units": 0
+  },
+  {
+   "n_perturbed": 20,
+   "coverage_pct": 100.0,
+   "raw_units": 0
+  },
+  {
+   "n_perturbed": 50,
+   "coverage_pct": 100.0,
+   "raw_units": 0
+  }
+ ],
+ "program_demos": {
+  "fp64_whole": {
+   "machine": "fp64_whole",
+   "ran_steps": 272,
+   "halted": true,
+   "stdout": "",
+   "extracted_code_len": 52,
+   "extraction_exact": true,
+   "recompile_bytecode_equal": true
+  },
+  "fits_0p5b": {
+   "machine": "fits_0p5b",
+   "byte_exact_run": true,
+   "ran_steps": 14,
+   "final_ax_8bit": 15,
+   "expected_ax": 15,
+   "code_len": 14,
+   "fetched_positions": 14,
+   "fetch_op_matches": "14/14"
+  }
+ }
+}

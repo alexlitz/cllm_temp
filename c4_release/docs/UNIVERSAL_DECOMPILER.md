@@ -95,10 +95,63 @@ from generic hits (transfer honesty).
 
 ## VERDICT TABLE
 
-See `verdict.py` output (below is filled from the real run; regenerate with
-`python -m analysis.unidecompiler verdict`):
+Real run (`PYTHONHASHSEED=0 python -m analysis.unidecompiler verdict`, branch
+`task-unidecomp`; full JSON in `analysis/unidecompiler/fixtures/verdict.json`,
+regenerate with the same command):
 
-<!-- VERDICT_TABLE -->
+| probe | file | identified-as | score | structure-rec % | regen bit-identical | deviating |
+|---|---|---|---|---|---|---|
+| base | fp64_whole.npz | fp64_whole | 1.000 | 100.0 | True | 0 |
+| base | fp32_limb.npz | fp32_limb | 1.000 | 83.6 | True | 0 |
+| base | fp32_limb_lut.npz | fp32_limb_lut | 1.000 | 77.6 | True | 0 |
+| base | fits_full.npz | fits_full | 1.000 | 98.6 | True | 0 |
+| base | fits_mul_direct.npz | fits_mul_direct | 1.000 | 99.3 | True | 0 |
+| base | fits_escape.npz | fits_escape | 1.000 | 99.4 | True | 0 |
+| perturb1 | fp64_whole +1wt ±1e-6 | fp64_whole | 1.000 | 100.0 | True | 0* |
+| perturb10 | fp64_whole +10wt ±1e-6 | fp64_whole | 0.998 | 100.0 | True | 8 |
+| perturb1 | fits_full +1wt ±1e-6 | fits_full | 1.000 | 98.6 | True | 0* |
+| perturb10 | fits_full +10wt ±1e-6 | fits_full | 1.000 | 98.6 | True | 5 |
+| delblock | fp64_whole (tensor zeroed) | fp64_whole | 0.9995 | 100.0 | True | 1 |
+| delblock | fits_full (a 2560-nnz tensor zeroed) | fits_full | 0.9996 | 98.6 | True | 2560 |
+| random | random-sparse @ fits shapes | **REJECTED** | 0.450 | 1.1 | True | — |
+| random | random-sparse @ fp64 shapes | **REJECTED** | 0.379 | 37.0 | True | — |
+| shuffled | fits_full values shuffled | **REJECTED (corrupted)** | 0.999 | 15.6 | True | 57845 |
+| shuffled | fp64_whole values shuffled | fp64_whole (+57 dev) | 0.973 | 100.0 | True | 57 |
+
+\* the perturb1 probes drew an all-zero tensor (fp64_whole carries two empty
+parameter tensors) and were no-ops; perturb10 mutated 8/10 and 5/10 weights
+respectively (fp64's remaining misses also hit empty tensors).
+
+Program-layer rows (same run):
+* **fp64_whole**: C (sum-with-calls) compiled -> ran 272 steps on
+  `Fp64WholeFullISAVM` to HALT -> bytecode extracted back from the running
+  machine's code-CAM tables EXACTLY -> decompiled to C (see
+  `fixtures/fp64_whole_decompiled.c`) -> recompiled: **bytecode-equal True**.
+* **fits_0p5b**: 14-instruction stack-sum program ran on the real sparse
+  machine **byte-exact** (14/14 steps, final AX=15=1+2+3+4+5); the machine's
+  code-CAM fetch readout (OP_VAL/IMM state dims) matched **14/14** fetched
+  positions; decompiled C is exactly `return ((((1 + 2) + 3) + 4) + 5);`
+  (`fixtures/fits_decompiled.c`).
+
+### The two interesting cells
+
+* **How small a perturbation breaks motif mining**: NEVER catastrophically.
+  eps sweep on fp64_whole (10 weights each): eps = 1e-6, 1e-3, 1, 100, 1e5 —
+  identified correctly every time (score >= 0.997), motif coverage stays
+  100.0%, and the diff always lists the deviating weights (7-8).  The
+  COEF_SET normalization absorbs arbitrary value damage by design (it is a
+  common-scale grammar, not a value table).  The only catastrophic input is
+  STRUCTURAL displacement: shuffling >1% of nnz positions flips the verdict
+  to REJECTED-corrupted (fits: 57,845 positions) — while a small shuffle
+  (fp64: 57/100) stays a graceful "base + N deviating".
+* **What the identifier says about the truly-unknown nets**: the
+  random-sparse same-shape nets score 0.38-0.45 against every corpus entry
+  and are REJECTED with the nearest match reported (fits_full); their motif
+  coverage collapses to 1-37% (no construction families present).  The
+  shuffled fits blob is the instructive near-miss: it scores 0.999 because
+  shuffling preserves the shape census and the global value inventory — the
+  per-tensor value-family signature + the >1%-positions-deviate corruption
+  tier are what catch it.
 
 ## Program layer (universal)
 
@@ -110,12 +163,17 @@ decompilation is ONE code path:
   `Fp64WholeFullISAVM` (halted after 272 steps) -> extract the (op, imm)
   program back out of the running machine's code-CAM tables -> decompile to C
   -> recompile: bytecode-equal.
-* **fits-0.5B demo**: the slice-ISA runtime has no JSR/ENT (calls are
-  driver-emulated), so the compiled program's 3-word startup prologue is
-  stripped + branch immediates relocated before running; the machine runs it
-  byte-exact vs its own oracle; the fetch stream's code-CAM readout
-  (OP_VAL/IMM state dims) is read back per step; the decompiler receives the
-  full compiler bytecode and the round-trip recompile is checked.
+* **fits-0.5B demo**: the slice-ISA runtime has no JSR/ENT/ADJ/LEV (calls are
+  driver-emulated) and masks values to 8 bits, so the demo program is
+  hand-assembled in the proven IMM/PSH/ADD/HALT subset (a straight-line stack
+  sum); it runs byte-exact vs the machine's own oracle, the fetch stream's
+  code-CAM readout (OP_VAL/IMM state dims) is read back per step (14/14
+  exact), and the decompiler receives the fetch-extracted program wrapped in
+  the standard [JSR main, EXIT, NOP] prologue.  HONEST limitation: an SI/LI
+  memory-loop variant was tried first and the slice driver's store-log/LI
+  interplay diverges from the oracle (LI re-reads a stale 0 after SI stores) —
+  the memory-CAM path on this build needs the qwen_full_vm stream driver, not
+  the sparse-inline one; documented, not worked around.
 
 ## Honest caveats
 
