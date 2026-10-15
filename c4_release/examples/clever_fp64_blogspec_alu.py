@@ -77,6 +77,30 @@ M32 = (1 << 32) - 1
 SIGN32 = 1 << 31
 
 
+# --------------------------------------------------------------------------- #
+# OPTIMIZER FLAGS (task-optdecomp, analysis/optimizer/) — the decompiler-driven
+# weight optimizer's LANDED passes.  DEFAULT ON (all byte-exact gates PASS:
+# ALU battery + div battery 20k&adversarial + 39-op syscalls + coreutils
+# echo/wc/seq vs gcc + DSL round-trip; see analysis/optimizer/optdecomp.py).
+# Set <FLAG>=0 to escape-hatch back to the original 567-U construction
+# (byte-identical: the flag-OFF branch IS the original code path).
+#   C4_OPT_MUL_LEAN   §593 6-weight motif -> 3 weights on NON-NEGATIVE operand
+#                     domains: silu(-SCALE*a) underflows to EXACTLY 0.0 in fp64
+#                     (exp(-1e6) == 0.0) for every a in [0, 65535] U {bits 0/1},
+#                     verified EXHAUSTIVELY over the full 16-bit domain — so the
+#                     neg sign-node is dead BY CONSTRUCTION, not by battery.
+#   C4_OPT_DROP_DECOR census-decorative parameters never read by forward()
+#                     (AddSubCell.b_gate — documented "gate bias 1" but unrouted,
+#                     wave-2 doc/code drift — and AddSubCell.carry_thresh, whose
+#                     threshold role is served by mod_base in _column).
+# --------------------------------------------------------------------------- #
+import os as _os
+
+
+def _opt_flag(name: str) -> bool:
+    return _os.environ.get(name, "1") != "0"
+
+
 def _silu(x: torch.Tensor) -> torch.Tensor:
     return F.silu(x)
 
@@ -98,8 +122,17 @@ def swiglu_mul(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
     r"""§593 MULTIPLY in 6 weights: two nodes
     ``(SiLU(SCALE·a) + SiLU(−SCALE·a)) · b · (1/SCALE) ≈ a·b``.
     Node1: up=+SCALE on a, gate=1 on b, down=+1/SCALE.
-    Node2: up=−SCALE on a, gate=1 on b, down=+1/SCALE.  (6 weights.)"""
-    return (_silu(SCALE * a) + _silu(-SCALE * a)) * b / SCALE
+    Node2: up=−SCALE on a, gate=1 on b, down=+1/SCALE.  (6 weights.)
+
+    C4_OPT_MUL_LEAN=1 collapses to the 3-weight form ``SiLU(SCALE·a)·b/SCALE``:
+    on this machine's NON-NEGATIVE operand domains (16-bit halves in [0,65535],
+    bitwise bits in {0,1}) the neg node's SiLU(−SCALE·a) underflows to EXACTLY
+    0.0 in fp64 (exp(−1e6)=0.0), verified exhaustively over the whole domain
+    (analysis/optimizer/optdecomp.py::prove_neg_half_exact) — by-construction
+    dead, the ACDC/wave-2 measured redundancy."""
+    if not _opt_flag("C4_OPT_MUL_LEAN"):
+        return (_silu(SCALE * a) + _silu(-SCALE * a)) * b / SCALE
+    return _silu(SCALE * a) * b / SCALE
 
 
 # §574 zero detector: three SiLU nodes, +1/−2/+1 second difference, k-normalised.
@@ -156,8 +189,15 @@ class AddSubCell(torch.nn.Module):
         self.w_add_b = torch.nn.Parameter(torch.tensor(SCALE, dtype=dtype), requires_grad=False)
         self.w_add_carry = torch.nn.Parameter(torch.tensor(SCALE, dtype=dtype), requires_grad=False)
         self.w_add_down = torch.nn.Parameter(torch.tensor(1.0 / SCALE, dtype=dtype), requires_grad=False)
-        self.b_gate = torch.nn.Parameter(torch.tensor(1.0, dtype=dtype), requires_grad=False)
-        self.carry_thresh = torch.nn.Parameter(torch.tensor(BYTE, dtype=dtype), requires_grad=False)
+        # C4_OPT_DROP_DECOR (default ON) removes the two DECORATIVE parameters (never read
+        # by forward/_column): b_gate (the documented-but-UNROUTED gate bias —
+        # wave-2 edge-patch doc/code drift) and carry_thresh (the threshold role
+        # is served by mod_base in _column).  Byte-exact: the forward path never
+        # touches either tensor.
+        self._decor = ["b_gate", "carry_thresh"]
+        if not _opt_flag("C4_OPT_DROP_DECOR"):
+            self.b_gate = torch.nn.Parameter(torch.tensor(1.0, dtype=dtype), requires_grad=False)
+            self.carry_thresh = torch.nn.Parameter(torch.tensor(BYTE, dtype=dtype), requires_grad=False)
         self.mod_base = torch.nn.Parameter(torch.tensor(BYTE, dtype=dtype), requires_grad=False)
 
     def _column(self, ak, bk, carry):
@@ -187,11 +227,13 @@ class AddSubCell(torch.nn.Module):
         #   §591 add: 3 up (a,b,carry) + 1 gate-bias + 1 down = 5 (the "4 weights"
         #   counting 3 weights + 1 bias per the spec, +1 down to route it out).
         #   carry/mod: 1 carry-threshold (256) + 1 mod-base (256) = 2.
+        # C4_OPT_DROP_DECOR=1 drops the 2 decorative (never-read) positions.
+        decor = 0 if _opt_flag("C4_OPT_DROP_DECOR") else 1
         return {
             "add_up(a,b,carry)": 3,
-            "add_gate_bias": 1,
+            "add_gate_bias": decor,
             "add_down(1/SCALE)": 1,
-            "carry_thresh(256)": 1,
+            "carry_thresh(256)": decor,
             "mod_base(256)": 1,
         }
 
@@ -245,10 +287,13 @@ class MulCell(torch.nn.Module):
         #   node1: up=+SCALE(a), gate=1(b), down=+1/SCALE ; node2: up=-SCALE(a),
         #   gate=1(b), down=+1/SCALE  == 6 weights.  Plus the 2 chunk-radix scalars
         #   (2^16, 2^32 place values) for the recombine.
+        # C4_OPT_MUL_LEAN (default ON): the neg node is by-construction dead on the nonneg
+        #   16-bit half domain -> 6-weight gate collapses to 3.
+        n = 1 if _opt_flag("C4_OPT_MUL_LEAN") else 2
         return {
-            "prod_up(+SCALE,-SCALE)": 2,
-            "prod_gate(b x2)": 2,
-            "prod_down(1/SCALE x2)": 2,
+            "prod_up(+SCALE,-SCALE)": n,
+            "prod_gate(b x2)": n,
+            "prod_down(1/SCALE x2)": n,
             "chunk_place(2^16,2^32)": 2,
         }
 
@@ -405,7 +450,9 @@ class BitExplodeBitwiseCell(torch.nn.Module):
         #   op combine:   3 (coeff on a, b, prod)   [AND has 1 nonzero, OR/XOR 3]
         #   place-value recombine: the powers-of-two ladder is SHARED with every
         #     place-value read (the §591 adder's 2^i lane) -> count as 1 shared base.
-        prod = 6
+        # C4_OPT_MUL_LEAN=1: the neg product node is by-construction dead on the
+        #   nonneg bit domain {0,1} -> 6-weight gate collapses to 3.
+        prod = 3 if _opt_flag("C4_OPT_MUL_LEAN") else 6
         comb = int(self._ca != 0) + int(self._cb != 0) + int(self._cp != 0)
         recombine_base = 1                                     # the shared 2^i ladder base
         return {

@@ -55,6 +55,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import os
 from dataclasses import dataclass, field
 from typing import Dict, List
 
@@ -395,10 +396,22 @@ def self_check() -> Dict[str, tuple]:
     # params are unchanged at 12 (the seed values overlap the existing small-int /
     # log set; the generated table adds no new MATERIALIZED Parameter scalars).
     whole_unrolled = mc.unrolled_positions
+    # task-optdecomp (analysis/optimizer/optdecomp.py): the decompiler-driven
+    # optimizer's landed passes are DEFAULT-ON (C4_OPT_MUL_LEAN 6w->3w §593 gate
+    # on the nonneg operand domains, C4_OPT_DROP_DECOR -2 never-read positions)
+    # — ALU 88 -> 74, whole looped 231 -> 217 / unrolled 487 -> 444.  The
+    # flag-OFF (=0) escape hatch reproduces the pre-optimizer 88/487 exactly
+    # (all byte-exact gates PASS both ways).
+    optimized = os.environ.get("C4_OPT_MUL_LEAN", "1") != "0" and \
+        os.environ.get("C4_OPT_DROP_DECOR", "1") != "0"
+    want_alu, want_whole = (74, 444) if optimized else (88, 487)
     checks = {
-        "ALU positions == 88 (#963 compressed)": (alu_pos, 88, alu_pos == 88),
+        f"ALU positions == {want_alu} "
+        f"({'#963-opt' if optimized else '#963'})":
+            (alu_pos, want_alu, alu_pos == want_alu),
         "ALU distinct params == 12": (len(alu_vals), 12, len(alu_vals) == 12),
-        "WHOLE unrolled < 1000 (#963)": (whole_unrolled, 1000, whole_unrolled < 1000),
+        f"WHOLE unrolled == {want_whole}": (whole_unrolled, want_whole,
+                                            whole_unrolled == want_whole),
     }
     return checks, mc
 
