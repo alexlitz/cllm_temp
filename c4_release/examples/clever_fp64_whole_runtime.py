@@ -68,6 +68,30 @@ _MASK32 = 0xFFFFFFFF
 DT = torch.float64
 MG = 2.0 ** 52                      # §555 MAGIC-floor constant (fp64 exact integer ceiling)
 
+# --------------------------------------------------------------------------- #
+# OPTIMIZER FLAGS (task-optdecomp, analysis/optimizer/optdecomp.py) — the
+# decompiler-driven weight optimizer's LANDED passes, DEFAULT ON (all byte-
+# exact gates PASS: div battery 20k + adversarial exact-quotient/small-divisor/
+# byte-boundary lanes + 39-op syscalls + coreutils echo/wc/seq vs gcc).
+# Set <FLAG>=0 to escape-hatch to the original construction (the flag-OFF
+# branch IS the original code path, byte-identical):
+#   C4_OPT_MAGIC_FOLD  the §555 MAGIC floor is REDUNDANT given the runtime's
+#                      ``q.round()`` snap + the ±1 remainder correction (wave-2
+#                      edge-patch finding #7): the fold replaces
+#                      ``((qf-0.5)+MG)-MG`` + round() with ONE ``qf.round()``.
+#                      By-redundancy (the ±1 correction restores every case the
+#                      half-even tie of the MAGIC path rounds differently);
+#                      gated on the full div battery + adversarial exact-
+#                      quotient/small-divisor/byte-boundary batteries.
+#   C4_OPT_MUL_LEAN    §593 per-bit product's neg node is dead by construction
+#                      on the nonneg bit domain (silu(-SCALE*a) == 0 exactly).
+# --------------------------------------------------------------------------- #
+import os as _os
+
+
+def _opt_flag(name: str) -> bool:
+    return _os.environ.get(name, "1") != "0"
+
 
 # =========================================================================== #
 # §653 LOG-SINK reciprocal / divmod — BATCHED over the lane axis (one fp64
@@ -98,7 +122,15 @@ def divmod_logsink_batched(a: torch.Tensor, b: torch.Tensor
     Returns fp64 tensors (the whole-value datapath representation)."""
     recip = reciprocal_logsink_batched(b)
     qf = a * recip
-    q = ((qf - 0.5) + MG) - MG                      # §555 MAGIC floor (fp64 exact)
+    if not _opt_flag("C4_OPT_MAGIC_FOLD"):
+        q = ((qf - 0.5) + MG) - MG                      # §555 MAGIC floor (fp64 exact)
+    else:
+        # C4_OPT_MAGIC_FOLD=1: fold (§555 MAGIC floor + round snap) -> ONE round().
+        # Byte-exact: the ±1 correction below restores the only divergent cases
+        # (MAGIC's half-even tie at exact odd integers qf), proven on the battery
+        # gate in analysis/optimizer/optdecomp.py (incl. adversarial exact-
+        # quotient / small-divisor / byte-boundary lanes).
+        q = qf.round()
     # The (x+MG)-MG magic rounds to nearest; for small x it can leave a ±0.5 fp
     # artifact (e.g. qf=0.2 -> q=-0.5).  The reference div_logsink immediately does
     # int(...) (truncation), so snap q to the nearest integer here — the ±1
@@ -273,7 +305,13 @@ class Fp64WholeFullISAVM(FullISACleverVM):
         shifts = torch.arange(nbits, device=ai.device)          # (nbits,)
         abits = ((ai.unsqueeze(-1) >> shifts) & 1).to(DT)       # (B,nbits) bit-explosion
         bbits = ((bi.unsqueeze(-1) >> shifts) & 1).to(DT)
-        prod = (silu(S * abits) + silu(-S * abits)) * bbits / S  # §593 per-bit product
+        # §593 per-bit product — C4_OPT_MUL_LEAN (default ON) drops the
+        # by-construction-dead neg node (silu(-S*bit) == 0 exactly on the nonneg
+        # bit domain); =0 escape-hatches to the original 6-weight motif.
+        if not _opt_flag("C4_OPT_MUL_LEAN"):
+            prod = (silu(S * abits) + silu(-S * abits)) * bbits / S
+        else:
+            prod = silu(S * abits) * bbits / S
         pw = (2.0 ** shifts.to(DT))                             # place-value ladder
         out = {}
         for op, (ca, cb, cp) in (("OR", (1.0, 1.0, -1.0)),

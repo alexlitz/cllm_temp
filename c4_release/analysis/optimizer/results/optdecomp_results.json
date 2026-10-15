@@ -1,0 +1,450 @@
+{
+ "proofs": {
+  "P1_neg_half": {
+   "domain_16bit_max_abs_silu_neg": 0.0,
+   "domain_bits_max_abs_silu_neg": 0.0,
+   "full_domain_6w_eq_3w_bitwise": true,
+   "proof": "exhaustive over a in [0,65535] (all 65536 values) x b in [0,65535]; silu(-S*a)==0 exactly and x+0.0==x bitwise for every IEEE double"
+  },
+  "P2_decor_unread": {
+   "declared_but_never_read_in_forward": {
+    "b_gate": true,
+    "carry_thresh": true
+   },
+   "forward_clean": true,
+   "proof": "static source scan: no forward-path read of either tensor"
+  }
+ },
+ "configs": {
+  "BASELINE (all flags OFF \u2014 the pre-optimizer machine)": {
+   "A_alu_battery": {
+    "ok": true,
+    "linf": {
+     "ADD \u00a7591 SiLU-add + carry": 0,
+     "SUB \u00a7591 (two's-comp)": 0,
+     "MUL \u00a7593 6-weight SwiGLU (16-bit chunks)": 0,
+     "DIV \u00a7653 log-sink recip": 0,
+     "MOD \u00a7653 log-sink recip": 0,
+     "OR bit-explosion (\u00a7593 per-bit)": 0,
+     "AND bit-explosion (\u00a7593 per-bit)": 0,
+     "XOR bit-explosion (\u00a7593 per-bit)": 0,
+     "SHL \u00a7597 scale x2^n + mask": 0,
+     "SHR \u00a7597 arith /2^n": 0,
+     "CMP \u00a7574 EQ/NE/LT/GT/LE/GE": 0
+    }
+   },
+   "B_div_battery": {
+    "std_20k": {
+     "n": 20000,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "adversarial": {
+     "n": 6479,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "ok": true
+   },
+   "C_syscalls": {
+    "ok": true,
+    "detail": {
+     "register_linf": 0,
+     "memory_linf": 0,
+     "stdout_exact": true,
+     "steps": 506
+    }
+   },
+   "D_coreutils": {
+    "echo": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 549
+    },
+    "wc": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 3311
+    },
+    "seq": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 639
+    },
+    "ok": true
+   },
+   "E_dsl_roundtrip": {
+    "ok": true,
+    "nonzero_positions": 43
+   },
+   "F_census": {
+    "distinct": 21,
+    "looped": 231,
+    "unrolled": 487,
+    "positions": 231,
+    "core_U_unrolled": 487,
+    "whole_model_U": 567
+   },
+   "ALL_PASS": true,
+   "wall_s": 7.2
+  },
+  "P1 mul-lean": {
+   "A_alu_battery": {
+    "ok": true,
+    "linf": {
+     "ADD \u00a7591 SiLU-add + carry": 0,
+     "SUB \u00a7591 (two's-comp)": 0,
+     "MUL \u00a7593 6-weight SwiGLU (16-bit chunks)": 0,
+     "DIV \u00a7653 log-sink recip": 0,
+     "MOD \u00a7653 log-sink recip": 0,
+     "OR bit-explosion (\u00a7593 per-bit)": 0,
+     "AND bit-explosion (\u00a7593 per-bit)": 0,
+     "XOR bit-explosion (\u00a7593 per-bit)": 0,
+     "SHL \u00a7597 scale x2^n + mask": 0,
+     "SHR \u00a7597 arith /2^n": 0,
+     "CMP \u00a7574 EQ/NE/LT/GT/LE/GE": 0
+    }
+   },
+   "B_div_battery": {
+    "std_20k": {
+     "n": 20000,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "adversarial": {
+     "n": 6479,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "ok": true
+   },
+   "C_syscalls": {
+    "ok": true,
+    "detail": {
+     "register_linf": 0,
+     "memory_linf": 0,
+     "stdout_exact": true,
+     "steps": 506
+    }
+   },
+   "D_coreutils": {
+    "echo": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 549
+    },
+    "wc": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 3311
+    },
+    "seq": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 639
+    },
+    "ok": true
+   },
+   "E_dsl_roundtrip": {
+    "ok": true,
+    "nonzero_positions": 43
+   },
+   "F_census": {
+    "distinct": 21,
+    "looped": 219,
+    "unrolled": 448,
+    "positions": 219,
+    "core_U_unrolled": 448,
+    "whole_model_U": 528
+   },
+   "ALL_PASS": true,
+   "wall_s": 7.2
+  },
+  "P1+P2 +decor": {
+   "A_alu_battery": {
+    "ok": true,
+    "linf": {
+     "ADD \u00a7591 SiLU-add + carry": 0,
+     "SUB \u00a7591 (two's-comp)": 0,
+     "MUL \u00a7593 6-weight SwiGLU (16-bit chunks)": 0,
+     "DIV \u00a7653 log-sink recip": 0,
+     "MOD \u00a7653 log-sink recip": 0,
+     "OR bit-explosion (\u00a7593 per-bit)": 0,
+     "AND bit-explosion (\u00a7593 per-bit)": 0,
+     "XOR bit-explosion (\u00a7593 per-bit)": 0,
+     "SHL \u00a7597 scale x2^n + mask": 0,
+     "SHR \u00a7597 arith /2^n": 0,
+     "CMP \u00a7574 EQ/NE/LT/GT/LE/GE": 0
+    }
+   },
+   "B_div_battery": {
+    "std_20k": {
+     "n": 20000,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "adversarial": {
+     "n": 6479,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "ok": true
+   },
+   "C_syscalls": {
+    "ok": true,
+    "detail": {
+     "register_linf": 0,
+     "memory_linf": 0,
+     "stdout_exact": true,
+     "steps": 506
+    }
+   },
+   "D_coreutils": {
+    "echo": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 549
+    },
+    "wc": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 3311
+    },
+    "seq": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 639
+    },
+    "ok": true
+   },
+   "E_dsl_roundtrip": {
+    "ok": true,
+    "nonzero_positions": 41
+   },
+   "F_census": {
+    "distinct": 21,
+    "looped": 217,
+    "unrolled": 444,
+    "positions": 217,
+    "core_U_unrolled": 444,
+    "whole_model_U": 524
+   },
+   "ALL_PASS": true,
+   "wall_s": 7.1
+  },
+  "P1+P2+P3 +magic-fold": {
+   "A_alu_battery": {
+    "ok": true,
+    "linf": {
+     "ADD \u00a7591 SiLU-add + carry": 0,
+     "SUB \u00a7591 (two's-comp)": 0,
+     "MUL \u00a7593 6-weight SwiGLU (16-bit chunks)": 0,
+     "DIV \u00a7653 log-sink recip": 0,
+     "MOD \u00a7653 log-sink recip": 0,
+     "OR bit-explosion (\u00a7593 per-bit)": 0,
+     "AND bit-explosion (\u00a7593 per-bit)": 0,
+     "XOR bit-explosion (\u00a7593 per-bit)": 0,
+     "SHL \u00a7597 scale x2^n + mask": 0,
+     "SHR \u00a7597 arith /2^n": 0,
+     "CMP \u00a7574 EQ/NE/LT/GT/LE/GE": 0
+    }
+   },
+   "B_div_battery": {
+    "std_20k": {
+     "n": 20000,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "adversarial": {
+     "n": 6479,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "ok": true
+   },
+   "C_syscalls": {
+    "ok": true,
+    "detail": {
+     "register_linf": 0,
+     "memory_linf": 0,
+     "stdout_exact": true,
+     "steps": 506
+    }
+   },
+   "D_coreutils": {
+    "echo": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 549
+    },
+    "wc": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 3311
+    },
+    "seq": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 639
+    },
+    "ok": true
+   },
+   "E_dsl_roundtrip": {
+    "ok": true,
+    "nonzero_positions": 41
+   },
+   "F_census": {
+    "distinct": 21,
+    "looped": 217,
+    "unrolled": 444,
+    "positions": 217,
+    "core_U_unrolled": 444,
+    "whole_model_U": 524
+   },
+   "ALL_PASS": true,
+   "wall_s": 7.2
+  },
+  "LANDED default-ON (clean env \u2014 the new default build)": {
+   "A_alu_battery": {
+    "ok": true,
+    "linf": {
+     "ADD \u00a7591 SiLU-add + carry": 0,
+     "SUB \u00a7591 (two's-comp)": 0,
+     "MUL \u00a7593 6-weight SwiGLU (16-bit chunks)": 0,
+     "DIV \u00a7653 log-sink recip": 0,
+     "MOD \u00a7653 log-sink recip": 0,
+     "OR bit-explosion (\u00a7593 per-bit)": 0,
+     "AND bit-explosion (\u00a7593 per-bit)": 0,
+     "XOR bit-explosion (\u00a7593 per-bit)": 0,
+     "SHL \u00a7597 scale x2^n + mask": 0,
+     "SHR \u00a7597 arith /2^n": 0,
+     "CMP \u00a7574 EQ/NE/LT/GT/LE/GE": 0
+    }
+   },
+   "B_div_battery": {
+    "std_20k": {
+     "n": 20000,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "adversarial": {
+     "n": 6479,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "ok": true
+   },
+   "C_syscalls": {
+    "ok": true,
+    "detail": {
+     "register_linf": 0,
+     "memory_linf": 0,
+     "stdout_exact": true,
+     "steps": 506
+    }
+   },
+   "D_coreutils": {
+    "echo": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 549
+    },
+    "wc": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 3311
+    },
+    "seq": {
+     "stdout_eq_gcc": true,
+     "stdout_eq_ref": true,
+     "steps": 639
+    },
+    "ok": true
+   },
+   "E_dsl_roundtrip": {
+    "ok": true,
+    "nonzero_positions": 41
+   },
+   "F_census": {
+    "distinct": 21,
+    "looped": 217,
+    "unrolled": 444,
+    "positions": 217,
+    "core_U_unrolled": 444,
+    "whole_model_U": 524
+   },
+   "ALL_PASS": true,
+   "wall_s": 7.1
+  }
+ },
+ "passes": [
+  {
+   "name": "P1 \u00a7593-neg-half collapse (6-weight motif -> 3)",
+   "flag": "C4_OPT_MUL_LEAN",
+   "evidence": "by-construction",
+   "rejected": false,
+   "kills": [
+    "MulCell.w_up_neg",
+    "MulCell.w_down(neg half)",
+    "MulCell.w_gate(neg half)",
+    "BitExplodeBitwiseCell{OR,AND,XOR}.prod_up_neg + neg gate/down halves"
+   ],
+   "note": "ACDC recall-miss + wave-2 dead edges, upgraded from by-envelope to by-construction by the exhaustive-domain proof"
+  },
+  {
+   "name": "P2 census-decorative parameter removal",
+   "flag": "C4_OPT_DROP_DECOR",
+   "evidence": "by-construction",
+   "rejected": false,
+   "kills": [
+    "AddSubCell.b_gate (unrouted gate bias \u2014 doc/code drift)",
+    "AddSubCell.carry_thresh (threshold served by mod_base)"
+   ],
+   "note": "wave-1 census-decorative finding; static no-read proof"
+  },
+  {
+   "name": "P3 \u00a7555 MAGIC-floor fold (given round() snap + \u00b11 correct)",
+   "flag": "C4_OPT_MAGIC_FOLD",
+   "evidence": "by-redundancy",
+   "rejected": false,
+   "kills": [
+    "runtime \u00a7555 MAGIC constant 2^52 (1 position, runtime layer)"
+   ],
+   "note": "wave-2 edge-patch dead edge; the \u00b11 correction restores the half-even tie cases \u2014 adversarial battery gate"
+  },
+  {
+   "name": "R1 READ-head W_k zeroing (32 U)",
+   "evidence": "by-envelope-only",
+   "rejected": true,
+   "note": "REJECTED: with W_k=0 the softmax degenerates to uniform+bias and attn_out injects sum_s w_s * bit_s ~= mean(bits) into each residual value bit; NOT provably < the 0.5 decode margin for ALL buffers (a buffer with >50% one-bits at some position flips a stored 0 bit).  Wave-1 measured byte-exactness is an envelope artifact of their buffers."
+  },
+  {
+   "name": "R2 dead dispatch deltas (input-conditional)",
+   "evidence": "by-envelope-only",
+   "rejected": true,
+   "note": "REJECTED: live-set is input-conditional per op; a delta dead on the tested programs is not dead on the ISA envelope."
+  },
+  {
+   "name": "R3 fits-0.5B input-conditional dead blocks (ADD 51/57)",
+   "evidence": "by-envelope-only",
+   "rejected": true,
+   "note": "REJECTED: the task's own rule \u2014 dead at those operands, not globally dead; no domain argument closes the full battery envelope.  No fits-0.5B weight was touched."
+  },
+  {
+   "name": "R4 DIV \u22121 correction branch (d1 never fires)",
+   "evidence": "by-envelope-only",
+   "rejected": true,
+   "note": "REJECTED: the fp64 sink's reciprocal error being one-sided is a fp64-precision envelope fact, not a construction guarantee; killing d1 narrows the exactness margin with zero U saved on the census basis (the \u00b11 correction is 1 shared weight)."
+  }
+ ]
+}
