@@ -1,0 +1,2055 @@
+{
+ "ADD": {
+  "graph": "ADD \u00a7591",
+  "n_nodes": 2,
+  "true_causal": 2,
+  "true_inert": 0,
+  "acdc_mean": {
+   "found": 2,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "sweeps": 1,
+   "fwds": 2,
+   "wall_s": 0.00043702125549316406,
+   "discovered": [
+    "raw",
+    "sum32"
+   ]
+  },
+  "acdc_zero": {
+   "found": 2,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "raw",
+    "sum32"
+   ]
+  },
+  "acdc_resample": {
+   "found": 2,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "raw",
+    "sum32"
+   ]
+  },
+  "attr_patch": {
+   "spearman_vs_truedamage": -0.9999999999999999,
+   "top2_precision": 1.0,
+   "attr_acdc_size": 1,
+   "attr_acdc_F1": 0.6666666666666666,
+   "top5": [
+    "raw",
+    "sum32"
+   ],
+   "top5_false": [],
+   "scores": {
+    "raw": 2.00209953792109e+21,
+    "sum32": 0.0
+   },
+   "true_damage_mean": {
+    "raw": 1.0,
+    "sum32": 1.0
+   }
+  },
+  "knockout": {
+   "auc_truth": NaN,
+   "spearman_dmg_vs_weight": NaN,
+   "rows": [
+    [
+     "raw",
+     0.99609375,
+     1.0
+    ],
+    [
+     "sum32",
+     0.99609375,
+     4294967295.0
+    ]
+   ]
+  }
+ },
+ "MUL": {
+  "graph": "MUL \u00a7593",
+  "n_nodes": 18,
+  "true_causal": 15,
+  "true_inert": 3,
+  "acdc_mean": {
+   "found": 12,
+   "prec": 1.0,
+   "rec": 0.8,
+   "F1": 0.888888888888889,
+   "sweeps": 2,
+   "fwds": 30,
+   "wall_s": 0.038732290267944336,
+   "discovered": [
+    "a_hi",
+    "a_lo",
+    "b_hi",
+    "b_lo",
+    "hl_pos",
+    "lh_pos",
+    "ll_pos",
+    "mul32",
+    "p_hl",
+    "p_lh",
+    "p_ll",
+    "prod64"
+   ]
+  },
+  "acdc_zero": {
+   "found": 12,
+   "prec": 1.0,
+   "rec": 0.8,
+   "F1": 0.888888888888889,
+   "discovered": [
+    "a_hi",
+    "a_lo",
+    "b_hi",
+    "b_lo",
+    "hl_pos",
+    "lh_pos",
+    "ll_pos",
+    "mul32",
+    "p_hl",
+    "p_lh",
+    "p_ll",
+    "prod64"
+   ]
+  },
+  "acdc_resample": {
+   "found": 12,
+   "prec": 1.0,
+   "rec": 0.8,
+   "F1": 0.888888888888889,
+   "discovered": [
+    "a_hi",
+    "a_lo",
+    "b_hi",
+    "b_lo",
+    "hl_pos",
+    "lh_pos",
+    "ll_pos",
+    "mul32",
+    "p_hl",
+    "p_lh",
+    "p_ll",
+    "prod64"
+   ]
+  },
+  "attr_patch": {
+   "spearman_vs_truedamage": 0.5975232198142414,
+   "top15_precision": 0.8666666666666667,
+   "attr_acdc_size": 12,
+   "attr_acdc_F1": 0.7407407407407408,
+   "top5": [
+    "prod64",
+    "mul32",
+    "p_hh",
+    "a_hi",
+    "hh_pos"
+   ],
+   "top5_false": [
+    "p_hh",
+    "hh_pos"
+   ],
+   "scores": {
+    "a_lo": 1.1370444308264351e+35,
+    "a_hi": 7.336882870972448e+39,
+    "b_lo": 1.1636633209614403e+35,
+    "b_hi": 6.881647612958215e+39,
+    "ll_pos": 1.3718757746362346e+30,
+    "ll_neg": 0.0,
+    "p_ll": 1.8451982367219679e+30,
+    "lh_pos": 1.1370307120686887e+35,
+    "lh_neg": 0.0,
+    "p_lh": 1.3850458290348067e+35,
+    "hl_pos": 8.594226524613407e+34,
+    "hl_neg": 0.0,
+    "p_hl": 1.3356631741338972e+35,
+    "hh_pos": 7.336796928748635e+39,
+    "hh_neg": 0.0,
+    "p_hh": 1.0177726862967977e+40,
+    "prod64": 1.0177865714963465e+40,
+    "mul32": 1.0177865714963465e+40
+   },
+   "true_damage_mean": {
+    "a_lo": 1.0,
+    "a_hi": 1.0,
+    "b_lo": 1.0,
+    "b_hi": 1.0,
+    "ll_pos": 1.0,
+    "ll_neg": 0.0,
+    "p_ll": 1.0,
+    "lh_pos": 1.0,
+    "lh_neg": 0.0,
+    "p_lh": 1.0,
+    "hl_pos": 1.0,
+    "hl_neg": 0.0,
+    "p_hl": 1.0,
+    "hh_pos": 0.0,
+    "hh_neg": 0.0,
+    "p_hh": 0.0,
+    "prod64": 1.0,
+    "mul32": 1.0
+   }
+  },
+  "knockout": {
+   "auc_truth": 0.9,
+   "spearman_dmg_vs_weight": -0.221978021978022,
+   "rows": [
+    [
+     "a_lo",
+     1.0,
+     null
+    ],
+    [
+     "a_hi",
+     0.99609375,
+     null
+    ],
+    [
+     "b_lo",
+     1.0,
+     null
+    ],
+    [
+     "b_hi",
+     1.0,
+     null
+    ],
+    [
+     "ll_pos",
+     1.0,
+     1000000.0
+    ],
+    [
+     "ll_neg",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_ll",
+     1.0,
+     1e-06
+    ],
+    [
+     "lh_pos",
+     1.0,
+     1000000.0
+    ],
+    [
+     "lh_neg",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_lh",
+     1.0,
+     1e-06
+    ],
+    [
+     "hl_pos",
+     0.99609375,
+     1000000.0
+    ],
+    [
+     "hl_neg",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_hl",
+     0.99609375,
+     1e-06
+    ],
+    [
+     "hh_pos",
+     0.0,
+     1000000.0
+    ],
+    [
+     "hh_neg",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_hh",
+     0.0,
+     1e-06
+    ],
+    [
+     "prod64",
+     1.0,
+     65536.0
+    ],
+    [
+     "mul32",
+     1.0,
+     4294967295.0
+    ]
+   ]
+  }
+ },
+ "DIV": {
+  "graph": "DIV \u00a7653",
+  "n_nodes": 17,
+  "true_causal": 17,
+  "true_inert": 0,
+  "acdc_mean": {
+   "found": 15,
+   "prec": 1.0,
+   "rec": 0.8823529411764706,
+   "F1": 0.9375,
+   "sweeps": 2,
+   "fwds": 32,
+   "wall_s": 0.9584925174713135,
+   "discovered": [
+    "d",
+    "d2",
+    "denom",
+    "hi",
+    "logv",
+    "m",
+    "q0",
+    "q0magic",
+    "q_out",
+    "qc",
+    "qf",
+    "r",
+    "r_out",
+    "recip",
+    "zb"
+   ]
+  },
+  "acdc_zero": {
+   "found": 15,
+   "prec": 1.0,
+   "rec": 0.8823529411764706,
+   "F1": 0.9375,
+   "discovered": [
+    "d",
+    "d2",
+    "denom",
+    "hi",
+    "logv",
+    "m",
+    "q0",
+    "q0magic",
+    "q_out",
+    "qc",
+    "qf",
+    "r",
+    "r_out",
+    "recip",
+    "zb"
+   ]
+  },
+  "acdc_resample": {
+   "found": 15,
+   "prec": 1.0,
+   "rec": 0.8823529411764706,
+   "F1": 0.9375,
+   "discovered": [
+    "d",
+    "d2",
+    "denom",
+    "hi",
+    "logv",
+    "m",
+    "q0",
+    "q0magic",
+    "q_out",
+    "qc",
+    "qf",
+    "r",
+    "r_out",
+    "recip",
+    "zb"
+   ]
+  },
+  "attr_patch": {
+   "spearman_vs_truedamage": 0.5416666666666667,
+   "top17_precision": 1.0,
+   "attr_acdc_size": 8,
+   "attr_acdc_F1": 0.6399999999999999,
+   "top5": [
+    "recip",
+    "m",
+    "qc",
+    "q_out",
+    "qf"
+   ],
+   "top5_false": [],
+   "scores": {
+    "m": 1.4455119442782982e+25,
+    "d": 2.4591026108245332e+23,
+    "logv": 8.036822273868274e+17,
+    "mx": 875.3185330905459,
+    "denom": 1.5072903848715494e+18,
+    "recip": 2.7993412246354372e+25,
+    "qf": 3.1228670615495785e+24,
+    "q0magic": 3.1228670615495785e+24,
+    "q0": 3.1228670615495785e+24,
+    "hi": 2699267.1446749647,
+    "d1": 3983365255987481.0,
+    "d2": 7.373164050230779e+17,
+    "qc": 3.122867744920245e+24,
+    "zb": 6803897578053170.0,
+    "q_out": 3.122867733794648e+24,
+    "r": 1.0655887671422072e+18,
+    "r_out": 1.0655887671422072e+18
+   },
+   "true_damage_mean": {
+    "m": 0.2734375,
+    "d": 0.2734375,
+    "logv": 0.98828125,
+    "mx": 0.0,
+    "denom": 0.16796875,
+    "recip": 0.9921875,
+    "qf": 0.9921875,
+    "q0magic": 0.9921875,
+    "q0": 0.9921875,
+    "hi": 0.60546875,
+    "d1": 0.0,
+    "d2": 0.00390625,
+    "qc": 0.9921875,
+    "zb": 0.0078125,
+    "q_out": 1.0,
+    "r": 1.0,
+    "r_out": 1.0
+   }
+  },
+  "knockout": {
+   "auc_truth": NaN,
+   "spearman_dmg_vs_weight": 0.5,
+   "rows": [
+    [
+     "m",
+     0.98828125,
+     null
+    ],
+    [
+     "d",
+     0.98828125,
+     null
+    ],
+    [
+     "logv",
+     0.9921875,
+     null
+    ],
+    [
+     "mx",
+     0.0,
+     null
+    ],
+    [
+     "denom",
+     0.9921875,
+     null
+    ],
+    [
+     "recip",
+     0.328125,
+     1.0
+    ],
+    [
+     "qf",
+     0.328125,
+     null
+    ],
+    [
+     "q0magic",
+     0.328125,
+     4503599627370496.0
+    ],
+    [
+     "q0",
+     0.328125,
+     null
+    ],
+    [
+     "hi",
+     0.53515625,
+     null
+    ],
+    [
+     "d1",
+     0.0,
+     null
+    ],
+    [
+     "d2",
+     0.00390625,
+     null
+    ],
+    [
+     "qc",
+     0.5390625,
+     1.0
+    ],
+    [
+     "zb",
+     0.0078125,
+     null
+    ],
+    [
+     "q_out",
+     0.5390625,
+     null
+    ],
+    [
+     "r",
+     0.98828125,
+     null
+    ],
+    [
+     "r_out",
+     0.98828125,
+     null
+    ]
+   ]
+  }
+ },
+ "CMP": {
+  "graph": "CMP \u00a7574 (behav=LT)",
+  "n_nodes": 8,
+  "true_causal": 3,
+  "true_inert": 5,
+  "acdc_mean": {
+   "found": 3,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "sweeps": 2,
+   "fwds": 11,
+   "wall_s": 0.0021958351135253906,
+   "discovered": [
+    "ax_s",
+    "lt",
+    "v_s"
+   ]
+  },
+  "acdc_zero": {
+   "found": 3,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "ax_s",
+    "lt",
+    "v_s"
+   ]
+  },
+  "acdc_resample": {
+   "found": 3,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "ax_s",
+    "lt",
+    "v_s"
+   ]
+  },
+  "attr_patch": {
+   "spearman_vs_truedamage": 0.9285714285714287,
+   "top3_precision": 1.0,
+   "attr_acdc_size": 3,
+   "attr_acdc_F1": 1.0,
+   "top5": [
+    "v_s",
+    "ax_s",
+    "lt",
+    "eq",
+    "ne"
+   ],
+   "top5_false": [
+    "eq",
+    "ne"
+   ],
+   "scores": {
+    "v_s": 102879935.24371338,
+    "ax_s": 59396144.61733963,
+    "eq": 0.0,
+    "ne": 0.0,
+    "lt": 124.89323976703407,
+    "gt": 0.0,
+    "le": 0.0,
+    "ge": 0.0
+   },
+   "true_damage_mean": {
+    "v_s": 0.25,
+    "ax_s": 0.25,
+    "eq": 0.0,
+    "ne": 0.0,
+    "lt": 0.4453125,
+    "gt": 0.0,
+    "le": 0.0,
+    "ge": 0.0
+   }
+  },
+  "knockout": {
+   "auc_truth": 1.0,
+   "spearman_dmg_vs_weight": NaN,
+   "rows": [
+    [
+     "v_s",
+     0.25390625,
+     2147483648.0
+    ],
+    [
+     "ax_s",
+     0.24609375,
+     2147483648.0
+    ],
+    [
+     "eq",
+     0.0,
+     null
+    ],
+    [
+     "ne",
+     0.0,
+     null
+    ],
+    [
+     "lt",
+     0.4453125,
+     null
+    ],
+    [
+     "gt",
+     0.0,
+     null
+    ],
+    [
+     "le",
+     0.0,
+     null
+    ],
+    [
+     "ge",
+     0.0,
+     null
+    ]
+   ]
+  }
+ },
+ "DISPATCH": {
+  "graph": "DISPATCH fan (mixed ops)",
+  "n_nodes": 130,
+  "true_causal": 40,
+  "true_inert": 90,
+  "acdc_mean": {
+   "found": 40,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "sweeps": 2,
+   "fwds": 170,
+   "wall_s": 0.8361940383911133,
+   "discovered": [
+    "committed",
+    "delta_nAX_ADD",
+    "delta_nAX_BNZ",
+    "delta_nAX_BZ",
+    "delta_nAX_IMM",
+    "delta_nAX_LI",
+    "delta_nAX_MUL",
+    "delta_nAX_XOR",
+    "delta_nBP_ENT",
+    "delta_nBP_LEV",
+    "delta_nPC_BNZ",
+    "delta_nPC_BZ",
+    "delta_nPC_JMP",
+    "delta_nPC_JSR",
+    "delta_nPC_LEV",
+    "delta_nSP_ADJ",
+    "delta_nSP_ENT",
+    "delta_nSP_LEV",
+    "delta_nSP_PSH",
+    "delta_wACT_PSH",
+    "delta_wACT_SI",
+    "delta_wADDR_LI",
+    "delta_wADDR_SI",
+    "delta_wVAL_PSH",
+    "delta_wVAL_SI",
+    "oh_ADD",
+    "oh_ADJ",
+    "oh_BNZ",
+    "oh_BZ",
+    "oh_ENT",
+    "oh_IMM",
+    "oh_JMP",
+    "oh_JSR",
+    "oh_LEV",
+    "oh_LI",
+    "oh_MUL",
+    "oh_PSH",
+    "oh_SI",
+    "oh_XOR",
+    "state_out"
+   ]
+  },
+  "acdc_zero": {
+   "found": 40,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "committed",
+    "delta_nAX_ADD",
+    "delta_nAX_BNZ",
+    "delta_nAX_BZ",
+    "delta_nAX_IMM",
+    "delta_nAX_LI",
+    "delta_nAX_MUL",
+    "delta_nAX_XOR",
+    "delta_nBP_ENT",
+    "delta_nBP_LEV",
+    "delta_nPC_BNZ",
+    "delta_nPC_BZ",
+    "delta_nPC_JMP",
+    "delta_nPC_JSR",
+    "delta_nPC_LEV",
+    "delta_nSP_ADJ",
+    "delta_nSP_ENT",
+    "delta_nSP_LEV",
+    "delta_nSP_PSH",
+    "delta_wACT_PSH",
+    "delta_wACT_SI",
+    "delta_wADDR_LI",
+    "delta_wADDR_SI",
+    "delta_wVAL_PSH",
+    "delta_wVAL_SI",
+    "oh_ADD",
+    "oh_ADJ",
+    "oh_BNZ",
+    "oh_BZ",
+    "oh_ENT",
+    "oh_IMM",
+    "oh_JMP",
+    "oh_JSR",
+    "oh_LEV",
+    "oh_LI",
+    "oh_MUL",
+    "oh_PSH",
+    "oh_SI",
+    "oh_XOR",
+    "state_out"
+   ]
+  },
+  "acdc_resample": {
+   "found": 40,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "committed",
+    "delta_nAX_ADD",
+    "delta_nAX_BNZ",
+    "delta_nAX_BZ",
+    "delta_nAX_IMM",
+    "delta_nAX_LI",
+    "delta_nAX_MUL",
+    "delta_nAX_XOR",
+    "delta_nBP_ENT",
+    "delta_nBP_LEV",
+    "delta_nPC_BNZ",
+    "delta_nPC_BZ",
+    "delta_nPC_JMP",
+    "delta_nPC_JSR",
+    "delta_nPC_LEV",
+    "delta_nSP_ADJ",
+    "delta_nSP_ENT",
+    "delta_nSP_LEV",
+    "delta_nSP_PSH",
+    "delta_wACT_PSH",
+    "delta_wACT_SI",
+    "delta_wADDR_LI",
+    "delta_wADDR_SI",
+    "delta_wVAL_PSH",
+    "delta_wVAL_SI",
+    "oh_ADD",
+    "oh_ADJ",
+    "oh_BNZ",
+    "oh_BZ",
+    "oh_ENT",
+    "oh_IMM",
+    "oh_JMP",
+    "oh_JSR",
+    "oh_LEV",
+    "oh_LI",
+    "oh_MUL",
+    "oh_PSH",
+    "oh_SI",
+    "oh_XOR",
+    "state_out"
+   ]
+  },
+  "knockout": {
+   "auc_truth": 1.0,
+   "spearman_dmg_vs_weight": 0.27391304347826084,
+   "rows": [
+    [
+     "oh_LEA",
+     0.0,
+     null
+    ],
+    [
+     "oh_IMM",
+     0.05078125,
+     null
+    ],
+    [
+     "oh_JMP",
+     0.05078125,
+     null
+    ],
+    [
+     "oh_JSR",
+     0.05078125,
+     null
+    ],
+    [
+     "oh_BZ",
+     0.08203125,
+     null
+    ],
+    [
+     "oh_BNZ",
+     0.04296875,
+     null
+    ],
+    [
+     "oh_ENT",
+     0.0703125,
+     null
+    ],
+    [
+     "oh_ADJ",
+     0.05078125,
+     null
+    ],
+    [
+     "oh_LEV",
+     0.08203125,
+     null
+    ],
+    [
+     "oh_LI",
+     0.0625,
+     null
+    ],
+    [
+     "oh_SI",
+     0.08984375,
+     null
+    ],
+    [
+     "oh_PSH",
+     0.0703125,
+     null
+    ],
+    [
+     "oh_ADD",
+     0.0703125,
+     null
+    ],
+    [
+     "oh_MUL",
+     0.05078125,
+     null
+    ],
+    [
+     "oh_XOR",
+     0.05859375,
+     null
+    ],
+    [
+     "oh_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_IMM",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_JMP",
+     0.05078125,
+     1.0
+    ],
+    [
+     "delta_nPC_JSR",
+     0.05078125,
+     1.0
+    ],
+    [
+     "delta_nPC_BZ",
+     0.08203125,
+     1.0
+    ],
+    [
+     "delta_nPC_BNZ",
+     0.04296875,
+     1.0
+    ],
+    [
+     "delta_nPC_ENT",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_ADJ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_LEV",
+     0.08203125,
+     1.0
+    ],
+    [
+     "delta_nPC_LI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_SI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_PSH",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_ADD",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_MUL",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_XOR",
+     0.0,
+     null
+    ],
+    [
+     "delta_nPC_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_IMM",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_JMP",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_JSR",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_BZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_BNZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_ENT",
+     0.0703125,
+     1.0
+    ],
+    [
+     "delta_nSP_ADJ",
+     0.05078125,
+     1.0
+    ],
+    [
+     "delta_nSP_LEV",
+     0.08203125,
+     1.0
+    ],
+    [
+     "delta_nSP_LI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_SI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_PSH",
+     0.0703125,
+     1.0
+    ],
+    [
+     "delta_nSP_ADD",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_MUL",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_XOR",
+     0.0,
+     null
+    ],
+    [
+     "delta_nSP_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_IMM",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_JMP",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_JSR",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_BZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_BNZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_ENT",
+     0.0703125,
+     1.0
+    ],
+    [
+     "delta_nBP_ADJ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_LEV",
+     0.08203125,
+     1.0
+    ],
+    [
+     "delta_nBP_LI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_SI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_PSH",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_ADD",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_MUL",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_XOR",
+     0.0,
+     null
+    ],
+    [
+     "delta_nBP_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_IMM",
+     0.05078125,
+     1.0
+    ],
+    [
+     "delta_nAX_JMP",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_JSR",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_BZ",
+     0.08203125,
+     1.0
+    ],
+    [
+     "delta_nAX_BNZ",
+     0.04296875,
+     1.0
+    ],
+    [
+     "delta_nAX_ENT",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_ADJ",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_LEV",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_LI",
+     0.0625,
+     1.0
+    ],
+    [
+     "delta_nAX_SI",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_PSH",
+     0.0,
+     null
+    ],
+    [
+     "delta_nAX_ADD",
+     0.0703125,
+     1.0
+    ],
+    [
+     "delta_nAX_MUL",
+     0.05078125,
+     1.0
+    ],
+    [
+     "delta_nAX_XOR",
+     0.05859375,
+     1.0
+    ],
+    [
+     "delta_nAX_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_IMM",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_JMP",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_JSR",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_BZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_BNZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_ENT",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_ADJ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_LEV",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_LI",
+     0.0625,
+     1.0
+    ],
+    [
+     "delta_wADDR_SI",
+     0.08984375,
+     1.0
+    ],
+    [
+     "delta_wADDR_PSH",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_ADD",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_MUL",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_XOR",
+     0.0,
+     null
+    ],
+    [
+     "delta_wADDR_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_IMM",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_JMP",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_JSR",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_BZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_BNZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_ENT",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_ADJ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_LEV",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_LI",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_SI",
+     0.08984375,
+     1.0
+    ],
+    [
+     "delta_wVAL_PSH",
+     0.0703125,
+     1.0
+    ],
+    [
+     "delta_wVAL_ADD",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_MUL",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_XOR",
+     0.0,
+     null
+    ],
+    [
+     "delta_wVAL_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_LEA",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_IMM",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_JMP",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_JSR",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_BZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_BNZ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_ENT",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_ADJ",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_LEV",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_LI",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_SI",
+     0.08984375,
+     1.0
+    ],
+    [
+     "delta_wACT_PSH",
+     0.0703125,
+     1.0
+    ],
+    [
+     "delta_wACT_ADD",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_MUL",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_XOR",
+     0.0,
+     null
+    ],
+    [
+     "delta_wACT_EXIT",
+     0.0,
+     null
+    ],
+    [
+     "committed",
+     0.8828125,
+     null
+    ],
+    [
+     "state_out",
+     1.0,
+     null
+    ]
+   ]
+  }
+ },
+ "LIMB-MUL": {
+  "graph": "fp32-LIMB MUL (radix-256)",
+  "n_nodes": 58,
+  "true_causal": 35,
+  "true_inert": 23,
+  "acdc_mean": {
+   "found": 35,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "sweeps": 2,
+   "fwds": 93,
+   "wall_s": 0.11405563354492188,
+   "discovered": [
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "b0",
+    "b1",
+    "b2",
+    "b3",
+    "byte0",
+    "byte1",
+    "byte2",
+    "byte3",
+    "carry0",
+    "carry1",
+    "carry2",
+    "carry3",
+    "col0",
+    "col1",
+    "col2",
+    "col3",
+    "low32",
+    "p_00",
+    "p_01",
+    "p_02",
+    "p_03",
+    "p_10",
+    "p_11",
+    "p_12",
+    "p_20",
+    "p_21",
+    "p_30",
+    "v0",
+    "v1",
+    "v2",
+    "v3"
+   ]
+  },
+  "acdc_zero": {
+   "found": 35,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "b0",
+    "b1",
+    "b2",
+    "b3",
+    "byte0",
+    "byte1",
+    "byte2",
+    "byte3",
+    "carry0",
+    "carry1",
+    "carry2",
+    "carry3",
+    "col0",
+    "col1",
+    "col2",
+    "col3",
+    "low32",
+    "p_00",
+    "p_01",
+    "p_02",
+    "p_03",
+    "p_10",
+    "p_11",
+    "p_12",
+    "p_20",
+    "p_21",
+    "p_30",
+    "v0",
+    "v1",
+    "v2",
+    "v3"
+   ]
+  },
+  "acdc_resample": {
+   "found": 35,
+   "prec": 1.0,
+   "rec": 1.0,
+   "F1": 1.0,
+   "discovered": [
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "b0",
+    "b1",
+    "b2",
+    "b3",
+    "byte0",
+    "byte1",
+    "byte2",
+    "byte3",
+    "carry0",
+    "carry1",
+    "carry2",
+    "carry3",
+    "col0",
+    "col1",
+    "col2",
+    "col3",
+    "low32",
+    "p_00",
+    "p_01",
+    "p_02",
+    "p_03",
+    "p_10",
+    "p_11",
+    "p_12",
+    "p_20",
+    "p_21",
+    "p_30",
+    "v0",
+    "v1",
+    "v2",
+    "v3"
+   ]
+  },
+  "attr_patch": {
+   "spearman_vs_truedamage": -0.1095388969208527,
+   "top35_precision": 0.7428571428571429,
+   "attr_acdc_size": 3,
+   "attr_acdc_F1": 0.15789473684210528,
+   "top5": [
+    "carry3",
+    "carry2",
+    "carry1",
+    "carry0",
+    "a0"
+   ],
+   "top5_false": [],
+   "scores": {
+    "a0": 0.0,
+    "b0": 0.0,
+    "a1": 0.0,
+    "b1": 0.0,
+    "a2": 0.0,
+    "b2": 0.0,
+    "a3": 0.0,
+    "b3": 0.0,
+    "p_00": 0.0,
+    "p_01": 0.0,
+    "p_02": 0.0,
+    "p_03": 0.0,
+    "p_10": 0.0,
+    "p_11": 0.0,
+    "p_12": 0.0,
+    "p_13": 0.0,
+    "p_20": 0.0,
+    "p_21": 0.0,
+    "p_22": 0.0,
+    "p_23": 0.0,
+    "p_30": 0.0,
+    "p_31": 0.0,
+    "p_32": 0.0,
+    "p_33": 0.0,
+    "col0": 0.0,
+    "col1": 0.0,
+    "col2": 0.0,
+    "col3": 0.0,
+    "col4": 0.0,
+    "col5": 0.0,
+    "col6": 0.0,
+    "col7": 0.0,
+    "carry_in": 0.0,
+    "v0": 0.0,
+    "carry0": 1.4704234512080952e+16,
+    "byte0": 0.0,
+    "v1": 0.0,
+    "carry1": 5.446483823214668e+18,
+    "byte1": 0.0,
+    "v2": 0.0,
+    "carry2": 1.5448421212965673e+21,
+    "byte2": 0.0,
+    "v3": 0.0,
+    "carry3": 4.5784863840360375e+23,
+    "byte3": 0.0,
+    "v4": 0.0,
+    "carry4": 0.0,
+    "byte4": 0.0,
+    "v5": 0.0,
+    "carry5": 0.0,
+    "byte5": 0.0,
+    "v6": 0.0,
+    "carry6": 0.0,
+    "byte6": 0.0,
+    "v7": 0.0,
+    "carry7": 0.0,
+    "byte7": 0.0,
+    "low32": 0.0
+   },
+   "true_damage_mean": {
+    "a0": 1.0,
+    "b0": 1.0,
+    "a1": 1.0,
+    "b1": 1.0,
+    "a2": 1.0,
+    "b2": 1.0,
+    "a3": 0.99609375,
+    "b3": 0.98828125,
+    "p_00": 1.0,
+    "p_01": 1.0,
+    "p_02": 1.0,
+    "p_03": 1.0,
+    "p_10": 1.0,
+    "p_11": 1.0,
+    "p_12": 1.0,
+    "p_13": 0.0,
+    "p_20": 1.0,
+    "p_21": 1.0,
+    "p_22": 0.0,
+    "p_23": 0.0,
+    "p_30": 1.0,
+    "p_31": 0.0,
+    "p_32": 0.0,
+    "p_33": 0.0,
+    "col0": 1.0,
+    "col1": 1.0,
+    "col2": 1.0,
+    "col3": 1.0,
+    "col4": 0.0,
+    "col5": 0.0,
+    "col6": 0.0,
+    "col7": 0.0,
+    "carry_in": 0.0,
+    "v0": 1.0,
+    "carry0": 0.0078125,
+    "byte0": 1.0,
+    "v1": 1.0,
+    "carry1": 0.01171875,
+    "byte1": 1.0,
+    "v2": 1.0,
+    "carry2": 0.296875,
+    "byte2": 1.0,
+    "v3": 1.0,
+    "carry3": 1.0,
+    "byte3": 1.0,
+    "v4": 0.0,
+    "carry4": 0.0,
+    "byte4": 0.0,
+    "v5": 0.0,
+    "carry5": 0.0,
+    "byte5": 0.0,
+    "v6": 0.0,
+    "carry6": 0.0,
+    "byte6": 0.0,
+    "v7": 0.0,
+    "carry7": 0.0,
+    "byte7": 0.0,
+    "low32": 1.0
+   }
+  },
+  "knockout": {
+   "auc_truth": 1.0,
+   "spearman_dmg_vs_weight": -0.29411764705882354,
+   "rows": [
+    [
+     "a0",
+     0.98828125,
+     null
+    ],
+    [
+     "b0",
+     0.99609375,
+     null
+    ],
+    [
+     "a1",
+     0.99609375,
+     null
+    ],
+    [
+     "b1",
+     1.0,
+     null
+    ],
+    [
+     "a2",
+     0.98828125,
+     null
+    ],
+    [
+     "b2",
+     0.98828125,
+     null
+    ],
+    [
+     "a3",
+     0.98828125,
+     null
+    ],
+    [
+     "b3",
+     0.9765625,
+     null
+    ],
+    [
+     "p_00",
+     0.984375,
+     1000000.0
+    ],
+    [
+     "p_01",
+     0.98828125,
+     1000000.0
+    ],
+    [
+     "p_02",
+     0.98046875,
+     1000000.0
+    ],
+    [
+     "p_03",
+     0.9765625,
+     1000000.0
+    ],
+    [
+     "p_10",
+     0.9921875,
+     1000000.0
+    ],
+    [
+     "p_11",
+     0.99609375,
+     1000000.0
+    ],
+    [
+     "p_12",
+     0.9765625,
+     1000000.0
+    ],
+    [
+     "p_13",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_20",
+     0.984375,
+     1000000.0
+    ],
+    [
+     "p_21",
+     0.9765625,
+     1000000.0
+    ],
+    [
+     "p_22",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_23",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_30",
+     0.98828125,
+     1000000.0
+    ],
+    [
+     "p_31",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_32",
+     0.0,
+     1000000.0
+    ],
+    [
+     "p_33",
+     0.0,
+     1000000.0
+    ],
+    [
+     "col0",
+     0.984375,
+     null
+    ],
+    [
+     "col1",
+     1.0,
+     null
+    ],
+    [
+     "col2",
+     1.0,
+     null
+    ],
+    [
+     "col3",
+     1.0,
+     null
+    ],
+    [
+     "col4",
+     0.0,
+     null
+    ],
+    [
+     "col5",
+     0.0,
+     null
+    ],
+    [
+     "col6",
+     0.0,
+     null
+    ],
+    [
+     "col7",
+     0.0,
+     null
+    ],
+    [
+     "carry_in",
+     0.0,
+     null
+    ],
+    [
+     "v0",
+     0.984375,
+     null
+    ],
+    [
+     "carry0",
+     0.00390625,
+     null
+    ],
+    [
+     "byte0",
+     0.9765625,
+     null
+    ],
+    [
+     "v1",
+     1.0,
+     null
+    ],
+    [
+     "carry1",
+     0.0078125,
+     null
+    ],
+    [
+     "byte1",
+     0.9921875,
+     null
+    ],
+    [
+     "v2",
+     1.0,
+     null
+    ],
+    [
+     "carry2",
+     0.6015625,
+     null
+    ],
+    [
+     "byte2",
+     0.984375,
+     null
+    ],
+    [
+     "v3",
+     0.9921875,
+     null
+    ],
+    [
+     "carry3",
+     0.99609375,
+     null
+    ],
+    [
+     "byte3",
+     0.9921875,
+     null
+    ],
+    [
+     "v4",
+     0.0,
+     null
+    ],
+    [
+     "carry4",
+     0.0,
+     null
+    ],
+    [
+     "byte4",
+     0.0,
+     null
+    ],
+    [
+     "v5",
+     0.0,
+     null
+    ],
+    [
+     "carry5",
+     0.0,
+     null
+    ],
+    [
+     "byte5",
+     0.0,
+     null
+    ],
+    [
+     "v6",
+     0.0,
+     null
+    ],
+    [
+     "carry6",
+     0.0,
+     null
+    ],
+    [
+     "byte6",
+     0.0,
+     null
+    ],
+    [
+     "v7",
+     0.0,
+     null
+    ],
+    [
+     "carry7",
+     0.0,
+     null
+    ],
+    [
+     "byte7",
+     0.0,
+     null
+    ],
+    [
+     "low32",
+     1.0,
+     4294967295.0
+    ]
+   ]
+  }
+ },
+ "READ": {
+  "acdc_zero": {
+   "circuit": [],
+   "size": 0,
+   "sweeps": 3
+  },
+  "acdc_mean": {
+   "circuit": [
+    "V"
+   ],
+   "size": 1,
+   "sweeps": 3
+  },
+  "acdc_resample": {
+   "circuit": [
+    "V"
+   ],
+   "size": 1,
+   "sweeps": 3
+  },
+  "attr_top3": [
+   "V",
+   "attn_out",
+   "Q"
+  ],
+  "attr_scores": {
+   "Q": 0.0,
+   "K": 0.0,
+   "V": 0.09402573737315834,
+   "scores": 0.0,
+   "w": 0.0,
+   "attn_out": 0.09402573737315834
+  }
+ }
+}
