@@ -252,6 +252,35 @@ def _mem_addr_bits(default: Optional[int] = None) -> int:
     return default if v is None else int(v)
 
 
+def _mem_ord_classes() -> int:
+    """Per-address WRITE-ORDINAL classes the memory CAM keys for LATEST-WINS-BY-DESIGN
+    (``C4_MEM_ORD_CLASSES``, DEFAULT 6; 0 disables -> the historical RoPE-recency-only
+    tiebreak).  See the LATEST-WINS section in ``_bake_memory_cam``: the overlay writes
+    each store row's per-address ordinal (count of PRIOR stores to the same address —
+    pure derived DATA, no dedup logic) as a thermometer code on the ``MEM_ORD`` band,
+    and the bake keys it as an EXACT-MATCH extension of the address on T+1 parallel
+    ordinal-class heads.  A same-address rewrite is then resolved by the softmax
+    argmax with full exact-match margins (independent of position distance) instead of
+    the ~1.1-logit RoPE recency residue the single head had."""
+    v = os.environ.get("C4_MEM_ORD_CLASSES")
+    return 6 if v is None else max(0, min(int(v), 8))
+
+
+def _mem_ord_resolved(n_bits: int, arch: "QwenArch" = None) -> int:
+    """The CLAMPED ordinal-class count for a build: the band/env request clamped to
+    (a) the free rotary lanes between the recency lane 3 (reserved) and the control
+    lanes — need ``base-3-T >= 4`` with ``base = half-1-n_bits`` -> ``T <= half-8-n_bits``,
+    and (b) the free same-GQA-group query heads (``nh/nkv - 1``).  Default n_bits=8,
+    head_dim 64: T <= min(6, 16, 6) = 6; the doom-wide 18-bit build: T <= 6; a >=25-bit
+    build has no lane room -> 0 (ordinal mechanism off, historical behavior)."""
+    if arch is None:
+        arch = QWEN2_5_ARCH
+    half = arch.head_dim // 2
+    n_bits = min(n_bits, half - 7)          # the same clamp _bake_memory_cam applies
+    return max(0, min(_mem_ord_classes(), half - 8 - n_bits,
+                      arch.num_attention_heads // arch.num_key_value_heads - 1))
+
+
 def _pack_memcam() -> bool:
     """Drop the DEAD head-dim padding the pure-forward layout carries so the Qwen
     residual floor is not inflated by it.  DEFAULT OFF (``C4_PACK_MEMCAM=1`` to
@@ -597,6 +626,25 @@ class QwenFullLayout:
         self.TOK_NIB = off; off += NIB_PER_REG
         # is-frame-token flag (recency key + query exclusion).
         self.IS_TOK = off; off += 1
+        # MEM_ORD / MEM_FLAG / MEM_TSTAR: the LATEST-WINS-BY-DESIGN bands (see
+        # _bake_memory_cam / _bake_mem_ord_probes).  MEM_ORD (T bits) carries each
+        # store row's per-address WRITE ORDINAL as a thermometer code (written by the
+        # overlay — count of prior stores to the same address, capped; pure derived
+        # data, NOT dedup).  MEM_FLAG (T+1) is the per-ordinal-class match flag the
+        # code-cam layer's probe heads write on the QUERY row; MEM_TSTAR (T+1) is the
+        # priority-selected winner class (t* = max matched t) the memory CAM head 0
+        # keys its ordinal lanes from.  Widths = the env class count
+        # (C4_MEM_ORD_CLASSES); the RESOLVED keyable count may be smaller
+        # (lane/head clamp, _mem_ord_resolved).
+        self.MEM_ORD = self.MEM_FLAG = self.MEM_TSTAR = None
+        if subset.memory:
+            _noc = _mem_ord_classes()
+            self.MEM_ORD = off; off += _noc
+            self.MEM_FLAG = off; off += _noc + 1
+            self.MEM_TSTAR = off; off += _noc + 1
+            # mirror onto L so _block_specs (which only sees L) can build the
+            # mem-ord-select FFN against the same band positions.
+            L.MEM_ORD, L.MEM_FLAG, L.MEM_TSTAR = self.MEM_ORD, self.MEM_FLAG, self.MEM_TSTAR
         self.D_used = off
         self.subset = subset
         self.L = L
@@ -790,6 +838,8 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
             # bake the code-fetch CAM onto the code-cam block's self_attn (fetch@PC).
             code_idx = block_names.index("code-cam")
             _bake_code_cam(qmodel.layers[code_idx].self_attn, QL, arch, comp, K)
+            # LATEST-WINS-BY-DESIGN stage 1: ordinal-class probe heads (group 1).
+            _bake_mem_ord_probes(qmodel.layers[code_idx].self_attn, QL, arch, comp, K)
             cam_layers["code-cam"] = code_idx
         if subset.memory:
             mem_idx = block_names.index("mem-cam")
@@ -889,6 +939,12 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
             ("code-cam",  compile_ax_zero(L, dim)),   # FFN=AX_ZERO; attn=code fetch CAM
             ("opcode-decode", compile_opcode_decode_full(L, dim)),
         ]
+        # LATEST-WINS-BY-DESIGN stage 2: collapse the ordinal-class probe flags
+        # (written by the code-cam layer's group-1 probe heads, _bake_mem_ord_probes)
+        # into the one-hot winner MEM_TSTAR the mem-CAM head 0 keys.  FFN-only.
+        _mos = _mem_ord_select_spec(L, dim)
+        if _mos is not None:
+            specs.append(("mem-ord-select", _mos))
     else:
         specs = [
             ("ingest+recompose", compile_nibble_to_scalar(L, dim)),
@@ -1460,10 +1516,221 @@ def _bake_memory_cam(attn, QL, arch, comp, K, mem_addr_bits=None):
     MEM_RECENCY = 8.0
     q_w[rec_lane, L.IS_LOAD] = MEM_RECENCY
     k_w[rec_lane, L.IS_STORE] = MEM_RECENCY
+    # -------------------------------------------------------------------------
+    # LATEST-WRITE-WINS BY DESIGN (write-ordinal exact-match key extension).
+    #
+    # HISTORY/BUG: this head's ONLY same-address discriminator was the RoPE
+    # recency lane above, whose measured margin between two same-address store
+    # frames is ~1.1 logits (adjacent) and NOT monotone at distance — softmax
+    # split 0.754/0.245 -> blended WRONG value (33.9 vs 42; INTERP_FITS05B:
+    # "the qwen_full_vm store-log COMPACTION is load-bearing").  No additive
+    # recency/ordinal score term can fix this: a same-address-adjacent margin
+    # in the ~40-logit decisive class would exceed the ~24-logit cross-address
+    # budget (a newer WRONG-address store would out-score an older exact
+    # match), and any RoPE kernel is slope/aliasing-bounded.  Instead the
+    # per-address WRITE ORDINAL o (count of PRIOR stores to the same address,
+    # written by the overlay as a thermometer code on the MEM_ORD band — pure
+    # derived DATA, not dedup logic) is keyed as an EXACT-MATCH EXTENSION of
+    # the address:
+    #
+    #   * the shared group-0 K keys thermometer(o) on T ordinal lanes + an
+    #     ordinal-bias lane (the same -(T-0.5)*Gt^2 structure as the address
+    #     bias), so a row scores exact iff (address AND ordinal) both match;
+    #   * head 0's QUERY keys the thermometer of the WINNING class t* = the
+    #     highest ordinal present for the queried address, read from the
+    #     MEM_TSTAR one-hot band.  t* is computed upstream of this layer by
+    #     _bake_mem_ord_probes (T+1 class-probe heads on the code-cam layer's
+    #     FREE GQA group 1: probe_t matches (addr, o==t) exactly and writes
+    #     MEM_FLAG_t ~ 1) + the tiny "mem-ord-select" FFN (priority: t* =
+    #     max{t : MEM_FLAG_t}).  On a non-load / ZFOD step all flags are ~0,
+    #     MEM_TSTAR = 0 -> the ordinal lanes contribute exactly 0 and this
+    #     head behaves exactly as the historical address-only CAM.
+    #
+    # The exact (addr, o==t*) row beats a same-address different-ordinal row
+    # by 2*Gt^2/sqrt(hd) = 42.25 logits (Gt=13 — the established decisive
+    # class, e^-42 ~ 0), POSITION-INDEPENDENT (ordinal lanes on near-identity
+    # slow rotary pairs) -> the read returns the LATEST write's value exactly.
+    # Cross-address behavior: the address lanes are untouched; the ordinal
+    # sub-CAM adds at most +0.5*Gt^2 on a right-ordinal row, so near-miss and
+    # exact matches shift by the SAME +10.6 logits — every cross-address GAP
+    # is preserved.
+    #
+    # Class saturation: o is CAPPED at T, so >T+1 rewrites to one address
+    # inside a single window collapse into class T and fall back to the
+    # (weak) recency tiebreak among the capped rows.  The driver's store-log
+    # compaction (run_program SI/SC) may keep running as BELTS-AND-BRACES
+    # (it also shrinks the window) but is NO LONGER LOAD-BEARING for
+    # latest-write-wins: byte-exact with duplicate frames present, proven by
+    # test_latest_wins_memcam + the uncompacted section of _e2e_battery_916.
+    # -------------------------------------------------------------------------
+    T = _mem_ord_resolved(n_bits, arch) if (getattr(QL, "MEM_ORD", None) is not None
+         and getattr(QL, "code_from_memory", False)) else 0
+    if T > 0:
+        assert getattr(QL, "MEM_FLAG", None) is not None and \
+            getattr(QL, "MEM_TSTAR", None) is not None, "MEM ordinal bands missing"
+        GT = 13.0                             # 2*GT^2/sqrt(64) = 42.25 >= 40 (decisive)
+        _excl = half - 1 - n_bits - 2         # excl lane position (cfm on; else unused)
+        ord_bias = _excl - 1 - T              # lowest lane; must stay above rec_lane
+        assert ord_bias > rec_lane, "ordinal lanes would collide with recency lane"
+        # SHARED key lanes (GQA group of head 0): thermometer(o_row) per bit +
+        # an ordinal bias lane exactly mirroring the address-bias structure.
+        for b in range(T):
+            lane = _excl - 1 - b
+            k_w[lane, QL.MEM_ORD + b] = 2.0 * GT
+            k_w[lane, L.IS_STORE] = -GT
+        Bt = math.sqrt(T - 0.5) * GT
+        k_w[ord_bias, L.IS_STORE] = Bt
+        # head 0's QUERY: the thermometer of the winning class, mapped LINEARLY
+        # from the MEM_TSTAR one-hot (q_b = GT*sum_t TSTAR_t*(2*[t>b]-1); a
+        # zero TSTAR — non-load / ZFOD — keys exactly 0, so the ordinal lanes
+        # are silent and the head is the historical address-only CAM).
+        for b in range(T):
+            lane = _excl - 1 - b
+            for t in range(T + 1):
+                q_w[lane, QL.MEM_TSTAR + t] = GT * (1.0 if t > b else -1.0)
+        q_w[ord_bias, L.IS_LOAD] = -Bt
+    # publish the resolved ordinal state for the overlay (band bits + address mask
+    # the ordinal counting must use, so overlay and bake always agree).
+    try:
+        QL.mem_ord_state = {"T": T, "n_bits": n_bits}
+    except AttributeError:
+        pass
     # value: copy VAL_NIB into the AX nibble band.
     for j in range(NIB_PER_REG):
         v_w[j, L.VAL_NIB + j] = 1.0
         o_w[L.AX + j, j] = 1.0
+
+
+def _bake_mem_ord_probes(attn, QL, arch, comp, K):
+    """LATEST-WINS-BY-DESIGN stage 1: bake the T+1 ordinal-class PROBE heads on the
+    code-cam layer's otherwise-INERT GQA group-1 query heads (the group-1 K/V is
+    completely free — the code CAM rides group 0 — so this adds ZERO interaction
+    with any existing head: the code CAM's query has no mass on our key lanes and
+    these probes have none on its).
+
+    Each probe head t (t = 0..T) is a full exact-match (address, ordinal-class)
+    CAM exactly mirroring ``_bake_memory_cam``'s scoring (per-bit +-G agreement,
+    address bias, load-enable gate, code-frame exclusion) with its ordinal lanes
+    keyed to the FIXED thermometer(t) via IS_LOAD weights; its VALUE is IS_STORE
+    (1 on store rows, 0 on the sink/code/register rows) and its o_proj writes
+    ``MEM_FLAG_t`` on the query row.  So on a LOAD of address A:
+
+        MEM_FLAG_t ~= 1  iff some store row has (addr == A AND o == t)
+
+    (p_match ~ 1 - e^-20; every other configuration leaves MEM_FLAG_t ~ 0 —
+    non-load steps are gate-suppressed to the sink whose value is 0, ZFOD has no
+    matching row).  The tiny "mem-ord-select" FFN block (``_mem_ord_select_spec``,
+    placed right after the code-cam block) then computes the one-hot winner
+    ``MEM_TSTAR_t = [t == max{t' : MEM_FLAG_t'}]`` that ``_bake_memory_cam``
+    head 0 keys its ordinal lanes from.  Run BEFORE _bake_memory_cam in a build so
+    the resolved class count is shared (both read _mem_ord_resolved)."""
+    L = QL.L
+    n_bits = min(_mem_addr_bits(), blogspec_ADDR_BITS(), arch.head_dim // 2 - 7)
+    T = _mem_ord_resolved(n_bits, arch) if getattr(QL, "MEM_FLAG", None) is not None else 0
+    if T <= 0:
+        try:
+            QL.mem_ord_state = {"T": 0, "n_bits": n_bits}
+        except AttributeError:
+            pass
+        return
+    half = arch.head_dim // 2
+    q_w, k_w, v_w, o_w = (attn.q_proj.weight, attn.k_proj.weight,
+                          attn.v_proj.weight, attn.o_proj.weight)
+    G = 16.0                                   # address per-bit agreement gain (mem CAM)
+    GT = 13.0                                  # ordinal per-bit gain (2*GT^2/8 = 42.25)
+    P, Pc = 60.0, 60.0                         # load-enable / code-exclusion penalties
+    hd = arch.head_dim
+    n_rep = arch.num_attention_heads // arch.num_key_value_heads
+    g1 = 1                                     # KV group 1 (free)
+    assert 1 + T <= arch.num_attention_heads - n_rep, \
+        "not enough free group-1 heads for the ordinal probes"
+    _excl = half - 1 - n_bits - 2
+    ord_bias = _excl - 1 - T
+    assert ord_bias > 0, "ordinal probe lanes overflow head_dim"
+    # ---- SHARED group-1 key lanes: address + ordinal + control (identical
+    # structure/lane-map to the memory CAM's group-0 keys, so the wide-mode clamp
+    # is shared).  Zero interaction with the code CAM (group 0). ----
+    for b in range(n_bits):
+        lane = half - 1 - b
+        k_w[g1 * hd + lane, L.ADDR_BIN + b] = 2.0 * G
+        k_w[g1 * hd + lane, L.IS_STORE] = -G
+    B = math.sqrt(n_bits - 0.5) * G
+    k_w[g1 * hd + (half - 1 - n_bits), L.IS_STORE] = B
+    k_w[g1 * hd + (half - 2 - n_bits), L.IS_STORE] = -P        # load-enable gate
+    if getattr(L, "IS_CODE", None) is not None:
+        k_w[g1 * hd + _excl, L.IS_CODE] = -Pc                  # code-frame exclusion
+    for b in range(T):
+        lane = _excl - 1 - b
+        k_w[g1 * hd + lane, QL.MEM_ORD + b] = 2.0 * GT
+        k_w[g1 * hd + lane, L.IS_STORE] = -GT
+    Bt = math.sqrt(T - 0.5) * GT
+    k_w[g1 * hd + ord_bias, L.IS_STORE] = Bt
+    # ---- group-1 value: dim 0 carries IS_STORE (0 on sink/code/register rows,
+    # 1 on store rows) — the probe flag's raw material. ----
+    v_w[g1 * hd + 0, L.IS_STORE] = 1.0
+    # ---- probe heads t = 0..T on query heads n_rep .. n_rep + T (group 1) ----
+    q0 = torch.zeros(hd, q_w.shape[1], dtype=q_w.dtype)
+    for b in range(n_bits):
+        lane = half - 1 - b
+        q0[lane, L.QRY_BIN + b] = 2.0 * G
+        q0[lane, L.IS_LOAD] = -G
+    q0[half - 1 - n_bits, L.IS_LOAD] = -B
+    q0[half - 2 - n_bits, L.ONE] = P
+    q0[half - 2 - n_bits, L.IS_LOAD] = -P
+    if getattr(L, "IS_CODE", None) is not None:
+        q0[_excl, L.ONE] = Pc
+    q0[ord_bias, L.IS_LOAD] = -Bt
+    for t in range(T + 1):
+        head = n_rep + t
+        rows = slice(head * hd, (head + 1) * hd)
+        assert float(q_w[rows, :].abs().max()) == 0.0, \
+            f"ordinal probe head {head} was not inert"
+        q_w[rows, :] = q0.to(q_w.dtype)
+        for b in range(T):
+            lane = _excl - 1 - b
+            bit = 1.0 if t > b else 0.0        # thermometer(t) bit b
+            q_w[head * hd + lane, L.IS_LOAD] = GT * (2.0 * bit - 1.0)
+        o_w[QL.MEM_FLAG + t, head * hd + 0] = 1.0
+    try:
+        QL.mem_ord_state = {"T": T, "n_bits": n_bits}
+    except AttributeError:
+        pass
+
+
+def blogspec_ADDR_BITS():
+    """``ADDR_BITS`` from blogspec_memory (32) — the physical store-address width."""
+    from .blogspec_memory import ADDR_BITS
+    return ADDR_BITS
+
+
+def _mem_ord_select_spec(L, dim):
+    """LATEST-WINS-BY-DESIGN stage 2: the tiny priority FFN that collapses the
+    probe flags into the one-hot winner class.  One unit per class t:
+
+        MEM_TSTAR_t += 1.0   iff  MEM_FLAG_t > 0.5  AND  no higher flag is set
+
+    (silu gate ``S*(FLAG_t - 0.5 - sum_{t'>t} FLAG_{t'})`` times the constant ONE;
+    exactly one class can win, so the band is a clean one-hot; all-flags-0 —
+    non-load / ZFOD — writes nothing, leaving MEM_TSTAR = 0 = "ordinal lanes
+    silent" downstream).  Returns None when the ordinal mechanism is off."""
+    from .nibble_vm import S, SILU_HALF, _empty_spec
+    T = _mem_ord_resolved(min(_mem_addr_bits(), blogspec_ADDR_BITS(),
+                              QWEN_HEAD_DIM // 2 - 7))
+    if T <= 0 or getattr(L, "MEM_FLAG", None) is None:
+        return None
+    # the bands live ABOVE the pure-forward L.D (they are QwenFullLayout CAM
+    # bands), so this spec is WIDER than the stock blocks' dim = L.D; both
+    # packers (_bake_ffn / the sparse builder) slice per-spec on shape[1].
+    dim = L.MEM_TSTAR + T + 1
+    spec = _empty_spec(dim, T + 1)
+    for t in range(T + 1):
+        spec["W_up"][t, L.MEM_FLAG + t] = S
+        for tp in range(t + 1, T + 1):
+            spec["W_up"][t, L.MEM_FLAG + tp] = -S
+        spec["b_up"][t] = -S * 0.5
+        spec["W_gate"][t, L.ONE] = 1.0
+        spec["W_down"][L.MEM_TSTAR + t, t] = 1.0 / SILU_HALF
+    return spec
 
 
 # ===========================================================================
@@ -1704,6 +1971,16 @@ def _build_stream_and_overlay(vm: QwenFullVM, code: List[isa.Instr],
 
     # persistent store frames (memory KV log).
     if subset.memory:
+        # LATEST-WINS-BY-DESIGN data: each store row carries its per-address WRITE
+        # ORDINAL (count of PRIOR stores to the same address in this log, capped at
+        # the bake's class count T) as a thermometer code on MEM_ORD.  This is PURE
+        # DERIVED DATA (an append-only write counter — NOT dedup/compaction logic);
+        # the WEIGHTS (_bake_memory_cam ordinal-class heads) resolve latest-wins from
+        # it by exact match, so the driver's store-log compaction is NOT load-bearing.
+        _ost = getattr(vm.QL, "mem_ord_state", None)
+        _oT = _ost["T"] if _ost else 0
+        _omask = (1 << _ost["n_bits"]) - 1 if _ost else 0xFF
+        _oseen: dict = {}
         for si, st in enumerate(store_log):
             p = 1 + n_logsink + si
             x[0, p, L.IS_STORE] = 1.0
@@ -1711,6 +1988,12 @@ def _build_stream_and_overlay(vm: QwenFullVM, code: List[isa.Instr],
                 x[0, p, L.ADDR_BIN + b] = bit
             for j, nv in enumerate(V.nibbles_of_value(st["val"], NIB_PER_REG)):
                 x[0, p, L.VAL_NIB + j] = float(nv)
+            if _oT > 0 and getattr(QL, "MEM_ORD", None) is not None:
+                a = st["addr"] & _omask
+                o = min(_oseen.get(a, 0), _oT)
+                _oseen[a] = _oseen.get(a, 0) + 1
+                for b in range(_oT):
+                    x[0, p, QL.MEM_ORD + b] = 1.0 if o > b else 0.0
 
     # the latest register frame: one token per register carrying its nibbles+role.
     reg0 = 1 + n_logsink + n_store + n_code
@@ -1909,14 +2192,16 @@ def run_program(vm: QwenFullVM, code: List[isa.Instr], max_steps: int = 64,
             else:
                 store_addr = _snap(state[L.STK_VAL])   # popped address (1-slot path)
             store_val = ax if op == isa.SI else (ax & 0xFF)
-            # §Memory latest-write-wins as KV-log COMPACTION: a re-store to an
-            # address SUPERSEDES the prior write, so drop the earlier frame and keep
-            # only the latest. This makes each address appear at MOST once in the
-            # window, so the address CAM is a clean one-frame content-address (the
-            # RoPE recency lane is then only a safety tiebreak, never forced to
-            # split two frames at the SAME sharp address match — the resolution
-            # limit that otherwise pits same-address recency against a distinct
-            # older-address exact match). Compaction also shrinks the window.
+            # §Memory latest-write-wins as KV-log COMPACTION (BELTS-AND-BRACES,
+            # NOT LOAD-BEARING since the write-ordinal classes landed): a re-store
+            # to an address supersedes the prior write, so drop the earlier frame
+            # and keep only the latest. The BAKE now resolves latest-wins by itself
+            # (the _bake_memory_cam ordinal-class heads key the per-address write
+            # ordinal as an exact-match extension of the address; duplicate frames
+            # present WITHOUT this compaction return the latest value byte-exact —
+            # see test_latest_wins_memcam + the uncompacted section of
+            # _e2e_battery_916). Compaction now only keeps the window small (and
+            # below the class-saturation cap).
             store_log = [s for s in store_log
                          if (s["addr"] & 0xFF) != (store_addr & 0xFF)]
             store_log.append({"addr": store_addr, "val": store_val})

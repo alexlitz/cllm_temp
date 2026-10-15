@@ -184,6 +184,42 @@ def run_wide_divmod(vm):
     return ok, tot, oor_ok, oor_tot, r_ok, r_tot
 
 
+def run_uncompacted_duplicates():
+    """LATEST-WRITE-WINS regression (the INTERP_FITS05B finding): duplicate-address
+    store frames run through the UNCOMPACTED path (compaction OFF — the belt-and-
+    braces driver dedup must NOT be load-bearing).  Must return the LATEST value
+    byte-exact.  Lives in test_latest_wins_memcam; invoked here so the canonical
+    battery can never silently regress it."""
+    from . import test_latest_wins_memcam as T
+    vm, info = E.build_sparse("full")
+    mem = info["block_names"].index("mem-cam")
+
+    def st(addr, val):
+        return {"addr": addr, "val": val}
+
+    cases = [
+        ("dup adjacent 9,42@3 -> 42", [st(3, 9), st(3, 42)], 3, 42),
+        ("dup 3-way 9,21,42@3 -> 42", [st(3, 9), st(3, 21), st(3, 42)], 3, 42),
+        ("dup far 9@3,77@5,42@3 -> 42", [st(3, 9), st(5, 77), st(3, 42)], 3, 42),
+        ("single 42@3 (control)", [st(3, 42)], 3, 42),
+        ("zfod addr3 -> 0", [st(5, 77)], 3, 0),
+        ("cross old-exact 77@5 vs newer 22@7 -> 77",
+         [st(5, 77), st(7, 22)], 5, 77),
+    ]
+    ok = tot = 0
+    for name, log, laddr, want in cases:
+        val, p_dup, margin = T._load_step(vm, info["block_names"], log, laddr)
+        good = val == want and (p_dup is None or
+                                (p_dup[-1] > 0.999 and margin >= 40.0))
+        tot += 1
+        ok += int(good)
+        print(f"  {name:<40s} got={val:3d} want={want:3d} "
+              f"[{'PASS' if good else 'FAIL'}]"
+              + (f"  latest p={p_dup[-1]:.6f} margin={margin:.1f}"
+                 if p_dup else ""))
+    return ok, tot
+
+
 def main():
     E._rss_watchdog(4000)
     print("=" * 90)
@@ -233,6 +269,13 @@ def main():
 
     w_ok, w_tot, oor_ok, oor_tot, r_ok, r_tot = run_wide_divmod(vm)
 
+    print("\n" + "-" * 90)
+    print("UNCOMPACTED duplicate-address stores (latest-write-wins BY DESIGN — the")
+    print("driver's store-log compaction is NOT load-bearing)")
+    print("-" * 90)
+    d_ok, d_tot = run_uncompacted_duplicates()  # builds its own fp64 vm
+    print(f"  uncompacted latest-wins byte-exact: {d_ok}/{d_tot}")
+
     print("\n" + "=" * 90)
     print("VERDICT")
     print("=" * 90)
@@ -241,10 +284,12 @@ def main():
     print(f"  8-bit divmod cases        : {divmod_ok}/{divmod_tot}")
     print(f"  wide (>8-bit) in-range    : {w_ok}/{w_tot} + random {r_ok}/{r_tot}")
     print(f"  out-of-range 32-bit       : {oor_ok}/{oor_tot} (documented limit: a>~2^16)")
+    print(f"  uncompacted latest-wins   : {d_ok}/{d_tot}")
     print(f"  peak RSS                  : {E._rss_mb()} MB")
     print(f"  assembled layers          : {info['n_layers']} (hidden {info['hidden']}, "
           f"inter {info['intermediate']}, {info['n_divmod_blocks']} inline divmod)")
-    return (all_prog_ok == all_prog_tot) and (w_ok == w_tot) and (r_ok == r_tot)
+    return ((all_prog_ok == all_prog_tot) and (w_ok == w_tot) and (r_ok == r_tot)
+            and (d_ok == d_tot))
 
 
 if __name__ == "__main__":

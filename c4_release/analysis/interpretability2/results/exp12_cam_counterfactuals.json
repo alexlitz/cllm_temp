@@ -13,11 +13,11 @@
  },
  "T2 duplicate key -> latest wins": {
   "predicted": 22,
-  "attention_cam": 11,
+  "attention_cam": 22,
   "runtime_cam": 22,
   "vm_SIx2_LI": 22,
   "match": {
-   "attention": false,
+   "attention": true,
    "runtime": true,
    "vm": true
   }

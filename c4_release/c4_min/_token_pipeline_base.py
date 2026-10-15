@@ -115,15 +115,33 @@ class BaseCompactMap:
     def remap_spec(self, spec) -> Dict[str, torch.Tensor]:
         """Column/row-select a full-D spec into the compact residual.  BYTE-IDENTICAL
         SwiGLU: W_up/W_gate keep only the footprint columns, W_down keeps only the
-        footprint rows; biases unchanged."""
+        footprint rows; biases unchanged.  Specs may be WIDER than the pure-forward
+        L.D (the mem-ord-select block addresses the QwenFullLayout CAM bands above
+        L.D) — narrower stock specs are zero-PADDED first (pure zeros select to
+        zeros, byte-identical)."""
         idx = torch.tensor(self.dims, dtype=torch.long)
+        D = int(idx.max().item()) + 1   # idx holds RAW dim ids -> pad to max id + 1
+
+        def _sel2d(t, axis):
+            w = t.shape[axis]
+            if w < D:
+                shape = list(t.shape)
+                shape[axis] = D
+                pad = torch.zeros(shape, dtype=t.dtype)
+                if axis == 1:
+                    pad[:, :w] = t
+                else:
+                    pad[:w] = t
+                t = pad
+            return t.index_select(axis, idx).contiguous()
+
         out = {}
-        out["W_up"] = spec["W_up"].index_select(1, idx).contiguous()
-        out["W_gate"] = spec["W_gate"].index_select(1, idx).contiguous()
-        out["W_down"] = spec["W_down"].index_select(0, idx).contiguous()
+        out["W_up"] = _sel2d(spec["W_up"], 1)
+        out["W_gate"] = _sel2d(spec["W_gate"], 1)
+        out["W_down"] = _sel2d(spec["W_down"], 0)
         out["b_up"] = spec["b_up"].clone()
         out["b_gate"] = spec["b_gate"].clone()
-        out["b_down"] = spec["b_down"].index_select(0, idx).contiguous()
+        out["b_down"] = _sel2d(spec["b_down"], 0)
         return out
 
 
