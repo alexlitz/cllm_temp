@@ -1,0 +1,9 @@
+=== ABLATIONS (x1, K=1024) ===
+  add_b1             atom=  29 corr=0.719 resid_delta=3.04e-05 var_removed=0.00
+  add_b2             atom= 603 corr=0.570 resid_delta=7.78e-03 var_removed=0.00
+  add_b3             atom= 752 corr=0.773 resid_delta=1.99e+00 var_removed=-0.01
+  mul_ll_pos         atom= 888 corr=0.681 resid_delta=1.00e+00 var_removed=0.03
+  mul_lh_pos         atom= 752 corr=0.816 resid_delta=6.52e+04 var_removed=0.23
+  mul_hl_pos         atom= 834 corr=0.809 resid_delta=6.42e+04 var_removed=-0.79
+  bitp3_pos          atom= 989 corr=0.546 resid_delta=8.00e+00 var_removed=0.00
+saved -> /dev/shm/sae_results/sweep.json
