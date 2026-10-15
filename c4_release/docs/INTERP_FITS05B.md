@@ -136,7 +136,11 @@ cd analysis/interp_fits05b && PYTHONPATH=../..:. python cam_anatomy.py
 ... cam_margin_probes.py / circuits.py / heads_and_probes.py
 ```
 
-Byte-exactness preserved: `c4_min._e2e_battery_916` 42/42 programs, 246/246
-steps, wide+random divmod 420/420, ALL BYTE-EXACT before and after; the #923
-`_token_pipeline_whole_isa` battery re-run at close (see below). No build-path
-file was touched.
+Byte-exactness preserved, confirmed at close on BOTH machines:
+ * `c4_min._e2e_battery_916` (fp64 log-sink): 42/42 programs, 246/246 steps,
+   31/31 divmod, wide+random 420/420 — ALL BYTE-EXACT.
+ * `c4_min._token_pipeline_whole_isa` (#923, the machine analyzed here):
+   42/42 programs, 246/246 steps, 16/16 named + 400/400 random FULL-32-BIT
+   DIV/MOD — ALL BYTE-EXACT (per-token d_model 460 ≤ 896, base 4 tokens/step,
+   4 tokens/DIV, peak RSS 2.3 GB).
+No build-path file was touched.
