@@ -1,0 +1,32 @@
+{
+ "H1 mul chunk-product interchange (TRUE)": {
+  "pass": true,
+  "pass_frac": 1.0
+ },
+ "H2 mul p_lh<->p_hl symmetry (TRUE)": {
+  "pass": true
+ },
+ "H3 mul low-halves-only (WRONG)": {
+  "hypothesis_pass_frac": 0.0,
+  "rejects": true
+ },
+ "H4 mul nibble-schoolbook (WRONG, weak test)": {
+  "hypothesis_pass_frac": 1.0,
+  "rejects": false,
+  "note": "wrong hypothesis NOT rejected: the function-level interchange is also implied by the true mechanism \u2014 scrubbing cannot distinguish same-function algorithms"
+ },
+ "H5 div resample recip|same b (TRUE)": {
+  "pass": true
+ },
+ "H6 div no-correction (WRONG)": {
+  "mismatch_rate": 0.0008875000057742,
+  "rejects": true
+ },
+ "H7 cmp LT=fn(delta) (TRUE)": {
+  "pass": true
+ },
+ "H8 cmp unsigned-magnitude (WRONG)": {
+  "disagree_rate": 1.0,
+  "rejects": true
+ }
+}

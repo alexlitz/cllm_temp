@@ -1,0 +1,427 @@
+{
+ "A_bitwise_gate(d=9)": {
+  "units": [
+   "a_bit",
+   "b_bit",
+   "op=OR",
+   "op=AND",
+   "op=XOR",
+   "silu_pos_node",
+   "silu_neg_node",
+   "product",
+   "result_bit"
+  ],
+  "d": 9,
+  "methods": {
+   "SAE(L1) k=36": {
+    "train_mse": 5.910260239989027e-07,
+    "mean_unit_maxcos": 0.7027257512765935,
+    "hungarian_mean": 0.7027257512765936,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_bit": 0.677,
+     "b_bit": 0.899,
+     "op=OR": 0.721,
+     "op=AND": 0.678,
+     "op=XOR": 0.681,
+     "silu_pos_node": 0.709,
+     "silu_neg_node": 0.52,
+     "product": 0.794,
+     "result_bit": 0.645
+    }
+   },
+   "k-sparse SAE k=36": {
+    "train_mse": 2.065429297811704e-06,
+    "mean_unit_maxcos": 0.7103499380421596,
+    "hungarian_mean": 0.7103499380421595,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_bit": 0.702,
+     "b_bit": 0.649,
+     "op=OR": 0.721,
+     "op=AND": 0.607,
+     "op=XOR": 0.81,
+     "silu_pos_node": 0.699,
+     "silu_neg_node": 0.736,
+     "product": 0.666,
+     "result_bit": 0.803
+    }
+   },
+   "NMF k=36": {
+    "train_mse": 5.40421818956807e-07,
+    "mean_unit_maxcos": 0.7879871260201086,
+    "hungarian_mean": 0.7778993370799241,
+    "units_with_cos>0.9": 5,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_bit": 0.707,
+     "b_bit": 1.0,
+     "op=OR": 1.0,
+     "op=AND": 1.0,
+     "op=XOR": 1.0,
+     "silu_pos_node": 0.707,
+     "silu_neg_node": 0.0,
+     "product": 0.678,
+     "result_bit": 1.0
+    }
+   },
+   "archetypal k=36": {
+    "train_mse": 8.448653417717097e-06,
+    "mean_unit_maxcos": 0.6562618357373685,
+    "hungarian_mean": 0.656258908654427,
+    "units_with_cos>0.9": 3,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_bit": 0.577,
+     "b_bit": 0.707,
+     "op=OR": 1.0,
+     "op=AND": 1.0,
+     "op=XOR": 1.0,
+     "silu_pos_node": 0.577,
+     "silu_neg_node": 0.0,
+     "product": 0.446,
+     "result_bit": 0.599
+    }
+   },
+   "SAE(L1) k=72": {
+    "train_mse": 6.670394825116061e-07,
+    "mean_unit_maxcos": 0.7974575413412687,
+    "hungarian_mean": 0.7974575413412688,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_bit": 0.805,
+     "b_bit": 0.799,
+     "op=OR": 0.894,
+     "op=AND": 0.725,
+     "op=XOR": 0.882,
+     "silu_pos_node": 0.806,
+     "silu_neg_node": 0.744,
+     "product": 0.724,
+     "result_bit": 0.796
+    }
+   },
+   "k-sparse SAE k=72": {
+    "train_mse": 1.5719496510069096e-06,
+    "mean_unit_maxcos": 0.7928463533336395,
+    "hungarian_mean": 0.7928463533336393,
+    "units_with_cos>0.9": 2,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_bit": 0.857,
+     "b_bit": 0.749,
+     "op=OR": 0.906,
+     "op=AND": 0.815,
+     "op=XOR": 0.904,
+     "silu_pos_node": 0.728,
+     "silu_neg_node": 0.716,
+     "product": 0.664,
+     "result_bit": 0.797
+    }
+   },
+   "NMF k=72": {
+    "train_mse": 5.40421818956807e-07,
+    "mean_unit_maxcos": 0.7879871260201086,
+    "hungarian_mean": 0.7778993370799241,
+    "units_with_cos>0.9": 5,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_bit": 0.707,
+     "b_bit": 1.0,
+     "op=OR": 1.0,
+     "op=AND": 1.0,
+     "op=XOR": 1.0,
+     "silu_pos_node": 0.707,
+     "silu_neg_node": 0.0,
+     "product": 0.678,
+     "result_bit": 1.0
+    }
+   },
+   "archetypal k=72": {
+    "train_mse": 1.039691125873192e-05,
+    "mean_unit_maxcos": 0.6542551764076845,
+    "hungarian_mean": 0.6542304922532336,
+    "units_with_cos>0.9": 3,
+    "collisions(=d-unique best atoms)": 1,
+    "per_unit_maxcos": {
+     "a_bit": 0.578,
+     "b_bit": 0.707,
+     "op=OR": 1.0,
+     "op=AND": 1.0,
+     "op=XOR": 1.0,
+     "silu_pos_node": 0.578,
+     "silu_neg_node": 0.0,
+     "product": 0.447,
+     "result_bit": 0.578
+    }
+   },
+   "SAE(L1) k=144": {
+    "train_mse": 3.905477020711701e-08,
+    "mean_unit_maxcos": 0.8401882791591215,
+    "hungarian_mean": 0.8401882791591215,
+    "units_with_cos>0.9": 2,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_bit": 0.745,
+     "b_bit": 0.808,
+     "op=OR": 0.87,
+     "op=AND": 0.918,
+     "op=XOR": 0.787,
+     "silu_pos_node": 0.859,
+     "silu_neg_node": 0.799,
+     "product": 0.864,
+     "result_bit": 0.912
+    }
+   },
+   "k-sparse SAE k=144": {
+    "train_mse": 8.010314691603724e-05,
+    "mean_unit_maxcos": 0.8232422098483241,
+    "hungarian_mean": 0.8232422098483242,
+    "units_with_cos>0.9": 1,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_bit": 0.763,
+     "b_bit": 0.843,
+     "op=OR": 0.805,
+     "op=AND": 0.964,
+     "op=XOR": 0.891,
+     "silu_pos_node": 0.719,
+     "silu_neg_node": 0.809,
+     "product": 0.861,
+     "result_bit": 0.753
+    }
+   },
+   "NMF k=144": {
+    "train_mse": 5.40421818956807e-07,
+    "mean_unit_maxcos": 0.7879871260201086,
+    "hungarian_mean": 0.7778993370799241,
+    "units_with_cos>0.9": 5,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_bit": 0.707,
+     "b_bit": 1.0,
+     "op=OR": 1.0,
+     "op=AND": 1.0,
+     "op=XOR": 1.0,
+     "silu_pos_node": 0.707,
+     "silu_neg_node": 0.0,
+     "product": 0.678,
+     "result_bit": 1.0
+    }
+   },
+   "archetypal k=144": {
+    "train_mse": 8.806697532999922e-06,
+    "mean_unit_maxcos": 0.6552977280881142,
+    "hungarian_mean": 0.6551189647265839,
+    "units_with_cos>0.9": 3,
+    "collisions(=d-unique best atoms)": 1,
+    "per_unit_maxcos": {
+     "a_bit": 0.58,
+     "b_bit": 0.707,
+     "op=OR": 1.0,
+     "op=AND": 1.0,
+     "op=XOR": 1.0,
+     "silu_pos_node": 0.58,
+     "silu_neg_node": 0.0,
+     "product": 0.447,
+     "result_bit": 0.585
+    }
+   }
+  }
+ },
+ "B_add_column(d=6)": {
+  "units": [
+   "a_col",
+   "b_col",
+   "carry_in",
+   "raw",
+   "carry_out",
+   "res_col"
+  ],
+  "d": 6,
+  "methods": {
+   "SAE(L1) k=24": {
+    "train_mse": 0.009553613949245221,
+    "mean_unit_maxcos": 0.7538461895349532,
+    "hungarian_mean": 0.7538461895349532,
+    "units_with_cos>0.9": 1,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_col": 0.83,
+     "b_col": 0.798,
+     "carry_in": 0.53,
+     "raw": 0.901,
+     "carry_out": 0.681,
+     "res_col": 0.783
+    }
+   },
+   "k-sparse SAE k=24": {
+    "train_mse": 0.05435987508430383,
+    "mean_unit_maxcos": 0.7847073740759352,
+    "hungarian_mean": 0.784707374075935,
+    "units_with_cos>0.9": 1,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_col": 0.83,
+     "b_col": 0.759,
+     "carry_in": 0.675,
+     "raw": 0.937,
+     "carry_out": 0.681,
+     "res_col": 0.827
+    }
+   },
+   "NMF k=24": {
+    "train_mse": 6.3547677546518475,
+    "mean_unit_maxcos": 0.6167121064219087,
+    "hungarian_mean": 0.6160292956981116,
+    "units_with_cos>0.9": 2,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_col": 0.999,
+     "b_col": 0.865,
+     "carry_in": 0.001,
+     "raw": 0.877,
+     "carry_out": 0.005,
+     "res_col": 0.954
+    }
+   },
+   "archetypal k=24": {
+    "train_mse": 0.3310885231658668,
+    "mean_unit_maxcos": 0.471366731692334,
+    "hungarian_mean": 0.47119319298326157,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 1,
+    "per_unit_maxcos": {
+     "a_col": 0.689,
+     "b_col": 0.697,
+     "carry_in": 0.019,
+     "raw": 0.793,
+     "carry_out": 0.003,
+     "res_col": 0.627
+    }
+   },
+   "SAE(L1) k=48": {
+    "train_mse": 0.2889233129158464,
+    "mean_unit_maxcos": 0.8295431441127809,
+    "hungarian_mean": 0.8295431441127809,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_col": 0.86,
+     "b_col": 0.839,
+     "carry_in": 0.785,
+     "raw": 0.796,
+     "carry_out": 0.871,
+     "res_col": 0.827
+    }
+   },
+   "k-sparse SAE k=48": {
+    "train_mse": 0.013419935152729576,
+    "mean_unit_maxcos": 0.8442231680793676,
+    "hungarian_mean": 0.8442231680793676,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_col": 0.89,
+     "b_col": 0.839,
+     "carry_in": 0.691,
+     "raw": 0.877,
+     "carry_out": 0.897,
+     "res_col": 0.871
+    }
+   },
+   "NMF k=48": {
+    "train_mse": 6.3547677546518475,
+    "mean_unit_maxcos": 0.6167121064219087,
+    "hungarian_mean": 0.6160292956981116,
+    "units_with_cos>0.9": 2,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_col": 0.999,
+     "b_col": 0.865,
+     "carry_in": 0.001,
+     "raw": 0.877,
+     "carry_out": 0.005,
+     "res_col": 0.954
+    }
+   },
+   "archetypal k=48": {
+    "train_mse": 0.2270781815734637,
+    "mean_unit_maxcos": 0.4756579437691118,
+    "hungarian_mean": 0.4756166476448123,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 1,
+    "per_unit_maxcos": {
+     "a_col": 0.693,
+     "b_col": 0.704,
+     "carry_in": 0.012,
+     "raw": 0.81,
+     "carry_out": 0.003,
+     "res_col": 0.632
+    }
+   },
+   "SAE(L1) k=96": {
+    "train_mse": 0.005980584967659818,
+    "mean_unit_maxcos": 0.8981616003274117,
+    "hungarian_mean": 0.8981616003274117,
+    "units_with_cos>0.9": 1,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_col": 0.95,
+     "b_col": 0.886,
+     "carry_in": 0.886,
+     "raw": 0.879,
+     "carry_out": 0.897,
+     "res_col": 0.891
+    }
+   },
+   "k-sparse SAE k=96": {
+    "train_mse": 0.037149085032692535,
+    "mean_unit_maxcos": 0.8744747803055088,
+    "hungarian_mean": 0.8744747803055085,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 0,
+    "per_unit_maxcos": {
+     "a_col": 0.889,
+     "b_col": 0.891,
+     "carry_in": 0.868,
+     "raw": 0.879,
+     "carry_out": 0.873,
+     "res_col": 0.847
+    }
+   },
+   "NMF k=96": {
+    "train_mse": 6.3547677546518475,
+    "mean_unit_maxcos": 0.6167121064219087,
+    "hungarian_mean": 0.6160292956981116,
+    "units_with_cos>0.9": 2,
+    "collisions(=d-unique best atoms)": 2,
+    "per_unit_maxcos": {
+     "a_col": 0.999,
+     "b_col": 0.865,
+     "carry_in": 0.001,
+     "raw": 0.877,
+     "carry_out": 0.005,
+     "res_col": 0.954
+    }
+   },
+   "archetypal k=96": {
+    "train_mse": 0.18823579606912572,
+    "mean_unit_maxcos": 0.473925131765821,
+    "hungarian_mean": 0.4738917439345751,
+    "units_with_cos>0.9": 0,
+    "collisions(=d-unique best atoms)": 1,
+    "per_unit_maxcos": {
+     "a_col": 0.693,
+     "b_col": 0.704,
+     "carry_in": 0.009,
+     "raw": 0.802,
+     "carry_out": 0.003,
+     "res_col": 0.632
+    }
+   }
+  }
+ }
+}
