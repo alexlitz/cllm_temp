@@ -1,0 +1,43 @@
+{
+ "T1 no-match -> 0": {
+  "predicted": 0,
+  "attention_cam": 0,
+  "runtime_cam": 0,
+  "match": true
+ },
+ "whole_vm_probe_ax": {
+  "ADD": 300,
+  "MUL": 2100,
+  "DIV": 28,
+  "XOR": 204
+ },
+ "T2 duplicate key -> latest wins": {
+  "predicted": 22,
+  "attention_cam": 11,
+  "runtime_cam": 22,
+  "vm_SIx2_LI": 22,
+  "match": {
+   "attention": false,
+   "runtime": true,
+   "vm": true
+  }
+ },
+ "T3 near-miss (7/8) -> 0": {
+  "predicted": 0,
+  "observed": 0,
+  "match_nibbles": 7,
+  "logit_margin": 40.0,
+  "attn_weight_nearmiss_alone": 4.24835413113866e-18
+ },
+ "T4 winner margin": {
+  "winner_weight": 1.0,
+  "runnerup_weight": 4.24835413113866e-18,
+  "winner_idx_correct": true
+ },
+ "T5 exact beats near-miss": {
+  "predicted": 1,
+  "observed": 1,
+  "w_exact": 1.0,
+  "w_nearmiss": 0.0
+ }
+}

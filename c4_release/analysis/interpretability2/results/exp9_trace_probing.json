@@ -1,0 +1,185 @@
+{
+ "split": "1400 train / 600 test",
+ "probes": [
+  {
+   "op": "ADD",
+   "target": "carry_bit[col2]",
+   "type": "cls",
+   "depths": {
+    "0 (inputs)": {
+     "linear": 0.4783,
+     "mlp": 0.5267
+    },
+    "1 (col0 raw+carry)": {
+     "linear": 0.5,
+     "mlp": 0.525
+    }
+   }
+  },
+  {
+   "op": "MUL",
+   "target": "p_lh=al*bh",
+   "type": "reg",
+   "depths": {
+    "0 (inputs whole)": {
+     "linear": 0.4201,
+     "mlp": 0.4139
+    },
+    "0b (halves)": {
+     "linear": 0.8554,
+     "mlp": 0.999
+    },
+    "1 (chunk products)": {
+     "linear": 1.0,
+     "mlp": 0.9998
+    }
+   }
+  },
+  {
+   "op": "DIV",
+   "target": "recip 1/b",
+   "type": "reg",
+   "depths": {
+    "0 (inputs)": {
+     "linear": -1.2912,
+     "mlp": -25.3129
+    },
+    "1 (log-keys)": {
+     "linear": -3.6208,
+     "mlp": -229.8325
+    },
+    "2 (recip)": {
+     "linear": 1.0,
+     "mlp": 0.9964
+    },
+    "3 (qf)": {
+     "linear": 1.0,
+     "mlp": 0.9972
+    },
+    "4 (q0)": {
+     "linear": -0.5704,
+     "mlp": 0.9277
+    },
+    "5 (q)": {
+     "linear": -0.5704,
+     "mlp": 0.9174
+    }
+   }
+  },
+  {
+   "op": "DIV",
+   "target": "q0 floor",
+   "type": "reg",
+   "depths": {
+    "0 (inputs)": {
+     "linear": -0.4716,
+     "mlp": -3.8419
+    },
+    "1 (log-keys)": {
+     "linear": -1.3166,
+     "mlp": -38.2944
+    },
+    "2 (recip)": {
+     "linear": 0.522,
+     "mlp": 0.7625
+    },
+    "3 (qf)": {
+     "linear": 0.9982,
+     "mlp": 0.9967
+    },
+    "4 (q0)": {
+     "linear": 1.0,
+     "mlp": 0.9995
+    },
+    "5 (q)": {
+     "linear": 1.0,
+     "mlp": 0.999
+    }
+   }
+  },
+  {
+   "op": "DIV",
+   "target": "correction fires (balanced)",
+   "type": "cls",
+   "depths": {
+    "0 (inputs)": {
+     "linear": 0.8333,
+     "mlp": 0.9375
+    },
+    "1 (log-keys)": {
+     "linear": 0.8333,
+     "mlp": 0.9458
+    },
+    "2 (recip)": {
+     "linear": 0.9042,
+     "mlp": 0.9417
+    },
+    "3 (qf)": {
+     "linear": 0.9083,
+     "mlp": 0.9417
+    },
+    "4 (q0)": {
+     "linear": 0.9,
+     "mlp": 0.9417
+    },
+    "5 (q)": {
+     "linear": 1.0,
+     "mlp": 0.9417
+    }
+   }
+  },
+  {
+   "op": "XOR",
+   "target": "xor_bit[5]=a5^b5",
+   "type": "cls",
+   "depths": {
+    "0 (bit pair)": {
+     "linear": 0.2633,
+     "mlp": 1.0
+    },
+    "1 (per-bit product)": {
+     "linear": 1.0,
+     "mlp": 1.0
+    }
+   }
+  },
+  {
+   "op": "CMP",
+   "target": "EQ flag (50/50)",
+   "type": "cls",
+   "depths": {
+    "0 (inputs)": {
+     "linear": 0.8767,
+     "mlp": 0.9933
+    },
+    "1 (delta)": {
+     "linear": 0.8767,
+     "mlp": 0.9983
+    },
+    "2 (eqz)": {
+     "linear": 1.0,
+     "mlp": 1.0
+    }
+   }
+  },
+  {
+   "op": "CMP",
+   "target": "LT flag",
+   "type": "cls",
+   "depths": {
+    "0 (inputs)": {
+     "linear": 0.5483,
+     "mlp": 0.9817
+    },
+    "1 (delta)": {
+     "linear": 0.9967,
+     "mlp": 0.9983
+    },
+    "2 (out)": {
+     "linear": 0.635,
+     "mlp": 1.0
+    }
+   }
+  }
+ ]
+}

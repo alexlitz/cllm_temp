@@ -1,0 +1,124 @@
+{
+ "C1 unique match (5 rows)": {
+  "rows": [
+   {
+    "row": 0,
+    "attn": 4.24835413113866e-18,
+    "val": 7,
+    "actual_delta": 0,
+    "implied_delta": 2.973847891797062e-17,
+    "err": 2.973847891797062e-17
+   },
+   {
+    "row": 1,
+    "attn": 1.0,
+    "val": 12345,
+    "actual_delta": 12345,
+    "implied_delta": 12345.0,
+    "err": 0.0
+   },
+   {
+    "row": 2,
+    "attn": 4.24835413113866e-18,
+    "val": 9,
+    "actual_delta": 0,
+    "implied_delta": 3.823518718024794e-17,
+    "err": 3.823518718024794e-17
+   },
+   {
+    "row": 3,
+    "attn": 4.24835413113866e-18,
+    "val": 11,
+    "actual_delta": 0,
+    "implied_delta": 4.673189544252526e-17,
+    "err": 4.673189544252526e-17
+   }
+  ],
+  "mean_expl_err": 2.8676390385185953e-17,
+  "worst": {
+   "row": 3,
+   "attn": 4.24835413113866e-18,
+   "val": 11,
+   "actual_delta": 0,
+   "implied_delta": 4.673189544252526e-17,
+   "err": 4.673189544252526e-17
+  },
+  "out": 12345
+ },
+ "C2 duplicate keys (latest-wins truth)": {
+  "rows": [
+   {
+    "row": 0,
+    "attn": 0.5,
+    "val": 11,
+    "actual_delta": -11,
+    "implied_delta": 5.5,
+    "err": 16.5
+   },
+   {
+    "row": 1,
+    "attn": 0.5,
+    "val": 22,
+    "actual_delta": 0,
+    "implied_delta": 11.0,
+    "err": 11.0
+   },
+   {
+    "row": 2,
+    "attn": 2.12417706556933e-18,
+    "val": 33,
+    "actual_delta": 0,
+    "implied_delta": 7.009784316378789e-17,
+    "err": 7.009784316378789e-17
+   }
+  ],
+  "mean_expl_err": 9.166666666666666,
+  "worst": {
+   "row": 0,
+   "attn": 0.5,
+   "val": 11,
+   "actual_delta": -11,
+   "implied_delta": 5.5,
+   "err": 16.5
+  },
+  "out": 11
+ },
+ "C3 near-miss distractor": {
+  "rows": [
+   {
+    "row": 0,
+    "attn": 1.0,
+    "val": 1,
+    "actual_delta": 1,
+    "implied_delta": 1.0,
+    "err": 0.0
+   },
+   {
+    "row": 1,
+    "attn": 4.24835413113866e-18,
+    "val": 2,
+    "actual_delta": 0,
+    "implied_delta": 8.49670826227732e-18,
+    "err": 8.49670826227732e-18
+   },
+   {
+    "row": 2,
+    "attn": 0.0,
+    "val": 3,
+    "actual_delta": 0,
+    "implied_delta": 0.0,
+    "err": 0.0
+   }
+  ],
+  "mean_expl_err": 2.8322360874257733e-18,
+  "worst": {
+   "row": 1,
+   "attn": 4.24835413113866e-18,
+   "val": 2,
+   "actual_delta": 0,
+   "implied_delta": 8.49670826227732e-18,
+   "err": 8.49670826227732e-18
+  },
+  "out": 1
+ }
+}
