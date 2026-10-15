@@ -1,0 +1,73 @@
+{
+  "read_head": {
+    "claims": [
+      {
+        "claim": "byte value from the 8 value-bit lanes (residual x)",
+        "truth": "designed: value IS linearly present (bit one-hots)",
+        "r2": 0.9999999999999991
+      },
+      {
+        "claim": "byte value from the 32 rotary lanes only",
+        "truth": "designed: NOT present (rotary lanes code offset only)",
+        "r2": -3.9329568998911526
+      },
+      {
+        "claim": "MISLEADING attempt: offset probe on rotary lanes, correlated buffer (train-side R2 reported)",
+        "truth": "the rotary code is nonlinear: even train-side the linear probe fails \u2014 no false positive constructible",
+        "r2": -2.870960861303241
+      },
+      {
+        "claim": "MISLEADING: offset probe on the VALUE lanes trained on the CORRELATED buffer (byte==offset)",
+        "truth": "train R2 ~1 (spurious: value lanes carry the byte, which equals the offset on THIS buffer); eval on an uncorrelated buffer collapses -> the classic false positive",
+        "r2": [
+          0.9999999999999993,
+          -0.9311480983631462
+        ]
+      },
+      {
+        "claim": "buffer offset from the rotary lanes",
+        "truth": "designed: present but NONLINEARLY (cos/sin pairs); a linear probe should partially fail",
+        "r2": -2.96336940587685
+      },
+      {
+        "claim": "offset from ONLY the lowest-freq rotary pair (lanes 0,1)",
+        "truth": "designed: cos(1\u00b7p), sin(1\u00b7p) wraps ~20x over the range \u2014 not linearly decodable",
+        "r2": -3.045653296275594
+      },
+      {
+        "claim": "offset from ONLY the highest-freq rotary pair (lanes 30,31)",
+        "truth": "theta=2^15 rad: phase spans many wraps; locally ambiguous",
+        "r2": -3.046079940454378
+      },
+      {
+        "claim": "byte value from value lanes AFTER attention (out = x+attn)",
+        "truth": "designed: present (residual passthrough dominates)",
+        "r2": 0.9999999999999999
+      },
+      {
+        "claim": "NEIGHBOUR byte (o-1) from row o's value lanes",
+        "truth": "designed: absent (attention is self-one-hot; only own bits in the residual)",
+        "r2": -0.45479048122147003
+      }
+    ]
+  },
+  "alu": {
+    "claims": [
+      {
+        "claim": "operand A (16-bit lo) from FFN hidden activations",
+        "truth": "designed: a appears only ENTANGLED (\u00a7593 nodes gate it by b -> a*b; add cols carry a+b sums) \u2014 a linear probe should be PARTIAL, not perfect",
+        "r2": 0.580202379285911
+      },
+      {
+        "claim": "byte0 sum a0+b0 from FFN hidden",
+        "truth": "designed: add_col0's hidden IS silu(S(a0+b0)) = a0+b0 (exact)",
+        "r2": 1.0
+      },
+      {
+        "claim": "byte0 CARRY flag from FFN hidden",
+        "truth": "designed: present ONLY in the carry detector units (a step function, still monotone-linear-ish in the firing region)",
+        "r2": 0.9999999999952074
+      }
+    ]
+  }
+}

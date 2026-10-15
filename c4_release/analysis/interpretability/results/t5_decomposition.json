@@ -1,0 +1,272 @@
+{
+  "svd_aluWup": {
+    "singular_values": [
+      2236403.3625444225,
+      2000000.0,
+      2000000.0,
+      1414425.6784999347,
+      1414425.6784999345,
+      1414425.6784999345,
+      1414213.562373095,
+      1000000.0,
+      17320.508075688773,
+      1.5781582182560568e-10,
+      8.062350097177578e-12,
+      2.2277979431084327e-12,
+      1.0347972231447775e-12,
+      2.5662531486322983e-13,
+      0.0,
+      0.0
+    ],
+    "effective_rank": 9,
+    "n_units": 30,
+    "per_family_recon_err@r": {
+      "2": {
+        "add": 1000000.0,
+        "bitwise": 1000000.0,
+        "carry": 10000.0,
+        "cmp": 10000.0,
+        "mul": 1000000.0,
+        "shift": 1000000.0
+      },
+      "4": {
+        "add": 666666.6666666667,
+        "bitwise": 1000000.0,
+        "carry": 6666.666666666668,
+        "cmp": 10000.0,
+        "mul": 0.0,
+        "shift": 1000000.0
+      },
+      "6": {
+        "add": 3.4924596548080444e-10,
+        "bitwise": 1000000.0,
+        "carry": 9.614813431917819e-11,
+        "cmp": 10000.0,
+        "mul": 0.0,
+        "shift": 1000000.0
+      },
+      "8": {
+        "add": 3.4924596548080444e-10,
+        "bitwise": 0.0,
+        "carry": 9.614813431917819e-11,
+        "cmp": 10000.0,
+        "mul": 0.0,
+        "shift": 0.0
+      },
+      "12": {
+        "add": 3.4924596548080444e-10,
+        "bitwise": 0.0,
+        "carry": 1.324397304062449e-10,
+        "cmp": 0.0,
+        "mul": 0.0,
+        "shift": 0.0
+      },
+      "9": {
+        "add": 3.4924596548080444e-10,
+        "bitwise": 0.0,
+        "carry": 9.614813431917819e-11,
+        "cmp": 0.0,
+        "mul": 0.0,
+        "shift": 0.0
+      }
+    },
+    "n_families": 6
+  },
+  "nmf_aluWup": {
+    "k": 6,
+    "families": [
+      "add",
+      "bitwise",
+      "carry",
+      "cmp",
+      "mul",
+      "shift"
+    ],
+    "unit_dominant_component": [
+      5,
+      3,
+      2,
+      4,
+      5,
+      5,
+      5,
+      3,
+      3,
+      3,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "family_purity": 0.7666666666666667,
+    "hungarian_matched_mean_majority": 0.425,
+    "unit_names": [
+      "add_col0",
+      "add_col1",
+      "add_col2",
+      "add_col3",
+      "carry_col0_+",
+      "carry_col0_0",
+      "carry_col0_-",
+      "carry_col1_+",
+      "carry_col1_0",
+      "carry_col1_-",
+      "carry_col2_+",
+      "carry_col2_0",
+      "carry_col2_-",
+      "carry_col3_+",
+      "carry_col3_0",
+      "carry_col3_-",
+      "mul_lo16xlo16_pos",
+      "mul_lo16xlo16_neg",
+      "mul_lo16xhi16_pos",
+      "mul_lo16xhi16_neg",
+      "mul_hi16xlo16_pos",
+      "mul_hi16xlo16_neg",
+      "mul_hi16xhi16_pos",
+      "mul_hi16xhi16_neg",
+      "cmp_zd_plus",
+      "cmp_zd_mid",
+      "cmp_zd_minus",
+      "bit_prod_pos",
+      "bit_prod_neg",
+      "shift_scale"
+    ],
+    "unit_family": [
+      "add",
+      "add",
+      "add",
+      "add",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "carry",
+      "mul",
+      "mul",
+      "mul",
+      "mul",
+      "mul",
+      "mul",
+      "mul",
+      "mul",
+      "cmp",
+      "cmp",
+      "cmp",
+      "bitwise",
+      "bitwise",
+      "shift"
+    ]
+  },
+  "read_head": {
+    "W_q": {
+      "shape": [
+        40,
+        40
+      ],
+      "nnz": 32,
+      "singular_values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "designed_structure": "identity on rotary/value lanes"
+    },
+    "W_k": {
+      "shape": [
+        40,
+        40
+      ],
+      "nnz": 32,
+      "singular_values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "designed_structure": "identity on rotary/value lanes"
+    },
+    "W_v": {
+      "shape": [
+        40,
+        40
+      ],
+      "nnz": 8,
+      "singular_values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "designed_structure": "identity on rotary/value lanes"
+    },
+    "W_o": {
+      "shape": [
+        40,
+        40
+      ],
+      "nnz": 8,
+      "singular_values": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "designed_structure": "identity on rotary/value lanes"
+    }
+  },
+  "dispatch": {
+    "onehot_svals": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "onehot_rank": 16,
+    "mux_svals": [
+      2.9270486364707127,
+      2.4946212743980647,
+      2.172544154386843,
+      1.6724637728202407,
+      1.1204223992027005,
+      0.6609246933379188,
+      5.633467795457038e-17
+    ],
+    "mux_rank": 6,
+    "designed": "one-hot identity (rank = n_ops), mux rank = 7 channels"
+  }
+}

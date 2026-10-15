@@ -1,0 +1,107 @@
+{
+  "patches": [
+    {
+      "patch": "read_head: zero W_q[0,0] (rotary query lane 0)",
+      "predicted": "naive: match softens -> mis-selects; informed (margin 60 vs cross <=20): the select survives losing one lane -> 0 wrong",
+      "observed": "0/64 bytes wrong",
+      "verdict": "CONFIRMED (margin redundancy)"
+    },
+    {
+      "patch": "read_head: zero W_q[31,31] (highest freq lane)",
+      "predicted": "no effect (ladder headroom above buffer distance)",
+      "observed": "0/64 bytes wrong",
+      "verdict": "CONFIRMED"
+    },
+    {
+      "patch": "read_head: zero W_v bit 0",
+      "predicted": "bit v of every read byte reads 0 (value delivery severed)",
+      "observed": "0/64 bytes wrong; == predicted mask: False",
+      "verdict": "NO-EFFECT (residual redundancy: out = x + attn; x already carries the row's own bits)"
+    },
+    {
+      "patch": "read_head: zero W_v bit 7",
+      "predicted": "bit v of every read byte reads 0 (value delivery severed)",
+      "observed": "0/64 bytes wrong; == predicted mask: False",
+      "verdict": "NO-EFFECT (residual redundancy: out = x + attn; x already carries the row's own bits)"
+    },
+    {
+      "patch": "read_head: zero W_o bit 3",
+      "predicted": "bit 3 of every read byte reads 0",
+      "observed": "0/64 bytes wrong",
+      "verdict": "NO-EFFECT (residual redundancy)"
+    },
+    {
+      "patch": "read_head: zero ALL of W_k (attention destroyed)",
+      "predicted": "all selects die -> sink/uniform blend -> wrong or 0 reads",
+      "observed": "0/64 bytes wrong",
+      "verdict": "NO-EFFECT (residual redundancy)"
+    },
+    {
+      "patch": "cam: zero match_lane[2]",
+      "predicted": "naive: only addresses differing in nibble 2 collide; informed (read requires score==8): EVERY read returns 0",
+      "observed": "reads [0, 0, 0, 0, 0] (base [11, 22, 33, 44, 0])",
+      "verdict": "CATASTROPHIC(all reads dead) \u2014 matches the INFORMED prediction"
+    },
+    {
+      "patch": "cam: temperature 40 -> 1",
+      "predicted": "naive: soft blend -> wrong values; informed (the select is realized by ARGMAX + exact test, not the softmax weights): reads unchanged",
+      "observed": "reads [11, 22, 33, 44, 0]",
+      "verdict": "NO-EFFECT \u2014 matches the INFORMED prediction"
+    },
+    {
+      "patch": "cam: zero value_read",
+      "predicted": "value delivery lost -> 0 on match",
+      "observed": "reads [11, 22, 33, 44, 0]",
+      "verdict": "NO-EFFECT (declared Parameter is never read by forward \u2014 a census-decorative weight)"
+    },
+    {
+      "patch": "alu \u00a7593 MulCell: zero the DECLARED Parameter w_up_pos",
+      "predicted": "predicted (census doc): the +SCALE product node dies -> products collapse",
+      "observed": "products changed: False",
+      "verdict": "NO-EFFECT \u2014 the declared Parameters are census-decorative; the forward computes from module constants (swiglu_mul), not the Parameters"
+    },
+    {
+      "patch": "alu \u00a7593: patch the REAL constant (SCALE 1e6 -> 1)",
+      "predicted": "SiLU leaves its linear regime -> products wrong (small)",
+      "observed": "median |dev|=0, frac wrong>1: 0.000 (silu(a)+silu(-a)=a*tanh(a/2): scale-robust once |a|>>4 and the cell rounds)",
+      "verdict": "NO-EFFECT for 16-bit operands \u2014 the SCALE constant is causally inert at this operand width (matters only for tiny operands)"
+    },
+    {
+      "patch": "alu \u00a7574-style (matrix FFN): zero all carry-DETECTOR W_up",
+      "predicted": "carry detectors die: [col0 overflow] signal lost (the \u00a7600 ripple's input); the add columns' own sums are unchanged (single-layer form carries no ripple \u2014 the deployed cell REUSES serially)",
+      "observed": "detector fired-on-overflow before: True (128/256 rows); after patch all-dead: True",
+      "verdict": "CONFIRMED (detector causally severed; add_col0 itself untouched)"
+    },
+    {
+      "patch": "alu \u00a7574: patch the real zero-detector scale (1e4 -> 10)",
+      "predicted": "band widens -> EQ falsely fires near 0",
+      "observed": "Z>0.5 at d=-1,-0.5,0,0.5,1,5: [False, False, False, False, False, False] (unpatched: [False, False, True, False, False, False]) \u2014 the second difference SCALES with S while the k-normalizer is frozen at S=1e4, so the detector output shrinks 1e-3x -> EQ DIES instead of widening",
+      "verdict": "PARTIAL (direction mispredicted: the coupled k-normalizer makes the detector collapse, not widen)"
+    },
+    {
+      "patch": "alu bitwise OR: zero comb_p (the -prod coeff)",
+      "predicted": "OR degenerates to a+b per bit -> wrong recombine, NOT to AND",
+      "observed": "frac wrong 0.984, ==a&b: False",
+      "verdict": "CONFIRMED"
+    },
+    {
+      "patch": "dispatch: swap the JMP/JSR one-hot decode rows",
+      "predicted": "EXACTLY JMP/JSR swap; all other ops identical",
+      "observed": "JMP->JSR: True, JSR->JMP: True, others unchanged: True",
+      "verdict": "CONFIRMED"
+    },
+    {
+      "patch": "dispatch: zero PSH's wACT override delta",
+      "predicted": "PSH alone loses its store-commit activation",
+      "observed": "PSH wACT 1->0, rest unchanged: True",
+      "verdict": "CONFIRMED"
+    }
+  ],
+  "counts": {
+    "CONFIRMED": 6,
+    "PARTIAL": 1,
+    "NO-EFFECT": 8,
+    "CATASTROPHIC": 1
+  },
+  "n": 16
+}

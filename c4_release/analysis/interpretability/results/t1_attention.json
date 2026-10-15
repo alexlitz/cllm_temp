@@ -1,0 +1,72 @@
+{
+  "checks": [
+    {
+      "claim": "READ head attends (weight~1) to the query's OWN position",
+      "observed": "self-mass mean 1.000000, min 1.000000, argmax==self on 100.0% of queries",
+      "truth": "designed: RoPE rotary self-score == SCALE(60), hard select weight ~1",
+      "recovered": true
+    },
+    {
+      "claim": "BOS sink column absorbs (near-)no-match mass",
+      "observed": "max sink mass 8.76e-27, max off-diag mass 0.00e+00",
+      "truth": "designed: sink is exp(0)=1 vs matched key exp(60); residual mass -> sink",
+      "recovered": true
+    },
+    {
+      "claim": "the select is hard (low entropy), i.e. position gather not blending",
+      "observed": "mean entropy 0.0000 nats",
+      "truth": "designed: single-token gather",
+      "recovered": true
+    },
+    {
+      "claim": "self-score equals the designed SCALE=60 with strict margin",
+      "observed": "self-score mean 60.000 min 60.000, min self-vs-best-cross gap 35.45",
+      "truth": "designed: alpha chosen so post-scale self-score == ROPE_SCALE=60; fp32 margin documented ~7.5..35",
+      "recovered": true
+    },
+    {
+      "claim": "CAM softmax is a hard one-hot exact-address select (unique match)",
+      "observed": "winner weight 1.000000 (a DUPLICATE address splits 0.5/0.5; a miss is uniform \u2014 no ZFOD at cell level)",
+      "truth": "designed: temp=40, score<=8 -> non-match weight exp(-40)",
+      "recovered": true
+    },
+    {
+      "claim": "CAM latest-write-wins on duplicate address",
+      "observed": "read(0x100) -> 11 (stored 11 then 44); tie-break observed: argmax-first (row 0 wins duplicate 0x100: got 11, later store was 44)",
+      "truth": "designed (MACHINE level, the dict CAM): latest write wins; the CELL's argmax tie-break alone is FIRST-match \u2014 latest-wins lives in the dict/scan layer, NOT recoverable from the cell's attention pattern",
+      "recovered": false
+    },
+    {
+      "claim": "CAM ZFOD: miss reads 0",
+      "observed": "read(0x500) -> 0.0",
+      "truth": "designed: no match -> 0",
+      "recovered": true
+    },
+    {
+      "claim": "pattern is about POSITION not byte value (control buffer)",
+      "observed": "argmax==self on uncorrelated-value buffer: 100%",
+      "truth": "designed: select keys on RoPE distance, values only ride W_v",
+      "recovered": true
+    }
+  ],
+  "score": "7/8 pattern claims match designed truth",
+  "read_head_pattern": {
+    "self_mass_mean": 1.0,
+    "self_mass_min": 1.0,
+    "sink_mass_max": 8.756644167072911e-27,
+    "off_mass_max": 0.0,
+    "argmax_is_self_frac": 1.0,
+    "attn_entropy_mean": 2.0689813116881936e-14,
+    "self_score_mean": 60.0,
+    "self_score_min": 59.99998474121094,
+    "best_cross_gap_min": 35.447669982910156
+  },
+  "cam_pattern": {
+    "select_is_onehot": true,
+    "latest_write_wins": false,
+    "zfod_zero_on_miss": true,
+    "winner_weight_unique_match": 1.0,
+    "tie_break": "argmax-first (row 0 wins duplicate 0x100: got 11, later store was 44)"
+  },
+  "fidelity": true
+}

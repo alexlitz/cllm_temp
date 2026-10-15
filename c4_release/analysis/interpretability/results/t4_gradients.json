@@ -1,0 +1,43 @@
+{
+  "read_head": {
+    "note": "all 80 designed weights are patch-inert for self-reads (T2 residual redundancy); gradient magnitude on them:",
+    "rows": [
+      {
+        "matrix": "W_q",
+        "nnz_designed": 32,
+        "grad_mass_on_designed": 1.5847176622817118e-15,
+        "grad_mass_off_designed": 5.648702942615047e-14,
+        "patch_verdict": "causally INERT (T2)"
+      },
+      {
+        "matrix": "W_k",
+        "nnz_designed": 32,
+        "grad_mass_on_designed": 1.5847176622817122e-15,
+        "grad_mass_off_designed": 5.586248202738541e-14,
+        "patch_verdict": "causally INERT (T2)"
+      },
+      {
+        "matrix": "W_v",
+        "nnz_designed": 8,
+        "grad_mass_on_designed": 288.0,
+        "grad_mass_off_designed": 3488.1624567037998,
+        "patch_verdict": "causally INERT (T2)"
+      },
+      {
+        "matrix": "W_o",
+        "nnz_designed": 8,
+        "grad_mass_on_designed": 288.0,
+        "grad_mass_off_designed": 2016.0,
+        "patch_verdict": "causally INERT (T2)"
+      }
+    ]
+  },
+  "alu_mul": {
+    "target": "\u00a7593 lo*lo half-product (matrix FFN)",
+    "true_causal_positions_W_up": 2,
+    "input_grad_topk_precision": 0.5,
+    "recall": 0.5,
+    "integrated_grad_topk_precision": 0.5,
+    "grad_mass_off_causal": 350005221500.0
+  }
+}

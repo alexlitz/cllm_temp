@@ -1,0 +1,94 @@
+{
+  "alu_sae": {
+    "dict_size": 120,
+    "d": 30,
+    "heldout_recon_r2": 0.9998004365982077,
+    "family_atoms": [
+      {
+        "family": "add",
+        "best_atom": 23,
+        "atom_selectivity": 0.41539404156017384,
+        "fires_on_family_frac": 0.9466666579246521,
+        "fires_off_family_frac": 0.0
+      },
+      {
+        "family": "mul",
+        "best_atom": 50,
+        "atom_selectivity": 0.17023165735364487,
+        "fires_on_family_frac": 0.6833333373069763,
+        "fires_off_family_frac": 0.006666666828095913
+      },
+      {
+        "family": "cmp",
+        "best_atom": 74,
+        "atom_selectivity": 0.30675025588098914,
+        "fires_on_family_frac": 0.41333332657814026,
+        "fires_off_family_frac": 0.0
+      },
+      {
+        "family": "bitwise",
+        "best_atom": 35,
+        "atom_selectivity": 0.10237063192228839,
+        "fires_on_family_frac": 0.27000001072883606,
+        "fires_off_family_frac": 0.0
+      },
+      {
+        "family": "shift",
+        "best_atom": 90,
+        "atom_selectivity": 0.37177196976432647,
+        "fires_on_family_frac": 0.8433333039283752,
+        "fires_off_family_frac": 0.0
+      }
+    ],
+    "sparsity_mean_active": 0.056788887828588486
+  },
+  "read_sae": {
+    "dict_size": 160,
+    "d": 40,
+    "heldout_recon_r2": 0.9980553907491624,
+    "bit_atoms": [
+      {
+        "bit": 0,
+        "best_atom": 140,
+        "selectivity": 0.5304500159476543
+      },
+      {
+        "bit": 1,
+        "best_atom": 77,
+        "selectivity": 0.3254543890354209
+      },
+      {
+        "bit": 2,
+        "best_atom": 121,
+        "selectivity": 0.4453158141005762
+      },
+      {
+        "bit": 3,
+        "best_atom": 134,
+        "selectivity": 0.4482683610435957
+      },
+      {
+        "bit": 4,
+        "best_atom": 62,
+        "selectivity": 0.4094544489899351
+      },
+      {
+        "bit": 5,
+        "best_atom": 86,
+        "selectivity": 0.3195010279290117
+      },
+      {
+        "bit": 6,
+        "best_atom": 24,
+        "selectivity": 0.5805718280623519
+      },
+      {
+        "bit": 7,
+        "best_atom": 4,
+        "selectivity": 0.3365930861418027
+      }
+    ],
+    "sparsity_mean_active": 0.4976283609867096,
+    "note": "designed features: 8 value bit-lanes; the 32 rotary lanes are a smooth nonlinear code"
+  }
+}
