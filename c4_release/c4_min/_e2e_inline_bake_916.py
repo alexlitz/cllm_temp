@@ -277,6 +277,8 @@ def build_sparse(subset_name: str = "full") -> Tuple[SparseLeanVM, dict]:
                 Q._bake_register_cam(stub, QL, arch, comp, K)
             elif kind == "code":
                 Q._bake_code_cam(stub, QL, arch, comp, K)
+                # LATEST-WINS-BY-DESIGN stage 1: ordinal-class probe heads (group 1).
+                Q._bake_mem_ord_probes(stub, QL, arch, comp, K)
             elif kind == "memory":
                 Q._bake_memory_cam(stub, QL, arch, comp, K, mem_addr_bits=None)
             elif kind == "recip":

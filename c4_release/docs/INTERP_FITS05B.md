@@ -34,6 +34,13 @@ Query-row (STEP_END) softmax, measured during real program steps
 | recip-sink h1 | **distributed softmax BY DESIGN**: sink weight = 1/(1+Σ16^j d_j) = 1/b | measured sink weight 0.142857 = **1/7 exactly** for b=7 (entropy 0.41 is the computation, not mush) |
 | kv_gather (transient carry) | softmax1 exact-match | margins vs sink ≥ 490,189; vs 2nd-best ≥ 678; **gather abs error 0.0 over 2,640 ADD + 91 DIV carries** (up to 528 rows/gather) |
 
+> **FIXED (task-fixlw)** — see `docs/LATEST_WINS_FIX.md`: the bake now carries
+> latest-wins BY DESIGN (per-address write-ordinal exact-match classes; the
+> compaction below is belts-and-braces only, no longer load-bearing). The
+> duplicated-frame margin is 43.4-86.2 logits (was ~1.1); cross-address margins,
+> ZFOD and the code/register CAMs are unchanged (the mem exact-match logit
+> shifts uniformly by +10.6).
+
 **The honest gap — latest-write-wins is NOT carried by the bake alone.** With
 TWO same-address store frames present (the driver normally COMPACTS the log, so
 this never occurs in a stock run), the RoPE-recency margin between them is only

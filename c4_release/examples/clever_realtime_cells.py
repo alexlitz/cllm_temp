@@ -360,7 +360,14 @@ class MemoryCAMCell(torch.nn.Module):
         # weight is exp(-temp) -> 0. We realise the (byte-exact) one-hot gather the
         # way the production CAM does: argmax selects the row, V delivers its word.
         w = torch.softmax(logits, dim=-1)               # ~one-hot on the match row
-        sel = w.argmax(-1)                              # the selected stored row
+        # LATEST-WRITE-WINS on duplicate keys (WAVE2 #12 falsification fix): under
+        # an exact tie (the same address stored twice -- score 8/8 on both rows) a
+        # plain argmax returns the FIRST row, i.e. the OLDEST write, while the
+        # runtime CAM (SortedWholeCAMMemory) and the real SI/SI/LI whole-VM
+        # program return the LATEST.  Select the LAST occurrence of the max score
+        # (rows are appended in write order), which is byte-neutral whenever the
+        # max is unique (all non-duplicate reads unchanged).
+        sel = (score.shape[1] - 1) - score.flip(-1).argmax(-1)
         matched = (score.gather(1, sel.unsqueeze(1)).squeeze(1) == self.NIB)
         gathered = torch.where(matched, store_vals[sel], torch.zeros_like(store_vals[sel]))
         return gathered.to(torch.int64)
