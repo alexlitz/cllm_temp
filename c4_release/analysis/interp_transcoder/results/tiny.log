@@ -1,0 +1,74 @@
+mul_ll_neg                   absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+mul_lh_neg                   absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+mul_hl_neg                   absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+bitp0_neg                    absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+bitp1_neg                    absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+bitp2_neg                    absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+bitp3_neg                    absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_add_b0_dim52         absmax=1.187e-07 h_nonzero=74915/75000 effect={'ADD': 0.998046875, 'SUB': 0.0}
+contrib_sub_b0_dim53         absmax=1.187e-07 h_nonzero=74998/75000 effect={'ADD': 0.0, 'SUB': 1.0}
+contrib_mul_ll_neg_dim54     absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_mul_lh_neg_dim54     absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_mul_hl_neg_dim54     absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_bitp0_neg_dim59      absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_bitp1_neg_dim59      absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_bitp2_neg_dim59      absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+contrib_bitp3_neg_dim59      absmax=0.000e+00 h_nonzero=0/75000 effect={'ADD': 0.0, 'SUB': 0.0}
+{
+ "ADD": {
+  "n": 20000,
+  "bus_fp32_err_integer_units_max": 256.0,
+  "byte0_correct_from_fp32_bus": 0.5024,
+  "byte1_correct_from_fp32_bus": 0.76885,
+  "byte3_correct_from_fp32_bus": 0.99995,
+  "exact_from_fp32_bus": 0.50185,
+  "unit": "add_b0",
+  "contrib_absmax": 1.1874362826347351e-07,
+  "frac_tokens_contrib_below_half_fp32_ulp": 0.15075,
+  "fp32_ulp_at_bus_median": 1.862645149230957e-09
+ },
+ "SUB": {
+  "n": 20000,
+  "bus_fp32_err_integer_units_max": 256.0,
+  "byte0_correct_from_fp32_bus": 0.0051,
+  "byte1_correct_from_fp32_bus": 0.56195,
+  "byte3_correct_from_fp32_bus": 0.90875,
+  "exact_from_fp32_bus": 0.0046,
+  "unit": "sub_b0",
+  "contrib_absmax": 1.1851079761981964e-07,
+  "frac_tokens_contrib_below_half_fp32_ulp": 0.34445,
+  "fp32_ulp_at_bus_median": 1.1920928955078125e-07
+ },
+ "SAE_corpus_fp32_x1_dim52_ADD_tokens": {
+  "n": 822,
+  "byte0_correct": 0.22262773722627738,
+  "byte1_correct": 0.6423357664233577,
+  "byte3_correct": 1.0,
+  "exact": 0.22141119221411193
+ }
+}
+[skip=1 fp32 mse      s0] trained: MLPops=0.401 ADD=0.000 ADDbytes=[0.0, 0.006, 0.002, 0.148] SUB=0.000 EQ=0.555 AND4=0.949 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.561 AND4=0.965 | corr(add_b0)=0.1982 (8s)
+[skip=1 fp32 mse      s1] trained: MLPops=0.432 ADD=0.000 ADDbytes=[0.002, 0.002, 0.006, 0.152] SUB=0.000 EQ=0.545 AND4=0.971 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.547 AND4=0.980 | corr(add_b0)=0.1569 (6s)
+[skip=1 fp32 mse      s2] trained: MLPops=0.452 ADD=0.000 ADDbytes=[0.0, 0.002, 0.006, 0.127] SUB=0.000 EQ=0.553 AND4=0.979 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.555 AND4=0.982 | corr(add_b0)=0.1856 (7s)
+[skip=1 fp64 mse      s0] trained: MLPops=0.400 ADD=0.000 ADDbytes=[0.0, 0.002, 0.004, 0.156] SUB=0.000 EQ=0.553 AND4=0.953 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.559 AND4=0.963 | corr(add_b0)=0.1969 (13s)
+[skip=1 fp64 mse      s1] trained: MLPops=0.429 ADD=0.000 ADDbytes=[0.002, 0.002, 0.0, 0.145] SUB=0.000 EQ=0.543 AND4=0.963 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.547 AND4=0.979 | corr(add_b0)=0.1585 (15s)
+[skip=1 fp64 mse      s2] trained: MLPops=0.451 ADD=0.000 ADDbytes=[0.004, 0.004, 0.004, 0.129] SUB=0.000 EQ=0.553 AND4=0.967 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.555 AND4=0.971 | corr(add_b0)=0.184 (14s)
+[skip=1 fp64 e2e_mse  s0] trained: MLPops=0.414 ADD=0.000 ADDbytes=[0.01, 0.002, 0.002, 0.244] SUB=0.000 EQ=0.568 AND4=0.959 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.568 AND4=0.961 | corr(add_b0)=0.286 (26s)
+[skip=1 fp64 e2e_mse  s1] trained: MLPops=0.473 ADD=0.000 ADDbytes=[0.006, 0.008, 0.006, 0.16] SUB=0.000 EQ=0.568 AND4=0.990 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.566 AND4=0.994 | corr(add_b0)=0.4558 (26s)
+[skip=1 fp64 e2e_mse  s2] trained: MLPops=0.450 ADD=0.000 ADDbytes=[0.008, 0.006, 0.0, 0.229] SUB=0.000 EQ=0.555 AND4=0.965 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.555 AND4=0.967 | corr(add_b0)=0.2056 (24s)
+[skip=1 fp64 e2e_bits s0] trained: MLPops=0.157 ADD=0.000 ADDbytes=[0.002, 0.004, 0.004, 0.006] SUB=0.000 EQ=0.531 AND4=0.209 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.551 AND4=0.156 | corr(add_b0)=0.291 (26s)
+[skip=1 fp64 e2e_bits s1] trained: MLPops=0.145 ADD=0.000 ADDbytes=[0.002, 0.004, 0.008, 0.004] SUB=0.000 EQ=0.523 AND4=0.197 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.533 AND4=0.162 | corr(add_b0)=0.2722 (28s)
+[skip=1 fp64 e2e_bits s2] trained: MLPops=0.163 ADD=0.000 ADDbytes=[0.002, 0.004, 0.0, 0.002] SUB=0.000 EQ=0.521 AND4=0.246 | refit: ADD=1.000 SUB=1.000 MUL=0.000 EQ=0.523 AND4=0.189 | corr(add_b0)=0.3354 (29s)
+[skip=0 fp32 mse      s0] trained: MLPops=0.447 ADD=0.000 ADDbytes=[0.008, 0.004, 0.006, 0.072] SUB=0.000 EQ=0.564 AND4=0.938 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.566 AND4=0.939 | corr(add_b0)=0.202 (6s)
+[skip=0 fp32 mse      s1] trained: MLPops=0.401 ADD=0.000 ADDbytes=[0.002, 0.002, 0.006, 0.068] SUB=0.000 EQ=0.574 AND4=0.826 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.574 AND4=0.912 | corr(add_b0)=0.1856 (5s)
+[skip=0 fp32 mse      s2] trained: MLPops=0.438 ADD=0.000 ADDbytes=[0.006, 0.002, 0.008, 0.115] SUB=0.000 EQ=0.562 AND4=0.947 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.566 AND4=0.953 | corr(add_b0)=0.1686 (5s)
+[skip=0 fp64 mse      s0] trained: MLPops=0.446 ADD=0.000 ADDbytes=[0.004, 0.0, 0.002, 0.068] SUB=0.000 EQ=0.568 AND4=0.934 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.570 AND4=0.941 | corr(add_b0)=0.2051 (16s)
+[skip=0 fp64 mse      s1] trained: MLPops=0.406 ADD=0.000 ADDbytes=[0.004, 0.006, 0.004, 0.074] SUB=0.000 EQ=0.570 AND4=0.842 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.570 AND4=0.920 | corr(add_b0)=0.1763 (13s)
+[skip=0 fp64 mse      s2] trained: MLPops=0.430 ADD=0.000 ADDbytes=[0.002, 0.004, 0.002, 0.123] SUB=0.000 EQ=0.570 AND4=0.949 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.566 AND4=0.953 | corr(add_b0)=0.1684 (14s)
+[skip=0 fp64 e2e_mse  s0] trained: MLPops=0.356 ADD=0.000 ADDbytes=[0.0, 0.006, 0.004, 0.039] SUB=0.000 EQ=0.576 AND4=0.777 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.572 AND4=0.762 | corr(add_b0)=0.2826 (27s)
+[skip=0 fp64 e2e_mse  s1] trained: MLPops=0.369 ADD=0.000 ADDbytes=[0.006, 0.002, 0.004, 0.035] SUB=0.000 EQ=0.576 AND4=0.768 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.576 AND4=0.771 | corr(add_b0)=0.2113 (29s)
+[skip=0 fp64 e2e_mse  s2] trained: MLPops=0.396 ADD=0.000 ADDbytes=[0.004, 0.002, 0.002, 0.045] SUB=0.000 EQ=0.580 AND4=0.846 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.580 AND4=0.842 | corr(add_b0)=0.2566 (28s)
+[skip=0 fp64 e2e_bits s0] trained: MLPops=0.155 ADD=0.000 ADDbytes=[0.002, 0.004, 0.004, 0.01] SUB=0.000 EQ=0.520 AND4=0.193 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.527 AND4=0.107 | corr(add_b0)=0.3033 (30s)
+[skip=0 fp64 e2e_bits s1] trained: MLPops=0.176 ADD=0.000 ADDbytes=[0.002, 0.004, 0.002, 0.004] SUB=0.000 EQ=0.504 AND4=0.248 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.518 AND4=0.221 | corr(add_b0)=0.3186 (27s)
+[skip=0 fp64 e2e_bits s2] trained: MLPops=0.152 ADD=0.000 ADDbytes=[0.006, 0.004, 0.0, 0.002] SUB=0.000 EQ=0.512 AND4=0.236 | refit: ADD=0.000 SUB=0.000 MUL=0.000 EQ=0.523 AND4=0.131 | corr(add_b0)=0.3411 (26s)
+saved /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ae241b3456147065e/c4_release/analysis/interp_transcoder/results/tiny_units.json
