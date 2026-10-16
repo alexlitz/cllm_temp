@@ -169,6 +169,11 @@ scaling of the datapath graphs, not a full 4,719-unit whole-model ACDC.)
 2. **Every recall miss is a genuinely smaller valid circuit** (redundant neg
    sign-nodes; exactly-invariant softmax stabilizer; never-firing −1 branch) —
    the "answer key" itself contains designed-but-removable weights.
+   *Scope note (2026-10-16, INTERP_DAS.md §variants):* "never-firing −1 branch"
+   holds for the pre-fold §555 MAGIC build this run used. Under the
+   `C4_OPT_MAGIC_FOLD` round (default-ON since 01fe25f6) the polarity flips:
+   `dec` fires 44.3% on uniform pairs and `inc` 0.0%, so the removable branch
+   is the other one.
 3. **The READ trap is dodged only by zero-ablation**; mean/interchange
    ablation and attr-patch both produce the confident-false "V matters"
    story — a clean, minimal demonstration that discovery results are
