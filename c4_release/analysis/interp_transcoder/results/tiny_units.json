@@ -1,0 +1,4351 @@
+{
+ "a_units": [
+  {
+   "unit": "mul_ll_neg",
+   "h_unit": "mul_ll_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "mul_lh_neg",
+   "h_unit": "mul_lh_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "mul_hl_neg",
+   "h_unit": "mul_hl_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "bitp0_neg",
+   "h_unit": "bitp0_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "bitp1_neg",
+   "h_unit": "bitp1_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "bitp2_neg",
+   "h_unit": "bitp2_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "bitp3_neg",
+   "h_unit": "bitp3_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_add_b0_dim52",
+   "h_unit": "add_b0",
+   "series_absmax": 1.1874362826347351e-07,
+   "h_absmax_75k": 510000000.0,
+   "h_nonzero_75k": 74915,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.998046875,
+     "byte0_changed": 0.9921875
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "LIVE, tiny only in OUTPUT space (h is loud; 1/(SCALE*2^32) down-weight)"
+  },
+  {
+   "unit": "contrib_sub_b0_dim53",
+   "h_unit": "sub_b0",
+   "series_absmax": 1.1874362826347351e-07,
+   "h_absmax_75k": 510000000.0,
+   "h_nonzero_75k": 74998,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 1.0,
+     "byte0_changed": 0.994140625
+    }
+   },
+   "verdict": "LIVE, tiny only in OUTPUT space (h is loud; 1/(SCALE*2^32) down-weight)"
+  },
+  {
+   "unit": "contrib_mul_ll_neg_dim54",
+   "h_unit": "mul_ll_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_mul_lh_neg_dim54",
+   "h_unit": "mul_lh_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_mul_hl_neg_dim54",
+   "h_unit": "mul_hl_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_bitp0_neg_dim59",
+   "h_unit": "bitp0_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_bitp1_neg_dim59",
+   "h_unit": "bitp1_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_bitp2_neg_dim59",
+   "h_unit": "bitp2_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  },
+  {
+   "unit": "contrib_bitp3_neg_dim59",
+   "h_unit": "bitp3_neg",
+   "series_absmax": 0.0,
+   "h_absmax_75k": 0.0,
+   "h_nonzero_75k": 0,
+   "n_tokens": 75000,
+   "ablation_effect": {
+    "ADD": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    },
+    "SUB": {
+     "out_changed": 0.0,
+     "byte0_changed": 0.0
+    }
+   },
+   "verdict": "DEAD-BY-CONSTRUCTION (identically 0.0: silu(-1e6*x)=-0.0 for every integer x>=1, 0*gate for x=0)"
+  }
+ ],
+ "b_precision": {
+  "ADD": {
+   "n": 20000,
+   "bus_fp32_err_integer_units_max": 256.0,
+   "byte0_correct_from_fp32_bus": 0.5024,
+   "byte1_correct_from_fp32_bus": 0.76885,
+   "byte3_correct_from_fp32_bus": 0.99995,
+   "exact_from_fp32_bus": 0.50185,
+   "unit": "add_b0",
+   "contrib_absmax": 1.1874362826347351e-07,
+   "frac_tokens_contrib_below_half_fp32_ulp": 0.15075,
+   "fp32_ulp_at_bus_median": 1.862645149230957e-09
+  },
+  "SUB": {
+   "n": 20000,
+   "bus_fp32_err_integer_units_max": 256.0,
+   "byte0_correct_from_fp32_bus": 0.0051,
+   "byte1_correct_from_fp32_bus": 0.56195,
+   "byte3_correct_from_fp32_bus": 0.90875,
+   "exact_from_fp32_bus": 0.0046,
+   "unit": "sub_b0",
+   "contrib_absmax": 1.1851079761981964e-07,
+   "frac_tokens_contrib_below_half_fp32_ulp": 0.34445,
+   "fp32_ulp_at_bus_median": 1.1920928955078125e-07
+  },
+  "SAE_corpus_fp32_x1_dim52_ADD_tokens": {
+   "n": 822,
+   "byte0_correct": 0.22262773722627738,
+   "byte1_correct": 0.6423357664233577,
+   "byte3_correct": 1.0,
+   "exact": 0.22141119221411193
+  }
+ },
+ "cd_transcoders": [
+  {
+   "skip": true,
+   "precision": "fp32",
+   "loss": "mse",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5546875,
+     "AND4": 0.94921875,
+     "OR4": 0.892578125,
+     "XOR4": 0.41015625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.005859375,
+      0.001953125,
+      0.1484375
+     ],
+     "SUB": [
+      0.00390625,
+      0.00390625,
+      0.0,
+      0.08203125
+     ],
+     "MUL": [
+      0.001953125,
+      0.001953125,
+      0.0078125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.4009486607142857,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1982,
+      "second": 0.1305
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2061,
+      "second": 0.1383
+     },
+     "add_b0": {
+      "corr": 0.1982,
+      "second": 0.1305
+     },
+     "sub_b0": {
+      "corr": 0.2061,
+      "second": 0.1383
+     },
+     "add_b3": {
+      "corr": 0.5776,
+      "second": 0.5007
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0524,
+     "contrib_sub_b0_dim53": -0.0148,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.901533333333333
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.560546875,
+     "AND4": 0.96484375,
+     "OR4": 0.935546875,
+     "XOR4": 0.455078125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.005859375,
+      0.001953125,
+      0.00390625,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.7022879464285714,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1982,
+      "second": 0.1305
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2061,
+      "second": 0.1383
+     },
+     "add_b0": {
+      "corr": 0.1982,
+      "second": 0.1305
+     },
+     "sub_b0": {
+      "corr": 0.2061,
+      "second": 0.1383
+     },
+     "add_b3": {
+      "corr": 0.5776,
+      "second": 0.5007
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0524,
+     "contrib_sub_b0_dim53": -0.0148,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.901533333333333
+   },
+   "wall": 8.32456350326538
+  },
+  {
+   "skip": true,
+   "precision": "fp32",
+   "loss": "mse",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.544921875,
+     "AND4": 0.970703125,
+     "OR4": 0.98828125,
+     "XOR4": 0.51953125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.001953125,
+      0.005859375,
+      0.15234375
+     ],
+     "SUB": [
+      0.0,
+      0.001953125,
+      0.0,
+      0.125
+     ],
+     "MUL": [
+      0.005859375,
+      0.0,
+      0.00390625,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.43191964285714285,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1569,
+      "second": 0.1297
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1693,
+      "second": 0.1382
+     },
+     "add_b0": {
+      "corr": 0.1569,
+      "second": 0.1297
+     },
+     "sub_b0": {
+      "corr": 0.1693,
+      "second": 0.1382
+     },
+     "add_b3": {
+      "corr": 0.5975,
+      "second": 0.4903
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0342,
+     "contrib_sub_b0_dim53": -0.0307,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.834466666666667
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.546875,
+     "AND4": 0.98046875,
+     "OR4": 0.994140625,
+     "XOR4": 0.576171875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.001953125,
+      0.00390625,
+      0.005859375,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.7282366071428571,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1569,
+      "second": 0.1297
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1693,
+      "second": 0.1382
+     },
+     "add_b0": {
+      "corr": 0.1569,
+      "second": 0.1297
+     },
+     "sub_b0": {
+      "corr": 0.1693,
+      "second": 0.1382
+     },
+     "add_b3": {
+      "corr": 0.5975,
+      "second": 0.4903
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0342,
+     "contrib_sub_b0_dim53": -0.0307,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.834466666666667
+   },
+   "wall": 6.29731559753418
+  },
+  {
+   "skip": true,
+   "precision": "fp32",
+   "loss": "mse",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.552734375,
+     "AND4": 0.978515625,
+     "OR4": 0.978515625,
+     "XOR4": 0.654296875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.001953125,
+      0.005859375,
+      0.126953125
+     ],
+     "SUB": [
+      0.009765625,
+      0.01171875,
+      0.001953125,
+      0.12109375
+     ],
+     "MUL": [
+      0.005859375,
+      0.00390625,
+      0.0078125,
+      0.0
+     ]
+    },
+    "mlp_ops_mean": 0.45200892857142855,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1856,
+      "second": 0.1361
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1971,
+      "second": 0.145
+     },
+     "add_b0": {
+      "corr": 0.1856,
+      "second": 0.1361
+     },
+     "sub_b0": {
+      "corr": 0.1971,
+      "second": 0.145
+     },
+     "add_b3": {
+      "corr": 0.5529,
+      "second": 0.546
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0341,
+     "contrib_sub_b0_dim53": -0.0476,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.839666666666667
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.5546875,
+     "AND4": 0.982421875,
+     "OR4": 0.990234375,
+     "XOR4": 0.705078125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.005859375,
+      0.0078125,
+      0.0078125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.7474888392857143,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1856,
+      "second": 0.1361
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1971,
+      "second": 0.145
+     },
+     "add_b0": {
+      "corr": 0.1856,
+      "second": 0.1361
+     },
+     "sub_b0": {
+      "corr": 0.1971,
+      "second": 0.145
+     },
+     "add_b3": {
+      "corr": 0.5529,
+      "second": 0.546
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0341,
+     "contrib_sub_b0_dim53": -0.0476,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.839666666666667
+   },
+   "wall": 6.836360454559326
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "mse",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.552734375,
+     "AND4": 0.953125,
+     "OR4": 0.900390625,
+     "XOR4": 0.392578125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.001953125,
+      0.00390625,
+      0.15625
+     ],
+     "SUB": [
+      0.005859375,
+      0.0,
+      0.001953125,
+      0.080078125
+     ],
+     "MUL": [
+      0.001953125,
+      0.005859375,
+      0.001953125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.3998325892857143,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1969,
+      "second": 0.1305
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2055,
+      "second": 0.1384
+     },
+     "add_b0": {
+      "corr": 0.1969,
+      "second": 0.1305
+     },
+     "sub_b0": {
+      "corr": 0.2055,
+      "second": 0.1384
+     },
+     "add_b3": {
+      "corr": 0.5793,
+      "second": 0.5015
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0369,
+     "contrib_sub_b0_dim53": -0.0151,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.9042
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.55859375,
+     "AND4": 0.962890625,
+     "OR4": 0.947265625,
+     "XOR4": 0.484375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.00390625,
+      0.00390625,
+      0.0078125,
+      0.0
+     ]
+    },
+    "mlp_ops_mean": 0.7075892857142857,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1969,
+      "second": 0.1305
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2055,
+      "second": 0.1384
+     },
+     "add_b0": {
+      "corr": 0.1969,
+      "second": 0.1305
+     },
+     "sub_b0": {
+      "corr": 0.2055,
+      "second": 0.1384
+     },
+     "add_b3": {
+      "corr": 0.5793,
+      "second": 0.5015
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0369,
+     "contrib_sub_b0_dim53": -0.0151,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.9042
+   },
+   "wall": 13.211773157119751
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "mse",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.54296875,
+     "AND4": 0.962890625,
+     "OR4": 0.986328125,
+     "XOR4": 0.509765625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.001953125,
+      0.0,
+      0.14453125
+     ],
+     "SUB": [
+      0.005859375,
+      0.005859375,
+      0.001953125,
+      0.107421875
+     ],
+     "MUL": [
+      0.00390625,
+      0.00390625,
+      0.00390625,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.42885044642857145,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1585,
+      "second": 0.1298
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.171,
+      "second": 0.1383
+     },
+     "add_b0": {
+      "corr": 0.1585,
+      "second": 0.1298
+     },
+     "sub_b0": {
+      "corr": 0.171,
+      "second": 0.1383
+     },
+     "add_b3": {
+      "corr": 0.598,
+      "second": 0.49
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0797,
+     "contrib_sub_b0_dim53": -0.0337,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.805466666666667
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.546875,
+     "AND4": 0.978515625,
+     "OR4": 0.9921875,
+     "XOR4": 0.58984375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.005859375,
+      0.001953125,
+      0.005859375,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.7296316964285714,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1585,
+      "second": 0.1298
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.171,
+      "second": 0.1383
+     },
+     "add_b0": {
+      "corr": 0.1585,
+      "second": 0.1298
+     },
+     "sub_b0": {
+      "corr": 0.171,
+      "second": 0.1383
+     },
+     "add_b3": {
+      "corr": 0.598,
+      "second": 0.49
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0797,
+     "contrib_sub_b0_dim53": -0.0337,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.805466666666667
+   },
+   "wall": 15.007208585739136
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "mse",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.552734375,
+     "AND4": 0.966796875,
+     "OR4": 0.97265625,
+     "XOR4": 0.662109375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.00390625,
+      0.00390625,
+      0.12890625
+     ],
+     "SUB": [
+      0.00390625,
+      0.0078125,
+      0.0078125,
+      0.1015625
+     ],
+     "MUL": [
+      0.00390625,
+      0.0,
+      0.001953125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.4506138392857143,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.184,
+      "second": 0.1372
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1934,
+      "second": 0.1466
+     },
+     "add_b0": {
+      "corr": 0.184,
+      "second": 0.1372
+     },
+     "sub_b0": {
+      "corr": 0.1934,
+      "second": 0.1466
+     },
+     "add_b3": {
+      "corr": 0.5487,
+      "second": 0.5442
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0326,
+     "contrib_sub_b0_dim53": -0.0103,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.8328
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.5546875,
+     "AND4": 0.970703125,
+     "OR4": 0.98828125,
+     "XOR4": 0.705078125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.0078125,
+      0.005859375,
+      0.001953125,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.7455357142857143,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.184,
+      "second": 0.1372
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1934,
+      "second": 0.1466
+     },
+     "add_b0": {
+      "corr": 0.184,
+      "second": 0.1372
+     },
+     "sub_b0": {
+      "corr": 0.1934,
+      "second": 0.1466
+     },
+     "add_b3": {
+      "corr": 0.5487,
+      "second": 0.5442
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0326,
+     "contrib_sub_b0_dim53": -0.0103,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.8328
+   },
+   "wall": 13.51782512664795
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "e2e_mse",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.568359375,
+     "AND4": 0.958984375,
+     "OR4": 0.95703125,
+     "XOR4": 0.4140625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.009765625,
+      0.001953125,
+      0.001953125,
+      0.244140625
+     ],
+     "SUB": [
+      0.009765625,
+      0.001953125,
+      0.0078125,
+      0.125
+     ],
+     "MUL": [
+      0.00390625,
+      0.001953125,
+      0.005859375,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.4140625,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.286,
+      "second": 0.2379
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1893,
+      "second": 0.1704
+     },
+     "add_b0": {
+      "corr": 0.286,
+      "second": 0.2379
+     },
+     "sub_b0": {
+      "corr": 0.1893,
+      "second": 0.1704
+     },
+     "add_b3": {
+      "corr": 0.676,
+      "second": 0.5036
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.1007,
+     "contrib_sub_b0_dim53": 0.0338,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.568359375,
+     "AND4": 0.9609375,
+     "OR4": 0.9609375,
+     "XOR4": 0.443359375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.001953125,
+      0.001953125,
+      0.001953125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.7047991071428571,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.286,
+      "second": 0.2379
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1893,
+      "second": 0.1704
+     },
+     "add_b0": {
+      "corr": 0.286,
+      "second": 0.2379
+     },
+     "sub_b0": {
+      "corr": 0.1893,
+      "second": 0.1704
+     },
+     "add_b3": {
+      "corr": 0.676,
+      "second": 0.5036
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.1007,
+     "contrib_sub_b0_dim53": 0.0338,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 26.09755253791809
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "e2e_mse",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.568359375,
+     "AND4": 0.990234375,
+     "OR4": 0.982421875,
+     "XOR4": 0.7734375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.005859375,
+      0.0078125,
+      0.005859375,
+      0.16015625
+     ],
+     "SUB": [
+      0.0078125,
+      0.005859375,
+      0.001953125,
+      0.10546875
+     ],
+     "MUL": [
+      0.005859375,
+      0.00390625,
+      0.00390625,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.47349330357142855,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.4558,
+      "second": 0.2353
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2395,
+      "second": 0.2251
+     },
+     "add_b0": {
+      "corr": 0.4558,
+      "second": 0.2353
+     },
+     "sub_b0": {
+      "corr": 0.2395,
+      "second": 0.2251
+     },
+     "add_b3": {
+      "corr": 0.4473,
+      "second": 0.4046
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.234,
+     "contrib_sub_b0_dim53": 0.1185,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.999133333333333
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.56640625,
+     "AND4": 0.994140625,
+     "OR4": 0.96875,
+     "XOR4": 0.837890625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.00390625,
+      0.00390625,
+      0.001953125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.7667410714285714,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.4558,
+      "second": 0.2353
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2395,
+      "second": 0.2251
+     },
+     "add_b0": {
+      "corr": 0.4558,
+      "second": 0.2353
+     },
+     "sub_b0": {
+      "corr": 0.2395,
+      "second": 0.2251
+     },
+     "add_b3": {
+      "corr": 0.4473,
+      "second": 0.4046
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.234,
+     "contrib_sub_b0_dim53": 0.1185,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.999133333333333
+   },
+   "wall": 25.74616575241089
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "e2e_mse",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5546875,
+     "AND4": 0.96484375,
+     "OR4": 0.98046875,
+     "XOR4": 0.6484375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0078125,
+      0.005859375,
+      0.0,
+      0.228515625
+     ],
+     "SUB": [
+      0.0,
+      0.0,
+      0.009765625,
+      0.11328125
+     ],
+     "MUL": [
+      0.001953125,
+      0.001953125,
+      0.0078125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.4497767857142857,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2056,
+      "second": 0.1883
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2141,
+      "second": 0.1958
+     },
+     "add_b0": {
+      "corr": 0.2056,
+      "second": 0.1883
+     },
+     "sub_b0": {
+      "corr": 0.2141,
+      "second": 0.1958
+     },
+     "add_b3": {
+      "corr": 0.4875,
+      "second": 0.4774
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.1025,
+     "contrib_sub_b0_dim53": 0.1707,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.999066666666667
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.5546875,
+     "AND4": 0.966796875,
+     "OR4": 0.982421875,
+     "XOR4": 0.6640625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.001953125,
+      0.01171875,
+      0.0078125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.73828125,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2056,
+      "second": 0.1883
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2141,
+      "second": 0.1958
+     },
+     "add_b0": {
+      "corr": 0.2056,
+      "second": 0.1883
+     },
+     "sub_b0": {
+      "corr": 0.2141,
+      "second": 0.1958
+     },
+     "add_b3": {
+      "corr": 0.4875,
+      "second": 0.4774
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.1025,
+     "contrib_sub_b0_dim53": 0.1707,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.999066666666667
+   },
+   "wall": 24.438021659851074
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "e2e_bits",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.53125,
+     "AND4": 0.208984375,
+     "OR4": 0.25390625,
+     "XOR4": 0.10546875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.00390625,
+      0.005859375
+     ],
+     "SUB": [
+      0.01171875,
+      0.00390625,
+      0.001953125,
+      0.00390625
+     ],
+     "MUL": [
+      0.009765625,
+      0.00390625,
+      0.00390625,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.15708705357142858,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.291,
+      "second": 0.2386
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2139,
+      "second": 0.2109
+     },
+     "add_b0": {
+      "corr": 0.291,
+      "second": 0.2386
+     },
+     "sub_b0": {
+      "corr": 0.2139,
+      "second": 0.2109
+     },
+     "add_b3": {
+      "corr": 0.5239,
+      "second": 0.4168
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.61,
+     "contrib_sub_b0_dim53": 0.5558,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.55078125,
+     "AND4": 0.15625,
+     "OR4": 0.15234375,
+     "XOR4": 0.07421875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.0,
+      0.0078125,
+      0.005859375,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.41908482142857145,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.291,
+      "second": 0.2386
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2139,
+      "second": 0.2109
+     },
+     "add_b0": {
+      "corr": 0.291,
+      "second": 0.2386
+     },
+     "sub_b0": {
+      "corr": 0.2139,
+      "second": 0.2109
+     },
+     "add_b3": {
+      "corr": 0.5239,
+      "second": 0.4168
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.61,
+     "contrib_sub_b0_dim53": 0.5558,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 25.945398092269897
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "e2e_bits",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5234375,
+     "AND4": 0.197265625,
+     "OR4": 0.201171875,
+     "XOR4": 0.09375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.0078125,
+      0.00390625
+     ],
+     "SUB": [
+      0.005859375,
+      0.00390625,
+      0.001953125,
+      0.001953125
+     ],
+     "MUL": [
+      0.001953125,
+      0.0,
+      0.0078125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.14508928571428573,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2722,
+      "second": 0.2359
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3206,
+      "second": 0.2906
+     },
+     "add_b0": {
+      "corr": 0.2722,
+      "second": 0.2359
+     },
+     "sub_b0": {
+      "corr": 0.3206,
+      "second": 0.2906
+     },
+     "add_b3": {
+      "corr": 0.4847,
+      "second": 0.4729
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6458,
+     "contrib_sub_b0_dim53": 0.5909,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.533203125,
+     "AND4": 0.162109375,
+     "OR4": 0.15234375,
+     "XOR4": 0.0859375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.00390625,
+      0.005859375,
+      0.0078125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.41908482142857145,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2722,
+      "second": 0.2359
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3206,
+      "second": 0.2906
+     },
+     "add_b0": {
+      "corr": 0.2722,
+      "second": 0.2359
+     },
+     "sub_b0": {
+      "corr": 0.3206,
+      "second": 0.2906
+     },
+     "add_b3": {
+      "corr": 0.4847,
+      "second": 0.4729
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6458,
+     "contrib_sub_b0_dim53": 0.5909,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 27.661234140396118
+  },
+  {
+   "skip": true,
+   "precision": "fp64",
+   "loss": "e2e_bits",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.521484375,
+     "AND4": 0.24609375,
+     "OR4": 0.291015625,
+     "XOR4": 0.083984375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.0,
+      0.001953125
+     ],
+     "SUB": [
+      0.005859375,
+      0.00390625,
+      0.001953125,
+      0.009765625
+     ],
+     "MUL": [
+      0.0,
+      0.0,
+      0.001953125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.16322544642857142,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3354,
+      "second": 0.2627
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3492,
+      "second": 0.3143
+     },
+     "add_b0": {
+      "corr": 0.3354,
+      "second": 0.2627
+     },
+     "sub_b0": {
+      "corr": 0.3492,
+      "second": 0.3143
+     },
+     "add_b3": {
+      "corr": 0.4895,
+      "second": 0.4252
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.5896,
+     "contrib_sub_b0_dim53": 0.7535,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 1.0,
+     "SUB": 1.0,
+     "MUL": 0.0,
+     "EQ": 0.5234375,
+     "AND4": 0.189453125,
+     "OR4": 0.19140625,
+     "XOR4": 0.091796875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "SUB": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "MUL": [
+      0.0078125,
+      0.005859375,
+      0.0078125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.42801339285714285,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3354,
+      "second": 0.2627
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3492,
+      "second": 0.3143
+     },
+     "add_b0": {
+      "corr": 0.3354,
+      "second": 0.2627
+     },
+     "sub_b0": {
+      "corr": 0.3492,
+      "second": 0.3143
+     },
+     "add_b3": {
+      "corr": 0.4895,
+      "second": 0.4252
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.5896,
+     "contrib_sub_b0_dim53": 0.7535,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 29.489901065826416
+  },
+  {
+   "skip": false,
+   "precision": "fp32",
+   "loss": "mse",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.564453125,
+     "AND4": 0.9375,
+     "OR4": 0.93359375,
+     "XOR4": 0.69140625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0078125,
+      0.00390625,
+      0.005859375,
+      0.072265625
+     ],
+     "SUB": [
+      0.009765625,
+      0.00390625,
+      0.00390625,
+      0.087890625
+     ],
+     "MUL": [
+      0.005859375,
+      0.001953125,
+      0.00390625,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.4467075892857143,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.202,
+      "second": 0.1281
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2159,
+      "second": 0.1138
+     },
+     "add_b0": {
+      "corr": 0.202,
+      "second": 0.1281
+     },
+     "sub_b0": {
+      "corr": 0.2159,
+      "second": 0.1138
+     },
+     "add_b3": {
+      "corr": 0.8677,
+      "second": 0.8558
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0277,
+     "contrib_sub_b0_dim53": -0.0617,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.917933333333333
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.56640625,
+     "AND4": 0.939453125,
+     "OR4": 0.931640625,
+     "XOR4": 0.703125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.001953125,
+      0.00390625,
+      0.076171875
+     ],
+     "SUB": [
+      0.001953125,
+      0.005859375,
+      0.00390625,
+      0.076171875
+     ],
+     "MUL": [
+      0.005859375,
+      0.00390625,
+      0.001953125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.4486607142857143,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.202,
+      "second": 0.1281
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2159,
+      "second": 0.1138
+     },
+     "add_b0": {
+      "corr": 0.202,
+      "second": 0.1281
+     },
+     "sub_b0": {
+      "corr": 0.2159,
+      "second": 0.1138
+     },
+     "add_b3": {
+      "corr": 0.8677,
+      "second": 0.8558
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0277,
+     "contrib_sub_b0_dim53": -0.0617,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.917933333333333
+   },
+   "wall": 5.632174730300903
+  },
+  {
+   "skip": false,
+   "precision": "fp32",
+   "loss": "mse",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.57421875,
+     "AND4": 0.826171875,
+     "OR4": 0.904296875,
+     "XOR4": 0.50390625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.001953125,
+      0.005859375,
+      0.068359375
+     ],
+     "SUB": [
+      0.005859375,
+      0.005859375,
+      0.001953125,
+      0.115234375
+     ],
+     "MUL": [
+      0.00390625,
+      0.00390625,
+      0.00390625,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.40122767857142855,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1856,
+      "second": 0.165
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1963,
+      "second": 0.1655
+     },
+     "add_b0": {
+      "corr": 0.1856,
+      "second": 0.165
+     },
+     "sub_b0": {
+      "corr": 0.1963,
+      "second": 0.1655
+     },
+     "add_b3": {
+      "corr": 0.868,
+      "second": 0.8563
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0326,
+     "contrib_sub_b0_dim53": -0.0632,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.980666666666667
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.57421875,
+     "AND4": 0.912109375,
+     "OR4": 0.9375,
+     "XOR4": 0.501953125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0078125,
+      0.001953125,
+      0.005859375,
+      0.083984375
+     ],
+     "SUB": [
+      0.001953125,
+      0.00390625,
+      0.00390625,
+      0.09375
+     ],
+     "MUL": [
+      0.005859375,
+      0.0078125,
+      0.00390625,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.41796875,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1856,
+      "second": 0.165
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1963,
+      "second": 0.1655
+     },
+     "add_b0": {
+      "corr": 0.1856,
+      "second": 0.165
+     },
+     "sub_b0": {
+      "corr": 0.1963,
+      "second": 0.1655
+     },
+     "add_b3": {
+      "corr": 0.868,
+      "second": 0.8563
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0326,
+     "contrib_sub_b0_dim53": -0.0632,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.980666666666667
+   },
+   "wall": 5.050893783569336
+  },
+  {
+   "skip": false,
+   "precision": "fp32",
+   "loss": "mse",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5625,
+     "AND4": 0.947265625,
+     "OR4": 0.947265625,
+     "XOR4": 0.611328125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.005859375,
+      0.001953125,
+      0.0078125,
+      0.115234375
+     ],
+     "SUB": [
+      0.0,
+      0.00390625,
+      0.005859375,
+      0.08984375
+     ],
+     "MUL": [
+      0.005859375,
+      0.001953125,
+      0.0078125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.43833705357142855,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1686,
+      "second": 0.1403
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1617,
+      "second": 0.1328
+     },
+     "add_b0": {
+      "corr": 0.1686,
+      "second": 0.1403
+     },
+     "sub_b0": {
+      "corr": 0.1617,
+      "second": 0.1328
+     },
+     "add_b3": {
+      "corr": 0.8796,
+      "second": 0.8765
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0411,
+     "contrib_sub_b0_dim53": -0.0396,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.832
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.56640625,
+     "AND4": 0.953125,
+     "OR4": 0.958984375,
+     "XOR4": 0.646484375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.00390625,
+      0.001953125,
+      0.103515625
+     ],
+     "SUB": [
+      0.0078125,
+      0.001953125,
+      0.009765625,
+      0.10546875
+     ],
+     "MUL": [
+      0.0078125,
+      0.0,
+      0.00390625,
+      0.0
+     ]
+    },
+    "mlp_ops_mean": 0.44642857142857145,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1686,
+      "second": 0.1403
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1617,
+      "second": 0.1328
+     },
+     "add_b0": {
+      "corr": 0.1686,
+      "second": 0.1403
+     },
+     "sub_b0": {
+      "corr": 0.1617,
+      "second": 0.1328
+     },
+     "add_b3": {
+      "corr": 0.8796,
+      "second": 0.8765
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0411,
+     "contrib_sub_b0_dim53": -0.0396,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.832
+   },
+   "wall": 5.412886381149292
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "mse",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.568359375,
+     "AND4": 0.93359375,
+     "OR4": 0.935546875,
+     "XOR4": 0.681640625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.0,
+      0.001953125,
+      0.068359375
+     ],
+     "SUB": [
+      0.0,
+      0.00390625,
+      0.005859375,
+      0.0859375
+     ],
+     "MUL": [
+      0.0,
+      0.00390625,
+      0.005859375,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.44559151785714285,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2051,
+      "second": 0.1281
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.217,
+      "second": 0.1142
+     },
+     "add_b0": {
+      "corr": 0.2051,
+      "second": 0.1281
+     },
+     "sub_b0": {
+      "corr": 0.217,
+      "second": 0.1142
+     },
+     "add_b3": {
+      "corr": 0.8675,
+      "second": 0.8567
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0204,
+     "contrib_sub_b0_dim53": -0.0589,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.9144
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5703125,
+     "AND4": 0.94140625,
+     "OR4": 0.93359375,
+     "XOR4": 0.638671875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0078125,
+      0.001953125,
+      0.0078125,
+      0.06640625
+     ],
+     "SUB": [
+      0.0,
+      0.001953125,
+      0.00390625,
+      0.06640625
+     ],
+     "MUL": [
+      0.0,
+      0.0,
+      0.0078125,
+      0.0
+     ]
+    },
+    "mlp_ops_mean": 0.44056919642857145,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2051,
+      "second": 0.1281
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.217,
+      "second": 0.1142
+     },
+     "add_b0": {
+      "corr": 0.2051,
+      "second": 0.1281
+     },
+     "sub_b0": {
+      "corr": 0.217,
+      "second": 0.1142
+     },
+     "add_b3": {
+      "corr": 0.8675,
+      "second": 0.8567
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0204,
+     "contrib_sub_b0_dim53": -0.0589,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.9144
+   },
+   "wall": 16.226643085479736
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "mse",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5703125,
+     "AND4": 0.841796875,
+     "OR4": 0.884765625,
+     "XOR4": 0.544921875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.005859375,
+      0.00390625,
+      0.07421875
+     ],
+     "SUB": [
+      0.00390625,
+      0.001953125,
+      0.0,
+      0.09765625
+     ],
+     "MUL": [
+      0.00390625,
+      0.005859375,
+      0.001953125,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.40597098214285715,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1763,
+      "second": 0.1627
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.186,
+      "second": 0.1627
+     },
+     "add_b0": {
+      "corr": 0.1763,
+      "second": 0.1627
+     },
+     "sub_b0": {
+      "corr": 0.186,
+      "second": 0.1627
+     },
+     "add_b3": {
+      "corr": 0.8689,
+      "second": 0.8555
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.04,
+     "contrib_sub_b0_dim53": -0.0416,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.980933333333334
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5703125,
+     "AND4": 0.919921875,
+     "OR4": 0.92578125,
+     "XOR4": 0.564453125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.005859375,
+      0.080078125
+     ],
+     "SUB": [
+      0.00390625,
+      0.005859375,
+      0.00390625,
+      0.107421875
+     ],
+     "MUL": [
+      0.00390625,
+      0.00390625,
+      0.001953125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.42578125,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1763,
+      "second": 0.1627
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.186,
+      "second": 0.1627
+     },
+     "add_b0": {
+      "corr": 0.1763,
+      "second": 0.1627
+     },
+     "sub_b0": {
+      "corr": 0.186,
+      "second": 0.1627
+     },
+     "add_b3": {
+      "corr": 0.8689,
+      "second": 0.8555
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.04,
+     "contrib_sub_b0_dim53": -0.0416,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.980933333333334
+   },
+   "wall": 13.41835618019104
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "mse",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5703125,
+     "AND4": 0.94921875,
+     "OR4": 0.947265625,
+     "XOR4": 0.54296875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.001953125,
+      0.123046875
+     ],
+     "SUB": [
+      0.00390625,
+      0.001953125,
+      0.00390625,
+      0.107421875
+     ],
+     "MUL": [
+      0.001953125,
+      0.009765625,
+      0.00390625,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.42996651785714285,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1684,
+      "second": 0.1656
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1802,
+      "second": 0.1618
+     },
+     "add_b0": {
+      "corr": 0.1684,
+      "second": 0.1656
+     },
+     "sub_b0": {
+      "corr": 0.1802,
+      "second": 0.1618
+     },
+     "add_b3": {
+      "corr": 0.8792,
+      "second": 0.8769
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0146,
+     "contrib_sub_b0_dim53": -0.0236,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.8192
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.56640625,
+     "AND4": 0.953125,
+     "OR4": 0.97265625,
+     "XOR4": 0.5859375,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.009765625,
+      0.001953125,
+      0.001953125,
+      0.09375
+     ],
+     "SUB": [
+      0.00390625,
+      0.0078125,
+      0.001953125,
+      0.134765625
+     ],
+     "MUL": [
+      0.005859375,
+      0.005859375,
+      0.00390625,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.43973214285714285,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.1684,
+      "second": 0.1656
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.1802,
+      "second": 0.1618
+     },
+     "add_b0": {
+      "corr": 0.1684,
+      "second": 0.1656
+     },
+     "sub_b0": {
+      "corr": 0.1802,
+      "second": 0.1618
+     },
+     "add_b3": {
+      "corr": 0.8792,
+      "second": 0.8769
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.0146,
+     "contrib_sub_b0_dim53": -0.0236,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.8192
+   },
+   "wall": 13.973018169403076
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "e2e_mse",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.576171875,
+     "AND4": 0.77734375,
+     "OR4": 0.80078125,
+     "XOR4": 0.337890625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.005859375,
+      0.00390625,
+      0.0390625
+     ],
+     "SUB": [
+      0.001953125,
+      0.001953125,
+      0.0078125,
+      0.044921875
+     ],
+     "MUL": [
+      0.005859375,
+      0.001953125,
+      0.005859375,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.3560267857142857,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2826,
+      "second": 0.2563
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2779,
+      "second": 0.2756
+     },
+     "add_b0": {
+      "corr": 0.2826,
+      "second": 0.2563
+     },
+     "sub_b0": {
+      "corr": 0.2779,
+      "second": 0.2756
+     },
+     "add_b3": {
+      "corr": 0.673,
+      "second": 0.624
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.203,
+     "contrib_sub_b0_dim53": 0.1746,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.999666666666666
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.572265625,
+     "AND4": 0.76171875,
+     "OR4": 0.80078125,
+     "XOR4": 0.3515625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.00390625,
+      0.001953125,
+      0.0234375
+     ],
+     "SUB": [
+      0.001953125,
+      0.009765625,
+      0.0078125,
+      0.041015625
+     ],
+     "MUL": [
+      0.013671875,
+      0.009765625,
+      0.00390625,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.35518973214285715,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2826,
+      "second": 0.2563
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2779,
+      "second": 0.2756
+     },
+     "add_b0": {
+      "corr": 0.2826,
+      "second": 0.2563
+     },
+     "sub_b0": {
+      "corr": 0.2779,
+      "second": 0.2756
+     },
+     "add_b3": {
+      "corr": 0.673,
+      "second": 0.624
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.203,
+     "contrib_sub_b0_dim53": 0.1746,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.999666666666666
+   },
+   "wall": 26.69405436515808
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "e2e_mse",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.576171875,
+     "AND4": 0.767578125,
+     "OR4": 0.8203125,
+     "XOR4": 0.419921875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.005859375,
+      0.001953125,
+      0.00390625,
+      0.03515625
+     ],
+     "SUB": [
+      0.01171875,
+      0.001953125,
+      0.005859375,
+      0.076171875
+     ],
+     "MUL": [
+      0.0078125,
+      0.005859375,
+      0.001953125,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.369140625,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2113,
+      "second": 0.2104
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2441,
+      "second": 0.2221
+     },
+     "add_b0": {
+      "corr": 0.2113,
+      "second": 0.2104
+     },
+     "sub_b0": {
+      "corr": 0.2441,
+      "second": 0.2221
+     },
+     "add_b3": {
+      "corr": 0.6143,
+      "second": 0.5906
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.001,
+     "contrib_sub_b0_dim53": 0.0694,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.997533333333333
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.576171875,
+     "AND4": 0.771484375,
+     "OR4": 0.814453125,
+     "XOR4": 0.416015625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.0,
+      0.00390625,
+      0.037109375
+     ],
+     "SUB": [
+      0.005859375,
+      0.01171875,
+      0.005859375,
+      0.060546875
+     ],
+     "MUL": [
+      0.009765625,
+      0.00390625,
+      0.00390625,
+      0.0078125
+     ]
+    },
+    "mlp_ops_mean": 0.36830357142857145,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2113,
+      "second": 0.2104
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2441,
+      "second": 0.2221
+     },
+     "add_b0": {
+      "corr": 0.2113,
+      "second": 0.2104
+     },
+     "sub_b0": {
+      "corr": 0.2441,
+      "second": 0.2221
+     },
+     "add_b3": {
+      "corr": 0.6143,
+      "second": 0.5906
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": -0.001,
+     "contrib_sub_b0_dim53": 0.0694,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 7.997533333333333
+   },
+   "wall": 29.239795207977295
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "e2e_mse",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.580078125,
+     "AND4": 0.845703125,
+     "OR4": 0.8359375,
+     "XOR4": 0.51171875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.001953125,
+      0.001953125,
+      0.044921875
+     ],
+     "SUB": [
+      0.00390625,
+      0.00390625,
+      0.00390625,
+      0.048828125
+     ],
+     "MUL": [
+      0.0,
+      0.00390625,
+      0.0,
+      0.0
+     ]
+    },
+    "mlp_ops_mean": 0.39620535714285715,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2566,
+      "second": 0.2524
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2782,
+      "second": 0.2644
+     },
+     "add_b0": {
+      "corr": 0.2566,
+      "second": 0.2524
+     },
+     "sub_b0": {
+      "corr": 0.2782,
+      "second": 0.2644
+     },
+     "add_b3": {
+      "corr": 0.8464,
+      "second": 0.5951
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.0741,
+     "contrib_sub_b0_dim53": 0.1433,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.580078125,
+     "AND4": 0.841796875,
+     "OR4": 0.833984375,
+     "XOR4": 0.509765625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.00390625,
+      0.001953125,
+      0.001953125,
+      0.046875
+     ],
+     "SUB": [
+      0.0078125,
+      0.0,
+      0.005859375,
+      0.0703125
+     ],
+     "MUL": [
+      0.00390625,
+      0.005859375,
+      0.001953125,
+      0.001953125
+     ]
+    },
+    "mlp_ops_mean": 0.3950892857142857,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.2566,
+      "second": 0.2524
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2782,
+      "second": 0.2644
+     },
+     "add_b0": {
+      "corr": 0.2566,
+      "second": 0.2524
+     },
+     "sub_b0": {
+      "corr": 0.2782,
+      "second": 0.2644
+     },
+     "add_b3": {
+      "corr": 0.8464,
+      "second": 0.5951
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.0741,
+     "contrib_sub_b0_dim53": 0.1433,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 28.203091382980347
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "e2e_bits",
+   "seed": 0,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.51953125,
+     "AND4": 0.193359375,
+     "OR4": 0.232421875,
+     "XOR4": 0.142578125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.00390625,
+      0.009765625
+     ],
+     "SUB": [
+      0.0,
+      0.00390625,
+      0.00390625,
+      0.0078125
+     ],
+     "MUL": [
+      0.0,
+      0.005859375,
+      0.0,
+      0.0078125
+     ]
+    },
+    "mlp_ops_mean": 0.15541294642857142,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3033,
+      "second": 0.2639
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2446,
+      "second": 0.2391
+     },
+     "add_b0": {
+      "corr": 0.3033,
+      "second": 0.2639
+     },
+     "sub_b0": {
+      "corr": 0.2446,
+      "second": 0.2391
+     },
+     "add_b3": {
+      "corr": 0.4391,
+      "second": 0.4382
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6138,
+     "contrib_sub_b0_dim53": 0.5989,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.52734375,
+     "AND4": 0.107421875,
+     "OR4": 0.158203125,
+     "XOR4": 0.087890625,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.0,
+      0.005859375,
+      0.0,
+      0.013671875
+     ],
+     "SUB": [
+      0.00390625,
+      0.0,
+      0.00390625,
+      0.005859375
+     ],
+     "MUL": [
+      0.0,
+      0.001953125,
+      0.005859375,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.12583705357142858,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3033,
+      "second": 0.2639
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.2446,
+      "second": 0.2391
+     },
+     "add_b0": {
+      "corr": 0.3033,
+      "second": 0.2639
+     },
+     "sub_b0": {
+      "corr": 0.2446,
+      "second": 0.2391
+     },
+     "add_b3": {
+      "corr": 0.4391,
+      "second": 0.4382
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6138,
+     "contrib_sub_b0_dim53": 0.5989,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 29.789348363876343
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "e2e_bits",
+   "seed": 1,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.50390625,
+     "AND4": 0.248046875,
+     "OR4": 0.314453125,
+     "XOR4": 0.16796875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.001953125,
+      0.00390625
+     ],
+     "SUB": [
+      0.0,
+      0.001953125,
+      0.0,
+      0.001953125
+     ],
+     "MUL": [
+      0.001953125,
+      0.0,
+      0.00390625,
+      0.00390625
+     ]
+    },
+    "mlp_ops_mean": 0.17633928571428573,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3186,
+      "second": 0.2842
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3008,
+      "second": 0.2448
+     },
+     "add_b0": {
+      "corr": 0.3186,
+      "second": 0.2842
+     },
+     "sub_b0": {
+      "corr": 0.3008,
+      "second": 0.2448
+     },
+     "add_b3": {
+      "corr": 0.4918,
+      "second": 0.4088
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6587,
+     "contrib_sub_b0_dim53": 0.6053,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.517578125,
+     "AND4": 0.220703125,
+     "OR4": 0.28125,
+     "XOR4": 0.11328125,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.00390625,
+      0.0078125
+     ],
+     "SUB": [
+      0.0,
+      0.001953125,
+      0.00390625,
+      0.0078125
+     ],
+     "MUL": [
+      0.00390625,
+      0.005859375,
+      0.005859375,
+      0.0
+     ]
+    },
+    "mlp_ops_mean": 0.16183035714285715,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3186,
+      "second": 0.2842
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3008,
+      "second": 0.2448
+     },
+     "add_b0": {
+      "corr": 0.3186,
+      "second": 0.2842
+     },
+     "sub_b0": {
+      "corr": 0.3008,
+      "second": 0.2448
+     },
+     "add_b3": {
+      "corr": 0.4918,
+      "second": 0.4088
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6587,
+     "contrib_sub_b0_dim53": 0.6053,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 26.859877824783325
+  },
+  {
+   "skip": false,
+   "precision": "fp64",
+   "loss": "e2e_bits",
+   "seed": 2,
+   "K": 200,
+   "method": "topk8",
+   "trained": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.51171875,
+     "AND4": 0.236328125,
+     "OR4": 0.20703125,
+     "XOR4": 0.10546875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.005859375,
+      0.00390625,
+      0.0,
+      0.001953125
+     ],
+     "SUB": [
+      0.001953125,
+      0.001953125,
+      0.0078125,
+      0.001953125
+     ],
+     "MUL": [
+      0.00390625,
+      0.00390625,
+      0.001953125,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.15150669642857142,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3411,
+      "second": 0.2533
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3235,
+      "second": 0.3187
+     },
+     "add_b0": {
+      "corr": 0.3411,
+      "second": 0.2533
+     },
+     "sub_b0": {
+      "corr": 0.3235,
+      "second": 0.3187
+     },
+     "add_b3": {
+      "corr": 0.3644,
+      "second": 0.3611
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6294,
+     "contrib_sub_b0_dim53": 0.7769,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "refit_fp64": {
+    "exact": {
+     "ADD": 0.0,
+     "SUB": 0.0,
+     "MUL": 0.0,
+     "EQ": 0.5234375,
+     "AND4": 0.130859375,
+     "OR4": 0.1171875,
+     "XOR4": 0.076171875,
+     "DIV": 1.0,
+     "MOD": 1.0,
+     "LT": 1.0,
+     "SHL": 1.0,
+     "SHR": 1.0
+    },
+    "byte_correct": {
+     "ADD": [
+      0.001953125,
+      0.00390625,
+      0.009765625,
+      0.005859375
+     ],
+     "SUB": [
+      0.0078125,
+      0.00390625,
+      0.00390625,
+      0.0
+     ],
+     "MUL": [
+      0.005859375,
+      0.0,
+      0.0,
+      0.005859375
+     ]
+    },
+    "mlp_ops_mean": 0.12109375,
+    "inert_ops_mean": 1.0,
+    "tiny_unit_corr": {
+     "contrib_add_b0_dim52": {
+      "corr": 0.3411,
+      "second": 0.2533
+     },
+     "contrib_sub_b0_dim53": {
+      "corr": 0.3235,
+      "second": 0.3187
+     },
+     "add_b0": {
+      "corr": 0.3411,
+      "second": 0.2533
+     },
+     "sub_b0": {
+      "corr": 0.3235,
+      "second": 0.3187
+     },
+     "add_b3": {
+      "corr": 0.3644,
+      "second": 0.3611
+     }
+    },
+    "tiny_probe_r2": {
+     "mul_ll_neg": null,
+     "mul_lh_neg": null,
+     "mul_hl_neg": null,
+     "bitp0_neg": null,
+     "bitp1_neg": null,
+     "bitp2_neg": null,
+     "bitp3_neg": null,
+     "contrib_add_b0_dim52": 0.6294,
+     "contrib_sub_b0_dim53": 0.7769,
+     "contrib_mul_ll_neg_dim54": null,
+     "contrib_mul_lh_neg_dim54": null,
+     "contrib_mul_hl_neg_dim54": null,
+     "contrib_bitp0_neg_dim59": null,
+     "contrib_bitp1_neg_dim59": null,
+     "contrib_bitp2_neg_dim59": null,
+     "contrib_bitp3_neg_dim59": null
+    },
+    "l0": 8.0
+   },
+   "wall": 26.21074938774109
+  }
+ ]
+}
