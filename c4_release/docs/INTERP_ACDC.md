@@ -89,6 +89,14 @@ Wave-1 truth: the READ step's attention machinery (Q/K/V/scores/w/attn_out,
 byte-exact because the residual carries each row's own bits; gradients
 nevertheless claim W_v/W_o matter.
 
+> **ERRATUM (2026-10-16, INTERP_SPD.md §2(c)).** "Zeroing ALL of W_k leaves
+> reads byte-exact" holds only on wave-1's bit-balanced test buffer; on random
+> buffers it is exact 0/50 (W_q 0–1/50, W_v 50/50). The zero-patch result below
+> (kept = {}) still stands — removing the head's OUTPUT is harmless — but Q/K
+> are individually load-bearing given V/O. The mean/resample "kept {V}" result
+> is the same mechanism: any non-zero injected blend corrupts the additive
+> readout.
+
 | method | result |
 |---|---|
 | ACDC, zero-patch | **kept = {} — perfect.** Prunes the ENTIRE attention subgraph; the discovered circuit is the residual passthrough. The confident-false story is avoided. |

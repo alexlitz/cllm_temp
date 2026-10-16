@@ -88,6 +88,18 @@ units (80 read_head + 10 cam + 124 alu) with role + predicted patch effect.
    W_v/W_o, mass 288/2304) actively over-claims here; only patching reveals
    the redundancy. (The attention IS load-bearing for cross-row reads and the
    ZFOD guard, which the self-read battery never exercises.)
+
+   > **ERRATUM (2026-10-16, INTERP_SPD.md §2(c); re-verified with the unmodified
+   > `common.build_read_head`).** The W_k result is an artifact of the single
+   > test buffer `BUF` (bit 0 set in all 64 bytes, bits 1–7 exactly 32/64 ones,
+   > so the uniform blend 32/65 < 0.5 happens to decode correctly). On random
+   > buffers zeroing W_k is exact on **0/50** (16-byte and 64-byte); zeroing W_q
+   > 1/50 and 0/50; zeroing W_v stays **50/50**. Correct statement: the head is
+   > **removable** (zero V or O → the residual carries the bits; minimal
+   > zero-patch circuit = ∅, INTERP_ACDC holds) but **not inert** — Q/K are
+   > individually load-bearing, because broken attention with V/O intact writes
+   > a corrupting mean-bit blend. It is a redundant writer that must not
+   > malfunction, not dead machinery.
 2. **Census-decorative weights.** Several declared torch Parameters
    (`MemoryCAMCell.value_read`, `MulCell.w_up_pos`, ...) are NEVER READ by
    their forward — the compute runs on module constants (`swiglu_mul`,
