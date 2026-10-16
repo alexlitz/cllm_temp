@@ -1,0 +1,169 @@
+{
+ "K1_d32_L2_uniform_s0": {
+  "per_k": {
+   "k1": {
+    "sae": {
+     "relu_l1_3e-3": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.8184757550396142,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9901378750801086,
+      "l0": 131.325,
+      "alive_frac": 0.6484375
+     },
+     "relu_l1_3e-2": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.7879879067563321,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9882186055183411,
+      "l0": 124.7075,
+      "alive_frac": 0.64453125
+     },
+     "topk8": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.7978703606719417,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9761177897453308,
+      "l0": 7.9925,
+      "alive_frac": 0.140625
+     }
+    },
+    "probe": {
+     "ADD": 0.9847949731481584
+    },
+    "raw_resid": {
+     "ADD": 0.7896058306274718
+    },
+    "raw_mlp": {
+     "ADD": 0.9457339588085328
+    }
+   },
+   "k2": {
+    "sae": {
+     "relu_l1_3e-3": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.6158690818748369,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9974963665008545,
+      "l0": 142.2205,
+      "alive_frac": 0.73828125
+     },
+     "relu_l1_3e-2": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.5965688201306021,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9936842918395996,
+      "l0": 132.6735,
+      "alive_frac": 0.734375
+     },
+     "topk8": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.5610878238422293,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9681586027145386,
+      "l0": 7.994,
+      "alive_frac": 0.21875
+     }
+    },
+    "probe": {
+     "ADD": 0.7974337663065058
+    },
+    "raw_resid": {
+     "ADD": 0.5983181157615637
+    },
+    "raw_mlp": {
+     "ADD": 0.978682397325148
+    }
+   },
+   "k4": {
+    "sae": {
+     "relu_l1_3e-3": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.8039281181775724,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9911807179450989,
+      "l0": 132.8525,
+      "alive_frac": 0.640625
+     },
+     "relu_l1_3e-2": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.7449248389119518,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9891501665115356,
+      "l0": 125.085,
+      "alive_frac": 0.640625
+     },
+     "topk8": {
+      "per_task": {
+       "ADD": {
+        "best_atom_auc": 0.7573963491042774,
+        "purity": 1.0
+       }
+      },
+      "recon_r2": 0.9750773310661316,
+      "l0": 7.9715,
+      "alive_frac": 0.15625
+     }
+    },
+    "probe": {
+     "ADD": 0.9908502588709684
+    },
+    "raw_resid": {
+     "ADD": 0.776811921765663
+    },
+    "raw_mlp": {
+     "ADD": 0.9718687213664307
+    }
+   }
+  },
+  "geometry_k2": {
+   "dims90": {
+    "ADD": 9
+   },
+   "sum_dims_over_d": 0.28125,
+   "mean_abs_cos_factor_dirs": null,
+   "random_baseline": 0.14104739588693907
+  },
+  "cfg": {
+   "K": 1,
+   "d": 32,
+   "layers": 2,
+   "sparsity": "uniform",
+   "seed": 0,
+   "probs": [
+    1.0
+   ],
+   "tasks": [
+    "ADD"
+   ]
+  },
+  "eval": {
+   "ADD": 1.0
+  },
+  "secs": 91.0
+ }
+}

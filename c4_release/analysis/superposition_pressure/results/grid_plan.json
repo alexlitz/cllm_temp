@@ -1,0 +1,246 @@
+{
+ "groups": [
+  {
+   "K": 8,
+   "d": 8,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K8_d8_L2"
+  },
+  {
+   "K": 8,
+   "d": 12,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K8_d12_L2"
+  },
+  {
+   "K": 8,
+   "d": 16,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K8_d16_L2"
+  },
+  {
+   "K": 8,
+   "d": 24,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K8_d24_L2"
+  },
+  {
+   "K": 8,
+   "d": 32,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K8_d32_L2"
+  },
+  {
+   "K": 8,
+   "d": 64,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K8_d64_L2"
+  },
+  {
+   "K": 1,
+   "d": 8,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 3,
+   "name": "K1_d8_L2"
+  },
+  {
+   "K": 1,
+   "d": 12,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 3,
+   "name": "K1_d12_L2"
+  },
+  {
+   "K": 1,
+   "d": 16,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 3,
+   "name": "K1_d16_L2"
+  },
+  {
+   "K": 1,
+   "d": 24,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 3,
+   "name": "K1_d24_L2"
+  },
+  {
+   "K": 1,
+   "d": 32,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 3,
+   "name": "K1_d32_L2"
+  },
+  {
+   "K": 1,
+   "d": 64,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 3,
+   "name": "K1_d64_L2"
+  },
+  {
+   "K": 4,
+   "d": 8,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K4_d8_L2"
+  },
+  {
+   "K": 4,
+   "d": 12,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K4_d12_L2"
+  },
+  {
+   "K": 4,
+   "d": 16,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K4_d16_L2"
+  },
+  {
+   "K": 4,
+   "d": 32,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K4_d32_L2"
+  },
+  {
+   "K": 4,
+   "d": 64,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K4_d64_L2"
+  },
+  {
+   "K": 8,
+   "d": 128,
+   "sparsities": "uniform,zipf2",
+   "seeds": "0,1",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 4,
+   "name": "K8_d128_L2"
+  },
+  {
+   "K": 8,
+   "d": 12,
+   "sparsities": "uniform",
+   "seeds": "0,1,2",
+   "steps": 90000,
+   "tag": "_long",
+   "n_models": 3,
+   "name": "K8_d12_L2_long"
+  },
+  {
+   "K": 2,
+   "d": 8,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K2_d8_L2"
+  },
+  {
+   "K": 2,
+   "d": 12,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K2_d12_L2"
+  },
+  {
+   "K": 2,
+   "d": 16,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K2_d16_L2"
+  },
+  {
+   "K": 2,
+   "d": 32,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K2_d32_L2"
+  },
+  {
+   "K": 2,
+   "d": 64,
+   "sparsities": "uniform,zipf1,zipf2",
+   "seeds": "0,1,2",
+   "steps": 30000,
+   "tag": "",
+   "n_models": 9,
+   "name": "K2_d64_L2"
+  }
+ ],
+ "workers": 3,
+ "n_models": 169
+}
