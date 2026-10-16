@@ -1,0 +1,80 @@
+{
+ "L0_resid": {
+  "k1": {
+   "sae_best_atom_auc": 0.8072021809714311,
+   "linear_probe_auc": 0.8753395856455031,
+   "best_raw_neuron_auc": 0.7845980713614052,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9971826672554016
+  },
+  "k2": {
+   "sae_best_atom_auc": 0.8278619957615294,
+   "linear_probe_auc": 0.9999799181492566,
+   "best_raw_neuron_auc": 0.8507384840586909,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9964061379432678
+  },
+  "k4": {
+   "sae_best_atom_auc": 0.8434496498191215,
+   "linear_probe_auc": 0.9999757156395003,
+   "best_raw_neuron_auc": 0.8617344930455713,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9953492283821106
+  }
+ },
+ "L1_resid": {
+  "k1": {
+   "sae_best_atom_auc": 0.8533484560947981,
+   "linear_probe_auc": 1.0,
+   "best_raw_neuron_auc": 0.8695675293097991,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9978180527687073
+  },
+  "k2": {
+   "sae_best_atom_auc": 0.6872434563569378,
+   "linear_probe_auc": 0.9956225565748139,
+   "best_raw_neuron_auc": 0.6636114784338525,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9974263906478882
+  },
+  "k4": {
+   "sae_best_atom_auc": 0.7627676425578978,
+   "linear_probe_auc": 0.9988976020534247,
+   "best_raw_neuron_auc": 0.6672120846019111,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9977182745933533
+  }
+ },
+ "L2_resid": {
+  "k1": {
+   "sae_best_atom_auc": 0.6507175451172904,
+   "linear_probe_auc": 0.9931545500626651,
+   "best_raw_neuron_auc": 0.6601623754845931,
+   "sae_atoms": 256,
+   "active_atoms": 1,
+   "recon_r2": 0.9962709546089172
+  },
+  "k2": {
+   "sae_best_atom_auc": 0.6425446969192681,
+   "linear_probe_auc": 0.9384317658715426,
+   "best_raw_neuron_auc": 0.6530331435345083,
+   "sae_atoms": 256,
+   "active_atoms": 1,
+   "recon_r2": 0.9968878626823425
+  },
+  "k4": {
+   "sae_best_atom_auc": 0.6662575332026619,
+   "linear_probe_auc": 0.974439890426725,
+   "best_raw_neuron_auc": 0.7023123872122479,
+   "sae_atoms": 256,
+   "active_atoms": 0,
+   "recon_r2": 0.9957799315452576
+  }
+ }
+}
