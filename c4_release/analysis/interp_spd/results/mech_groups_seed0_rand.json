@@ -1,0 +1,231 @@
+{
+ "up": {
+  "n_groups": 14,
+  "groups": [
+   {
+    "units": [
+     "add_b0"
+    ],
+    "best_cos": 0.0025261138029474602,
+    "best_cos_norm_coords": 0.22788746497024337
+   },
+   {
+    "units": [
+     "add_b1"
+    ],
+    "best_cos": 0.002481485328957958,
+    "best_cos_norm_coords": 0.25537994709742257
+   },
+   {
+    "units": [
+     "add_b2"
+    ],
+    "best_cos": 0.005000634779600331,
+    "best_cos_norm_coords": 0.3108704078926084
+   },
+   {
+    "units": [
+     "add_b3"
+    ],
+    "best_cos": 0.0017942682313139106,
+    "best_cos_norm_coords": 0.2714365272634646
+   },
+   {
+    "units": [
+     "sub_b0"
+    ],
+    "best_cos": 0.013195216396905136,
+    "best_cos_norm_coords": 0.3665986744596188
+   },
+   {
+    "units": [
+     "sub_b1"
+    ],
+    "best_cos": 0.002292698771641028,
+    "best_cos_norm_coords": 0.2351308517256283
+   },
+   {
+    "units": [
+     "sub_b2"
+    ],
+    "best_cos": 0.00562115997322451,
+    "best_cos_norm_coords": 0.2542332310263571
+   },
+   {
+    "units": [
+     "sub_b3"
+    ],
+    "best_cos": 0.0024055579458052865,
+    "best_cos_norm_coords": 0.27161514625017813
+   },
+   {
+    "units": [
+     "mul_ll_pos",
+     "mul_ll_neg",
+     "mul_lh_pos",
+     "mul_lh_neg"
+    ],
+    "best_cos": 0.49974587651937463,
+    "best_cos_norm_coords": 0.22618314666032535
+   },
+   {
+    "units": [
+     "mul_hl_pos",
+     "mul_hl_neg"
+    ],
+    "best_cos": 0.3771876905558186,
+    "best_cos_norm_coords": 0.20033551762239946
+   },
+   {
+    "units": [
+     "bitp0_pos",
+     "bitp0_neg"
+    ],
+    "best_cos": 2.016705761876911e-05,
+    "best_cos_norm_coords": 0.1563984892372949
+   },
+   {
+    "units": [
+     "bitp1_pos",
+     "bitp1_neg"
+    ],
+    "best_cos": 1.5277545950712677e-05,
+    "best_cos_norm_coords": 0.17750261143654827
+   },
+   {
+    "units": [
+     "bitp2_pos",
+     "bitp2_neg"
+    ],
+    "best_cos": 1.5820326382710688e-05,
+    "best_cos_norm_coords": 0.14308415806988758
+   },
+   {
+    "units": [
+     "bitp3_pos",
+     "bitp3_neg"
+    ],
+    "best_cos": 1.1719151824826656e-05,
+    "best_cos_norm_coords": 0.20627797277041604
+   }
+  ],
+  "frac_ge_0_9": 0.0,
+  "frac_ge_0_9_norm_coords": 0.0,
+  "single_slice_frac_ge_0_9": 0.0,
+  "n_single_slices": 22
+ },
+ "gate": {
+  "n_groups": 6,
+  "groups": [
+   {
+    "units": [
+     "mul_ll_pos",
+     "mul_ll_neg",
+     "mul_hl_pos",
+     "mul_hl_neg"
+    ],
+    "best_cos": 0.3697300976371157,
+    "best_cos_norm_coords": 0.422657777431037
+   },
+   {
+    "units": [
+     "mul_lh_pos",
+     "mul_lh_neg"
+    ],
+    "best_cos": 0.4793795844550468,
+    "best_cos_norm_coords": 0.27112696001037667
+   },
+   {
+    "units": [
+     "bitp0_pos",
+     "bitp0_neg"
+    ],
+    "best_cos": 1.087379332886957e-05,
+    "best_cos_norm_coords": 0.3703349071848071
+   },
+   {
+    "units": [
+     "bitp1_pos",
+     "bitp1_neg"
+    ],
+    "best_cos": 7.133922881810659e-06,
+    "best_cos_norm_coords": 0.20478032667873142
+   },
+   {
+    "units": [
+     "bitp2_pos",
+     "bitp2_neg"
+    ],
+    "best_cos": 1.0377886358521582e-05,
+    "best_cos_norm_coords": 0.3831623508198627
+   },
+   {
+    "units": [
+     "bitp3_pos",
+     "bitp3_neg"
+    ],
+    "best_cos": 1.1398520392630524e-05,
+    "best_cos_norm_coords": 0.4186917002686927
+   }
+  ],
+  "frac_ge_0_9": 0.0,
+  "frac_ge_0_9_norm_coords": 0.0,
+  "single_slice_frac_ge_0_9": 0.0,
+  "n_single_slices": 14
+ },
+ "down": {
+  "n_groups": 4,
+  "groups": [
+   {
+    "units": [
+     "add_b0",
+     "add_b1",
+     "add_b2",
+     "add_b3"
+    ],
+    "best_cos": 1.4029801551093267e-12,
+    "best_cos_norm_coords": 0.41103252585933986
+   },
+   {
+    "units": [
+     "sub_b0",
+     "sub_b1",
+     "sub_b2",
+     "sub_b3"
+    ],
+    "best_cos": 4.085066924108244e-12,
+    "best_cos_norm_coords": 0.45962771268709424
+   },
+   {
+    "units": [
+     "mul_ll_pos",
+     "mul_ll_neg",
+     "mul_lh_pos",
+     "mul_lh_neg",
+     "mul_hl_pos",
+     "mul_hl_neg"
+    ],
+    "best_cos": 0.3370877069764521,
+    "best_cos_norm_coords": 0.7213767220680053
+   },
+   {
+    "units": [
+     "bitp0_pos",
+     "bitp0_neg",
+     "bitp1_pos",
+     "bitp1_neg",
+     "bitp2_pos",
+     "bitp2_neg",
+     "bitp3_pos",
+     "bitp3_neg"
+    ],
+    "best_cos": 0.0011156655625112488,
+    "best_cos_norm_coords": 0.6877507769878508
+   }
+  ],
+  "frac_ge_0_9": 0.0,
+  "frac_ge_0_9_norm_coords": 0.0,
+  "single_slice_frac_ge_0_9": 0.0,
+  "n_single_slices": 22
+ }
+}

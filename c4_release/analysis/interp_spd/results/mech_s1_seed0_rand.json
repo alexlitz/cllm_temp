@@ -1,0 +1,640 @@
+{
+ "important_components": {
+  "up0": {
+   "active_frac": 0.9742431640625,
+   "carries": {
+    "add_b2": 0.093,
+    "mul_ll_neg": 0.09,
+    "mul_lh_neg": 0.139,
+    "bitp1_pos": 0.099,
+    "bitp1_neg": 0.079,
+    "bitp2_pos": 0.102,
+    "bitp2_neg": 0.101
+   }
+  },
+  "up1": {
+   "active_frac": 0.523681640625,
+   "carries": {
+    "sub_b1": 0.075,
+    "mul_ll_pos": 0.065,
+    "mul_lh_pos": 0.067,
+    "mul_lh_neg": 0.104,
+    "bitp1_pos": 0.066,
+    "bitp1_neg": 0.069
+   }
+  },
+  "up2": {
+   "active_frac": 0.96875,
+   "carries": {
+    "add_b0": 0.083,
+    "add_b1": 0.267,
+    "sub_b0": -0.075,
+    "mul_ll_neg": 0.215,
+    "mul_lh_neg": 0.054,
+    "mul_hl_pos": 0.082
+   }
+  },
+  "up3": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": 0.054,
+    "sub_b0": -0.106,
+    "sub_b2": 0.067,
+    "sub_b3": 0.219,
+    "mul_hl_pos": 0.186,
+    "mul_hl_neg": 0.082,
+    "bitp1_pos": 0.129,
+    "bitp1_neg": 0.09
+   }
+  },
+  "up4": {
+   "active_frac": 0.8990478515625,
+   "carries": {
+    "sub_b3": 0.116,
+    "mul_hl_pos": 0.057,
+    "mul_hl_neg": 0.181
+   }
+  },
+  "up5": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b0": 0.116,
+    "add_b3": 0.107,
+    "bitp1_pos": 0.111,
+    "bitp1_neg": 0.12,
+    "bitp3_pos": 0.21,
+    "bitp3_neg": 0.209
+   }
+  },
+  "up6": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b1": 0.15,
+    "mul_ll_pos": 0.134,
+    "mul_lh_pos": 0.132,
+    "mul_lh_neg": 0.086,
+    "bitp0_pos": 0.091,
+    "bitp0_neg": 0.071,
+    "bitp2_pos": 0.062,
+    "bitp2_neg": 0.095
+   }
+  },
+  "up7": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b1": 0.057,
+    "add_b2": 0.078,
+    "sub_b3": 0.226,
+    "mul_hl_pos": 0.213,
+    "mul_hl_neg": 0.057,
+    "bitp1_pos": 0.098,
+    "bitp1_neg": 0.093
+   }
+  },
+  "up8": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": 0.114,
+    "sub_b1": 0.248,
+    "sub_b3": 0.076,
+    "mul_ll_pos": 0.215,
+    "mul_ll_neg": 0.141,
+    "mul_lh_pos": 0.216,
+    "mul_lh_neg": 0.092,
+    "bitp0_pos": 0.126,
+    "bitp0_neg": 0.108,
+    "bitp1_pos": 0.128,
+    "bitp1_neg": 0.114,
+    "bitp2_pos": 0.102,
+    "bitp2_neg": 0.126
+   }
+  },
+  "up9": {
+   "active_frac": 0.634033203125,
+   "carries": {
+    "add_b0": 0.092,
+    "add_b1": 0.087,
+    "add_b3": 0.066,
+    "sub_b0": 0.171,
+    "sub_b2": 0.08,
+    "mul_hl_neg": 0.073,
+    "bitp2_pos": 0.104,
+    "bitp2_neg": 0.123
+   }
+  },
+  "up10": {
+   "active_frac": 0.95947265625,
+   "carries": {
+    "add_b0": 0.168,
+    "add_b2": 0.108,
+    "sub_b1": 0.059,
+    "bitp3_pos": 0.104,
+    "bitp3_neg": 0.074
+   }
+  },
+  "up11": {
+   "active_frac": 0.5780029296875,
+   "carries": {
+    "add_b2": 0.127,
+    "add_b3": 0.062,
+    "mul_ll_pos": 0.055,
+    "mul_ll_neg": 0.052,
+    "mul_lh_pos": 0.054,
+    "bitp2_pos": 0.105,
+    "bitp2_neg": 0.064,
+    "bitp3_pos": 0.064,
+    "bitp3_neg": 0.111
+   }
+  },
+  "up12": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": -0.129,
+    "add_b3": 0.099,
+    "sub_b3": 0.059,
+    "mul_ll_neg": 0.053,
+    "mul_lh_neg": 0.075,
+    "bitp1_neg": 0.067,
+    "bitp3_neg": 0.063
+   }
+  },
+  "up13": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": -0.095,
+    "sub_b0": 0.087,
+    "sub_b1": 0.05,
+    "sub_b2": 0.11,
+    "mul_lh_neg": 0.107,
+    "bitp0_pos": 0.078,
+    "bitp0_neg": 0.067
+   }
+  },
+  "up14": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": 0.148,
+    "sub_b0": 0.391,
+    "bitp0_pos": 0.172,
+    "bitp0_neg": 0.133,
+    "bitp2_pos": 0.143,
+    "bitp2_neg": 0.096
+   }
+  },
+  "up15": {
+   "active_frac": 0.718017578125,
+   "carries": {
+    "add_b0": 0.071,
+    "sub_b2": 0.215,
+    "bitp1_pos": 0.143,
+    "bitp1_neg": 0.156
+   }
+  },
+  "up16": {
+   "active_frac": 0.61083984375,
+   "carries": {
+    "add_b0": 0.092,
+    "sub_b1": 0.118,
+    "sub_b2": 0.105,
+    "mul_ll_pos": 0.076,
+    "mul_ll_neg": 0.062,
+    "mul_lh_pos": 0.073,
+    "mul_lh_neg": 0.073,
+    "bitp0_pos": 0.067,
+    "bitp0_neg": 0.081
+   }
+  },
+  "up17": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b0": 0.095,
+    "add_b1": 0.068,
+    "add_b2": 0.11,
+    "sub_b0": 0.22,
+    "mul_ll_pos": 0.078,
+    "mul_ll_neg": 0.115,
+    "mul_lh_pos": 0.077,
+    "mul_lh_neg": -0.065,
+    "bitp0_pos": 0.06,
+    "bitp0_neg": 0.061
+   }
+  },
+  "up18": {
+   "active_frac": 0.9500732421875,
+   "carries": {
+    "add_b0": -0.059,
+    "add_b1": 0.13,
+    "sub_b2": 0.241,
+    "mul_ll_pos": 0.134,
+    "mul_ll_neg": 0.063,
+    "mul_lh_pos": 0.132,
+    "mul_lh_neg": 0.105,
+    "bitp0_pos": 0.181,
+    "bitp0_neg": 0.184
+   }
+  },
+  "up19": {
+   "active_frac": 0.9996337890625,
+   "carries": {
+    "add_b0": 0.071,
+    "add_b3": 0.144,
+    "mul_ll_pos": 0.053,
+    "mul_lh_pos": 0.054,
+    "bitp2_pos": 0.071,
+    "bitp2_neg": 0.098
+   }
+  },
+  "up20": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b0": 0.055,
+    "sub_b0": 0.13,
+    "sub_b1": 0.157,
+    "mul_ll_pos": 0.066,
+    "mul_ll_neg": 0.075,
+    "mul_lh_pos": 0.067,
+    "mul_hl_neg": 0.064,
+    "bitp2_pos": 0.064,
+    "bitp2_neg": 0.065
+   }
+  },
+  "up21": {
+   "active_frac": 0.8316650390625,
+   "carries": {
+    "add_b0": 0.185,
+    "sub_b2": 0.138,
+    "mul_hl_neg": 0.067
+   }
+  },
+  "up22": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": 0.105,
+    "add_b3": 0.263,
+    "mul_ll_neg": 0.126,
+    "mul_lh_neg": 0.111,
+    "mul_hl_pos": 0.18,
+    "mul_hl_neg": 0.133,
+    "bitp3_pos": 0.184,
+    "bitp3_neg": 0.099
+   }
+  },
+  "up23": {
+   "active_frac": 1.0,
+   "carries": {
+    "add_b2": 0.203,
+    "sub_b3": 0.07,
+    "mul_hl_neg": 0.101,
+    "bitp3_pos": 0.066,
+    "bitp3_neg": 0.069
+   }
+  },
+  "up24": {
+   "active_frac": 0.66552734375,
+   "carries": {
+    "add_b1": 0.075,
+    "add_b3": 0.111,
+    "sub_b1": 0.068,
+    "mul_hl_pos": 0.064,
+    "mul_hl_neg": 0.104,
+    "bitp3_neg": 0.055
+   }
+  },
+  "gate1": {
+   "active_frac": 1.0,
+   "carries": {
+    "mul_ll_pos": 0.068,
+    "mul_ll_neg": 0.088,
+    "mul_lh_pos": 0.158,
+    "mul_lh_neg": 0.125,
+    "mul_hl_pos": 0.061,
+    "bitp0_pos": 0.092,
+    "bitp1_pos": 0.165,
+    "bitp2_pos": 0.151,
+    "bitp2_neg": 0.05
+   }
+  },
+  "gate2": {
+   "active_frac": 0.725830078125,
+   "carries": {
+    "mul_lh_pos": 0.155,
+    "mul_lh_neg": 0.218,
+    "bitp2_pos": 0.377,
+    "bitp2_neg": 0.15,
+    "bitp3_pos": 0.053,
+    "bitp3_neg": 0.062
+   }
+  },
+  "gate10": {
+   "active_frac": 0.7308349609375,
+   "carries": {
+    "mul_ll_pos": 0.153,
+    "mul_ll_neg": 0.079,
+    "mul_lh_pos": 0.12,
+    "mul_lh_neg": 0.055,
+    "mul_hl_pos": 0.16,
+    "mul_hl_neg": 0.073,
+    "bitp2_pos": 0.101
+   }
+  },
+  "gate14": {
+   "active_frac": 0.95947265625,
+   "carries": {
+    "mul_ll_pos": 0.09,
+    "mul_ll_neg": 0.106,
+    "mul_hl_pos": 0.106,
+    "mul_hl_neg": 0.131,
+    "bitp1_pos": 0.113,
+    "bitp1_neg": 0.069,
+    "bitp2_pos": 0.124,
+    "bitp2_neg": 0.11,
+    "bitp3_pos": 0.074,
+    "bitp3_neg": 0.094
+   }
+  },
+  "gate15": {
+   "active_frac": 1.0,
+   "carries": {
+    "mul_ll_pos": 0.059,
+    "mul_lh_pos": 0.106,
+    "mul_lh_neg": 0.087,
+    "mul_hl_pos": 0.067,
+    "bitp0_pos": 0.122,
+    "bitp0_neg": 0.067,
+    "bitp3_pos": 0.344,
+    "bitp3_neg": 0.241
+   }
+  },
+  "gate18": {
+   "active_frac": 1.0,
+   "carries": {
+    "mul_ll_pos": 0.242,
+    "mul_ll_neg": 0.145,
+    "mul_lh_pos": 0.138,
+    "mul_lh_neg": 0.107,
+    "mul_hl_pos": 0.259,
+    "mul_hl_neg": 0.12,
+    "bitp1_pos": 0.061,
+    "bitp3_pos": 0.086
+   }
+  },
+  "gate19": {
+   "active_frac": 0.707275390625,
+   "carries": {
+    "mul_ll_neg": 0.07,
+    "mul_hl_pos": 0.06,
+    "mul_hl_neg": 0.071,
+    "bitp1_pos": 0.087,
+    "bitp1_neg": 0.101,
+    "bitp2_neg": 0.085
+   }
+  },
+  "gate22": {
+   "active_frac": 1.0,
+   "carries": {
+    "mul_lh_pos": 0.073,
+    "mul_lh_neg": 0.063,
+    "bitp0_pos": 0.086,
+    "bitp3_pos": 0.35,
+    "bitp3_neg": 0.126
+   }
+  },
+  "down4": {
+   "active_frac": 0.5694580078125,
+   "carries": {
+    "add_b0": 67584.379,
+    "add_b1": 1411.655,
+    "add_b2": -0.173,
+    "add_b3": 0.127,
+    "sub_b0": 44016.641,
+    "sub_b1": -90.278,
+    "sub_b2": -1.148,
+    "mul_ll_pos": 241.016,
+    "mul_ll_neg": 4.154073941367641e+17,
+    "mul_lh_neg": 4188121246955.685,
+    "mul_hl_neg": 11397424709306.703,
+    "bitp0_pos": 0.311,
+    "bitp0_neg": 82736.485,
+    "bitp1_pos": 0.339,
+    "bitp1_neg": -177370.538,
+    "bitp2_pos": 0.366,
+    "bitp2_neg": -75296.23,
+    "bitp3_pos": 0.312,
+    "bitp3_neg": 19695.063
+   }
+  },
+  "down11": {
+   "active_frac": 0.999267578125,
+   "carries": {
+    "add_b0": 82753.046,
+    "add_b1": 1986.267,
+    "add_b2": 8.021,
+    "add_b3": 0.193,
+    "sub_b0": -31458.876,
+    "sub_b1": -3787.901,
+    "sub_b2": -12.351,
+    "sub_b3": 0.406,
+    "mul_ll_pos": -1368.659,
+    "mul_ll_neg": -9.995878616374675e+18,
+    "mul_lh_neg": 60117585733684.87,
+    "mul_hl_pos": 0.054,
+    "mul_hl_neg": -82628764628489.03,
+    "bitp0_neg": 7272.829,
+    "bitp1_neg": 12402.105,
+    "bitp2_neg": -121.743,
+    "bitp3_neg": 719.581
+   }
+  },
+  "down15": {
+   "active_frac": 0.82568359375,
+   "carries": {
+    "add_b0": 45954.037,
+    "add_b1": 47.381,
+    "add_b2": -2.825,
+    "add_b3": 0.172,
+    "sub_b0": -69371.438,
+    "sub_b1": -266.696,
+    "sub_b2": -1.788,
+    "mul_ll_pos": 48.211,
+    "mul_ll_neg": 1.2852837615930493e+19,
+    "mul_lh_pos": 0.591,
+    "mul_lh_neg": -45526529875572.664,
+    "mul_hl_pos": 0.536,
+    "mul_hl_neg": 16542953239036.422,
+    "bitp0_neg": -725.772,
+    "bitp1_neg": -1497.386,
+    "bitp2_neg": -193.671,
+    "bitp3_neg": 2695.499
+   }
+  },
+  "down23": {
+   "active_frac": 0.897216796875,
+   "carries": {
+    "add_b0": 1475.145,
+    "add_b1": -7.001,
+    "add_b2": -0.123,
+    "sub_b0": 369260.977,
+    "sub_b1": 4578.038,
+    "sub_b2": 20.01,
+    "sub_b3": 0.33,
+    "mul_ll_pos": -158.989,
+    "mul_ll_neg": 4.630276576474763e+17,
+    "mul_lh_neg": 1775008224251.193,
+    "mul_hl_neg": -15353436713164.477,
+    "bitp0_pos": 0.243,
+    "bitp0_neg": 147362.554,
+    "bitp1_pos": 0.114,
+    "bitp1_neg": 95615.576,
+    "bitp2_pos": 0.115,
+    "bitp2_neg": 32494.021,
+    "bitp3_pos": 0.104,
+    "bitp3_neg": -4601.277
+   }
+  },
+  "down24": {
+   "active_frac": 0.6192626953125,
+   "carries": {
+    "add_b0": 88698.835,
+    "add_b1": 645.848,
+    "add_b2": -1.868,
+    "add_b3": 0.07,
+    "sub_b0": -90371.983,
+    "sub_b1": -294.333,
+    "sub_b2": -3.945,
+    "sub_b3": 0.05,
+    "mul_ll_pos": -57.298,
+    "mul_ll_neg": -4.269929216771992e+17,
+    "mul_lh_neg": 5255327149058.65,
+    "mul_hl_neg": -28111575652778.973,
+    "bitp0_pos": 0.443,
+    "bitp0_neg": -63602.13,
+    "bitp1_pos": 0.52,
+    "bitp1_neg": -214732.806,
+    "bitp2_pos": 0.437,
+    "bitp2_neg": -67273.407,
+    "bitp3_pos": 0.218,
+    "bitp3_neg": 27548.724
+   }
+  }
+ },
+ "hard_mask_hidden_rms": {
+  "add_b0": {
+   "clean": 281678007.6612301,
+   "masked": 179938411.45249277
+  },
+  "add_b1": {
+   "clean": 259727805.75258917,
+   "masked": 265091890.9380031
+  },
+  "add_b2": {
+   "clean": 259270927.44532576,
+   "masked": 155575372.66931152
+  },
+  "add_b3": {
+   "clean": 261019049.28912157,
+   "masked": 237337288.80165038
+  },
+  "sub_b0": {
+   "clean": 274289283.1297712,
+   "masked": 304454545.84063905
+  },
+  "sub_b1": {
+   "clean": 268154740.71106836,
+   "masked": 317613374.60786957
+  },
+  "sub_b2": {
+   "clean": 271186711.81681377,
+   "masked": 228831096.33117154
+  },
+  "sub_b3": {
+   "clean": 269546673.0188798,
+   "masked": 272357536.1868233
+  },
+  "mul_ll_pos": {
+   "clean": 1422166422772067.2,
+   "masked": 1642174909180696.8
+  },
+  "mul_ll_neg": {
+   "clean": 0.0,
+   "masked": 1304309454646.4807
+  },
+  "mul_lh_pos": {
+   "clean": 1320667079836549.8,
+   "masked": 1419911725856079.2
+  },
+  "mul_lh_neg": {
+   "clean": 0.0,
+   "masked": 117429594194.1064
+  },
+  "mul_hl_pos": {
+   "clean": 1346523760826285.8,
+   "masked": 1323302260553578.5
+  },
+  "mul_hl_neg": {
+   "clean": 0.0,
+   "masked": 4360386011009.6914
+  },
+  "bitp0_pos": {
+   "clean": 514083.87113631563,
+   "masked": 409086.2486689362
+  },
+  "bitp0_neg": {
+   "clean": 0.0,
+   "masked": 1221.6458620131255
+  },
+  "bitp1_pos": {
+   "clean": 522094.8264563632,
+   "masked": 440124.85694987274
+  },
+  "bitp1_neg": {
+   "clean": 0.0,
+   "masked": 489.5072410215796
+  },
+  "bitp2_pos": {
+   "clean": 534457.2305152209,
+   "masked": 505230.15702134516
+  },
+  "bitp2_neg": {
+   "clean": 0.0,
+   "masked": 8569.073067672529
+  },
+  "bitp3_pos": {
+   "clean": 541378.6293459504,
+   "masked": 555902.4618726621
+  },
+  "bitp3_neg": {
+   "clean": 0.0,
+   "masked": 1046.828019790542
+  }
+ },
+ "down_only_mask_relmse_per_bus": [
+  0.003681752393677005,
+  0.0030693774062743873,
+  0.0027149943633360796,
+  0.004112906927215866
+ ],
+ "up_only_mask_relmse_per_bus": [
+  0.02190608915248267,
+  0.002532804249196805,
+  0.008204489269784645,
+  0.009210822391330387
+ ],
+ "gate_only_mask_relmse_per_bus": [
+  0.000105976820264176,
+  3.364869419715195e-05,
+  0.007747980811620266,
+  0.00907592569836711
+ ],
+ "up+gate_mask_relmse_per_bus": [
+  0.020505874136329552,
+  0.002586032124484159,
+  0.014131251999952554,
+  0.01762113917851582
+ ],
+ "bus_dims": [
+  52,
+  53,
+  54,
+  59
+ ]
+}

@@ -1,0 +1,231 @@
+{
+ "up": {
+  "n_groups": 14,
+  "groups": [
+   {
+    "units": [
+     "add_b0"
+    ],
+    "best_cos": 0.4999999999999995,
+    "best_cos_norm_coords": 0.5125057645357183
+   },
+   {
+    "units": [
+     "add_b1"
+    ],
+    "best_cos": 0.49999999999999944,
+    "best_cos_norm_coords": 0.48420183220993684
+   },
+   {
+    "units": [
+     "add_b2"
+    ],
+    "best_cos": 0.5000000000000016,
+    "best_cos_norm_coords": 0.5322221994929888
+   },
+   {
+    "units": [
+     "add_b3"
+    ],
+    "best_cos": 0.4999999999999996,
+    "best_cos_norm_coords": 0.4798226877460927
+   },
+   {
+    "units": [
+     "sub_b0"
+    ],
+    "best_cos": 0.5000000000000007,
+    "best_cos_norm_coords": 0.512505764535717
+   },
+   {
+    "units": [
+     "sub_b1"
+    ],
+    "best_cos": 0.5000000000000006,
+    "best_cos_norm_coords": 0.4842018322099379
+   },
+   {
+    "units": [
+     "sub_b2"
+    ],
+    "best_cos": 0.49999999999999845,
+    "best_cos_norm_coords": 0.5322221994929921
+   },
+   {
+    "units": [
+     "sub_b3"
+    ],
+    "best_cos": 0.5000000000000004,
+    "best_cos_norm_coords": 0.4798226877460935
+   },
+   {
+    "units": [
+     "mul_ll_pos",
+     "mul_ll_neg",
+     "mul_lh_pos",
+     "mul_lh_neg"
+    ],
+    "best_cos": 0.9999961853811331,
+    "best_cos_norm_coords": 0.816499005373306
+   },
+   {
+    "units": [
+     "mul_hl_pos",
+     "mul_hl_neg"
+    ],
+    "best_cos": 0.9999923708083173,
+    "best_cos_norm_coords": 0.7071097121144596
+   },
+   {
+    "units": [
+     "bitp0_pos",
+     "bitp0_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp1_pos",
+     "bitp1_neg"
+    ],
+    "best_cos": 1.0000000000000002,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp2_pos",
+     "bitp2_neg"
+    ],
+    "best_cos": 1.0000000000000002,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp3_pos",
+     "bitp3_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0
+   }
+  ],
+  "frac_ge_0_9": 0.42857142857142855,
+  "frac_ge_0_9_norm_coords": 0.2857142857142857,
+  "single_slice_frac_ge_0_9": 0.0,
+  "n_single_slices": 22
+ },
+ "gate": {
+  "n_groups": 6,
+  "groups": [
+   {
+    "units": [
+     "mul_ll_pos",
+     "mul_ll_neg",
+     "mul_hl_pos",
+     "mul_hl_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0000000000000002
+   },
+   {
+    "units": [
+     "mul_lh_pos",
+     "mul_lh_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp0_pos",
+     "bitp0_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp1_pos",
+     "bitp1_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp2_pos",
+     "bitp2_neg"
+    ],
+    "best_cos": 0.9999999999999999,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp3_pos",
+     "bitp3_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0
+   }
+  ],
+  "frac_ge_0_9": 1.0,
+  "frac_ge_0_9_norm_coords": 1.0,
+  "single_slice_frac_ge_0_9": 0.0,
+  "n_single_slices": 14
+ },
+ "down": {
+  "n_groups": 4,
+  "groups": [
+   {
+    "units": [
+     "add_b0",
+     "add_b1",
+     "add_b2",
+     "add_b3"
+    ],
+    "best_cos": 1.0000000000000002,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "sub_b0",
+     "sub_b1",
+     "sub_b2",
+     "sub_b3"
+    ],
+    "best_cos": 0.9999999999999998,
+    "best_cos_norm_coords": 0.9999999999999998
+   },
+   {
+    "units": [
+     "mul_ll_pos",
+     "mul_ll_neg",
+     "mul_lh_pos",
+     "mul_lh_neg",
+     "mul_hl_pos",
+     "mul_hl_neg"
+    ],
+    "best_cos": 0.9999999999708962,
+    "best_cos_norm_coords": 1.0
+   },
+   {
+    "units": [
+     "bitp0_pos",
+     "bitp0_neg",
+     "bitp1_pos",
+     "bitp1_neg",
+     "bitp2_pos",
+     "bitp2_neg",
+     "bitp3_pos",
+     "bitp3_neg"
+    ],
+    "best_cos": 1.0,
+    "best_cos_norm_coords": 1.0000000000000002
+   }
+  ],
+  "frac_ge_0_9": 1.0,
+  "frac_ge_0_9_norm_coords": 1.0,
+  "single_slice_frac_ge_0_9": 0.09090909090909091,
+  "n_single_slices": 22
+ }
+}
