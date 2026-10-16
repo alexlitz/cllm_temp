@@ -120,6 +120,22 @@ features ⇒ utilization fills up" prior fails here.
 
 ### (d) The ±1/SCALE tiny-weights finding (headline)
 
+> **ERRATUM (2026-10-16, wave 3 — see `INTERP_TRANSCODERS.md` §0; independently
+> re-checked on `/dev/shm/sae_corpus.pt`, 15,000 eval rows).** The 16 "tiny"
+> units are NOT the sink lanes / 1/b as described below. 14/16 are the −SCALE
+> SwiGLU neg-half units (`mul_{ll,lh,hl}_neg`, `bitp{0..3}_neg`) and their
+> `contrib_*_neg` series — **identically 0.0 on every row** (silu(−1e6·x) = −0.0
+> for integer x ≥ 1), dead by construction (cf. INTERP_ACDC neg-half pruned,
+> optimizer P1 proof). Their "probe R² > 0.9" is the `ss_tot.clamp(min=1e-30)`
+> 0/0 in `probe.py` on a constant target; their "corr = 0" is undefined-on-constant.
+> Only **2/16 are live and load-bearing**: `contrib_add_b0_dim52` /
+> `contrib_sub_b0_dim53` (max 1.19e-7) — and those get no atom/feature in any
+> SAE or transcoder run. Corrected headline: **2/2 live tiny units invisible;
+> 14/16 were dead constants.** Separately, this substrate's `readout()`
+> recomputes results from the integer operands (reads `x1` only at `sinkval`),
+> so "load-bearing" in §(f) below means "moves the residual", not "changes the
+> output"; INTERP_TRANSCODERS §1.1 adds an x1-only readout for output-level tests.
+
 16/63 units have |series|max < 1e-5 (the 8 sink lanes, sinkval=1/b with
 range [2.3e-10, 1], the 1e-6-weighted mul/bit contribution series). Across
 ALL 260 runs: **tiny_aligned = 0.00** — not one tiny-but-load-bearing unit
