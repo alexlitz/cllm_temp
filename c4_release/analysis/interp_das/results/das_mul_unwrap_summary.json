@@ -1,0 +1,2582 @@
+[
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    89.89317913388565,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    82.19151883289994,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    58.96165266978226,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    18.24931374225376,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    29.918299369989466,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    19.24545876377918,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    16.380012952605203,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    39.298736253050684,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    20.88180941883464,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    0.022992780794793895,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    7.198126969132297,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_lean",
+  "var": "p_lh",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "faithful",
+    0.0,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "faithful",
+    0.0,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "faithful",
+    0.0,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "faithful",
+    0.0,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "faithful",
+    0.0,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   0
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   0
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    71.88208680454692,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    50.433388196954134,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    67.70814256218995,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    22.78397378146261,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    19.45108211644429,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    13.673987448221373,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    20.36263444934953,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    41.07897588523946,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    66.91678764850397,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    54.90547891270716,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    50.17510038701188,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    66.17949976228117,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    65.27188278809177,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    52.00424069820379,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    71.57591206383069,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    72.74355514390695,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   4
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   4
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   5
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "r",
+   5
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    19.845651080483268,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    30.612738285400837,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    27.159215389397435,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "cross",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    23.328120318164956,
+    true,
+    true,
+    true
+   ],
+   [
+    0.0,
+    "fail",
+    39.9513036900779,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    17.414688918873697,
+    true,
+    true,
+    true
+   ],
+   [
+    0.0,
+    "fail",
+    75.32626867691039,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    35.5970615104052,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   0
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   0
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    89.89317913388565,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    82.19151883289994,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    58.96165266978226,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    18.24931374225376,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    29.918299369989466,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    19.24545876377918,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    16.380012952605203,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    39.298736253050684,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   4
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   4
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "illusion[read:mix,write:mix]",
+    null,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   5
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   5
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    35.556605256970094,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    37.7120582548588,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    51.2516318400709,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "p_lh",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    0.3815665415835228,
+    true,
+    true,
+    true
+   ],
+   [
+    0.0,
+    "fail",
+    89.99920376539119,
+    false,
+    false,
+    false
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    53.25390155357847,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    48.222123395999716,
+    true,
+    true,
+    true
+   ],
+   [
+    1.0,
+    "illusion[read:designed,write:mix]",
+    22.607454456653524,
+    true,
+    true,
+    true
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_half_orig",
+  "var": "pp01",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    82.67420024476256,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    66.949666885843,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    54.95060070543055,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    89.94682178615805,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    87.56681205778918,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    42.55564595001162,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    83.99388709385286,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    86.59077493648745,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    74.2655789664258,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    69.33836195503171,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    57.04985494842875,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "p_lh",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    76.19069146704834,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    88.93614318111439,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    89.99580264878767,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    70.9935094640697,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    88.72956588329625,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    70.40604805231403,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    87.85941070536006,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    76.61429286704809,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   2
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    89.98439988611192,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    88.10555559782586,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    85.47778351674876,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    89.8017594742091,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    89.84090844026484,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "r",
+   3
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    null,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "adam",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    83.41286837702687,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    81.97728047214649,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    76.31274298657989,
+    false,
+    false,
+    false
+   ]
+  ]
+ },
+ {
+  "machine": "MUL_school_orig",
+  "var": "pp01",
+  "site": [
+   "h",
+   1
+  ],
+  "opt": "lm",
+  "runs": [
+   [
+    0.0,
+    "fail",
+    85.85953089513342,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    89.85736359381838,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    85.5416743710974,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    89.62273457002146,
+    false,
+    false,
+    false
+   ],
+   [
+    0.0,
+    "fail",
+    88.62133141334756,
+    false,
+    false,
+    false
+   ]
+  ]
+ }
+]
