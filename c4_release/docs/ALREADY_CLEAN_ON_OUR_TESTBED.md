@@ -200,6 +200,15 @@ algorithm, ~4 factors. A regime where "feature" is exactly enumerable. The
 right reading is directional evidence with ground truth, not a measurement
 of real-world networks.
 
+> **Follow-up (2026-10-16): the single-task caveat was tested in
+> `SUPERPOSITION_PRESSURE.md`** (169 models, K = 1/2/4/8 exclusive tasks ×
+> width 8–128 × Zipf sparsity, same census). K=1 replicates this doc (74–90%
+> mono). With **K ≥ 4 tasks the nets genuinely mix**: 22–51% of
+> individually load-bearing neurons are needed by ≥2 tasks for *different*
+> functions (task-swap test), and mono-% drops to 1–9%. Pressure does not
+> create the mixing; it strips the redundancy that hides it. So "coarsening,
+> not mixing" holds for one task (and mostly for K=2), not in general.
+
 ## 5. Reproduce
 
 ```
