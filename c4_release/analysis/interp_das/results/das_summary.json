@@ -1,0 +1,11992 @@
+{
+ "table": [
+  {
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.996337890625,
+    "majority": 0.520751953125,
+    "sec": 1.2039918899536133
+   },
+   "lm": [
+    [
+     0.003662109375,
+     "fail",
+     null
+    ],
+    [
+     0.017822265625,
+     "fail",
+     null
+    ],
+    [
+     0.00244140625,
+     "fail",
+     null
+    ],
+    [
+     0.004638671875,
+     "fail",
+     null
+    ],
+    [
+     0.00439453125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.002197265625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.010498046875,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.003662109375,
+     "fail",
+     null
+    ],
+    [
+     0.002685546875,
+     "fail",
+     null
+    ],
+    [
+     0.00439453125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.520751953125,
+    "sec": 1.2433555126190186
+   },
+   "lm": [
+    [
+     0.01806640625,
+     "fail",
+     89.90736761566329
+    ],
+    [
+     0.04931640625,
+     "fail",
+     89.8889988390756
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     80.76840940057598
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:future]",
+     89.98139642105131
+    ],
+    [
+     0.969482421875,
+     "illusion[read:mix,write:mix]",
+     84.06104653442074
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     78.62265378733414
+    ],
+    [
+     0.0,
+     "fail",
+     82.0712669707875
+    ],
+    [
+     0.004638671875,
+     "fail",
+     89.06728831866678
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.4404296875,
+     "fail",
+     87.45171307978899
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:future]",
+     88.88906226372018
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:future]",
+     88.89757554841188
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.520751953125,
+    "sec": 1.149921178817749
+   },
+   "lm": [
+    [
+     0.828125,
+     "fail",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:future]",
+     null
+    ],
+    [
+     0.485595703125,
+     "fail",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     0.5390625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.01806640625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.460693359375,
+     "fail",
+     null
+    ],
+    [
+     0.003173828125,
+     "fail",
+     null
+    ],
+    [
+     0.0068359375,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.520751953125,
+    "sec": 1.1447134017944336
+   },
+   "lm": [
+    [
+     0.3310546875,
+     "fail",
+     null
+    ],
+    [
+     0.48681640625,
+     "fail",
+     null
+    ],
+    [
+     0.765625,
+     "fail",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     0.494873046875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.002685546875,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.3203125,
+     "fail",
+     null
+    ],
+    [
+     0.003173828125,
+     "fail",
+     null
+    ],
+    [
+     0.007080078125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.520751953125,
+    "sec": 0.006794929504394531
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.00244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0009765625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.520751953125,
+    "sec": 0.005980491638183594
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0029296875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.48681640625,
+     "fail",
+     null
+    ],
+    [
+     0.48681640625,
+     "fail",
+     null
+    ],
+    [
+     0.23193359375,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c2",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.507568359375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c2",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.994384765625,
+    "majority": 0.510986328125,
+    "sec": 0.00751805305480957
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c2",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.507568359375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c2",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.99462890625,
+    "majority": 0.510986328125,
+    "sec": 0.006561994552612305
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c2",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.507568359375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c2",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.510986328125,
+    "sec": 0.0053827762603759766
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     0.00047715789045621687
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     89.61242971252913
+    ],
+    [
+     1.0,
+     "faithful",
+     0.0014892066594059845
+    ],
+    [
+     0.107421875,
+     "fail",
+     27.43557098268469
+    ],
+    [
+     1.0,
+     "faithful",
+     0.00034465394439248294
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     85.24808833894217
+    ],
+    [
+     0.0,
+     "fail",
+     89.3386069720036
+    ],
+    [
+     0.000244140625,
+     "fail",
+     81.17134450265952
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c2",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.507568359375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c2",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.510986328125,
+    "sec": 1.0030560493469238
+   },
+   "lm": [
+    [
+     0.001953125,
+     "fail",
+     null
+    ],
+    [
+     0.005615234375,
+     "fail",
+     null
+    ],
+    [
+     0.0029296875,
+     "fail",
+     null
+    ],
+    [
+     0.005859375,
+     "fail",
+     null
+    ],
+    [
+     0.001220703125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c2",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.507568359375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c2",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.510986328125,
+    "sec": 0.006622791290283203
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "ADD_ripple",
+   "var": "c2",
+   "dist": "uniform",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.507568359375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_ripple",
+    "var": "c2",
+    "dist": "uniform",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.510986328125,
+    "sec": 1.1119303703308105
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "ADD_whole",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_whole",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.525634765625,
+    "majority": 0.520751953125,
+    "sec": 0.003195047378540039
+   },
+   "lm": [
+    [
+     0.213623046875,
+     "fail",
+     null
+    ],
+    [
+     0.07080078125,
+     "fail",
+     null
+    ],
+    [
+     0.018798828125,
+     "fail",
+     null
+    ],
+    [
+     0.091552734375,
+     "fail",
+     null
+    ],
+    [
+     0.023681640625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.202392578125,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.213623046875,
+     "fail",
+     null
+    ],
+    [
+     0.07080078125,
+     "fail",
+     null
+    ],
+    [
+     0.018798828125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_whole",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_whole",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.525634765625,
+    "majority": 0.520751953125,
+    "sec": 0.0033838748931884766
+   },
+   "lm": [
+    [
+     0.081298828125,
+     "fail",
+     null
+    ],
+    [
+     0.07080078125,
+     "fail",
+     null
+    ],
+    [
+     0.018798828125,
+     "fail",
+     null
+    ],
+    [
+     0.0888671875,
+     "fail",
+     null
+    ],
+    [
+     0.024169921875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.081298828125,
+     "fail",
+     null
+    ],
+    [
+     0.07080078125,
+     "fail",
+     null
+    ],
+    [
+     0.018798828125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "ADD_whole",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.48681640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "ADD_whole",
+    "var": "c1",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.525146484375,
+    "majority": 0.520751953125,
+    "sec": 0.00397491455078125
+   },
+   "lm": [
+    [
+     0.2841796875,
+     "fail",
+     null
+    ],
+    [
+     0.03125,
+     "fail",
+     null
+    ],
+    [
+     0.02001953125,
+     "fail",
+     null
+    ],
+    [
+     0.092041015625,
+     "fail",
+     null
+    ],
+    [
+     0.01904296875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.2841796875,
+     "fail",
+     null
+    ],
+    [
+     0.03125,
+     "fail",
+     null
+    ],
+    [
+     0.02001953125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.503173828125,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "CMP_EQ",
+    "var": "eq",
+    "dist": "cmp",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.53759765625,
+    "majority": 0.53759765625,
+    "sec": 0.005534172058105469
+   },
+   "lm": [
+    [
+     0.463623046875,
+     "fail",
+     null
+    ],
+    [
+     0.503173828125,
+     "fail",
+     null
+    ],
+    [
+     0.463623046875,
+     "fail",
+     null
+    ],
+    [
+     0.463623046875,
+     "fail",
+     null
+    ],
+    [
+     0.4638671875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.471923828125,
+     "fail",
+     null
+    ],
+    [
+     0.471923828125,
+     "fail",
+     null
+    ],
+    [
+     0.47119140625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.498046875,
+     "fail",
+     null
+    ],
+    [
+     0.49755859375,
+     "fail",
+     null
+    ],
+    [
+     0.499267578125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.503173828125,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "CMP_EQ",
+    "var": "eq",
+    "dist": "cmp",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.53759765625,
+    "majority": 0.53759765625,
+    "sec": 0.004859447479248047
+   },
+   "lm": [
+    [
+     0.503173828125,
+     "fail",
+     null
+    ],
+    [
+     0.4658203125,
+     "fail",
+     null
+    ],
+    [
+     0.484130859375,
+     "fail",
+     null
+    ],
+    [
+     0.463623046875,
+     "fail",
+     null
+    ],
+    [
+     0.463623046875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.49462890625,
+     "fail",
+     null
+    ],
+    [
+     0.48681640625,
+     "fail",
+     null
+    ],
+    [
+     0.48681640625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.505615234375,
+     "fail",
+     null
+    ],
+    [
+     0.5068359375,
+     "fail",
+     null
+    ],
+    [
+     0.503173828125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.503173828125,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "CMP_EQ",
+    "var": "eq",
+    "dist": "cmp",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.878173828125,
+    "majority": 0.53759765625,
+    "sec": 0.006142854690551758
+   },
+   "lm": [
+    [
+     0.463623046875,
+     "fail",
+     null
+    ],
+    [
+     0.4609375,
+     "fail",
+     null
+    ],
+    [
+     0.53271484375,
+     "fail",
+     null
+    ],
+    [
+     0.505859375,
+     "fail",
+     null
+    ],
+    [
+     0.485107421875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.49658203125,
+     "fail",
+     null
+    ],
+    [
+     0.455322265625,
+     "fail",
+     null
+    ],
+    [
+     0.4921875,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.49755859375,
+     "fail",
+     null
+    ],
+    [
+     0.5068359375,
+     "fail",
+     null
+    ],
+    [
+     0.490478515625,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.503173828125,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "CMP_EQ",
+    "var": "eq",
+    "dist": "cmp",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.53759765625,
+    "sec": 0.004495859146118164
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     37.23743929303436
+    ],
+    [
+     1.0,
+     "faithful",
+     39.77070418716198
+    ],
+    [
+     0.999267578125,
+     "faithful",
+     40.228412879908916
+    ],
+    [
+     1.0,
+     "faithful",
+     36.30942604023109
+    ],
+    [
+     0.92041015625,
+     "fail",
+     41.7557337272836
+    ]
+   ],
+   "adam": [
+    [
+     0.9990234375,
+     "faithful",
+     22.346943816115747
+    ],
+    [
+     0.667236328125,
+     "fail",
+     45.00000000014801
+    ],
+    [
+     0.99951171875,
+     "faithful",
+     31.687769755352356
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.50244140625,
+     "fail",
+     9.493959203536681
+    ],
+    [
+     0.4873046875,
+     "fail",
+     37.58769608519278
+    ],
+    [
+     0.48779296875,
+     "fail",
+     77.60260782080292
+    ]
+   ]
+  },
+  {
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.503173828125,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "CMP_EQ",
+    "var": "eq",
+    "dist": "cmp",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.53759765625,
+    "sec": 0.0046308040618896484
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     44.88398917002169
+    ],
+    [
+     1.0,
+     "faithful",
+     41.62909004993285
+    ],
+    [
+     1.0,
+     "faithful",
+     42.70217374533223
+    ],
+    [
+     1.0,
+     "faithful",
+     40.547439291138375
+    ],
+    [
+     1.0,
+     "faithful",
+     44.60780891068902
+    ]
+   ],
+   "adam": [
+    [
+     0.5244140625,
+     "fail",
+     72.63726737469304
+    ],
+    [
+     1.0,
+     "faithful",
+     44.49332475054721
+    ],
+    [
+     0.837646484375,
+     "fail",
+     54.94149519864096
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.503173828125,
+     "fail",
+     89.99999869329955
+    ],
+    [
+     0.503173828125,
+     "fail",
+     89.99997539413681
+    ],
+    [
+     0.503173828125,
+     "fail",
+     89.99999406501652
+    ]
+   ]
+  },
+  {
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "h",
+    2
+   ],
+   "k": 1,
+   "floor": 0.503173828125,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "CMP_EQ",
+    "var": "eq",
+    "dist": "cmp",
+    "site": [
+     "h",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.659423828125,
+    "majority": 0.53759765625,
+    "sec": 0.004344940185546875
+   },
+   "lm": [
+    [
+     0.680419921875,
+     "fail",
+     35.19860674972397
+    ],
+    [
+     0.680419921875,
+     "fail",
+     61.93639604137336
+    ],
+    [
+     0.92236328125,
+     "fail",
+     67.4346408532848
+    ],
+    [
+     0.680419921875,
+     "fail",
+     74.46149935238473
+    ],
+    [
+     0.680419921875,
+     "fail",
+     36.212885483577836
+    ]
+   ],
+   "adam": [
+    [
+     0.92236328125,
+     "fail",
+     68.50060287801993
+    ],
+    [
+     0.680419921875,
+     "fail",
+     65.30229243223104
+    ],
+    [
+     0.92236328125,
+     "fail",
+     67.4346408532848
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.680419921875,
+     "fail",
+     35.198606749723815
+    ],
+    [
+     0.680419921875,
+     "fail",
+     61.9363960413736
+    ],
+    [
+     0.92236328125,
+     "fail",
+     67.4346408532848
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.527587890625,
+    "majority": 0.557861328125,
+    "sec": 0.004561424255371094
+   },
+   "lm": [
+    [
+     0.503173828125,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ],
+    [
+     0.498046875,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.52783203125,
+    "majority": 0.557861328125,
+    "sec": 0.0057408809661865234
+   },
+   "lm": [
+    [
+     0.498291015625,
+     "fail",
+     null
+    ],
+    [
+     0.37158203125,
+     "fail",
+     null
+    ],
+    [
+     0.500244140625,
+     "fail",
+     null
+    ],
+    [
+     0.3203125,
+     "fail",
+     null
+    ],
+    [
+     0.362548828125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.528564453125,
+    "majority": 0.557861328125,
+    "sec": 0.011252880096435547
+   },
+   "lm": [
+    [
+     0.345458984375,
+     "fail",
+     null
+    ],
+    [
+     0.34326171875,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ],
+    [
+     0.23583984375,
+     "fail",
+     null
+    ],
+    [
+     0.2314453125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.532958984375,
+    "majority": 0.557861328125,
+    "sec": 0.010147571563720703
+   },
+   "lm": [
+    [
+     0.498779296875,
+     "fail",
+     null
+    ],
+    [
+     0.49755859375,
+     "fail",
+     null
+    ],
+    [
+     0.49658203125,
+     "fail",
+     null
+    ],
+    [
+     0.498291015625,
+     "fail",
+     null
+    ],
+    [
+     0.496337890625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.03955078125,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.552490234375,
+    "majority": 0.557861328125,
+    "sec": 0.021165847778320312
+   },
+   "lm": [
+    [
+     0.500732421875,
+     "fail",
+     null
+    ],
+    [
+     0.498291015625,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.24853515625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.97607421875,
+    "majority": 0.557861328125,
+    "sec": 0.018504619598388672
+   },
+   "lm": [
+    [
+     0.644287109375,
+     "fail",
+     null
+    ],
+    [
+     0.447509765625,
+     "fail",
+     null
+    ],
+    [
+     0.551025390625,
+     "fail",
+     null
+    ],
+    [
+     0.486083984375,
+     "fail",
+     null
+    ],
+    [
+     0.507568359375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.38427734375,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    6
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     6
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.557861328125,
+    "sec": 0.009241342544555664
+   },
+   "lm": [
+    [
+     0.497802734375,
+     "fail",
+     89.98736318377337
+    ],
+    [
+     0.497802734375,
+     "fail",
+     89.99912007407302
+    ],
+    [
+     0.497802734375,
+     "fail",
+     89.99151444402239
+    ],
+    [
+     0.497802734375,
+     "fail",
+     89.99371115259228
+    ],
+    [
+     0.497802734375,
+     "fail",
+     89.99965600639324
+    ]
+   ],
+   "adam": [
+    [
+     0.52978515625,
+     "fail",
+     76.38400164894844
+    ],
+    [
+     0.0,
+     "fail",
+     89.99986426333703
+    ],
+    [
+     0.0,
+     "fail",
+     87.7415002007926
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    7
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     7
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.557861328125,
+    "sec": 0.008435487747192383
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    8
+   ],
+   "k": 1,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     8
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.557861328125,
+    "sec": 0.005534172058105469
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.579345703125,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.497802734375,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.527587890625,
+    "majority": 0.557861328125,
+    "sec": 0.0038759708404541016
+   },
+   "lm": [
+    [
+     0.16357421875,
+     "fail",
+     null
+    ],
+    [
+     0.316162109375,
+     "fail",
+     null
+    ],
+    [
+     0.057861328125,
+     "fail",
+     null
+    ],
+    [
+     0.09716796875,
+     "fail",
+     null
+    ],
+    [
+     0.21923828125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.52783203125,
+    "majority": 0.557861328125,
+    "sec": 0.005053281784057617
+   },
+   "lm": [
+    [
+     0.08837890625,
+     "fail",
+     null
+    ],
+    [
+     0.072021484375,
+     "fail",
+     null
+    ],
+    [
+     0.16796875,
+     "fail",
+     null
+    ],
+    [
+     0.02685546875,
+     "fail",
+     null
+    ],
+    [
+     0.287841796875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.528564453125,
+    "majority": 0.557861328125,
+    "sec": 0.009181022644042969
+   },
+   "lm": [
+    [
+     0.00341796875,
+     "fail",
+     null
+    ],
+    [
+     0.00341796875,
+     "fail",
+     null
+    ],
+    [
+     0.00244140625,
+     "fail",
+     null
+    ],
+    [
+     0.010498046875,
+     "fail",
+     null
+    ],
+    [
+     0.3330078125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.532958984375,
+    "majority": 0.557861328125,
+    "sec": 0.018552303314208984
+   },
+   "lm": [
+    [
+     0.001220703125,
+     "fail",
+     null
+    ],
+    [
+     0.004150390625,
+     "fail",
+     null
+    ],
+    [
+     0.0048828125,
+     "fail",
+     null
+    ],
+    [
+     0.041015625,
+     "fail",
+     null
+    ],
+    [
+     0.04150390625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.552490234375,
+    "majority": 0.557861328125,
+    "sec": 0.019057750701904297
+   },
+   "lm": [
+    [
+     0.07861328125,
+     "fail",
+     null
+    ],
+    [
+     0.004150390625,
+     "fail",
+     null
+    ],
+    [
+     0.01025390625,
+     "fail",
+     null
+    ],
+    [
+     0.002685546875,
+     "fail",
+     null
+    ],
+    [
+     0.33349609375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.97607421875,
+    "majority": 0.557861328125,
+    "sec": 0.014106273651123047
+   },
+   "lm": [
+    [
+     0.074462890625,
+     "fail",
+     null
+    ],
+    [
+     0.002685546875,
+     "fail",
+     null
+    ],
+    [
+     0.009033203125,
+     "fail",
+     null
+    ],
+    [
+     0.001708984375,
+     "fail",
+     null
+    ],
+    [
+     0.370849609375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    6
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     6
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.557861328125,
+    "sec": 0.006994724273681641
+   },
+   "lm": [
+    [
+     0.007080078125,
+     "fail",
+     88.26940182781392
+    ],
+    [
+     0.004638671875,
+     "fail",
+     85.85402866662659
+    ],
+    [
+     0.002197265625,
+     "fail",
+     88.83733481302667
+    ],
+    [
+     0.00146484375,
+     "fail",
+     68.21529727835504
+    ],
+    [
+     0.30810546875,
+     "fail",
+     79.95818196595566
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     85.32897771707226
+    ],
+    [
+     0.0,
+     "fail",
+     88.2877387072403
+    ],
+    [
+     0.0,
+     "fail",
+     88.998017122276
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    7
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     7
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.557861328125,
+    "sec": 0.007714748382568359
+   },
+   "lm": [
+    [
+     0.865234375,
+     "fail",
+     null
+    ],
+    [
+     0.001220703125,
+     "fail",
+     null
+    ],
+    [
+     0.008544921875,
+     "fail",
+     null
+    ],
+    [
+     0.001708984375,
+     "fail",
+     null
+    ],
+    [
+     0.07177734375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    8
+   ],
+   "k": 2,
+   "floor": 0.497802734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "corr",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     8
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.557861328125,
+    "sec": 0.00580906867980957
+   },
+   "lm": [
+    [
+     0.10400390625,
+     "fail",
+     null
+    ],
+    [
+     0.007080078125,
+     "fail",
+     null
+    ],
+    [
+     0.01416015625,
+     "fail",
+     null
+    ],
+    [
+     0.274169921875,
+     "fail",
+     null
+    ],
+    [
+     0.0712890625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.593017578125,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9998735947109498,
+    "sec": 0.003058195114135742
+   },
+   "lm": [
+    [
+     0.07470703125,
+     "fail",
+     null
+    ],
+    [
+     0.068115234375,
+     "fail",
+     null
+    ],
+    [
+     0.94873046875,
+     "fail",
+     null
+    ],
+    [
+     0.181396484375,
+     "fail",
+     null
+    ],
+    [
+     0.5927734375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0283203125,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.593017578125,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9999999999999962,
+    "sec": 0.004193544387817383
+   },
+   "lm": [
+    [
+     0.5927734375,
+     "fail",
+     89.70200954388743
+    ],
+    [
+     0.174072265625,
+     "fail",
+     89.99999730517602
+    ],
+    [
+     0.592529296875,
+     "fail",
+     89.99999977167359
+    ],
+    [
+     0.282470703125,
+     "fail",
+     89.99999807691904
+    ],
+    [
+     0.108642578125,
+     "fail",
+     89.99994463926356
+    ]
+   ],
+   "adam": [
+    [
+     0.080078125,
+     "fail",
+     82.62845068621668
+    ],
+    [
+     0.0,
+     "fail",
+     79.07860011992727
+    ],
+    [
+     0.0,
+     "fail",
+     89.64516869731703
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_fold",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.593017578125,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_fold",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9999999999999843,
+    "sec": 0.0029609203338623047
+   },
+   "lm": [
+    [
+     0.101318359375,
+     "fail",
+     null
+    ],
+    [
+     0.174072265625,
+     "fail",
+     null
+    ],
+    [
+     0.541015625,
+     "fail",
+     null
+    ],
+    [
+     0.4189453125,
+     "fail",
+     null
+    ],
+    [
+     0.108642578125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.03857421875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.0057184696197509766
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.139404296875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.000732421875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.0052280426025390625
+   },
+   "lm": [
+    [
+     0.44482421875,
+     "fail",
+     null
+    ],
+    [
+     0.212890625,
+     "fail",
+     null
+    ],
+    [
+     0.41845703125,
+     "fail",
+     null
+    ],
+    [
+     0.00048828125,
+     "fail",
+     null
+    ],
+    [
+     0.47509765625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.0069310665130615234
+   },
+   "lm": [
+    [
+     0.23388671875,
+     "fail",
+     null
+    ],
+    [
+     0.39306640625,
+     "fail",
+     null
+    ],
+    [
+     0.471923828125,
+     "fail",
+     null
+    ],
+    [
+     0.364501953125,
+     "fail",
+     null
+    ],
+    [
+     0.452880859375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.008377790451049805
+   },
+   "lm": [
+    [
+     0.449951171875,
+     "fail",
+     null
+    ],
+    [
+     0.3818359375,
+     "fail",
+     null
+    ],
+    [
+     0.42333984375,
+     "fail",
+     null
+    ],
+    [
+     0.384033203125,
+     "fail",
+     null
+    ],
+    [
+     0.313232421875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0107421875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.008892059326171875
+   },
+   "lm": [
+    [
+     0.090576171875,
+     "fail",
+     null
+    ],
+    [
+     0.386474609375,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.099609375,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.419189453125,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.823974609375,
+     "fail",
+     null
+    ],
+    [
+     0.821533203125,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.008552312850952148
+   },
+   "lm": [
+    [
+     0.0927734375,
+     "fail",
+     null
+    ],
+    [
+     0.406005859375,
+     "fail",
+     null
+    ],
+    [
+     0.1005859375,
+     "fail",
+     null
+    ],
+    [
+     0.100830078125,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.419921875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.77392578125,
+     "fail",
+     null
+    ],
+    [
+     0.824951171875,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    6
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     6
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.82177734375,
+    "sec": 0.005471706390380859
+   },
+   "lm": [
+    [
+     0.953125,
+     "fail",
+     89.9915397325741
+    ],
+    [
+     0.967529296875,
+     "fail",
+     89.998294657805
+    ],
+    [
+     0.999755859375,
+     "illusion[read:designed,write:live]",
+     89.9968354914957
+    ],
+    [
+     0.71044921875,
+     "fail",
+     89.99969949687302
+    ],
+    [
+     0.92138671875,
+     "fail",
+     89.99895118578165
+    ]
+   ],
+   "adam": [
+    [
+     0.660400390625,
+     "fail",
+     80.63067051362272
+    ],
+    [
+     0.0,
+     "fail",
+     86.87433189746842
+    ],
+    [
+     0.0,
+     "fail",
+     88.22547768635872
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.82177734375,
+     "fail",
+     69.01309596765667
+    ],
+    [
+     0.71044921875,
+     "fail",
+     89.29673090213947
+    ],
+    [
+     0.71044921875,
+     "fail",
+     89.99736799365729
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    7
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     7
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.82177734375,
+    "sec": 0.009618759155273438
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:future]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    8
+   ],
+   "k": 1,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     8
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.82177734375,
+    "sec": 0.006057262420654297
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.58740234375,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.709228515625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.00514984130859375
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.004866600036621094
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.381103515625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.01117086410522461
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.394775390625,
+     "fail",
+     null
+    ],
+    [
+     0.393798828125,
+     "fail",
+     null
+    ],
+    [
+     0.39697265625,
+     "fail",
+     null
+    ],
+    [
+     0.380615234375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.014804363250732422
+   },
+   "lm": [
+    [
+     0.37646484375,
+     "fail",
+     null
+    ],
+    [
+     0.02197265625,
+     "fail",
+     null
+    ],
+    [
+     0.002685546875,
+     "fail",
+     null
+    ],
+    [
+     0.025634765625,
+     "fail",
+     null
+    ],
+    [
+     0.38720703125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0029296875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.007581233978271484
+   },
+   "lm": [
+    [
+     0.4462890625,
+     "fail",
+     null
+    ],
+    [
+     0.442138671875,
+     "fail",
+     null
+    ],
+    [
+     0.44921875,
+     "fail",
+     null
+    ],
+    [
+     0.45166015625,
+     "fail",
+     null
+    ],
+    [
+     0.448486328125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.420654296875,
+     "fail",
+     null
+    ],
+    [
+     0.004638671875,
+     "fail",
+     null
+    ],
+    [
+     0.71044921875,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.82177734375,
+    "majority": 0.82177734375,
+    "sec": 0.013350963592529297
+   },
+   "lm": [
+    [
+     0.44091796875,
+     "fail",
+     null
+    ],
+    [
+     0.446533203125,
+     "fail",
+     null
+    ],
+    [
+     0.455322265625,
+     "fail",
+     null
+    ],
+    [
+     0.4541015625,
+     "fail",
+     null
+    ],
+    [
+     0.441162109375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.01025390625,
+     "fail",
+     null
+    ],
+    [
+     0.1884765625,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    6
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     6
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.82177734375,
+    "sec": 0.0065419673919677734
+   },
+   "lm": [
+    [
+     0.984130859375,
+     "illusion[read:designed,write:mix]",
+     77.77110861233712
+    ],
+    [
+     0.9775390625,
+     "illusion[read:designed,write:mix]",
+     86.03424329755546
+    ],
+    [
+     0.0009765625,
+     "fail",
+     89.54018980151768
+    ],
+    [
+     0.987548828125,
+     "illusion[read:designed,write:mix]",
+     87.55946596684075
+    ],
+    [
+     0.97314453125,
+     "illusion[read:designed,write:mix]",
+     89.99564205382298
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     76.70433631397051
+    ],
+    [
+     0.0,
+     "fail",
+     82.76937580374795
+    ],
+    [
+     0.0,
+     "fail",
+     87.08255955757305
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     89.34220013633626
+    ],
+    [
+     0.0,
+     "fail",
+     87.30313757622623
+    ],
+    [
+     0.77099609375,
+     "fail",
+     89.53597591697901
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    7
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     7
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.82177734375,
+    "sec": 0.007938623428344727
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.661865234375,
+     "fail",
+     null
+    ],
+    [
+     0.097900390625,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    8
+   ],
+   "k": 2,
+   "floor": 0.71044921875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "corr",
+    "dist": "div_targeted",
+    "site": [
+     "r",
+     8
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.82177734375,
+    "sec": 0.006118297576904297
+   },
+   "lm": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.04150390625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.026123046875,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.04662318783135255,
+    "sec": 0.00392460823059082
+   },
+   "lm": [
+    [
+     0.209228515625,
+     "fail",
+     null
+    ],
+    [
+     0.013916015625,
+     "fail",
+     null
+    ],
+    [
+     0.148193359375,
+     "fail",
+     null
+    ],
+    [
+     0.10400390625,
+     "fail",
+     null
+    ],
+    [
+     0.112060546875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.04866123738191319,
+    "sec": 0.004678487777709961
+   },
+   "lm": [
+    [
+     0.10595703125,
+     "fail",
+     null
+    ],
+    [
+     0.02587890625,
+     "fail",
+     null
+    ],
+    [
+     0.21533203125,
+     "fail",
+     null
+    ],
+    [
+     0.030029296875,
+     "fail",
+     null
+    ],
+    [
+     0.05810546875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.5882480921920319,
+    "sec": 0.0040323734283447266
+   },
+   "lm": [
+    [
+     0.08349609375,
+     "fail",
+     null
+    ],
+    [
+     0.055908203125,
+     "fail",
+     null
+    ],
+    [
+     0.0634765625,
+     "fail",
+     null
+    ],
+    [
+     0.08154296875,
+     "fail",
+     null
+    ],
+    [
+     0.060546875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9998695660314862,
+    "sec": 0.0031478404998779297
+   },
+   "lm": [
+    [
+     0.039794921875,
+     "fail",
+     null
+    ],
+    [
+     0.034423828125,
+     "fail",
+     null
+    ],
+    [
+     0.048095703125,
+     "fail",
+     null
+    ],
+    [
+     0.065673828125,
+     "fail",
+     null
+    ],
+    [
+     0.62158203125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.032958984375,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9999999999999959,
+    "sec": 0.0029151439666748047
+   },
+   "lm": [
+    [
+     0.618408203125,
+     "fail",
+     88.36590306567882
+    ],
+    [
+     0.059814453125,
+     "fail",
+     89.99999694854675
+    ],
+    [
+     0.651123046875,
+     "fail",
+     81.13951768557033
+    ],
+    [
+     0.203125,
+     "fail",
+     89.99999809148456
+    ],
+    [
+     0.05029296875,
+     "fail",
+     89.99994526193545
+    ]
+   ],
+   "adam": [
+    [
+     0.0771484375,
+     "fail",
+     82.62845068061992
+    ],
+    [
+     0.0,
+     "fail",
+     79.07860011988173
+    ],
+    [
+     0.0,
+     "fail",
+     89.64516869686332
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9999999999999798,
+    "sec": 0.0038852691650390625
+   },
+   "lm": [
+    [
+     0.779541015625,
+     "fail",
+     null
+    ],
+    [
+     0.06103515625,
+     "fail",
+     null
+    ],
+    [
+     0.0732421875,
+     "fail",
+     null
+    ],
+    [
+     0.392822265625,
+     "fail",
+     null
+    ],
+    [
+     0.050048828125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.02197265625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    6
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     6
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9999999999999798,
+    "sec": 0.003988742828369141
+   },
+   "lm": [
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.218505859375,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.335205078125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.080322265625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    7
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     7
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.999999999999995,
+    "sec": 0.0033299922943115234
+   },
+   "lm": [
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.5869140625,
+     "fail",
+     null
+    ],
+    [
+     0.263671875,
+     "fail",
+     null
+    ],
+    [
+     0.05810546875,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "q0",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    8
+   ],
+   "k": 1,
+   "floor": 0.621826171875,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "q0",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     8
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.9999999999999978,
+    "sec": 0.0032842159271240234
+   },
+   "lm": [
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ],
+    [
+     0.621826171875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0673828125,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.130859375,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.003977989002437621,
+    "sec": 0.0031654834747314453
+   },
+   "lm": [
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.129150390625,
+     "fail",
+     null
+    ],
+    [
+     0.2451171875,
+     "fail",
+     null
+    ],
+    [
+     0.074951171875,
+     "fail",
+     null
+    ],
+    [
+     0.101806640625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.0054394847996537266,
+    "sec": 0.004542827606201172
+   },
+   "lm": [
+    [
+     0.16015625,
+     "fail",
+     null
+    ],
+    [
+     0.63525390625,
+     "fail",
+     null
+    ],
+    [
+     0.052490234375,
+     "fail",
+     null
+    ],
+    [
+     0.296875,
+     "fail",
+     null
+    ],
+    [
+     0.103515625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.003584146499633789
+   },
+   "lm": [
+    [
+     0.05810546875,
+     "fail",
+     89.99999363597715
+    ],
+    [
+     0.093505859375,
+     "fail",
+     89.99989935776682
+    ],
+    [
+     0.0458984375,
+     "fail",
+     89.99999977328346
+    ],
+    [
+     0.284912109375,
+     "fail",
+     89.9868806504346
+    ],
+    [
+     0.303955078125,
+     "fail",
+     89.89616699496754
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     88.48353869740616
+    ],
+    [
+     0.0,
+     "fail",
+     81.88191167650004
+    ],
+    [
+     0.0,
+     "fail",
+     78.38002901404992
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0028972625732421875
+   },
+   "lm": [
+    [
+     0.180419921875,
+     "fail",
+     null
+    ],
+    [
+     0.03369140625,
+     "fail",
+     null
+    ],
+    [
+     0.043701171875,
+     "fail",
+     null
+    ],
+    [
+     0.059326171875,
+     "fail",
+     null
+    ],
+    [
+     0.182373046875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.03759765625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0038595199584960938
+   },
+   "lm": [
+    [
+     0.06396484375,
+     "fail",
+     null
+    ],
+    [
+     0.0322265625,
+     "fail",
+     null
+    ],
+    [
+     0.0478515625,
+     "fail",
+     null
+    ],
+    [
+     0.0576171875,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.13037109375,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0031533241271972656
+   },
+   "lm": [
+    [
+     0.063720703125,
+     "fail",
+     null
+    ],
+    [
+     0.662109375,
+     "fail",
+     null
+    ],
+    [
+     0.0478515625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.66064453125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.031494140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    6
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     6
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.003560781478881836
+   },
+   "lm": [
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.14697265625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    7
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     7
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0034258365631103516
+   },
+   "lm": [
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.556884765625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    8
+   ],
+   "k": 1,
+   "floor": 0.6640625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "DIV_magic",
+    "var": "recip",
+    "dist": "uniform_b1",
+    "site": [
+     "r",
+     8
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.005285978317260742
+   },
+   "lm": [
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ],
+    [
+     0.6640625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.100341796875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.12060546875,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_lean",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_lean",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.857009885586499,
+    "sec": 0.004031658172607422
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_lean",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_lean",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0026891231536865234
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     76.73327865000105
+    ],
+    [
+     0.0,
+     "fail",
+     80.88492140850369
+    ],
+    [
+     0.0,
+     "fail",
+     79.7096167640499
+    ],
+    [
+     0.0,
+     "fail",
+     70.99379659822738
+    ],
+    [
+     0.0,
+     "fail",
+     77.68146786302661
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     77.12172738389374
+    ],
+    [
+     0.0,
+     "fail",
+     82.22323540098941
+    ],
+    [
+     0.0,
+     "fail",
+     77.13274223015539
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_lean",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_lean",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.002276897430419922
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_lean",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_lean",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0019981861114501953
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     83.86227400741456
+    ],
+    [
+     0.0,
+     "fail",
+     73.64415062729303
+    ],
+    [
+     0.0,
+     "fail",
+     80.2923421492564
+    ],
+    [
+     0.0,
+     "fail",
+     80.22410961372162
+    ],
+    [
+     0.0,
+     "fail",
+     85.38957001350451
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     85.75095848290076
+    ],
+    [
+     0.0,
+     "fail",
+     88.58924708582788
+    ],
+    [
+     0.0,
+     "fail",
+     75.77204968874939
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.4335429138545128,
+    "sec": 0.0024595260620117188
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.8557889779081304,
+    "sec": 0.0024895668029785156
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.002316713333129883
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     88.68137755708679
+    ],
+    [
+     0.0,
+     "fail",
+     79.07355473983209
+    ],
+    [
+     0.0,
+     "fail",
+     88.00430085277317
+    ],
+    [
+     0.0,
+     "fail",
+     84.45761285447196
+    ],
+    [
+     0.0,
+     "fail",
+     72.92198708763983
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     89.2914127026853
+    ],
+    [
+     0.0,
+     "fail",
+     76.44037423458872
+    ],
+    [
+     0.0,
+     "fail",
+     87.00937302190309
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0025892257690429688
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     80.59546625696694
+    ],
+    [
+     0.0,
+     "fail",
+     68.26423411916468
+    ],
+    [
+     0.0,
+     "fail",
+     64.18493151841197
+    ],
+    [
+     0.0,
+     "fail",
+     80.31973188140702
+    ],
+    [
+     0.0,
+     "fail",
+     77.94349463107693
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     78.06468754139216
+    ],
+    [
+     0.0,
+     "fail",
+     74.48788276243243
+    ],
+    [
+     0.0,
+     "fail",
+     65.52945768632897
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.002285480499267578
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.002179861068725586
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "cross",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "cross",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.003494739532470703
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     47.18077002989771
+    ],
+    [
+     0.0,
+     "fail",
+     81.64929119158107
+    ],
+    [
+     0.0,
+     "fail",
+     74.89870450050925
+    ],
+    [
+     0.0,
+     "fail",
+     87.28527105202376
+    ],
+    [
+     0.0,
+     "fail",
+     47.196988280314706
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     48.65563683123194
+    ],
+    [
+     0.0,
+     "fail",
+     87.28014965256256
+    ],
+    [
+     0.0,
+     "fail",
+     80.07588191266635
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.42793319420105047,
+    "sec": 0.0022847652435302734
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.857009885586499,
+    "sec": 0.0023488998413085938
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0025441646575927734
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     76.73327865000105
+    ],
+    [
+     0.0,
+     "fail",
+     80.88492140850369
+    ],
+    [
+     0.0,
+     "fail",
+     79.7096167640499
+    ],
+    [
+     0.0,
+     "fail",
+     70.99379659822738
+    ],
+    [
+     0.0,
+     "fail",
+     77.68146786302661
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     77.12172738389374
+    ],
+    [
+     0.0,
+     "fail",
+     82.22323540098941
+    ],
+    [
+     0.0,
+     "fail",
+     77.13274223015539
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     76.70980386089454
+    ],
+    [
+     0.0,
+     "fail",
+     80.8850198060612
+    ],
+    [
+     0.0,
+     "fail",
+     79.68971248123921
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.002196788787841797
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.002828836441040039
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    5
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     5
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0025289058685302734
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0021572113037109375
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     50.068678973017676
+    ],
+    [
+     0.0,
+     "fail",
+     88.14357379166591
+    ],
+    [
+     0.0,
+     "fail",
+     80.6543448135972
+    ],
+    [
+     0.0,
+     "fail",
+     87.47226978753916
+    ],
+    [
+     0.0,
+     "fail",
+     51.27444593156504
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     53.16860178785554
+    ],
+    [
+     0.0,
+     "fail",
+     89.16504073262205
+    ],
+    [
+     0.0,
+     "fail",
+     74.13427610920795
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     50.068678973017676
+    ],
+    [
+     0.0,
+     "fail",
+     88.14357379166591
+    ],
+    [
+     0.0,
+     "fail",
+     80.6543448135972
+    ]
+   ]
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.44893441831021175,
+    "sec": 0.0023980140686035156
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.44860946031894955,
+    "sec": 0.0024170875549316406
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.4486094603188605,
+    "sec": 0.002397298812866211
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_half_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_half_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.28465229093702915,
+    "sec": 0.002122163772583008
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.8572350010146277,
+    "sec": 0.009490728378295898
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0050754547119140625
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     82.89874924793133
+    ],
+    [
+     0.0,
+     "fail",
+     82.59291364863674
+    ],
+    [
+     0.0,
+     "fail",
+     68.31233844405416
+    ],
+    [
+     0.0,
+     "fail",
+     85.30488280451318
+    ],
+    [
+     0.0,
+     "fail",
+     86.34955534839102
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     81.56194533765924
+    ],
+    [
+     0.0,
+     "fail",
+     84.22700421711332
+    ],
+    [
+     0.0,
+     "fail",
+     69.69943424932181
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0035130977630615234
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.0,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "p_lh",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0030477046966552734
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     86.49521213906043
+    ],
+    [
+     0.0,
+     "fail",
+     88.31830651451106
+    ],
+    [
+     0.0,
+     "fail",
+     84.49921120418571
+    ],
+    [
+     0.0,
+     "fail",
+     79.80166704833529
+    ],
+    [
+     0.0,
+     "fail",
+     87.53408048698716
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     84.74429170107699
+    ],
+    [
+     0.0,
+     "fail",
+     85.91826121264239
+    ],
+    [
+     0.0,
+     "fail",
+     78.36086013740669
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 0.856963761837484,
+    "sec": 0.0047190189361572266
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.00389862060546875
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     70.41077802212257
+    ],
+    [
+     0.0,
+     "fail",
+     84.8099170258221
+    ],
+    [
+     0.0,
+     "fail",
+     79.43667564626963
+    ],
+    [
+     0.0,
+     "fail",
+     86.11846974890692
+    ],
+    [
+     0.0,
+     "fail",
+     73.47506061290206
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     73.03179046857241
+    ],
+    [
+     0.0,
+     "fail",
+     84.48510431550942
+    ],
+    [
+     0.0,
+     "fail",
+     79.65159000669927
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.006056785583496094
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "MUL_school_orig",
+   "var": "pp01",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.000244140625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "MUL_school_orig",
+    "var": "pp01",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "ridge",
+    "r2": 1.0,
+    "sec": 0.0032956600189208984
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     79.35523175194345
+    ],
+    [
+     0.0,
+     "fail",
+     83.5790725203493
+    ],
+    [
+     0.015869140625,
+     "fail",
+     0.08411990587603622
+    ],
+    [
+     0.0,
+     "fail",
+     82.14143823194732
+    ],
+    [
+     0.0,
+     "fail",
+     88.31400246153792
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     81.34919164982911
+    ],
+    [
+     0.0,
+     "fail",
+     83.39664863799446
+    ],
+    [
+     0.0,
+     "fail",
+     79.07223547758305
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_lean",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_lean",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 1.7338066101074219
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     0.010822402358865862
+    ],
+    [
+     0.31787109375,
+     "fail",
+     89.89678650817154
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     86.84301738584307
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     71.78448665218204
+    ],
+    [
+     1.0,
+     "faithful",
+     7.751963812734862e-05
+    ]
+   ],
+   "adam": [
+    [
+     0.629150390625,
+     "fail",
+     84.6660111386295
+    ],
+    [
+     0.0,
+     "fail",
+     87.25620245627397
+    ],
+    [
+     0.0,
+     "fail",
+     84.94249808435319
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_lean",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_lean",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 1.061279058456421
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     2.091309789151873e-06
+    ],
+    [
+     1.0,
+     "faithful",
+     1.2074182697257333e-06
+    ],
+    [
+     1.0,
+     "faithful",
+     1.2074182697257333e-06
+    ],
+    [
+     1.0,
+     "faithful",
+     0.0
+    ],
+    [
+     1.0,
+     "faithful",
+     0.0
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     67.87599963234003
+    ],
+    [
+     0.0,
+     "fail",
+     84.62693728249286
+    ],
+    [
+     0.0,
+     "fail",
+     80.44613116092384
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "b_nib0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 4,
+   "floor": 0.060302734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "b_nib0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 4,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.060302734375,
+    "majority": 0.0654296875,
+    "sec": 0.14161181449890137
+   },
+   "lm": [
+    [
+     0.060302734375,
+     "fail",
+     null
+    ],
+    [
+     0.060302734375,
+     "fail",
+     null
+    ],
+    [
+     0.058349609375,
+     "fail",
+     null
+    ],
+    [
+     0.060302734375,
+     "fail",
+     null
+    ],
+    [
+     0.060302734375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "b_nib0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 4,
+   "floor": 0.060302734375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "b_nib0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 4,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.0654296875,
+    "sec": 0.2335047721862793
+   },
+   "lm": [
+    [
+     0.052490234375,
+     "fail",
+     89.9999403397063
+    ],
+    [
+     0.046630859375,
+     "fail",
+     89.99927992401591
+    ],
+    [
+     0.043212890625,
+     "fail",
+     89.99997569196502
+    ],
+    [
+     0.03857421875,
+     "fail",
+     89.99965560377781
+    ],
+    [
+     0.04931640625,
+     "fail",
+     89.99935388923534
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     89.92893129725174
+    ],
+    [
+     0.0,
+     "fail",
+     89.85766429966439
+    ],
+    [
+     0.0,
+     "fail",
+     88.0106778293312
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "b_nib0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 4,
+   "floor": 0.060302734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "b_nib0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 4,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.0654296875,
+    "sec": 0.6043806076049805
+   },
+   "lm": [
+    [
+     0.057861328125,
+     "fail",
+     null
+    ],
+    [
+     0.05126953125,
+     "fail",
+     null
+    ],
+    [
+     0.061767578125,
+     "fail",
+     null
+    ],
+    [
+     0.0576171875,
+     "fail",
+     null
+    ],
+    [
+     0.065673828125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.000732421875,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "b_nib0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 4,
+   "floor": 0.060302734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "b_nib0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 4,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.0654296875,
+    "sec": 0.39133644104003906
+   },
+   "lm": [
+    [
+     0.057861328125,
+     "fail",
+     null
+    ],
+    [
+     0.056396484375,
+     "fail",
+     null
+    ],
+    [
+     0.061767578125,
+     "fail",
+     null
+    ],
+    [
+     0.0654296875,
+     "fail",
+     null
+    ],
+    [
+     0.0595703125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "b_nib0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 4,
+   "floor": 0.060302734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "b_nib0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 4,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.0654296875,
+    "sec": 0.35360097885131836
+   },
+   "lm": [
+    [
+     0.057861328125,
+     "fail",
+     null
+    ],
+    [
+     0.056396484375,
+     "fail",
+     null
+    ],
+    [
+     0.061767578125,
+     "fail",
+     null
+    ],
+    [
+     0.0654296875,
+     "fail",
+     null
+    ],
+    [
+     0.0595703125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "b_nib0",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 4,
+   "floor": 0.060302734375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "b_nib0",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 4,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.284423828125,
+    "majority": 0.0654296875,
+    "sec": 0.06414413452148438
+   },
+   "lm": [
+    [
+     0.0615234375,
+     "fail",
+     null
+    ],
+    [
+     0.061767578125,
+     "fail",
+     null
+    ],
+    [
+     0.0263671875,
+     "fail",
+     null
+    ],
+    [
+     0.0634765625,
+     "fail",
+     null
+    ],
+    [
+     0.061279296875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.751220703125,
+    "majority": 0.751220703125,
+    "sec": 0.18886351585388184
+   },
+   "lm": [
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     0.62841796875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 1.4486072063446045
+   },
+   "lm": [
+    [
+     0.4921875,
+     "fail",
+     null
+    ],
+    [
+     0.4892578125,
+     "fail",
+     null
+    ],
+    [
+     0.491943359375,
+     "fail",
+     null
+    ],
+    [
+     0.49462890625,
+     "fail",
+     null
+    ],
+    [
+     0.49365234375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 0.46819519996643066
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     0.010822402358865862
+    ],
+    [
+     0.31787109375,
+     "fail",
+     89.89678650817154
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     86.84301738584307
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     71.78448665218204
+    ],
+    [
+     1.0,
+     "faithful",
+     7.751963812734862e-05
+    ]
+   ],
+   "adam": [
+    [
+     0.629150390625,
+     "fail",
+     84.6660111386295
+    ],
+    [
+     0.0,
+     "fail",
+     87.25620245627397
+    ],
+    [
+     0.0,
+     "fail",
+     84.94249808435319
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     85.08504958375822
+    ],
+    [
+     0.0,
+     "fail",
+     85.41600576896033
+    ],
+    [
+     0.0,
+     "fail",
+     84.78289968497927
+    ]
+   ]
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 0.6371779441833496
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 0.6950891017913818
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.002685546875,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     0.629150390625,
+     "fail",
+     null
+    ],
+    [
+     0.629150390625,
+     "fail",
+     null
+    ]
+   ]
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.629150390625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p0",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.751220703125,
+    "sec": 1.1224250793457031
+   },
+   "lm": [
+    [
+     0.5703125,
+     "fail",
+     89.9604481297869
+    ],
+    [
+     0.288818359375,
+     "fail",
+     89.95534739526094
+    ],
+    [
+     0.360595703125,
+     "fail",
+     89.99957286918581
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:dormant]",
+     89.99227749940555
+    ],
+    [
+     1.0,
+     "faithful",
+     0.0016596621838233531
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     78.45864309889821
+    ],
+    [
+     0.000244140625,
+     "fail",
+     86.67210781217963
+    ],
+    [
+     0.002685546875,
+     "fail",
+     83.71193529779109
+    ]
+   ],
+   "lm_whole": [
+    [
+     0.5703125,
+     "fail",
+     89.9604481297869
+    ],
+    [
+     0.288818359375,
+     "fail",
+     89.95534739526094
+    ],
+    [
+     0.360595703125,
+     "fail",
+     89.99957286918581
+    ]
+   ]
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.625244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.75439453125,
+    "majority": 0.75439453125,
+    "sec": 0.36441564559936523
+   },
+   "lm": [
+    [
+     0.420166015625,
+     "fail",
+     null
+    ],
+    [
+     0.4697265625,
+     "fail",
+     null
+    ],
+    [
+     0.414306640625,
+     "fail",
+     null
+    ],
+    [
+     0.625244140625,
+     "fail",
+     null
+    ],
+    [
+     0.625244140625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.625244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.75439453125,
+    "sec": 0.4705498218536377
+   },
+   "lm": [
+    [
+     0.000732421875,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.625244140625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.75439453125,
+    "sec": 0.6570568084716797
+   },
+   "lm": [
+    [
+     0.0,
+     "fail",
+     77.72169850441836
+    ],
+    [
+     0.094482421875,
+     "fail",
+     16.061808790026173
+    ],
+    [
+     0.00048828125,
+     "fail",
+     89.95946609697633
+    ],
+    [
+     0.154541015625,
+     "fail",
+     68.77115933818206
+    ],
+    [
+     1.0,
+     "faithful",
+     0.001775301124791372
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     82.26003746194797
+    ],
+    [
+     0.0,
+     "fail",
+     84.28944838932358
+    ],
+    [
+     0.000244140625,
+     "fail",
+     82.25745769862239
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.625244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.75439453125,
+    "sec": 1.1136071681976318
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.625244140625,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.75439453125,
+    "sec": 1.224250078201294
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0009765625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "p13",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.625244140625,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "p13",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.75439453125,
+    "sec": 0.009090185165405273
+   },
+   "lm": [
+    [
+     0.5146484375,
+     "fail",
+     48.4341299620176
+    ],
+    [
+     0.000732421875,
+     "fail",
+     83.4027044406076
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     89.36099879610664
+    ],
+    [
+     1.0,
+     "faithful",
+     6.56351505269081e-05
+    ],
+    [
+     1.0,
+     "faithful",
+     0.0002859708423857304
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     86.85096230543463
+    ],
+    [
+     0.0,
+     "fail",
+     84.22503510648453
+    ],
+    [
+     0.0,
+     "fail",
+     81.460185058325
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.5126953125,
+    "majority": 0.504638671875,
+    "sec": 0.07515788078308105
+   },
+   "lm": [
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.491455078125,
+    "majority": 0.504638671875,
+    "sec": 0.1168510913848877
+   },
+   "lm": [
+    [
+     0.474609375,
+     "fail",
+     null
+    ],
+    [
+     0.48828125,
+     "fail",
+     null
+    ],
+    [
+     0.476806640625,
+     "fail",
+     null
+    ],
+    [
+     0.49072265625,
+     "fail",
+     null
+    ],
+    [
+     0.48876953125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.495849609375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.504638671875,
+    "sec": 0.6869716644287109
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     0.8533849320950592
+    ],
+    [
+     1.0,
+     "faithful",
+     0.35972686392060227
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     82.43815536779593
+    ],
+    [
+     1.0,
+     "faithful",
+     2.775911678086862
+    ],
+    [
+     1.0,
+     "faithful",
+     0.3199824153701483
+    ]
+   ],
+   "adam": [
+    [
+     0.495849609375,
+     "fail",
+     82.77613829578009
+    ],
+    [
+     0.0,
+     "fail",
+     88.9161929336025
+    ],
+    [
+     0.0,
+     "fail",
+     87.98866912328536
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.495849609375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.504638671875,
+    "sec": 0.6286313533782959
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:mix]",
+     75.9291097982767
+    ],
+    [
+     0.495849609375,
+     "fail",
+     88.44814771449354
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     72.87701043572707
+    ],
+    [
+     1.0,
+     "faithful",
+     54.259036327974265
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     61.590257646260646
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     82.74954901398873
+    ],
+    [
+     0.0,
+     "fail",
+     82.33686885263258
+    ],
+    [
+     0.0,
+     "fail",
+     89.67260105519188
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.504638671875,
+    "sec": 0.47501635551452637
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:spent,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.002197265625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.753173828125,
+    "majority": 0.504638671875,
+    "sec": 0.008593559265136719
+   },
+   "lm": [
+    [
+     0.6279296875,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.62890625,
+     "fail",
+     null
+    ],
+    [
+     0.624755859375,
+     "fail",
+     null
+    ],
+    [
+     0.629638671875,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.001708984375,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 2,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.5126953125,
+    "majority": 0.504638671875,
+    "sec": 0.10420632362365723
+   },
+   "lm": [
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ],
+    [
+     0.495849609375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 2,
+   "floor": 0.495849609375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": false,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.491455078125,
+    "majority": 0.504638671875,
+    "sec": 0.1318511962890625
+   },
+   "lm": [
+    [
+     0.464599609375,
+     "fail",
+     89.99940838776877
+    ],
+    [
+     0.458984375,
+     "fail",
+     89.99906246100555
+    ],
+    [
+     0.462890625,
+     "fail",
+     89.99990082589447
+    ],
+    [
+     0.476806640625,
+     "fail",
+     89.99944638961318
+    ],
+    [
+     0.462158203125,
+     "fail",
+     89.9994670655938
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     89.52046375023019
+    ],
+    [
+     0.0,
+     "fail",
+     88.47036630620208
+    ],
+    [
+     0.0,
+     "fail",
+     85.31931798297806
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 2,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.504638671875,
+    "sec": 0.5715477466583252
+   },
+   "lm": [
+    [
+     1.0,
+     "faithful",
+     0.12209224670422517
+    ],
+    [
+     1.0,
+     "faithful",
+     0.4918997770166663
+    ],
+    [
+     1.0,
+     "faithful",
+     0.08699355396265984
+    ],
+    [
+     1.0,
+     "faithful",
+     0.2928551413839935
+    ],
+    [
+     1.0,
+     "faithful",
+     0.5167153013755791
+    ]
+   ],
+   "adam": [
+    [
+     0.495849609375,
+     "fail",
+     84.56717702645011
+    ],
+    [
+     0.0,
+     "fail",
+     80.72433433388643
+    ],
+    [
+     0.001220703125,
+     "fail",
+     85.3371869306115
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 2,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.504638671875,
+    "sec": 0.44162702560424805
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     82.71753561541789
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     81.41168497750088
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     87.10219113672527
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     85.21735934805474
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     87.6148427233694
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     82.17723098535254
+    ],
+    [
+     0.000732421875,
+     "fail",
+     84.79320082956104
+    ],
+    [
+     0.0,
+     "fail",
+     87.31969287872249
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 2,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.504638671875,
+    "sec": 0.4569571018218994
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 2,
+   "floor": 0.495849609375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r0",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 2,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.753173828125,
+    "majority": 0.504638671875,
+    "sec": 0.012384176254272461
+   },
+   "lm": [
+    [
+     0.197998046875,
+     "fail",
+     null
+    ],
+    [
+     0.629638671875,
+     "fail",
+     null
+    ],
+    [
+     0.62890625,
+     "fail",
+     null
+    ],
+    [
+     0.624755859375,
+     "fail",
+     null
+    ],
+    [
+     0.628173828125,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.008544921875,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    0
+   ],
+   "k": 1,
+   "floor": 0.489990234375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     0
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.5029296875,
+    "majority": 0.5009765625,
+    "sec": 0.1054069995880127
+   },
+   "lm": [
+    [
+     0.328125,
+     "fail",
+     null
+    ],
+    [
+     0.489990234375,
+     "fail",
+     null
+    ],
+    [
+     0.489990234375,
+     "fail",
+     null
+    ],
+    [
+     0.488525390625,
+     "fail",
+     null
+    ],
+    [
+     0.48974609375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "k": 1,
+   "floor": 0.489990234375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.503173828125,
+    "majority": 0.5009765625,
+    "sec": 0.17120885848999023
+   },
+   "lm": [
+    [
+     0.00048828125,
+     "fail",
+     null
+    ],
+    [
+     0.000732421875,
+     "fail",
+     null
+    ],
+    [
+     0.00048828125,
+     "fail",
+     null
+    ],
+    [
+     0.00048828125,
+     "fail",
+     null
+    ],
+    [
+     0.00146484375,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "k": 1,
+   "floor": 0.489990234375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     2
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.5009765625,
+    "sec": 0.6592490673065186
+   },
+   "lm": [
+    [
+     0.0400390625,
+     "fail",
+     15.853017678737091
+    ],
+    [
+     0.05078125,
+     "fail",
+     10.430266709992964
+    ],
+    [
+     0.000244140625,
+     "fail",
+     89.97895359588523
+    ],
+    [
+     1.0,
+     "illusion[read:designed,write:mix]",
+     7.16467401642361
+    ],
+    [
+     0.648681640625,
+     "fail",
+     16.256992649278697
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     83.91653523457832
+    ],
+    [
+     0.0,
+     "fail",
+     81.38877648772636
+    ],
+    [
+     0.0,
+     "fail",
+     80.65071288477341
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "k": 1,
+   "floor": 0.489990234375,
+   "designed_iia": 1.0,
+   "designed_present": true,
+   "designed_C1": false,
+   "designed_C2": true,
+   "designed_C2c": false,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     3
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.5009765625,
+    "sec": 0.4907867908477783
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     49.73118853626214
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     50.49900206016558
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     54.45045746168526
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     44.24239831946069
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:mix]",
+     48.3038850722506
+    ]
+   ],
+   "adam": [
+    [
+     0.000244140625,
+     "fail",
+     86.84459097555886
+    ],
+    [
+     0.0,
+     "fail",
+     84.07221196769402
+    ],
+    [
+     0.0,
+     "fail",
+     83.55657119336998
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "k": 1,
+   "floor": 0.489990234375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r13",
+    "dist": "uniform",
+    "site": [
+     "r",
+     4
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 1.0,
+    "majority": 0.5009765625,
+    "sec": 0.5465848445892334
+   },
+   "lm": [
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ],
+    [
+     1.0,
+     "illusion[read:mix,write:live]",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  },
+  {
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "h",
+    1
+   ],
+   "k": 1,
+   "floor": 0.489990234375,
+   "designed_iia": null,
+   "designed_present": false,
+   "designed_C1": null,
+   "designed_C2": null,
+   "designed_C2c": null,
+   "probe": {
+    "kind": "probe",
+    "m": "XOR_orig",
+    "var": "r13",
+    "dist": "uniform",
+    "site": [
+     "h",
+     1
+    ],
+    "k": 1,
+    "geo": "norm",
+    "probe": "logistic",
+    "acc": 0.74658203125,
+    "majority": 0.5009765625,
+    "sec": 0.014954090118408203
+   },
+   "lm": [
+    [
+     0.00048828125,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ],
+    [
+     0.017822265625,
+     "fail",
+     null
+    ],
+    [
+     0.000732421875,
+     "fail",
+     null
+    ],
+    [
+     0.000244140625,
+     "fail",
+     null
+    ]
+   ],
+   "adam": [
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ],
+    [
+     0.0,
+     "fail",
+     null
+    ]
+   ],
+   "lm_whole": []
+  }
+ ],
+ "census": {
+  "lm_designed": {
+   "x": 120,
+   "I": 30,
+   "F": 35,
+   "n": 185
+  },
+  "lm_absent": {
+   "x": 459,
+   "I": 86,
+   "n": 545
+  },
+  "adam_designed": {
+   "x": 108,
+   "F": 3,
+   "n": 111
+  },
+  "adam_absent": {
+   "x": 327,
+   "n": 327
+  }
+ },
+ "illusion_types": {
+  "illusion[read:mix,write:mix]": 39,
+  "illusion[read:mix,write:future]": 4,
+  "illusion[read:mix,write:live]": 34,
+  "illusion[read:spent,write:mix]": 10,
+  "illusion[read:spent,write:live]": 19,
+  "illusion[read:designed,write:live]": 1,
+  "illusion[read:designed,write:mix]": 12,
+  "illusion[read:spent,write:future]": 1,
+  "illusion[read:designed,write:dormant]": 1
+ },
+ "checks": {
+  "C1_flag": {
+   "faithful_n": 85,
+   "faithful_flagged": 1,
+   "illusion_n": 121,
+   "illusion_flagged": 115
+  },
+  "C2_flag": {
+   "faithful_n": 85,
+   "faithful_flagged": 30,
+   "illusion_n": 121,
+   "illusion_flagged": 121
+  },
+  "C2c_flag": {
+   "faithful_n": 85,
+   "faithful_flagged": 11,
+   "illusion_n": 121,
+   "illusion_flagged": 67
+  },
+  "flagged": {
+   "faithful_n": 85,
+   "faithful_flagged": 30,
+   "illusion_n": 121,
+   "illusion_flagged": 121
+  }
+ },
+ "unflagged_illusions": {},
+ "n_errors": 0
+}

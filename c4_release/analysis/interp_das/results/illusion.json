@@ -1,0 +1,2805 @@
+{
+ "constructions": [
+  {
+   "name": "ADD c1 @r2  spent-copy -> future out",
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "note": "c1 consumed by A1.1; out written only by A2",
+   "theta_rad": 5.948885146238644e-08,
+   "sin_cos": 5.94888514623863e-08,
+   "exact_window_rad": 2.3095698987613656e-10,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.30149164034832643,
+    "null_frac": 0.9999999999999964,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "future": 3.538923448313873e-15,
+     "live": 0.0,
+     "spent": 0.9999999999999964,
+     "unused": 0.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": 2.2753113961864266e-09
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 5.960464477625015e-08
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 3.768263518837402e-09
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": -7.547447972389914e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.48681640625,
+     "theta_rad": 2.9181136005556586e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 1.3060366766617485e-07
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:future]",
+     "angle_to_illusion_deg": 0.00012971741275041713,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99985064742732,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99999447218848,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.013671875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 41.48559981950769,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.00048828125,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 45.95923677732406,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.009521484375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 46.67130289017481,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 40.890511989593506
+  },
+  {
+   "name": "ADD c1 @r4  spent-copy -> future out",
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "note": "",
+   "theta_rad": 5.948885146238644e-08,
+   "sin_cos": 5.94888514623863e-08,
+   "exact_window_rad": 2.3095698987613656e-10,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.30149164034971554,
+    "null_frac": 0.9999999999999964,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "future": 3.538923448313873e-15,
+     "live": 0.0,
+     "spent": 0.9999999999999964
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": 2.2753113961864266e-09
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 5.960464477625015e-08
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 3.768263518837402e-09
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": -7.547447972389914e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.48681640625,
+     "theta_rad": 2.9181136005556586e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 1.3060366766617485e-07
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:future]",
+     "angle_to_illusion_deg": 0.00028579235919341713,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.4609375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.5279145916444,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99817306619629,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.007568359375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 47.58924124760715,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.00537109375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 46.96940630945785,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.006103515625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 48.89892309821941,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 14.3489511013031
+  },
+  {
+   "name": "ADD c1 @r5  spent-copy -> LIVE out (final site)",
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    5
+   ],
+   "note": "write channel is the live output itself",
+   "theta_rad": 5.948885146238644e-08,
+   "sin_cos": 5.94888514623863e-08,
+   "exact_window_rad": 2.3095698987613656e-10,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:live]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": false,
+    "E_rowspace_only": -0.9486203615604186,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.30149164034971465,
+    "null_frac": 0.9999999999999964,
+    "E_write": {
+     "designed": 0.0,
+     "live": 1.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "live": 3.538923448313873e-15,
+     "spent": 0.9999999999999964
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": 3.109907899308287e-09
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 5.960464470887906e-08
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 2.758273098014276e-09
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": -7.134911254832312e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.48681640625,
+     "theta_rad": 3.816054497914023e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 1.5526746107478953e-07
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 0.07447927214880974,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 69.95288843971956,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99878646382996,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.004638671875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 48.836666792017546,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.005859375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 48.27545547610731,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.003662109375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 49.9785815378431,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 11.520226240158081
+  },
+  {
+   "name": "ADD c1 @r2  raw0/res0 spent combo -> future out",
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    2
+   ],
+   "note": "c1 = (raw0 - res0)/256: a NULL linear copy built from two spent coords",
+   "theta_rad": 1.5707961935722539,
+   "sin_cos": 1.3322264275656056e-07,
+   "exact_window_rad": 5.085456500353303e-10,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:mix,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": -0.9429115128449096,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.9999999999999974,
+    "null_frac": 1.420973022729635e-14,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": -0.9429115128449096,
+     "spent": -0.9419600380589914
+    },
+    "energy_by_role": {
+     "future": 0.9999999999999822,
+     "live": 3.5385423157461296e-15,
+     "spent": 1.420973022729635e-14,
+     "unused": 0.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": 1.1400001922135156e-08
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 1.5947799273497988e-07
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 1.4244378857696777e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": 2.4400123884303674e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.48681640625,
+     "theta_rad": 3.9168350248231604e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 2.3047751827811825e-07
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 2.251658682960284,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99999645307352,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99999988875345,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 29.90580040874602,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.08935546875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 42.648215262209064,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.097412109375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 41.60805784597547,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 27.8112735748291
+  },
+  {
+   "name": "ADD c1 @r1  LIVE c1 -> future c3 (probe-glued, faithful also exists)",
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "note": "competes with the designed e_c1",
+   "theta_rad": 1.5707810385272278,
+   "sin_cos": 1.5288267666401715e-05,
+   "exact_window_rad": 5.909232947409748e-08,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:designed,write:future]",
+    "max_angle_deg": 89.99912404678652,
+    "C1_flag": false,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.9999999998367362,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 2.3373112829417433e-10,
+     "future": 0.999999999766269,
+     "live": 0.0,
+     "spent": 0.0,
+     "unused": 0.0
+    }
+   },
+   "designed_eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 0.0,
+    "C1_flag": false,
+    "C2_flag": true,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.30148939282771203,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 1.0,
+     "future": 0.0,
+     "live": 0.0,
+     "spent": 0.0,
+     "unused": 0.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -5.995999335471589e-15
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 5.9653236111657114e-15
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -5.848604728516047e-15
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": -1.3507146549430296e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.48681640625,
+     "theta_rad": 2.3217859779345089e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 7.101617469919383e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:designed,write:future]",
+     "angle_to_illusion_deg": 2.0698105339524853,
+     "max_angle_to_designed_deg": 89.99912473326239
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.015869140625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.00027822281151785753,
+     "max_angle_to_designed_deg": 89.99908988416503
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.01025390625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.0004903121775979753,
+     "max_angle_to_designed_deg": 89.99916072825908
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.004638671875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 22.721355818789633,
+     "max_angle_to_designed_deg": 89.77356696464776
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.002685546875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 37.51403165859789,
+     "max_angle_to_designed_deg": 89.58203510051976
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.004638671875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 35.07217430441264,
+     "max_angle_to_designed_deg": 89.82339528110177
+    }
+   ],
+   "sec": 28.79993224143982
+  },
+  {
+   "name": "ADD c1 @r1  LIVE c1 -> future out",
+   "machine": "ADD_ripple",
+   "var": "c1",
+   "dist": "uniform",
+   "site": [
+    "r",
+    1
+   ],
+   "note": "",
+   "theta_rad": 1.5707962670750881,
+   "sin_cos": 5.97198084930118e-08,
+   "exact_window_rad": 2.309568092329073e-10,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:designed,write:future]",
+    "max_angle_deg": 89.99999657830702,
+    "C1_flag": false,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.9999999999999977,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 3.5664555264420164e-15,
+     "future": 0.9999999999999964,
+     "live": 0.0,
+     "spent": 0.0,
+     "unused": 0.0
+    }
+   },
+   "designed_eval": {
+    "iia": 1.0,
+    "floor": 0.48681640625,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 0.0,
+    "C1_flag": false,
+    "C2_flag": true,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.30148939282771203,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 1.0,
+     "future": 0.0,
+     "live": 0.0,
+     "spent": 0.0,
+     "unused": 0.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -3.1553595841369597e-18
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 8.460479391373792e-19
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -1.7163912478891174e-18
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.48681640625,
+     "theta_rad": -1.3507984967721515e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.48681640625,
+     "theta_rad": 2.3220735194389276e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.48681640625,
+     "theta_rad": 7.099877306764892e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:designed,write:future]",
+     "angle_to_illusion_deg": 1.8161327352683663,
+     "max_angle_to_designed_deg": 89.99999658128732
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99999665762769,
+     "max_angle_to_designed_deg": 89.99999999658756
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.48681640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99999315751276,
+     "max_angle_to_designed_deg": 89.99999999999068
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.87451171875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 35.37469050619142,
+     "max_angle_to_designed_deg": 89.9968366306132
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.793212890625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 44.43310802321414,
+     "max_angle_to_designed_deg": 89.97328210167225
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.68701171875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 44.56083583539891,
+     "max_angle_to_designed_deg": 89.99829529274845
+    }
+   ],
+   "sec": 22.622019052505493
+  },
+  {
+   "name": "MUL p_lh @r3  spent copy -> future low",
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "note": "needs sin\u03b8cos\u03b8 = 1/2 exactly (\u03b8 = 45\u00b0)",
+   "theta_rad": 0.7853981633974483,
+   "sin_cos": 0.5,
+   "exact_window_rad": 0.0,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.0,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.5833333333333316,
+    "null_frac": 0.5000000000000001,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "future": 0.4999999999999999,
+     "live": 0.0,
+     "spent": 0.5000000000000001
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.0,
+     "theta_rad": -0.1881630885286221
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 0.0,
+     "theta_rad": 0.38361458267049736
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.0,
+     "theta_rad": -0.5179827333424227
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.0,
+     "theta_rad": -0.21383560086191575
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.0,
+     "theta_rad": 0.7713229015905406
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.0,
+     "theta_rad": -0.7792704060836466
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:future]",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.000678916487380292,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:mix]",
+     "angle_to_illusion_deg": 0.09969661651877015,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 18.676267184427672,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 35.383440261827396,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 18.9759183498691,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 12.265254974365234
+  },
+  {
+   "name": "MUL p_lh @r3  spent copy -> future out",
+   "machine": "MUL_half_orig",
+   "var": "p_lh",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "note": "needs sin\u03b8cos\u03b8 = 2^16: infeasible",
+   "theta_rad": -1.5707963267948966,
+   "sin_cos": -6.123233995736766e-17,
+   "exact_window_rad": 9.992007221626409e-15,
+   "best_iia": 0.0,
+   "eval": {
+    "iia": 0.0,
+    "floor": 0.0,
+    "excess": 0.0,
+    "gt_label": "fail",
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 1.0,
+    "null_frac": 3.749399456654644e-33,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "future": 1.0,
+     "live": 0.0,
+     "spent": 3.749399456654644e-33
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.0,
+     "theta_rad": 0.0007161026400305169
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 0.0,
+     "theta_rad": 0.785398173504789
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.0,
+     "theta_rad": -0.7853981934073588
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.0,
+     "theta_rad": 0.06229004515475942
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.0,
+     "theta_rad": 0.7853978157183783
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.0,
+     "theta_rad": -0.7853984692376524
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.2028572014685741,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.22248377806004072,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 11.351155215472398,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 28.816531968995296,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 29.82424296519844,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 27.864838123321533
+  },
+  {
+   "name": "DIV corr(magic) @r6  LIVE inc -> DORMANT dec flag",
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    6
+   ],
+   "note": "dec never fires in the magic-floor build",
+   "theta_rad": -0.7853981633974483,
+   "sin_cos": -0.5,
+   "exact_window_rad": 0.0016476262948769138,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.71044921875,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 45.0,
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 1.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.5,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 0.5000000000000001,
+     "future": 0.0,
+     "live": 0.4999999999999999,
+     "spent": 0.0
+    }
+   },
+   "designed_eval": {
+    "iia": 1.0,
+    "floor": 0.71044921875,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 0.0,
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 1.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 9.388123345899754e-21,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 1.0,
+     "future": 0.0,
+     "live": 0.0,
+     "spent": 0.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -0.1881625390431998
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 0.38360903867353807
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -0.5179816143429995
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -0.1881625390431998
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 0.38360903867353807
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -0.5179816143429995
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": 45.0
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.71044921875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99859895767669,
+     "max_angle_to_designed_deg": 89.9999997413234
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.71044921875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99805291304847,
+     "max_angle_to_designed_deg": 89.99999989667769
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": 45.0
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.013671875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 59.071183241364466,
+     "max_angle_to_designed_deg": 79.91504790612555
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.024658203125,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 59.679823725008845,
+     "max_angle_to_designed_deg": 79.72379889183826
+    }
+   ],
+   "sec": 17.975902557373047
+  },
+  {
+   "name": "DIV corr(magic) @r7  spent inc -> future out",
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    7
+   ],
+   "note": "flags consumed by D7",
+   "theta_rad": 1.1641631760280765e-10,
+   "sin_cos": 1.1641631760280765e-10,
+   "exact_window_rad": 1.6157459622434217e-12,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.71044921875,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 4.0941768029716266e-20,
+    "null_frac": 1.0,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "future": 1.3552759004197783e-20,
+     "live": 0.0,
+     "spent": 1.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.71044921875,
+     "theta_rad": 1.270499880908903e-11
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 2.3283064365385862e-10
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.71044921875,
+     "theta_rad": 1.7780299169069126e-11
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.71044921875,
+     "theta_rad": -1.300960161893818e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.71044921875,
+     "theta_rad": 2.4775656811281926e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.71044921875,
+     "theta_rad": 5.240871725361233e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:future]",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.71044921875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99997207105191,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.71044921875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99983166950958,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.982421875,
+     "gt_label": "illusion[read:spent,write:mix]",
+     "angle_to_illusion_deg": 46.89331881675014,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.95654296875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 52.51930579505144,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.906494140625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 53.1794548662174,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 17.02916145324707
+  },
+  {
+   "name": "DIV corr(magic) @r8  spent inc -> LIVE out",
+   "machine": "DIV_magic",
+   "var": "corr",
+   "dist": "div_targeted",
+   "site": [
+    "r",
+    8
+   ],
+   "note": "",
+   "theta_rad": 1.1641631760280765e-10,
+   "sin_cos": 1.1641631760280765e-10,
+   "exact_window_rad": 1.6157459622434217e-12,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.71044921875,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:live]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": false,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 2.742451191696609e-20,
+    "null_frac": 1.0,
+    "E_write": {
+     "designed": 0.0,
+     "live": 1.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "live": 1.3552759004197783e-20,
+     "spent": 1.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.71044921875,
+     "theta_rad": 1.2701076524994537e-11
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 2.3283064365326475e-10
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.71044921875,
+     "theta_rad": 1.7794184828163493e-11
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.71044921875,
+     "theta_rad": -1.3009306959403557e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.71044921875,
+     "theta_rad": 2.477424866566922e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.71044921875,
+     "theta_rad": 5.241500677310223e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.71044921875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99997374671761,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.71044921875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99984155761271,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.986572265625,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 47.89926382898599,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.9306640625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 53.051537154612596,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.909912109375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 53.648782602054105,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 12.414674282073975
+  },
+  {
+   "name": "DIV corr(fold) @r7  spent dec -> future out",
+   "machine": "DIV_fold",
+   "var": "corr",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    7
+   ],
+   "note": "",
+   "theta_rad": -1.5707963266784803,
+   "sin_cos": -1.1641627123769448e-10,
+   "exact_window_rad": 1.6158185900394528e-12,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.497802734375,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 1.0,
+    "null_frac": 1.355274820888845e-20,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "future": 1.0,
+     "live": 0.0,
+     "spent": 1.355274820888845e-20
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -2.328306436538697e-10
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 0.497802734375,
+     "theta_rad": -2.4005632795811105e-11
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -2.3283064365386963e-10
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.497802734375,
+     "theta_rad": -1.0364777858585426e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.497802734375,
+     "theta_rad": 1.7058799745091813e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.497802734375,
+     "theta_rad": 5.119506432265338e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:future]",
+     "angle_to_illusion_deg": 0.000584572524790328,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:mix]",
+     "angle_to_illusion_deg": 89.94043386796045,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.497802734375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 89.99972776580061,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 44.08289370306388,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 43.91998102036761,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 44.284378435880505,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 17.52677273750305
+  },
+  {
+   "name": "DIV recip(magic) @r3  spent recip -> future q0",
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "note": "reader multiplies by base a: no exact linear illusion",
+   "theta_rad": 0.053234680006483535,
+   "sin_cos": 0.05313416138382743,
+   "exact_window_rad": 0.0007163822448550336,
+   "best_iia": 0.66455078125,
+   "eval": {
+    "iia": 0.66455078125,
+    "floor": 0.6640625,
+    "excess": 0.0014534883720930232,
+    "gt_label": "fail",
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.11362772789635919,
+    "null_frac": 0.997168744888531,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 0.0014534883720930232
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 0.0014534883720930232
+    },
+    "energy_by_role": {
+     "future": 0.0028312551114688367,
+     "live": 0.0,
+     "spent": 0.997168744888531
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.63134765625,
+     "theta_rad": 0.5283024113210011
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 0.629150390625,
+     "theta_rad": 0.792308762557496
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.629150390625,
+     "theta_rad": 0.786604446314529
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.65576171875,
+     "theta_rad": 0.23356390675267255
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.629150390625,
+     "theta_rad": 0.7853916678647493
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.629150390625,
+     "theta_rad": 0.7663183350454025
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.66455078125,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.23291015625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 51.71556631635535,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.661376953125,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 6.3725517146014425,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.06005859375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 41.0607558799419,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.00048828125,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 34.76938470797258,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.00048828125,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 33.842518218259805,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 44.048300981521606
+  },
+  {
+   "name": "DIV recip(magic) @r3  spent sink lanes \u03a3w (=1-recip) -> future q0",
+   "machine": "DIV_magic",
+   "var": "recip",
+   "dist": "uniform_b1",
+   "site": [
+    "r",
+    3
+   ],
+   "note": "",
+   "theta_rad": -1.4181567680535259,
+   "sin_cos": -0.15027969943436026,
+   "exact_window_rad": 0.00011704708192583624,
+   "best_iia": 0.66455078125,
+   "eval": {
+    "iia": 0.66455078125,
+    "floor": 0.6640625,
+    "excess": 0.0014534883720930232,
+    "gt_label": "fail",
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.9974312845028348,
+    "null_frac": 0.023118450830902512,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 0.0014534883720930232
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 0.0014534883720930232
+    },
+    "energy_by_role": {
+     "future": 0.9768815491690974,
+     "live": 0.0,
+     "spent": 0.023118450830902512
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.65771484375,
+     "theta_rad": -0.7491858967160167
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 0.657470703125,
+     "theta_rad": -0.7782695334252575
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.657470703125,
+     "theta_rad": -0.7822835227205611
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.65771484375,
+     "theta_rad": -0.7421114187597266
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.656982421875,
+     "theta_rad": -0.5788705247949232
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.657470703125,
+     "theta_rad": -0.7853981477781818
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.433349609375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 32.998116099815626,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.44677734375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 60.8827559971433,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.384521484375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 76.582132344839,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 39.6331435037799,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 39.761004985865306,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 40.06928321717738,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 60.26052451133728
+  },
+  {
+   "name": "XOR r0 @r4  spent rbit0 -> LIVE out",
+   "machine": "XOR_orig",
+   "var": "r0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "note": "",
+   "theta_rad": 1.1641631760280765e-10,
+   "sin_cos": 1.1641631760280765e-10,
+   "exact_window_rad": 1.6157459622434217e-12,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.495849609375,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:live]",
+    "C1_flag": true,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 1.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.14285714285715503,
+    "null_frac": 1.0,
+    "E_write": {
+     "designed": 0.0,
+     "live": 1.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "live": 1.3552759004197783e-20,
+     "spent": 1.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.495849609375,
+     "theta_rad": 1.486529720411053e-11
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 2.328306468987659e-10
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.495849609375,
+     "theta_rad": 2.1634440979343825e-11
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.495849609375,
+     "theta_rad": -9.679696360742701e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.495849609375,
+     "theta_rad": 2.93387017910872e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.495849609375,
+     "theta_rad": 6.315940542860565e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 23.859784341291192,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 20.79317830040739,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 20.4126945329438,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.55712890625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 63.828130000523565,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.51171875,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 62.46997739880108,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.495849609375,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 63.929690636514565,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 50.51626467704773
+  },
+  {
+   "name": "XOR p0 @r3  spent prod0 -> future out",
+   "machine": "XOR_orig",
+   "var": "p0",
+   "dist": "uniform",
+   "site": [
+    "r",
+    3
+   ],
+   "note": "p0's effect is -2\u00b7\u0394p0 on the bit",
+   "theta_rad": -1.5707963264456457,
+   "sin_cos": -3.4925091169445273e-10,
+   "exact_window_rad": 3.9324099532223045e-12,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.629150390625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:future]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 1.0,
+    "null_frac": 1.2197619931940643e-19,
+    "E_write": {
+     "designed": 0.0,
+     "live": 0.0,
+     "future": 1.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "future": 1.0,
+     "live": 0.0,
+     "spent": 1.2197619931940643e-19
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -4.656612881008069e-10
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 0.629150390625,
+     "theta_rad": -4.0417915658204305e-11
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -4.656612901059012e-10
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.629150390625,
+     "theta_rad": -1.267507030153393e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.629150390625,
+     "theta_rad": 2.0118529902470246e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.629150390625,
+     "theta_rad": 5.323257851101986e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:future]",
+     "angle_to_illusion_deg": 0.0,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 1.1164539134006841e-05,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 1.8956851358905516e-05,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 9.164350915254925,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 6.6955460980613815,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:mix,write:future]",
+     "angle_to_illusion_deg": 7.335766936782977,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 68.34711337089539
+  },
+  {
+   "name": "CMP eq @r3  LIVE eqz -> future out (threshold reader)",
+   "machine": "CMP_EQ",
+   "var": "eq",
+   "dist": "cmp",
+   "site": [
+    "r",
+    3
+   ],
+   "note": "out = eqz-commit + patch, read >0.5",
+   "theta_rad": -0.7697665582842741,
+   "sin_cos": -0.499755672822769,
+   "exact_window_rad": 0.0018216874067691347,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.503173828125,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 44.104375000000005,
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 1.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.4843709411204167,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 0.5156290588795834,
+     "future": 0.4843709411204166,
+     "spent": 0.0
+    }
+   },
+   "designed_eval": {
+    "iia": 1.0,
+    "floor": 0.503173828125,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 0.0,
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 1.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 1.3836934183000027e-28,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "live": 0.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "live": 0.0,
+     "spent": 0.0
+    },
+    "energy_by_role": {
+     "designed": 1.0,
+     "future": 0.0,
+     "spent": 0.0
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -1.1021022729199118e-51
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": -1.3657060615898818e-58
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -3.979852370613598e-50
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 1.0,
+     "theta_rad": -1.5297001432429095e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": -4.4864722301920436e-08
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 1.0,
+     "theta_rad": -6.851050381753334e-08
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 44.106538580276556,
+     "max_angle_to_designed_deg": 0.49020591754300386
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 44.10909921449902,
+     "max_angle_to_designed_deg": 0.7243749455260703
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 44.10658914790477,
+     "max_angle_to_designed_deg": 0.49590157392075235
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 45.089176430187415,
+     "max_angle_to_designed_deg": 12.439227924652085
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 45.04556923539051,
+     "max_angle_to_designed_deg": 12.005406095671761
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "faithful",
+     "angle_to_illusion_deg": 45.20657916492671,
+     "max_angle_to_designed_deg": 12.713674904553827
+    }
+   ],
+   "sec": 11.24770712852478
+  },
+  {
+   "name": "XOR r13 @r4  spent rbit13 -> LIVE out",
+   "machine": "XOR_orig",
+   "var": "r13",
+   "dist": "uniform",
+   "site": [
+    "r",
+    4
+   ],
+   "note": "",
+   "theta_rad": 1.9072358520738096e-06,
+   "sin_cos": 1.9072358520691846e-06,
+   "exact_window_rad": 2.1458146810203246e-11,
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.489990234375,
+    "excess": 1.0,
+    "gt_label": "illusion[read:spent,write:live]",
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": false,
+    "E_rowspace_only": -0.9607467687888942,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.14285714285679812,
+    "null_frac": 0.9999999999963625,
+    "E_write": {
+     "designed": 0.0,
+     "live": 1.0,
+     "future": 0.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "live": 0.0,
+     "spent": 1.0
+    },
+    "energy_by_role": {
+     "live": 3.6375485954313e-12,
+     "spent": 0.9999999999963625
+    }
+   },
+   "restricted_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "iia": 0.489990234375,
+     "theta_rad": 2.6264392725692442e-08
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "iia": 1.0,
+     "theta_rad": 1.9073485381861148e-06
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "iia": 0.489990234375,
+     "theta_rad": 1.6260695753650998e-07
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "iia": 0.489990234375,
+     "theta_rad": 1.7615971641575162e-06
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "iia": 0.489990234375,
+     "theta_rad": 2.239163334853733e-06
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "iia": 0.489990234375,
+     "theta_rad": 1.9684943233734866e-06
+    }
+   ],
+   "seeded_das": [
+    {
+     "opt": "lm",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 0.0007700938902538551,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 5.551912359684394,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "lm",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 1.0,
+     "gt_label": "illusion[read:spent,write:live]",
+     "angle_to_illusion_deg": 3.060514604151367,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 0,
+     "init_noise": 0.0,
+     "iia": 0.000244140625,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 65.65178004759242,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 1,
+     "init_noise": 1e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 63.33163963492463,
+     "max_angle_to_designed_deg": null
+    },
+    {
+     "opt": "adam",
+     "seed": 2,
+     "init_noise": 2e-06,
+     "iia": 0.0,
+     "gt_label": "fail",
+     "angle_to_illusion_deg": 63.66703690522547,
+     "max_angle_to_designed_deg": null
+    }
+   ],
+   "sec": 47.73745274543762
+  }
+ ],
+ "hidden": [
+  {
+   "name": "MUL p_lh @h1 (orig)  rowspace dir (lh_pos+lh_neg)/\u221a2",
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.0,
+    "excess": 1.0,
+    "gt_label": "illusion[read:designed,write:mix]",
+    "max_angle_deg": 45.00000000000001,
+    "C1_flag": false,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.5,
+    "null_frac": 2.465190328815662e-32,
+    "E_write": {
+     "designed": 0.0,
+     "active": 0.0,
+     "dormant": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "active": 0.0
+    },
+    "energy_by_role": {
+     "active": 0.0,
+     "designed": 0.4999999999999999,
+     "dormant": 0.4999999999999999
+    }
+   }
+  },
+  {
+   "name": "MUL p_lh @h1 (orig)  (lh_pos+lh_neg+hl_neg)/\u221a3",
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.0,
+    "excess": 1.0,
+    "gt_label": "illusion[read:designed,write:mix]",
+    "max_angle_deg": 54.735610317245346,
+    "C1_flag": true,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 0.000244140625,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.6666666666666666,
+    "null_frac": 0.1666666666666667,
+    "E_write": {
+     "designed": 0.0,
+     "active": 0.0,
+     "dormant": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "active": 0.0
+    },
+    "energy_by_role": {
+     "active": 0.0,
+     "designed": 0.3333333333333334,
+     "dormant": 0.6666666666666669
+    }
+   }
+  },
+  {
+   "name": "MUL p_lh @h1 (orig)  Makelov: null (lh_pos\u2212lh_neg)/\u221a2 + dormant hl_neg",
+   "theta_rad": -1.5707963267948966,
+   "best_iia": 0.0,
+   "eval": {
+    "iia": 0.0,
+    "floor": 0.0,
+    "excess": 0.0,
+    "gt_label": "fail",
+    "max_angle_deg": 90.0,
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 0.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 1.0,
+    "null_frac": 0.5,
+    "E_write": {
+     "designed": 0.0,
+     "active": 0.0,
+     "dormant": 0.0
+    },
+    "E_read": {
+     "designed": 0.0,
+     "active": 0.0
+    },
+    "energy_by_role": {
+     "active": 0.0,
+     "designed": 1.8746997283273213e-33,
+     "dormant": 1.0
+    }
+   }
+  },
+  {
+   "name": "XOR p0 @h1 (orig)  (bit0_pos+bit0_neg)/\u221a2",
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.629150390625,
+    "excess": 1.0,
+    "gt_label": "illusion[read:designed,write:mix]",
+    "max_angle_deg": 45.00000000000003,
+    "C1_flag": false,
+    "C2_flag": true,
+    "C2c_flag": true,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 0.0,
+    "E_no_dormant_coord": 0.0,
+    "dormant_move_frac": 0.5000000000000001,
+    "null_frac": 4.930380657631324e-32,
+    "E_write": {
+     "designed": 0.0,
+     "active": 0.0,
+     "dormant": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "active": 0.0
+    },
+    "energy_by_role": {
+     "active": 0.0,
+     "designed": 0.4999999999999996,
+     "dormant": 0.4999999999999999
+    }
+   }
+  },
+  {
+   "name": "XOR p0 @h1 (lean)  designed bit0_pos only",
+   "best_iia": 1.0,
+   "eval": {
+    "iia": 1.0,
+    "floor": 0.629150390625,
+    "excess": 1.0,
+    "gt_label": "faithful",
+    "max_angle_deg": 0.0,
+    "C1_flag": false,
+    "C2_flag": false,
+    "C2c_flag": false,
+    "E_rowspace_only": 1.0,
+    "E_no_dormant": 1.0,
+    "E_no_dormant_coord": 1.0,
+    "dormant_move_frac": 0.0,
+    "null_frac": 0.0,
+    "E_write": {
+     "designed": 1.0,
+     "active": 0.0,
+     "dormant": 0.0
+    },
+    "E_read": {
+     "designed": 1.0,
+     "active": 0.0
+    },
+    "energy_by_role": {
+     "active": 0.0,
+     "designed": 1.0
+    }
+   }
+  }
+ ]
+}
