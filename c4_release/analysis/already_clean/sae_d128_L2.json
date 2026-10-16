@@ -1,0 +1,54 @@
+{
+ "L0_resid": {
+  "k1": {
+   "sae_best_atom_auc": 0.7639822518640998,
+   "linear_probe_auc": 0.9060022992934094,
+   "best_raw_neuron_auc": 0.7347153941887375,
+   "sae_atoms": 1024,
+   "active_atoms": 0,
+   "recon_r2": 0.9979006052017212
+  },
+  "k2": {
+   "sae_best_atom_auc": 0.7526918080770324,
+   "linear_probe_auc": 0.992463065396107,
+   "best_raw_neuron_auc": 0.7283885282867669,
+   "sae_atoms": 1024,
+   "active_atoms": 0,
+   "recon_r2": 0.9988438487052917
+  },
+  "k4": {
+   "sae_best_atom_auc": 0.7803226347322925,
+   "linear_probe_auc": 0.9978221289414727,
+   "best_raw_neuron_auc": 0.7326376324132762,
+   "sae_atoms": 1024,
+   "active_atoms": 0,
+   "recon_r2": 0.9984213709831238
+  }
+ },
+ "L1_resid": {
+  "k1": {
+   "sae_best_atom_auc": 0.7099337388076508,
+   "linear_probe_auc": 0.9999999597927218,
+   "best_raw_neuron_auc": 0.6923809097612376,
+   "sae_atoms": 1024,
+   "active_atoms": 1,
+   "recon_r2": 0.997848391532898
+  },
+  "k2": {
+   "sae_best_atom_auc": 0.7106616145743991,
+   "linear_probe_auc": 0.9999885989492792,
+   "best_raw_neuron_auc": 0.6349579977290707,
+   "sae_atoms": 1024,
+   "active_atoms": 0,
+   "recon_r2": 0.9981477856636047
+  },
+  "k4": {
+   "sae_best_atom_auc": 0.7005420893375615,
+   "linear_probe_auc": 0.9999952391451409,
+   "best_raw_neuron_auc": 0.6647211573310103,
+   "sae_atoms": 1024,
+   "active_atoms": 1,
+   "recon_r2": 0.9977726340293884
+  }
+ }
+}
