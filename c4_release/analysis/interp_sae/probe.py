@@ -22,7 +22,12 @@ CORPUS = "/dev/shm/sae_corpus.pt"
 
 def probe_r2(Z, U, lam_rel=1e-6):
     """closed-form ridge R2 per unit column (train on first 80% rows);
-    lambda scaled to the code's magnitude (raw-scale sites have |z|~1e6)."""
+    lambda scaled to the code's magnitude (raw-scale sites have |z|~1e6).
+
+    Constant-target columns get R2 = NaN (with a `constant` mask) instead of
+    the old 1 - 0/1e-30 = 1.0: the 2026-10-16 erratum traced the "14/16 tiny
+    units are probeable" claim to exactly that 0/0 (dead constants scored
+    R2 = 1.0)."""
     n = Z.shape[0]
     cut = int(n * 0.8)
     Ztr, Utr = Z[:cut].double(), U[:cut].double()
@@ -32,8 +37,11 @@ def probe_r2(Z, U, lam_rel=1e-6):
                            Ztr.T @ Utr)
     pred = Zev @ A
     ss_res = ((pred - Uev) ** 2).sum(0)
-    ss_tot = ((Uev - Uev.mean(0)) ** 2).sum(0).clamp(min=1e-30)
-    return 1 - ss_res / ss_tot
+    ss_tot = ((Uev - Uev.mean(0)) ** 2).sum(0)
+    # degenerate iff the eval target is constant (dead units are all-0 series)
+    const = ss_tot < 1e-24 * Uev.abs().max(0).values.clamp(min=1e-30) ** 2
+    r2 = 1 - ss_res / ss_tot.clamp(min=1e-300)
+    return torch.where(const, torch.full_like(r2, float("nan")), r2), const
 
 
 def main():
@@ -49,19 +57,22 @@ def main():
             z = sae.encode(Xev)
             C = corr_cols(z.double(), U.double())
             best = C.max(0).values
-            r2 = probe_r2(z, U.double())
+            r2, const = probe_r2(z, U.double())
             tiny = U.abs().max(0).values < 1e-5
             for u, nm in enumerate(names):
                 out.append(dict(site=site, K=K, c=c, unit=nm, family=fams[u],
                                 best_corr=float(best[u]), probe_r2=float(r2[u]),
-                                tiny=bool(tiny[u])))
-            m = lambda sel: (sum(o["probe_r2"] > 0.9 for o in out[-len(names):]
-                                 if sel(o)), sum(1 for o in out[-len(names):] if sel(o)))
+                                constant=bool(const[u]), tiny=bool(tiny[u])))
+            live = out[-len(names):]
+            m = lambda sel: (sum((o["probe_r2"] > 0.9) and not o["constant"]
+                                 for o in live if sel(o)),
+                             sum(1 for o in live if sel(o) and not o["constant"]))
             n_r2, n_tot = m(lambda o: True)
             n_tiny_r2, n_tiny = m(lambda o: o["tiny"])
-            print(f"[{site} K={K} c={c}] probe-R2>0.9: {n_r2}/{n_tot} units; "
-                  f"tiny units: {n_tiny_r2}/{n_tiny}  "
-                  f"(best-corr>0.95: {sum(o['best_corr']>0.95 for o in out[-len(names):])})",
+            print(f"[{site} K={K} c={c}] probe-R2>0.9: {n_r2}/{n_tot} live units "
+                  f"(constant/dead: {sum(o['constant'] for o in live)}); "
+                  f"tiny live: {n_tiny_r2}/{n_tiny}  "
+                  f"(best-corr>0.95: {sum(o['best_corr']>0.95 for o in live)})",
                   flush=True)
     with open("/dev/shm/sae_results/probe.json", "w") as f:
         json.dump(out, f, indent=1)

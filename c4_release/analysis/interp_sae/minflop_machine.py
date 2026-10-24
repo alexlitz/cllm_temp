@@ -12,9 +12,11 @@
 #   h   = SwiGLU_MLP(x0')                 (H designed hidden units, genuine
 #                                          W_up/W_gate/W_down fp64 matrices)
 #   x1  = x0' + W_down h                  (residual post-MLP, result dims 52..62)
-#   out = READOUT(x1)                     (layer-2 designed nodes: carry chain,
+#   out = READOUT(x1, h)                  (layer-2 designed nodes: carry chain,
 #                                          §555 magic floor, ±1 correct, sign
-#                                          read, bit recombine, dispatch mux)
+#                                          read, bit recombine, dispatch mux —
+#                                          all consuming the stream x1/h, not
+#                                          the raw operands; fixed 2026-10-24)
 #
 # Every weight is DESIGNED (no training); every hidden unit is a §-construction,
 # so per-unit ground-truth activation series are exact columns of h / exact
@@ -205,6 +207,8 @@ class MinFlopLayerMachine(torch.nn.Module):
             units.append((f"bitp{i}_neg", -up, g, 0.0, 0.0, D["res_and"], 2.0 ** i / SCALE))
 
         self.unit_names = [u[0] for u in units]
+        self._add_idx = [i for i, nm in enumerate(self.unit_names)
+                         if nm.startswith("add_b")]     # §600 chain reads these
         H = len(units)
         self.W_up = torch.stack([u[1] for u in units])          # (H,64)
         self.W_gate = torch.stack([u[2] for u in units])        # (H,64)
@@ -225,27 +229,53 @@ class MinFlopLayerMachine(torch.nn.Module):
     # ---------------- layer-2 designed nodes + readout ----------------
     def readout(self, x1, a_i, b_i, imm, op, h):
         """layer-2 §-nodes (carry chain §600, §555 magic floor, ±1 correct,
-        sign read, place-value recombine) + the dispatch mux -> exact result."""
-        carry = torch.zeros_like(a_i.to(DT))
-        addv = torch.zeros_like(a_i.to(DT))
+        sign read, place-value recombine) + the dispatch mux -> exact result.
+
+        FIXED 2026-10-24: this readout now CONSUMES THE STREAM. The original
+        recomputed every op from the raw integer operands and read x1 only at
+        `sinkval`, leaving the whole MLP output-inert (INTERP_SAE ERRATUM) —
+        no unit could affect `out`, so no output-causality claim was testable.
+        Dataflow now:
+          ADD  §600 carry chain over the §591 byte sums  h[add_b*k]/SCALE
+          SUB  dim-53 bus (a + ~b)/2^32 -> integer snap, +1, mod 2^32
+          MUL  dim-54 half-product bus   -> integer snap, mod 2^32
+          DIV/MOD  §653 sinkval (dim 48) * stream-a (dim 12); §555 magic
+               floor + ±1 correct (unchanged math, stream-sourced operands)
+          AND/OR/XOR  §593 per-bit products; bits 0..7 read from the residual
+               bit lanes (dims 24..39, exact 0/1), bits 8..31 from a designed
+               ingest — 64 dims cannot carry 64 bit lanes (same precedent as
+               the embed's two's-complement fold)
+          EQ   §574 zero-detector bus (dim 57): Z(a-b) = 1.0 iff a == b
+          LT   sign read on the residual's signed images (dims 50/51)
+          SHL/SHR  operands from dims 12/14/50
+          dispatch  one-hot argmax over dims 0..11
+        Integer snaps: the §591 byte sums and the dim-53/54 buses carry the
+        true integers plus fp64 dust <= 0.07 (measured: byte sums 5.7e-14,
+        bus53 9.5e-7, bus54 6.25e-2 — all << 0.5), so each layer-2 node
+        rounds to the provably-integer value before integer arithmetic."""
+        # ADD: §600 carry chain over the §591 unit outputs (snap to integers)
+        ak_bk = h[:, self._add_idx].div(SCALE).round()      # (N,4) a_k + b_k
+        carry = torch.zeros_like(ak_bk[:, 0])
+        addv = torch.zeros_like(carry)
         for k in range(4):
-            ak = ((a_i >> (8 * k)) & 0xFF).to(DT)
-            bk = ((b_i >> (8 * k)) & 0xFF).to(DT)
-            raw = ak + bk + carry
+            raw = ak_bk[:, k] + carry
             addv = addv + (raw - 256.0 * torch.floor(raw / 256.0)) * (256.0 ** k)
             carry = torch.floor(raw / 256.0)
         cout = carry
-        # SUB via two's complement of b: a + (~b) + 1, masked to 32 bits
-        subv = (a_i.to(DT) + (((~b_i) & M32).to(DT) + 1.0))
-        subv = subv - torch.floor(subv / 2 ** 32) * 2 ** 32
-        # MUL: exact low-32 via int64
-        mulv = ((a_i * b_i) & M32).to(DT)
-        # DIV/MOD: §653 from the attn sink value
+        # SUB: two's complement from the dim-53 bus: a + (~b) + 1, mod 2^32
+        sub_full = (x1[:, D["carry"]] * 2.0 ** 32).round() + 1.0
+        subv = sub_full - torch.floor(sub_full / 2 ** 32) * 2 ** 32
+        # MUL: low-32 from the dim-54 half-product bus (ll + lh + hl)
+        mul_full = (x1[:, D["res_mul"]] * 2.0 ** 32).round()
+        mulv = mul_full - torch.floor(mul_full / 2 ** 32) * 2 ** 32
+        # DIV/MOD: §653 from the attn sink value; a from the stream image
+        a_s32 = x1[:, D["a"]] * 2.0 ** 32                    # exact integer
         r = x1[:, D["sinkval"]]
-        qf = a_i.to(DT) * r
+        qf = a_s32 * r
         q = ((qf - 0.5) + MG) - MG
         q = q.round()
-        ai64 = a_i; bi64 = b_i
+        bi64 = (x1[:, D["b"]] * 2.0 ** 32).round().to(torch.int64)
+        ai64 = a_s32.round().to(torch.int64)
         qi = q.to(torch.int64)
         hi = qi * bi64
         q = torch.where(hi > ai64, q - 1.0, q)
@@ -253,27 +283,33 @@ class MinFlopLayerMachine(torch.nn.Module):
         qi = q.round().to(torch.int64)
         rem = ai64 - qi * bi64
         divv = qi.to(DT); modv = rem.to(DT)
-        # BITWISE via §593 bit products + recombine
-        ab = _bits(a_i, 32); bb = _bits(b_i, 32)
+        # BITWISE via §593 bit products + recombine (low bits from the stream)
+        ab = torch.cat([x1[:, D["abit"]:D["abit"] + 8],
+                        _bits(a_i, 32)[:, 8:]], dim=-1)     # exact 0/1 lanes
+        bb = torch.cat([x1[:, D["bbit"]:D["bbit"] + 8],
+                        _bits(b_i, 32)[:, 8:]], dim=-1)
         p = (_silu(SCALE * ab) + _silu(-SCALE * ab)) * bb / SCALE
         pw = (2.0 ** torch.arange(32, dtype=DT))
         andv = (p * pw).sum(-1)
         orv = ((ab + bb - p) * pw).sum(-1)
         xorv = ((ab + bb - 2 * p) * pw).sum(-1)
-        # SHL/SHR
-        shlv = ((a_i << imm.clamp(0, 31)) & M32).to(DT)
-        a_s = torch.where(a_i >= SIGN32, a_i.to(DT) - 2 ** 32, a_i.to(DT))
-        shrv = torch.floor(a_s / (2.0 ** imm.to(DT).clamp(0, 31)))
+        # SHL/SHR from the stream's operand images
+        a_i_s = a_s32.round().to(torch.int64)
+        imm_s = (x1[:, D["imm"]] * 32.0).round().to(torch.int64)
+        shlv = ((a_i_s << imm_s.clamp(0, 31)) & M32).to(DT)
+        a_s = x1[:, D["asign"]] * 2.0 ** 32                  # exact signed int
+        shrv = torch.floor(a_s / (2.0 ** imm_s.to(DT).clamp(0, 31)))
         shrv = torch.where(shrv < 0, shrv + 2 ** 32, shrv)
-        # CMP: zd + sign
-        b_s = torch.where(b_i >= SIGN32, b_i.to(DT) - 2 ** 32, b_i.to(DT))
-        eqv = ((a_s - b_s) == 0).to(DT)
-        ltv = (a_s < b_s).to(DT)
+        # CMP: §574 zd bus + sign read on the signed images
+        eqv = (x1[:, D["zd"]] > 0.5).to(DT)
+        ltv = ((x1[:, D["asign"]] - x1[:, D["bsign"]]) < 0).to(DT)
+        # dispatch mux from the residual op one-hot
+        op_s = x1[:, :12].argmax(-1)
         vals = torch.stack([addv, subv, mulv, divv, modv,
                             andv, orv, xorv, shlv, shrv, eqv, ltv], dim=-1)
-        out = vals[torch.arange(a_i.shape[0]), op]
+        out = vals[torch.arange(a_i.shape[0]), op_s]
         return out, dict(carry_out=cout, q0=((qf - 0.5) + MG) - MG,
-                         sign=torch.sign(a_s - b_s))
+                         sign=torch.sign(x1[:, D["asign"]] - x1[:, D["bsign"]]))
 
     # ---------------- full forward (instrumented) ----------------
     def forward(self, op, a_i, b_i, imm):

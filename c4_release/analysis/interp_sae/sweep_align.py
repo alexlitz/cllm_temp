@@ -180,6 +180,11 @@ def ablation_check(corpus, site="x1"):
         -> how much of the residual (x1) changes / would corrupt any reader;
     (b) sae-side: zero the atom -> variance removed from the SAE recon of the
         unit's residual contribution.
+    (c) OUTPUT causality (added 2026-10-24, needs the stream-consuming
+        readout): recompute `out` with the unit column zeroed (machine-side)
+        and with x1 replaced by the atom-ablated SAE recon (sae-side) ->
+        fraction of eval rows still byte-exact.  Before the readout fix no
+        unit could move `out`, so this column was structurally 1.0.
     Flags 'aligned-but-ablates-nothing' atoms."""
     from analysis.interp_sae.minflop_machine import MinFlopLayerMachine
     m = MinFlopLayerMachine()
@@ -192,6 +197,12 @@ def ablation_check(corpus, site="x1"):
     z = sae.encode(Xev)
     idxs, bests, seconds, _ = align_metrics(z, U, sae.W_dec, None)
     base = m(op, a, b, imm)
+    out_ref = base["out"].round().to(torch.int64)
+
+    def out_exact(x1_hat):
+        o = m.readout(x1_hat.double(), a, b, imm, op, base["h"])[0]
+        return float((o.round().to(torch.int64) == out_ref).float().mean())
+
     # units to test: all MLP units with corr >= 0.5, else the top-5 by corr
     cand = [u for u in range(U.shape[1]) if fams[u] == "mlp"]
     sel = [u for u in cand if bests[u] >= 0.5]
@@ -217,6 +228,8 @@ def ablation_check(corpus, site="x1"):
         rows.append(dict(unit=nm, atom=j, corr=float(bests[u]),
                          machine_resid_delta=resid_delta,
                          sae_var_removed=removed,
+                         out_exact_unit=out_exact(x1z),
+                         out_exact_atom=out_exact(recz.double()),
                          misleading=bool(bests[u] >= 0.95 and
                                          (resid_delta < 1e-9 or removed < 0.05)),
                          note="corr-threshold relaxed (no unit >= 0.95)" if bests[u] < 0.95 else ""))
@@ -254,7 +267,9 @@ def main():
     for r in abl:
         print(f"  {r['unit']:18s} atom={r['atom']:4d} corr={r['corr']:.3f} "
               f"resid_delta={r['machine_resid_delta']:.2e} "
-              f"var_removed={r['sae_var_removed']:.2f}"
+              f"var_removed={r['sae_var_removed']:.2f} "
+              f"out_exact[unit]={r['out_exact_unit']:.4f} "
+              f"out_exact[atom]={r['out_exact_atom']:.4f}"
               f"{'  <- MISLEADING' if r['misleading'] else ''}")
     with open(os.path.join(OUT_DIR, "sweep.json"), "w") as f:
         json.dump(dict(results=all_results, ablations=abl), f, indent=1)
