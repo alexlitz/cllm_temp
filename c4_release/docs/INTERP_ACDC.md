@@ -1,5 +1,7 @@
 # AUTOMATED CIRCUIT DISCOVERY ON THE HAND-BUILT MIN-FLOP — ACDC vs KNOWN-TO-THE-WEIGHT GROUND TRUTH
 
+> **BROAD-BATTERY RETEST (2026-10-24):** every verdict in this doc was re-run on broad seeded batteries — see [`INTERP_BATTERY_RETEST.md`](INTERP_BATTERY_RETEST.md) for SURVIVES / BATTERY-CONDITIONAL labels per claim.
+
 Branch `task-acdc`.  Harness: `analysis/interp_acdc/acdc.py` (self-contained;
 imports wave-1's registry/READ-head builder `analysis/interpretability/common.py`
 and validates against the DEPLOYED functions).  Results JSON:

@@ -1,5 +1,7 @@
 # INTERPRETABILITY_ON_MINFLOP.md — scoring standard interpretability techniques against a hand-built 567-U machine
 
+> **BROAD-BATTERY RETEST (2026-10-24):** every verdict in this doc was re-run on broad seeded batteries — see [`INTERP_BATTERY_RETEST.md`](INTERP_BATTERY_RETEST.md) for SURVIVES / BATTERY-CONDITIONAL labels per claim.
+
 Branch `task-interp` @ 3bed8790. Analysis-only: no model code modified, no
 byte-exact gate at stake. All runs
 `PYTHONHASHSEED=0 OMP_NUM_THREADS=4`, CPU-only, RSS < 1 GB.
