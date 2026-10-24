@@ -1,0 +1,290 @@
+{
+ "AM": {
+  "frac": {
+   "unit": {
+    "mean": 0.1044,
+    "max": 0.375
+   },
+   "group": {
+    "mean": 0.3215,
+    "max": 0.6364
+   },
+   "operand": {
+    "mean": 0.4425,
+    "max": 0.8182
+   },
+   "composed": {
+    "mean": 0.1315,
+    "max": 0.3333
+   }
+  },
+  "top_targets": [
+   [
+    "group",
+    "G:r1bus",
+    621
+   ],
+   [
+    "operand",
+    "c",
+    559
+   ],
+   [
+    "operand",
+    "b",
+    417
+   ],
+   [
+    "operand",
+    "a",
+    376
+   ],
+   [
+    "group",
+    "G:r1k",
+    210
+   ],
+   [
+    "unit",
+    "L1:cr_lo",
+    169
+   ],
+   [
+    "composed",
+    "(a+b)*c",
+    144
+   ],
+   [
+    "composed",
+    "a+b",
+    140
+   ],
+   [
+    "group",
+    "G:r1lo",
+    116
+   ],
+   [
+    "unit",
+    "L1:cr_hi",
+    85
+   ]
+  ]
+ },
+ "SA": {
+  "frac": {
+   "unit": {
+    "mean": 0.3455,
+    "max": 0.6667
+   },
+   "group": {
+    "mean": 0.1122,
+    "max": 0.4545
+   },
+   "operand": {
+    "mean": 0.5213,
+    "max": 0.8125
+   },
+   "composed": {
+    "mean": 0.0209,
+    "max": 0.129
+   }
+  },
+  "top_targets": [
+   [
+    "operand",
+    "b",
+    613
+   ],
+   [
+    "operand",
+    "a",
+    612
+   ],
+   [
+    "operand",
+    "c",
+    525
+   ],
+   [
+    "unit",
+    "L1:s_dif",
+    387
+   ],
+   [
+    "unit",
+    "L1:bo_lo",
+    328
+   ],
+   [
+    "unit",
+    "L2:s_rc",
+    199
+   ],
+   [
+    "group",
+    "G:r1k",
+    174
+   ],
+   [
+    "unit",
+    "L1:bo_hi",
+    95
+   ],
+   [
+    "group",
+    "G:r1lo",
+    95
+   ],
+   [
+    "unit",
+    "L2:ca_lo",
+    82
+   ]
+  ]
+ },
+ "XA": {
+  "frac": {
+   "unit": {
+    "mean": 0.6121,
+    "max": 1.0
+   },
+   "group": {
+    "mean": 0.113,
+    "max": 0.3125
+   },
+   "operand": {
+    "mean": 0.1066,
+    "max": 0.3333
+   },
+   "composed": {
+    "mean": 0.1684,
+    "max": 0.5
+   }
+  },
+  "top_targets": [
+   [
+    "composed",
+    "a|c",
+    434
+   ],
+   [
+    "operand",
+    "b",
+    241
+   ],
+   [
+    "unit",
+    "L1:xp3",
+    233
+   ],
+   [
+    "unit",
+    "L2:yp3",
+    228
+   ],
+   [
+    "unit",
+    "L1:xp2",
+    192
+   ],
+   [
+    "unit",
+    "L1:pb0",
+    191
+   ],
+   [
+    "unit",
+    "L1:xp1",
+    160
+   ],
+   [
+    "unit",
+    "L1:xp0",
+    156
+   ],
+   [
+    "unit",
+    "L1:pa3",
+    140
+   ],
+   [
+    "unit",
+    "L2:yp1",
+    116
+   ]
+  ]
+ },
+ "SS": {
+  "frac": {
+   "unit": {
+    "mean": 0.2431,
+    "max": 0.5
+   },
+   "group": {
+    "mean": 0.2498,
+    "max": 0.5455
+   },
+   "operand": {
+    "mean": 0.339,
+    "max": 0.5455
+   },
+   "composed": {
+    "mean": 0.1681,
+    "max": 0.4118
+   }
+  },
+  "top_targets": [
+   [
+    "operand",
+    "b",
+    542
+   ],
+   [
+    "operand",
+    "a",
+    475
+   ],
+   [
+    "unit",
+    "L1:bo_lo",
+    254
+   ],
+   [
+    "group",
+    "G:r1k",
+    245
+   ],
+   [
+    "composed",
+    "b*c",
+    238
+   ],
+   [
+    "unit",
+    "L2:sh_pos",
+    185
+   ],
+   [
+    "composed",
+    "a*c",
+    176
+   ],
+   [
+    "group",
+    "G:r1bus",
+    167
+   ],
+   [
+    "group",
+    "G:r1lo",
+    153
+   ],
+   [
+    "unit",
+    "L1:s_dif",
+    127
+   ]
+  ]
+ }
+}

@@ -1,0 +1,5 @@
+AM {'unit': {'mean': 0.1044, 'max': 0.375}, 'group': {'mean': 0.3215, 'max': 0.6364}, 'operand': {'mean': 0.4425, 'max': 0.8182}, 'composed': {'mean': 0.1315, 'max': 0.3333}}
+SA {'unit': {'mean': 0.3455, 'max': 0.6667}, 'group': {'mean': 0.1122, 'max': 0.4545}, 'operand': {'mean': 0.5213, 'max': 0.8125}, 'composed': {'mean': 0.0209, 'max': 0.129}}
+XA {'unit': {'mean': 0.6121, 'max': 1.0}, 'group': {'mean': 0.113, 'max': 0.3125}, 'operand': {'mean': 0.1066, 'max': 0.3333}, 'composed': {'mean': 0.1684, 'max': 0.5}}
+SS {'unit': {'mean': 0.2431, 'max': 0.5}, 'group': {'mean': 0.2498, 'max': 0.5455}, 'operand': {'mean': 0.339, 'max': 0.5455}, 'composed': {'mean': 0.1681, 'max': 0.4118}}
+saved
