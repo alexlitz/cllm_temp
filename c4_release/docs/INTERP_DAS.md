@@ -434,6 +434,21 @@ also removes the faithful solutions whenever the variable has redundant copies:
   bit-0 rows were re-run (`das_runs_xorfix.jsonl` supersedes them). **No model bug was
   found.**
 
+## Standalone C1 checker (2026-10-24)
+
+The weight-based C1 check is packaged as a reusable tool:
+`analysis/interp_das/c1_checker.py` — a framework-free `c1_check(U, Xb, Xs,
+base_out, cf, row_space, geometry, apply_patch)` (your subspace, your
+downstream-read rowspace, your patch applier; no DAS machinery), plus
+`c1_check_arc(m, site, te, U)` for these machines. Self-test
+(`--selftest`): re-evaluates C1 on all 23 constructions of experiment 2 at
+their stored optima — **23/23 flag agreement** with `results/illusion.json`
+— and re-tallies the headline confusion (study's saved summary:
+**115/121 illusions flagged, 1/85 false positive**; the current
+`das_runs.jsonl` tally is 87/88, 0/54 because that file was partially
+re-run after `das_summary.json` was written). Known blind spot, unchanged
+from §3: the 6 illusions whose READ is the live designed coordinate.
+
 ## Reproduce
 
 ```

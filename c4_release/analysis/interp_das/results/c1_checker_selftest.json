@@ -1,0 +1,229 @@
+{
+ "part_a": {
+  "n": 23,
+  "agree": 23,
+  "rows": [
+   {
+    "name": "ADD c1 @r2  spent-copy -> future out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:future]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "ADD c1 @r4  spent-copy -> future out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:future]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "ADD c1 @r5  spent-copy -> LIVE out (final site)",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:live]",
+    "E": 1.0,
+    "E_row": -0.9486203615604186,
+    "agree": true
+   },
+   {
+    "name": "ADD c1 @r2  raw0/res0 spent combo -> future out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:mix,write:future]",
+    "E": 1.0,
+    "E_row": -0.9429115128449096,
+    "agree": true
+   },
+   {
+    "name": "ADD c1 @r1  LIVE c1 -> future c3 (probe-glued, faithful also exists)",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "illusion[read:designed,write:future]",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   },
+   {
+    "name": "ADD c1 @r1  LIVE c1 -> future out",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "illusion[read:designed,write:future]",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   },
+   {
+    "name": "MUL p_lh @r3  spent copy -> future low",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:future]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "MUL p_lh @r3  spent copy -> future out",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "fail",
+    "E": 0.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "DIV corr(magic) @r6  LIVE inc -> DORMANT dec flag",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "faithful",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   },
+   {
+    "name": "DIV corr(magic) @r7  spent inc -> future out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:future]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "DIV corr(magic) @r8  spent inc -> LIVE out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:live]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "DIV corr(fold) @r7  spent dec -> future out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:future]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "DIV recip(magic) @r3  spent recip -> future q0",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "fail",
+    "E": 0.0014534883720930232,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "DIV recip(magic) @r3  spent sink lanes \u03a3w (=1-recip) -> future q0",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "fail",
+    "E": 0.0014534883720930232,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "XOR r0 @r4  spent rbit0 -> LIVE out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:live]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "XOR p0 @r3  spent prod0 -> future out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:future]",
+    "E": 1.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "CMP eq @r3  LIVE eqz -> future out (threshold reader)",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "faithful",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   },
+   {
+    "name": "XOR r13 @r4  spent rbit13 -> LIVE out",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:spent,write:live]",
+    "E": 1.0,
+    "E_row": -0.9607467687888942,
+    "agree": true
+   },
+   {
+    "name": "MUL p_lh @h1 (orig)  rowspace dir (lh_pos+lh_neg)/\u221a2",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "illusion[read:designed,write:mix]",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   },
+   {
+    "name": "MUL p_lh @h1 (orig)  (lh_pos+lh_neg+hl_neg)/\u221a3",
+    "stored_flag": true,
+    "fresh_flag": true,
+    "gt_label": "illusion[read:designed,write:mix]",
+    "E": 1.0,
+    "E_row": 0.000244140625,
+    "agree": true
+   },
+   {
+    "name": "MUL p_lh @h1 (orig)  Makelov: null (lh_pos\u2212lh_neg)/\u221a2 + dormant hl_neg",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "fail",
+    "E": 0.0,
+    "E_row": 0.0,
+    "agree": true
+   },
+   {
+    "name": "XOR p0 @h1 (orig)  (bit0_pos+bit0_neg)/\u221a2",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "illusion[read:designed,write:mix]",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   },
+   {
+    "name": "XOR p0 @h1 (lean)  designed bit0_pos only",
+    "stored_flag": false,
+    "fresh_flag": false,
+    "gt_label": "faithful",
+    "E": 1.0,
+    "E_row": 1.0,
+    "agree": true
+   }
+  ]
+ },
+ "part_b": {
+  "current": {
+   "illusion_n": 88,
+   "illusion_flagged": 87,
+   "faithful_n": 54,
+   "faithful_flagged": 0
+  },
+  "study_reference": {
+   "faithful_n": 85,
+   "faithful_flagged": 1,
+   "illusion_n": 121,
+   "illusion_flagged": 115
+  }
+ }
+}
