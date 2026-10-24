@@ -1,0 +1,289 @@
+[AM_TC1_std_skip_topk4_K64_s0_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_skip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_skip_topk4_K64_s1_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_skip_topk4_K64_s1_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_noskip_topk4_K64_s0_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_noskip_topk4_K64_s0_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_noskip_topk4_K64_s1_trained] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_noskip_topk4_K64_s1_refit] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_noskip_topk4_K64_s2_trained] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_noskip_topk4_K64_s2_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_skip_l1c0.3_K64_s0_trained] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_skip_l1c0.3_K64_s0_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_skip_l1c0.3_K64_s1_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_skip_l1c0.3_K64_s1_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_std_skip_l1c0.3_K64_s2_trained] mapped=4 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[AM_TC1_std_skip_l1c0.3_K64_s2_refit] mapped=4 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_raw_skip_topk4_K64_s0_trained] mapped=1 inF1=0.22 pathF1=0.22 unitF1=0.02 len=0.09 V1P/R=0.07/0.16
+[AM_TC1_raw_skip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_raw_skip_topk4_K64_s1_trained] mapped=0 inF1=0.25 pathF1=0.25 unitF1=0.00 len=0.00 V1P/R=0.21/0.37
+[AM_TC1_raw_skip_topk4_K64_s1_refit] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC1_raw_skip_topk4_K64_s2_trained] mapped=0 inF1=0.27 pathF1=0.27 unitF1=0.00 len=0.00 V1P/R=0.12/0.25
+[AM_TC1_raw_skip_topk4_K64_s2_refit] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[AM_TC2_std_skip_topk4_K64_s0_trained] mapped=0 inF1=0.24 pathF1=0.24 unitF1=0.00 len=0.00 cross=0.00 phantom=0 V1P/R=0.18/0.43
+[AM_TC2_std_skip_topk4_K64_s0_refit] mapped=0 inF1=0.29 pathF1=0.29 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[AM_TC2_std_skip_topk4_K64_s1_trained] mapped=1 inF1=0.33 pathF1=0.33 unitF1=0.07 len=0.29 cross=0.29 phantom=2 V1P/R=0.27/0.76
+[AM_TC2_std_skip_topk4_K64_s1_refit] mapped=1 inF1=0.29 pathF1=0.29 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[AM_TC2_std_skip_topk4_K64_s2_trained] mapped=2 inF1=0.25 pathF1=0.25 unitF1=0.06 len=0.24 cross=0.40 phantom=0 V1P/R=0.18/0.45
+[AM_TC2_std_skip_topk4_K64_s2_refit] mapped=2 inF1=0.29 pathF1=0.29 unitF1=0.08 len=0.35 cross=0.40 phantom=0 
+[AM_TC2_std_noskip_topk4_K64_s0_trained] mapped=2 inF1=0.43 pathF1=0.43 unitF1=0.20 len=0.39 cross=0.44 phantom=3 V1P/R=0.54/0.81
+[AM_TC2_std_noskip_topk4_K64_s0_refit] mapped=2 inF1=0.43 pathF1=0.43 unitF1=0.16 len=0.38 cross=0.44 phantom=3 
+[AM_TC2_std_noskip_topk4_K64_s1_trained] mapped=2 inF1=0.43 pathF1=0.43 unitF1=0.15 len=0.39 cross=0.40 phantom=4 V1P/R=0.39/0.66
+[AM_TC2_std_noskip_topk4_K64_s1_refit] mapped=2 inF1=0.46 pathF1=0.46 unitF1=0.15 len=0.39 cross=0.40 phantom=4 
+[AM_TC2_std_noskip_topk4_K64_s2_trained] mapped=3 inF1=0.43 pathF1=0.43 unitF1=0.14 len=0.38 cross=0.44 phantom=4 V1P/R=0.47/0.76
+[AM_TC2_std_noskip_topk4_K64_s2_refit] mapped=3 inF1=0.43 pathF1=0.43 unitF1=0.16 len=0.38 cross=0.44 phantom=5 
+[AM_TC2_std_skip_l1c0.3_K64_s0_trained] mapped=2 inF1=0.32 pathF1=0.32 unitF1=0.05 len=0.25 cross=0.29 phantom=4 V1P/R=0.26/0.76
+[AM_TC2_std_skip_l1c0.3_K64_s0_refit] mapped=2 inF1=0.29 pathF1=0.29 unitF1=0.06 len=0.24 cross=0.29 phantom=5 
+[AM_TC2_std_skip_l1c0.3_K64_s1_trained] mapped=3 inF1=0.32 pathF1=0.32 unitF1=0.04 len=0.26 cross=0.33 phantom=4 V1P/R=0.21/0.65
+[AM_TC2_std_skip_l1c0.3_K64_s1_refit] mapped=3 inF1=0.27 pathF1=0.27 unitF1=0.06 len=0.39 cross=0.50 phantom=7 
+[AM_TC2_std_skip_l1c0.3_K64_s2_trained] mapped=5 inF1=0.30 pathF1=0.30 unitF1=0.09 len=0.31 cross=0.44 phantom=5 V1P/R=0.26/0.81
+[AM_TC2_std_skip_l1c0.3_K64_s2_refit] mapped=5 inF1=0.29 pathF1=0.29 unitF1=0.05 len=0.36 cross=0.44 phantom=6 
+[AM_TC2_raw_skip_topk4_K64_s0_trained] mapped=0 inF1=0.60 pathF1=0.60 unitF1=0.00 len=0.00 cross=0.00 phantom=0 V1P/R=0.37/0.59
+[AM_TC2_raw_skip_topk4_K64_s0_refit] mapped=0 inF1=0.50 pathF1=0.50 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[AM_TC2_raw_skip_topk4_K64_s1_trained] mapped=0 inF1=0.55 pathF1=0.55 unitF1=0.00 len=0.00 cross=0.00 phantom=0 V1P/R=0.37/0.69
+[AM_TC2_raw_skip_topk4_K64_s1_refit] mapped=0 inF1=0.46 pathF1=0.46 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[AM_TC2_raw_skip_topk4_K64_s2_trained] mapped=0 inF1=0.40 pathF1=0.40 unitF1=0.00 len=0.00 cross=0.00 phantom=0 V1P/R=0.36/0.50
+[AM_TC2_raw_skip_topk4_K64_s2_refit] mapped=0 inF1=0.50 pathF1=0.50 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[AM_CLT_std_skip_topk4_K64_s0_trained] mapped=1 inF1=0.35 pathF1=0.35 unitF1=0.08 len=0.14 V1P/R=0.40/0.79
+[AM_CLT_std_skip_topk4_K64_s0_refit] mapped=1 inF1=0.35 pathF1=0.35 unitF1=0.07 len=0.14 
+[AM_CLT_std_skip_topk4_K64_s1_trained] mapped=1 inF1=0.33 pathF1=0.33 unitF1=0.04 len=0.14 V1P/R=0.36/0.71
+[AM_CLT_std_skip_topk4_K64_s1_refit] mapped=1 inF1=0.32 pathF1=0.32 unitF1=0.05 len=0.14 
+[AM_CLT_std_skip_topk4_K64_s2_trained] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 V1P/R=0.40/0.83
+[AM_CLT_std_skip_topk4_K64_s2_refit] mapped=0 inF1=0.33 pathF1=0.33 unitF1=0.00 len=0.00 
+[AM_CLT_std_noskip_topk4_K64_s0_trained] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.14 V1P/R=0.44/0.57
+[AM_CLT_std_noskip_topk4_K64_s0_refit] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.03 len=0.14 
+[AM_CLT_std_noskip_topk4_K64_s1_trained] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.03 len=0.14 V1P/R=0.48/0.59
+[AM_CLT_std_noskip_topk4_K64_s1_refit] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.03 len=0.14 
+[AM_CLT_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.03 len=0.14 V1P/R=0.41/0.52
+[AM_CLT_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.02 len=0.14 
+[AM_CLT_std_skip_l1c0.3_K64_s0_trained] mapped=4 inF1=0.33 pathF1=0.33 unitF1=0.05 len=0.18 V1P/R=0.36/0.86
+[AM_CLT_std_skip_l1c0.3_K64_s0_refit] mapped=4 inF1=0.33 pathF1=0.33 unitF1=0.07 len=0.23 
+[AM_CLT_std_skip_l1c0.3_K64_s1_trained] mapped=3 inF1=0.33 pathF1=0.33 unitF1=0.02 len=0.14 V1P/R=0.36/0.86
+[AM_CLT_std_skip_l1c0.3_K64_s1_refit] mapped=3 inF1=0.33 pathF1=0.33 unitF1=0.02 len=0.12 
+[AM_CLT_std_skip_l1c0.3_K64_s2_trained] mapped=6 inF1=0.33 pathF1=0.33 unitF1=0.04 len=0.20 V1P/R=0.39/0.91
+[AM_CLT_std_skip_l1c0.3_K64_s2_refit] mapped=6 inF1=0.33 pathF1=0.33 unitF1=0.06 len=0.20 
+[AM_CLT_raw_skip_topk4_K64_s0_trained] mapped=0 inF1=0.22 pathF1=0.22 unitF1=0.00 len=0.00 V1P/R=0.16/0.30
+[AM_CLT_raw_skip_topk4_K64_s0_refit] mapped=0 inF1=0.33 pathF1=0.33 unitF1=0.00 len=0.00 
+[AM_CLT_raw_skip_topk4_K64_s1_trained] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 V1P/R=0.22/0.42
+[AM_CLT_raw_skip_topk4_K64_s1_refit] mapped=0 inF1=0.24 pathF1=0.24 unitF1=0.00 len=0.00 
+[AM_CLT_raw_skip_topk4_K64_s2_trained] mapped=0 inF1=0.32 pathF1=0.32 unitF1=0.00 len=0.00 V1P/R=0.27/0.58
+[AM_CLT_raw_skip_topk4_K64_s2_refit] mapped=0 inF1=0.32 pathF1=0.32 unitF1=0.00 len=0.00 
+[SA_TC1_std_skip_topk4_K64_s0_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_skip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_skip_topk4_K64_s1_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_skip_topk4_K64_s1_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_noskip_topk4_K64_s0_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_noskip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_noskip_topk4_K64_s1_trained] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_noskip_topk4_K64_s1_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_noskip_topk4_K64_s2_trained] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_noskip_topk4_K64_s2_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_skip_l1c0.3_K64_s0_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_skip_l1c0.3_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_skip_l1c0.3_K64_s1_trained] mapped=4 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_skip_l1c0.3_K64_s1_refit] mapped=4 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_std_skip_l1c0.3_K64_s2_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SA_TC1_std_skip_l1c0.3_K64_s2_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_raw_skip_topk4_K64_s0_trained] mapped=0 inF1=0.33 pathF1=0.33 unitF1=0.00 len=0.00 V1P/R=0.33/0.49
+[SA_TC1_raw_skip_topk4_K64_s0_refit] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_raw_skip_topk4_K64_s1_trained] mapped=2 inF1=0.33 pathF1=0.33 unitF1=0.02 len=0.10 V1P/R=0.35/0.53
+[SA_TC1_raw_skip_topk4_K64_s1_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC1_raw_skip_topk4_K64_s2_trained] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.11 V1P/R=0.35/0.53
+[SA_TC1_raw_skip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SA_TC2_std_skip_topk4_K64_s0_trained] mapped=2 inF1=0.29 pathF1=0.29 unitF1=0.07 len=0.29 cross=0.33 phantom=2 V1P/R=0.29/0.89
+[SA_TC2_std_skip_topk4_K64_s0_refit] mapped=2 inF1=0.22 pathF1=0.22 unitF1=0.10 len=0.29 cross=0.40 phantom=3 
+[SA_TC2_std_skip_topk4_K64_s1_trained] mapped=1 inF1=0.27 pathF1=0.27 unitF1=0.05 len=0.32 cross=0.33 phantom=1 V1P/R=0.36/0.92
+[SA_TC2_std_skip_topk4_K64_s1_refit] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.10 len=0.30 cross=0.40 phantom=2 
+[SA_TC2_std_skip_topk4_K64_s2_trained] mapped=2 inF1=0.27 pathF1=0.27 unitF1=0.06 len=0.32 cross=0.33 phantom=0 V1P/R=0.41/0.92
+[SA_TC2_std_skip_topk4_K64_s2_refit] mapped=2 inF1=0.25 pathF1=0.25 unitF1=0.12 len=0.32 cross=0.40 phantom=1 
+[SA_TC2_std_noskip_topk4_K64_s0_trained] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.04 len=0.29 cross=0.40 phantom=3 V1P/R=0.31/0.70
+[SA_TC2_std_noskip_topk4_K64_s0_refit] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.04 len=0.27 cross=0.33 phantom=3 
+[SA_TC2_std_noskip_topk4_K64_s1_trained] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.04 len=0.30 cross=0.33 phantom=1 V1P/R=0.35/0.78
+[SA_TC2_std_noskip_topk4_K64_s1_refit] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.04 len=0.29 cross=0.33 phantom=2 
+[SA_TC2_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.29 pathF1=0.29 unitF1=0.04 len=0.27 cross=0.33 phantom=3 V1P/R=0.32/0.74
+[SA_TC2_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.29 pathF1=0.29 unitF1=0.04 len=0.27 cross=0.33 phantom=3 
+[SA_TC2_std_skip_l1c0.3_K64_s0_trained] mapped=2 inF1=0.24 pathF1=0.24 unitF1=0.05 len=0.26 cross=0.33 phantom=4 V1P/R=0.23/0.85
+[SA_TC2_std_skip_l1c0.3_K64_s0_refit] mapped=2 inF1=0.21 pathF1=0.21 unitF1=0.08 len=0.39 cross=0.50 phantom=5 
+[SA_TC2_std_skip_l1c0.3_K64_s1_trained] mapped=1 inF1=0.22 pathF1=0.22 unitF1=0.02 len=0.27 cross=0.33 phantom=3 V1P/R=0.20/0.73
+[SA_TC2_std_skip_l1c0.3_K64_s1_refit] mapped=1 inF1=0.20 pathF1=0.20 unitF1=0.03 len=0.29 cross=0.33 phantom=2 
+[SA_TC2_std_skip_l1c0.3_K64_s2_trained] mapped=6 inF1=0.21 pathF1=0.21 unitF1=0.09 len=0.36 cross=0.44 phantom=6 V1P/R=0.24/0.94
+[SA_TC2_std_skip_l1c0.3_K64_s2_refit] mapped=6 inF1=0.20 pathF1=0.20 unitF1=0.14 len=0.38 cross=0.44 phantom=6 
+[SA_TC2_raw_skip_topk4_K64_s0_trained] mapped=1 inF1=0.29 pathF1=0.29 unitF1=0.05 len=0.35 cross=0.40 phantom=0 V1P/R=0.31/0.45
+[SA_TC2_raw_skip_topk4_K64_s0_refit] mapped=1 inF1=0.24 pathF1=0.24 unitF1=0.05 len=0.26 cross=0.40 phantom=4 
+[SA_TC2_raw_skip_topk4_K64_s1_trained] mapped=1 inF1=0.36 pathF1=0.36 unitF1=0.05 len=0.35 cross=0.40 phantom=0 V1P/R=0.33/0.51
+[SA_TC2_raw_skip_topk4_K64_s1_refit] mapped=1 inF1=0.27 pathF1=0.27 unitF1=0.05 len=0.26 cross=0.33 phantom=3 
+[SA_TC2_raw_skip_topk4_K64_s2_trained] mapped=2 inF1=0.36 pathF1=0.36 unitF1=0.05 len=0.32 cross=0.33 phantom=0 V1P/R=0.36/0.56
+[SA_TC2_raw_skip_topk4_K64_s2_refit] mapped=2 inF1=0.25 pathF1=0.25 unitF1=0.05 len=0.24 cross=0.33 phantom=4 
+[SA_CLT_std_skip_topk4_K64_s0_trained] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 V1P/R=0.38/0.48
+[SA_CLT_std_skip_topk4_K64_s0_refit] mapped=0 inF1=0.42 pathF1=0.42 unitF1=0.00 len=0.00 
+[SA_CLT_std_skip_topk4_K64_s1_trained] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 V1P/R=0.40/0.47
+[SA_CLT_std_skip_topk4_K64_s1_refit] mapped=0 inF1=0.44 pathF1=0.44 unitF1=0.00 len=0.00 
+[SA_CLT_std_skip_topk4_K64_s2_trained] mapped=0 inF1=0.33 pathF1=0.33 unitF1=0.00 len=0.00 V1P/R=0.46/0.59
+[SA_CLT_std_skip_topk4_K64_s2_refit] mapped=0 inF1=0.32 pathF1=0.32 unitF1=0.00 len=0.00 
+[SA_CLT_std_noskip_topk4_K64_s0_trained] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.02 len=0.13 V1P/R=0.39/0.31
+[SA_CLT_std_noskip_topk4_K64_s0_refit] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.02 len=0.13 
+[SA_CLT_std_noskip_topk4_K64_s1_trained] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 V1P/R=0.35/0.28
+[SA_CLT_std_noskip_topk4_K64_s1_refit] mapped=0 inF1=0.33 pathF1=0.33 unitF1=0.00 len=0.00 
+[SA_CLT_std_noskip_topk4_K64_s2_trained] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 V1P/R=0.37/0.39
+[SA_CLT_std_noskip_topk4_K64_s2_refit] mapped=0 inF1=0.35 pathF1=0.35 unitF1=0.00 len=0.00 
+[SA_CLT_std_skip_l1c0.3_K64_s0_trained] mapped=2 inF1=0.35 pathF1=0.35 unitF1=0.05 len=0.19 V1P/R=0.40/0.55
+[SA_CLT_std_skip_l1c0.3_K64_s0_refit] mapped=2 inF1=0.40 pathF1=0.40 unitF1=0.03 len=0.17 
+[SA_CLT_std_skip_l1c0.3_K64_s1_trained] mapped=1 inF1=0.32 pathF1=0.32 unitF1=0.00 len=0.00 V1P/R=0.41/0.63
+[SA_CLT_std_skip_l1c0.3_K64_s1_refit] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.01 len=0.11 
+[SA_CLT_std_skip_l1c0.3_K64_s2_trained] mapped=2 inF1=0.32 pathF1=0.32 unitF1=0.00 len=0.00 V1P/R=0.31/0.55
+[SA_CLT_std_skip_l1c0.3_K64_s2_refit] mapped=2 inF1=0.32 pathF1=0.32 unitF1=0.01 len=0.12 
+[SA_CLT_raw_skip_topk4_K64_s0_trained] mapped=1 inF1=0.42 pathF1=0.42 unitF1=0.01 len=0.06 V1P/R=0.38/0.53
+[SA_CLT_raw_skip_topk4_K64_s0_refit] mapped=1 inF1=0.44 pathF1=0.44 unitF1=0.02 len=0.06 
+[SA_CLT_raw_skip_topk4_K64_s1_trained] mapped=0 inF1=0.42 pathF1=0.42 unitF1=0.00 len=0.00 V1P/R=0.31/0.41
+[SA_CLT_raw_skip_topk4_K64_s1_refit] mapped=0 inF1=0.44 pathF1=0.44 unitF1=0.00 len=0.00 
+[SA_CLT_raw_skip_topk4_K64_s2_trained] mapped=1 inF1=0.42 pathF1=0.42 unitF1=0.03 len=0.13 V1P/R=0.40/0.49
+[SA_CLT_raw_skip_topk4_K64_s2_refit] mapped=1 inF1=0.42 pathF1=0.42 unitF1=0.03 len=0.12 
+[XA_TC1_std_skip_topk4_K64_s0_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_skip_topk4_K64_s0_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_skip_topk4_K64_s1_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_skip_topk4_K64_s1_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_skip_topk4_K64_s2_trained] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_skip_topk4_K64_s2_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_noskip_topk4_K64_s0_trained] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_noskip_topk4_K64_s0_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_noskip_topk4_K64_s1_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_noskip_topk4_K64_s1_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_skip_l1c0.3_K64_s0_trained] mapped=11 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_skip_l1c0.3_K64_s0_refit] mapped=11 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_skip_l1c0.3_K64_s1_trained] mapped=12 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_skip_l1c0.3_K64_s1_refit] mapped=12 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_std_skip_l1c0.3_K64_s2_trained] mapped=15 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[XA_TC1_std_skip_l1c0.3_K64_s2_refit] mapped=15 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_raw_skip_topk4_K64_s0_trained] mapped=2 inF1=0.80 pathF1=0.80 unitF1=0.06 len=0.12 V1P/R=0.31/0.44
+[XA_TC1_raw_skip_topk4_K64_s0_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_raw_skip_topk4_K64_s1_trained] mapped=1 inF1=0.67 pathF1=0.67 unitF1=0.03 len=0.07 V1P/R=0.33/0.52
+[XA_TC1_raw_skip_topk4_K64_s1_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC1_raw_skip_topk4_K64_s2_trained] mapped=1 inF1=0.76 pathF1=0.76 unitF1=0.04 len=0.07 V1P/R=0.24/0.29
+[XA_TC1_raw_skip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[XA_TC2_std_skip_topk4_K64_s0_trained] mapped=3 inF1=0.64 pathF1=0.64 unitF1=0.06 len=0.21 cross=0.22 phantom=0 V1P/R=0.31/0.70
+[XA_TC2_std_skip_topk4_K64_s0_refit] mapped=3 inF1=0.55 pathF1=0.55 unitF1=0.05 len=0.21 cross=0.20 phantom=0 
+[XA_TC2_std_skip_topk4_K64_s1_trained] mapped=2 inF1=0.70 pathF1=0.70 unitF1=0.15 len=0.27 cross=0.25 phantom=6 V1P/R=0.31/0.70
+[XA_TC2_std_skip_topk4_K64_s1_refit] mapped=2 inF1=0.62 pathF1=0.62 unitF1=0.09 len=0.26 cross=0.25 phantom=6 
+[XA_TC2_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.57 pathF1=0.57 unitF1=0.07 len=0.17 cross=0.18 phantom=5 V1P/R=0.21/0.56
+[XA_TC2_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.57 pathF1=0.57 unitF1=0.06 len=0.17 cross=0.18 phantom=5 
+[XA_TC2_std_noskip_topk4_K64_s0_trained] mapped=3 inF1=0.52 pathF1=0.52 unitF1=0.11 len=0.28 cross=0.27 phantom=5 V1P/R=0.26/0.48
+[XA_TC2_std_noskip_topk4_K64_s0_refit] mapped=3 inF1=0.52 pathF1=0.52 unitF1=0.09 len=0.28 cross=0.27 phantom=4 
+[XA_TC2_std_noskip_topk4_K64_s1_trained] mapped=3 inF1=0.56 pathF1=0.56 unitF1=0.10 len=0.26 cross=0.27 phantom=8 V1P/R=0.22/0.45
+[XA_TC2_std_noskip_topk4_K64_s1_refit] mapped=3 inF1=0.54 pathF1=0.54 unitF1=0.10 len=0.26 cross=0.27 phantom=8 
+[XA_TC2_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.50 pathF1=0.50 unitF1=0.04 len=0.18 cross=0.18 phantom=3 V1P/R=0.19/0.32
+[XA_TC2_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.56 pathF1=0.56 unitF1=0.03 len=0.18 cross=0.18 phantom=4 
+[XA_TC2_std_skip_l1c0.3_K64_s0_trained] mapped=8 inF1=0.57 pathF1=0.57 unitF1=0.05 len=0.17 cross=0.12 phantom=13 V1P/R=0.23/0.81
+[XA_TC2_std_skip_l1c0.3_K64_s0_refit] mapped=8 inF1=0.57 pathF1=0.57 unitF1=0.05 len=0.18 cross=0.24 phantom=16 
+[XA_TC2_std_skip_l1c0.3_K64_s1_trained] mapped=5 inF1=0.57 pathF1=0.57 unitF1=0.05 len=0.21 cross=0.21 phantom=13 V1P/R=0.24/0.92
+[XA_TC2_std_skip_l1c0.3_K64_s1_refit] mapped=5 inF1=0.55 pathF1=0.55 unitF1=0.04 len=0.22 cross=0.24 phantom=13 
+[XA_TC2_std_skip_l1c0.3_K64_s2_trained] mapped=7 inF1=0.59 pathF1=0.59 unitF1=0.06 len=0.23 cross=0.27 phantom=10 V1P/R=0.24/0.84
+[XA_TC2_std_skip_l1c0.3_K64_s2_refit] mapped=7 inF1=0.59 pathF1=0.59 unitF1=0.07 len=0.21 cross=0.27 phantom=12 
+[XA_TC2_raw_skip_topk4_K64_s0_trained] mapped=1 inF1=0.71 pathF1=0.71 unitF1=0.05 len=0.21 cross=0.20 phantom=0 V1P/R=0.27/0.44
+[XA_TC2_raw_skip_topk4_K64_s0_refit] mapped=1 inF1=0.71 pathF1=0.71 unitF1=0.06 len=0.20 cross=0.20 phantom=0 
+[XA_TC2_raw_skip_topk4_K64_s1_trained] mapped=1 inF1=0.78 pathF1=0.78 unitF1=0.04 len=0.13 cross=0.00 phantom=0 V1P/R=0.24/0.41
+[XA_TC2_raw_skip_topk4_K64_s1_refit] mapped=1 inF1=0.67 pathF1=0.67 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[XA_TC2_raw_skip_topk4_K64_s2_trained] mapped=0 inF1=0.70 pathF1=0.70 unitF1=0.00 len=0.00 cross=0.00 phantom=0 V1P/R=0.24/0.45
+[XA_TC2_raw_skip_topk4_K64_s2_refit] mapped=0 inF1=0.74 pathF1=0.74 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[XA_CLT_std_skip_topk4_K64_s0_trained] mapped=2 inF1=0.85 pathF1=0.85 unitF1=0.03 len=0.05 V1P/R=0.35/0.60
+[XA_CLT_std_skip_topk4_K64_s0_refit] mapped=2 inF1=0.77 pathF1=0.77 unitF1=0.06 len=0.10 
+[XA_CLT_std_skip_topk4_K64_s1_trained] mapped=2 inF1=0.89 pathF1=0.89 unitF1=0.05 len=0.10 V1P/R=0.37/0.57
+[XA_CLT_std_skip_topk4_K64_s1_refit] mapped=2 inF1=0.81 pathF1=0.81 unitF1=0.06 len=0.10 
+[XA_CLT_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.80 pathF1=0.80 unitF1=0.03 len=0.05 V1P/R=0.36/0.62
+[XA_CLT_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.67 pathF1=0.67 unitF1=0.03 len=0.05 
+[XA_CLT_std_noskip_topk4_K64_s0_trained] mapped=4 inF1=0.75 pathF1=0.75 unitF1=0.06 len=0.12 V1P/R=0.28/0.36
+[XA_CLT_std_noskip_topk4_K64_s0_refit] mapped=4 inF1=0.75 pathF1=0.75 unitF1=0.07 len=0.12 
+[XA_CLT_std_noskip_topk4_K64_s1_trained] mapped=3 inF1=0.80 pathF1=0.80 unitF1=0.04 len=0.07 V1P/R=0.35/0.45
+[XA_CLT_std_noskip_topk4_K64_s1_refit] mapped=3 inF1=0.75 pathF1=0.75 unitF1=0.05 len=0.09 
+[XA_CLT_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.85 pathF1=0.85 unitF1=0.02 len=0.05 V1P/R=0.34/0.39
+[XA_CLT_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.85 pathF1=0.85 unitF1=0.02 len=0.05 
+[XA_CLT_std_skip_l1c0.3_K64_s0_trained] mapped=9 inF1=0.89 pathF1=0.89 unitF1=0.06 len=0.15 V1P/R=0.35/0.75
+[XA_CLT_std_skip_l1c0.3_K64_s0_refit] mapped=9 inF1=0.86 pathF1=0.86 unitF1=0.08 len=0.16 
+[XA_CLT_std_skip_l1c0.3_K64_s1_trained] mapped=9 inF1=0.89 pathF1=0.89 unitF1=0.06 len=0.15 V1P/R=0.37/0.78
+[XA_CLT_std_skip_l1c0.3_K64_s1_refit] mapped=9 inF1=0.72 pathF1=0.72 unitF1=0.00 len=0.00 
+[XA_CLT_std_skip_l1c0.3_K64_s2_trained] mapped=12 inF1=0.89 pathF1=0.89 unitF1=0.06 len=0.16 V1P/R=0.36/0.78
+[XA_CLT_std_skip_l1c0.3_K64_s2_refit] mapped=12 inF1=0.86 pathF1=0.86 unitF1=0.03 len=0.09 
+[XA_CLT_raw_skip_topk4_K64_s0_trained] mapped=3 inF1=0.81 pathF1=0.81 unitF1=0.04 len=0.09 V1P/R=0.36/0.66
+[XA_CLT_raw_skip_topk4_K64_s0_refit] mapped=3 inF1=0.86 pathF1=0.86 unitF1=0.05 len=0.09 
+[XA_CLT_raw_skip_topk4_K64_s1_trained] mapped=1 inF1=0.81 pathF1=0.81 unitF1=0.02 len=0.05 V1P/R=0.31/0.50
+[XA_CLT_raw_skip_topk4_K64_s1_refit] mapped=1 inF1=0.77 pathF1=0.77 unitF1=0.02 len=0.05 
+[XA_CLT_raw_skip_topk4_K64_s2_trained] mapped=2 inF1=0.77 pathF1=0.77 unitF1=0.04 len=0.09 V1P/R=0.29/0.47
+[XA_CLT_raw_skip_topk4_K64_s2_refit] mapped=2 inF1=0.77 pathF1=0.77 unitF1=0.05 len=0.09 
+[SS_TC1_std_skip_topk4_K64_s0_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_skip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_skip_topk4_K64_s1_trained] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_skip_topk4_K64_s1_refit] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_noskip_topk4_K64_s0_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_noskip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_noskip_topk4_K64_s1_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_noskip_topk4_K64_s1_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_skip_l1c0.3_K64_s0_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_skip_l1c0.3_K64_s0_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_skip_l1c0.3_K64_s1_trained] mapped=6 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_skip_l1c0.3_K64_s1_refit] mapped=6 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_std_skip_l1c0.3_K64_s2_trained] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 V1P/R=0.00/0.00
+[SS_TC1_std_skip_l1c0.3_K64_s2_refit] mapped=3 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_raw_skip_topk4_K64_s0_trained] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.04 len=0.16 V1P/R=0.37/0.53
+[SS_TC1_raw_skip_topk4_K64_s0_refit] mapped=1 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_raw_skip_topk4_K64_s1_trained] mapped=0 inF1=0.43 pathF1=0.43 unitF1=0.00 len=0.00 V1P/R=0.38/0.52
+[SS_TC1_raw_skip_topk4_K64_s1_refit] mapped=0 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC1_raw_skip_topk4_K64_s2_trained] mapped=2 inF1=0.40 pathF1=0.40 unitF1=0.03 len=0.13 V1P/R=0.29/0.41
+[SS_TC1_raw_skip_topk4_K64_s2_refit] mapped=2 inF1=0.00 pathF1=0.00 unitF1=0.00 len=0.00 
+[SS_TC2_std_skip_topk4_K64_s0_trained] mapped=1 inF1=0.31 pathF1=0.31 unitF1=0.17 len=0.38 cross=0.33 phantom=2 V1P/R=0.27/0.92
+[SS_TC2_std_skip_topk4_K64_s0_refit] mapped=1 inF1=0.31 pathF1=0.31 unitF1=0.11 len=0.38 cross=0.33 phantom=2 
+[SS_TC2_std_skip_topk4_K64_s1_trained] mapped=1 inF1=0.29 pathF1=0.29 unitF1=0.14 len=0.43 cross=0.33 phantom=0 V1P/R=0.28/0.91
+[SS_TC2_std_skip_topk4_K64_s1_refit] mapped=1 inF1=0.27 pathF1=0.27 unitF1=0.09 len=0.43 cross=0.33 phantom=0 
+[SS_TC2_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.10 len=0.40 cross=0.33 phantom=1 V1P/R=0.29/0.96
+[SS_TC2_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.27 pathF1=0.27 unitF1=0.12 len=0.38 cross=0.33 phantom=2 
+[SS_TC2_std_noskip_topk4_K64_s0_trained] mapped=2 inF1=0.31 pathF1=0.31 unitF1=0.11 len=0.40 cross=0.33 phantom=1 V1P/R=0.29/0.67
+[SS_TC2_std_noskip_topk4_K64_s0_refit] mapped=2 inF1=0.33 pathF1=0.33 unitF1=0.09 len=0.40 cross=0.33 phantom=1 
+[SS_TC2_std_noskip_topk4_K64_s1_trained] mapped=1 inF1=0.29 pathF1=0.29 unitF1=0.08 len=0.38 cross=0.33 phantom=2 V1P/R=0.23/0.56
+[SS_TC2_std_noskip_topk4_K64_s1_refit] mapped=1 inF1=0.27 pathF1=0.27 unitF1=0.06 len=0.38 cross=0.33 phantom=2 
+[SS_TC2_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.27 pathF1=0.27 unitF1=0.07 len=0.40 cross=0.33 phantom=1 V1P/R=0.24/0.60
+[SS_TC2_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.25 pathF1=0.25 unitF1=0.05 len=0.40 cross=0.33 phantom=1 
+[SS_TC2_std_skip_l1c0.3_K64_s0_trained] mapped=2 inF1=0.24 pathF1=0.24 unitF1=0.04 len=0.30 cross=0.33 phantom=6 V1P/R=0.21/0.99
+[SS_TC2_std_skip_l1c0.3_K64_s0_refit] mapped=2 inF1=0.22 pathF1=0.22 unitF1=0.03 len=0.30 cross=0.33 phantom=6 
+[SS_TC2_std_skip_l1c0.3_K64_s1_trained] mapped=4 inF1=0.24 pathF1=0.24 unitF1=0.02 len=0.26 cross=0.33 phantom=9 V1P/R=0.17/0.97
+[SS_TC2_std_skip_l1c0.3_K64_s1_refit] mapped=4 inF1=0.22 pathF1=0.22 unitF1=0.03 len=0.29 cross=0.33 phantom=7 
+[SS_TC2_std_skip_l1c0.3_K64_s2_trained] mapped=3 inF1=0.24 pathF1=0.24 unitF1=0.03 len=0.30 cross=0.33 phantom=6 V1P/R=0.18/0.95
+[SS_TC2_std_skip_l1c0.3_K64_s2_refit] mapped=3 inF1=0.24 pathF1=0.24 unitF1=0.04 len=0.30 cross=0.33 phantom=6 
+[SS_TC2_raw_skip_topk4_K64_s0_trained] mapped=4 inF1=0.57 pathF1=0.57 unitF1=0.14 len=0.22 cross=0.29 phantom=1 V1P/R=0.57/0.88
+[SS_TC2_raw_skip_topk4_K64_s0_refit] mapped=4 inF1=0.33 pathF1=0.33 unitF1=0.12 len=0.24 cross=0.29 phantom=0 
+[SS_TC2_raw_skip_topk4_K64_s1_trained] mapped=1 inF1=0.44 pathF1=0.44 unitF1=0.08 len=0.36 cross=0.50 phantom=0 V1P/R=0.65/0.85
+[SS_TC2_raw_skip_topk4_K64_s1_refit] mapped=1 inF1=0.40 pathF1=0.40 unitF1=0.09 len=0.40 cross=0.50 phantom=0 
+[SS_TC2_raw_skip_topk4_K64_s2_trained] mapped=0 inF1=0.44 pathF1=0.44 unitF1=0.00 len=0.00 cross=0.00 phantom=0 V1P/R=0.50/0.78
+[SS_TC2_raw_skip_topk4_K64_s2_refit] mapped=0 inF1=0.36 pathF1=0.36 unitF1=0.00 len=0.00 cross=0.00 phantom=0 
+[SS_CLT_std_skip_topk4_K64_s0_trained] mapped=0 inF1=0.38 pathF1=0.38 unitF1=0.00 len=0.00 V1P/R=0.30/0.38
+[SS_CLT_std_skip_topk4_K64_s0_refit] mapped=0 inF1=0.47 pathF1=0.47 unitF1=0.00 len=0.00 
+[SS_CLT_std_skip_topk4_K64_s1_trained] mapped=0 inF1=0.38 pathF1=0.38 unitF1=0.00 len=0.00 V1P/R=0.28/0.38
+[SS_CLT_std_skip_topk4_K64_s1_refit] mapped=0 inF1=0.47 pathF1=0.47 unitF1=0.00 len=0.00 
+[SS_CLT_std_skip_topk4_K64_s2_trained] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.14 V1P/R=0.28/0.39
+[SS_CLT_std_skip_topk4_K64_s2_refit] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.01 len=0.08 
+[SS_CLT_std_noskip_topk4_K64_s0_trained] mapped=0 inF1=0.38 pathF1=0.38 unitF1=0.00 len=0.00 V1P/R=0.32/0.35
+[SS_CLT_std_noskip_topk4_K64_s0_refit] mapped=0 inF1=0.38 pathF1=0.38 unitF1=0.00 len=0.00 
+[SS_CLT_std_noskip_topk4_K64_s1_trained] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.02 len=0.14 V1P/R=0.36/0.39
+[SS_CLT_std_noskip_topk4_K64_s1_refit] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.01 len=0.08 
+[SS_CLT_std_noskip_topk4_K64_s2_trained] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.14 V1P/R=0.36/0.38
+[SS_CLT_std_noskip_topk4_K64_s2_refit] mapped=1 inF1=0.38 pathF1=0.38 unitF1=0.02 len=0.14 
+[SS_CLT_std_skip_l1c0.3_K64_s0_trained] mapped=3 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.23 V1P/R=0.33/0.60
+[SS_CLT_std_skip_l1c0.3_K64_s0_refit] mapped=3 inF1=0.47 pathF1=0.47 unitF1=0.03 len=0.20 
+[SS_CLT_std_skip_l1c0.3_K64_s1_trained] mapped=5 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.18 V1P/R=0.32/0.59
+[SS_CLT_std_skip_l1c0.3_K64_s1_refit] mapped=5 inF1=0.38 pathF1=0.38 unitF1=0.03 len=0.18 
+[SS_CLT_std_skip_l1c0.3_K64_s2_trained] mapped=3 inF1=0.38 pathF1=0.38 unitF1=0.04 len=0.19 V1P/R=0.34/0.60
+[SS_CLT_std_skip_l1c0.3_K64_s2_refit] mapped=3 inF1=0.38 pathF1=0.38 unitF1=0.04 len=0.20 
+[SS_CLT_raw_skip_topk4_K64_s0_trained] mapped=0 inF1=0.50 pathF1=0.50 unitF1=0.00 len=0.00 V1P/R=0.42/0.49
+[SS_CLT_raw_skip_topk4_K64_s0_refit] mapped=0 inF1=0.38 pathF1=0.38 unitF1=0.00 len=0.00 
+[SS_CLT_raw_skip_topk4_K64_s1_trained] mapped=0 inF1=0.50 pathF1=0.50 unitF1=0.00 len=0.00 V1P/R=0.37/0.47
+[SS_CLT_raw_skip_topk4_K64_s1_refit] mapped=0 inF1=0.40 pathF1=0.40 unitF1=0.00 len=0.00 
+[SS_CLT_raw_skip_topk4_K64_s2_trained] mapped=0 inF1=0.50 pathF1=0.50 unitF1=0.00 len=0.00 V1P/R=0.47/0.51
+[SS_CLT_raw_skip_topk4_K64_s2_refit] mapped=0 inF1=0.38 pathF1=0.38 unitF1=0.00 len=0.00 
+saved
