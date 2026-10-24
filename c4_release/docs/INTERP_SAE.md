@@ -1,5 +1,7 @@
 # INTERP_SAE — sparse-autoencoder interpretability on the hand-built min-flop machine
 
+> **BROAD-BATTERY RETEST (2026-10-24):** every verdict in this doc was re-run on broad seeded batteries — see [`INTERP_BATTERY_RETEST.md`](INTERP_BATTERY_RETEST.md) for SURVIVES / BATTERY-CONDITIONAL labels per claim.
+
 Branch `task-sae` @ 3bed8790 + this commit. Code: `analysis/interp_sae/`
 (`minflop_machine.py`, `collect.py`, `dictionaries.py`, `sweep_align.py`,
 `bakeoff.py`, `probe.py`, `machineb.py`, `summarize.py`). Raw run artifacts in
