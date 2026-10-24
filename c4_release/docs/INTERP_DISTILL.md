@@ -18,8 +18,10 @@ mul / per-bit products, §574 zero-detector, §653 log-sink reciprocal, §555
 magic floor, §600 carry ripple, §597 place-value shift). We train a fresh,
 deliberately STANDARD small transformer on the machine's exact
 (op, a, b, imm) → result mapping — no designed weights anywhere — reach
-byte-exact held-out accuracy at 8-bit (99.9%; 10/12 ops at exactly 1.0000) and
-9/12 ops byte-exact at 16-bit, then run the arc's method battery.
+byte-exact held-out accuracy at 8-bit (99.9%; 10/12 ops at exactly 1.0000),
+keep 9/12 ops byte-exact at 16-bit, and keep the place-value family
+(ADD/SUB/bitwise) byte-exact even at FULL 32-bit width, then run the arc's
+method battery.
 
 **Verdict (details in §8): SAME ALGORITHM AT THE ROLE LEVEL for the
 place-value / dispatch / compare families — the net independently rediscovers
@@ -87,21 +89,26 @@ memorized-train/chance-test phase to grok out of.
 | W8  | 25k | .9965 | .9964 | .9972 | 1.0 | 1.0 | .971 | .999 | .988 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 | W8L | 15k | .9995 | .9990 | .9993 | 1.0 | 1.0 | **.996** | **1.0** | **.992** | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
 | W16 | 15k | .9283 | .9070 | .9273 | 1.0 | 1.0 | **.015** | .966 | .903 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 |
-| W32 | 15k | <!--W32ROW--> | | | | | | | | | | | | | | |
+| W32 | 15k | .9206 | .9048 | .9239 | 1.0 | 1.0 | **.000** | .969 | .890 | 1.0 | 1.0 | 1.0 | .9995 | .9995 | .9995 | .9995 |
 
 Milestones (val exact): W8 .887@500 → .967@2k → .988@5k → .996@25k. W8L
 .955@1.5k → .993@5k → .9995@15k. W16 .892@1k → .919@5k → .928@15k. W32
-.695@500 → .885@2.5k → … (see `curve_W32.json`).
+.695@500 → .885@2.5k → .908@6.5k → .9206@15k (train itself only 92.3% —
+2.4M rows under-covers the hard ops at this width).
 
 Reading of the frontier: **at 8 bits the ALU is learnable to byte-exact by a
 standard 2-layer transformer** (10/12 ops at exactly 1.0000; overall 99.9%).
-At 16 bits the 9 "routing/digit-local" ops stay byte-exact but MUL collapses
-(0.015 — a 4-digit schoolbook product with its carry cascade is too deep for
-2 layers at this budget) and MOD/DIV degrade to .90/.97 (per-position digit
-accuracy shows the failures live in the two HIGH digits: 0.991/0.992 low vs
-0.928/0.922 high). Honest scope: 32-bit MUL/DIV/MOD are out of reach for this
-recipe; 32-bit results below are the frontier documentation, not a
-byte-exact claim.
+Strikingly, **the place-value skeleton stays byte-exact at FULL 32-bit
+width** — ADD, SUB, AND, OR, XOR at exactly 1.0000 on held-out uniform
+32-bit operands (8-digit ripple-carry chains learned exactly), SHL/SHR/EQ/LT
+at .9995. What collapses with width is exactly the deep-computation trio:
+MUL (0.015 at 16 bits, 0.000 at 32 — a schoolbook product with its carry
+cascade is too deep for 2 layers at this budget) and MOD/DIV (.90/.97 at 16,
+.89/.97 at 32; per-position digit accuracy shows the failures live in the
+HIGH digits: W16 0.991/0.992 low vs 0.928/0.922 high; W32 0.992 low vs
+0.916–0.921 high). Honest scope: 32-bit MUL/DIV/MOD are out of reach for
+this recipe; the 32-bit run is frontier documentation, not a byte-exact
+claim.
 
 ## 3. Ablation fingerprint (zero + mean per unit; excess break vs base-correct rows)
 
@@ -135,11 +142,11 @@ break = fraction of base-correct rows newly wrong; full tables in
   (L0H0 1.000) — replicating the arc's trained-adder finding and matching the
   §600 carry-chain role (roles shared across heads, no single carry head).
 * Attention patterns name the routing heads (technique #1; `results/
-  attn_W8L.json`, replicated at W8/W16): **L0H0 attends to the OP token
-  (0.55–0.94 mass on one position, every op); L0H3 gathers a-digits (0.40–0.44
-  on the a region, every op); L0H2 gathers b-digits (0.36–0.44)**; L1 heads
-  are diffuse compute heads. Layer 0 = dispatch + operand gather; layer 1 =
-  compute.
+  attn_W8L.json`, replicated at W8/W16/W32): **L0H0 attends to the OP token
+  (0.55–0.94 mass on one position, every op; W32's L0H3 0.90–0.98); L0H3
+  gathers a-digits (0.40–0.44 on the a region, every op); L0H2 gathers
+  b-digits (0.36–0.44)**; L1 heads are diffuse compute heads. Layer 0 =
+  dispatch + operand gather; layer 1 = compute.
 
 ## 4. Linear probes for the DOCUMENTED intermediates (ridge, 80/20 split)
 
@@ -194,13 +201,17 @@ on everything BUT the feature (feature actively wrong), and random partners.
 Notes, honestly: (a) the carry control ordering — matched 0.995 > random
 0.898 > digit-matched-with-wrong-carry 0.796 — the actively-wrong carry hurts
 MORE than random garbage, i.e. the net's block 1 reads carry-like summaries
-from context and a consistent-but-wrong one corrupts. (b) At W16 the same
-battery mostly saturates at 1.0 INCLUDING controls (`scrub_W16.json`): with 4
-digits the model front-loads routing into block 0, so the mid-site query
-residual alone determines the output and operand-position patches become
-inert; the discriminating scrubs there are the negative ones (patch-a SHR
-0.49; DIV: matched-q resampling does NOT preserve the output, 0.129 vs 0.367
-baseline on the same rows — W16 DIV is not q-mediated at all).
+from context and a consistent-but-wrong one corrupts. (b) At W16/W32 the same
+battery mostly saturates at 1.0 INCLUDING controls (`scrub_W16.json`,
+`scrub_W32.json`): with more digits the model front-loads routing into block
+0, so the mid-site query residual alone determines the output and
+operand-position patches become inert; the discriminating scrubs there are
+the negative ones (W16 patch-a SHR 0.49, W32 patch-a SHR 0.24; DIV: matched-q
+resampling does NOT preserve the output at W16 — 0.129 vs 0.367 baseline on
+the same rows — while at W32 it partially does, 0.451 vs random 0.254, as at
+W8L). (c) H_unused_b partners are CONSTRUCTED (same a/imm, fresh b) rather
+than matched — at W=32 exact-(a,imm) collisions never occur in a finite
+pool.
 
 ## 6. Distribution shift (memorizer test)
 
@@ -212,7 +223,7 @@ in training (top nibble of a ∈ {5,10}; low nibble of b = 7):
 | W8  | 1.000 | .9965 | .9964 | .9972 | .956 | .929 |
 | W8L | 1.000 | .9995 | .9990 | .9993 | .946 | .945 |
 | W16 | 1.000 | .9283 | .9070 | .9273 | .894 | .895 |
-| W32 | <!--W32SHIFT--> | | | | | |
+| W32 | .923 | .9206 | .9048 | .9239 | .900 | .903 |
 
 * **Not a lookup table**: held-out uniform pairs are never-seen (the 8-bit
   pair space is 65536² × 12 × 8 per imm; training saw 1.2M rows) and the net
@@ -220,8 +231,9 @@ in training (top nibble of a ∈ {5,10}; low nibble of b = 7):
   generalization, not underfitting.
 * **The nine routing/digit-local ops are fully digit-compositional**: they
   hold 1.0000 on BOTH held-out bands at W8L and W16 (ADD, SUB, AND, OR, XOR,
-  SHL, SHR, EQ, LT) — you cannot remove a whole digit value from an op's
-  operand distribution and stay exact by memorizing.
+  SHL, SHR, EQ, LT; at W32 the same five digit-local ops stay at 1.0000 and
+  SHL/SHR/EQ/LT at .988–1.0) — you cannot remove a whole digit value from an
+  op's operand distribution and stay exact by memorizing.
 * **The residual shift-sensitivity lives exactly on MUL/MOD (+ DIV at W16)**:
   W8L band_b: MUL .711, MOD .766 (vs .996/.992 uniform); band_a: MOD .724,
   DIV .872. The two ops whose documented intermediates probe weakest (§4) and
@@ -241,7 +253,7 @@ in training (top nibble of a ∈ {5,10}; low nibble of b = 7):
 | §593 per-bit products for AND/OR/XOR | AND/OR/XOR byte-exact + band-exact everywhere (any per-digit mechanism suffices; bit-products not separately probed) | YES (family), mechanism not distinguished |
 | §597/§599 place-value shift | SHL/SHR byte-exact; imm probes 0.99; b causally unused (scrub 1.000) | YES |
 | §653 log-sink reciprocal: nibbles of (b−1) → 1/b → qf → floor → ±1 | nibbles of (b−1) and log2 b present (0.95–0.996); qf/q only 0.88; DIV not q-mediated under scrub (W16: 0.13 vs 0.37 base; W8L partial 0.62) | PARTIAL — digit/nibble decomposition present, quotient path NOT the machine's |
-| §593 half-word products for MUL (one SwiGLU gate per chunk) | only p_ll clean (0.995); cross-half products 0.59–0.88; MUL is the worst op at every width and the worst on bands | NO — a different (weaker) MUL |
+| §593 half-word products for MUL (one SwiGLU gate per chunk) | only p_ll clean (0.995); cross-half products 0.59–0.88; MUL is the worst op at every width (.996 @8 / .015 @16 / .000 @32) and the worst on bands | NO — a different (weaker) MUL |
 | compute substrate: 25 designed SwiGLU units + 1 attention head | 8 attention heads carry ~all causal load; MLP 1535/1536 units inert under zero- AND mean-ablation | INVERTED substrate |
 
 ## 8. Verdict
@@ -250,16 +262,17 @@ in training (top nibble of a ∈ {5,10}; low nibble of b = 7):
 memorizer.**
 
 * SAME (evidence): for ADD/SUB/AND/OR/XOR/SHL/SHR/EQ/LT the net is byte-exact
-  on held-out uniform AND on operand bands removed from training, its
-  documented intermediates (half-add digit sums, carry/borrow bits,
-  zero-detect, shift amount, op one-hot) are linearly present exactly where
-  the algorithm needs them, the carry and zero-detect hypotheses SURVIVE
-  causal scrubbing with the right control structure, and even the machine's
-  UNUSED-INPUT structure (b for shifts, imm for arithmetic) is causally
-  reproduced (scrub retention 1.000 while patching the used input breaks to
-  0.13). A freshly initialized standard transformer, given only the
-  input→output mapping, converges to the machine's place-value/dispatch/
-  compare skeleton independently.
+  on held-out uniform AND on operand bands removed from training — at every
+  width up to FULL 32-bit for the place-value family (ADD/SUB/AND/OR/XOR at
+  exactly 1.0000 on held-out 32-bit uniform) — its documented intermediates
+  (half-add digit sums, carry/borrow bits, zero-detect, shift amount, op
+  one-hot) are linearly present exactly where the algorithm needs them, the
+  carry and zero-detect hypotheses SURVIVE causal scrubbing with the right
+  control structure, and even the machine's UNUSED-INPUT structure (b for
+  shifts, imm for arithmetic) is causally reproduced (scrub retention 1.000
+  while patching the used input breaks to 0.13–0.24). A freshly initialized
+  standard transformer, given only the input→output mapping, converges to the
+  machine's place-value/dispatch/compare skeleton independently.
 * DIFFERENT (evidence): the substrate is inverted — attention heads compute,
   the SwiGLU MLP is redundant (in the machine it is the whole compute story);
   DIV is not quotient-mediated (scrub) even where it is byte-exact; MUL shows

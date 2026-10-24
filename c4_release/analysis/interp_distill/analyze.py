@@ -609,27 +609,44 @@ def scrub(model, W, device, tag="W?", n_pairs=2048, seed=900):
             {lay["query"](0)}, [lay["pos_r"](0)], note="random partner")
 
     # ---- H_unused_b (SHL/SHR: b is not an input to the documented §597) ----
+    # partners are CONSTRUCTED (same (a,imm), fresh b) — exact-value matching
+    # is vacuous at W=32 where (a,imm) collisions never occur in a finite pool.
     for op in ("SHL", "SHR"):
-        pool_s = gen_pool(rng, op, 40000, W)
-        # hypothesis: match (a, imm), patch ONLY b digits
-        keys = np.stack([pool_s["a"], pool_s["imm"]], 1)
-        pairs = match_pairs(rng, keys,
-                            need_diff=lambda i, j: pool_s["b"][i] != pool_s["b"][j],
-                            n_pairs=n_pairs)
+        opi_s = OP_IDX[op]
+        a1, b1, i1 = gen_op_rows(rng, n_pairs, op, W)
+        pool_s = dict(op=np.full(n_pairs, opi_s), a=a1, b=b1, imm=i1,
+                      r=alu_result(op, a1, b1, i1, W))
+        pool_s["tokens"] = tokenize(pool_s["op"], a1, b1, i1,
+                                    pool_s["r"], W)
         bpos = [lay["pos_b"](k) for k in range(D)]
-        add_hyp(f"H_unused_b_{op}", pool_s, pairs, set(range(T)) - set(bpos),
-                [lay["pos_r"](k) for k in range(D)],
-                note="patch ONLY b digits (partner same a, imm)")
-        # control: match (b, imm) INSTEAD, patch a digits — must break
-        keys_a = np.stack([pool_s["b"], pool_s["imm"]], 1)
-        pairs_a = match_pairs(rng, keys_a,
-                              need_diff=lambda i, j: pool_s["a"][i] != pool_s["a"][j],
-                              n_pairs=n_pairs)
         apos = [lay["pos_a"](k) for k in range(D)]
-        add_hyp(f"CTRL_patch_a_{op}", pool_s, pairs_a,
-                set(range(T)) - set(apos),
-                [lay["pos_r"](k) for k in range(D)],
-                note="control: partners match (b,imm); patch a digits")
+        for nm, keep_a_side, note in (
+                (f"H_unused_b_{op}", True,
+                 "patch ONLY b digits (partner same a, imm, fresh b)"),
+                (f"CTRL_patch_a_{op}", False,
+                 "control: partner same b, imm, fresh a; patch a digits")):
+            if keep_a_side:
+                pa = a1
+                pb = gen_op_rows(rng, n_pairs, op, W)[1]
+            else:
+                pb = b1
+                pa = gen_op_rows(rng, n_pairs, op, W)[0]
+            pool_p = dict(op=np.full(n_pairs, opi_s), a=pa, b=pb, imm=i1,
+                          r=alu_result(op, pa, pb, i1, W))
+            pool_p["tokens"] = tokenize(pool_p["op"], pa, pb, i1,
+                                        pool_p["r"], W)
+            keep = set(range(T)) - (set(bpos) if keep_a_side else set(apos))
+            tx = torch.from_numpy(pool_s["tokens"].astype(np.int64)).to(device)
+            tp = torch.from_numpy(pool_p["tokens"].astype(np.int64)).to(device)
+            allp = []
+            for c0 in range(0, n_pairs, 512):
+                sl_ = slice(c0, min(c0 + 512, n_pairs))
+                logits = run_patched(tx[sl_], tp[sl_], keep, "mid")
+                r, _, _ = retention(tx[sl_], logits,
+                                    [lay["pos_r"](k) for k in range(D)])
+                allp.append(r)
+            hyps.append(dict(name=nm, site="mid", n=n_pairs, note=note,
+                             retention=round(float(np.mean(allp)), 4)))
 
     # ---- H_unused_imm (imm ignored by non-shift ops) ----
     pool_i = gen_pool(rng, "ADD", n_pairs, W)
