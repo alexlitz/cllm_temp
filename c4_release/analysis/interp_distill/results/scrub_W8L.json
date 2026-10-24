@@ -1,0 +1,301 @@
+[
+ {
+  "name": "H_carry_ADD_k1",
+  "site": "mid",
+  "n": 2048,
+  "note": "match (a_1,b_1,c_1); patch everything else",
+  "retention": 0.9946,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "CTRL_digitsOnly_k1",
+  "site": "mid",
+  "n": 2048,
+  "note": "match (a_k,b_k) but carry DIFFERS \u2014 carry must matter",
+  "retention": 0.7964,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "CTRL_random_k1",
+  "site": "mid",
+  "n": 2048,
+  "note": "random partner",
+  "retention": 0.8975,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "H_carry_ADD_k1_late",
+  "site": "late",
+  "n": 2048,
+  "note": "late site, query patched too \u2014 head-level sufficiency",
+  "retention": 1.0,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "H_zd_EQ",
+  "site": "mid",
+  "n": 2048,
+  "note": "match z=[a==b]; patch everything but the query",
+  "retention": 0.9985,
+  "baseline_same_rows": 1.0,
+  "retention_by_bucket": {
+   "0": 0.9971,
+   "1": 1.0
+  }
+ },
+ {
+  "name": "CTRL_random_EQ",
+  "site": "mid",
+  "n": 2048,
+  "note": "random partner",
+  "retention": 0.9272,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "H_unused_b_SHL",
+  "site": "mid",
+  "n": 2048,
+  "note": "patch ONLY b digits (partner same a, imm)",
+  "retention": 1.0,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "CTRL_patch_a_SHL",
+  "site": "mid",
+  "n": 2048,
+  "note": "control: partners match (b,imm); patch a digits",
+  "retention": 0.1265,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "H_unused_b_SHR",
+  "site": "mid",
+  "n": 2048,
+  "note": "patch ONLY b digits (partner same a, imm)",
+  "retention": 1.0,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "CTRL_patch_a_SHR",
+  "site": "mid",
+  "n": 2048,
+  "note": "control: partners match (b,imm); patch a digits",
+  "retention": 0.1309,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "H_unused_imm_ADD",
+  "site": "mid",
+  "n": 2048,
+  "note": "patch imm digits (ADD ignores imm)",
+  "retention": 1.0
+ },
+ {
+  "name": "H_q_DIV",
+  "site": "mid",
+  "n": 2048,
+  "note": "match q; patch operands+op+imm",
+  "retention": 0.6167,
+  "baseline_same_rows": 0.9995
+ },
+ {
+  "name": "CTRL_random_DIV",
+  "site": "mid",
+  "n": 2048,
+  "note": "random partner",
+  "retention": 0.2925,
+  "baseline_same_rows": 1.0
+ },
+ {
+  "name": "H_rem_MOD",
+  "site": "mid",
+  "n": 2048,
+  "note": "match rem; patch operands+op+imm",
+  "retention": 0.6987,
+  "baseline_same_rows": 0.9995
+ },
+ {
+  "name": "CTRL_random_MOD",
+  "site": "mid",
+  "n": 2048,
+  "note": "random partner",
+  "retention": 0.3052,
+  "baseline_same_rows": 0.9966
+ },
+ {
+  "name": "H_op_dispatch",
+  "site": "mid",
+  "n": 256,
+  "note": "patch ONLY the op token; entry [i][j] = fraction matching op-j's result (rows true op i)",
+  "switch_matrix": [
+   [
+    null,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.957,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    null,
+    1.0,
+    1.0,
+    1.0,
+    0.9922,
+    0.9961,
+    0.9961,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    0.9883,
+    0.9883,
+    null,
+    0.9961,
+    0.9961,
+    0.9727,
+    0.9961,
+    0.9766,
+    0.9961,
+    0.9961,
+    0.9961,
+    0.9961
+   ],
+   [
+    1.0,
+    0.9844,
+    0.9961,
+    null,
+    0.9961,
+    0.9961,
+    0.9961,
+    1.0,
+    0.9961,
+    0.9961,
+    0.9961,
+    0.9961
+   ],
+   [
+    0.9961,
+    0.6719,
+    0.9883,
+    0.9922,
+    null,
+    0.9609,
+    0.9883,
+    0.9844,
+    0.9922,
+    0.9922,
+    0.9961,
+    0.9961
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    0.9922,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null,
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null,
+    1.0
+   ],
+   [
+    1.0,
+    0.9922,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    null
+   ]
+  ]
+ }
+]
