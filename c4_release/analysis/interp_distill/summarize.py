@@ -179,12 +179,14 @@ def scrub_table(tag):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--W", type=int, nargs="*", default=None)
+    ap.add_argument("--tag", type=str, nargs="*", default=None)
     ap.add_argument("--what", type=str,
                     default="curve,shift,ablation,probe,scrub")
     args = ap.parse_args()
-    tags = [f"W{w}" for w in args.W] if args.W else sorted(
+    tags = args.tag if args.tag else (
+        [f"W{w}" for w in args.W] if args.W else sorted(
         {os.path.basename(p)[6:-5] for p in glob.glob(
-            os.path.join(RES, "curve_*.json"))})
+            os.path.join(RES, "curve_*.json"))}))
     for tag in tags:
         for what in args.what.split(","):
             fn = {"curve": curve_table, "shift": shift_table,
