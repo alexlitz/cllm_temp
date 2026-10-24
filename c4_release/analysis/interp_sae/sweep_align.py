@@ -199,9 +199,15 @@ def ablation_check(corpus, site="x1"):
     base = m(op, a, b, imm)
     out_ref = base["out"].round().to(torch.int64)
 
-    def out_exact(x1_hat):
-        o = m.readout(x1_hat.double(), a, b, imm, op, base["h"])[0]
+    def out_exact(x1_hat, h_hat=None):
+        o = m.readout(x1_hat.double(), a, b, imm, op,
+                      base["h"] if h_hat is None else h_hat)[0]
         return float((o.round().to(torch.int64) == out_ref).float().mean())
+
+    # control: output exactness under the UN-ablated SAE recon (the atom-ablated
+    # number is only interpretable against this baseline)
+    recon_full = sae.recon(Xev).double()
+    out_exact_recon = out_exact(recon_full)
 
     # units to test: all MLP units with corr >= 0.5, else the top-5 by corr
     cand = [u for u in range(U.shape[1]) if fams[u] == "mlp"]
@@ -228,11 +234,13 @@ def ablation_check(corpus, site="x1"):
         rows.append(dict(unit=nm, atom=j, corr=float(bests[u]),
                          machine_resid_delta=resid_delta,
                          sae_var_removed=removed,
-                         out_exact_unit=out_exact(x1z),
+                         out_exact_unit=out_exact(x1z, hz),
                          out_exact_atom=out_exact(recz.double()),
                          misleading=bool(bests[u] >= 0.95 and
                                          (resid_delta < 1e-9 or removed < 0.05)),
                          note="corr-threshold relaxed (no unit >= 0.95)" if bests[u] < 0.95 else ""))
+    for r in rows:
+        r["out_exact_recon_control"] = out_exact_recon
     return rows
 
 
@@ -264,6 +272,15 @@ def main():
         all_results = []
     print("=== ABLATIONS (x1, K=1024) ===", flush=True)
     abl = ablation_check(corpus, "x1")
+    if only_abl:
+        # preserve the sweep results from the full run; --ablate refreshes the
+        # ablation block only (the original run clobbered the file twice)
+        prev_p = os.path.join(OUT_DIR, "sweep.json")
+        if os.path.exists(prev_p):
+            try:
+                all_results = json.load(open(prev_p)).get("results") or []
+            except ValueError:
+                pass
     for r in abl:
         print(f"  {r['unit']:18s} atom={r['atom']:4d} corr={r['corr']:.3f} "
               f"resid_delta={r['machine_resid_delta']:.2e} "

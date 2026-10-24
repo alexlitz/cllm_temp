@@ -136,7 +136,8 @@ features ⇒ utilization fills up" prior fails here.
 > 14/16 were dead constants.** Separately, this substrate's `readout()`
 > recomputes results from the integer operands (reads `x1` only at `sinkval`),
 > so "load-bearing" in §(f) below means "moves the residual", not "changes the
-> output"; INTERP_TRANSCODERS §1.1 adds an x1-only readout for output-level tests.
+> output"; INTERP_TRANSCODERS §1.1 adds an x1-only readout for output-level tests. Both bugs are now
+> FIXED and the study re-run end-to-end — see **RE-RUN 2026-10-24** below.
 
 16/63 units have |series|max < 1e-5 (the 8 sink lanes, sinkval=1/b with
 range [2.3e-10, 1], the 1e-6-weighted mul/bit contribution series). Across
@@ -191,9 +192,59 @@ not semantics.
   `--ablate` run writing the same filename; all headline metrics survive in
   `results/sweep_full.log` and per-unit detail in `results/probe.json`.
 
+
+## RE-RUN 2026-10-24 — tooling fixed, study re-run end-to-end (v2)
+
+Two fixes (commit `6ec323d1`), then the whole pipeline re-run:
+1. `probe.py`: the 0/0 R2 this erratum identified — constant targets now
+   return NaN + a constant mask; counts exclude dead units.
+2. `minflop_machine.readout()`: now CONSUMES the stream (ADD = §600 carry
+   chain over the §591 unit outputs in `h`; SUB/MUL from the dim-53/54 buses
+   with integer snaps; EQ from the §574 zd bus; LT/SHL/SHR/DIV operands from
+   the residual images; dispatch = op one-hot argmax). Byte-exactness
+   battery `validate_readout.py`: 12 ops x (20k random + targeted edges) +
+   mixed dispatch, L-inf 0 everywhere. NOTE this is a v2 substrate: `h` and
+   the residual are unchanged, but `out` now depends on the MLP.
+   v2 artifacts: `analysis/interp_sae/results_v2/`.
+
+**Unchanged (§a, §b, §c, §e stand):** alignment curves flat (x1 raw .03;
+x1/std .13–.15; h/std .10–.11; best anywhere TopK ~.22), no knee in K, dead
+atoms as before, machine B 0–8% aligned (best NMF K=64, .05–.08).
+
+**§(d) corrected** — the retracted "14/16 tiny units are LINEARLY PROBEABLE"
+sentence, measured the right way: the 14 dead constants are excluded (R2
+undefined), and the **2 live tiny units are NOT probeable from the atom code
+either** (0/2 across all six probe configs; tiny_aligned = 0.000 over all
+260 runs, unchanged). Corrected claim: the live tiny units are invisible to
+sparsity AND their content is not linearly present in the code — nothing
+recovers them. (The superposition story survives for normal-magnitude
+units: 12/49 live units probe R2>0.9 at the h site.)
+
+**§(f) corrected + strengthened with OUTPUT causality** (structurally
+impossible before the readout fix — every unit scored 1.0 vacuously):
+* Machine-side (zero the unit's hidden column; fraction of eval rows whose
+  output stays byte-exact): add_b1/b2/b3 = .957, mul_ll = .912,
+  mul_lh = .959, mul_hl = .925 — the §591/§593 units now demonstrably
+  carry their ops' outputs. **bitp3_pos = 1.0000: the §593 per-bit units
+  are residual-writing but OUTPUT-INERT in this wiring** — the layer-2
+  bit-recombine recomputes the products from the residual bit lanes; dim 59
+  is written but never read (a designed-dead write the census would score
+  causal).
+* SAE-side: replacing x1 with the UN-ablated SAE recon already breaks every
+  output (control out-exact = 0/15000: recon error flips the op one-hot the
+  dispatch argmax reads). Zeroing the best add-atom scores .1677 — atom
+  removal can only ever "repair" rows, never break them beyond the recon's
+  own floor. The SAE code is causally inadequate at the output level
+  wholesale — stronger than the variance-based statement above.
+
+`--ablate` no longer clobbers `sweep.json` (this re-run triggered the same
+clobber once more before the fix; `results_v2/sweep.json` carries the
+merged full sweep + v2 ablations).
+
 ## 5. Reproduce
 
 ```bash
+python analysis/interp_sae/validate_readout.py # byte-exact battery (readout fix)
 python analysis/interp_sae/collect.py          # corpus -> /dev/shm/sae_corpus.pt
 python analysis/interp_sae/sweep_align.py      # full sweep (~2h GPU-shared)
 python analysis/interp_sae/bakeoff.py          # K=d/2d method bake-off
