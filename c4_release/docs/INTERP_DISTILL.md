@@ -291,6 +291,16 @@ nets, ≤ 2.4M rows, ≤ 40 GPU-minutes per run, one synthetic ALU. This is the
 clean-signal limit of the distillation question, not a claim about
 LLM-scale circuits.
 
+## 8b. Main-session re-check (2026-10-24, fresh seed 777, pure-uniform batteries)
+
+W32 head checkpoint: ADD 1.0000, SHL 1.0000, LT .9990, DIV .9480, MUL .0000
+on 4096 never-seen uniform pairs — the 8-digit carry-chain exactness and the
+W32 MUL collapse reproduce exactly. W8L on PURE uniform pairs: ADD 1.0000 but
+MUL .9719 / MOD .9500 / DIV .9751 vs the stratified-eval .996/.992/1.0 above
+— the weak-op numbers are battery-conditional (the stratified eval is ~2-5
+points easier than pure uniform); verdict unchanged (>=.95 on genuinely
+unseen uniform pairs, 65k x 65k pair space, 1.2M training rows).
+
 ## 9. Reproduce
 
 ```bash
