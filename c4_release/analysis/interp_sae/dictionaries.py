@@ -14,60 +14,11 @@ import torch
 
 DEV = "cuda:0" if torch.cuda.is_available() else "cpu"
 
-
-class SAE:
-    """Plain ReLU sparse autoencoder with unit-norm decoder columns."""
-
-    def __init__(self, d, k_dict, l1=3e-3, topk=None, seed=0, steps=4000,
-                 lr=1e-3, bs=2048, aux_norm=False):
-        g = torch.Generator().manual_seed(seed)
-        self.d, self.K = d, k_dict
-        self.l1, self.topk, self.steps, self.lr, self.bs = l1, topk, steps, lr, bs
-        self.W_enc = torch.randn(k_dict, d, generator=g) / (d ** 0.5)
-        self.b_enc = torch.zeros(k_dict)
-        self.W_dec = torch.randn(d, k_dict, generator=g) / (k_dict ** 0.5)
-        self.b_dec = torch.zeros(d)
-
-    def fit(self, X, verbose=False):
-        X = X.to(DEV)
-        xt = X.clone()
-        mu = xt.mean(0)
-        self.b_dec = mu.cpu()
-        params = [self.W_enc, self.b_enc, self.W_dec, self.b_dec]
-        ps = [p.to(DEV).requires_grad_(True) for p in params]
-        We, be, Wd, bd = ps
-        opt = torch.optim.Adam(ps, lr=self.lr)
-        n = X.shape[0]
-        g = torch.Generator().manual_seed(0)
-        for step in range(self.steps):
-            idx = torch.randint(0, n, (min(self.bs, n),), generator=g)
-            x = X[idx]
-            z = torch.relu(x @ We.T + be)
-            if self.topk:
-                v, ki = torch.topk(z, min(self.topk, z.shape[-1]), dim=-1)
-                zt = torch.zeros_like(z)
-                zt.scatter_(-1, ki, v)
-                z = zt
-            rec = z @ Wd.T + bd
-            loss = ((rec - x) ** 2).mean() + self.l1 * z.mean()
-            opt.zero_grad(); loss.backward(); opt.step()
-            with torch.no_grad():          # unit-norm decoder cols
-                Wd.data = Wd.data / Wd.data.norm(dim=0, keepdim=True).clamp(min=1e-8)
-        self.W_enc, self.b_enc, self.W_dec, self.b_dec = (p.detach().cpu()
-                                                          for p in ps)
-        return self
-
-    def encode(self, X):
-        z = torch.relu(X @ self.W_enc.T + self.b_enc)
-        if self.topk:
-            v, ki = torch.topk(z, min(self.topk, z.shape[-1]), dim=-1)
-            zt = torch.zeros_like(z)
-            zt.scatter_(-1, ki, v)
-            z = zt
-        return z
-
-    def recon(self, X):
-        return self.encode(X) @ self.W_dec.T + self.b_dec
+# SAE consolidated into analysis/interp_common.py (TinySAE) 2026-10-28.
+# This flavor == TinySAE defaults (l1 term kept in the loss even for topk,
+# no tf32) — bit-identical over 300-step CPU fits for l1 and topk configs,
+# see analysis/interp_common_test.py.
+from analysis.interp_common import TinySAE as SAE  # noqa: E402,F401
 
 
 class NMFDict:

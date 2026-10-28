@@ -25,9 +25,13 @@ import numpy as np
 import torch
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (ND, EQ_POS, ANS_POS, forward, make_batch, slice_model, factors_np, binary_factor,
-                    DEV, HERE)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from analysis.interp_common import TinySAE as _TinySAE
+# package import (was script-style `from common import ...` — two sibling
+# dirs both have a common.py and shadow each other by import order)
+from analysis.superposition_pressure.common import (ND, EQ_POS, ANS_POS, forward, make_batch,
+                                                    slice_model, factors_np, binary_factor,
+                                                    DEV, HERE)
 
 torch.set_num_threads(12)
 RES = os.path.join(HERE, "results")
@@ -35,48 +39,20 @@ N_TRAIN, N_EVAL, N_PROBE = 60000, 2000, 4000
 KS = [1, 2, 4]
 
 
-class SAE:
-    """ReLU-L1 SAE identical to already_clean/sae_width.py (or TopK if topk>0)."""
+class SAE(_TinySAE):
+    """Historical superposition flavor; consolidated 2026-10-28 into
+    analysis/interp_common.py (TinySAE).  Flags preserve this flavor's exact
+    training semantics: L1 dropped under topk, TF32 matmuls during fit only.
+    Bit-identical over 300-step CPU fits for l1 and topk configs — see
+    analysis/interp_common_test.py.  (The old class left parameters on DEV
+    and encoded there; TinySAE keeps parameters on CPU and encodes on the
+    input's device — this file's callers convert to numpy afterwards, so
+    behavior is unchanged.)"""
 
-    def __init__(self, d, Kd, l1=3e-3, steps=3000, lr=1e-3, bs=2048, seed=0, topk=0):
-        g = torch.Generator().manual_seed(seed)
-        self.We = torch.randn(Kd, d, generator=g) / d ** 0.5
-        self.be = torch.zeros(Kd)
-        self.Wd = torch.randn(d, Kd, generator=g) / Kd ** 0.5
-        self.bd = torch.zeros(d)
-        self.l1, self.steps, self.lr, self.bs, self.topk = l1, steps, lr, bs, topk
-
-    def _z(self, x, We, be):
-        z = torch.relu(x @ We.T + be)
-        if self.topk:
-            v, i = z.topk(self.topk, -1)
-            z = torch.zeros_like(z).scatter_(-1, i, v)
-        return z
-
-    def fit(self, X):
-        X = X.to(DEV).float()
-        self.bd = X.mean(0).clone()
-        ps = [p.to(DEV).requires_grad_(True) for p in [self.We, self.be, self.Wd, self.bd]]
-        We, be, Wd, bd = ps
-        opt = torch.optim.Adam(ps, lr=self.lr)
-        g = torch.Generator().manual_seed(0)
-        n = X.shape[0]
-        torch.backends.cuda.matmul.allow_tf32 = True     # SAE TRAINING only; encode/eval in fp32
-        for step in range(self.steps):
-            x = X[torch.randint(0, n, (min(self.bs, n),), generator=g).to(DEV)]
-            z = self._z(x, We, be)
-            rec = z @ Wd.T + bd
-            loss = ((rec - x) ** 2).mean() + (0.0 if self.topk else self.l1 * z.mean())
-            opt.zero_grad(); loss.backward(); opt.step()
-            with torch.no_grad():
-                Wd.data = Wd.data / Wd.data.norm(dim=0, keepdim=True).clamp(min=1e-8)
-        torch.backends.cuda.matmul.allow_tf32 = False
-        self.We, self.be, self.Wd, self.bd = (p.detach() for p in ps)
-        return self
-
-    @torch.no_grad()
-    def encode(self, X):
-        return self._z(X.to(DEV).float(), self.We, self.be)
+    def __init__(self, d, Kd, l1=3e-3, steps=3000, lr=1e-3, bs=2048, seed=0,
+                 topk=0):
+        super().__init__(d, Kd, l1=l1, topk=(topk or None), steps=steps,
+                         lr=lr, bs=bs, seed=seed, l1_always=False, tf32=True)
 
 
 SAE_CFGS = {"relu_l1_3e-3": dict(l1=3e-3), "relu_l1_3e-2": dict(l1=3e-2), "topk8": dict(topk=8)}

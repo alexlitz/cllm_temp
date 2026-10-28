@@ -14,8 +14,11 @@ from __future__ import annotations
 import os, sys, json
 import numpy as np
 import torch
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import Adder, make_batch, encode, features, DEV, ND, ANS_START
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from analysis.interp_common import TinySAE as _TinySAE
+# package import (was script-style `from common import ...` — sibling dirs
+# shadow each other by import order)
+from analysis.already_clean.common import Adder, make_batch, encode, features, DEV, ND, ANS_START
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
@@ -41,41 +44,15 @@ def collect_resid(model, rng, n):
     return feats, acts
 
 
-class SAE:
-    def __init__(self, d, Kd, l1=3e-3, steps=3000, lr=1e-3, bs=2048, seed=0):
-        g = torch.Generator().manual_seed(seed)
-        self.K = Kd
-        self.We = torch.randn(Kd, d, generator=g) / d ** 0.5
-        self.be = torch.zeros(Kd)
-        self.Wd = torch.randn(d, Kd, generator=g) / Kd ** 0.5
-        self.bd = torch.zeros(d)
-        self.l1, self.steps, self.lr, self.bs = l1, steps, lr, bs
+class SAE(_TinySAE):
+    """L1-only flavor; consolidated into analysis/interp_common.py 2026-10-28.
 
-    def fit(self, X):
-        X = X.to(DEV_T).float()
-        self.bd = X.mean(0).clone()
-        ps = [self.We, self.be, self.Wd, self.bd]
-        ps = [p.to(DEV_T).requires_grad_(True) for p in ps]
-        We, be, Wd, bd = ps
-        opt = torch.optim.Adam(ps, lr=self.lr)
-        g = torch.Generator().manual_seed(0)
-        n = X.shape[0]
-        for step in range(self.steps):
-            idx = torch.randint(0, n, (min(self.bs, n),), generator=g)
-            x = X[idx]
-            z = torch.relu(x @ We.T + be)
-            rec = z @ Wd.T + bd
-            loss = ((rec - x) ** 2).mean() + self.l1 * z.mean()
-            opt.zero_grad(); loss.backward(); opt.step()
-            with torch.no_grad():
-                Wd.data = Wd.data / Wd.data.norm(dim=0, keepdim=True).clamp(min=1e-8)
-        self.We, self.be, self.Wd, self.bd = (p.detach().cpu() for p in ps)
-        return self
-
-    def encode(self, X):
-        with torch.no_grad():
-            X = X.to(DEV_T).float()
-            return torch.relu(X @ self.We.T.to(DEV_T) + self.be.to(DEV_T)).cpu()
+    Bit-identical to the historical class over 300-step CPU fits (same
+    op-for-op training loop; see analysis/interp_common_test.py).  The old
+    encode() always returned CPU tensors; the consolidated one runs on the
+    input's device — this file's callers pass CPU tensors, so behavior is
+    unchanged; future GPU-side reruns may differ from committed results at
+    float-noise level (device matmul)."""
 
 
 def binary_auc(y, s):

@@ -29,6 +29,7 @@ _REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
+from analysis.interp_common import align, corr_cols  # noqa: E402
 from analysis.interp_transcoder.substrate import R1Machine, P32  # noqa: E402
 from analysis.interp_sae.minflop_machine import D  # noqa: E402
 
@@ -230,27 +231,10 @@ class Transcoder:
 
 
 # ---------------------------------------------------------------------- #
-# metrics (INTERP_SAE conventions: aligned corr>=0.95; dedicated 2nd<=0.8)
+# metrics (INTERP_SAE conventions: aligned corr>=0.95; dedicated 2nd<=0.8;
+# corr_cols/align consolidated into analysis/interp_common.py 2026-10-28 —
+# bit-identical, see analysis/interp_common_test.py)
 # ---------------------------------------------------------------------- #
-def corr_cols(A, B):
-    A = A - A.mean(0, keepdim=True)
-    B = B - B.mean(0, keepdim=True)
-    na = A.norm(dim=0, keepdim=True)
-    nb = B.norm(dim=0, keepdim=True)
-    C = (A / na.clamp(min=1e-300)).T @ (B / nb.clamp(min=1e-300))
-    C = C.abs()
-    C[:, (nb[0] == 0)] = 0.0          # constant unit series: corr undefined -> 0
-    C[(na[0] == 0), :] = 0.0
-    return C
-
-
-def align(z, U):
-    C = corr_cols(z.double(), U.double())
-    best = C.max(dim=0)
-    second = torch.topk(C, 2, dim=0).values[1] if C.shape[0] > 1 else torch.zeros(U.shape[1])
-    return best.indices, best.values, second
-
-
 def probe_r2(Z, U, lam_rel=1e-6):
     """ridge probe R^2 per unit (80/20); constant targets -> NaN (undefined),
     NOT 1.0 (the INTERP_SAE probe returned 1.0 there via a clamped 0/0)."""

@@ -31,18 +31,11 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
+from analysis.interp_common import corr_cols          # consolidated 2026-10-28
 from analysis.interp_sae import dictionaries as dd
 
 OUT_DIR = "/dev/shm/sae_results"
 CORPUS = "/dev/shm/sae_corpus.pt"
-
-
-def corr_cols(A, B):
-    A = A - A.mean(0, keepdim=True)
-    B = B - B.mean(0, keepdim=True)
-    A = A / A.norm(dim=0, keepdim=True).clamp(min=1e-30)
-    B = B / B.norm(dim=0, keepdim=True).clamp(min=1e-30)
-    return (A.T @ B).abs()
 
 
 def unit_matrix(split):

@@ -19,6 +19,7 @@ _REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
+from analysis.interp_common import corr_cols  # noqa: E402
 from analysis.interp_sae.collect import sample_tokens  # noqa: E402
 from analysis.interp_spd.spd import DT, SPD, Decomp, rms  # noqa: E402
 from analysis.interp_spd.substrate import (BusMachine, bus_battery,  # noqa: E402
@@ -83,15 +84,10 @@ def build(cfg, bm, gen):
 
 
 # --------------------------------------------------------------------------- #
-# scoring
+# scoring (corr_cols consolidated into analysis/interp_common.py 2026-10-28;
+# the old local copy produced NaN on constant columns in fp32 — its 1e-300
+# clamp underflows to 0.0 — the canonical copy masks them to 0)
 # --------------------------------------------------------------------------- #
-def corr_cols(A, B):
-    A = A - A.mean(0, keepdim=True); B = B - B.mean(0, keepdim=True)
-    A = A / A.norm(dim=0, keepdim=True).clamp(min=1e-300)
-    B = B / B.norm(dim=0, keepdim=True).clamp(min=1e-300)
-    return (A.T @ B).abs()
-
-
 @torch.no_grad()
 def score(spd, bm, gold, battery):
     op, a, b, imm, opname = battery

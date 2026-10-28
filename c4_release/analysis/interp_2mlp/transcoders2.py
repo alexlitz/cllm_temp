@@ -28,6 +28,7 @@ _REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
+from analysis.interp_common import align, corr_cols  # noqa: E402
 from analysis.interp_2mlp.machine2 import TwoMLPMachine, build_specs  # noqa: E402
 
 DT = torch.float64
@@ -216,28 +217,10 @@ class Transcoder:
 
 
 # ---------------------------------------------------------------------- #
-# metrics (wave-3 conventions)
+# metrics (wave-3 conventions; corr_cols/align consolidated into
+# analysis/interp_common.py 2026-10-28 — bit-identical, see
+# analysis/interp_common_test.py)
 # ---------------------------------------------------------------------- #
-def corr_cols(A, B):
-    A = A - A.mean(0, keepdim=True)
-    B = B - B.mean(0, keepdim=True)
-    na = A.norm(dim=0, keepdim=True)
-    nb = B.norm(dim=0, keepdim=True)
-    C = (A / na.clamp(min=1e-300)).T @ (B / nb.clamp(min=1e-300))
-    C = C.abs()
-    C[:, (nb[0] == 0)] = 0.0
-    C[(na[0] == 0), :] = 0.0
-    return C
-
-
-def align(z, U):
-    C = corr_cols(z.double(), U.double())
-    best = C.max(dim=0)
-    second = torch.topk(C, 2, dim=0).values[1] if C.shape[0] > 1 \
-        else torch.zeros(U.shape[1])
-    return best.indices, best.values, second
-
-
 def classify_features(z, gt):
     """per-feature 3-way classification against ground truth:
     best |corr| over units / function-groups / merged atoms; returns
