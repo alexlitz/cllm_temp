@@ -179,8 +179,19 @@ def main():
     curve["grokking_step"] = tr
     torch.save({"model": model.state_dict(), "config": cfgd,
                 "nparam": nparam}, os.path.join(CKPT, f"aluflop_{tag}.pt"))
-    with open(os.path.join(RES, f"curve_{tag}.json"), "w") as f:
+    # never silently clobber a committed curve: pick a fresh name unless
+    # --force (the 2026-10-24 checkpoint regen overwrote all four original
+    # curves — recovered from git; the regen runs were bit-identical in their
+    # final metrics, only the eval granularity differed)
+    out = os.path.join(RES, f"curve_{tag}.json")
+    if os.path.exists(out) and "--force" not in sys.argv:
+        k = 2
+        while os.path.exists(os.path.join(RES, f"curve_{tag}_{k}.json")):
+            k += 1
+        out = os.path.join(RES, f"curve_{tag}_{k}.json")
+    with open(out, "w") as f:
         json.dump(curve, f, indent=1)
+    print("curve ->", out)
     print(json.dumps({k: v["exact"] for k, v in fin.items()}, indent=1))
     print("grokking_step", tr, "wall", round(curve["wall_s"]), "s")
 
