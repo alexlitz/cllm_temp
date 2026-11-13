@@ -195,6 +195,9 @@ Scope honesty: this wave covers the T1 *integer* lemmas listed above
 Lean: the AND/OR/XOR bit-recombination, the 32 concrete-k SHL/SHR
 bridges, the T2/T3 fp64 layers (IEEE-754 reasoning needs a float
 formalization, not core `Nat`/`Int`), and the transcendental boundary.
+(The fp64 layers were subsequently added: T2 + lanes in W-LeanFP below;
+signed arithmetic, the DIV margin composition and the T3 SiLU columns in
+W-Lean2 at the end of this document.)
 
 Reproduce: `lean analysis/interp_lean.lean` (toolchain
 `leanprover--lean4---v4.36.0-rc2`; if elan has no default toolchain
@@ -296,10 +299,15 @@ the DIV margin composition (L10's `|qf − a/b| < ½` depends on the
 transcendental A2 sinkval bound — the same boundary as Z3's T3); the T3
 SiLU-column lemmas (A1); any statement that the torch ops ARE `flRat`
 (that is the companion check's job, by construction unprovable in Lean).
+(Of these, signed operands / `−0.0`, the DIV margin composition and the
+T3 SiLU columns are closed by W-Lean2, "Lean extension" at the end of this
+document; overflow/∞/NaN and the torch-ops-ARE-`flRat` statement remain
+out of scope by construction.)
 
 Reproduce: `~/.elan/toolchains/leanprover--lean4---v4.36.0-rc2/bin/lean
 analysis/interp_lean_fp.lean` (~19 s) and
 `python analysis/interp_lean_fp_check.py` (~3 s, numpy only).
+
 ## fp columns in Z3, second attempt (W-Z3FP)
 
 `analysis/interp_z3_fp2.py` → `analysis/interp_sae/results/interp_z3_fp2.json`
@@ -407,3 +415,156 @@ proof objects — same standard as the rest of the Z3 layer.
 Reproduce: `PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python
 analysis/interp_z3_fp2.py` (~40 min, CPU); portfolio:
 `python analysis/interp_z3_fp2.py --portfolio --budget 1200`.
+
+## Lean extension (W-Lean2)
+
+`analysis/interp_lean2.lean` extends the Lean layer in the three directions
+the two earlier waves left as "not attempted": **signed binary64
+arithmetic**, the **DIV/MOD margin composition**, and the **T3 SiLU
+columns under A1**.  Core only (no mathlib), zero `sorry`, zero
+`native_decide`, zero compiler warnings; trusted automation = `omega`,
+`simp`/`dsimp`, kernel `decide`, explicit `Nat`/`Int` rewriting.  It
+`import`s `interp_lean` (`toSigned32`, `divCorrector`, `div_corrector`,
+`signed_lt`) and `interp_lean_fp` (`rneRat`/`flRat`/`fl`, `IsFp`, `ulpOf`,
+`Fp64`, `rti`, `laneQ`), so the two companions are compiled to `.olean`
+first; `analysis/interp_lean_build.sh` does exactly that (scratch dir
+`/tmp/c4_lean_olean`, nothing written into the repo) and runs all three
+files in ~14 s wall.  `#print axioms` on every headline theorem lists only
+`[propext, Classical.choice, Quot.sound]` (several list a subset).  80
+theorems in total: **73 fully proved, 7 hypothesis-layered** (3 on H_L10,
+4 on A1), inventory below.
+
+**The signed model.** `SFp` = sign bit + magnitude, the magnitude being a
+W-LeanFP `Nat` at scale 2^-1074.  IEEE-style signed zero: `+0 = ⟨false,0⟩`
+and `−0 = ⟨true,0⟩` are distinct values, `toInt` maps both to 0, and
+compare (`lt`/`eq`) goes through `toInt`, so `−0 = +0` and neither is
+`< 0`.  Every operation is "round the exact signed result" — RNE is
+sign-symmetric, so the magnitude is `fl |exact|` and the sign is the exact
+sign — with the IEEE RNE zero-sign rules: an exact-zero sum is `−0` iff
+both addends are `−0` (`x − x = +0`, `(−0)+(−0) = −0`, `(−0)+(+0) = +0`),
+a product's sign is the XOR even for zeros (`(−C)·(+0) = −0`), and
+`roundToIntegral` preserves the sign (`rti(−0.5) = −0`).  All of these are
+pinned as theorems (`sub_self`, `add_negZero_*`, `mul_neg_posZero`,
+`lane_neg_zero`, `magicQ_lt_half`).  **Not modelled:** overflow to ∞ and
+NaN (every value in the constructions is < 2^52·2^28); model fidelity for
+the signed ops is not separately re-checked in Python (the magnitude path
+IS the W-LeanFP `fl` that `interp_lean_fp_check.py` certifies; the sign
+rules are the IEEE text).
+
+**Inventory — fully proved (symbolic, ∀, no external hypothesis), 73:**
+
+- *Rounding facts added to the nonneg model (19):* `rneRat_ge`,
+  `rneRat_cancel` / `flRat_cancel` (RNE is scale-invariant), `fmul_const`
+  (× an exactly-representable integer constant `c` is `fl(c·x)`),
+  `fdiv_const` (÷ an integer constant `M` is `flRat x M`), `flRat_exact`
+  (a representable exact rational rounds to itself), `rneRat_zero` /
+  `flRat_zero` / `fl_zero`, `fl_err` (`|fl n − n| ≤ ulp/2`),
+  `ulpOf_le_of_lt` (ulp bound from a binade bound), `fl_pos`,
+  `fl_le_pow2` (rounding never crosses a power of two), **`fl_le_of_le_fp`**
+  (monotonicity against a representable upper bound), `isFp_int`,
+  `isFp_pow2`, `fl_int`, `rti_int`, `rti_half` (`rti 0.5 = 0`, tie to
+  even).
+- *Signed algebra and signed-zero semantics (24):* `toInt_pos/neg/mk`,
+  `add_comm`, the seven `±0` theorems, `sub_self`, `mul_neg_posZero`,
+  **`mul_neg_left`** (sign symmetry of the rounded product), `round_ofNat`
+  / `round_negNat`, the five sign-pattern lemmas for `add`
+  (`add_pos_pos`, `add_pos_neg_ge/lt`, `add_neg_pos_ge/lt`),
+  `toInt_round_neg_iff`, **`sub_toInt_neg_iff`** — the machine's
+  `(x − y) < 0` test decides `toInt x < toInt y` for ANY signed pair with
+  no exactness hypothesis (the sign of a rounded nonzero difference is the
+  exact sign, and `fl` of a positive magnitude is positive).
+- *Two's-complement image fold on the Fp64 encoding, §L5 (10):*
+  `ofNat32` (the fp64 encoding of a 32-bit word, via `Fp64.ofMag`),
+  `fold32` = the machine's `where(a ≥ 2^31, fl(a − 2^32), a)`;
+  `fold32_eq` (closed form: sign bit = bit 31, magnitude =
+  `|toSigned32 a|`; the fp64 subtraction is exact), **`fold32_toInt`**
+  (`toInt (fold32 a) = toSigned32 a · 2^1074` for every 32-bit `a`),
+  `fold32_sign`, `fold32_mag`, `fold32_mag_lt`, `toFp64` + `toFp64_bits_sign`
+  (bit 63 of a re-encoded value is its sign), **`fold32_bits_sign`** (over
+  the 64-bit pattern: the folded encoding's IEEE sign bit is bit 31 of
+  `a`).
+- *Signed compare (4):* **`fold32_lt_iff`** (the `SFp` order on the folds
+  is `toSigned32` order), **`fold32_lt_hw`** (composed with interp_lean's
+  `signed_lt`: the hardware sign-bit-then-unsigned predicate), `img32` +
+  `img32_toInt` (the actual dims-50/51 images `a_s/2^32` are EXACT:
+  `toSigned32 a · 2^1042`), **`machine_lt`** (the machine's
+  `(asign − bsign) < 0` on the images is the two's-complement compare).
+- *§591 negative-lane products (3):* `lane_pos`, **`lane_neg`**
+  (`fl(−C·fl(v/255)) = −fl(C·fl(v/255))` exactly: same magnitude, sign bit
+  set), `lane_neg_zero` (`(−C)·(+0) = −0`).
+- *DIV chain in the signed model (8):* `magic_floor_step'` /
+  `half_sub_exact'` (W-LeanFP's magic floor with its lower bound relaxed to
+  0 / 0.5), `isFp_rti`, `neg_pos_eq`, `magicQ` = the machine's
+  `rti(((qf − 0.5) + 2^52) − 2^52)` with every op signed RNE;
+  `magicQ_ge_half` (for `qf ≥ ½` it is the nonneg §555 floor
+  `rti(qf − ½)`), `magicQ_spec_ge`, **`magicQ_lt_half`** (for `qf < ½` the
+  intermediate `fl(qf − 0.5)` is NEGATIVE, `+2^52` lands on `2^52 − ½` or
+  `2^52`, `−2^52` gives exactly `−½` or `+0`, `rti` maps both to a zero —
+  `−0` or `+0` — so the integer is 0), **`machineQ_spec`** (for EVERY
+  representable `qf < 2^51` the chain's value is nonneg and exactly the
+  integer `machineQ qf` — the int64 cast is exact — and that integer
+  satisfies the round property `qi ≤ qf ≤ qi + 1`).
+- *SiLU-column scaffolding (5):* `div_pos_S`, **`lane_bound`** (the
+  symbolic form of the interp_z3_fp2 "lane-up" step:
+  `|255·fl(u/255) − u| ≤ 255·2^-53`, from the generic `flRat_err`),
+  `laneQ_zero`, `laneQ_255` (`fl(255/255) = 1` exactly),
+  **`snap_of_margin`** (`|r − n| < 0.1 → rti r = n`).
+
+**Inventory — hypothesis-layered on external verification, 7:**
+
+- **`div_margin` [H_L10]** — interp_z3's T3/A2 lemma, in Lean.  The
+  hypothesis parameter is `|qf − a/b| ≤ 1e-5`, stated exactly over `Nat`
+  as `10^5·|qf·b − a·2^1074| ≤ b·2^1074` (two inequalities); conclusion:
+  any integer `qi` with `qi·2^1074 ≤ qf ≤ (qi+1)·2^1074` (the round property
+  `|qi − (qf − ½)| ≤ ½`) is in `{q−1, q, q+1}`, `q = a/b`.  Proved by case
+  analysis with the products `qi·b`, `q·b`, `qf·b` as `omega` atoms.
+- **`div_mod_exact` [H_L10]** and **`div_mod_exact_fp64`** — the
+  composition: for every `a < 2^32`, `1 ≤ b < 2^32` and every
+  representable fp64 quotient estimate `qf` (resp. encoding `f`) satisfying
+  H_L10, `divCorrector a b (machineQ qf) = a / b` and
+  `a − divCorrector·b = a % b`.  This is `machineQ_spec` → `div_margin` →
+  interp_lean's `div_corrector`, i.e. **DIV and MOD exact for all pairs in
+  Lean, modulo H_L10 only**.  *External verification of H_L10:* it is the
+  L10 margin `2^32(ε_r + 3·2^-53) ≤ 1e-5` over the L9 reciprocal bound
+  `ε_r = |r·b − 1| ≤ 2.11e-15`, exhausted over all 2^32 − 1 divisors by
+  `analysis/interp_proof.py --full` (P9/P10 above; wall 2,322 s), plus the
+  20k worst-ε spot simulation.  Lean does not and cannot discharge it (the
+  sink value is transcendental); this is the same boundary Z3's T3 draws.
+- **`add_col` [A1]** / **`add_col_snap`** and **`sub_col` [A1]** /
+  **`sub_col_snap`** — interp_z3's T3 add-col / sub-col statements in the
+  model, for EVERY byte pair: the column output is a nonneg value within
+  0.1 of `u+v` (resp. `u+255−v`), and the integer snap `rti` recovers the
+  integer exactly.  `silu : SFp → SFp` is a hypothesis-constrained
+  function; A1 := (`x.sign = false → x ≥ 36 → silu x = x`) ∧
+  (`x.mag = 0 → silu x = x`, i.e. `silu(±0) = ±0`).  A1 is L1 above
+  (threshold scan + analytic bound, `σ(x)` rounds to 1 once `exp(−x) <
+  2^-53`); the negative-dead clause of Z3's A1 is not needed.  The proofs
+  are **fully symbolic** — generic `flRat_err` half-ulp bounds at each
+  rounding (lane ÷255, ×C, ±, +C bias, ÷S) with each intermediate's ulp
+  bounded from its binade (`ulpOf_le_of_lt`), then one `omega` per column
+  — no per-lane kernel evaluation, unlike the W-LeanFP lane round-trips.
+  The sub column needs the signed model: for `tu < tv` the intermediate is
+  the negative `−fl(tv − tu)`, and the `+C` bias returns a nonneg value
+  because `fl(tv − tu) ≤ C` exactly (`v = 255` gives `tv = C` exactly via
+  `laneQ_255`; `v ≤ 254` gives `tv < C` from the bounds; this is the
+  `fl_le_of_le_fp` use).  The two exact-zero cases Z3FP had to carry
+  explicitly — `u = v = 0` and `(u, v) = (0, 255)`, pre-activation exactly
+  `+0` — fire the second A1 clause.  The 0.1 margins are loose: the
+  generic bounds the proof carries are lane 2^-53, product < 2^-24, sum
+  < 2^-22, final output ≈ 2^-42 (all at the integer scale), i.e. ~2^38
+  below the 0.1 snap margin; interp_z3_fp2's step bounds (2^-25, 2^-23)
+  are tighter because they use the measured lane dust, which the symbolic
+  proof does not need.
+
+**Inventory — not attempted:** overflow to ∞, NaN; the §653 transcendental
+(H_L10 stays a hypothesis); the T3 mul-half lemma and the §574 zero
+detector (not requested; mul-half is the same symbolic pattern); the L11
+SUB bus composition and the AND/OR/XOR / SHL/SHR bridges (still Z3/
+exhaustion only); a Python fidelity check of the SIGNED ops against numpy
+(the W-LeanFP check covers the magnitude rounding, which is the only
+numerical content — the sign rules are definitional).
+
+Reproduce: `analysis/interp_lean_build.sh` (compiles `interp_lean.lean`,
+`interp_lean_fp.lean` to `.olean` with `--root=analysis`, then
+`LEAN_PATH=… lean analysis/interp_lean2.lean`; ~14 s wall, single thread,
+core toolchain `leanprover--lean4---v4.36.0-rc2`).
