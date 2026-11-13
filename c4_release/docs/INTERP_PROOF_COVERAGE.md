@@ -18,8 +18,8 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 | EQ (§574) | ✅ all pairs | ✅ | ✅ | ✅ zd premise | ❌ |
 | LT | ✅ all pairs | ✅ | ✅ | ✅ | ✅ signed_lt |
 | DIV/MOD (§653+§555) | ✅ all pairs (L9 = all 2³² divisors) | ✅ | ❌ blocked (log/exp) | ✅ corrector+margin+magic-floor (A2 bridge exhausted) | ✅ div_corrector |
-| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ❌ solver timeouts (bridge lemma proves; error-bound reasoning is Z3's gap) | ❌ |
-| magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ❌ |
+| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ❌ solver timeouts (bridge lemma proves; error-bound reasoning is Z3's gap) | 🟡 byte/nibble lane round-trip `fl(255·fl(c/255)) = c` ∀ c (W-LeanFP, core binary64 model + kernel-decided nearness); SiLU columns ❌ (A1 boundary) |
+| magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ✅ `magic_floor` (W-LeanFP; T2 mirror, ∀ representable x ∈ [1, 2^51), ties incl.) |
 | stream purity + images | ✅ all 2³² | ✅ | ➖ | ➖ (matrix facts) | ❌ |
 
 ### A2. `analysis/interp_2mlp/machine2.py` — AM/SA/XA/SS — **W-A2 DONE** (`analysis/interp_2mlp/proof_2mlp.py`, `docs/INTERP_2MLP_PROOF.md`)
@@ -94,6 +94,7 @@ libm (Flocq-scale, out of scope by design).
 ## Wave plan (subagents, machinery now templated)
 1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
+2b. **W-LeanFP**: DONE — analysis/interp_lean_fp.lean: minimal core-only binary64 model (Nat at scale 2^-1074, subnormals exact, `Fp64` bit-triple bridged both ways), rounding facts `fl_exact` / `fl_near`, §555 `magic_floor` (T2 mirror) and the byte/nibble lane round-trips (nearness kernel-decided per lane, no external hypothesis); model fidelity vs numpy float64 in analysis/interp_lean_fp_check.py (0 mismatches). Inventory in docs/INTERP_PROOF.md "Lean fp64 layer". Not attempted: signs, overflow/NaN, the A1/A2 transcendental boundary.
 3. **W-A2**: DONE — analysis/interp_2mlp/proof_2mlp.py (full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 unsat incl. the fp64 lane/down-constants lemmas; sharp biconditional: cross edges carry info IFF both endpoints live; docs/INTERP_2MLP_PROOF.md).
 4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
 5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
