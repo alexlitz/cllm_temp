@@ -204,6 +204,7 @@ docs task).
 | `C4_DRAFT_CMP32` | 32-bit cmp in the draft path | unset→off | — | byte-exact |
 | `C4_GPU_VERIFY` | GPU verify path | unset→off | — | byte-exact |
 | `C4_VERIFY_VALIDITY` | reject out-of-domain query rows (smeared nibble / non-near-integer / past-2^24 lane) as an EXPLICIT `kind="invalid"` reject instead of silently difference-min-snapping them | unset→off | — | byte-exact (never false-rejects a valid row) |
+| `C4_PF_STORE_CHECK` | accept-time recompute of each drafted store row's `(addr, val)` from the VERIFIED registers (PSH/JSR/ENT = `sp-4` slot, SI/SC = `_mem_top` stack-top address); reject `kind="store"` on mismatch — closes the W-C G-C1 store-content class (self-consistent wrong store value/address was accepted by EVERY lever set) | 1 (on) | — | byte-exact (host-side check only; `=0` = pre-fix register-only verifier) |
 | `C4_OVERLAY_BATCHED` | batched overlay | unset→off | — | byte-exact |
 | `C4_OVERLAY_PRECOMPUTE` | precompute the overlay | 1 (on) | — | byte-exact |
 | `C4_POS_SPARSE` | position-sparse bounded forward | unset→off | — | byte-exact |

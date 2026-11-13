@@ -1617,6 +1617,136 @@ class VerifyResult:
     effective_block_steps: int = 0      # smallest K actually run (after OOM backoff)
 
 
+def _store_check_enabled() -> bool:
+    """``C4_PF_STORE_CHECK`` (DEFAULT ON): at accept time, RECOMPUTE every store
+    row's ``(addr, val)`` from the VERIFIED register trajectory and REJECT the
+    block when the draft-authored KV row disagrees — the W-C G-C1 closure
+    (docs/INTERP_RUNTIME_PROOF.md §C).  The verifier otherwise compares only
+    (PC, AX&mask, SP, BP) while EVERY KV store row's IS_STORE/ADDR_BIN/VAL_NIB
+    content is authored from the draft's ``store_log`` on every path (softmax,
+    direct-CAM, faithful), so a SELF-CONSISTENT wrong store value/address was
+    accepted-WRONG by every lever set (real-model witnesses: final AX 99 / 0 for
+    a true 66).  O(1) per store step, pure host-side (no model / weight / KV
+    change); ``C4_PF_STORE_CHECK=0`` restores the pre-fix register-only compare."""
+    return os.environ.get("C4_PF_STORE_CHECK", "1") not in ("0", "", "false", "False")
+
+
+class _StoreCheck:
+    """O(1)-per-store recompute of each drafted store row off the VERIFIED registers.
+
+    Walks the accepted steps in order, re-deriving the row the REFERENCE driver
+    would record (``nibble_pure_forward_cached``'s ``s_addr/s_val`` bookkeeping —
+    the same computation ``draft_pf_program`` replicates when authoring):
+
+    * op re-derived from the VERIFIED pre-step PC (``code[pc_{s-1}]``), never from
+      the draft's frame tag;
+    * ``PSH``  -> ``(sp_{s-1} - 4, AX_s & mask)``;
+    * ``JSR``  -> ``(sp_{s-1} - 4, (pc_{s-1} + 1) & 0xFFFFFFFF)``;
+    * ``ENT``  -> ``(sp_{s-1} - 4, bp_{s-1} & 0xFFFFFFFF)``;
+    * ``SI/SC``-> ``(mem[sp_{s-1}], AX_s & mask)`` where ``mem`` is the LATEST-WINS
+      memory over the RECOMPUTED (verified) prior store rows + the trusted
+      program-image rows — mirroring the driver's ``_mem_top(store_log, cur_sp)``.
+
+    The register values are read from the draft's frames, which is sound because
+    the checker only advances over steps whose registers the verifier just PROVED
+    equal to the model's decode (accept == got == want).  DATA-SEGMENT seed rows
+    and FILE-OP byte rows are applied to ``mem`` unverified (program image /
+    driver-serviced I/O — the same trust class as ``code`` itself; a file row's
+    registers are never compared either).
+
+    At each non-file step the recomputed row is compared against the row the
+    draft ACTUALLY authored at that frame index (``store_log[idx]`` — the exact
+    (addr, val) the KV overlay wrote): a store op with a missing/different row, or
+    a row where the reference would not store, is a first-class reject
+    (``kind="store"``).
+    """
+    __slots__ = ("draft", "code", "mask", "store_log", "frames", "win_starts",
+                 "mem", "idx", "prev_pc", "prev_sp", "prev_bp")
+
+    def __init__(self, draft: "PFDraft", code: List[isa.Instr], mask: int):
+        self.draft = draft
+        self.code = code
+        self.mask = mask
+        self.store_log = draft.store_log
+        self.frames = draft.frames
+        self.win_starts = draft.win_starts
+        # LATEST-WINS memory over the recomputed rows, seeded with the data-segment
+        # image (store keys 0..n_seed-1 are the leading seed frames; step stores
+        # start at n_seed+1, so the contiguous run from 0 IS n_seed).
+        self.mem: Dict[int, int] = {}
+        n_seed = 0
+        while n_seed in self.store_log:
+            a, v = self.store_log[n_seed]
+            self.mem[a] = v
+            n_seed += 1
+        self.idx = n_seed              # running frame_idx (init frame = n_seed)
+        self.prev_pc = 0               # pre-step registers of step 0 = init state
+        self.prev_sp = _PFC.SP_INIT
+        self.prev_bp = _PFC.SP_INIT
+
+    def step(self, s: int) -> Optional[dict]:
+        """Advance past ACCEPTED step ``s``.  Returns a first-mismatch dict when the
+        draft-authored store row disagrees with the recomputation (the caller must
+        REJECT at step ``s``); ``None`` when it agrees (state advanced)."""
+        fr = self.frames[s]
+        if fr.get("is_file"):
+            # §Tool Use Mode: the DRIVER services the op; the byte rows it emits
+            # (READ input bytes) are file I/O, not register-derived — applied to
+            # the memory unverified, like the driver does.
+            self.idx += 1
+            for _ in range(int(fr.get("n_byte_stores") or 0)):
+                self.idx += 1
+                row = self.store_log.get(self.idx)
+                if row is not None:
+                    self.mem[row[0]] = row[1]
+            self.prev_pc = fr["pc"]
+            self.prev_sp = fr["sp"] & 0xFFFFFFFF
+            self.prev_bp = fr["bp"] & 0xFFFFFFFF
+            return None
+        self.idx += 1
+        # the op comes from the VERIFIED pre-step PC — a draft frame tag is never
+        # consulted for what THIS step stores.
+        op = (self.code[self.prev_pc].op
+              if 0 <= self.prev_pc < len(self.code) else None)
+        addr = val = None
+        if op in (isa.SI, isa.SC):
+            addr = self.mem.get(self.prev_sp, 0)      # == _mem_top(store_log, sp)
+            val = fr["ax"] & self.mask
+        elif op == isa.PSH:
+            addr = self.prev_sp - 4
+            val = fr["ax"] & self.mask
+        elif op == isa.JSR:
+            addr = self.prev_sp - 4
+            val = (self.prev_pc + 1) & 0xFFFFFFFF
+        elif op == isa.ENT:
+            addr = self.prev_sp - 4
+            val = self.prev_bp & 0xFFFFFFFF
+        want = None if addr is None else (addr, val)
+        if want is not None:
+            self.mem[addr] = val                      # latest-wins, recomputed
+        got = self.store_log.get(self.idx)
+        self.prev_pc = fr["pc"]
+        self.prev_sp = fr["sp"] & 0xFFFFFFFF
+        self.prev_bp = fr["bp"] & 0xFFFFFFFF
+        if got != want:
+            return {
+                "step": s,
+                "query_pos": (self.win_starts[s]
+                              if s < len(self.win_starts) else None),
+                "kind": "store",
+                "got": (None if got is None
+                        else {"addr": got[0], "val": got[1]}),
+                "want": (None if want is None
+                         else {"addr": want[0], "val": want[1]}),
+                "detail": (
+                    f"store_check: step {s} (op "
+                    f"{isa.NAMES.get(op, op) if op is not None else None}) authored "
+                    f"{got} but the verified registers give {want} "
+                    f"(KV row at frame_idx {self.idx})"),
+            }
+        return None
+
+
 def verify_blocks(model, L: PureForwardCompleteLayout, code: List[isa.Instr],
                   draft: PFDraft, *, block_steps: int = 64, device: str = "cpu",
                   evict: bool = True, cos_threshold: float = 0.99,
@@ -1691,6 +1821,11 @@ def verify_blocks(model, L: PureForwardCompleteLayout, code: List[isa.Instr],
     from .faithful_single_dispatch import faithful_single_dispatch_enabled as _fsd
     _faithful_sd = (_fsd() and device.startswith("cuda")
                     and not faithful_attn_evict_enabled())
+    # STORE-CHECK (C4_PF_STORE_CHECK, DEFAULT ON — the W-C G-C1 closure): recompute
+    # each store row's (addr, val) from the VERIFIED register trajectory at accept
+    # time and reject on the first disagreement.  O(1) per store, pure host-side.
+    # Constructed before every accept path so none bypasses it.
+    _sc = _StoreCheck(draft, code, mask) if _store_check_enabled() else None
     if (_osp.environ.get("C4_PRECOMPUTED_SCHEDULE", "0") not in ("0", "", "false", "False")
             and device.startswith("cuda")
             and (_faithful_sd or not faithful_attn_evict_enabled())):
@@ -1702,6 +1837,20 @@ def verify_blocks(model, L: PureForwardCompleteLayout, code: List[isa.Instr],
                 from .precomputed_schedule import run_verify as _ps_run
             pr = _ps_run(model, L, code, draft, device, mask=mask,
                          collect_out=collect_out, stats=stats)
+            # STORE-CHECK gates this accept too: the single-dispatch schedule
+            # resolves reads off the draft, so its accept must not bypass the
+            # store-content check the per-op path runs.
+            if _sc is not None:
+                for _s in range(pr.accepted_steps):
+                    _sc_mm = _sc.step(_s)
+                    if _sc_mm is not None:
+                        return VerifyResult(
+                            accepted_steps=_sc_mm["step"],
+                            total_steps=pr.total_steps,
+                            all_matched=False, forwards=1,
+                            first_mismatch=_sc_mm,
+                            max_seq_len=1 + draft.step_count * V.FRAME_LEN,
+                            decoded_final_ax=None)
             if stats is not None:
                 stats.setdefault("forwards", 1)
             return VerifyResult(
@@ -2448,6 +2597,36 @@ def verify_blocks(model, L: PureForwardCompleteLayout, code: List[isa.Instr],
                 last_ax_dev = got_ax_m[n_steps - 1 - step]
             # ---- the SINGLE host sync per forward -------------------------------
             n_ok = int(n_ok_span.item())
+            # STORE-CHECK (C4_PF_STORE_CHECK): the n_ok accepted steps passed the
+            # REGISTER compare (got == want), so their frames ARE the verified
+            # trajectory — walk them in order and recompute each store row.  A
+            # store divergence inside the accepted prefix is an EARLIER first
+            # mismatch than any register divergence at step+n_ok, so it wins.
+            if _sc is not None and n_ok > 0:
+                for _s in range(step, step + n_ok):
+                    _sc_mm = _sc.step(_s)
+                    if _sc_mm is not None:
+                        cache_now = max(max_cache, caches[0].size())
+                        evicted_now = sum(c.total_evicted for c in caches)
+                        vram_gb = peak_vram / (1024 ** 3)
+                        if stats is not None:
+                            stats["max_seq_len"] = max_seq
+                            stats["max_cache_size"] = cache_now
+                            stats["total_evicted"] = evicted_now
+                            stats["forwards"] = forwards
+                            stats["peak_vram_gb"] = vram_gb
+                            stats["evict_rounds"] = evict_rounds
+                            stats["effective_block_steps"] = eff_min_k
+                            stats["store_check"] = _sc_mm
+                        return VerifyResult(
+                            accepted_steps=accepted + (_s - step),
+                            total_steps=n_steps,
+                            all_matched=False, forwards=forwards,
+                            first_mismatch=_sc_mm,
+                            max_seq_len=max_seq, max_cache_size=cache_now,
+                            total_evicted=evicted_now, decoded_final_ax=None,
+                            peak_vram_gb=vram_gb, evict_rounds=evict_rounds,
+                            effective_block_steps=eff_min_k)
             accepted += n_ok
             if collect_out is not None and prtf_bytes is not None:
                 _pl, _pb = prtf_bytes
@@ -2664,6 +2843,33 @@ def verify_blocks(model, L: PureForwardCompleteLayout, code: List[isa.Instr],
                     total_evicted=evicted_now, decoded_final_ax=None,
                     peak_vram_gb=vram_gb, evict_rounds=evict_rounds,
                     effective_block_steps=eff_min_k)
+            # STORE-CHECK (C4_PF_STORE_CHECK): this step's registers just verified
+            # (bad == False), so its frame IS the model-confirmed register state —
+            # recompute the store row the reference driver would record and compare
+            # it with the row the draft authored into the KV overlay.
+            if _sc is not None:
+                _sc_mm = _sc.step(s)
+                if _sc_mm is not None:
+                    cache_now = max(max_cache, caches[0].size())
+                    evicted_now = sum(c.total_evicted for c in caches)
+                    vram_gb = peak_vram / (1024 ** 3)
+                    if stats is not None:
+                        stats["max_seq_len"] = max_seq
+                        stats["max_cache_size"] = cache_now
+                        stats["total_evicted"] = evicted_now
+                        stats["forwards"] = forwards
+                        stats["peak_vram_gb"] = vram_gb
+                        stats["evict_rounds"] = evict_rounds
+                        stats["effective_block_steps"] = eff_min_k
+                        stats["store_check"] = _sc_mm
+                    return VerifyResult(
+                        accepted_steps=accepted, total_steps=n_steps,
+                        all_matched=False, forwards=forwards,
+                        first_mismatch=_sc_mm,
+                        max_seq_len=max_seq, max_cache_size=cache_now,
+                        total_evicted=evicted_now, decoded_final_ax=None,
+                        peak_vram_gb=vram_gb, evict_rounds=evict_rounds,
+                        effective_block_steps=eff_min_k)
             accepted += 1
             if collect_out is not None and s in prtf_set:
                 # PRTF visible byte = the MODEL's decoded AX byte-0 at this row (a
