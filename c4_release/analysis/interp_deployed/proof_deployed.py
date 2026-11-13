@@ -879,18 +879,20 @@ def w7_whole_machine_gates():
             and g["div_battery"]["byte_exact"] and r4["byte_exact"])
 
     # ---- fresh random-program differential (32-bit, deployed machine).
-    # ORACLE NOTE (a finding, recorded): ref_state_trace_syscalls orders
+    # ORACLE NOTE (finding -> FIXED): ref_state_trace_syscalls used to order
     # LT/GT/LE/GE UNSIGNED (its own 8-bit-slice convention, cf. isa.interpret's
     # comment) while the c4 ISA, ref_interpret, and the DEPLOYED machine's
-    # width-aware CMP are SIGNED two's-complement at 32 bits.  The random mix
-    # therefore excludes the 4 ordering CMPs (EQ/NE are sign-agnostic); the
-    # signed order is checked program-level below against the AUTHORITATIVE
-    # ref_interpret, and candidate-level in W3.
+    # width-aware CMP are SIGNED two's-complement at 32 bits — the random mix
+    # therefore EXCLUDED the 4 ordering CMPs (EQ/NE are sign-agnostic).  The
+    # oracle now folds at the fixed 2^31 sign bit (matching ref_interpret and
+    # the deployed width-aware CMP), so the 4 ordering CMPs are BACK IN the
+    # random mix; the signed order is still checked program-level below
+    # against the AUTHORITATIVE ref_interpret, and candidate-level in W3.
     rng = np.random.default_rng(967)
     POOL_IMM = [0, 1, 2, 3, 4, 5, 7, 8, 16, 32, 64, 100, 255, 256,
                 SP_INIT - 8, SP_INIT - 16, SP_INIT - 64, 1 << 20, M32, 0x80000000]
     OPS = ["IMM", "PSH", "ADD", "SUB", "MUL", "DIV", "MOD", "AND", "OR", "XOR",
-           "SHL", "SHR", "EQ", "NE", "LI", "LC", "SI",
+           "SHL", "SHR", "EQ", "NE", "LT", "GT", "LE", "GE", "LI", "LC", "SI",
            "SC", "JMP", "BZ", "BNZ", "JSR", "ENT", "ADJ", "LEV", "NOP"]
     n_prog = 8 if QUICK else 25
     steps_bad = mem_bad = 0
@@ -931,11 +933,16 @@ def w7_whole_machine_gates():
     #      signed SHR, mask-honoring arithmetic).  Programs restricted to ops
     #      whose ref_interpret semantics honor the 32-bit mask; bit-31 operands
     #      are built via SHL.  ref_interpret traces AX per step.
+    #      THREE-WAY per-step AX: deployed machine vs ref_interpret vs
+    #      ref_state_trace_syscalls — the fixed oracle must agree with the
+    #      ISA everywhere (the old unsigned order diverged exactly on the
+    #      sign-crossing CMP steps; this is its regression check).
     import c4_min.nibble_pure_forward_complete as PFC
     OPS2 = ["IMM", "PSH", "ADD", "SUB", "MUL", "DIV", "MOD", "SHL", "SHR",
             "EQ", "NE", "LT", "GT", "LE", "GE", "BZ", "BNZ", "JMP", "NOP"]
     n_prog2 = 4 if QUICK else 10
     cmp_bad = cmp_tot = 0
+    oracle_bad = oracle_tot = 0
     bit31_built = 0
     for p in range(n_prog2):
         L = int(rng.integers(10, 30))
@@ -950,23 +957,32 @@ def w7_whole_machine_gates():
         body.append(("HALT", 0))
         code = isa.assemble(body)
         ref_ax = PFC.ref_interpret(code, max_steps=600, mask=M32)
+        ora_trace, _, _, _ = ref_state_trace_syscalls(code, max_steps=600,
+                                                      mask=M32, mem_init={})
+        assert len(ora_trace) == len(ref_ax), (len(ora_trace), len(ref_ax))
         vm = Fp64WholeFullISAVM(code, B=1, device="cpu", mask=M32, mem_init={})
         for k in range(len(ref_ax)):
             vm.step()
             ax_got = int(vm.AX[0].round().item()) & M32
             cmp_bad += (ax_got != (ref_ax[k] & M32))
             cmp_tot += 1
+            oracle_bad += ((ora_trace[k]["ax"] & M32) != (ref_ax[k] & M32))
+            oracle_tot += 1
     assert cmp_bad == 0, cmp_bad
+    assert oracle_bad == 0, oracle_bad
     done("W7", gates=g, random_programs=n_prog,
          random_steps_compared=steps_tot, random_step_violations=steps_bad,
          random_mem_violations=mem_bad,
          signed_cmp_programs=n_prog2, signed_cmp_steps=cmp_tot,
          signed_cmp_violations=cmp_bad,
-         oracle_finding=("ref_state_trace_syscalls orders LT/GT/LE/GE UNSIGNED "
-                         "(8-bit-slice convention); the ISA (isa.interpret), "
-                         "ref_interpret and the deployed width-aware CMP are "
-                         "SIGNED at 32 bits — random mix excludes ordering CMPs, "
-                         "which are checked against ref_interpret here (and in W3)"),
+         oracle_signed_steps=oracle_tot, oracle_signed_violations=oracle_bad,
+         oracle_finding=("FIXED: ref_state_trace_syscalls used to order LT/GT/LE/GE "
+                         "UNSIGNED (8-bit-slice convention) while the ISA "
+                         "(isa.interpret), ref_interpret and the deployed "
+                         "width-aware CMP are SIGNED at 32 bits; it now folds at "
+                         "the fixed 2^31 sign bit and the 4 ordering CMPs are back "
+                         "in the random mix (still cross-checked against "
+                         "ref_interpret here, and in W3)"),
          verdict="deployed machine byte-exact per-step + final memory vs the "
                  "reference oracle on every gate and every random program; "
                  "signed 32-bit CMP byte-exact vs the authoritative ref_interpret")

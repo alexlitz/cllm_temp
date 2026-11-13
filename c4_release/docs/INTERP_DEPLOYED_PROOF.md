@@ -168,17 +168,21 @@ plus a 10-program signed-CMP battery against the AUTHORITATIVE 32-bit
 oracle `nibble_pure_forward_complete.ref_interpret` (bit-31 operands
 built via SHL): AX byte-exact on every step.
 
-*Finding recorded (oracle, not machine):* the differential initially
-flagged 48 steps — root cause is a REFERENCE-ORACLE divergence:
-`ref_state_trace_syscalls` ordered LT/GT/LE/GE **unsigned** (its own
-8-bit-slice convention, cf. the comment in `c4_min/isa.py ::
+*Finding recorded (oracle, not machine) — **FIXED**:* the differential
+initially flagged 48 steps — root cause is a REFERENCE-ORACLE
+divergence: `ref_state_trace_syscalls` ordered LT/GT/LE/GE **unsigned**
+(its own 8-bit-slice convention, cf. the comment in `c4_min/isa.py ::
 interpret`), while the c4 ISA, `ref_interpret`, and the machine's
 width-aware CMP are **signed** two's-complement at 32 bits (now in the
 base `CleverVM._step_candidates` — the W-A6 G3 fix; the per-subclass
-override that used to carry it is deleted).  The random mix
-therefore excludes the 4 ordering CMPs (EQ/NE are sign-agnostic); the
-signed order is verified program-level against `ref_interpret` (W7) and
-candidate-level against the ISA semantics (W3, L-inf=0).
+override that used to carry it is deleted).  The oracle now folds at
+the fixed 2^31 sign bit exactly like `ref_interpret` (W-A6 oracle fix,
+commit `fb6859c0`; unchanged under the 8-bit fold), so the 4 ordering
+CMPs are BACK IN W7's random mix, and the signed-CMP battery is now a
+THREE-WAY per-step AX check — deployed machine vs `ref_interpret` vs
+`ref_state_trace_syscalls` (`oracle_signed_violations: 0`); the signed
+order is additionally verified candidate-level against the ISA
+semantics (W3, L-inf=0).
 
 ## 3. The per-step induction (stated, not mechanized)
 
