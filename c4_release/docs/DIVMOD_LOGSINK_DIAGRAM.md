@@ -39,8 +39,17 @@ in both Z3 and Lean (`div_corrector`). MOD is the remainder of the same computat
 
 ## 2. Inside the 0.5B model (the #923 whole-ISA pipeline)
 
-The 0.5B registers are **nibble-encoded** (8×4-bit per value), so the port keeps the
-spine above but pays three per-digit decomposes the fp64 cell never needs:
+**The key efficiency step beyond the naive log-sink:** in the token pipeline — the
+variant that must FIT stock Qwen2.5-0.5B — the reciprocal is **host-seeded**: `1/b` is
+computed exactly on the host at bake time and written straight into the weights
+(`RECIP2 := RECIP`, Newton steps skipped). The on-model §653 log-sink head (the thing
+L9 exhausts) is the *single-forward* build's mechanism; the 0.5B pipeline doesn't even
+run it at inference — no log/exp lanes, no Newton, just the precomputed reciprocal
+lane feeding `qf = a·r`. The divide the 0.5B executes is: seed → floor → one multiply
+→ ±1.
+
+The 0.5B registers are **nibble-encoded** (8×4-bit per value), so the port keeps that
+spine but pays three per-digit decomposes the fp64 cell never needs:
 
 ```mermaid
 flowchart TB
@@ -86,6 +95,15 @@ flowchart LR
         P5["W-B: the MAGIC_FOLD<br/>optimizer pass ∀ 2⁶⁴<br/>(corrector carries it)"] --> P4
     end
 ```
+
+## 4. The extremely-few-params version
+
+The minimal form is the min-flop `DivModCell` itself: the whole-value fp64 cell whose
+**reciprocal core is ~186 nnz** (the log-sink head's census in
+`CLEVER_FP64_BLOGSPEC_ALU`) plus a handful of corrector units — the §653 head, one
+multiply, the §555 floor, two compares. Everything else in the 0.5B port's 7.1k–8.1k
+divmod nnz is *nibble-band adaptation* (the three decomposes + recombine), not divide
+math. That ~186-nnz core is exactly the construction the proof layer certifies ∀.
 
 Escape hatches: `C4_DIVMOD_SCHOOLBOOK=1` restores the digit-recurrence form; the
 golden builds never reach this path (`_div_logsink()` false in production defaults) —
