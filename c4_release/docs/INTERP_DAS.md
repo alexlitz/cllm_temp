@@ -1,5 +1,9 @@
 # INTERP_DAS — Distributed Alignment Search and the subspace-patching illusion, scored against ground truth
 
+> PROOF LAYER (W-A3): all 11 residual-replica machines below are now proven against
+> their documented semantics — see **[INTERP_DAS_PROOF.md](INTERP_DAS_PROOF.md)**
+> (`analysis/interp_das/proof_das.py`, `results/proof_das.json`).
+
 Branch `task-das`, wave 3 of the interpretability-on-ground-truth arc. Analysis only: no
 model build code was touched (golden hashes unaffected), and the large nibble/full-VM
 transformer was never loaded. Code is in `analysis/interp_das/` and raw results in

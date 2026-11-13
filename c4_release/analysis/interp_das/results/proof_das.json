@@ -1,0 +1,567 @@
+{
+ "meta": {
+  "sha256_machines.py": "f5f4e0964c487f82250a647c369a3c3acc36318d1de2391a09cb8089e9bd5528",
+  "sha256_das.py": "6293154488aab01c4f32585ff90e0c3460dbad2afb38650722dfe1889e8aba88",
+  "sha256_hlm.py": "c2159803c9de9a43b19831150921541102b5731c562a0fd6702db74c4638b20d",
+  "wall_s": 19776.9,
+  "peak_rss_mb": 5913.2,
+  "quick_mode": false,
+  "torch": "2.10.0+cu128",
+  "numpy": "2.2.6",
+  "failures": [],
+  "battery_ok": true,
+  "deployed_validate_ok": true,
+  "overall": "PROVEN"
+ },
+ "cited_axioms": {
+  "source": "analysis/interp_sae/results/interp_proof.json",
+  "L1_silu_identity_threshold_x_ge": 36,
+  "L1_silu_negative_zero_threshold_x_le": -1200,
+  "L1_analytic_bound": "sigma(x) rounds to 1.0 exactly once exp(-x)<2^-53 (x>=37)",
+  "L9_eps_r": 2.1094237467877974e-15,
+  "L9_n_divisors": 4294967295,
+  "L9_sampled": false,
+  "L10_delta_qf": 1.049041748046875e-05
+ },
+ "machines": {
+  "ADD_ripple": {
+   "lemmas": {
+    "L1": {
+     "title": "A1.k column: raw == u+v+c BITWISE, cout == floor(raw/256), res == raw mod 256 for every (u,v,c) in 256^2 x {0,1}",
+     "method": "exhausted N=524288 (4 columns x 131072)",
+     "verdict": true,
+     "violations": 0,
+     "silu_args_linear_or_zero": 524288,
+     "why_exact": "swiglu_add args are 0 or >= 1e6 >= 37 (cited L1: silu(x)==x bitwise); 1e6*z and /1e6 are exact for z<=511 (15625*z < 2^23), so raw is the exact integer"
+    },
+    "L2": {
+     "title": "A2: out == sum_k res_k*256^k BITWISE for ALL 2^32 byte patterns",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0,
+     "why_exact": "4 dyadic products + 3 adds, every partial < 2^32 < 2^53 (integers: IEEE-exact)"
+    },
+    "L3": {
+     "title": "composition: c0==0 (embed), c_{k+1} consumed only by A1.(k+1); res_k + 256*c_{k+1} == a_k + b_k + c_k telescopes to out + c4*2^32 == a + b  =>  out == (a+b) mod 2^32 for ALL 2^64 pairs",
+     "method": "composition (L1 exhaustion x4 + L2 exhaustion + integer induction)",
+     "verdict": true,
+     "carry_c4_bound": "c4 in {0,1}, out < 2^32"
+    }
+   },
+   "domain": "a,b in [0, 2^32) (no constraints)",
+   "width": "32-bit operands, byte-lane residual slots",
+   "claim": "out == (a+b) mod 2^32 for ALL 2^64 pairs"
+  },
+  "ADD_whole": {
+   "lemmas": {
+    "L1": {
+     "title": "W1/W2: raw == a+b and out == raw mod 2^32 BITWISE on 2x2^32 boundary-covering lanes (b=a, and b=(-a)&M32 so a+b == 2^32 exactly), and for ALL pairs by IEEE exactness (a+b < 2^33; /2^32, floor, *2^32, sub all exact on integers < 2^53)",
+     "method": "exhausted N=8589934592 lanes + IEEE-dyadic argument for the general pair",
+     "verdict": true,
+     "violations": 0
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit whole values",
+   "claim": "out == (a+b) mod 2^32 for ALL 2^64 pairs"
+  },
+  "MUL_half_orig": {
+   "lemmas": {
+    "L1": {
+     "title": "L0: al/bl == w mod 2^16, ah/bh == w >> 16 BITWISE for ALL 2^32 values (b=a sweep covers both operand columns)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "hidden units: pos_c == x_c*y_c BITWISE and neg_c == -0.0 BITWISE over the FULL 2^16 x 2^16 = 2^32 outer product per unit (8 units) \u2014 the designed series; W_down is a 0/1 selector, so p_c == pos_c + neg_c == x_c*y_c exactly",
+     "method": "exhausted N=34359738368 (outer product per unit)",
+     "verdict": true,
+     "per_unit_violations": {
+      "ll_pos": 0,
+      "lh_pos": 0,
+      "hl_pos": 0,
+      "hh_pos": 0,
+      "ll_neg": 0,
+      "lh_neg": 0,
+      "hl_neg": 0,
+      "hh_neg": 0
+     },
+     "silu_args": "0 or +/-1e6*x in {0} u [1e6, 6.5e10] (cited L1 identity/underflow regions)"
+    },
+    "L2b": {
+     "title": "the broadcast replication used in L2 equals the machine's own hfn() BITWISE on 65536 fresh random full-slot rows (all 8 units)",
+     "method": "exhausted N=524288 spot-identity",
+     "verdict": true,
+     "violations": 0
+    },
+    "L3": {
+     "title": "ker(W_down) == span{e_c_pos - e_c_neg} (rank 4 of 8)",
+     "method": "matrix fact (SVD + direct action on the designed vectors)",
+     "verdict": true,
+     "rank": 4,
+     "n_units": 8
+    },
+    "L4": {
+     "title": "cross = p_lh + p_hl (< 2^33), low = p_ll + 2^16*cross (< 2^50), out = low mod 2^32 \u2014 all integer ops < 2^53 => IEEE-exact; out == (al*bl + 2^16*(al*bh + ah*bl)) mod 2^32 == (a*b) mod 2^32 (the 2^32*ah*bh term vanishes mod 2^32) for ALL 2^64 pairs",
+     "method": "composition (L1 + L2 exhaustions + IEEE-dyadic sums)",
+     "verdict": true
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit, 16-bit half slots",
+   "claim": "out == (a*b) mod 2^32 for ALL 2^64 pairs",
+   "lean": false
+  },
+  "MUL_half_lean": {
+   "lemmas": {
+    "L1": {
+     "title": "L0: al/bl == w mod 2^16, ah/bh == w >> 16 BITWISE for ALL 2^32 values (b=a sweep covers both operand columns)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "hidden units: pos_c == x_c*y_c BITWISE and neg_c == -0.0 BITWISE over the FULL 2^16 x 2^16 = 2^32 outer product per unit (4 units) \u2014 the designed series; W_down is a 0/1 selector, so p_c == pos_c + neg_c == x_c*y_c exactly",
+     "method": "exhausted N=17179869184 (outer product per unit)",
+     "verdict": true,
+     "per_unit_violations": {
+      "ll_pos": 0,
+      "lh_pos": 0,
+      "hl_pos": 0,
+      "hh_pos": 0
+     },
+     "silu_args": "0 or +/-1e6*x in {0} u [1e6, 6.5e10] (cited L1 identity/underflow regions)"
+    },
+    "L2b": {
+     "title": "the broadcast replication used in L2 equals the machine's own hfn() BITWISE on 65536 fresh random full-slot rows (all 4 units)",
+     "method": "exhausted N=262144 spot-identity",
+     "verdict": true,
+     "violations": 0
+    },
+    "L3": {
+     "title": "ker(W_down) == span{e_c_pos - e_c_neg} (rank 4 of 4); lean: W_down = I, ker = {0}",
+     "method": "matrix fact (SVD + direct action on the designed vectors)",
+     "verdict": true,
+     "rank": 4,
+     "n_units": 4
+    },
+    "L4": {
+     "title": "cross = p_lh + p_hl (< 2^33), low = p_ll + 2^16*cross (< 2^50), out = low mod 2^32 \u2014 all integer ops < 2^53 => IEEE-exact; out == (al*bl + 2^16*(al*bh + ah*bl)) mod 2^32 == (a*b) mod 2^32 (the 2^32*ah*bh term vanishes mod 2^32) for ALL 2^64 pairs",
+     "method": "composition (L1 + L2 exhaustions + IEEE-dyadic sums)",
+     "verdict": true
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit, 16-bit half slots",
+   "claim": "out == (a*b) mod 2^32 for ALL 2^64 pairs",
+   "lean": true
+  },
+  "MUL_school_orig": {
+   "lemmas": {
+    "L1": {
+     "title": "S0: a_byte/b_byte == the 4 byte lanes of w BITWISE for ALL 2^32 values (floor-divide path)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "S1 hidden: pp{i}{j}_pos == u*v BITWISE for ALL 2^16 byte pairs (all 16 units; direct hfn), neg units == -0.0 BITWISE, other units exactly 0 (no cross-unit contamination)",
+     "method": "exhausted N=2097152 (2^16 per unit x 32 unit-columns)",
+     "verdict": true,
+     "violations": 0,
+     "silu_args": "0 or +/-1e6*byte in {0} u [1e6, 2.55e8] (cited L1)"
+    },
+    "L3": {
+     "title": "ker(W_down) == span{e_ppij_pos - e_ppij_neg} (rank 16 of 32)",
+     "method": "matrix fact (SVD + direct action)",
+     "verdict": true,
+     "rank": 16,
+     "n_units": 32
+    },
+    "L4": {
+     "title": "S2: col_k == sum_{i<=k} pp_{i,k-i} \u2014 sums of <= 4 exact integers <= 260100 < 2^53 => IEEE-exact (by L2 the pp inputs are exact)",
+     "method": "composition (integer sums)",
+     "verdict": true
+    },
+    "L5": {
+     "title": "S3.k: byte_k == t mod 256, carry_{k+1} == floor(t/256), and byte_k + 256*carry_{k+1} == t BITWISE, for EVERY t = col+carry on the full per-position grid (col in [0,(k+1)*65025] x carry in [0,cmax_k], a SUPERSET of the reachable states)",
+     "method": "exhausted N=331694056 (full (col,carry) grids, all 4 positions)",
+     "verdict": true,
+     "violations": 0,
+     "per_position_max": [
+      [
+       65025,
+       130050,
+       195075,
+       260100
+      ],
+      [
+       0,
+       254,
+       509,
+       764
+      ]
+     ]
+    },
+    "L6": {
+     "title": "S4: out == sum_k byte_k*256^k BITWISE for ALL 2^32 patterns",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L7": {
+     "title": "P_k := sum_{j<k} byte_j*256^j + carry_k*256^k satisfies P_{k+1} = P_k + col_k*256^k (per-position L5), so P_4 = sum_{i+j<=3} pp_ij*256^{i+j} == a*b (mod 2^32) and P_4 = out + carry_4*2^32  =>  out == (a*b) mod 2^32 for ALL 2^64 pairs",
+     "method": "composition (L1+L2+L4+L5+L6 exhaustions + integer induction)",
+     "verdict": true
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit, byte-limb slots",
+   "claim": "out == (a*b) mod 2^32 for ALL 2^64 pairs",
+   "lean": false
+  },
+  "MUL_school_lean": {
+   "lemmas": {
+    "L1": {
+     "title": "S0: a_byte/b_byte == the 4 byte lanes of w BITWISE for ALL 2^32 values (floor-divide path)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "S1 hidden: pp{i}{j}_pos == u*v BITWISE for ALL 2^16 byte pairs (all 16 units; direct hfn), neg units == -0.0 BITWISE, other units exactly 0 (no cross-unit contamination)",
+     "method": "exhausted N=1048576 (2^16 per unit x 16 unit-columns)",
+     "verdict": true,
+     "violations": 0,
+     "silu_args": "0 or +/-1e6*byte in {0} u [1e6, 2.55e8] (cited L1)"
+    },
+    "L3": {
+     "title": "ker(W_down) == span{e_ppij_pos - e_ppij_neg} (rank 16 of 16)",
+     "method": "matrix fact (SVD + direct action)",
+     "verdict": true,
+     "rank": 16,
+     "n_units": 16
+    },
+    "L4": {
+     "title": "S2: col_k == sum_{i<=k} pp_{i,k-i} \u2014 sums of <= 4 exact integers <= 260100 < 2^53 => IEEE-exact (by L2 the pp inputs are exact)",
+     "method": "composition (integer sums)",
+     "verdict": true
+    },
+    "L5": {
+     "title": "S3.k: byte_k == t mod 256, carry_{k+1} == floor(t/256), and byte_k + 256*carry_{k+1} == t BITWISE, for EVERY t = col+carry on the full per-position grid (col in [0,(k+1)*65025] x carry in [0,cmax_k], a SUPERSET of the reachable states)",
+     "method": "exhausted N=331694056 (full (col,carry) grids, all 4 positions)",
+     "verdict": true,
+     "violations": 0,
+     "per_position_max": [
+      [
+       65025,
+       130050,
+       195075,
+       260100
+      ],
+      [
+       0,
+       254,
+       509,
+       764
+      ]
+     ]
+    },
+    "L6": {
+     "title": "S4: out == sum_k byte_k*256^k BITWISE for ALL 2^32 patterns",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L7": {
+     "title": "P_k := sum_{j<k} byte_j*256^j + carry_k*256^k satisfies P_{k+1} = P_k + col_k*256^k (per-position L5), so P_4 = sum_{i+j<=3} pp_ij*256^{i+j} == a*b (mod 2^32) and P_4 = out + carry_4*2^32  =>  out == (a*b) mod 2^32 for ALL 2^64 pairs",
+     "method": "composition (L1+L2+L4+L5+L6 exhaustions + integer induction)",
+     "verdict": true
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit, byte-limb slots",
+   "claim": "out == (a*b) mod 2^32 for ALL 2^64 pairs",
+   "lean": true
+  },
+  "XOR_orig": {
+   "lemmas": {
+    "L1": {
+     "title": "B0: abits/bbits == the 32 bit lanes of w BITWISE for ALL 2^32 values (floor-divide path)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "B1 hidden: bit{i}_pos == A_i*B_i BITWISE for ALL 4 bit pairs x 32 bits (direct hfn; the entire per-unit domain), neg units == -0.0 BITWISE; W_down 0/1 selector => prod_i == A_i AND B_i exactly",
+     "method": "exhausted N=256 (the full 2x2x32 domain)",
+     "verdict": true,
+     "violations": 0,
+     "silu_args": "in {0} u {1e6} (cited L1: silu(0)=0, silu(1e6)=1e6 bitwise)"
+    },
+    "L3": {
+     "title": "ker(W_down) == span{e_biti_pos - e_biti_neg} (rank 32 of 64)",
+     "method": "matrix fact (SVD + direct action)",
+     "verdict": true,
+     "rank": 32,
+     "n_units": 64
+    },
+    "L4": {
+     "title": "B2: rbits == A+B-2*prod == A XOR B BITWISE (all 4 bit pairs); B3: out == sum_i rbits_i*2^i BITWISE for ALL 2^32 patterns (dyadic recombine < 2^32) => out == a XOR b for ALL 2^64 pairs",
+     "method": "exhausted N=4 (B2) + N=4294967296 (B3) + composition",
+     "verdict": true,
+     "violations_b2": 0,
+     "violations_b3": 0
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit (nbits=32 bit lanes)",
+   "claim": "out == a XOR b for ALL 2^64 pairs",
+   "lean": false,
+   "nbits": 32
+  },
+  "XOR_lean": {
+   "lemmas": {
+    "L1": {
+     "title": "B0: abits/bbits == the 32 bit lanes of w BITWISE for ALL 2^32 values (floor-divide path)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "B1 hidden: bit{i}_pos == A_i*B_i BITWISE for ALL 4 bit pairs x 32 bits (direct hfn; the entire per-unit domain), neg units == -0.0 BITWISE; W_down 0/1 selector => prod_i == A_i AND B_i exactly",
+     "method": "exhausted N=128 (the full 2x2x32 domain)",
+     "verdict": true,
+     "violations": 0,
+     "silu_args": "in {0} u {1e6} (cited L1: silu(0)=0, silu(1e6)=1e6 bitwise)"
+    },
+    "L3": {
+     "title": "ker(W_down) == span{e_biti_pos - e_biti_neg} (rank 32 of 32)",
+     "method": "matrix fact (SVD + direct action)",
+     "verdict": true,
+     "rank": 32,
+     "n_units": 32
+    },
+    "L4": {
+     "title": "B2: rbits == A+B-2*prod == A XOR B BITWISE (all 4 bit pairs); B3: out == sum_i rbits_i*2^i BITWISE for ALL 2^32 patterns (dyadic recombine < 2^32) => out == a XOR b for ALL 2^64 pairs",
+     "method": "exhausted N=4 (B2) + N=4294967296 (B3) + composition",
+     "verdict": true,
+     "violations_b2": 0,
+     "violations_b3": 0
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit (nbits=32 bit lanes)",
+   "claim": "out == a XOR b for ALL 2^64 pairs",
+   "lean": true,
+   "nbits": 32
+  },
+  "CMP_EQ": {
+   "lemmas": {
+    "L1": {
+     "title": "C2+C3: eqz > 0.5  <=>  delta == 0 over the ENTIRE signed delta domain [-(2^32-1), 2^32-1] (8589934591 values); decision margins: eqz(0) = 0.99999999999999978, max|eqz| for d != 0 = 4.883e-04 (< 0.5 by 5.00e-01)",
+     "method": "exhausted N=8589934591 (full delta domain)",
+     "verdict": true,
+     "violations": 0,
+     "eqz_at_zero": 0.9999999999999998,
+     "max_abs_eqz_nonzero": 0.00048828125,
+     "margin_to_half": 0.49951171875
+    },
+    "L2": {
+     "title": "hidden units match the designed series over the whole domain: d >= 1: (zd1,zd2,zd3) == (S(d+e), S*d, S(d-e)) BITWISE (silu identity, cited L1); d <= -1: all three == -0.0 BITWISE (sigma underflow); d = 0: the triple's second difference normalizes to eqz(0) = 0.99999999999999978 (ZD_K is defined as exactly this normalizer)",
+     "method": "exhausted N=8589934591 (same sweep, per-unit bitwise)",
+     "verdict": true,
+     "violations": 0,
+     "zd_constants": {
+      "ZD_S": 10000.0,
+      "ZD_E": 0.001,
+      "S*E == 10.0 exactly": true,
+      "ZD_K": 9.999092042625952
+     }
+    },
+    "L3": {
+     "title": "C0: signed fold == where(a>=2^31, a-2^32, a) BITWISE and C1: delta == da-db, lt == [da<db] BITWISE on the 81-lane boundary outer product (sign edges); exact for ALL pairs since every value is an integer < 2^33 < 2^53.  delta = da-db ranges over EXACTLY [-(2^32-1), 2^32-1] (L1's domain), the lt slot is written and never read by the EQ path, C3+readout commit [eqz > 0.5] => out == [a == b] for ALL 2^64 pairs",
+     "method": "exhausted N=81 boundary lanes + composition",
+     "verdict": true,
+     "violations": 0
+    }
+   },
+   "domain": "a,b in [0, 2^32)",
+   "width": "32-bit, signed fold",
+   "claim": "out == [a == b] for ALL 2^64 pairs"
+  },
+  "DIV_magic": {
+   "lemmas": {
+    "L1": {
+     "title": "D1: nib == the 8 nibbles of (b-1) & M32 BITWISE for ALL 2^32 values of b (incl. b=0 -> nibbles of 0xFFFFFFFF)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "the sink is op-identical to the L9-exhausted \u00a7653 implementation (minflop attn_sink: same nibble values by L1, same log/exp/clamp/sum op sequence, NEG=-1e30, POW16 identical): w lanes and recip BITWISE-equal on a stratified 4198505-divisor sample incl. all small/pow2/boundary divisors.  CITING L9 (exhausted over ALL 2^32-1 divisors): |recip*b - 1| <= 2.1094237467877974e-15 for every b in [1, 2^32)",
+     "method": "conditional-on-cited-axiom (L9, N=2^32-1) + op-identity + bitwise sample N=4198505",
+     "verdict": true,
+     "violations": 0,
+     "eps_r_cited": 2.1094237467877974e-15,
+     "lanes_sum_check": "max |sum_j w_j + recip - 1| = 5.551e-16 over the sample (w is written, never read; side claim)"
+    },
+    "L3": {
+     "title": "qf = fl(a*recip): |qf - a/b| <= (a/b)(eps_r + 2^-53) <= 1.001e-05 << 0.5 for all (a, b>=1) [arithmetic on the CITED exhausted eps]",
+     "method": "conditional-on-cited-axiom (margin arithmetic)",
+     "verdict": true,
+     "delta_qf": 1.0013580322265625e-05,
+     "cited_L10_delta": 1.049041748046875e-05
+    },
+    "L4": {
+     "title": "D4 forward: q0 == round-half-even(qf - 0.5) (magic) / round-half-even(qf) (fold) BITWISE on 99870 boundary patterns (n + {-0.5, 0, +0.5} +- {1e-12..1e-3}, n in 8.2k log/linear integers incl. 0 and 2^32-1).  The magic expression is exact in range: qf-0.5 in [-0.5, 2^32) so (x + 2^52) stays in [2^52, 2^53) where ulp = 1 (rounds to the nearest integer), and the STE forward fl(z + (A - z)) = A bitwise, then round(A) = A; the FINAL ste_round kills the <= 2^-19 intermediate wobble (checked bitwise above)",
+     "method": "exhausted N=99870 boundary patterns + ulp argument (cited \u00a7555 exhaustion in A1)",
+     "verdict": true,
+     "violations": 0
+    },
+    "L5": {
+     "title": "given q0 in {q-1,q} (magic) / {q-1,q,q+1} (fold), q = a//b: hard = int64(q0)*int64(b) <= a+b < 2^33 < 2^53, so hi (STE forward, soft + (hard-soft).detach()) == hard BITWISE and to_i64(hi) == hard exactly; dec = [hard > a], inc = [hard + b <= a] are EXACT int64 compares (hard+b < 2^34, no overflow; round-to-nearest is monotone and a, a+1 are representable); q = q0 - dec + inc == q by the 3-case integer analysis; D8: b == 0 -> out = 0 (exact where).  Hence out == a // b for ALL (a, b>=1) pairs",
+     "method": "composition (integer case analysis; window from L3+L4; battery below)",
+     "verdict": true,
+     "window": "magic: q0 in {q-1, q} (inc can fire); fold: q0 in {q-1, q, q+1} (dec fires ~50%)"
+    },
+    "L6": {
+     "title": "end-to-end battery vs the pure-int oracle a//b: 600128 lanes (uniform b>=1; near-multiples k*b+{-2..2} with b<=4096; pow2 divisors; a=0; b=0 lanes -> 0): L-inf 0; dec/inc flags only take {0,1} (exact int64 compares); dec fires on 0.0%, inc on 4.5% of lanes (the corrector paths are exercised)",
+     "method": "battery cross-check N=600128 (the forall claim is L5's composition)",
+     "verdict": true,
+     "linf": 0,
+     "dec_frac": 0.0,
+     "inc_frac": 0.04467713460326195
+    }
+   },
+   "domain": "a in [0,2^32); b in [1,2^32) documented (b=0 -> out=0 by D8's where; the sink spec excludes b=0)",
+   "width": "32-bit",
+   "claim": "out == a // b for ALL (a, b>=1) pairs",
+   "fold": false
+  },
+  "DIV_fold": {
+   "lemmas": {
+    "L1": {
+     "title": "D1: nib == the 8 nibbles of (b-1) & M32 BITWISE for ALL 2^32 values of b (incl. b=0 -> nibbles of 0xFFFFFFFF)",
+     "method": "exhausted N=4294967296",
+     "verdict": true,
+     "violations": 0
+    },
+    "L2": {
+     "title": "the sink is op-identical to the L9-exhausted \u00a7653 implementation (minflop attn_sink: same nibble values by L1, same log/exp/clamp/sum op sequence, NEG=-1e30, POW16 identical): w lanes and recip BITWISE-equal on a stratified 4198505-divisor sample incl. all small/pow2/boundary divisors.  CITING L9 (exhausted over ALL 2^32-1 divisors): |recip*b - 1| <= 2.1094237467877974e-15 for every b in [1, 2^32)",
+     "method": "conditional-on-cited-axiom (L9, N=2^32-1) + op-identity + bitwise sample N=4198505",
+     "verdict": true,
+     "violations": 0,
+     "eps_r_cited": 2.1094237467877974e-15,
+     "lanes_sum_check": "max |sum_j w_j + recip - 1| = 5.551e-16 over the sample (w is written, never read; side claim)"
+    },
+    "L3": {
+     "title": "qf = fl(a*recip): |qf - a/b| <= (a/b)(eps_r + 2^-53) <= 1.001e-05 << 0.5 for all (a, b>=1) [arithmetic on the CITED exhausted eps]",
+     "method": "conditional-on-cited-axiom (margin arithmetic)",
+     "verdict": true,
+     "delta_qf": 1.0013580322265625e-05,
+     "cited_L10_delta": 1.049041748046875e-05
+    },
+    "L4": {
+     "title": "D4 forward: q0 == round-half-even(qf - 0.5) (magic) / round-half-even(qf) (fold) BITWISE on 99870 boundary patterns (n + {-0.5, 0, +0.5} +- {1e-12..1e-3}, n in 8.2k log/linear integers incl. 0 and 2^32-1).  The magic expression is exact in range: qf-0.5 in [-0.5, 2^32) so (x + 2^52) stays in [2^52, 2^53) where ulp = 1 (rounds to the nearest integer), and the STE forward fl(z + (A - z)) = A bitwise, then round(A) = A; the FINAL ste_round kills the <= 2^-19 intermediate wobble (checked bitwise above)",
+     "method": "exhausted N=99870 boundary patterns + ulp argument (cited \u00a7555 exhaustion in A1)",
+     "verdict": true,
+     "violations": 0
+    },
+    "L5": {
+     "title": "given q0 in {q-1,q} (magic) / {q-1,q,q+1} (fold), q = a//b: hard = int64(q0)*int64(b) <= a+b < 2^33 < 2^53, so hi (STE forward, soft + (hard-soft).detach()) == hard BITWISE and to_i64(hi) == hard exactly; dec = [hard > a], inc = [hard + b <= a] are EXACT int64 compares (hard+b < 2^34, no overflow; round-to-nearest is monotone and a, a+1 are representable); q = q0 - dec + inc == q by the 3-case integer analysis; D8: b == 0 -> out = 0 (exact where).  Hence out == a // b for ALL (a, b>=1) pairs",
+     "method": "composition (integer case analysis; window from L3+L4; battery below)",
+     "verdict": true,
+     "window": "magic: q0 in {q-1, q} (inc can fire); fold: q0 in {q-1, q, q+1} (dec fires ~50%)"
+    },
+    "L6": {
+     "title": "end-to-end battery vs the pure-int oracle a//b: 600128 lanes (uniform b>=1; near-multiples k*b+{-2..2} with b<=4096; pow2 divisors; a=0; b=0 lanes -> 0): L-inf 0; dec/inc flags only take {0,1} (exact int64 compares); dec fires on 43.8%, inc on 0.0% of lanes (the corrector paths are exercised)",
+     "method": "battery cross-check N=600128 (the forall claim is L5's composition)",
+     "verdict": true,
+     "linf": 0,
+     "dec_frac": 0.4377916157245636,
+     "inc_frac": 0.00010664391447789967
+    }
+   },
+   "domain": "a in [0,2^32); b in [1,2^32) documented (b=0 -> out=0 by D8's where; the sink spec excludes b=0)",
+   "width": "32-bit",
+   "claim": "out == a // b for ALL (a, b>=1) pairs",
+   "fold": true
+  }
+ },
+ "cross_checks": {
+  "oracle_selftest_vs_python_bigint": {
+   "n": 5000,
+   "verdict": true
+  },
+  "battery": {
+   "ADD_ripple": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "ADD_whole": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "MUL_half_orig": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "MUL_half_lean": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "MUL_school_orig": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "MUL_school_lean": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "XOR_orig": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "XOR_lean": {
+    "n_lanes": 100121,
+    "linf": 0
+   },
+   "CMP_EQ": {
+    "n_lanes": 400121,
+    "linf": 0
+   },
+   "DIV_magic": {
+    "n_lanes": 200121,
+    "linf": 0
+   },
+   "DIV_fold": {
+    "n_lanes": 200121,
+    "linf": 0
+   }
+  },
+  "battery_verdict": true,
+  "machines_validate_deployed": {
+   "ADD_ripple": 0,
+   "ADD_ripple_vs_harness": 0,
+   "ADD_whole": 0,
+   "MUL_half_orig": 0,
+   "MUL_school_orig": 0,
+   "XOR_orig": 0,
+   "XOR_orig_vs_harness": 0,
+   "MUL_half_lean": 0,
+   "MUL_school_lean": 0,
+   "XOR_lean": 0,
+   "XOR_lean_vs_harness": 0,
+   "MUL_half_orig_vs_harness": 0,
+   "DIV_magic": 0,
+   "DIV_magic_vs_truediv": 0,
+   "DIV_fold": 0,
+   "DIV_fold_vs_truediv": 0,
+   "CMP_EQ": 0,
+   "CMP_EQ_vs_harness": 0,
+   "n_cases": 8297
+  }
+ }
+}
