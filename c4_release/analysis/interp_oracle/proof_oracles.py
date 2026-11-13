@@ -284,10 +284,6 @@ def _mk_oracles(c4vm32_path=None):
     return O
 
 
-def _run_isa_interpret(code, max_steps):
-    return isa.interpret(list(code), mem_size=256, max_steps=max_steps)[-1]
-
-
 class _StaticFnOracle(Oracle):
     """analysis/interp_hypothesis_test.ref_alu32 — a pure function (documented
     domain: shift imm clamped to [0,31], DIV/MOD domain b >= 1); participates
