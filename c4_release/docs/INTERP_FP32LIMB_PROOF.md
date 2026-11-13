@@ -139,12 +139,13 @@ exact.
 
 **W — divergence witnesses (executed, verbatim; both machines + c4/gcc
 reference).**  The limb machine and the fp64 whole-value machine AGREE on the
-506-step syscall battery, but they are different functions outside it.  9 of
-12 witnessed cases diverge — see the gaps below.  Most notably the fp64
-machine's own wide MUL is INEXACT (`0xFFFFFFFF·0xFFFFFFFF → 0x00000000`,
-recombined product exceeds 2^53) while the limb machine returns the exact
-`0x00000001`: where they disagree on wide MUL, **the limb machine is the
-correct one**.
+506-step syscall battery, and — since the G1-G4 fixes (2026-11-13) — every
+witnessed fork case agrees too: **0 of 12 witnessed cases diverge** (the
+witnesses are kept verbatim as executable regression evidence; pre-fix, 9 of
+12 diverged).  The fp64 machine's own wide MUL inexactness (G5,
+`0xFFFFFFFF·0xFFFFFFFF → 0x00000000`, the 8-limb recompose exceeding 2^53) is
+closed by the width-limb recompose in `_mul_candidate`; where the machines
+had disagreed on wide MUL, the limb machine was the correct one.
 
 ## Per-op verdict table (the 12 min-flop ops, limb datapath)
 
@@ -227,13 +228,14 @@ domains.
   mask (the 8-bit machine is byte-identical).  The deployed
   `Fp64WholeFullISAVM` already carried an equivalent width override; it is
   deleted as redundant (the deployed machine inherits the fixed base).
-* **G5 — the fp64 baseline's own wide-MUL inexactness.**  `_mul_candidate`
-  in the fp64 machine recomposes the 64-bit limb product into ONE fp64 scalar
-  (> 2^53 for large operands) before masking, so e.g. MUL(0xFFFFFFFF,
-  0xFFFFFFFF) → 0x00000000 there, while the limb machine returns the exact
-  0x00000001 (= c4).  "Byte-exact vs the fp64 whole-value machine" is
-  battery-scoped, NOT a ∀ statement — and where the machines disagree on
-  wide MUL, the LIMB machine is right.
+* **G5 — the fp64 baseline's own wide-MUL inexactness.  FIXED 2026-11-13.**
+  `_mul_candidate` in the fp64 machine recomposed the 64-bit limb product
+  into ONE fp64 scalar (> 2^53 for large operands) before masking, so e.g.
+  MUL(0xFFFFFFFF, 0xFFFFFFFF) → 0x00000000 there, while the limb machine
+  returns the exact 0x00000001 (= c4).  Fix (compute-path): recompose only
+  the limbs below the value width (< 2^40 < 2^53, every recombination
+  intermediate fp64-exact; the full limb schoolbook still drives the
+  dispatch).  The W witness now reads 0x1 on all three (limb == fp64 == c4).
 * **G6 — device/transcendental boundary.**  All lemmas are CPU (torch CPU +
   numpy float32, bit-identical on the used op set by L0e).  The silu/pow
   axioms are exhausted on their FINITE domains (a ∈ [0,256) at S=4096; bits;
@@ -258,8 +260,9 @@ CUDA_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=4 \
     python analysis/interp_fp32limb/proof_limbs.py --quick          # smoke, ~15 s
 ```
 
-Committed full run: **ALL 15 lemmas PASS, 99,576,252,605 checks** (~10^11;
-torch 2.10.0+cu128 CPU / numpy 2.2.6), wall ≈ 32 min, RSS peak 1.76 GB
-(chunked, array-native — no `.tolist()`).  The 9/12 W-witness divergences are
-the gaps above, not failures.  Failures are reported verbatim and abort the
+Committed full run: **ALL 15 lemmas PASS** (torch CPU / numpy; exact check
+count and wall in `results/proof_limbs.json` `env`/`results` of the committed
+run), RSS peak < 2 GB (chunked, array-native — no `.tolist()`).  Since the
+G1-G4 fixes the W witnesses are **0-of-12 divergent** — every fork case agrees
+limb == fp64 == c4.  Failures are reported verbatim and abort the
 run non-zero; nothing is ever weakened to pass.
