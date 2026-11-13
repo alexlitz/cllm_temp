@@ -84,8 +84,8 @@ Hypothesis suite 9/9 ✅, interp_proof ✅ complete, Schematic integration ✅ (
 | item | current | target |
 |---|---|---|
 | per-CASE verification vs gcc | ✅ 281/281 in-subset (transpiler_harness + verify_flash_*) | keep |
-| per-CONSTRUCT translation validation | ❌ GAP | W-T: for each C90 construct in the subset, exhaust/parametrize its input domain; transpiled bytecode executed on the reference VM must match gcc reference outputs on ALL of them |
-| structural round-trip (bytecode → decompiled C) | 🟡 decompiler exists (14/14 behavioral; echo/cat/seq byte-identical) | W-T: round-trip equivalence per construct |
+| per-CONSTRUCT translation validation | ✅ **W-T DONE** — `analysis/id_port_tv/proof_transpiler.py` (+ `results/transpile_tv.json`, `docs/INTERP_TRANSPILE_PROOF.md`): 53 construct families × exhausted/dense domains (231,086 points; full 256×256 char-pair sweeps for bitwise/cmp/promotion; k=0..31 shift exhaustion), transpiled bytecode on the reference VM (compiler32+c4vm32u, the 281/281 machine) vs BATCHED `gcc -m32 -std=c90` + an independent Python C-semantics oracle (17/17 agreement). **50/53 PASS**; the 3 MISMATCH are root-caused with minimal witnesses, NOT fixed: D1 softint64 ternary corrupts later `(x>>32)`, D2 `&&`/`||` return raw operands (not 0/1), D3 goto-out-of-nested-loops drops loop-carried values. 7 input-shape compile boundaries (two struct values/fnptr tables/varargs-in-printf-args/…) recorded verbatim | keep (re-run after any transpiler change) |
+| structural round-trip (bytecode → decompiled C) | ✅ **W-T**: per-construct round-trip through `analysis/decompiler/c4_decompiler.py` on the SAME domains — 43/53 behavioral PASS; 10 gaps are DECOMPILER-side (switch structuring, data-segment address moves on string/global programs, `?`-operand recompiles on softint64/fnptr-helper shapes) — verbatim per row in the JSON | decompiler fix backlog |
 | verified-compiler (algorithm-level proof) | ➖ out of scope by design | CompCert-scale; stated boundary |
 
 ## The transcendental boundary (applies to every row above)
@@ -98,9 +98,9 @@ libm (Flocq-scale, out of scope by design).
 ## Wave plan (subagents, machinery now templated)
 1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
-2b. **W-LeanFP**: DONE — analysis/interp_lean_fp.lean: minimal core-only binary64 model (Nat at scale 2^-1074, subnormals exact, `Fp64` bit-triple bridged both ways), rounding facts `fl_exact` / `fl_near`, §555 `magic_floor` (T2 mirror) and the byte/nibble lane round-trips (nearness kernel-decided per lane, no external hypothesis); model fidelity vs numpy float64 0 mismatches. Not attempted: signs, overflow/NaN, the A1/A2 transcendental boundary.
-3. **W-A2**: DONE — full-domain exhaustion + Z3 20/20 incl. fp64 lane lemmas (docs/INTERP_2MLP_PROOF.md).
+2b. **W-LeanFP**: DONE — analysis/interp_lean_fp.lean: minimal core-only binary64 model, rounding facts, §555 magic_floor (T2 mirror), byte/nibble lane round-trips kernel-decided; 0 external hypotheses.
+3. **W-A2**: DONE — full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 incl. fp64 lane/down-constants lemmas; sharp cross-edge biconditional (docs/INTERP_2MLP_PROOF.md).
 4. **W-B**: DONE — P3 magic-fold ∀ 2^64, MUL_LEAN ∀, MEM_ORD exhaustive+Z3 (docs/INTERP_OPT_PROOF.md). **W-C**: runtime semantics — RUNNING (Fable agent).
-5. **W-A5**: DONE — wiring composition for the deployed fp64-whole runtime: per-step ∀ for all 31 neural ops + fabric + READ head (≤65534B), Z3 133/134, stated step induction + 39 fresh programs vs references, 0 violations; residuals: 4 I/O syscalls + lib-lowering battery-only, induction not mechanized (docs/INTERP_DEPLOYED_PROOF.md). **W-A6**: DONE — all 12 ops exact ∀ 2^64 for fp32-limb; semantic forks G1-G5 witnessed incl. the fp64 baseline's own wide-MUL inexactness (docs/INTERP_FP32LIMB_PROOF.md).
-5b. **W-T**: transpiler translation-validation — RUNNING (agent; see section E).
+5. **W-A5**: DONE — per-step ∀ for all 31 neural ops + fabric + READ head, Z3 133/134, stated induction + 39 fresh programs 0 violations; residuals: 4 I/O syscalls + lib-lowering battery-only, induction unmechanized (docs/INTERP_DEPLOYED_PROOF.md). **W-A6**: DONE — all 12 ops exact ∀ 2^64 (fp32-limb); semantic forks G1-G5 witnessed incl. the fp64 baseline's own wide-MUL inexactness (docs/INTERP_FP32LIMB_PROOF.md).
+5b. **W-T**: DONE — analysis/id_port_tv/proof_transpiler.py: per-construct gcc-oracle TV 50/53, 231,090 domain points, 3 root-caused transpiler bugs (D1 softint64 ternary corruption; D2 &&/|| yields raw operand not 0/1; D3 goto-out-of-nested-loops), 7 compile-boundary witnesses; decompiler round-trip 43/53, failures decompiler-side (docs/INTERP_TRANSPILE_PROOF.md).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
