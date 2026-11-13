@@ -1,0 +1,251 @@
+{
+  "ok": true,
+  "results": {
+    "L0_model": {
+      "method": "Fraction-RN oracle battery + exhaustive integer subdomains (pow2-div, int-add, bytes, floor) + torch-vs-numpy",
+      "domain": "oracle n=16384/op; pow2-div a<262144; int-add a,b<4096; bytes^2; floor",
+      "checks": 22364160,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L1_split_join": {
+      "method": "exhaustive over all 2^32 values (chunked) + runtime scalar round-trip",
+      "domain": "split exact + join identity",
+      "checks": 8590065684,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L2_fold16": {
+      "method": "exhaustive x in [-2^17-2, 2^17+2]",
+      "domain": "schematic + runtime",
+      "checks": 524298,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L3_add32": {
+      "method": "two-plane exhaustion: lo ALL 2^32 (alo,blo) pairs; hi ALL 2^32 (ahi,bhi) pairs x carry {0,1}; composed 32-bit battery.  carry is a pure function of the lo plane -> covers ALL 2^64 pairs",
+      "domain": "schematic + runtime torch",
+      "checks": 17890817272,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L4_sub32": {
+      "method": "two-plane exhaustion (borrow, incl. negative-hi fold) + composed 32-bit battery; covers ALL 2^64 pairs",
+      "domain": "schematic + runtime torch",
+      "checks": 17181966376,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L5_mask": {
+      "method": "exhaustive per-mask per-half over all 2^16 values; masks 2^k-1 k in [0,32] (0xFF/0xFFFF/0xFFFFFFFF included); runtime battery",
+      "domain": "schematic + runtime torch",
+      "checks": 8718336,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L6_compare": {
+      "method": "pairwise ==/>=/< sweep over [0,2^17]^2 (compare-exactness axiom) + composed eq/ge_u32/ge_s32 vs python on boundary^2 + random",
+      "domain": "schematic + runtime torch",
+      "checks": 51546686457,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L7_bitwise": {
+      "method": "peel: all 2^16 x 32 k; 1-bit op: {0,1}^2 (real \u00a7593 gate); composed boundary^2 + random battery; AND full 2^32 separability sweep",
+      "domain": "schematic + runtime torch cell",
+      "checks": 4305454244,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L8_pow2": {
+      "method": "exhaustive n in [0,64) (the runtime's count domain)",
+      "domain": "schematic + runtime torch",
+      "checks": 256,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L9_mul": {
+      "method": "byte gate: ALL 65536 byte pairs (real torch); silu axioms on the finite arg domain; carry: all reachable column values; schoolbook: byte-boundary^4x4 structured + random + hi-sweep battery",
+      "domain": "schematic + runtime torch; forall 2^64 pairs by composition (byte products exhausted, column sums < 2^24 exact by L0)",
+      "checks": 17366922,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true,
+      "col_peak": 260100,
+      "col_peak_fp32_ceiling": 16777216
+    },
+    "L10_divmod": {
+      "method": "primitives full-plane (shl1 lo/hi, bit extract); composed restoring division on boundary^2 + random + every-divisor<2^16 sweeps; integer-range invariant asserted per schematic iteration",
+      "domain": "schematic + runtime torch; forall 2^64 pairs by the invariant (every intermediate an integer < 2^17) + restoring-division induction",
+      "checks": 11936900,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true,
+      "schematic_peak_abs": 65536.0
+    },
+    "L11_shifts": {
+      "method": "all n in [0,64) x 16 boundary values (+random).  EXACTNESS (schematic == runtime, no rounding): all pairs.  CORRECTNESS vs the ideal floor(v_signed/2^n) / (v*2^n)&mask: the claimed domain n in [0,31] or v >= 0; (v < 0, n in [32,64)) is the documented GAP (returns 0, not sign-fill 0xFFFFFFFF)",
+      "domain": "schematic + runtime torch",
+      "checks": 27648,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true,
+      "gap_pairs_in_battery": 2245,
+      "gap_all_return_zero": true
+    },
+    "L12_lc": {
+      "method": "exhaustive all 256 bytes x widths {8,16,32}",
+      "domain": "schematic",
+      "checks": 256,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L13_framing": {
+      "method": "runtime candidate table over adversarial register states (all wrap corners), every channel vs python-int reference",
+      "domain": "runtime torch",
+      "checks": 52224,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "L14_cam": {
+      "method": "torch.round identity on all ints < 2^17; adversarial write/read sequence (latest-write-wins + ZFOD-0) vs a python dict oracle",
+      "domain": "runtime torch",
+      "checks": 271572,
+      "failures": [],
+      "n_failures": 0,
+      "ok": true
+    },
+    "W_witnesses": {
+      "method": "executed witnesses on both machines + c4/gcc reference",
+      "rows": [
+        {
+          "case": "GE v=0x80000000 ax=1 (sign-cross)",
+          "limb": "0x0",
+          "fp64_whole": "0x1",
+          "c4_ref": "0x0",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": false,
+          "machines_diverge": true
+        },
+        {
+          "case": "GE v=1 ax=0x80000000 (sign-cross)",
+          "limb": "0x1",
+          "fp64_whole": "0x0",
+          "c4_ref": "0x1",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": false,
+          "machines_diverge": true
+        },
+        {
+          "case": "LT v=0xFFFFFFFF ax=0 (sign-cross)",
+          "limb": "0x1",
+          "fp64_whole": "0x0",
+          "c4_ref": "0x1",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": false,
+          "machines_diverge": true
+        },
+        {
+          "case": "SHR v=0x80000000 n=40 (neg, n>=32)",
+          "limb": "0x0",
+          "fp64_whole": "0xffffffff",
+          "c4_ref": "0xffffffff",
+          "limb_matches_c4": false,
+          "fp64_matches_c4": true,
+          "machines_diverge": true
+        },
+        {
+          "case": "SHR v=0xFFFFFFFF n=32 (neg, n>=32)",
+          "limb": "0x0",
+          "fp64_whole": "0xffffffff",
+          "c4_ref": "0xffffffff",
+          "limb_matches_c4": false,
+          "fp64_matches_c4": true,
+          "machines_diverge": true
+        },
+        {
+          "case": "SHR v=0x80000000 n=0x10000 (count>=2^16)",
+          "limb": "0x80000000",
+          "fp64_whole": "0xffffffff",
+          "c4_ref": "0xffffffff",
+          "limb_matches_c4": false,
+          "fp64_matches_c4": true,
+          "machines_diverge": true
+        },
+        {
+          "case": "SHR v=0x7FFFFFFF n=0x10000 (count>=2^16)",
+          "limb": "0x7fffffff",
+          "fp64_whole": "0x0",
+          "c4_ref": "0x0",
+          "limb_matches_c4": false,
+          "fp64_matches_c4": true,
+          "machines_diverge": true
+        },
+        {
+          "case": "SHL v=0x12345678 n=0x10000 (count>=2^16)",
+          "limb": "0x12345678",
+          "fp64_whole": "0x0",
+          "c4_ref": "0x0",
+          "limb_matches_c4": false,
+          "fp64_matches_c4": true,
+          "machines_diverge": true
+        },
+        {
+          "case": "MUL v=0xFFFFFFFF ax=0xFFFFFFFF (wide)",
+          "limb": "0x1",
+          "fp64_whole": "0x1",
+          "c4_ref": "0x1",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": true,
+          "machines_diverge": false
+        },
+        {
+          "case": "SHR v=0x80000000 n=4 (agree)",
+          "limb": "0xf8000000",
+          "fp64_whole": "0xf8000000",
+          "c4_ref": "0xf8000000",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": true,
+          "machines_diverge": false
+        },
+        {
+          "case": "ADD v=0xFFFFFFFF ax=2 (agree)",
+          "limb": "0x1",
+          "fp64_whole": "0x1",
+          "c4_ref": "0x1",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": true,
+          "machines_diverge": false
+        },
+        {
+          "case": "DIV v=0xFFFFFFFF ax=0x10001 (agree)",
+          "limb": "0xffff",
+          "fp64_whole": "0xffff",
+          "c4_ref": "0xffff",
+          "limb_matches_c4": true,
+          "fp64_matches_c4": true,
+          "machines_diverge": false
+        }
+      ],
+      "n_divergent": 8,
+      "ok": true,
+      "note": "witnesses are OUTSIDE the 506-step battery's coverage; see docs/INTERP_FP32LIMB_PROOF.md gaps"
+    }
+  },
+  "env": {
+    "torch": "2.10.0+cu128",
+    "numpy": "2.2.6",
+    "quick": false
+  }
+}
