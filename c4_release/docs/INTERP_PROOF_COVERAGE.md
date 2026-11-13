@@ -56,7 +56,16 @@ W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPL
 ### A6. `Fp32LimbFullISAVM` — limb-split fp32 arithmetic
 🟡 byte-identical traces vs fp64 on the syscall program (506 steps); **own dust/rounding analysis unstarted** — different arithmetic path, A1's lemmas do not transfer directly.
 
-### A7. Full 1096-layer VM — ➖ out of ALU-proof scope; its gate is the 1096 suite + golden hash.
+### A7. Full 1096-VM (the retired golden) — **W-1096 STARTED** (`analysis/interp_vm1096/`, `docs/INTERP_VM1096_PROOF.md`)
+| item | current | ∀-status |
+|---|---|---|
+| subject recovery + anchors | ✅ golden DELETED from minflop-canonical; read-only `git archive` of `hf-release-consolidated` @ dc59f9d6 (tip) reproduces `1c04c3fd` and @ 16940bec reproduces `e50521f3` bit-exactly, CPU, RSS 2.6 GB; real shape 23 compiler layers / 60 blocks (37 wrappers) / d_model 1221 (the "27/37/872" in CLAUDE.md is June-era) | ➖ `174ece66` not re-derived |
+| wiring map (all 35 neural ops × layers × gated-rule counts × heads × 1096-corpus static usage) | ✅ `results/wiring_map.json` (201 ops); 11 opcodes never appear statically in the 1096 corpus (BNZ/LC/SC/OR/XOR/AND/GE/SHL/SHR/PUTCHAR/GETCHAR) — their evidence is smoke+edge suites only | scoping artifact; per-op cost tiers + 4-phase plan in the doc |
+| FFN wiring bijection (bake rows ↔ declared FFNRules, bitwise fingerprints) | ✅ 26,760/35,275 active rows (75.8%); 14/18 FFN layers CLOSE with 0 undeclared rows; the 8,515 remaining rows enumerated = composite-ALU inner FFNs (L14), l10 tail wrapper bakes (L21), memory/lev/pc-override fragments (L6/L18/L19/L20/L22) | ❌ imperative composite/tail surface needs fragment proofs or IR migration |
+| decode D0 (all 35 opcodes, 256-byte domain, actual weights) | ✅ identity err 1.9e-21 vs DSL semantics; unique winner lane every byte, margin 5.0, non-neural bytes all-lanes ≤ 1e-6 | ✅ complete domain |
+| tranche-1 ops NOP/EXIT/PSH/IMM/BZ (silu-snap exhaustion of every OP_X-gated rule, {0,1} products ≤ 2^16, capped rules counted) | ✅ PASS ×5, max dust 9.6e-21 (L1 cited); 39.0M assignments total | 🟡 481/2,039 rules capped at 65,536 seeded assignments |
+| step differential (real model vs DSL interpreter vs DraftVM, teacher-forced production tapes) | ✅ real == interpreter at EVERY position (11 programs, 1,680 positions); 8/10 verdict programs 0 PC/AX mismatches vs ISA oracle | ❌ FOUND (verbatim in doc): IMM imm ≥ 0x800000 zero-extends on the model vs ISA sign-extension (out-of-corpus operand class); post-EXIT AX byte2 relay miss; byte-address branch-target resolution ambiguity (info) |
+| attention-side wiring (operand gather, memory CAM, JSR/LEV heads) + ALU rule families + induction | ➖ phase 2–4 of the doc's plan | not started (by design this wave) |
 
 ### A8. The OPTIMIZED fused execution paths — **W-F DONE** (`analysis/interp_fused/`, `docs/INTERP_FUSED_PROOF.md`)
 | item | current | ∀-status |
