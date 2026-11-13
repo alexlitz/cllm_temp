@@ -76,6 +76,14 @@ interp_common helpers (bit-identity ✅ + HYP ✅ + fp32-NaN fix), C1 checker (s
 probe semantics (0/0 fixed ✅), distill ALU (validated ✅ + HYP ✅ + imm clamp ✅),
 Hypothesis suite 9/9 ✅, interp_proof ✅ complete, Schematic integration ✅ (quota-blocked recheck noted).
 
+## E. The C90 → C4 transpiler (`id_port/c90_e2e/`)
+| item | current | target |
+|---|---|---|
+| per-CASE verification vs gcc | ✅ 281/281 in-subset (transpiler_harness + verify_flash_*) | keep |
+| per-CONSTRUCT translation validation | ❌ GAP | W-T: for each C90 construct in the subset, exhaust/parametrize its input domain; transpiled bytecode executed on the reference VM must match gcc reference outputs on ALL of them |
+| structural round-trip (bytecode → decompiled C) | 🟡 decompiler exists (14/14 behavioral; echo/cat/seq byte-identical) | W-T: round-trip equivalence per construct |
+| verified-compiler (algorithm-level proof) | ➖ out of scope by design | CompCert-scale; stated boundary |
+
 ## The transcendental boundary (applies to every row above)
 σ/log/exp are outside decidable SMT and outside Super's engine. Coverage =
 exhaustive evaluation of the actual implementations (A1's L1 + L9 over ALL
@@ -89,4 +97,5 @@ libm (Flocq-scale, out of scope by design).
 3. **W-A2**: DONE — analysis/interp_2mlp/proof_2mlp.py (full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 unsat incl. the fp64 lane/down-constants lemmas; sharp biconditional: cross edges carry info IFF both endpoints live; docs/INTERP_2MLP_PROOF.md).
 4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
 5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
+5b. **W-T**: transpiler translation-validation — RUNNING (agent).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
