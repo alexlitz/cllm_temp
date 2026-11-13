@@ -1,0 +1,229 @@
+# INTERP_FP32LIMB_PROOF — exactness lemmas for the fp32-limb runtime (W-A6)
+
+`analysis/interp_fp32limb/proof_limbs.py` (this doc +
+`analysis/interp_fp32limb/results/proof_limbs.json` are its artifacts).
+Subject: `examples/clever_minflop_fp32_runtime.py` — the **fp32 16-bit-half
+limb datapath** of the min-flop machine (`Fp32LimbFullISAVM` + the
+module-level half-limb primitives + the limb cells it imports from
+`examples/clever_fp32_fullops.py` and `BitSerialBitwise`).  Coverage-sheet
+row: A6 in `INTERP_PROOF_COVERAGE.md`.  Sister doc: `INTERP_PROOF.md` (the
+fp64-whole 12-op machine; its lemmas do NOT transfer — different arithmetic
+path, as A6 states).
+
+**What "proof" means here** — same honest scope as `INTERP_PROOF.md`:
+numerical-analysis standard, not Lean.  Every primitive is exhausted over its
+full enumerable domain; compositions are proven component-wise (an IEEE-754
+binary32 op on exactly-representable integers whose exact result is < 2^24 is
+exact) and confirmed on adversarial batteries that exercise every
+wrap/carry/borrow path; the two transcendental touchpoints (`torch.silu` in
+the §593 product gate, `torch.pow(2,·)`) run on FINITE enumerable domains,
+exhausted with the real ops and stated as axioms (the transcendental
+boundary).  The schematic is an INDEPENDENT re-implementation of every
+primitive in numpy float32 — validated against a Fraction-based
+round-to-nearest-even oracle (L0a) — and cross-checked against the runtime's
+own torch implementations on every battery, so the lemmas are about the
+runtime, not just the model of it.
+
+## The central question: limb products ≈ 2^32 vs fp32's 2^24 ceiling
+
+A 16×16 half-limb product can reach (2^16−1)² ≈ 2^32 ≫ 2^24, fp32's
+exact-integer ceiling.  The runtime never forms one:
+
+* **MUL** splits operands to **base-256 limbs** (`_byte_limbs_of_halves`):
+  every byte product a·b ≤ 255² = 65,025 < 2^16.  The §593 SwiGLU gate
+  computes it as `(silu(S·a) + silu(−S·a))·b/S` with the power-of-two scale
+  S = 4096 = 2^12: S·a is exact scaling, and the single fp32 multiply
+  (S·a)·b = 2^12·(a·b) has ≤ 17 significand bits (a·b < 2^16), so it is
+  EXACTLY representable and rounds to itself (L0c exhaustes all 65,536 byte
+  pairs of the real torch gate; L9a re-runs it).  Column sums ≤ 4·65,025 =
+  260,100 < 2^18 < 2^24 → every fp32 add in the schoolbook and the carry
+  resolve (`v/256`, `floor`, `v − 256·floor`) is exact (L0b/L9b exhaust every
+  reachable column value).  No scalar > 2^24 ever exists.
+* **DIV/MOD multiply nothing**: the half-limb restoring division is
+  shift-left-1 / compare / subtract-with-borrow only — every intermediate is
+  an integer < 2^17 (machine-checked invariant, L10).
+* **SHL** is MUL by 2^n (`_pow2_halves` exact for n ∈ [0,31], zero for
+  n ∈ [32,63]; L8 exhausts the runtime's full count domain [0,64)).
+* **ADD/SUB/mask/compare** are half-wise with carry/borrow, all intermediates
+  < 2^17 (L3/L4/L5/L6).
+
+## The lemmas
+
+**L0 — IEEE binary32 model.** numpy float32 arithmetic is bit-identical to an
+independent Fraction-based round-to-nearest-even oracle on a boundary-rich
+add/sub/mul battery, and torch CPU float32 is bit-identical to numpy on the
+runtime's whole elementwise set (+ − × ÷2^k, floor).  Integer-sum/product
+exactness below 2^24 exhausted (all a,b < 4096 adds; all byte products; the
+scaled gate product; all a < 2^18 ÷ 2^k).  *Method: oracle + exhaustive
+subdomains.*  This is the composition rule every later lemma leans on.
+
+**L1 — split/join.** `_split32`/`_join32_int` round-trip ALL 2^32 values
+(chunked) exactly; halves are exact fp32.  Runtime scalar round-trip on a
+boundary+random sample.
+
+**L2 — fold16.** `x − 2^16·floor(x/2^16) == x mod 2^16` for every integer x in
+[−2^17−2, 2^17+2] — the full domain the runtime can present it (half ±
+carry/borrow).  Schematic and runtime agree everywhere on it.
+
+**L3 — add32 (carry).** Two-plane exhaustion: the lo plane over ALL 2^32
+(alo,blo) pairs (exact sum, carry ∈ {0,1}, folded lo), the hi plane over ALL
+2^32 (ahi,bhi) pairs × carry ∈ {0,1} (through the exhausted fold16).  Carry
+is a pure function of the lo plane, so the two planes cover **all 2^64
+operand pairs** (the INTERP_PROOF L3 style).  Composed 32-bit battery
+(edge×edge + 2^20 random) vs `(a+b) mod 2^32`, schematic AND runtime.
+
+**L4 — sub32 (borrow).** Same two-plane structure, including the negative-hi
+fold path (the two's-complement wrap).  Covers all 2^64 pairs.
+
+**L5 — mask_halves.** For every power-of-two-minus-one mask 2^k−1, k ∈ [0,32]
+(the runtime's masks 0xFF/0xFFFF/0xFFFFFFFF included), both halves, all 2^16
+values per half: `x − 2^k·floor(x/2^k)` (and the fold16 special cases) equal
+`& mask`.  Runtime cross-check per mask.
+
+**L6 — comparisons.** fp32 `==/≥/<` equal integer comparisons on the full
+pairwise sweep of [0, 2^17]² (the compare-exactness axiom — comparisons never
+round).  Composed `_eq_halves`/`_ge_u32_halves`/`_ge_s32_halves` vs python
+ints on boundary² + 2^20 random 32-bit pairs, schematic and runtime.
+
+**L7 — bit-serial bitwise.** The peel `floor(x/2^k) mod 2` over ALL x ∈
+[0,2^16) × k ∈ [0,32); the 1-bit op over its full {0,1}² domain through the
+REAL torch cell (including the §593 SwiGLU product gate — trivially exact on
+bits, verified); the composed cell vs python on boundary² + 2^20 random
+pairs; AND verified by a full 2^32 separability sweep.  Per-bit separability
+(bits never interact) + exhausted peel + exhausted gate ⇒ **AND/OR/XOR exact
+for all 2^64 pairs**.
+
+**L8 — pow2 halves.** All n ∈ [0,64) — the runtime's full shift-count domain
+(`clamp(AX&0xFFFF, max=63)`): 2^n as halves exact for n ≤ 31, 0 for n ≥ 32.
+`torch.pow(2.0, k)` exact for every k ≤ 31 (axiom, exhausted).
+
+**L9 — MUL.** (a) the §593 SwiGLU byte gate over ALL 65,536 byte pairs with
+the real torch op — exactly a·b, and the silu saturation axioms
+(silu(S·a) = S·a, silu(−S·a) = ±0 for every a ∈ [0,256); the transcendental
+boundary, finite domain); (b) carry-resolve over every reachable column value
+(< 2^18); (c) the limb schoolbook vs the exact python 64-bit product on
+byte-boundary⁴×⁴ structured operands + 2^21 random + an all-hi-half sweep —
+schematic and runtime (`_mul_halves`).  With L0: **MUL exact for all 2^64
+pairs** — byte products exhausted, column sums < 2^24, carries exhausted.
+
+**L10 — DIV/MOD.** Primitives full-plane (shl1-or-bit lo/hi planes, bit
+extraction); the composed restoring division vs python `divmod` on boundary²
++ 2^21 random + every divisor < 2^16 × boundary dividends (and the transpose),
+schematic and runtime (`_divmod_halves`), with the invariant "every
+intermediate is an integer < 2^17" ASSERTED per iteration (measured peak
+|intermediate| = 65,536 = 2^16 across the whole sweep — a 256× margin under
+the 2^24 ceiling), and d = 0 → q = r = 0.  **DIV/MOD exact for all pairs** by
+the invariant + restoring-division induction.
+
+**L11 — SHL/SHR composed.** All n ∈ [0,64) × 16 boundary values (+ random):
+EXACTNESS (schematic == runtime) holds everywhere; CORRECTNESS vs the ideal
+`floor(v_signed/2^n)` / `(v·2^n) & mask` holds on the claimed domain
+n ∈ [0,31] ∪ {v ≥ 0}.  The (v < 0, n ∈ [32,64)) cases are the documented
+**gap G1** (censused: all return 0, not the sign-fill), not a failure of the
+lemma.
+
+**L12 — LC sign-extend.** All 256 bytes × widths {8,16,32}: the sub32-based
+two's-complement + mask equals the reference.
+
+**L13 — framing ops.** The runtime's OWN candidate table
+(`_candidates`) over adversarial register states (all wrap corners: PC/SP/BP/AX
+from a boundary set × imm from a boundary set, adversarial memory): every
+channel (pc/sp/bp/ax/wa/wv) of IMM/LEA/PSH/LI/LC/SI/SC/JMP/BZ/BNZ/JSR/ENT/
+ADJ/LEV vs a python-int reference.  All framing arithmetic is compositions of
+L3/L4/L5/L6 primitives → exact.
+
+**L14 — the half-limb CAM.** `torch.round` is the identity on every integer
+< 2^17; adversarial write/read sequences (latest-write-wins, ZFOD 0) match a
+python-dict oracle.  The CAM's arithmetic content (round + int64 key pack) is
+exact.
+
+**W — divergence witnesses (executed, verbatim; both machines + c4/gcc
+reference).**  The limb machine and the fp64 whole-value machine AGREE on the
+506-step syscall battery, but they are different functions outside it.  9 of
+12 witnessed cases diverge — see the gaps below.  Most notably the fp64
+machine's own wide MUL is INEXACT (`0xFFFFFFFF·0xFFFFFFFF → 0x00000000`,
+recombined product exceeds 2^53) while the limb machine returns the exact
+`0x00000001`: where they disagree on wide MUL, **the limb machine is the
+correct one**.
+
+## Per-op verdict table (the 12 min-flop ops, limb datapath)
+
+| op | lemmas | method | result | gap |
+|---|---|---|---|---|
+| ADD | L0, L3 | two-plane exhaustion (lo: all 2^32 pairs; hi: all 2^32 × carry) | **exact ∀ 2^64 pairs** | none |
+| SUB | L0, L4 | two-plane exhaustion (borrow, incl. negative-hi wrap) | **exact ∀ 2^64 pairs** | none |
+| MUL | L0, L9 | §593 byte gate all 65,536 pairs (real torch); columns < 2^24; carries exhausted | **exact ∀ 2^64 pairs** | none (the fp64 whole machine is the inexact one at wide operands — W) |
+| AND / OR / XOR | L7 | peel all 2^16 × 32 k; gate {0,1}²; separability (AND full 2^32 sweep) | **exact ∀ 2^64 pairs** | none |
+| SHL | L8, L9, L11 | = MUL by 2^n; pow2 n∈[0,64) exhausted | **exact ∀ pairs**; == (v<<n)&2^32 for AX < 2^16 | G2: counts ≥ 2^16 taken mod 2^16 |
+| SHR | L8, L10, L11 | magnitude + ceil-trick divmod, sign-reapply | **exact ∀ pairs**; == floor(v_s/2^n) on n∈[0,31] ∪ v≥0, AX < 2^16 | G1: (v<0, n∈[32,64)) → 0 not sign-fill; G2 |
+| EQ | L6 | compare-exactness sweep [0,2^17]² + composed | **exact ∀ 2^64 pairs** | none |
+| LT/GT/LE/GE/NE | L6 | same | **exact ∀ pairs**; SIGNED 32-bit order (c4/gcc) | G3: diverges from the fp64 machine's UNSIGNED order on sign-crossing pairs (limb is the c4-correct one) |
+| DIV | L10 | primitives full-plane; integer-range invariant induction | **exact ∀ pairs** (d=0 → 0 convention) | none |
+| MOD | L10 | same | **exact ∀ pairs** (d=0 → 0) | none |
+| framing (IMM/LEA/PSH/LI/LC/SI/SC/JMP/BZ/BNZ/JSR/ENT/ADJ/LEV) | L1–L6, L13, L14 | runtime candidate table vs python reference | exact (compositions of exhausted primitives) | G4: JSR ret-addr mask differs from the fp64 machine (coincides for code < 256 instrs) |
+| join/split + half-limb CAM | L1, L14 | all 2^32 values; adversarial CAM sequences | exact | none |
+
+"Exact" = every fp32 intermediate in the computation is an exactly
+representable integer: ZERO rounding anywhere, for every 32-bit operand pair.
+Semantic agreement with the c4 reference is a separate column — all ops
+except the gaps below agree with the c4/gcc reference on their stated
+domains.
+
+## Residual gaps (stated honestly; all witnessed executable in W)
+
+* **G1 — SHR sign-fill, (v < 0, n ∈ [32,64)).**  `_shr_halves`' divmod-by-0
+  guard returns q=0 for the 2^n = 0 divisor, so a negative v shifts to
+  **0x00000000** where c4/gcc and the fp64 machine give the sign-fill
+  0xFFFFFFFF.  Not a rounding failure (the arithmetic is exact); a semantic
+  fork outside the [0,31] count domain that INTERP_PROOF's fp64 table also
+  assumes.  Witness: SHR(0x80000000, n=40) → limb 0x0, fp64 0xFFFFFFFF.
+* **G2 — shift counts ≥ 2^16.**  The limb runtime takes the count from the
+  LOW half only (`clamp(AX & 0xFFFF, max=63)`); AX = 0x10000 shifts by 0.
+  The fp64 machine clamps the whole AX to 32; c4 uses AX as-is.  Witness:
+  SHL(0x12345678, AX=0x10000) → limb v (identity), fp64/c4 0.
+* **G3 — CMP order at 32-bit.**  The limb machine compares SIGNED (genuine
+  c4 `int` order, matching gcc); the fp64 whole-value machine inherits the
+  base CleverVM's UNSIGNED compare.  They disagree on every sign-crossing
+  operand pair; the limb machine is the c4-correct one.  The 506-step battery
+  never crosses signs, which is why byte-exactness holds there.  Witness:
+  GE(0x80000000, 1) → limb 0 (= c4), fp64 1.
+* **G4 — JSR return-address mask.**  The fp64 base machine hard-masks the
+  stored return address to 0xFF; the limb machine masks to the register
+  width.  Coincides for code images < 256 instructions (the battery);
+  witness at index 300: limb stores 0x12D, fp64 stores 0x2D.
+* **G5 — the fp64 baseline's own wide-MUL inexactness.**  `_mul_candidate`
+  in the fp64 machine recomposes the 64-bit limb product into ONE fp64 scalar
+  (> 2^53 for large operands) before masking, so e.g. MUL(0xFFFFFFFF,
+  0xFFFFFFFF) → 0x00000000 there, while the limb machine returns the exact
+  0x00000001 (= c4).  "Byte-exact vs the fp64 whole-value machine" is
+  battery-scoped, NOT a ∀ statement — and where the machines disagree on
+  wide MUL, the LIMB machine is right.
+* **G6 — device/transcendental boundary.**  All lemmas are CPU (torch CPU +
+  numpy float32, bit-identical on the used op set by L0e).  The silu/pow
+  axioms are exhausted on their FINITE domains (a ∈ [0,256) at S=4096; bits;
+  n ∈ [0,64)) with the real CPU ops.  On CUDA the elementwise ops are the
+  same IEEE-754 binary32, but `silu`/`pow` go through libdevice — NOT
+  machine-checked here.  The required property (sigmoid(x) == 1.0 exactly for
+  x ≥ 4096, i.e. exp(−x) underflowing below 2^−149, and pow(2, k) exact for
+  k ≤ 31) holds for any conforming binary32 implementation, but the CUDA
+  claim is an inference, not a check.
+* **G7 — scope.**  This is the arithmetic layer.  The end-to-end 506-step
+  syscall byte-exactness (limb vs fp64 vs reference oracle, 0 fp64-tripwire
+  hits) remains the example's own battery — re-verified green in this
+  worktree alongside this proof run.
+
+## Reproduce
+
+```bash
+CUDA_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=4 \
+    python analysis/interp_fp32limb/proof_limbs.py \
+        --json analysis/interp_fp32limb/results/proof_limbs.json   # full, ~32 min
+CUDA_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=4 \
+    python analysis/interp_fp32limb/proof_limbs.py --quick          # smoke, ~15 s
+```
+
+Committed full run: **ALL 15 lemmas PASS, 99,576,252,605 checks** (~10^11;
+torch 2.10.0+cu128 CPU / numpy 2.2.6), wall ≈ 32 min, RSS peak 1.76 GB
+(chunked, array-native — no `.tolist()`).  The 9/12 W-witness divergences are
+the gaps above, not failures.  Failures are reported verbatim and abort the
+run non-zero; nothing is ever weakened to pass.
