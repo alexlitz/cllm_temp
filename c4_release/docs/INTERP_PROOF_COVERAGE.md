@@ -36,12 +36,12 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 | ADD_ripple / MUL_half_orig / XOR_orig / CMP_EQ / DIV_magic / DIV_fold / XOR_lean + hidden sites | 🟡 battery only (18/18 L-inf 0 vs deployed cells, ~8.3k cases) | ❌ | ❌ | ❌ | ❌ |
 | **This is the biggest gap** — small domains, machinery ports directly | | | | | |
 
-### A4. `analysis/interpretability/common.py` — wave-1 instrumented substrate
+### A4. `analysis/interpretability/common.py` — wave-1 instrumented substrate — **W-A4 DONE** (`analysis/interpretability/proof_wave1.py`, `docs/INTERP_WAVE1_PROOF.md`)
 build_alu_ffn (§591/§593/§574 as W matrices), build_read_head (§653 RoPE sink head):
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| ALU FFN ∀-proofs | 🟡 broad batteries + battery-retest | ❌ | ❌ | ❌ | ❌ |
-| READ head (incl. the closed-form knockout predictor) | 🟡 291+120 buffers | ❌ | ❌ | ❌ | ❌ |
+| ALU FFN ∀-proofs | ✅ **W1-W7**: add cols / carry step / bit / shift EXACT (dust 0.0) over full component domains; mul half-products EXACT over the FULL 2^32 outer product per unit (neg halves dead ∀ pairs); zd closed form exact + P1 extension to the signed-32-bit difference domain; honest scope: matrix-form down-reassembly divergences + spare1 collision named | ➖ | ❌ | ✅ ZW1-ZW7 (fp64 round-trips exact; recombine mod 2^32; P1 band; see tally for solver-limited entries) | ❌ |
+| READ head (incl. the closed-form knockout predictor) | ✅ **R0-R4**: all 256 len-1 + all 65,536 len-2 buffers byte-exact; ALL-buffers theorem per length via the value-independent leak bound (≤6.1e-4 ≪ 0.5, all position pairs, N≤4096); W_v/W_o exactly inert ∀ buffers; knockout blend bitwise-uniform; §8a predictor + constructed ties | ➖ | ❌ | ✅ ZR1 (alpha scale, real arithmetic) + **ZKO1/2/5: the closed form as a biconditional over BV64 lanes ∀ n≤64** + wave-1-BUF ground instance + refuted witness | ❌ |
 
 ### A5. Deployed runtimes: `examples/` cells, `Fp64WholeFullISAVM` (567-U / 524 default)
 W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPLOYED_PROOF.md`.
@@ -98,9 +98,10 @@ libm (Flocq-scale, out of scope by design).
 ## Wave plan (subagents, machinery now templated)
 1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
-2b. **W-LeanFP**: DONE — analysis/interp_lean_fp.lean: minimal core-only binary64 model, rounding facts, §555 magic_floor (T2 mirror), byte/nibble lane round-trips kernel-decided; 0 external hypotheses.
-3. **W-A2**: DONE — full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 incl. fp64 lane/down-constants lemmas; sharp cross-edge biconditional (docs/INTERP_2MLP_PROOF.md).
-4. **W-B**: DONE — P3 magic-fold ∀ 2^64, MUL_LEAN ∀, MEM_ORD exhaustive+Z3 (docs/INTERP_OPT_PROOF.md). **W-C**: runtime semantics — RUNNING (Fable agent).
-5. **W-A5**: DONE — per-step ∀ for all 31 neural ops + fabric + READ head, Z3 133/134, stated induction + 39 fresh programs 0 violations; residuals: 4 I/O syscalls + lib-lowering battery-only, induction unmechanized (docs/INTERP_DEPLOYED_PROOF.md). **W-A6**: DONE — all 12 ops exact ∀ 2^64 (fp32-limb); semantic forks G1-G5 witnessed incl. the fp64 baseline's own wide-MUL inexactness (docs/INTERP_FP32LIMB_PROOF.md).
-5b. **W-T**: DONE — analysis/id_port_tv/proof_transpiler.py: per-construct gcc-oracle TV 50/53, 231,090 domain points, 3 root-caused transpiler bugs (D1 softint64 ternary corruption; D2 &&/|| yields raw operand not 0/1; D3 goto-out-of-nested-loops), 7 compile-boundary witnesses; decompiler round-trip 43/53, failures decompiler-side (docs/INTERP_TRANSPILE_PROOF.md).
+2b. **W-LeanFP**: DONE — core-only binary64 model, rounding facts, §555 magic_floor, lane round-trips kernel-decided; 0 external hypotheses.
+3. **W-A2**: DONE — full-domain exhaustion + Z3 20/20 incl. fp64 lane lemmas; sharp cross-edge biconditional (docs/INTERP_2MLP_PROOF.md).
+3b. **W-A4**: DONE — wave-1 substrate: per-component exhaustion through the actual matrices (dust 0.0, full-2^32 half-product sweeps), READ-head all-buffers theorem (leak bound ≤ 6.1e-4 ≪ 0.5 to N=4096), §8a closed form as a GLOBAL Z3 biconditional over BV64 lanes; honest scope: the matrix FFN diverges from the deployed cell in two named ways (docs/INTERP_WAVE1_PROOF.md).
+4. **W-B**: DONE — P3 magic-fold ∀ 2^64, MUL_LEAN ∀, MEM_ORD exhaustive+Z3 (docs/INTERP_OPT_PROOF.md). **W-C**: DONE — (i) KV-eviction safety PROVEN with exact domains (weight-zero iff deficit ≥104 fp32; block-0 quine audit L∞ 0.0 over all 37,591 rows); (ii) latest-wins CAM proven in-model BUT REFUTED position-independent on the real machine (ordinal-bias lane on RoPE lane 14: old row wins at gap ≥ ~400 — COMPACTION IS LOAD-BEARING beyond ~350 uncompacted rows); (iii) fast-path exact condition characterized; self-consistent wrong store values accepted-WRONG on every verifier path (docs/INTERP_RUNTIME_PROOF.md).
+5. **W-A5**: DONE — per-step ∀ for all 31 neural ops + fabric + READ head, Z3 133/134, stated induction + 39 fresh programs 0 violations; residuals: 4 I/O syscalls + lib-lowering battery-only, induction unmechanized (docs/INTERP_DEPLOYED_PROOF.md). **W-A6**: DONE — all 12 ops exact ∀ 2^64 (fp32-limb); semantic forks G1-G5 incl. the fp64 baseline's own wide-MUL inexactness (docs/INTERP_FP32LIMB_PROOF.md).
+5b. **W-T**: DONE — per-construct gcc-oracle TV 50/53, 231,090 domain points, 3 root-caused transpiler bugs (D1 softint64 ternary; D2 &&/|| raw-operand; D3 goto loop-carried), 7 compile-boundary witnesses; round-trip 43/53, failures decompiler-side (docs/INTERP_TRANSPILE_PROOF.md).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.

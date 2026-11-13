@@ -1,0 +1,846 @@
+{
+ "meta": {
+  "script": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-af3d4b1aabf596594/c4_release/analysis/interpretability/proof_wave1.py",
+  "wall_s": 1025.7,
+  "torch": "2.10.0+cu128",
+  "z3": "5.4.1",
+  "dtype": "float64 (ALU) / float32 (READ head)",
+  "subject": "analysis/interpretability/common.py (READ-ONLY import)",
+  "note": "full-domain exhaustion through the actual weight matrices; nothing sampled except where a lemma says so",
+  "failed_lemmas": [
+   "ZW3b.593-recombine[BV32]: al*bl + 2^16*(al*bh + ah*bl) == a*b (mod 2^32) for ALL 32-bit pairs (\u00a7593 half products + place value; the ah*bh term lands at 2^32 and vanishes)",
+   "ZW7.593-rt[BV32]: fl(fl(p*1e6)*fl(1e-6)) == p for ALL products p in [0,2^32) \u2014 with ZW3a + IEEE exact-product this makes every half-product contribution EXACT for all 2^32 pairs",
+   "ZKO5.buffer-iff[8xBV64]: the whole buffer (8 independent bit lanes) survives the blend <=> every lane does \u2014 the per-lane biconditional composes by conjunction"
+  ]
+ },
+ "alu": {
+  "W1": {
+   "t": "05:56:15",
+   "title": "\u00a7591 add columns (exhaustive 2^16[+carry] per column)",
+   "per_column": {
+    "add_col0/c=0": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "add_col1/c=0": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "add_col1/c=1": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "add_col2/c=0": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "add_col2/c=1": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "add_col3/c=0": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "add_col3/c=1": {
+     "cases": 65536,
+     "max_dust": 0.0,
+     "exact": true
+    }
+   },
+   "cases_total": 524288,
+   "carry_lane_absent_from_col0": true,
+   "verdict": "contribution == u+v(+c) EXACTLY for all byte pairs (dust 0.0; snap margin 0.5 never needed)"
+  },
+  "W2": {
+   "t": "05:56:15",
+   "title": "\u00a7574-style carry step (exhaustive byte triples)",
+   "cases_total": 524288,
+   "fires": 227460,
+   "s256_edge_cases": 1788,
+   "unrouted_plus_minus": true,
+   "boundary_activations": {
+    "plus@255..258": [
+     9.999546021312975,
+     9.999546021312975,
+     10010.0,
+     20010.0
+    ],
+    "minus@255..258": [
+     -0.0004539786870243439,
+     -0.0004539786870243439,
+     9990.0,
+     19990.0
+    ]
+   },
+   "verdict": "mid write == closed form EXACTLY; [write>0.5] == [s>=257] (the s==256 hole: silu(0)=0 < 0.5 \u2014 battery 2c; the deployed 3-node triple reads exactly 1.0 there)"
+  },
+  "W3": {
+   "t": "05:56:15",
+   "title": "\u00a7593 half products (full 2^32 per unit)",
+   "pos_units": {
+    "mul_lo16xlo16_pos": {
+     "pairs": 4294967296,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "mul_lo16xhi16_pos": {
+     "pairs": 4294967296,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "mul_hi16xlo16_pos": {
+     "pairs": 4294967296,
+     "max_dust": 0.0,
+     "exact": true
+    },
+    "mul_hi16xhi16_pos": {
+     "pairs": 4294967296,
+     "max_dust": 0.0,
+     "exact": true
+    }
+   },
+   "neg_units": {
+    "mul_lo16xlo16_neg": {
+     "arg_cases": 65536,
+     "nonzero_activations": 0
+    },
+    "mul_lo16xhi16_neg": {
+     "arg_cases": 65536,
+     "nonzero_activations": 0
+    },
+    "mul_hi16xlo16_neg": {
+     "arg_cases": 65536,
+     "nonzero_activations": 0
+    },
+    "mul_hi16xhi16_neg": {
+     "arg_cases": 65536,
+     "nonzero_activations": 0
+    }
+   },
+   "reduction": "silu(-S*u) == +-0.0 (all 2^16 args, AXIOM P1) and +-0.0 * v = +-0.0, fl(+-0.0 * fl(1/S)) = +-0.0 exactly => the neg contribution is exactly 0 for ALL 2^32 pairs",
+   "verdict": "every half-product contribution == u*v EXACTLY (dust 0.0 over the full 2^32 outer product per unit)"
+  },
+  "W4": {
+   "t": "06:01:16",
+   "title": "\u00a7574 zd on delta ([-64,64] + adversarial + P1 extension)",
+   "cases": 237,
+   "closed_form_exact": true,
+   "zd0_measured": 9.99909204262595,
+   "zd0_torch_silu_sum": 9.99909204262595,
+   "zd0_real_10tanh5": 9.999092042625952,
+   "zd0_torch_vs_real_gap": 1.7763568394002505e-15,
+   "arg_pattern_plus_minus_e": true,
+   "min_positive_arg": [
+    10010.0,
+    9990.0
+   ],
+   "max_negative_arg": -9990.0,
+   "p1_threshold": 36,
+   "divergences": {
+    "matrix_form_down_reassembly": "all three nodes write spare1 with weight +1.0 (NO -2 on the mid node, NO /k normalizer) => spare1 = silu(S4 d + Se) + silu(S4 d) + silu(S4 d - Se) which is [d>=0]-shaped (10*tanh(5) at 0, 3e4 d above, -0.0 below), NOT the deployed zero_detect's [d==0]",
+    "deployed_cell": "examples/clever_fp64_blogspec_alu.zero_detect reads EXACTLY 1.0 at d=0 ((silu(x)+silu(-x))/k with k = x*(2*sigma(x)-1) \u2014 battery-retest 2c)",
+    "spare1_collision": "carry_col1_0 also writes spare1 (the only dim written by two designed families)"
+   },
+   "verdict": "closed form EXACT on every case checked; |d|>=1 args are >= 9990 >= 36 = AXIOM P1's linear threshold, so the form holds on the FULL signed-32-bit difference domain"
+  },
+  "W5": {
+   "t": "06:01:16",
+   "title": "\u00a7593 per-bit products (exhaustive 2x2)",
+   "rows": [
+    {
+     "bit_a": 0,
+     "bit_b": 0,
+     "pos": 0.0,
+     "neg": 0.0
+    },
+    {
+     "bit_a": 0,
+     "bit_b": 1,
+     "pos": 0.0,
+     "neg": 0.0
+    },
+    {
+     "bit_a": 1,
+     "bit_b": 0,
+     "pos": 0.0,
+     "neg": -0.0
+    },
+    {
+     "bit_a": 1,
+     "bit_b": 1,
+     "pos": 1.0,
+     "neg": -0.0
+    }
+   ],
+   "verdict": "pos == a AND b EXACTLY; neg dead"
+  },
+  "W6": {
+   "t": "06:01:16",
+   "title": "\u00a7597 shift passthrough (exhaustive n=0..31)",
+   "cases": 32,
+   "exact": true,
+   "verdict": "contribution == n EXACTLY for every shift amount 0..31"
+  },
+  "W7": {
+   "t": "06:01:16",
+   "title": "structure census + registry tie-out",
+   "n_units": 30,
+   "nonzero_entries": 124,
+   "family_write_support": {
+    "add": [
+     "a_b0",
+     "a_b1",
+     "a_b2",
+     "a_b3"
+    ],
+    "bitwise": [
+     "bit_b"
+    ],
+    "carry": [
+     "spare0",
+     "spare1",
+     "spare2",
+     "spare3"
+    ],
+    "cmp": [
+     "spare1"
+    ],
+    "mul": [
+     "a_hi16",
+     "a_lo16"
+    ],
+    "shift": [
+     "shift_amt"
+    ]
+   },
+   "registry_units": 214,
+   "registry_per_component": {
+    "read_head": 80,
+    "cam": 10,
+    "alu": 124
+   },
+   "registry_values_match": true,
+   "scope_note": "the FFN's designed-node ACTIVATIONS are the reference cells' (arg/gate rows identical); the final scalar assembly (place-value combine, mask, the deployed zd -2/+1 & /k) is OUTSIDE this matrix form by design \u2014 the two divergences are named in W4/W2",
+   "verdict": "30 units / 124 nonzeros; registry 214 = 80 read_head + 10 cam + 124 alu, every designed value verified in-matrix"
+  }
+ },
+ "read_head": {
+  "R0+R1": {
+   "t": "06:01:17",
+   "title": "fidelity gate + exhaustive len<=2 + families",
+   "fidelity": true,
+   "replica_bitwise_e0": {
+    "N=1": true,
+    "N=2": true,
+    "N=3": true,
+    "N=5": true,
+    "N=8": true,
+    "N=64": true,
+    "N=256": true
+   },
+   "exhaustive_len1_bad": 0,
+   "exhaustive_len2_bad": 0,
+   "family_wrong_buffers": {
+    "uniform/N=16": 0,
+    "uniform/N=64": 0,
+    "uniform/N=256": 0,
+    "uniform/N=1024": 0,
+    "uniform/N=4096": 0
+   },
+   "adversarial": {
+    "all00_64": false,
+    "allff_64": false,
+    "wave1_buf": false,
+    "near_dup": false,
+    "alt_ff00": false
+   },
+   "verdict": "instrumented == production; ALL 256 one-byte and ALL 65536 two-byte buffers read byte-exact; families clean to N=4096 (the all-lengths-N statement is R3's theorem)"
+  },
+  "R2": {
+   "t": "06:03:33",
+   "title": "self-gather + value-independence (static+bitwise)",
+   "support_checks": {
+    "W_q_value_lanes_zero": true,
+    "W_k_value_lanes_zero": true,
+    "W_q_rotary_identity": true,
+    "W_k_rotary_identity": true,
+    "W_q_equals_W_k": true,
+    "bos_value_lanes_zero": true
+   },
+   "q_rows_eq_k_rows_bitwise": true,
+   "raw_argmax_is_self": true,
+   "pattern_value_independent": true,
+   "verdict": "Q==K rows bitwise (the query IS its own key \u2014 self-gather); values never enter Q/K => the attention pattern (hence the decode margins) depends only on buffer LENGTH"
+  },
+  "R3": {
+   "t": "06:08:10",
+   "title": "margin ladder (all position pairs per N)",
+   "instrument_bitwise_vs_forward": true,
+   "ladder": {
+    "N=16": {
+     "n_pairs": 289,
+     "min_self_weight": 1.0,
+     "max_leak": 7.214850894681357e-20,
+     "max_sink_weight": 8.756544018715803e-27,
+     "argmax_is_self": true,
+     "self_score_min": 59.999996185302734,
+     "self_score_max": 60.0000114440918,
+     "min_self_vs_best_cross_gap": 44.07562255859375
+    },
+    "N=64": {
+     "n_pairs": 4225,
+     "min_self_weight": 1.0,
+     "max_leak": 4.732335853182211e-18,
+     "max_sink_weight": 8.756577915082824e-27,
+     "argmax_is_self": true,
+     "self_score_min": 59.99999237060547,
+     "self_score_max": 60.00001525878906,
+     "min_self_vs_best_cross_gap": 40.045387268066406
+    },
+    "N=256": {
+     "n_pairs": 66049,
+     "min_self_weight": 1.0,
+     "max_leak": 6.618764683635162e-16,
+     "max_sink_weight": 8.756644167072911e-27,
+     "argmax_is_self": true,
+     "self_score_min": 59.99998474121094,
+     "self_score_max": 60.00001525878906,
+     "min_self_vs_best_cross_gap": 35.447669982910156
+    },
+    "N=1024": {
+     "n_pairs": 1050625,
+     "min_self_weight": 0.9993976354598999,
+     "max_leak": 0.0006023605819791555,
+     "max_sink_weight": 8.756644167072911e-27,
+     "argmax_is_self": true,
+     "self_score_min": 59.99998474121094,
+     "self_score_max": 60.00002670288086,
+     "min_self_vs_best_cross_gap": 7.512058258056641
+    },
+    "N=4096": {
+     "n_pairs": 16785409,
+     "min_self_weight": 0.9993926286697388,
+     "max_leak": 0.0006074011325836182,
+     "max_sink_weight": 8.756644167072911e-27,
+     "argmax_is_self": true,
+     "self_score_min": 59.99998474121094,
+     "self_score_max": 60.00002670288086,
+     "min_self_vs_best_cross_gap": 7.512058258056641
+    }
+   },
+   "adversarial_zero_bit_max": 7.214850248446503e-20,
+   "leak_bound_at_N64": 4.732335853182211e-18,
+   "theorem": "for every N in the ladder: leak < 0.5 and the residual carries each own bit exactly (0.0/1.0), so EVERY buffer of length N (all 256^N value assignments) reads byte-exact; the bound is realized by the all-FF-minus-one-bit buffers",
+   "verdict": "ALL buffers of length 16/64/256/1024/4096 byte-exact (max leak 6.1e-4 at N=4096; margin to 0.5 is ~800x)"
+  },
+  "R4": {
+   "t": "06:08:12",
+   "title": "knockouts + the \u00a78a closed form (with ties)",
+   "static_zero_wv": {
+    "wv_zero_forward_is_residual": true
+   },
+   "wv_exact": {
+    "N=16": "50/50",
+    "N=64": "50/50"
+   },
+   "wo_exact": {
+    "N=16": "50/50",
+    "N=64": "50/50"
+   },
+   "closed_form_agreement": {
+    "W_k": "264/264",
+    "W_q": "264/264"
+   },
+   "per_family": {
+    "uniform": {
+     "n": 200,
+     "k_exact": 0,
+     "q_exact": 0,
+     "pred_true": 0
+    },
+    "all_ff_64": {
+     "n": 1,
+     "k_exact": 1,
+     "q_exact": 1,
+     "pred_true": 1
+    },
+    "all_00_64": {
+     "n": 1,
+     "k_exact": 1,
+     "q_exact": 1,
+     "pred_true": 1
+    },
+    "wave1_buf": {
+     "n": 1,
+     "k_exact": 1,
+     "q_exact": 1,
+     "pred_true": 1
+    },
+    "bit_lane": {
+     "n": 30,
+     "k_exact": 0,
+     "q_exact": 0,
+     "pred_true": 0
+    },
+    "tie": {
+     "n": 31,
+     "k_exact": 0,
+     "q_exact": 0,
+     "pred_true": 0
+    }
+   },
+   "tie_rows": [
+    {
+     "o": 3,
+     "k": 3,
+     "denom": 6,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 5,
+     "k": 4,
+     "denom": 8,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 7,
+     "k": 5,
+     "denom": 10,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 9,
+     "k": 6,
+     "denom": 12,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 11,
+     "k": 7,
+     "denom": 14,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 13,
+     "k": 8,
+     "denom": 16,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 15,
+     "k": 9,
+     "denom": 18,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 17,
+     "k": 10,
+     "denom": 20,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 19,
+     "k": 11,
+     "denom": 22,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 21,
+     "k": 12,
+     "denom": 24,
+     "fp32_value": 0.4999999403953552,
+     "decodes_wrong": false
+    },
+    {
+     "o": 23,
+     "k": 13,
+     "denom": 26,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 25,
+     "k": 14,
+     "denom": 28,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 27,
+     "k": 15,
+     "denom": 30,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 29,
+     "k": 16,
+     "denom": 32,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 31,
+     "k": 17,
+     "denom": 34,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 33,
+     "k": 18,
+     "denom": 36,
+     "fp32_value": 0.5000001192092896,
+     "decodes_wrong": true
+    },
+    {
+     "o": 35,
+     "k": 19,
+     "denom": 38,
+     "fp32_value": 0.49999991059303284,
+     "decodes_wrong": false
+    },
+    {
+     "o": 37,
+     "k": 20,
+     "denom": 40,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 39,
+     "k": 21,
+     "denom": 42,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 41,
+     "k": 22,
+     "denom": 44,
+     "fp32_value": 0.5000001192092896,
+     "decodes_wrong": true
+    },
+    {
+     "o": 43,
+     "k": 23,
+     "denom": 46,
+     "fp32_value": 0.49999991059303284,
+     "decodes_wrong": false
+    },
+    {
+     "o": 45,
+     "k": 24,
+     "denom": 48,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 47,
+     "k": 25,
+     "denom": 50,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 49,
+     "k": 26,
+     "denom": 52,
+     "fp32_value": 0.5000001788139343,
+     "decodes_wrong": true
+    },
+    {
+     "o": 51,
+     "k": 27,
+     "denom": 54,
+     "fp32_value": 0.49999988079071045,
+     "decodes_wrong": false
+    },
+    {
+     "o": 53,
+     "k": 28,
+     "denom": 56,
+     "fp32_value": 0.49999991059303284,
+     "decodes_wrong": false
+    },
+    {
+     "o": 55,
+     "k": 29,
+     "denom": 58,
+     "fp32_value": 0.5000000596046448,
+     "decodes_wrong": true
+    },
+    {
+     "o": 57,
+     "k": 30,
+     "denom": 60,
+     "fp32_value": 0.5000001788139343,
+     "decodes_wrong": true
+    },
+    {
+     "o": 59,
+     "k": 31,
+     "denom": 62,
+     "fp32_value": 0.4999997615814209,
+     "decodes_wrong": false
+    },
+    {
+     "o": 61,
+     "k": 32,
+     "denom": 64,
+     "fp32_value": 0.5,
+     "decodes_wrong": true
+    },
+    {
+     "o": 63,
+     "k": 33,
+     "denom": 66,
+     "fp32_value": 0.4999997615814209,
+     "decodes_wrong": false
+    }
+   ],
+   "tie_summary": {
+    "n_ties": 31,
+    "n_decode_wrong": 24,
+    "min_fp32_value": 0.4999997615814209,
+    "max_fp32_value": 0.5000001788139343,
+    "note": "at an exact tie (2*prefix == o+3) the real value is 0.5; fp32 evaluates k*fl(1/(2k)) which may sit at, above, or just below 0.5 \u2014 the predictor (tie => fail) is CONSERVATIVE: it never predicts exact where torch fails"
+   },
+   "broken_weights_bitwise_uniform": true,
+   "blend_vs_exact_rational_max_err": 7.947285973752827e-08,
+   "non_tie_robustness": "blend error 7.95e-08 << min non-tie gap 1/(2*67) = 7.5e-3, so only tie rows are fp-sensitive",
+   "verdict": "W_v/W_o removal is exactly inert for self-reads (ALL buffers, static); W_q/W_k removal = uniform causal blend; the closed form agrees with every non-tie observation"
+  }
+ },
+ "z3": {
+  "method": "validity by unsat (free constants + domain constraints; Not(claim) unsat); zdecide = ground-instance decision",
+  "axioms": [
+   {
+    "name": "P1 (silu saturation)",
+    "statement": "silu(x) == x for fp64 x >= 36; silu(x) == -0.0 for x <= -746; silu(0) == 0; S = 1e6 (and the detector scale 1e4 gives the same regions)",
+    "status": "PROVED ELSEWHERE: analysis/interp_proof.py L1 (the transcendental boundary of INTERP_PROOF_COVERAGE.md)",
+    "used_by": [
+     "ZW2*",
+     "ZW4",
+     "W2/W3/W4 exhaustion lemmas"
+    ]
+   }
+  ],
+  "lemmas": [
+   {
+    "name": "ZW1.591-rt[BV16]: fl(fl(v*1e6)*fl(1e-6)) == v EXACTLY for ALL v in [0,511] (every add-column raw sum)",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.89,
+    "proven": true
+   },
+   {
+    "name": "ZW1b.591-arg[BV8]: fl(fl(fl(u*S)+v*S)+c*S) == fp(S*(u+v+c)) EXACTLY for ALL byte pairs and carries",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 85.97,
+    "proven": true
+   },
+   {
+    "name": "ZW2.574-arg[BV16]: fl(fl(s*1e4)+(-2.56e6)) == fp(1e4*(s-256)) EXACTLY for s in [0,511]",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.97,
+    "proven": true
+   },
+   {
+    "name": "ZW2b.carry-predicate[Int]: with P1 ramp semantics the mid write is (d)_+ * 1e4, so [write > 0.5] == [d >= 1] for every integer d in [-511,511] (d==0 writes exactly 0: silu(0)==0)",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.03,
+    "proven": true
+   },
+   {
+    "name": "ZW2c.carry-edge[Int]: d == 0 => silu(0) == 0 (P1 boundary), so the s==256 write is exactly 0 < 0.5 \u2014 the battery-2c hole",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "ZW3a.593-lane[BV16]: fl(u*1e6) == fp(u*1e6) EXACTLY for ALL halves u in [0,65535] (integer < 2^53)",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 20.64,
+    "proven": true
+   },
+   {
+    "name": "ZW3b.593-recombine[BV32]: al*bl + 2^16*(al*bh + ah*bl) == a*b (mod 2^32) for ALL 32-bit pairs (\u00a7593 half products + place value; the ah*bh term lands at 2^32 and vanishes)",
+    "tier": "ZW",
+    "status": "unknown",
+    "seconds": 300.01,
+    "proven": false
+   },
+   {
+    "name": "ZW3c.593-sum-exact[Int]: 0 <= al*bl + 2^16*(al*bh+ah*bl) < 2^53 for ALL halves \u2014 every recombine add is EXACT fp64 integer arithmetic",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.08,
+    "proven": true
+   },
+   {
+    "name": "ZW4.574-zd-band[Int]: d>=1 => both positive-side args >= 9990 >= 37, and d<=-1 => both negative-side args <= -9990 (AXIOM P1 regions) for all three zd nodes \u2014 the triple is exactly linear/dead, hence 3e4*d (d>=1) / -0.0 (d<=-1)",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "ZW5.593-bit[FP]: fl(fl(1e6*1)*1*fl(1e-6)) == 1.0 and fl(1e6*0) == 0.0 (the a=b=1 and zero cases round-trip EXACTLY)",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "ZW6.597-rt[BV5]: fl(fl(n*1e6)*fl(1e-6)) == n EXACTLY for ALL shift amounts n in [0,31]",
+    "tier": "ZW",
+    "status": "unsat",
+    "seconds": 0.45,
+    "proven": true
+   },
+   {
+    "name": "ZW7.593-rt[BV32]: fl(fl(p*1e6)*fl(1e-6)) == p for ALL products p in [0,2^32) \u2014 with ZW3a + IEEE exact-product this makes every half-product contribution EXACT for all 2^32 pairs",
+    "tier": "ZW",
+    "status": "unknown",
+    "seconds": 300.18,
+    "proven": false
+   },
+   {
+    "name": "ZR1.alpha-scale[Real]: alpha_for(d=2n, G=60/sqrt(2n+8))^2 * n * (2n+8)^-1/2 == ROPE_SCALE exactly, for every n_freqs n in [1,32] (the post-scale rotary self-score is exactly 60 in real arithmetic)",
+    "tier": "ZR",
+    "status": "unsat",
+    "seconds": 0.02,
+    "proven": true
+   },
+   {
+    "name": "ZKO1.row-biconditional[BV64,Int]: decode(row o) == own bit  <=>  (own==1 or 2*prefix < o+3), for EVERY lane word, every buffer length n in [0,64], every row o in [0,n)",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.05,
+    "proven": true
+   },
+   {
+    "name": "ZKO2.global-iff[BV64,Int]: the uniform-blend read is exact on ALL rows  <=>  every 0-bit row satisfies 2*prefix < o+3, for EVERY lane word L and EVERY buffer length n in [0,64]",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 4.76,
+    "proven": true
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane0: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane1: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane2: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane3: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane4: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane5: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane6: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO3.wave1-BUF-lane7: every row of wave-1's own BUF (bytes 0..63) decodes to its own bit under the blend",
+    "tier": "ZKO",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "unsat"
+   },
+   {
+    "name": "ZKO4.witness[1]*63+[0]: the predictor REFUTES this buffer (row 63: pop 63, 126 >= 66)",
+    "tier": "ZKO",
+    "status": "sat",
+    "seconds": 0.0,
+    "proven": null,
+    "decided": true,
+    "expect": "sat"
+   },
+   {
+    "name": "ZKO5.buffer-iff[8xBV64]: the whole buffer (8 independent bit lanes) survives the blend <=> every lane does \u2014 the per-lane biconditional composes by conjunction",
+    "tier": "ZKO",
+    "status": "unknown",
+    "seconds": 300.01,
+    "proven": false
+   }
+  ],
+  "tally": {
+   "proven": 13,
+   "decided_ok": 9,
+   "total": 25
+  }
+ }
+}

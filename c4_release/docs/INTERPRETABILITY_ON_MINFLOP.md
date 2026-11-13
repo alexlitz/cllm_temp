@@ -1,6 +1,8 @@
 # INTERPRETABILITY_ON_MINFLOP.md — scoring standard interpretability techniques against a hand-built 567-U machine
 
 > **BROAD-BATTERY RETEST (2026-10-24):** every verdict in this doc was re-run on broad seeded batteries — see [`INTERP_BATTERY_RETEST.md`](INTERP_BATTERY_RETEST.md) for SURVIVES / BATTERY-CONDITIONAL labels per claim.
+>
+> **PROOF LAYER (2026-11-13, W-A4):** this doc's instrumented substrates (`build_alu_ffn`, `build_read_head`) now have named all-inputs lemmas + Z3 — see [`INTERP_WAVE1_PROOF.md`](INTERP_WAVE1_PROOF.md) (`analysis/interpretability/proof_wave1.py`).
 
 Branch `task-interp` @ 3bed8790. Analysis-only: no model code modified, no
 byte-exact gate at stake. All runs
