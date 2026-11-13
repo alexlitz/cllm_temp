@@ -993,7 +993,8 @@ def main():
     }
     os.makedirs(RES, exist_ok=True)
     out_path = os.path.join(
-        RES, "deployed_proof_full.json" if FULL else "deployed_proof.json")
+        RES, ("deployed_proof_quick.json" if QUICK else
+              "deployed_proof_full.json" if FULL else "deployed_proof.json"))
     with open(out_path, "w") as f:
         json.dump(OUT, f, indent=1, default=float)
     print(f"\n[done] wall {time.time()-T0:.0f}s -> {out_path}")
