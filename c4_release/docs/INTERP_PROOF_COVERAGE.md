@@ -33,7 +33,7 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 ### A3. `analysis/interp_das/machines.py` — the DAS residual replicas
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| ADD_ripple / MUL_half_orig / XOR_orig / CMP_EQ / DIV_magic / DIV_fold / XOR_lean + hidden sites | 🟡 battery only (18/18 L-inf 0 vs deployed cells, ~8.3k cases) | ❌ | ❌ | ❌ | ❌ |
+| all 11 machines (ADD_ripple/whole, MUL_half/school ×orig/lean, XOR ×2, CMP_EQ, DIV_magic/fold + hidden sites) | ✅ 51/51 lemmas — arithmetic ops ∀ 2^64 pairs; CMP_EQ over the ENTIRE 2^33−1 delta domain; DIV conditional on cited L1/L9/§555 (docs/INTERP_DAS_PROOF.md) | ✅ | ❌ | partial (via shared lemmas) | ❌ |
 | **This is the biggest gap** — small domains, machinery ports directly | | | | | |
 
 ### A4. `analysis/interpretability/common.py` — wave-1 instrumented substrate — **W-A4 DONE** (`analysis/interpretability/proof_wave1.py`, `docs/INTERP_WAVE1_PROOF.md`)
@@ -96,7 +96,7 @@ modulo them and names the dependence. Removing this boundary = formalizing
 libm (Flocq-scale, out of scope by design).
 
 ## Wave plan (subagents, machinery now templated)
-1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
+1. **W-A3**: DONE — 51/51 lemmas, all 11 DAS machines (942631f7; arithmetic ∀ 2^64; CMP_EQ full delta domain; DIV on cited axioms). CAMPAIGN COMPLETE: all waves merged.
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
 2b. **W-LeanFP**: DONE — core-only binary64 model, rounding facts, §555 magic_floor, lane round-trips kernel-decided; 0 external hypotheses.
 3. **W-A2**: DONE — full-domain exhaustion + Z3 20/20 incl. fp64 lane lemmas; sharp cross-edge biconditional (docs/INTERP_2MLP_PROOF.md).
