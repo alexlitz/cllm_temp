@@ -1,0 +1,92 @@
+# The efficient DIV/MOD (§653 log-sink reciprocal divide) — and how it fits the 0.5B model
+
+One page, diagrams first. Sources: `FITS05B_LEAN_DIVIDE_REPORT.md` (the 0.5B port),
+`INTERP_PROOF.md` L9/L10 (the ∀ proofs), `INTERP_OPT_PROOF.md` (the magic-fold pass),
+`clever_fp64_blogspec_alu.DivModCell` / `c4_min/nibble_logsink_div` (the code).
+
+## 1. The algorithm — four cheap steps instead of digit recurrence
+
+```mermaid
+flowchart LR
+    A["b (divisor)"] -->|"decompose b-1<br/>into 8 nibbles"| N["nib₀..nib₇"]
+    N --> L["logitsⱼ = log(16ʲ·nibⱼ)<br/>(8 lanes)"]
+    L --> S["§653 softmax1<br/>WITH the BOS sink lane"]
+    S -->|"sink weight =<br/>exp(−mx)/denom"| R["r = 1/b<br/>exact in ℝ"]
+    A2["a (dividend)"] --> Q["qf = a · r<br/>(one attention write)"]
+    R --> Q
+    Q --> F["§555 magic floor<br/>((qf−0.5)+2⁵²)−2⁵²<br/>= round-to-nearest"]
+    F --> C["±1 correctors<br/>qi·b vs a in exact int64<br/>rem = a − qi·b"]
+    C --> OUT["q = a÷b, r = a mod b"]
+```
+
+**Why the reciprocal is free.** The softmax1 denominator over the nibble lanes plus the
+sink lane is `exp(−mx)·(1 + Σⱼ nibⱼ·16ʲ) = exp(−mx)·b` — because `Σⱼ nibⱼ·16ʲ` *is*
+`b−1`. So the sink lane's normalized weight is exactly `1/b` in real arithmetic: the
+reciprocal the divide needs falls out of the attention normalization. No division op,
+no table lookup — one head, 8 log-key lanes, and the softmax does the work. In fp64 the
+relative error is `ε_r ≤ 2.109e−15` — **exhausted over every divisor b ∈ [1, 2³²)**
+(interp_proof L9, all 4,294,967,295).
+
+**Why the magic floor is one add.** `((qf − 0.5) + 2⁵²) − 2⁵²` exploits
+`ulp(2⁵²) = 1`: adding 2⁵² snaps the mantissa to integer spacing, subtracting recovers
+`round-to-nearest-even(qf − 0.5)` exactly (§555; proven unconditionally in Z3's
+IEEE-754 theory and in Lean — `interp_z3.py` T2, `interp_lean_fp.lean` `magic_floor`).
+
+**Why ±1 correctors finish it.** `|qf − a/b| ≤ 2³²·ε_r ≈ 1e−5 ≪ 0.5` (L10), so the
+floor lands within ±1 of `a//b`; the correctors compare `qi·b` vs `a` in **exact int64**
+(`qi·b ≤ a + b < 2³³` — provably never overflows) and fix the off-by-one. Lemma proven
+in both Z3 and Lean (`div_corrector`). MOD is the remainder of the same computation.
+
+## 2. Inside the 0.5B model (the #923 whole-ISA pipeline)
+
+The 0.5B registers are **nibble-encoded** (8×4-bit per value), so the port keeps the
+spine above but pays three per-digit decomposes the fp64 cell never needs:
+
+```mermaid
+flowchart TB
+    subgraph spine ["the §653 spine (shared with the fp64 cell)"]
+        R1["reciprocal-sink attn → r = 1/b"] --> NW["+2 Newton steps<br/>(pipeline: host-seeded<br/>exact reciprocal)"]
+        NW --> QF["qf = a·r → q-seed"]
+    end
+    subgraph nib ["nibble-band adaptations (unavoidable)"]
+        QF --> LSQ["ls-q: decompose QF<br/>→ clean quotient nibbles"]
+        LSQ --> QSC["qsc: recombine nibbles<br/>→ scalar Q = Σ Q_c·16ᶜ"]
+        QSC --> QB["qb = q·b as ONE fp64 SiLU multiply<br/>(q·b &lt; 2³³ is exactly representable —<br/>the 16.3k-nnz schoolbook product is GONE)"]
+        QB --> COR["±1 correct → rem"]
+        COR --> LSD["ls-d / ls-m: decompose q, rem<br/>→ DIV_RES / MOD_RES nibbles<br/>(offset-0 seed: RMSNorm ε snapped<br/>by round-to-nearest)"]
+    end
+```
+
+**The load-bearing subtlety** (found + fixed during the port): the single-forward
+model's FFN input is RMSNorm-normalized, so a quotient-scale scalar (~2¹⁵..2³²) carries
+a ~1e−9 residual; seeding the result decompose at `QSC2 − 0.5` rounded the wrong way
+(`65535/2 → 32766`). The fix seeds at **offset 0** and lets the low-nibble
+round-to-nearest snap `N−ε → N`.
+
+## 3. What it bought — and where the proof layer sits
+
+| quantity | schoolbook baseline | compact log-sink | |
+|---|---|---|---|
+| DIVMOD nnz / blocks | 51,367 / 127 (**74% of FFN**) | **8,127 / 87** | 6.3× leaner divide |
+| CORE non-zero U | 69,223 | **25,983** | 2.66× leaner model |
+| geometry | 153 L, inter 2422 | 113 L, inter 1124 | shallower + narrower |
+| tokens per DIV | 6 | **4** | |
+| byte-exactness | 42/42 + 400/400 wide | same, **plus** 16/16 full-32-bit named, 600/600 random | no accuracy cost |
+
+Fit in stock Qwen2.5-0.5B: per-token `d_model 411 ≤ 896`, `FFN-hidden 1124 ≤ 4864`,
+`≤ 24 layers/token` — the whole-ISA pipeline fits **with the compact divide**; with the
+schoolbook it did not (the divide alone was three-quarters of the FFN).
+
+```mermaid
+flowchart LR
+    subgraph proofs ["the proof layer underneath (all ∀, all machine-checked)"]
+        P1["L9: ε_r over ALL<br/>2³²−1 divisors"] --> P4["DIV/MOD byte-exact<br/>∀ pairs, b ≥ 1"]
+        P2["L10 margin + Z3/Lean<br/>div_corrector"] --> P4
+        P3["§555 magic floor:<br/>Z3 (IEEE) + Lean"] --> P4
+        P5["W-B: the MAGIC_FOLD<br/>optimizer pass ∀ 2⁶⁴<br/>(corrector carries it)"] --> P4
+    end
+```
+
+Escape hatches: `C4_DIVMOD_SCHOOLBOOK=1` restores the digit-recurrence form; the
+golden builds never reach this path (`_div_logsink()` false in production defaults) —
+the compact divide lives on the log-sink / whole-ISA branch only.
