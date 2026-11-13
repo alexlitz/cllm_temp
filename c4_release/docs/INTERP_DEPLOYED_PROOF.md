@@ -102,13 +102,15 @@ int64 fold + mask is exact integer arithmetic.  With **T1c** (the
 decomposition ≡ A·B mod 2³², Z3) this proves MUL for all 2⁶⁴ pairs.
 
 **W2d — §653 reciprocal on the deployed implementation.**  ε_r =
-|r·b − 1| over 2²⁴ + adversarial divisors (default) / ALL 2³²−1
-divisors (`--full`), plus BIT-IDENTITY vs the substrate's
-`attn_sink` sinkval lane (L9's subject) — every divisor checked in the
-default run, every 16th chunk of the full sweep — the deployed batched
-code is the same op sequence, so L9's exhaustion transfers; the
-deployed function is also swept itself.  Margin arithmetic
-(L10-style): |qf − a/b| ≤ 2³²·(ε_r + 2⁻⁵³) ≪ 0.25.
+|r·b − 1| over ALL **4,294,967,295** divisors (the `--full` run; the
+default run covers 2²⁴ + adversarial): **ε_r ≤ 2.109e−15** — the same
+bound INTERP_PROOF's L9 measured for the substrate (2.11e−15) — plus
+BIT-IDENTITY vs the substrate's `attn_sink` sinkval lane (L9's
+subject) on every divisor checked (all of them in the default run,
+2.68e8 of them in the full sweep): the deployed batched code is the
+same op sequence, so L9's exhaustion transfers; the deployed function
+is also swept itself.  Margin arithmetic (L10-style): |qf − a/b| ≤
+2³²·(ε_r + 2⁻⁵³) = 9.5e−6 ≪ 0.25.
 
 **W2e — divmod adversarial pairs.**  Exact quotients (a = k·b lanes),
 small divisors, powers of two, byte boundaries: L-inf = 0.
@@ -249,10 +251,11 @@ the composition end-to-end on fresh programs.
 
 ```bash
 cd c4_release
-PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python analysis/interp_deployed/proof_deployed.py          # ~50 min
-PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python analysis/interp_deployed/proof_deployed.py --full   # + ~40 min (all 2^32-1 divisors)
-PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python analysis/interp_deployed/proof_deployed.py --quick  # smoke
+PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python analysis/interp_deployed/proof_deployed.py          # 18 min measured (RSS 3.3 GB)
+PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python analysis/interp_deployed/proof_deployed.py --full   # 39 min measured (the §653 sweep over ALL 2^32-1 divisors; RSS 3.4 GB)
+PYTHONHASHSEED=0 OMP_NUM_THREADS=4 python analysis/interp_deployed/proof_deployed.py --quick  # smoke (~4 min)
 ```
 
 Artifacts: `analysis/interp_deployed/results/deployed_proof.json`,
-`analysis/interp_deployed/results/deployed_proof_full.json`.
+`analysis/interp_deployed/results/deployed_proof_full.json`
+(`torch 2.10.0+cu128`, `z3 5.4.1`, CPU-only, `PYTHONHASHSEED=0`).
