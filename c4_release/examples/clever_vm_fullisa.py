@@ -649,9 +649,18 @@ class FullISACleverVM(CleverVM):
         a_l = [self._limb(a, i) for i in range(MUL_LIMBS)]
         b_l = [self._limb(b, i) for i in range(MUL_LIMBS)]
         out = limb_mul_from_limbs(a_l, b_l)            # 8 exact base-256 bytes
-        # recompose the low limbs up to the value width (mask fold takes the rest).
+        # Recompose ONLY the limbs below the value width into the fp64 scalar.
+        # Limbs p >= width-bytes are exact multiples of 2^width — folded away by
+        # the mask — but recomposing the FULL 64-bit product into ONE fp64 scalar
+        # first loses the low bits once it passes 2^53 (G5: MUL(0xFFFFFFFF,
+        # 0xFFFFFFFF) recomposed to 0xFFFFFFFE00000000 -> masked 0x0, not the
+        # exact 0x1 the fp32-limb machine and c4 give).  The width limbs alone
+        # recompose to < 2^(width+8) <= 2^40 < 2^53, so every intermediate of
+        # the recombination stays fp64-exact; the limb path still drives the
+        # dispatch unchanged (all 8 output limbs are still computed).
+        width_limbs = (int(m).bit_length() + 7) // 8   # bytes the mask covers
         prod = torch.zeros_like(a)
-        for p in range(MUL_OUT_LIMBS - 1, -1, -1):
+        for p in range(min(MUL_OUT_LIMBS, width_limbs) - 1, -1, -1):
             prod = prod * float(MUL_LIMB_RADIX) + out[p]
         return fp_mask(prod, m)
 
@@ -918,8 +927,18 @@ def ref_state_trace_syscalls(code: List[isa.Instr], max_steps: int = 512,
             ax = (vs >> ax) & mask
         elif op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             v = rw(sp) & mask; sp += 4; av = ax & mask
-            r = {isa.EQ: v == av, isa.NE: v != av, isa.LT: v < av,
-                 isa.GT: v > av, isa.LE: v <= av, isa.GE: v >= av}[op]
+            # C4's ordering comparisons (LT/GT/LE/GE) are SIGNED two's-complement
+            # on the 32-bit word (sign bit 31) — the same fold the ISA notes
+            # (``c4_min/isa.py`` :: interpret) and the authoritative oracle
+            # ``nibble_pure_forward_complete.ref_interpret`` use; EQ/NE are
+            # sign-agnostic.  This was a plain UNSIGNED compare (the 8-bit-slice
+            # convention), which forked from the ISA on every sign-crossing pair
+            # at 32 bits (the W7 oracle finding, analysis/interp_deployed).
+            # Under the 8-bit fold values are < 2^31, so nothing changes there.
+            sv = v - (1 << 32) if v & (1 << 31) else v       # signed 32-bit STK
+            sax = av - (1 << 32) if av & (1 << 31) else av   # signed 32-bit AX
+            r = {isa.EQ: v == av, isa.NE: v != av, isa.LT: sv < sax,
+                 isa.GT: sv > sax, isa.LE: sv <= sax, isa.GE: sv >= sax}[op]
             ax = 1 if r else 0
         elif op == isa.LI:
             ax = rw(ax) & mask
