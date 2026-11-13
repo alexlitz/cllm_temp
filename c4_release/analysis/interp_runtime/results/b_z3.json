@@ -1,0 +1,102 @@
+{
+ "G": 16.0,
+ "GT": 13.0,
+ "MEM_RECENCY": 8.0,
+ "S_exact_unrotated": 26.5625,
+ "T": 6,
+ "flag_noise_tolerance": 0.07142857142857142,
+ "head_dim": 64,
+ "lemmas": [
+  {
+   "name": "B1 ordinal strict monotonicity: i<j & a_i==a_j -> o_i<o_j  [n=8 symbolic addresses]",
+   "result": "unsat",
+   "s": 0.027
+  },
+  {
+   "name": "B1' consecutive same-address stores: o_j == o_i + 1  [n=8]",
+   "result": "unsat",
+   "s": 0.071
+  },
+  {
+   "name": "B1'' latest store has the maximal ordinal among its address  [n=8]",
+   "result": "unsat",
+   "s": 0.039
+  },
+  {
+   "name": "B2 thermometer agreement == T - 2|o-t|  (o,t in [0,6])",
+   "result": "unsat",
+   "s": 0.019
+  },
+  {
+   "name": "B2' agreement == T  <->  o == t",
+   "result": "unsat",
+   "s": 0.007
+  },
+  {
+   "name": "B2'' cap: counts c1<c2 with c1>=T share thermometer(min(c,T)) (saturation tie)",
+   "result": "unsat",
+   "s": 0.005
+  },
+  {
+   "name": "B2''' below cap: c1<c2<=T -> distinct codes",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B3 exact row (ham=0,d=0) scores > 0 (above the softmax1 sink) for every recency phase",
+   "result": "unsat",
+   "s": 0.003
+  },
+  {
+   "name": "B3' any address mismatch (ham>=1) -> score < 0 (below sink) for every recency phase",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B3'' same address, wrong ordinal class (d>=1) -> score < 0 for every recency phase",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B3''' margin exact-vs-same-address-wrong-ordinal >= 42.25*d - 16 (>= 26.25)",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B3'''' TSTAR=0 (no class flag) -> every store row scores < 0 -> ZFOD / sink",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B3v cross-address gap preserved: with d=0 the sign structure of the address CAM is unchanged",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B4 select: any flag -> exactly one TSTAR, and it is the MAX set class  [T=6]",
+   "result": "unsat",
+   "s": 0.009
+  },
+  {
+   "name": "B4' gate sign robust to flag noise eps < 1/(2(T+1)) = 0.0714",
+   "result": "unsat",
+   "s": 0.007
+  },
+  {
+   "name": "B5 m<=T+1 stores: the class-t* row is EXACTLY the latest store (i == m-1)",
+   "result": "unsat",
+   "s": 0.001
+  },
+  {
+   "name": "B5' m>T+1 stores: the class-t* rows are ALL i>=T (m-T tied rows incl. the latest) -> recency tiebreak",
+   "result": "unsat",
+   "s": 0.001
+  }
+ ],
+ "margin_per_mismatched_lane": 42.25,
+ "margin_worst_case_with_recency": 26.25,
+ "n_bits": 8,
+ "proven": 17,
+ "rec_swing": 8.0,
+ "total": 17
+}

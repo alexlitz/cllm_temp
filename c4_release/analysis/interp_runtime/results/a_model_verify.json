@@ -1,0 +1,148 @@
+{
+ "programs": {
+  "M2_gap2_witness": {
+   "K": 2,
+   "bounded": {
+    "accepted": 6,
+    "all_matched": true,
+    "final_ax": 32,
+    "max_cache": 1,
+    "sched_read_after_free": 0,
+    "total_evicted": 30450,
+    "wall_s": 61.795260429382324
+   },
+   "decode_identical": true,
+   "gate_audit_bounded": {
+    "11": {
+     "gate_nonstore_range": [
+      -146309.75,
+      -146309.75
+     ],
+     "gate_store_range": [
+      0.0,
+      0.0
+     ],
+     "keep_mismatch": 0,
+     "rows": 183
+    },
+    "7": {
+     "gate_nonstore_range": [
+      -146309.75,
+      -146309.75
+     ],
+     "gate_store_range": [
+      0.0,
+      0.0
+     ],
+     "keep_mismatch": 0,
+     "rows": 183
+    }
+   },
+   "global_head_weights_bounded": {},
+   "global_head_weights_unbounded": {
+    "150": [
+     [
+      81,
+      8.75651089272076e-27
+     ],
+     [
+      141,
+      1.0
+     ]
+    ]
+   },
+   "hidden_linf_at_query_rows": {
+    "block11(stack-pop-cam)": [
+     7.005208714176608e-26,
+     150,
+     1626
+    ],
+    "block263(last)": [
+     7.005208714176608e-26,
+     150,
+     1626
+    ],
+    "block7(mem-cam)": [
+     0.0,
+     null,
+     null
+    ]
+   },
+   "steps": 6,
+   "unbounded": {
+    "accepted": 6,
+    "all_matched": true,
+    "final_ax": 32,
+    "max_cache": 177,
+    "wall_s": 92.82462477684021
+   }
+  },
+  "P0_store_load": {
+   "K": 8,
+   "bounded": {
+    "accepted": 7,
+    "all_matched": true,
+    "final_ax": 66,
+    "max_cache": 2,
+    "sched_read_after_free": 0,
+    "total_evicted": 37892,
+    "wall_s": 69.72811627388
+   },
+   "decode_identical": true,
+   "gate_audit_bounded": {
+    "11": {
+     "gate_nonstore_range": [
+      -146309.75,
+      -146309.75
+     ],
+     "gate_store_range": [
+      0.0,
+      0.0
+     ],
+     "keep_mismatch": 0,
+     "rows": 211
+    },
+    "7": {
+     "gate_nonstore_range": [
+      -146309.75,
+      -146309.75
+     ],
+     "gate_store_range": [
+      0.0,
+      0.0
+     ],
+     "keep_mismatch": 0,
+     "rows": 211
+    }
+   },
+   "global_head_weights_bounded": {},
+   "global_head_weights_unbounded": {},
+   "hidden_linf_at_query_rows": {
+    "block11(stack-pop-cam)": [
+     0.0,
+     null,
+     null
+    ],
+    "block263(last)": [
+     0.0,
+     null,
+     null
+    ],
+    "block7(mem-cam)": [
+     0.0,
+     null,
+     null
+    ]
+   },
+   "steps": 7,
+   "unbounded": {
+    "accepted": 7,
+    "all_matched": true,
+    "final_ax": 66,
+    "max_cache": 204,
+    "wall_s": 69.5899727344513
+   }
+  }
+ },
+ "rss_gb": 4.456176
+}

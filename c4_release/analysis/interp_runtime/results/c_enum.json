@@ -1,0 +1,96 @@
+{
+ "accepted_total": {
+  "clean": {
+   "dcam": 7966,
+   "dcam+addr": 7966,
+   "softmax": 7966,
+   "store_check": 7966
+  },
+  "read_resolution_addr_selfconsistent": {
+   "dcam": 14930,
+   "dcam+addr": 0,
+   "softmax": 13266,
+   "store_check": 13266
+  },
+  "read_resolution_val_selfconsistent": {
+   "dcam": 14930,
+   "dcam+addr": 14930,
+   "softmax": 0,
+   "store_check": 0
+  },
+  "reg_corrupt": {
+   "dcam": 0,
+   "dcam+addr": 0,
+   "softmax": 0,
+   "store_check": 0
+  },
+  "store_addr_selfconsistent": {
+   "dcam": 11744,
+   "dcam+addr": 11744,
+   "softmax": 11744,
+   "store_check": 0
+  },
+  "store_val_selfconsistent": {
+   "dcam": 11744,
+   "dcam+addr": 11744,
+   "softmax": 11744,
+   "store_check": 0
+  }
+ },
+ "accepted_wrong": {
+  "clean": {
+   "dcam": 0,
+   "dcam+addr": 0,
+   "softmax": 0,
+   "store_check": 0
+  },
+  "read_resolution_addr_selfconsistent": {
+   "dcam": 1040,
+   "dcam+addr": 0,
+   "softmax": 0,
+   "store_check": 0
+  },
+  "read_resolution_val_selfconsistent": {
+   "dcam": 5294,
+   "dcam+addr": 5294,
+   "softmax": 0,
+   "store_check": 0
+  },
+  "reg_corrupt": {
+   "dcam": 0,
+   "dcam+addr": 0,
+   "softmax": 0,
+   "store_check": 0
+  },
+  "store_addr_selfconsistent": {
+   "dcam": 1192,
+   "dcam+addr": 1192,
+   "softmax": 1192,
+   "store_check": 0
+  },
+  "store_val_selfconsistent": {
+   "dcam": 2156,
+   "dcam+addr": 2156,
+   "softmax": 2156,
+   "store_check": 0
+  }
+ },
+ "classes": {
+  "clean": 7966,
+  "read_resolution_addr_selfconsistent": 14930,
+  "read_resolution_val_selfconsistent": 14930,
+  "reg_corrupt": 38418,
+  "store_addr_selfconsistent": 11744,
+  "store_val_selfconsistent": 11744
+ },
+ "n_programs": 7966,
+ "theorems": {
+  "clean_always_accepted": true,
+  "dcam_adds_read_resolution_classes": true,
+  "reg_corrupt_always_caught": true,
+  "softmax_wrong_only_store_content": true,
+  "store_check_never_accepts_wrong": true,
+  "verify_addr_closes_addr_swapped_resolution_only": true
+ },
+ "verdict": "PASS"
+}

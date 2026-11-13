@@ -1,0 +1,51 @@
+{
+ "constants": {
+  "ADDR_BITS": 32,
+  "BIAS": 15500000.0,
+  "EFF": 500000.0,
+  "FRAME_LEN": 30,
+  "INGEST_EFF": 4000.0,
+  "INGEST_RECENCY": 6.0,
+  "MEM_ALIBI_SLOPE": 1.0,
+  "PEN_GATE": 1600000000.0
+ },
+ "derived": {
+  "ingest_one_frame_deficit": 180.0,
+  "ingest_one_frame_exact_zero_fp32": true,
+  "ingest_one_frame_exact_zero_fp64": false,
+  "nonstore_exact_zero_any_dtype": true,
+  "nonstore_gate_deficit": 1600000000.0,
+  "superseded_gap_frames_for_exact_zero_fp32": 4,
+  "superseded_gap_frames_for_exact_zero_fp64": 25
+ },
+ "fp32": {
+  "denormals_kept": true,
+  "exp(-100)": 3.783505853677006e-44,
+  "exp_at_boundary": 1.401298464324817e-45,
+  "exp_zero_below": -103.97208023071289
+ },
+ "fp64": {
+  "denormals_kept": true,
+  "exp(-100)": 3.720075976020836e-44,
+  "exp_at_boundary": 5e-324,
+  "exp_zero_below": -745.1332191019411
+ },
+ "softmax1": {
+  "fp32": {
+   "first_delta_with_zero_weight": 104.0,
+   "weight_at_delta_120": 0.0,
+   "weight_at_delta_180": 0.0,
+   "weight_at_delta_30": 9.356348297040809e-14,
+   "weight_at_delta_60": 8.755317586527217e-27,
+   "weight_at_delta_90": 8.192887653460048e-40
+  },
+  "fp64": {
+   "first_delta_with_zero_weight": 746.0,
+   "weight_at_delta_120": 7.666603883888463e-53,
+   "weight_at_delta_180": 6.713269942260028e-79,
+   "weight_at_delta_30": 9.35634863612656e-14,
+   "weight_at_delta_60": 8.755318290190251e-27,
+   "weight_at_delta_90": 8.192896753179077e-40
+  }
+ }
+}

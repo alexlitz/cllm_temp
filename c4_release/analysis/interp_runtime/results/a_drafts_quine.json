@@ -1,0 +1,46 @@
+{
+ "frame_len": 30,
+ "slope": 1.0,
+ "which": "quine",
+ "workloads": [
+  {
+   "exact_live_store_rows_max": 56,
+   "exact_sched": {
+    "dead_unread": 57,
+    "live": 0,
+    "read_after_free": 0,
+    "superseded": 270
+   },
+   "halted": true,
+   "label": "quine_prtf",
+   "n_distinct_addrs": 57,
+   "n_reads": 435,
+   "n_stores": 327,
+   "reads_with_bitvisible_superseded_row_fp32": 0,
+   "resolve_vs_oracle_mismatch": 0,
+   "source_bytes": 54,
+   "steps": 1199,
+   "store_rows_fraction_of_stream": 0.008698890691920938,
+   "supersession_gaps_frames": {
+    "fp32_zero_gap_frames": 4,
+    "fp64_zero_gap_frames": 25,
+    "hist_le_8": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 1,
+     "6": 108,
+     "7": 0,
+     "8": 0
+    },
+    "min": 5,
+    "n": 270,
+    "n_gap_lt_fp32_zero_gap": 0,
+    "n_gap_lt_fp64_zero_gap": 270
+   },
+   "tokens": 37591,
+   "visible_output_equals_source": true
+  }
+ ]
+}

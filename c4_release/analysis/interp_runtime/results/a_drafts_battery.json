@@ -1,0 +1,155 @@
+{
+ "frame_len": 30,
+ "slope": 1.0,
+ "which": "battery",
+ "workloads": [
+  {
+   "exact_live_store_rows_max": 2,
+   "exact_sched": {
+    "dead_unread": 5,
+    "live": 0,
+    "read_after_free": 0,
+    "superseded": 40
+   },
+   "halted": true,
+   "label": "loop_countdown_10",
+   "n_distinct_addrs": 5,
+   "n_reads": 54,
+   "n_stores": 45,
+   "reads_with_bitvisible_superseded_row_fp32": 0,
+   "resolve_vs_oracle_mismatch": 0,
+   "steps": 165,
+   "store_rows_fraction_of_stream": 0.009089072914562714,
+   "supersession_gaps_frames": {
+    "fp32_zero_gap_frames": 4,
+    "fp64_zero_gap_frames": 25,
+    "hist_le_8": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 11,
+     "6": 0,
+     "7": 0,
+     "8": 0
+    },
+    "min": 5,
+    "n": 40,
+    "n_gap_lt_fp32_zero_gap": 0,
+    "n_gap_lt_fp64_zero_gap": 40
+   },
+   "tokens": 4951
+  },
+  {
+   "exact_live_store_rows_max": 4,
+   "exact_sched": {
+    "dead_unread": 7,
+    "live": 0,
+    "read_after_free": 0,
+    "superseded": 174
+   },
+   "halted": true,
+   "label": "nested_3x12",
+   "n_distinct_addrs": 7,
+   "n_reads": 218,
+   "n_stores": 181,
+   "reads_with_bitvisible_superseded_row_fp32": 0,
+   "resolve_vs_oracle_mismatch": 0,
+   "steps": 658,
+   "store_rows_fraction_of_stream": 0.009168735119801428,
+   "supersession_gaps_frames": {
+    "fp32_zero_gap_frames": 4,
+    "fp64_zero_gap_frames": 25,
+    "hist_le_8": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 46,
+     "6": 0,
+     "7": 0,
+     "8": 6
+    },
+    "min": 4,
+    "n": 174,
+    "n_gap_lt_fp32_zero_gap": 0,
+    "n_gap_lt_fp64_zero_gap": 164
+   },
+   "tokens": 19741
+  },
+  {
+   "exact_live_store_rows_max": 3,
+   "exact_sched": {
+    "dead_unread": 21,
+    "live": 0,
+    "read_after_free": 0,
+    "superseded": 101
+   },
+   "halted": true,
+   "label": "malloc_16",
+   "n_distinct_addrs": 21,
+   "n_reads": 139,
+   "n_stores": 122,
+   "reads_with_bitvisible_superseded_row_fp32": 0,
+   "resolve_vs_oracle_mismatch": 0,
+   "steps": 402,
+   "store_rows_fraction_of_stream": 0.010115247491916094,
+   "supersession_gaps_frames": {
+    "fp32_zero_gap_frames": 4,
+    "fp64_zero_gap_frames": 25,
+    "hist_le_8": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 33,
+     "5": 18,
+     "6": 0,
+     "7": 0,
+     "8": 0
+    },
+    "min": 4,
+    "n": 101,
+    "n_gap_lt_fp32_zero_gap": 0,
+    "n_gap_lt_fp64_zero_gap": 100
+   },
+   "tokens": 12061
+  },
+  {
+   "exact_live_store_rows_max": 3,
+   "exact_sched": {
+    "dead_unread": 17,
+    "live": 0,
+    "read_after_free": 0,
+    "superseded": 77
+   },
+   "halted": true,
+   "label": "malloc_free_12",
+   "n_distinct_addrs": 17,
+   "n_reads": 107,
+   "n_stores": 94,
+   "reads_with_bitvisible_superseded_row_fp32": 0,
+   "resolve_vs_oracle_mismatch": 0,
+   "steps": 310,
+   "store_rows_fraction_of_stream": 0.0101064401677239,
+   "supersession_gaps_frames": {
+    "fp32_zero_gap_frames": 4,
+    "fp64_zero_gap_frames": 25,
+    "hist_le_8": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 25,
+     "5": 14,
+     "6": 0,
+     "7": 0,
+     "8": 0
+    },
+    "min": 4,
+    "n": 77,
+    "n_gap_lt_fp32_zero_gap": 0,
+    "n_gap_lt_fp64_zero_gap": 76
+   },
+   "tokens": 9301
+  }
+ ]
+}

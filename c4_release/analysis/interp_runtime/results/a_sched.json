@@ -1,0 +1,14 @@
+{
+ "exact_audit_nonzero": 0,
+ "exact_evict_frame_le_read": 0,
+ "exact_tighter_or_equal": 2110425,
+ "exact_unserved": 0,
+ "max_cache_exact_over_live": 1,
+ "mismatch_examples": [],
+ "reads": 937988,
+ "resolve_mismatch": 0,
+ "sup_unserved": 0,
+ "traces": 459872,
+ "verdict": "PASS",
+ "wall_s": 46.29093360900879
+}

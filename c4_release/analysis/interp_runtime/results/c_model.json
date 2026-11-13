@@ -1,0 +1,419 @@
+{
+ "program": [
+  "IMM 200",
+  "PSH 0",
+  "IMM 66",
+  "SI 0",
+  "IMM 200",
+  "LI 0",
+  "HALT 0"
+ ],
+ "rss_gb": 3.640496,
+ "scenarios": {
+  "E_log_store_addr_selfconsistent": {
+   "draft_final_ax": 0,
+   "expect": "accepted, WRONG (0) on every path",
+   "runs": {
+    "direct_cam": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 0,
+     "first_mismatch": null,
+     "wall_s": 53.08838891983032
+    },
+    "direct_cam+verify_addr": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 0,
+     "first_mismatch": null,
+     "wall_s": 58.027228593826294
+    },
+    "faithful_attn_evict": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 0,
+     "first_mismatch": null,
+     "wall_s": 56.207035541534424
+    },
+    "softmax": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 0,
+     "first_mismatch": null,
+     "wall_s": 50.03540325164795
+    }
+   }
+  },
+  "E_log_store_value_selfconsistent": {
+   "draft_final_ax": 99,
+   "expect": "store content draft-authored on EVERY path -> accepted, WRONG (99)",
+   "runs": {
+    "direct_cam": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 49.226970195770264
+    },
+    "direct_cam+verify_addr": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 50.17274332046509
+    },
+    "faithful_attn_evict": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 49.02195501327515
+    },
+    "softmax": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 52.10017108917236
+    }
+   }
+  },
+  "E_tbl_resolution_addr": {
+   "draft_final_ax": 99,
+   "expect": "direct-CAM accepts WRONG; +VERIFY_ADDR catches",
+   "runs": {
+    "direct_cam": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 49.76456642150879
+    },
+    "direct_cam+verify_addr": {
+     "accepted": 0,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": {
+      "draft_addr": 201,
+      "head": 20,
+      "kind": "mem",
+      "model_addr": 200,
+      "query_pos": 180
+     },
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "addr": 200
+      },
+      "kind": "cam_addr",
+      "query_pos": 180,
+      "step": 5,
+      "want": {
+       "addr": 201
+      }
+     },
+     "wall_s": 51.24966788291931
+    },
+    "faithful_attn_evict": {
+     "accepted": 5,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      },
+      "kind": "mismatch",
+      "query_pos": 180,
+      "step": 5,
+      "want": {
+       "ax": 99,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      }
+     },
+     "wall_s": 53.815330505371094
+    },
+    "softmax": {
+     "accepted": 5,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      },
+      "kind": "mismatch",
+      "query_pos": 180,
+      "step": 5,
+      "want": {
+       "ax": 99,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      }
+     },
+     "wall_s": 56.008331298828125
+    }
+   }
+  },
+  "E_tbl_resolution_value": {
+   "draft_final_ax": 99,
+   "expect": "direct-CAM accepts WRONG; softmax/faithful reject",
+   "runs": {
+    "direct_cam": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 46.05601906776428
+    },
+    "direct_cam+verify_addr": {
+     "accepted": 7,
+     "accepted_wrong": true,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 99,
+     "first_mismatch": null,
+     "wall_s": 47.93437361717224
+    },
+    "faithful_attn_evict": {
+     "accepted": 5,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      },
+      "kind": "mismatch",
+      "query_pos": 180,
+      "step": 5,
+      "want": {
+       "ax": 99,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      }
+     },
+     "wall_s": 57.82409715652466
+    },
+    "softmax": {
+     "accepted": 5,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      },
+      "kind": "mismatch",
+      "query_pos": 180,
+      "step": 5,
+      "want": {
+       "ax": 99,
+       "bp": 252,
+       "pc": 6,
+       "sp": 252
+      }
+     },
+     "wall_s": 49.32232403755188
+    }
+   }
+  },
+  "R1_register_token_corrupt": {
+   "draft_final_ax": 66,
+   "expect": "caught at step 2 on every path",
+   "runs": {
+    "direct_cam": {
+     "accepted": 2,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      },
+      "kind": "mismatch",
+      "query_pos": 90,
+      "step": 2,
+      "want": {
+       "ax": 67,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      }
+     },
+     "wall_s": 64.13260459899902
+    },
+    "direct_cam+verify_addr": {
+     "accepted": 2,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      },
+      "kind": "mismatch",
+      "query_pos": 90,
+      "step": 2,
+      "want": {
+       "ax": 67,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      }
+     },
+     "wall_s": 63.80309581756592
+    },
+    "faithful_attn_evict": {
+     "accepted": 2,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      },
+      "kind": "mismatch",
+      "query_pos": 90,
+      "step": 2,
+      "want": {
+       "ax": 67,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      }
+     },
+     "wall_s": 61.50588083267212
+    },
+    "softmax": {
+     "accepted": 2,
+     "accepted_wrong": false,
+     "all_matched": false,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": null,
+     "first_mismatch": {
+      "got": {
+       "ax": 66,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      },
+      "kind": "mismatch",
+      "query_pos": 90,
+      "step": 2,
+      "want": {
+       "ax": 67,
+       "bp": 252,
+       "pc": 3,
+       "sp": 248
+      }
+     },
+     "wall_s": 61.023239612579346
+    }
+   }
+  },
+  "clean": {
+   "draft_final_ax": 66,
+   "expect": "accept, correct",
+   "runs": {
+    "direct_cam": {
+     "accepted": 7,
+     "accepted_wrong": false,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 66,
+     "first_mismatch": null,
+     "wall_s": 52.89764094352722
+    },
+    "direct_cam+verify_addr": {
+     "accepted": 7,
+     "accepted_wrong": false,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 66,
+     "first_mismatch": null,
+     "wall_s": 63.38909888267517
+    },
+    "faithful_attn_evict": {
+     "accepted": 7,
+     "accepted_wrong": false,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 66,
+     "first_mismatch": null,
+     "wall_s": 61.09808945655823
+    },
+    "softmax": {
+     "accepted": 7,
+     "accepted_wrong": false,
+     "all_matched": true,
+     "cam_addr_divergence": null,
+     "decoded_final_ax": 66,
+     "first_mismatch": null,
+     "wall_s": 72.48420333862305
+    }
+   }
+  }
+ },
+ "theorems": {
+  "clean_accepted_everywhere": true,
+  "register_corruption_caught_everywhere": true,
+  "resolution_addr_corrupt_caught_by_verify_addr": true,
+  "resolution_value_corrupt_accepted_wrong_direct_cam_only": true,
+  "store_addr_selfconsistent_accepted_wrong_everywhere": true,
+  "store_value_selfconsistent_accepted_wrong_everywhere": true
+ },
+ "truth_final_ax": 66
+}
