@@ -1,0 +1,40 @@
+{
+ "config": "bv8-linear-smt",
+ "encoding": "bv8-linear",
+ "tactic": "smt",
+ "attempts": [
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-smt",
+   "encoding": "bv8-linear",
+   "tactic": "smt",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-smt",
+   "encoding": "bv8-linear",
+   "tactic": "smt",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-linear-smt",
+   "encoding": "bv8-linear",
+   "tactic": "smt",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  }
+ ]
+}

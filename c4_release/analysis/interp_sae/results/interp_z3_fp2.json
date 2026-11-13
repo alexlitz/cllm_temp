@@ -1,0 +1,525 @@
+{
+ "meta": {
+  "script": "analysis/interp_z3_fp2.py",
+  "z3": "5.4.1",
+  "python": "3.12.6",
+  "wall_s": 2242.6,
+  "method": "validity by unsat; decomposition \u2014 each rounding step a lemma over a fresh fp64 constant pinned by the previous lemma's conclusion; CHAIN lemma = ground modus ponens on the actual terms",
+  "axioms": [
+   "A1: silu(x)==x for fp64 x>=36; silu(0)==0; silu(x)==-0.0 for x<=-746 (interp_proof L1, exhausted externally)"
+  ],
+  "within_bounds_exactly_representable": true,
+  "env": {
+   "PYTHONHASHSEED": "0",
+   "OMP_NUM_THREADS": "2"
+  }
+ },
+ "lemmas": [
+  {
+   "name": "ADD.1 lane-up: |fl(C*fl(u/255)) - u*1e6| <= 2^-25 and u==0 -> +0, all u",
+   "column": "add",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [],
+   "status": "unsat",
+   "seconds": 10.9,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "ADD.2 sum: |fl(tu+tv) - (u+v)*1e6| <= 2^-23 and u==v==0 -> +0",
+   "column": "add",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "ADD.1(tu,u)",
+    "ADD.1(tv,v)"
+   ],
+   "status": "unsat",
+   "seconds": 270.5,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "ADD.3 bridge: ADD.2(s) -> s == +0 or s >= 36",
+   "column": "add",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "ADD.2(s,u,v)"
+   ],
+   "status": "unsat",
+   "seconds": 0.4,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "ADD.4 div: ADD.2(s) -> |fl(s/S) - (u+v)| < 0.1",
+   "column": "add",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "ADD.2(s,u,v)"
+   ],
+   "status": "unsat",
+   "seconds": 190.9,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "ADD.5 silu-elim [A1]: (s == +0 or s >= 36) -> silu(s) == s",
+   "column": "add",
+   "tier": "A1",
+   "tactic": "default",
+   "hypotheses": [
+    "A1 (quantified; exhausted in interp_proof L1)"
+   ],
+   "status": "unsat",
+   "seconds": 0.0,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "ADD.6 compose: silu(s)==s and bnd(fl(s/S)) -> bnd(fl(silu(s)/S))",
+   "column": "add",
+   "tier": "QF",
+   "tactic": "default",
+   "hypotheses": [],
+   "status": "unsat",
+   "seconds": 0.2,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "ADD.CHAIN: instances of ADD.1-6 on the actual terms -> |r-(u+v)| < 0.1 (the interp_z3 add-col statement)",
+   "column": "add",
+   "tier": "A1",
+   "tactic": "default",
+   "hypotheses": [
+    "ADD.1..ADD.6 ground instances"
+   ],
+   "status": "unsat",
+   "seconds": 0.0,
+   "proven": true,
+   "timeout_s": 1200,
+   "note": "the conclusion is interp_z3.t3 add-col with u,v:BV8"
+  },
+  {
+   "name": "SUB.1 lane-neg: |fl(-C*fl(v/255)) + v*1e6| <= 2^-25, v==255 -> -C, v==0 -> -0, all v",
+   "column": "sub",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [],
+   "status": "unsat",
+   "seconds": 15.9,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.2 sum1: |fl(tu+tn) - (u-v)*1e6| <= 2^-23 and u==0&v==255 -> -C",
+   "column": "sub",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "ADD.1(tu,u)",
+    "SUB.1(tn,v)"
+   ],
+   "status": "unsat",
+   "seconds": 584.0,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.3 sum2: |fl(s1+C) - (u+255-v)*1e6| <= 2^-22 and u==0&v==255 -> +0",
+   "column": "sub",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "SUB.2(s1,u,v)"
+   ],
+   "status": "unsat",
+   "seconds": 213.9,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.4 bridge: SUB.3(s) -> s == +0 or s >= 36",
+   "column": "sub",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "SUB.3(s,u,v)"
+   ],
+   "status": "unsat",
+   "seconds": 0.3,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.5 div: SUB.3(s) -> |fl(s/S) - (u+255-v)| < 0.1",
+   "column": "sub",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "SUB.3(s,u,v)"
+   ],
+   "status": "unsat",
+   "seconds": 134.8,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.6 silu-elim [A1]: (s == +0 or s >= 36) -> silu(s) == s",
+   "column": "sub",
+   "tier": "A1",
+   "tactic": "default",
+   "hypotheses": [
+    "A1 (quantified; exhausted in interp_proof L1)"
+   ],
+   "status": "unsat",
+   "seconds": 0.0,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.7 compose: silu(s)==s and bnd(fl(s/S)) -> bnd(fl(silu(s)/S))",
+   "column": "sub",
+   "tier": "QF",
+   "tactic": "default",
+   "hypotheses": [],
+   "status": "unsat",
+   "seconds": 0.2,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "SUB.CHAIN: instances of ADD.1, SUB.1-7 on the actual terms -> |r-(u+255-v)| < 0.1 (the interp_z3 sub-col statement)",
+   "column": "sub",
+   "tier": "A1",
+   "tactic": "default",
+   "hypotheses": [
+    "ADD.1, SUB.1..SUB.7 ground instances"
+   ],
+   "status": "unsat",
+   "seconds": 0.0,
+   "proven": true,
+   "timeout_s": 1200,
+   "note": "the conclusion is interp_z3.t3 sub-col with u,v:BV8"
+  },
+  {
+   "name": "MUL.1 gate-rt: fl(255*fl(v/255)) == v EXACTLY, all v",
+   "column": "mul",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [],
+   "status": "unsat",
+   "seconds": 11.2,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "MUL.2 bridge: ADD.1(tu) -> tu == +0 or tu >= 36",
+   "column": "mul",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "ADD.1(tu,u)"
+   ],
+   "status": "unsat",
+   "seconds": 0.3,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "MUL.3 prod: ADD.1(tu) -> |fl(tu*v) - u*v*1e6| <= 2^-16",
+   "column": "mul",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "ADD.1(tu,u)"
+   ],
+   "status": "unsat",
+   "seconds": 224.7,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "MUL.4 div: MUL.3(p) -> |fl(p/S) - u*v| < 1e-3",
+   "column": "mul",
+   "tier": "QF",
+   "tactic": "qffp",
+   "hypotheses": [
+    "MUL.3(p,u,v)"
+   ],
+   "status": "unsat",
+   "seconds": 584.0,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "MUL.5 silu-elim [A1]: (tu == +0 or tu >= 36) -> silu(tu) == tu",
+   "column": "mul",
+   "tier": "A1",
+   "tactic": "default",
+   "hypotheses": [
+    "A1 (quantified; exhausted in interp_proof L1)"
+   ],
+   "status": "unsat",
+   "seconds": 0.0,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "MUL.6 compose: silu(tu)==tu and g==v and bnd(fl(fl(tu*v)/S)) -> bnd(fl(fl(silu(tu)*g)/S))",
+   "column": "mul",
+   "tier": "QF",
+   "tactic": "default",
+   "hypotheses": [],
+   "status": "unsat",
+   "seconds": 0.4,
+   "proven": true,
+   "timeout_s": 1200
+  },
+  {
+   "name": "MUL.CHAIN: instances of ADD.1, MUL.1-6 on the actual terms -> |r-u*v| < 1e-3 (the interp_z3 mul-half statement)",
+   "column": "mul",
+   "tier": "A1",
+   "tactic": "default",
+   "hypotheses": [
+    "ADD.1, MUL.1..MUL.6 ground instances"
+   ],
+   "status": "unsat",
+   "seconds": 0.0,
+   "proven": true,
+   "timeout_s": 1200,
+   "note": "the conclusion is interp_z3.t3 mul-half with u,v:BV8"
+  }
+ ],
+ "column_theorems": {
+  "add": "PROVEN",
+  "sub": "PROVEN",
+  "mul": "PROVEN"
+ },
+ "tally": {
+  "proven": 22,
+  "total": 22
+ },
+ "portfolio": [
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unsat",
+   "seconds": 570.2,
+   "proven": true
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-smt",
+   "encoding": "bv8-linear",
+   "tactic": "smt",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-smt",
+   "encoding": "bv8-linear",
+   "tactic": "smt",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-linear-smt",
+   "encoding": "bv8-linear",
+   "tactic": "smt",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.4,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "add-col",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.6,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.8,
+   "proven": false,
+   "reason": "timeout"
+  }
+ ],
+ "sanity": [
+  {
+   "check": "ADD.2 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.5
+  },
+  {
+   "check": "ADD.3/4 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.1
+  },
+  {
+   "check": "SUB.2 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.6
+  },
+  {
+   "check": "SUB.3 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.4
+  },
+  {
+   "check": "SUB.4/5 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.3
+  },
+  {
+   "check": "MUL.2/3 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.2
+  },
+  {
+   "check": "MUL.4 hyps satisfiable (non-vacuous)",
+   "status": "sat",
+   "ok": true,
+   "seconds": 0.1
+  },
+  {
+   "check": "FALSE variant: lane bound 2^-27 must be SAT (counterexample at an inexact byte)",
+   "status": "sat",
+   "ok": true,
+   "counterexample_u": 133,
+   "seconds": 9.3,
+   "python_fp64_dust_at_u": 1.4901161193847656e-08
+  }
+ ]
+}

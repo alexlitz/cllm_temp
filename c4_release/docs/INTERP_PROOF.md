@@ -193,3 +193,100 @@ Reproduce: `lean analysis/interp_lean.lean` (toolchain
 configured, call `~/.elan/toolchains/leanprover--lean4---v4.36.0-rc2/bin/lean`
 directly).
 
+## fp columns in Z3, second attempt (W-Z3FP)
+
+`analysis/interp_z3_fp2.py` → `analysis/interp_sae/results/interp_z3_fp2.json`
+(`interp_z3.py` untouched). Subject: the three **T3 fp64 column lemmas**
+that `interp_z3.py` states in Z3's IEEE-754 theory and TIMES OUT on
+(240 s, default solver): for every byte pair (u,v), with xᵤ = fl(u/255),
+C = 255e6, S = 1e6, under axiom A1 (silu(x) = x for x ≥ 36, silu(0) = 0;
+exhausted in L1):
+
+- **add-col** `|fl(silu(fl(fl(C·xᵤ) + fl(C·xᵥ))) / S) − (u+v)| < 0.1`
+- **sub-col** `|fl(silu(fl(fl(fl(C·xᵤ) + fl(−C·xᵥ)) + C)) / S) − (u+255−v)| < 0.1`
+- **mul-half** `|fl(fl(silu(fl(C·xᵤ)) · fl(255·xᵥ)) / S) − u·v| < 1e-3`
+
+**Verdict: all three PROVEN (22/22 lemmas unsat, wall 2,243 s, Z3 5.4.1,
+one CPU thread, peak RSS < 1 GB).** Each column ends in a `CHAIN` lemma
+whose conclusion is interp_z3's statement verbatim except that u, v are
+`BitVec(8)` instead of `Int` with 0 ≤ u,v ≤ 255 (the identical domain, as
+a sort — Z3's fpa2bv/SAT path handles BV→FP conversion; the Int↔BV bridge
+forces the SMT core).
+
+**What closed it: decomposition, not tactics.** The single query asks the
+bit-blasted SAT instance to reason about four chained roundings (÷255,
+×255e6, +, ÷1e6) with a free 53-bit mantissa at every intermediate; no
+tactic/budget combination closes it (portfolio below). In
+`interp_z3_fp2.py` every rounding step is its own lemma over a FRESH fp64
+constant standing for the previous result, constrained by EXACTLY the
+previous lemma's conclusion — the same Python function (`lane_up_concl`,
+`sum_concl`, `sub1_concl`, `sub2_concl`, `prod_concl`) builds a lemma's
+conclusion and the next lemma's hypothesis, so the chaining is syntactic.
+With the intermediate pinned to an interval of a few ulps, bit-blasting
+ONE fp operation is cheap — including `fpDiv` with a free numerator, the
+step expected to be the wall. The `CHAIN` lemma then asserts the ground
+instances of every step on the ACTUAL chain terms plus the negated
+original claim; Z3 refutes it by unit propagation (0.0 s) — modus ponens
+checked by the solver on the real terms, no abstraction. The step times
+(committed run, `qffp` tactic unless noted):
+
+| step | ADD | SUB | MUL (half) |
+|---|---|---|---|
+| 1 lane | lane-up: `|fl(C·fl(u/255)) − u·1e6| ≤ 2⁻²⁵`, u=0 → +0 (10.9 s) | lane-neg: `|fl(−C·fl(v/255)) + v·1e6| ≤ 2⁻²⁵`, v=255 → −C, v=0 → −0 (15.9 s) | gate round-trip `fl(255·fl(v/255)) == v` EXACT (11.2 s) |
+| 2 | sum: free tᵤ,tᵥ ⊢ `|fl(tᵤ+tᵥ) − (u+v)·1e6| ≤ 2⁻²³`, u=v=0 → +0 (270.5 s) | sum1: free tᵤ,tₙ ⊢ `|fl(tᵤ+tₙ) − (u−v)·1e6| ≤ 2⁻²³`, (0,255) → −C (584.0 s) | bridge: free tᵤ ⊢ tᵤ = +0 ∨ tᵤ ≥ 36 (0.3 s) |
+| 3 | bridge: free s ⊢ s = +0 ∨ s ≥ 36 (0.4 s) | sum2: free s₁ ⊢ `|fl(s₁+C) − (u+255−v)·1e6| ≤ 2⁻²²`, (0,255) → +0 (213.9 s) | prod: free tᵤ ⊢ `|fl(tᵤ·v) − u·v·1e6| ≤ 2⁻¹⁶` (224.7 s) |
+| 4 | div: free s ⊢ `|fl(s/S) − (u+v)| < 0.1` (190.9 s) | bridge (0.3 s); div: free s ⊢ `|fl(s/S) − (u+255−v)| < 0.1` (134.8 s) | div: free p ⊢ `|fl(p/S) − u·v| < 1e-3` (584.0 s) |
+| 5 silu-elim [A1] | (s = +0 ∨ s ≥ 36) → silu(s) = s, default solver, quantifier instantiation (0.0 s) | same (0.0 s) | same on tᵤ (0.0 s) |
+| 6 compose | silu(s) = s ∧ bnd(fl(s/S)) → bnd(fl(silu(s)/S)) on the real fpDiv terms (0.2 s) | same (0.2 s) | + gate equality g = v (0.4 s) |
+| CHAIN | interp_z3 add-col (0.0 s) | interp_z3 sub-col (0.0 s) | interp_z3 mul-half (0.0 s) |
+
+Bound discipline: the lane bound 2⁻²⁵ covers the measured maximum 2⁻²⁶
+(exactly 1 ulp at 7 of the 256 bytes, the L2 "dust"); each ε (2⁻²⁵, 2⁻²³,
+2⁻²², 2⁻¹⁶) is exactly representable at EVERY centre of its domain
+(checked statically in `main()`, 2¹⁶ cases), so `within(x, c, ε)` reads
+literally as c−ε ≤ x ≤ c+ε, and all are ≪ the 0.1·S / 1e-3·S margins.
+Zero-exactness is carried explicitly (u=v=0 → s = +0; u=0, v=255 → s = +0)
+because an interval abstraction alone would lose it and A1 needs exactly
++0 or ≥ 36. A1 is used in ONE place per column (the silu-elim lemma).
+
+Non-vacuity (`--sanity`, recorded in the JSON): every step lemma's
+hypothesis set is SATISFIABLE (so no lemma is proven from a contradictory
+pin), and the deliberately FALSE variant — lane bound tightened to 2⁻²⁷,
+below the 1-ulp dust — comes back SAT with the counterexample u = 133,
+where Python fp64 confirms fl(C·fl(133/255)) − 133e6 = 2⁻²⁶. The solver
+is tracking the rounding, not refuting vacuously.
+
+**Portfolio on the UNDECOMPOSED lemmas (for the record;
+`--portfolio`, results in `interp_z3_fp2_portfolio_*.json`).** Nothing
+closes:
+
+| config (encoding / solver) | add-col | sub-col | mul-half |
+|---|---|---|---|
+| orig-int (interp_z3 verbatim: Int u,v, silu UF + A1) / default, 1200 s | unknown 1200.7 s | unknown 1200.6 s | unknown 1200.8 s |
+| bv8-linear (u,v BV8, silu := id) / `qffp` tactic (fpa2bv → SAT), 1200 s | unknown 1200.7 s | unknown 1200.7 s | unknown 1200.7 s |
+| bv8-uf (u,v BV8, silu UF + A1) / default, 900 s | unknown 900.4 s | unknown 900.7 s | unknown 900.7 s |
+| bv8-linear / explicit `simplify→propagate-values→fpa2bv→simplify→bit-blast→sat`, 600 s | unknown 600.2 s | unknown 600.2 s | **unsat 570.2 s** |
+| bv8-linear / `smt` core tactic, 600 s | unknown 600.2 s | unknown 600.2 s | unknown 600.2 s |
+
+The one tactic win: the explicit fpa2bv→bit-blast→sat pipeline (no
+`qffp` preprocessing) closes the undecomposed **mul-half** in its
+linear-region form in 570 s — the shallowest of the three chains (one
+product per operand, no sum). add-col and sub-col stay `unknown` under
+every configuration at the budgets above; a 1200 s attempt under this
+pipeline is recorded in the follow-up commit. (The `bv8-linear` form replaces silu by the
+identity — valid under A1 + bridge — so these attempts isolate the fp
+rounding chain itself: the pure-SAT path is the wall, not the
+uninterpreted function or the quantifier.)
+
+Honest scope: (i) the only statement change is the u,v sort (Int → BV8);
+(ii) the fp model is interp_z3's — each product rounded separately, then
+the sum, then `fpDiv` by S (the machine's ADD snap is `.div(SCALE)`; the
+MUL path's /S is a `W_down` multiply by fl((1/S)·pv/2³²) in
+`minflop_machine.py`, so the mul-half lemma is interp_z3's statement,
+proven as stated); (iii) these are solver certificates (UNSAT), not
+proof objects — same standard as the rest of the Z3 layer.
+
+Reproduce: `PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python
+analysis/interp_z3_fp2.py` (~40 min, CPU); portfolio:
+`python analysis/interp_z3_fp2.py --portfolio --budget 1200`.
+

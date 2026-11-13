@@ -1,0 +1,40 @@
+{
+ "config": "orig-int-default",
+ "encoding": "orig-int",
+ "tactic": "default",
+ "attempts": [
+  {
+   "lemma": "add-col",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.6,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.8,
+   "proven": false,
+   "reason": "timeout"
+  }
+ ]
+}

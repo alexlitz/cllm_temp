@@ -1,0 +1,39 @@
+{
+ "config": "bv8-linear-fpa2bv-sat",
+ "encoding": "bv8-linear",
+ "tactic": "fpa2bv-sat",
+ "attempts": [
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unsat",
+   "seconds": 570.2,
+   "proven": true
+  }
+ ]
+}

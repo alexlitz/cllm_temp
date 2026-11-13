@@ -1,0 +1,40 @@
+{
+ "config": "bv8-uf-default",
+ "encoding": "bv8-uf",
+ "tactic": "default",
+ "attempts": [
+  {
+   "lemma": "add-col",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.4,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.7,
+   "proven": false,
+   "reason": "timeout"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.7,
+   "proven": false,
+   "reason": "timeout"
+  }
+ ]
+}
