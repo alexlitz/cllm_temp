@@ -67,7 +67,10 @@ def alu_result(op: str, a: np.ndarray, b: np.ndarray, imm: np.ndarray,
     M = mask(W)
     a = a.astype(np.int64)
     b = b.astype(np.int64)
-    imm = imm.astype(np.int64)
+    # clamp like minflop_machine.readout does: the shift domain is imm < 32
+    # (corpus generates imm < W); unclamped shifts overflow int64 silently
+    # (found by analysis/interp_hypothesis_test.py: SHL(1, imm=63) gave 0)
+    imm = np.clip(imm.astype(np.int64), 0, 31)
     if op == "ADD":
         return (a + b) & M
     if op == "SUB":
