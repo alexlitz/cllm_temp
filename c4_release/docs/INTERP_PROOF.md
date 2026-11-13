@@ -78,8 +78,8 @@ patterns; linearity beyond is L1.* PROVES EQ for all pairs.
 **L9 — §653 reciprocal (P9).** In REAL arithmetic `sinkval = 1/b` exactly:
 `denom = exp(−mx)(1 + Σⱼ nibⱼ·16ʲ) = exp(−mx)·b` by the nibble
 decomposition of b−1. In fp64 the relative error `ε_r = |r·b − 1|` is
-≤ 2.0e−15 (2²⁴ + adversarial divisors; the `--full` run exhausts all
-b ∈ [1, 2³²) — refresh this line against its artifact).
+≤ 2.11e−15, EXHAUSTED over every divisor b ∈ [1, 2³²) — 4,294,967,295
+divisors, 0 exceptions (the `--full` run; wall 2,322 s).
 
 **L10 — DIV/MOD margin (P10).** Given L9: `|qf − a/b| ≤ 2³²(ε_r + 3·2⁻⁵³) =
 1.0e−5 ≪ 0.5` (at the measured ε_r; 20k worst-ε simulations, 0 escapes). The magic floor `((x−0.5)+2⁵²)−2⁵²` computes

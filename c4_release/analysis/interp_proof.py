@@ -39,7 +39,8 @@ import torch
 from analysis.interp_sae.minflop_machine import (D, M32, MinFlopLayerMachine,
                                                  OPS, SCALE)
 
-RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+RES = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                     "interp_sae", "results")
 OUT = {}
 
 DT = torch.float64
@@ -287,10 +288,11 @@ def p9_reciprocal(full):
     sec("P9", "§653 reciprocal error (%s)" % ("FULL 2^32" if full else "2^24 + adversarial"))
     m = MinFlopLayerMachine()
 
-    def r_of(b):
-        bi = torch.tensor(b, dtype=torch.int64)
-        x = torch.zeros(len(bi), 64, dtype=DT)
-        return m.attn_sink(x, bi, torch.zeros_like(bi))[:, D["sinkval"]]
+    def r_of_tensor(bt):
+        # tensor-native: an earlier .tolist() version cost ~0.5 GB of Python
+        # ints per chunk and leaked the arena up to ~10 GB RSS over the sweep
+        x = torch.zeros(len(bt), 64, dtype=DT)
+        return m.attn_sink(x, bt, torch.zeros_like(bt))[:, D["sinkval"]]
 
     bs = [np.arange(1, (1 << 32) if full else (1 << 24), dtype=np.int64)]
     if not full:
@@ -300,10 +302,11 @@ def p9_reciprocal(full):
                                             0x80000000, 0x7FFFFFFF])]))
     eps_max = 0.0
     for arr in bs:
-        for s in range(0, len(arr), 1 << 22):
-            chunk = arr[s:s + (1 << 22)]
-            r = r_of(chunk.tolist())
-            eps_max = max(eps_max, float(((r * torch.tensor(chunk, dtype=DT)) - 1.0).abs().max()))
+        for s0 in range(0, len(arr), 1 << 21):
+            bt = torch.from_numpy(arr[s0:s0 + (1 << 21)].astype(np.int64))
+            r = r_of_tensor(bt)
+            eps_max = max(eps_max, float(((r * bt.to(DT)) - 1.0).abs().max()))
+            del r, bt
     done("P9", eps_r=eps_max, n_divisors=int(sum(len(a) for a in bs)),
          sampled=not full,
          verdict="|r*b-1| <= %.3e everywhere checked" % eps_max)
