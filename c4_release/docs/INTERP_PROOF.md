@@ -18,6 +18,16 @@ lemma. Each lemma below names its method; `interp_proof.json` records the
 counts. Float semantics: fp64, IEEE-754 round-to-nearest-even, torch CPU
 ops (same as every committed run).
 
+## fp32-limb (W-A6)
+
+The fp32 16-bit-half **limb runtime** (`Fp32LimbFullISAVM`) is a different
+arithmetic path with its own exactness lemmas: see
+[`INTERP_FP32LIMB_PROOF.md`](INTERP_FP32LIMB_PROOF.md)
+(`analysis/interp_fp32limb/proof_limbs.py`) — all 12 ops exact ∀ pairs, gaps
+G1-G7 (SHR sign-fill, shift counts ≥ 2^16, signed-vs-unsigned CMP order,
+JSR mask, the fp64 baseline's own wide-MUL inexactness, device boundary)
+stated and witnessed.
+
 ## The lemmas
 
 **L1 — exact SiLU linearity (P1).** `silu(x) == x` for every fp64 `x ≥ 36`
