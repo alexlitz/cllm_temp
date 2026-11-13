@@ -1,0 +1,152 @@
+{
+ "scope_dir": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_all_head",
+ "path": "eager",
+ "ks": [
+  3
+ ],
+ "c4_min": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_all_head/c4_min",
+ "dim": 1564,
+ "blocks": 264,
+ "code_off": 0,
+ "digest": {
+  "path": "eager",
+  "n_tests": 12,
+  "n_fail": 11,
+  "model_all_ones_on_fail": false,
+  "draft_wrong": 0,
+  "fail_values": [
+   63,
+   71,
+   167,
+   263,
+   327,
+   367,
+   439,
+   511,
+   519,
+   2055,
+   32775
+  ],
+  "n_fail_values": 11,
+  "fail_ks": [
+   3
+  ]
+ },
+ "rows": [
+  {
+   "v": 263,
+   "k": 3,
+   "step": 3,
+   "want": 32,
+   "draft": 32,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 439,
+   "k": 3,
+   "step": 7,
+   "want": 54,
+   "draft": 54,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 511,
+   "k": 3,
+   "step": 11,
+   "want": 63,
+   "draft": 63,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 367,
+   "k": 3,
+   "step": 15,
+   "want": 45,
+   "draft": 45,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 327,
+   "k": 3,
+   "step": 19,
+   "want": 40,
+   "draft": 40,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 519,
+   "k": 3,
+   "step": 23,
+   "want": 64,
+   "draft": 64,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 167,
+   "k": 3,
+   "step": 27,
+   "want": 20,
+   "draft": 20,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 71,
+   "k": 3,
+   "step": 31,
+   "want": 8,
+   "draft": 8,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 63,
+   "k": 3,
+   "step": 35,
+   "want": 7,
+   "draft": 7,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 2055,
+   "k": 3,
+   "step": 39,
+   "want": 256,
+   "draft": 256,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 32775,
+   "k": 3,
+   "step": 43,
+   "want": 4096,
+   "draft": 4096,
+   "model": 0,
+   "ok": false
+  },
+  {
+   "v": 0,
+   "k": 3,
+   "step": 47,
+   "want": 0,
+   "draft": 0,
+   "model": 0,
+   "ok": true
+  }
+ ],
+ "eager_stats": {
+  "max_seq_len": "1471",
+  "max_cache_size": "98",
+  "total_evicted": "380154",
+  "steps": "49",
+  "n_blocks": "264"
+ }
+}

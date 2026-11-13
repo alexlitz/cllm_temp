@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/probe_r7_lanes.py", line 231, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/probe_r7_lanes.py", line 67, in main
+    spec.loader.exec_module(e2e)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/_agent_drawpatch_e2e_pipeline.py", line 80, in <module>
+    from c4_min import doom_drawpatch as DP
+ImportError: cannot import name 'doom_drawpatch' from 'c4_min' (/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/c4_min/__init__.py)

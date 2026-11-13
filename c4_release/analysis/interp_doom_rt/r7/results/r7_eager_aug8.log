@@ -1,0 +1,18 @@
+[doom] drafting 552,351 instrs to 4794 steps ...
+[doom] drafted 4794 steps; building model ...
+/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py:153: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  csr = w.to_sparse_csr()
+[built] blocks=264 dim=1224
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/probe_r7_eager.py", line 143, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/probe_r7_eager.py", line 113, in main
+    trace = run_pure_forward_cached(
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_pure_forward_cached.py", line 1481, in run_pure_forward_cached
+    apply_overlay_window(x, win_start, code, L, store_log,
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_pure_forward_cached.py", line 99, in apply_overlay_window
+    x_win[0, wi, L.CODE_OP[k]] = float(ins.op)
+                 ~~~~~~~~~^^^
+IndexError: list index out of range

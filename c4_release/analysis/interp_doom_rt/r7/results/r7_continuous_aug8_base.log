@@ -1,0 +1,16 @@
+[doom] drafting REAL doom bytecode (552,351 instrs), max_steps=4,794 ...
+[doom] drafted 4,794 steps halted=False in 1s (4636/s)
+[doom] generic DIV/MOD in drafted trace: 36  [38, 99, 154, 221, 1197]
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/_agent_doom_real_continuous.py", line 370, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/_agent_doom_real_continuous.py", line 321, in main
+    d, lo, hi = build_doom_draft(args.image, args.draft_steps, not args.no_skip_div)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/_agent_doom_real_continuous.py", line 212, in build_doom_draft
+    assert not win_dm, f"draft not DIV-free: {win_dm[:5]}"
+           ^^^^^^^^^^
+AssertionError: draft not DIV-free: [38, 99, 154, 221, 1197]

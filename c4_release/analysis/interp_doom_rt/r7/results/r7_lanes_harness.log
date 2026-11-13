@@ -1,0 +1,18 @@
+[doom] #829 pow2 strength-reduction: 92 DIV/MOD sites -> SHR/AND
+[doom] drafting REAL doom bytecode (552,351 instrs), max_steps=4,794 ...
+[doom] drafted 4,794 steps halted=False in 0.9s
+[doom] DIV-free REAL-doom trace: 4,794 steps (0 generic DIV/MOD)
+/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py:153: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  csr = w.to_sparse_csr()
+[built] blocks=264 dim=1224 9.2s memAvail=46.1GB
+
+[probe] scope=harness mismatches: 8 / 4794
+  lane   221 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[54, 4294967295] sp=[192, 192] bp=[204, 204]
+  lane  2084 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[288, 4294967295] sp=[200, 200] bp=[212, 212]
+  lane  2523 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[63, 4294967295] sp=[200, 200] bp=[212, 212]
+  lane  2796 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[40, 4294967295] sp=[200, 200] bp=[212, 212]
+  lane  3190 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[45, 4294967295] sp=[192, 192] bp=[204, 204]
+  lane  3742 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[32, 4294967295] sp=[192, 192] bp=[204, 204]
+  lane  4151 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[32, 4294967295] sp=[192, 192] bp=[204, 204]
+  lane  4560 op=SHR/prev=IMM ch=['ax'] pc=[552180, 552180] ax=[32, 4294967295] sp=[192, 192] bp=[204, 204]
+[probe] wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/results/r7_lanes_harness.json

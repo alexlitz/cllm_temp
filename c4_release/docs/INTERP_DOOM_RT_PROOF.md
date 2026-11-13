@@ -352,3 +352,72 @@ identities, tie-vs-margin analysis via the W-SE census rates) and the
 import-scope dim-1224/1464 split. The 60–77 fps claim's byte-exactness
 precondition is no longer established at the HEAD stack; the SHA gate (D7a),
 the fold differentials (D2/D3b), and the macro-op gate remain green.
+
+---
+
+## Postscript (2026-11-13, wave W-R7): R7 RESOLVED — resolved-as-(a), refined:
+HEAD is not the cause; the Aug-8 expectation row is stale
+
+Full evidence: `analysis/interp_doom_rt/r7/` (BISECTION.md + probe scripts +
+`results/r7_verdict.json`). Analysis-only; the pins and the `c4_doom` tree were
+never written (overlay scopes + runtime attribute wrapping only).
+
+**Reproduction (lane-level, first time).** The harness scope (the exact D7c
+subprocess import order, the real pinned `main()`) reproduces the 8/4,794
+deterministically. All 8 lanes are the **same site** — `pc 552180`, a `IMM 8;
+DIV` → `IMM 3; SHR` #829-pow2-rewrite site (the `(x+7)>>3` round-up divide) —
+all `ax`-channel only, and the model emits **`0xFFFFFFFF` on every one**. The
+window executes that site 36×: the 28 passing operands all have **bit 8
+clear**, the 8 failing ones (439, 2311, 511, 327, 367, 263×3) all have **bit 8
+set** — the predicate is exact.
+
+**Root cause (weights, not drift).** A synthetic SHR battery through the same
+composed machinery fails exactly `bit8(v)` (58/225 valid tests, all failures
+`0xFFFFFFFF`, draft always C-correct), and a runtime wrap of the batch decode
+dumps the raw AX nibble-dim floats: failing rows hold
+`[402, 631, 792, 987, 1182, 1377, 1572, 1835]` against a decode domain of
+`[0,16)` (passing rows hold clean `[4.0, 1.0, 0.0, …]`). Every nibble
+re-quantises to 15 ⇒ `AX=0xFFFFFFFF`. Magnitudes 30–100× out of domain — this
+is a **hard wrong-write by the SHR unit**, not a near-tie decode flip: no
+torch/CUDA version could have decoded these lanes correctly.
+
+**Bisection (verbatim table in r7/BISECTION.md).** No Aug-8→HEAD change moves
+the 8 lanes: the draft is byte-identical across scopes (0 diff lanes); the
+snapshot sha is unchanged since Aug 2; swapping **all 20 differing `c4_min`
+modules to HEAD** (pf_speculative with the W-O oracle fixes + store-check,
+nibble_pure_forward full-32, nibble_bitwise with the Nov tight-shifter, …)
+leaves the mismatch set bit-identical (dim still 1224). G1–G5 / exp2 /
+READ_SLOT_MAP live in `examples/*` files **absent from the pinned tree** — they
+cannot participate in D7c. The pinned Aug-8 *continuous* harness itself reports
+**8 mismatches today** on the pow2 image (with pipe-vs-serial still 0); its
+`--image base` mode is unrunnable (own DIV-free assert). The dim-1224/1464
+split is closed: 1224 under every faithful variant (HEAD-first crashes on
+`doom_drawpatch`, which exists only in the dangling pins); W-SE's dim-1464 run
+was a mixed-scope artifact of the earlier inline replication and carries no
+evidential weight.
+
+**Why Aug-8 recorded 0.** The in-repo Aug-8 byte-exactness evidence never
+executed SHR: `DOOM_REALTIME_ACHIEVED.md`'s transformer-half numbers match the
+**FPS harness** (`07ba1985:_agent_drawpatch_frame_fps.py`), which drafts
+3,000,000 steps **without** the #829 rewrite and asserts composed-vs-OFF — and
+the **un-rewritten 4,794-step window executes zero SHR** (census: DIV 36,
+SHR 0, SHL 0). The #829 rewrite *creates* the 36 SHR executions and thereby
+exposes the latent defect at 8 of them. The composition-table row "e2e harness
+L∞=0 assert (Aug 8)" above mis-attributes that evidence; no in-repo artifact
+shows the e2e pipeline's (rewrite + model-vs-draft) assert green.
+
+**Verdict.** **(a), refined.** (b) is refuted (nothing that changed since Aug-8
+moves the lanes); (c) is refuted as a remedy (the pin is faithful — pipeline
+sha == `07ba1985`'s, `c4_min` == `e33d3023`'s == `07ba1985`'s for every
+model-side module, `run_c4_min` == `c4_doom@1c1dfd4`'s — re-deriving the pins
+re-pins the same defective weights). The 8 lanes are **not** a W-O oracle-fork
+class; they are a **model-weights fork still live at HEAD** in the
+`c4_min` doom family's SHR unit, exposed by the #829 rewrite. Consequence: the
+D7c gate needs a **model fix** (the SHR unit of the `lib_neural` /
+`nibble_pure_forward` build; `b123d0bb`'s tight direct-nibble shifter is the
+in-repo precedent but is wired for the fits-0.5B family — the
+`nibble_bitwise@HEAD` swap proves it does not reach this build). Until then,
+record D7c as expecting **8 known-defect lanes**, and scope the 60–77 fps
+claim's byte-exactness precondition to the **un-rewritten (base) image** on
+this window. **R7 is CLOSED** (superseding residual: the SHR-unit model fix
+itself, which is production work, not analysis).
