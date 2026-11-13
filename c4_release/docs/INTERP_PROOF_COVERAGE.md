@@ -42,11 +42,15 @@ build_alu_ffn (§591/§593/§574 as W matrices), build_read_head (§653 RoPE sin
 | ALU FFN ∀-proofs | 🟡 broad batteries + battery-retest | ❌ | ❌ | ❌ | ❌ |
 | READ head (incl. the closed-form knockout predictor) | 🟡 291+120 buffers | ❌ | ❌ | ❌ | ❌ |
 
-### A5. Deployed runtimes: `examples/` cells, `Fp64WholeFullISAVM` (567-U)
+### A5. Deployed runtimes: `examples/` cells, `Fp64WholeFullISAVM` (567-U / 524 default)
+W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPLOYED_PROOF.md`.
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| §-cells (shared with A1's components) | 🟡 per-pass proofs (P1: 65,536 exhaustive) | ❌ | ❌ | ❌ | ❌ |
-| whole-machine ∀ byte-exactness | ❌ GAP (wiring argument over the 567-U composition) | ❌ | ❌ | ❌ | ❌ |
+| §-cells (shared with A1's components) | ✅ deployed §653 bit-identical to L9 subject + own ε_r sweep (--full: all 2³²−1); §593 half-products ALL 2³² pairs/term; fp_mask ALL 3·2³² reachable ints | ❌ | ❌ | ✅ T1a-T1i + T2a-c (134 lemmas; 3 instances open, each superseded by exhaustion) | ❌ |
+| NEW wiring: dispatch/commit/fetch | ✅ all 40 one-hots + all 40 ids + in/out-of-range PCs | ❌ | ❌ | ✅ one-hot select | ❌ |
+| NEW wiring: sorted CAM (latest-wins, lazy sort) | ✅ differential vs reverse-scan vs dict + no-dirty existing-key adversarial | ❌ | ❌ | ✅ array latest-wins | ❌ |
+| NEW wiring: READ head (fp32 RoPE sink) | ✅ EVERY distance Δ 1..65536 swept; leak ≤ 6.5e−4 → decode margin 0.49 ∀ buffers ≤ 65534 B | ❌ | ❌ | ➖ (fp32 argmax, margin arithmetic) | ❌ |
+| whole-machine ∀ byte-exactness | 🟡 per-step lemmas ∀ + STATED induction (not mechanized); 31 neural ops close; I/O syscalls + lib-subroutine lowering battery-only (gates re-run + 25 fresh random programs, all L-inf=0) | ❌ | ❌ | 🟡 | ❌ |
 
 ### A6. `Fp32LimbFullISAVM` — limb-split fp32 arithmetic
 🟡 byte-identical traces vs fp64 on the syscall program (506 steps); **own dust/rounding analysis unstarted** — different arithmetic path, A1's lemmas do not transfer directly.
@@ -87,4 +91,5 @@ libm (Flocq-scale, out of scope by design).
 2. **W-Lean**: T1 lemmas in Lean 4 core (toolchain installed at ~/.elan, v4.36.0-rc2).
 3. **W-A2**: restate machine2's exhaustive results as named lemmas + Z3.
 4. **W-B/C**: optimizer-pass + runtime-semantics equivalence layers (needs scoping).
-5. **W-A5/A6**: deployed fp64-whole wiring argument; fp32-limb dust analysis.
+5. **W-A5/A6**: ~~deployed fp64-whole wiring argument~~ (W-A5 DONE — see A5);
+   fp32-limb dust analysis still open.
