@@ -24,7 +24,7 @@
    "n_deviating": 0,
    "structure_recovered_pct": 83.621,
    "raw_residue_nnz": 19,
-   "coef_sets_in_learned_dict": "1/3",
+   "coef_sets_in_learned_dict": "2/3",
    "regen_bit_identical": true,
    "secs": 0.0
   },
@@ -52,9 +52,9 @@
    "n_deviating": 0,
    "structure_recovered_pct": 98.619,
    "raw_residue_nnz": 10274,
-   "coef_sets_in_learned_dict": "300/3932",
+   "coef_sets_in_learned_dict": "309/3918",
    "regen_bit_identical": true,
-   "secs": 28.5
+   "secs": 38.8
   },
   {
    "probe": "base",
@@ -66,9 +66,9 @@
    "n_deviating": 0,
    "structure_recovered_pct": 99.344,
    "raw_residue_nnz": 5650,
-   "coef_sets_in_learned_dict": "260/4158",
+   "coef_sets_in_learned_dict": "269/4144",
    "regen_bit_identical": true,
-   "secs": 28.4
+   "secs": 36.5
   },
   {
    "probe": "base",
@@ -80,9 +80,9 @@
    "n_deviating": 0,
    "structure_recovered_pct": 99.391,
    "raw_residue_nnz": 5650,
-   "coef_sets_in_learned_dict": "266/4319",
+   "coef_sets_in_learned_dict": "275/4305",
    "regen_bit_identical": true,
-   "secs": 21.7
+   "secs": 56.1
   },
   {
    "probe": "perturb1",
@@ -110,7 +110,7 @@
    "raw_residue_nnz": 0,
    "coef_sets_in_learned_dict": "8/9",
    "regen_bit_identical": true,
-   "secs": 0.0
+   "secs": 0.1
   },
   {
    "probe": "perturb1",
@@ -122,9 +122,9 @@
    "n_deviating": 0,
    "structure_recovered_pct": 98.619,
    "raw_residue_nnz": 10274,
-   "coef_sets_in_learned_dict": "300/3932",
+   "coef_sets_in_learned_dict": "309/3918",
    "regen_bit_identical": true,
-   "secs": 19.7
+   "secs": 47.8
   },
   {
    "probe": "perturb10",
@@ -136,9 +136,9 @@
    "n_deviating": 5,
    "structure_recovered_pct": 98.619,
    "raw_residue_nnz": 10274,
-   "coef_sets_in_learned_dict": "301/3934",
+   "coef_sets_in_learned_dict": "310/3920",
    "regen_bit_identical": true,
-   "secs": 21.8
+   "secs": 88.5
   },
   {
    "probe": "delblock",
@@ -164,9 +164,9 @@
    "n_deviating": 2560,
    "structure_recovered_pct": 98.614,
    "raw_residue_nnz": 10274,
-   "coef_sets_in_learned_dict": "300/3932",
+   "coef_sets_in_learned_dict": "309/3918",
    "regen_bit_identical": true,
-   "secs": 21.9
+   "secs": 109.8
   },
   {
    "probe": "random",
@@ -180,7 +180,7 @@
    "raw_residue_nnz": 735689,
    "coef_sets_in_learned_dict": "6132/6558",
    "regen_bit_identical": true,
-   "secs": 35.3
+   "secs": 58.9
   },
   {
    "probe": "shuffled",
@@ -188,13 +188,13 @@
    "identified_as": null,
    "score": 0.9986,
    "margin": 0.2868,
-   "verdict": "UNKNOWN (corrupted) \u2014 nearest match fits_full (score 0.999): same shape/value inventory but 57845 positions deviate (shuffled or heavily edited?)",
+   "verdict": "UNKNOWN (corrupted) \u2014 nearest match fits_full (score 0.999): same shape/value inventory but 57845 positions deviate (value multiset preserved \u2014 shuffled?)",
    "n_deviating": 57845,
    "structure_recovered_pct": 15.647,
    "raw_residue_nnz": 627392,
    "coef_sets_in_learned_dict": "81/755",
    "regen_bit_identical": true,
-   "secs": 24.6
+   "secs": 538.8
   },
   {
    "probe": "random",
@@ -208,21 +208,21 @@
    "raw_residue_nnz": 63,
    "coef_sets_in_learned_dict": "21/21",
    "regen_bit_identical": true,
-   "secs": 0.0
+   "secs": 0.1
   },
   {
    "probe": "shuffled",
    "file": "fp64_whole__shuffled_s6.npz",
-   "identified_as": "fp64_whole",
+   "identified_as": null,
    "score": 0.9731,
    "margin": 0.2205,
-   "verdict": "base version fp64_whole + 57 deviating weights",
+   "verdict": "UNKNOWN (corrupted) \u2014 nearest match fp64_whole (score 0.973): same shape/value inventory but 57 positions deviate (value multiset preserved \u2014 shuffled?)",
    "n_deviating": 57,
    "structure_recovered_pct": 100.0,
    "raw_residue_nnz": 0,
    "coef_sets_in_learned_dict": "4/6",
    "regen_bit_identical": true,
-   "secs": 0.0
+   "secs": 0.5
   }
  ],
  "perturbation_sweep": [
