@@ -480,7 +480,9 @@ def w2_fp_exhaustion():
         return mach.attn_sink(xzero, bt, torch.zeros_like(bt))[:, SUB_D["sinkval"]]
 
     if FULL:
-        arrs = [np.arange(1, 1 << 32, dtype=np.int64)]
+        def divisor_chunks():     # lazy: never materialize the 2^32 array
+            for s0 in range(1, 1 << 32, 1 << 21):
+                yield np.arange(s0, min(s0 + (1 << 21), 1 << 32), dtype=np.int64)
     else:
         arrs = [np.arange(1, 1 << (20 if QUICK else 24), dtype=np.int64),
                 np.concatenate([2 ** np.arange(32),
@@ -489,26 +491,37 @@ def w2_fp_exhaustion():
                                 np.array([1, 2, 3, 0xFFFFFFFF, 0xFFFFFFFE,
                                           0x80000000, 0x7FFFFFFF, 0x01000000,
                                           0x01FFFFFF])])]
-    eps_max, ident_bad, ndiv = 0.0, 0, 0
-    for arr in arrs:
-        for s0 in range(0, len(arr), 1 << 21):
-            bt64 = torch.from_numpy(arr[s0:s0 + (1 << 21)].astype(np.int64))
-            r = reciprocal_logsink_batched(bt64.to(DT))
-            eps_max = max(eps_max,
-                          float(((r * bt64.to(DT)) - 1.0).abs().max()))
+
+        def divisor_chunks():
+            for arr in arrs:
+                for s0 in range(0, len(arr), 1 << 21):
+                    yield arr[s0:s0 + (1 << 21)]
+    eps_max, ident_bad, ndiv, n_ident = 0.0, 0, 0, 0
+    for ci, chunk in enumerate(divisor_chunks()):
+        bt64 = torch.from_numpy(np.ascontiguousarray(chunk)).to(torch.int64)
+        r = reciprocal_logsink_batched(bt64.to(DT))
+        eps_max = max(eps_max,
+                      float(((r * bt64.to(DT)) - 1.0).abs().max()))
+        # bit-identity vs the substrate: every divisor in the default run;
+        # every 16th chunk in --full (the identity claim needs coverage, the
+        # epsilon sweep is the forall part).
+        if (not FULL) or (ci % 16 == 0):
             rs = substrate_recip(bt64)
             ident_bad += int((r != rs).sum())
-            ndiv += bt64.numel()
-            del r, rs, bt64
+            n_ident += bt64.numel()
+            del rs
+        ndiv += bt64.numel()
+        del r, bt64
     # margin arithmetic (L10-style, deployed constants): |qf - a/b| <=
     # a*eps + 1 ulp <= 2^32*(eps + 2^-53)
     delta = (2.0 ** 32) * (eps_max + 2.0 ** -53)
     assert delta < 0.25, delta       # the T1e hypothesis (0.25 << 0.5)
     done("W2d", n_divisors=ndiv, eps_r=eps_max, margin_delta_qf=delta,
-         substrate_bitidentity_violations=ident_bad, full=FULL,
+         substrate_bitidentity_violations=ident_bad,
+         n_bitidentity_divisors=n_ident, full=FULL,
          verdict="deployed recip |r*b-1| <= %.3e over %s divisors; BIT-IDENTICAL "
-                 "to the substrate L9 subject on every divisor checked"
-                 % (eps_max, ndiv))
+                 "to the substrate L9 subject on every divisor checked (%s)"
+                 % (eps_max, ndiv, n_ident))
 
     # ---- W2e: divmod end-to-end on adversarial pairs (exact quotients, small
     #      divisors, byte boundaries) — the corrector margin exercised.
@@ -866,11 +879,18 @@ def w7_whole_machine_gates():
             and g["div_battery"]["byte_exact"] and r4["byte_exact"])
 
     # ---- fresh random-program differential (32-bit, deployed machine).
+    # ORACLE NOTE (a finding, recorded): ref_state_trace_syscalls orders
+    # LT/GT/LE/GE UNSIGNED (its own 8-bit-slice convention, cf. isa.interpret's
+    # comment) while the c4 ISA, ref_interpret, and the DEPLOYED machine's
+    # width-aware CMP are SIGNED two's-complement at 32 bits.  The random mix
+    # therefore excludes the 4 ordering CMPs (EQ/NE are sign-agnostic); the
+    # signed order is checked program-level below against the AUTHORITATIVE
+    # ref_interpret, and candidate-level in W3.
     rng = np.random.default_rng(967)
     POOL_IMM = [0, 1, 2, 3, 4, 5, 7, 8, 16, 32, 64, 100, 255, 256,
                 SP_INIT - 8, SP_INIT - 16, SP_INIT - 64, 1 << 20, M32, 0x80000000]
     OPS = ["IMM", "PSH", "ADD", "SUB", "MUL", "DIV", "MOD", "AND", "OR", "XOR",
-           "SHL", "SHR", "EQ", "NE", "LT", "GT", "LE", "GE", "LI", "LC", "SI",
+           "SHL", "SHR", "EQ", "NE", "LI", "LC", "SI",
            "SC", "JMP", "BZ", "BNZ", "JSR", "ENT", "ADJ", "LEV", "NOP"]
     n_prog = 8 if QUICK else 25
     steps_bad = mem_bad = 0
@@ -905,11 +925,51 @@ def w7_whole_machine_gates():
             gv = int(shim.load_int(addr, 4))
             mem_bad += (gv != rv)
     assert steps_bad == 0 and mem_bad == 0, (steps_bad, mem_bad)
+
+    # ---- signed-CMP battery vs the AUTHORITATIVE 32-bit oracle
+    #      (nibble_pure_forward_complete.ref_interpret: signed LT/GT/LE/GE,
+    #      signed SHR, mask-honoring arithmetic).  Programs restricted to ops
+    #      whose ref_interpret semantics honor the 32-bit mask; bit-31 operands
+    #      are built via SHL.  ref_interpret traces AX per step.
+    import c4_min.nibble_pure_forward_complete as PFC
+    OPS2 = ["IMM", "PSH", "ADD", "SUB", "MUL", "DIV", "MOD", "SHL", "SHR",
+            "EQ", "NE", "LT", "GT", "LE", "GE", "BZ", "BNZ", "JMP", "NOP"]
+    n_prog2 = 4 if QUICK else 10
+    cmp_bad = cmp_tot = 0
+    bit31_built = 0
+    for p in range(n_prog2):
+        L = int(rng.integers(10, 30))
+        body = [("IMM", 1), ("PSH", 0), ("IMM", 31), ("SHL", 0)]  # ax = 2^31
+        bit31_built += 1
+        for i in range(L):
+            opn = OPS2[int(rng.integers(0, len(OPS2)))]
+            imm = int(rng.integers(0, 256)) if opn == "IMM" else 0
+            if opn in ("JMP", "BZ", "BNZ"):
+                imm = int(rng.integers(0, L + 4))
+            body.append((opn, imm))
+        body.append(("HALT", 0))
+        code = isa.assemble(body)
+        ref_ax = PFC.ref_interpret(code, max_steps=600, mask=M32)
+        vm = Fp64WholeFullISAVM(code, B=1, device="cpu", mask=M32, mem_init={})
+        for k in range(len(ref_ax)):
+            vm.step()
+            ax_got = int(vm.AX[0].round().item()) & M32
+            cmp_bad += (ax_got != (ref_ax[k] & M32))
+            cmp_tot += 1
+    assert cmp_bad == 0, cmp_bad
     done("W7", gates=g, random_programs=n_prog,
          random_steps_compared=steps_tot, random_step_violations=steps_bad,
          random_mem_violations=mem_bad,
+         signed_cmp_programs=n_prog2, signed_cmp_steps=cmp_tot,
+         signed_cmp_violations=cmp_bad,
+         oracle_finding=("ref_state_trace_syscalls orders LT/GT/LE/GE UNSIGNED "
+                         "(8-bit-slice convention); the ISA (isa.interpret), "
+                         "ref_interpret and the deployed width-aware CMP are "
+                         "SIGNED at 32 bits — random mix excludes ordering CMPs, "
+                         "which are checked against ref_interpret here (and in W3)"),
          verdict="deployed machine byte-exact per-step + final memory vs the "
-                 "reference oracle on every gate and every random program")
+                 "reference oracle on every gate and every random program; "
+                 "signed 32-bit CMP byte-exact vs the authoritative ref_interpret")
 
 
 def main():

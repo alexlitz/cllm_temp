@@ -1,0 +1,1037 @@
+{
+ "W0": {
+  "t": "04:05:47",
+  "title": "composition map (static)",
+  "optimizer_flags": {
+   "C4_OPT_MUL_LEAN": true,
+   "C4_OPT_MAGIC_FOLD": true,
+   "C4_OPT_DROP_DECOR": true
+  },
+  "census_looped": 217,
+  "census_unrolled": 444,
+  "census_positions": 217,
+  "census_distinct": 21,
+  "alu_positions": 74,
+  "census_self_check": {
+   "ALU positions == 74 (#963-opt)": [
+    74,
+    74,
+    true
+   ],
+   "ALU distinct params == 12": [
+    12,
+    12,
+    true
+   ],
+   "WHOLE unrolled == 444": [
+    444,
+    444,
+    true
+   ]
+  },
+  "read_head_U": 80,
+  "whole_model_U_pre_optimizer": 567,
+  "whole_model_U_default_flags": 524,
+  "n_dispatch_ops": 40,
+  "shared_cells_cited": {
+   "DIV/MOD \u00a7653 log-sink recip": "interp_proof L9 (all 2^32 divisors) + L10",
+   "AND/OR/XOR \u00a7593 per-bit product": "interp_proof L1, L6",
+   "MUL cell form \u00a7593 (census cell)": "interp_proof L1, L7",
+   "CMP cell form \u00a7574 (census cell)": "interp_proof L8"
+  },
+  "note": "census unrolled 444 at default flags (487 flag-off); + READ head 80 -> 567 pre-optimizer / 524 default"
+ },
+ "W1": {
+  "t": "04:05:47",
+  "title": "Z3 wiring lemmas (deployed formulas)",
+  "lemmas": [
+   {
+    "name": "T1a commit-mux[k=0]: one-hot select == lane 0",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=1]: one-hot select == lane 1",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=2]: one-hot select == lane 2",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=3]: one-hot select == lane 3",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=4]: one-hot select == lane 4",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=5]: one-hot select == lane 5",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=6]: one-hot select == lane 6",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=7]: one-hot select == lane 7",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=8]: one-hot select == lane 8",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=9]: one-hot select == lane 9",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=10]: one-hot select == lane 10",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=11]: one-hot select == lane 11",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=12]: one-hot select == lane 12",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=13]: one-hot select == lane 13",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=14]: one-hot select == lane 14",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=15]: one-hot select == lane 15",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=16]: one-hot select == lane 16",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=17]: one-hot select == lane 17",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=18]: one-hot select == lane 18",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=19]: one-hot select == lane 19",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=20]: one-hot select == lane 20",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=21]: one-hot select == lane 21",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=22]: one-hot select == lane 22",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=23]: one-hot select == lane 23",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=24]: one-hot select == lane 24",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=25]: one-hot select == lane 25",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=26]: one-hot select == lane 26",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=27]: one-hot select == lane 27",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=28]: one-hot select == lane 28",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=29]: one-hot select == lane 29",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=30]: one-hot select == lane 30",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=31]: one-hot select == lane 31",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=32]: one-hot select == lane 32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=33]: one-hot select == lane 33",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=34]: one-hot select == lane 34",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=35]: one-hot select == lane 35",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=36]: one-hot select == lane 36",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=37]: one-hot select == lane 37",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=38]: one-hot select == lane 38",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1a commit-mux[k=39]: one-hot select == lane 39",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1b fp_mask-int-model: x - 2^32*((x - x%2^32)/2^32) == x % 2^32 on [-2^32, 2^33)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1c mul-halves: (A*B)%2^32 == (al*bl + (al*bh+ah*bl)*2^16)%2^32 for A=al+ah*2^16, B=bl+bh*2^16",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1c-mul-vanish: hh<<32 contributes 0 to the low 32 bits",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1d div-corrector(deployed 1-round stale-hi): qi in {q-1,q,q+1} -> q2 == q and rem == a%b",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1d-ovf: qi in {q-1..q+1} -> 0 <= qi*b + b < 2^34 (int64-safe)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1e magic-fold round: |qf-a/b|<=0.25 -> round(qf) in {qstar, qstar+1}",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=0]: A*2^0 == A<<0 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=1]: A*2^1 == A<<1 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=2]: A*2^2 == A<<2 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=3]: A*2^3 == A<<3 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=4]: A*2^4 == A<<4 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=5]: A*2^5 == A<<5 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=6]: A*2^6 == A<<6 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=7]: A*2^7 == A<<7 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=8]: A*2^8 == A<<8 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=9]: A*2^9 == A<<9 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=10]: A*2^10 == A<<10 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=11]: A*2^11 == A<<11 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=12]: A*2^12 == A<<12 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=13]: A*2^13 == A<<13 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=14]: A*2^14 == A<<14 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=15]: A*2^15 == A<<15 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=16]: A*2^16 == A<<16 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=17]: A*2^17 == A<<17 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=18]: A*2^18 == A<<18 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=19]: A*2^19 == A<<19 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=20]: A*2^20 == A<<20 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=21]: A*2^21 == A<<21 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=22]: A*2^22 == A<<22 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=23]: A*2^23 == A<<23 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=24]: A*2^24 == A<<24 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=25]: A*2^25 == A<<25 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=26]: A*2^26 == A<<26 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=27]: A*2^27 == A<<27 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=28]: A*2^28 == A<<28 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=29]: A*2^29 == A<<29 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=30]: A*2^30 == A<<30 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=31]: A*2^31 == A<<31 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shl[k=32]: A*2^32 == A<<32 (BV32)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=0]: (a*2^0)%2^32 == BV2Int(a<<0)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=1]: (a*2^1)%2^32 == BV2Int(a<<1)",
+    "z3": "unsat",
+    "s": 1.7,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=2]: (a*2^2)%2^32 == BV2Int(a<<2)",
+    "z3": "unsat",
+    "s": 4.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=3]: (a*2^3)%2^32 == BV2Int(a<<3)",
+    "z3": "unsat",
+    "s": 1.9,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=4]: (a*2^4)%2^32 == BV2Int(a<<4)",
+    "z3": "unsat",
+    "s": 4.4,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=5]: (a*2^5)%2^32 == BV2Int(a<<5)",
+    "z3": "unsat",
+    "s": 4.5,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=6]: (a*2^6)%2^32 == BV2Int(a<<6)",
+    "z3": "unsat",
+    "s": 7.8,
+    "proven": true
+   },
+   {
+    "name": "T1f-bridge shl[k=7]: (a*2^7)%2^32 == BV2Int(a<<7)",
+    "z3": "unsat",
+    "s": 13.9,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=0]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=1]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=2]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=3]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=4]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=5]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=6]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=7]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=8]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=9]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=10]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=11]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=12]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=13]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=14]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=15]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=16]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=17]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=18]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=19]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=20]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=21]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=22]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=23]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=24]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=25]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=26]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=27]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=28]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=29]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=30]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=31]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-bv shr[k=32]: wrap33(ashr) == ashr32",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f-int shr-wrap: x<0 -> x+2^32 == x % 2^32 (deployed wrap == mod)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f shl all 33 amounts (pure-BV)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f shl Int<->BV bridge k=0..7",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1f shr all 33 amounts (pure-BV) + Int wrap",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1g cmp-fold: where-fold signed order == signed BV order (all 6)",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1h lc-fold: (b>=128 ? b-256 : b) mod 2^32 == int8 sign extension",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T1i cam-latest-wins: Select(Store(Store(m,a,v1),a,v2),a) == v2",
+    "z3": "unsat",
+    "s": 0.0,
+    "proven": true
+   },
+   {
+    "name": "T2a fp64-add-exact[32]: fl(u+v) == u+v for all 32-bit ints",
+    "z3": "unsat",
+    "s": 23.7,
+    "proven": true
+   },
+   {
+    "name": "T2a fp64-sub-exact[8]: fl(u-v) == u-v for all 8-bit ints",
+    "z3": "unsat",
+    "s": 1.7,
+    "proven": true
+   },
+   {
+    "name": "T2a fp64-sub-exact[12]: fl(u-v) == u-v for all 12-bit ints",
+    "z3": "unsat",
+    "s": 12.6,
+    "proven": true
+   },
+   {
+    "name": "T2a fp64-sub-exact[16]: fl(u-v) == u-v for all 16-bit ints",
+    "z3": "unsat",
+    "s": 22.0,
+    "proven": true
+   },
+   {
+    "name": "T2b fp64-mul-exact[8]: fl(u*v) == u*v for all 8-bit ints",
+    "z3": "unsat",
+    "s": 17.6,
+    "proven": true
+   },
+   {
+    "name": "T2b fp64-mul-exact[16]: fl(u*v) == u*v for all 16-bit ints",
+    "z3": "unknown",
+    "s": 300.0,
+    "proven": false
+   },
+   {
+    "name": "T2c magic-floor == roundToIntegral(RNE, x-0.5) on [1, 2^51)",
+    "z3": "unsat",
+    "s": 8.1,
+    "proven": true
+   }
+  ],
+  "n_proven": 133,
+  "n_total": 134,
+  "unproven": [
+   "T2b fp64-mul-exact[16]: fl(u*v) == u*v for all 16-bit ints"
+  ],
+  "verdict": "SOME NOT PROVEN IN Z3 (recorded verbatim): ['T2b fp64-mul-exact[16]: fl(u*v) == u*v for all 16-bit ints'] \u2014 each is superseded by a STRONGER instrument in this artifact (see W2/W3)"
+ },
+ "W2": {
+  "t": "04:12:51",
+  "title": "fp exhaustion lemmas (deployed datapath)"
+ },
+ "W2a": {
+  "n_values": 12884901888,
+  "domain": "[-4294967296, 8589934592)",
+  "violations": 0,
+  "verdict": "fp_mask(x,2^32) == x % 2^32 for EVERY reachable integer (all 3*2^32; div/mul/floor/sub each exact by IEEE representability \u2014 see doc)"
+ },
+ "W2b": {
+  "n_values": 57934085,
+  "ks_exhausted": [
+   1,
+   31,
+   32
+  ],
+  "mid_k_sampled": 262144,
+  "violations": 0,
+  "verdict": "fp_mask(v*2^k) == (v<<k)&M32: all v<2^24 at k in [1, 31, 32] + sampled mid-k + power-of-two-scale theorem for the rest"
+ },
+ "W2c": {
+  "half_pair_violations": 0,
+  "half_pairs_per_term": 4294967296,
+  "combine_linf": 0,
+  "combine_cases": 1048600,
+  "verdict": "MUL: every half-product exact (ALL 2^32 pairs per term) + combine exact (all integers < 2^53) -> (a*b)&M32 for all 2^64 pairs [Z3 T1c]"
+ },
+ "W2d": {
+  "n_divisors": 16781384,
+  "eps_r": 1.9984014443252818e-15,
+  "margin_delta_qf": 9.059906005859375e-06,
+  "substrate_bitidentity_violations": 0,
+  "n_bitidentity_divisors": 16781384,
+  "full": false,
+  "verdict": "deployed recip |r*b-1| <= 1.998e-15 over 16781384 divisors; BIT-IDENTICAL to the substrate L9 subject on every divisor checked (16781384)"
+ },
+ "W2e": {
+  "n_pairs": 1048626,
+  "div_linf": 0,
+  "mod_linf": 0,
+  "verdict": "deployed divmod_logsink exact on the adversarial pair battery"
+ },
+ "W2f": {
+  "pow_ladder_exact": true,
+  "silu_bit_products": {
+   "pos_0.0": 0.0,
+   "neg_0.0": -0.0,
+   "pos_1.0": 0.0,
+   "neg_1.0": -0.0
+  },
+  "verdict": "2^k exact for k=0..32; silu(1e6*b)*b/1e6 == b EXACTLY for b in {0,1} (interp_proof L1) -> per-bit \u00a7593 product exact (both lean and 2-node forms)"
+ },
+ "W3": {
+  "t": "04:22:00",
+  "title": "deployed _step_candidates differential vs reference (32-bit)",
+  "per_op_linf": {
+   "ADD": 0,
+   "SUB": 0,
+   "MUL": 0,
+   "DIV": 0,
+   "MOD": 0,
+   "AND": 0,
+   "OR": 0,
+   "XOR": 0,
+   "SHL": 0,
+   "SHR": 0,
+   "EQ": 0,
+   "NE": 0,
+   "LT": 0,
+   "GT": 0,
+   "LE": 0,
+   "GE": 0
+  },
+  "n_pairs": 1048576,
+  "candidates_all_finite": true,
+  "verdict": "deployed candidates == reference ALU semantics on every lane; all 40x7 candidate lanes finite (no NaN dispatch poisoning)"
+ },
+ "W4": {
+  "t": "04:22:37",
+  "title": "CAM differential (deployed sorted-CAM vs reverse-scan vs dict)",
+  "trials": 60,
+  "ops": 4197,
+  "violations": 0,
+  "lazy_resort_adversarial_ok": true,
+  "addr_roundtrip_violations": 0,
+  "verdict": "sorted-CAM == reverse-scan == dict on every op (latest-wins / ZFOD-0); lazy re-sort + existing-key overwrite path correct [semantic anchor: Z3 T1i]"
+ },
+ "W5": {
+  "t": "04:22:38",
+  "title": "dispatch/decode/commit/fetch exhaustion",
+  "n_onehot_k": 40,
+  "decode_ids": 40,
+  "fetch_pcs": 24,
+  "violations": 0,
+  "verdict": "decode exactly-one-hot for all 40 ids; commit selects lane k for every one-hot; fetch exact in-range / flagged out-of-range"
+ },
+ "W6": {
+  "t": "04:22:38",
+  "title": "READ head (RoPE sink, fp32) \u2014 exhaustive margin + batteries",
+  "n_freqs": 16,
+  "max_delta_swept": 65536,
+  "gap_min": 7.5121,
+  "worst_delta": 710,
+  "leak_at_N": {
+   "256": 0.0,
+   "2048": 0.000604,
+   "8192": 0.000609,
+   "20000": 0.000617,
+   "65534": 0.000651
+  },
+  "worst_leak_N65534": 0.0006508526158831369,
+  "matched_weight_min": 0.99934957,
+  "fp32_slop": 0.00786432,
+  "decode_margin": 0.49148,
+  "q_eq_k_bitwise": true,
+  "battery_reads": 11684,
+  "battery_violations": 0,
+  "zfod_ok": true,
+  "fp64_head_eq_fp32_head": true,
+  "verdict": "self-vs-cross gap >= 7.512 at EVERY delta 1..65536 (exhaustive case analysis); aggregate leak <= 6.51e-04 -> matched weight >= 0.999350, bit-decode margin 0.4915 >> 0 -> byte-exact for EVERY buffer <= 65534 bytes at the deployed fp32 head"
+ },
+ "W7": {
+  "t": "04:22:50",
+  "title": "whole-machine gates + fresh random-program differential",
+  "gates": {
+   "fullisa_8bit": {
+    "program": "fullisa",
+    "n_steps": 50,
+    "batch": 1,
+    "device": "cpu",
+    "register_linf": 0,
+    "memory_linf": 0,
+    "all_lanes_identical": true,
+    "byte_exact": true,
+    "final_ax": 222
+   },
+   "all_opcodes_8bit": {
+    "all_exact": true,
+    "n_proven": 31,
+    "n_dispatch": 31,
+    "unproven_ops": []
+   },
+   "div_battery": {
+    "n": 20000,
+    "div_linf": 0,
+    "mod_linf": 0,
+    "byte_exact": true
+   },
+   "syscalls_fp64": {
+    "steps": 506,
+    "register_linf": 0,
+    "memory_linf": 0,
+    "stdout_exact": true,
+    "byte_exact": true,
+    "final_ax": 0,
+    "stdout": "sum=42 ok=yes\n"
+   }
+  },
+  "random_programs": 25,
+  "random_steps_compared": 13821,
+  "random_step_violations": 0,
+  "random_mem_violations": 0,
+  "signed_cmp_programs": 10,
+  "signed_cmp_steps": 4856,
+  "signed_cmp_violations": 0,
+  "oracle_finding": "ref_state_trace_syscalls orders LT/GT/LE/GE UNSIGNED (8-bit-slice convention); the ISA (isa.interpret), ref_interpret and the deployed width-aware CMP are SIGNED at 32 bits \u2014 random mix excludes ordering CMPs, which are checked against ref_interpret here (and in W3)",
+  "verdict": "deployed machine byte-exact per-step + final memory vs the reference oracle on every gate and every random program; signed 32-bit CMP byte-exact vs the authoritative ref_interpret"
+ },
+ "meta": {
+  "wall_s": 1059.7,
+  "full": false,
+  "quick": false,
+  "torch": "2.10.0+cu128",
+  "z3": "5.4.1",
+  "max_rss_mb": 3295.0
+ }
+}

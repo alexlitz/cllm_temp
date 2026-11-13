@@ -104,10 +104,11 @@ decomposition ≡ A·B mod 2³², Z3) this proves MUL for all 2⁶⁴ pairs.
 **W2d — §653 reciprocal on the deployed implementation.**  ε_r =
 |r·b − 1| over 2²⁴ + adversarial divisors (default) / ALL 2³²−1
 divisors (`--full`), plus BIT-IDENTITY vs the substrate's
-`attn_sink` sinkval lane (L9's subject) on every divisor checked — the
-deployed batched code is the same op sequence, so L9's exhaustion
-transfers; the deployed function is also swept itself.  Margin
-arithmetic (L10-style): |qf − a/b| ≤ 2³²·(ε_r + 2⁻⁵³) ≪ 0.25.
+`attn_sink` sinkval lane (L9's subject) — every divisor checked in the
+default run, every 16th chunk of the full sweep — the deployed batched
+code is the same op sequence, so L9's exhaustion transfers; the
+deployed function is also swept itself.  Margin arithmetic
+(L10-style): |qf − a/b| ≤ 2³²·(ε_r + 2⁻⁵³) ≪ 0.25.
 
 **W2e — divmod adversarial pairs.**  Exact quotients (a = k·b lanes),
 small divisors, powers of two, byte boundaries: L-inf = 0.
@@ -159,8 +160,22 @@ incl. ZFOD short-read) + fp64-head == fp32-head equality.
 Re-runs the existing byte-identity gates (full-ISA program, all-31-opcode
 probes, 20k DIV battery, 39-op syscall program on the deployed machine —
 all L-inf=0) and adds 25 FRESH random 32-bit programs (random op mixes
-over the 31 neural ops, random immediates incl. edge patterns): per-step
-register trace + final memory L-inf = 0 vs `ref_state_trace_syscalls`.
+over the neural ops, random immediates incl. edge patterns): per-step
+register trace + final memory L-inf = 0 vs `ref_state_trace_syscalls`,
+plus a 10-program signed-CMP battery against the AUTHORITATIVE 32-bit
+oracle `nibble_pure_forward_complete.ref_interpret` (bit-31 operands
+built via SHL): AX byte-exact on every step.
+
+*Finding recorded (oracle, not machine):* the differential initially
+flagged 48 steps — root cause is a REFERENCE-ORACLE divergence:
+`ref_state_trace_syscalls` orders LT/GT/LE/GE **unsigned** (its own
+8-bit-slice convention, cf. the comment in `c4_min/isa.py ::
+interpret`), while the c4 ISA, `ref_interpret`, and the DEPLOYED
+machine's width-aware CMP are **signed** two's-complement at 32 bits
+(documented in `Fp64WholeFullISAVM._step_candidates`).  The random mix
+therefore excludes the 4 ordering CMPs (EQ/NE are sign-agnostic); the
+signed order is verified program-level against `ref_interpret` (W7) and
+candidate-level against the ISA semantics (W3, L-inf=0).
 
 ## 3. The per-step induction (stated, not mechanized)
 
