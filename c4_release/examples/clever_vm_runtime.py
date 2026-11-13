@@ -276,16 +276,27 @@ class CleverVM:
             nSP[op] = SP + 4.0
         nAX[isa.ADD] = fp_mask(stk_top + AX, m)
         nAX[isa.SUB] = fp_mask(stk_top - AX, m)
-        # CMP family: pop v; ax = (v ? ax) in {0,1}; SP += 4.  (8-bit: unsigned order.)
+        # CMP family: pop v; ax = (v ? ax) in {0,1}; SP += 4.  c4's ordering
+        # compares (LT/GT/LE/GE) are SIGNED two's-complement on the 32-bit word
+        # (c4.c ``a = *sp++ < a`` on signed ints; gcc -m32 agrees; the ISA refs
+        # ``isa.py::interpret`` / ``nibble_pure_forward_complete.ref_interpret``
+        # fold at the FIXED 2^31 sign bit — the neural model's signed-compare
+        # gadget boundary).  The fold is the identity below 2^31, so the 8/16-bit
+        # fold keeps the unchanged unsigned byte order.  (W-A6 G3 fix: the raw
+        # numeric compare was UNSIGNED at 32 bits, diverging on every
+        # sign-crossing operand pair.)
         for op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             nSP[op] = SP + 4.0
         v = stk_top
+        sign = 2147483648.0                               # 2^31 (the fixed sign bit)
+        vs = torch.where(v >= sign, v - 2.0 * sign, v)    # two's-complement fold
+        axs = torch.where(AX >= sign, AX - 2.0 * sign, AX)
         nAX[isa.EQ] = (v == AX).to(DT)
         nAX[isa.NE] = (v != AX).to(DT)
-        nAX[isa.LT] = (v < AX).to(DT)
-        nAX[isa.GT] = (v > AX).to(DT)
-        nAX[isa.LE] = (v <= AX).to(DT)
-        nAX[isa.GE] = (v >= AX).to(DT)
+        nAX[isa.LT] = (vs < axs).to(DT)
+        nAX[isa.GT] = (vs > axs).to(DT)
+        nAX[isa.LE] = (vs <= axs).to(DT)
+        nAX[isa.GE] = (vs >= axs).to(DT)
         # JMP: pc = imm
         nPC[isa.JMP] = imm_f
         # BZ: pc = imm if ax==0 else pc+1  (gated PC mux)

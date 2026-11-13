@@ -157,7 +157,7 @@ correct one**.
 | SHL | L8, L9, L11 | = MUL by 2^n; pow2 n∈[0,64) exhausted | **exact ∀ pairs**; == (v<<n)&2^32 for AX < 2^16 | G2: counts ≥ 2^16 taken mod 2^16 |
 | SHR | L8, L10, L11 | magnitude + ceil-trick divmod, sign-reapply | **exact ∀ pairs**; == floor(v_s/2^n) on n∈[0,31] ∪ v≥0, AX < 2^16 | G1: (v<0, n∈[32,64)) → 0 not sign-fill; G2 |
 | EQ | L6 | compare-exactness sweep [0,2^17]² + composed | **exact ∀ 2^64 pairs** | none |
-| LT/GT/LE/GE/NE | L6 | same | **exact ∀ pairs**; SIGNED 32-bit order (c4/gcc) | G3: diverges from the fp64 machine's UNSIGNED order on sign-crossing pairs (limb is the c4-correct one) |
+| LT/GT/LE/GE/NE | L6 | same | **exact ∀ pairs**; SIGNED 32-bit order (c4/gcc) | none (G3 fixed 2026-11-13: the base fp64 machine's CMP now folds signed at the fixed 2^31 bit; byte-identical under the 8/16-bit fold) |
 | DIV | L10 | primitives full-plane; integer-range invariant induction | **exact ∀ pairs** (d=0 → 0 convention) | none |
 | MOD | L10 | same | **exact ∀ pairs** (d=0 → 0) | none |
 | framing (IMM/LEA/PSH/LI/LC/SI/SC/JMP/BZ/BNZ/JSR/ENT/ADJ/LEV) | L1–L6, L13, L14 | runtime candidate table vs python reference | exact (compositions of exhausted primitives) | G4: JSR ret-addr mask differs from the fp64 machine (coincides for code < 256 instrs) |
@@ -181,12 +181,20 @@ domains.
   LOW half only (`clamp(AX & 0xFFFF, max=63)`); AX = 0x10000 shifts by 0.
   The fp64 machine clamps the whole AX to 32; c4 uses AX as-is.  Witness:
   SHL(0x12345678, AX=0x10000) → limb v (identity), fp64/c4 0.
-* **G3 — CMP order at 32-bit.**  The limb machine compares SIGNED (genuine
-  c4 `int` order, matching gcc); the fp64 whole-value machine inherits the
-  base CleverVM's UNSIGNED compare.  They disagree on every sign-crossing
-  operand pair; the limb machine is the c4-correct one.  The 506-step battery
-  never crosses signs, which is why byte-exactness holds there.  Witness:
-  GE(0x80000000, 1) → limb 0 (= c4), fp64 1.
+* **G3 — CMP order at 32-bit.  FIXED 2026-11-13 (base fp64 machine → signed).**
+  The limb machine compares SIGNED (genuine c4 `int` order, matching gcc);
+  the fp64 whole-value machine inherited the base CleverVM's UNSIGNED compare
+  and disagreed on every sign-crossing operand pair (witness: GE(0x80000000, 1)
+  → limb 0 (= c4), fp64 1).  Authoritative semantics: c4.c `a = *sp++ < a` on
+  SIGNED ints (gcc -m32 confirms: GE(0x80000000,1)=0, LT(1,0x80000000)=0);
+  `isa.py::interpret` and `nibble_pure_forward_complete.ref_interpret` fold at
+  the FIXED 2^31 sign bit; BLOG_SPEC labels its branch ops "signed".  Fix
+  (compute-path, `examples/clever_vm_runtime.py`): the base CMP now folds
+  v/AX by −2^32 when ≥ 2^31 before LT/GT/LE/GE — the identity below 2^31, so
+  the 8/16-bit fold keeps the unchanged unsigned byte order (8-bit battery
+  byte-exact; 506-step syscall battery L-inf=0 vs both oracles).  The
+  deployed `Fp64WholeFullISAVM` already carried an equivalent signed override;
+  the base fix makes it redundant (removed with G4).
 * **G4 — JSR return-address mask.**  The fp64 base machine hard-masks the
   stored return address to 0xFF; the limb machine masks to the register
   width.  Coincides for code images < 256 instructions (the battery);
