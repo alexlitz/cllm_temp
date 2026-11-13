@@ -1,0 +1,13 @@
+==============================================================================
+FUSED memory-operand MAC (C4_MEM_OPERAND, 1 step/MAC) vs BYTECODE matmul
+==============================================================================
+Each row: ONE dot product y = Σ a[k]*b[k] (a matmul output element), byte-
+exact vs the SP-addressed MAC oracle + numpy, timed on the SAME CPU forward.
+
+[built the bytecode + fused models in 67s]
+
+
+[wave W-SE record] measurement phase not completed: killed under host-memory pressure
+(MemAvailable 4GB; the cgroup cap held the process at 99.5GB RSS but the shared
+host needed the headroom for the D7c GPU rerun). Build reproduced in 67s under
+the 95G cap (vs 506s uncapped under contention). exit=killed_by_wave

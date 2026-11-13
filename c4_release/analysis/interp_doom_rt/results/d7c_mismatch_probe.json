@@ -1,0 +1,13 @@
+{
+ "n_lanes": 0,
+ "lanes": [],
+ "lane_gaps": [],
+ "channels": {
+  "pc": 0,
+  "ax": 0,
+  "sp": 0,
+  "bp": 0
+ },
+ "lane_detail": [],
+ "_wave_record_2026_11_13": "This file holds the IMPORT-SCOPE-OBSERVATION run: the verify section replicated inline with the CURRENT repo tree additionally on sys.path (after the pinned aug8 root) -> builds a dim-1464 model, 0/4794 mismatches. The HARNESS's exact import scope ([aug8, c4_doom] only, proof_e2e.py's D7c subprocess) builds the pinned dim-1224 model with 8/4794 DETERMINISTIC mismatches (two identical runs; macro-op assert PASSED; fps 26.7-74.8; VRAM 3.52GB). The pinned-scope lane dump (probe_d7c_mismatch.py running the REAL e2e.main() with runtime-wrapped capture) was attempted repeatedly but blocked by host-RAM/GPU contention (harness guard refusals at MemAvailable 24.6GB; GPU0 at 19.9-23.2GiB used by concurrent processes; one CUDA OOM at materialize_dense). Recorded verbatim, never weakened. See docs/INTERP_DOOM_RT_PROOF.md postscript + residual R7."
+}

@@ -288,3 +288,67 @@ PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python analysis/interp_doom_rt/proof_e2e.py  
 Artifacts: `analysis/interp_doom_rt/results/*.json`
 (`stack_inventory`, `drawpatch_proof{,_quick}`, `onvm_proof`, `kvread_proof`,
 `kernels_proof`, `e2e_proof`).
+
+---
+
+## Postscript (2026-11-13, wave W-SE): the D7c rerun — R2 CLOSED, and a NEW finding
+
+The pending R2 ("re-run proof_e2e.py's D7c on an idle GPU") was executed.
+Environment: GPU0 (RTX A5000, shared — contention noted below), torch
+2.10.0+cu128, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, host
+MemAvailable ≥ 25 GB for the harness guard (polled for; earlier same-day
+attempts were refused by the guard at 4.1 GB and by a CUDA OOM while the GPUs
+were heavily occupied — the original R2 condition).
+
+**What ran** — `W_D_GPU=0 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python
+analysis/interp_doom_rt/proof_e2e.py` (D7a + D7b re-held identically; then
+D7c), an identical D7c repeat for determinism, and a lane probe
+(`analysis/interp_doom_rt/probe_d7c_mismatch.py` →
+`results/d7c_mismatch_probe.json`).
+
+**Outcome, verbatim (never weakened):**
+
+| gate | result |
+|---|---|
+| harness guard (host RAM) | PASSED (27.0–32.8 GB) — the OOM/GUARD blocker is gone |
+| 92 pow2 rewrites / 4,794-step DIV-free draft / 264-block build | reproduce (build 7.2–14.4 s) |
+| **transformer-decode L∞=0 assert** | **FAILED: `8 mismatches (MISMATCH!)` — DETERMINISTIC (two identical runs, same count)** |
+| native DRAWPATCH macro-op == reference blit | **PASSED** (fb sha `7f048b4d`) |
+| composed frame walls | 26.7–37.4 fps serial, 45.0–49.6 fps true-pipe, 53.4–74.8 fps 2-GPU (VRAM peak 3.52 GB) — the wall is NOT the claim here |
+
+**The finding, stated exactly:** the composed pipeline now runs to completion,
+but on this stack (torch 2.10.0+cu128, A5000) its byte-exact assert reports
+**8/4,794 mismatching lanes deterministically**, where the Aug-8 original
+recorded 0. The fps decomposition and the macro-op gate are unaffected. R2's
+"resource contention, not semantics" framing is therefore **refuted for the
+current stack**: this is a real, reproducible divergence of the composed
+dispatch under the pinned aug8 tree when run under today's torch — consistent
+in class with the W-F G0 / W-SE census findings (CUDA libdevice last-bit drift
+flipping decodes at ties), but NOT root-caused to a lane in this wave.
+
+**Probe observations (recorded, scope-labeled):**
+
+1. An inline replication of the pipeline's verify section that additionally
+   exposes the CURRENT repo tree on `sys.path` (after the pinned aug8 root)
+   builds a **dim-1464** model and the verify PASSES **0/4,794**; the
+   harness's exact import scope ([aug8, c4_doom] only) builds the pinned
+   **dim-1224** model with the 8 mismatches. The same pinned pipeline source
+   runs both times — the difference is which auxiliary modules resolve — so
+   the 8-mismatch divergence is **import-scope-dependent**, not inherent to
+   the aug8 weights. Root-causing that resolution split (and the
+   1224-vs-1464 dim split) is future work; it bound this wave's probe because
+   the lane-level dump needs the pinned-scope run, which was blocked by
+   host-RAM/GPU contention after the two D7c completes (guard refusals at
+   24.6 GB MemAvailable; GPU0 at 19.9–23.2 GiB used by concurrent processes;
+   recorded in the probe log).
+2. The mismatch count is deterministic (8 = 8); the mismatching lanes'
+   identity was not dumped before the window closed.
+
+**Residual (supersedes R2):** R2 is CLOSED (the rerun happened; outcome
+recorded verbatim in `results/e2e_proof.json` §D7c). New open item **R7**: the
+composed pipeline's decode assert fails 8/4,794 lanes deterministically under
+the pinned aug8 import scope on torch 2.10.0+cu128 — root-cause (lane
+identities, tie-vs-margin analysis via the W-SE census rates) and the
+import-scope dim-1224/1464 split. The 60–77 fps claim's byte-exactness
+precondition is no longer established at the HEAD stack; the SHA gate (D7a),
+the fold differentials (D2/D3b), and the macro-op gate remain green.
