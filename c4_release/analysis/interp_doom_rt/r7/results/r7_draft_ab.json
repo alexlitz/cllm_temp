@@ -1,0 +1,33 @@
+{
+ "claim": "the DRAFT targets are scope-invariant: aug8 pf_speculative vs HEAD pf_speculative (with the W-O oracle fixes) draft the identical 4,794-step window",
+ "aug8": {
+  "pf_speculative": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/pf_speculative.py",
+  "step_count": 4794
+ },
+ "head": {
+  "pf_speculative": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/c4_min/pf_speculative.py",
+  "step_count": 4794
+ },
+ "n_compared": 4794,
+ "n_diff_lanes": 0,
+ "first_diffs": [],
+ "pow2_window_op_census": {
+  "JSR": 56,
+  "ENT": 56,
+  "IMM": 1445,
+  "PSH": 1213,
+  "MUL": 349,
+  "LEA": 216,
+  "LI": 471,
+  "LE": 36,
+  "BZ": 72,
+  "EQ": 36,
+  "SI": 374,
+  "ADD": 345,
+  "SHR": 36,
+  "LEV": 52,
+  "ADJ": 36,
+  "SUB": 1
+ },
+ "note": "SHR count 36 = every one at pc 552180 (the #829-rewritten site; see shr_census analysis in BISECTION.md); the UN-rewritten base window executes DIV 36 / SHR 0 / SHL 0 (census recorded in r7_verdict.json root_cause.why_aug8_recorded_zero)"
+}

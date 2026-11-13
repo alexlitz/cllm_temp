@@ -1,0 +1,31 @@
+[battery] 12 SHR tests, 49 instrs, path=eager
+[battery] drafted 49 steps code_off=0
+/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_all_head/c4_min/sparse_forward.py:153: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  csr = w.to_sparse_csr()
+[built] blocks=264 dim=1564
+[eager] steps=49
+{
+ "path": "eager",
+ "n_tests": 12,
+ "n_fail": 11,
+ "model_all_ones_on_fail": false,
+ "draft_wrong": 0,
+ "fail_values": [
+  63,
+  71,
+  167,
+  263,
+  327,
+  367,
+  439,
+  511,
+  519,
+  2055,
+  32775
+ ],
+ "n_fail_values": 11,
+ "fail_ks": [
+  3
+ ]
+}
+[probe] wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/results/r7_shr_battery_eager_aug8.json

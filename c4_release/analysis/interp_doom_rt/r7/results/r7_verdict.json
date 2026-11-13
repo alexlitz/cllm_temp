@@ -1,0 +1,494 @@
+{
+ "wave": "W-R7 (analysis-only; no production changes)",
+ "date": "2026-11-13",
+ "question": "D7c rerun: the transformer-decode assert fails 8/4794 under the pinned aug8 import scope (W-SE postscript / residual R7); the pinned Aug-8 tree recorded 0; a dim-1464 repo-scope build was observed at 0. Root-cause and pick verdict (a)/(b)/(c).",
+ "reproduction": {
+  "harness_scope_lanes": 8,
+  "harness_scope_total": 4794,
+  "harness_built": {
+   "blocks": 264,
+   "dim": 1224
+  },
+  "torch": "2.10.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA RTX A5000",
+  "c4_min_resolved_from": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min",
+  "module_provenance": {
+   "c4_min": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/__init__.py",
+   "c4_min.bench_fast_path": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/bench_fast_path.py",
+   "c4_min.blogspec_layout": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/blogspec_layout.py",
+   "c4_min.blogspec_memory": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/blogspec_memory.py",
+   "c4_min.blogspec_model": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/blogspec_model.py",
+   "c4_min.blogspec_vocab": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/blogspec_vocab.py",
+   "c4_min.compact_alloc": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/compact_alloc.py",
+   "c4_min.compile_ffn": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/compile_ffn.py",
+   "c4_min.direct_cam_batched": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/direct_cam_batched.py",
+   "c4_min.direct_local_cam": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/direct_local_cam.py",
+   "c4_min.div_kb_lookahead": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/div_kb_lookahead.py",
+   "c4_min.doom_drawpatch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/doom_drawpatch.py",
+   "c4_min.dsl": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/dsl.py",
+   "c4_min.faithful_single_dispatch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/faithful_single_dispatch.py",
+   "c4_min.fused_megablock": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/fused_megablock.py",
+   "c4_min.fused_sparse_ffn": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/fused_sparse_ffn.py",
+   "c4_min.isa": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/isa.py",
+   "c4_min.lib_neural": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/lib_neural.py",
+   "c4_min.live_head_attention": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/live_head_attention.py",
+   "c4_min.local_attention": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/local_attention.py",
+   "c4_min.moe_top1": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/moe_top1.py",
+   "c4_min.nibble_alu32": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_alu32.py",
+   "c4_min.nibble_bitwise": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_bitwise.py",
+   "c4_min.nibble_evict_schedule": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_evict_schedule.py",
+   "c4_min.nibble_filesys": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_filesys.py",
+   "c4_min.nibble_io_position": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_io_position.py",
+   "c4_min.nibble_kv_prune": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_kv_prune.py",
+   "c4_min.nibble_moe": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_moe.py",
+   "c4_min.nibble_pure_forward": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_pure_forward.py",
+   "c4_min.nibble_pure_forward_cached": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_pure_forward_cached.py",
+   "c4_min.nibble_pure_forward_complete": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_pure_forward_complete.py",
+   "c4_min.nibble_pure_forward_gpu": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_pure_forward_gpu.py",
+   "c4_min.nibble_unified": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_unified.py",
+   "c4_min.nibble_vm": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_vm.py",
+   "c4_min.nibble_vm_layout": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/nibble_vm_layout.py",
+   "c4_min.pf_speculative": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/pf_speculative.py",
+   "c4_min.precomputed_schedule": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/precomputed_schedule.py",
+   "c4_min.shift_tight_nibble": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/shift_tight_nibble.py",
+   "c4_min.sparse_forward": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py",
+   "c4_min.tight_attn_compose": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/tight_attn_compose.py"
+  },
+  "warmup_vs_verify_dispatch_diff_lanes": 0,
+  "mismatch_lanes": [
+   221,
+   2084,
+   2523,
+   2796,
+   3190,
+   3742,
+   4151,
+   4560
+  ],
+  "lane_detail": [
+   {
+    "lane": 221,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     54,
+     4294967295
+    ],
+    "sp": [
+     192,
+     192
+    ],
+    "bp": [
+     204,
+     204
+    ]
+   },
+   {
+    "lane": 2084,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     288,
+     4294967295
+    ],
+    "sp": [
+     200,
+     200
+    ],
+    "bp": [
+     212,
+     212
+    ]
+   },
+   {
+    "lane": 2523,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     63,
+     4294967295
+    ],
+    "sp": [
+     200,
+     200
+    ],
+    "bp": [
+     212,
+     212
+    ]
+   },
+   {
+    "lane": 2796,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     40,
+     4294967295
+    ],
+    "sp": [
+     200,
+     200
+    ],
+    "bp": [
+     212,
+     212
+    ]
+   },
+   {
+    "lane": 3190,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     45,
+     4294967295
+    ],
+    "sp": [
+     192,
+     192
+    ],
+    "bp": [
+     204,
+     204
+    ]
+   },
+   {
+    "lane": 3742,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     32,
+     4294967295
+    ],
+    "sp": [
+     192,
+     192
+    ],
+    "bp": [
+     204,
+     204
+    ]
+   },
+   {
+    "lane": 4151,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     32,
+     4294967295
+    ],
+    "sp": [
+     192,
+     192
+    ],
+    "bp": [
+     204,
+     204
+    ]
+   },
+   {
+    "lane": 4560,
+    "op": "SHR",
+    "op_prev": "IMM",
+    "channels": [
+     "ax"
+    ],
+    "pc": [
+     552180,
+     552180
+    ],
+    "ax": [
+     32,
+     4294967295
+    ],
+    "sp": [
+     192,
+     192
+    ],
+    "bp": [
+     204,
+     204
+    ]
+   }
+  ],
+  "lane_summary": "ALL 8 lanes: op=SHR, prev=IMM(ax=3), same site pc=552180, channel=ax only, model value 0xFFFFFFFF on every one",
+  "lane_operands_v": [
+   439,
+   2311,
+   511,
+   327,
+   367,
+   263,
+   263,
+   263
+  ],
+  "predicate": "every failing v has bit 8 (256) set; every passing v has bit 8 clear -- EXACT on the full synthetic battery"
+ },
+ "root_cause": {
+  "what": "a structural SHR-unit defect in the PINNED aug8 model weights: SHR(v, k=3) writes 40..1800-scale garbage into the AX nibble band (whose decode domain is [0,16)) whenever bit 8 of v is set; every nibble then re-quantises to 15 -> AX = 0xFFFFFFFF",
+  "evidence_margin_dump": "results/r7_shr_battery_tiny_margin.json (ax_nibble_dump): failing rows' AX nibble dims = [402.0, 631.0, 792.0, 987.0, 1182.0, 1377.0, 1572.0, 1835.0] vs passing rows' [4.0, 1.0, 0.0, ...] -- 30-100x beyond the decode domain: NOT a near-tie decode flip; no torch/CUDA drift can mask or unmask it",
+  "evidence_pinned_continuous_harness": "the pinned Aug-8 continuous verifier itself reports 8 mismatches TODAY on the pow2 image (results/r7_continuous_aug8_pow2.log): '[BYTE-EXACT] single-dispatch decode vs DRAFT targets (== aligned oracle) mismatches = 8 (MISMATCH!)' with 'thread-pipe vs serial decode mismatches = 0 (L-inf=0 OK)'",
+  "why_aug8_recorded_zero": "the in-repo Aug-8 byte-exactness evidence never exercised SHR. DOOM_REALTIME_ACHIEVED.md's transformer-half numbers (9.7ms / 6.8ms) match the FPS harness (07ba1985:_agent_drawpatch_frame_fps.py), which drafts 3,000,000 steps WITHOUT the #829 pow2 rewrite and asserts composed-vs-OFF. The UN-rewritten (base) 4,794-step window executes ZERO SHR (op census this wave: DIV 36, SHR 0, SHL 0, MOD 0) -- the #829 rewrite is what CREATES the 36 SHR executions, 8 of which trip the defect. The continuous harness's --image base mode is unrunnable (its own DIV-free assert rejects it), so its model-vs-draft verify only ever ran the pow2 image -- and with these weights it cannot have been green (structural magnitudes above). The composition-table row 'e2e harness L-inf=0 assert (Aug 8)' in docs/INTERP_DOOM_RT_PROOF.md mis-attributes that evidence.",
+  "still_live_at_head": "swapping ALL 20 differing c4_min modules to HEAD (pf_speculative with the W-O oracle fixes + C4_PF_STORE_CHECK, nibble_pure_forward with full-32 default-on, nibble_bitwise with the Nov tight-shifter work, nibble_pure_forward_complete, nibble_alu32, nibble_unified, nibble_runtime, nibble_logsink_blocks, ...) leaves both the 8 real-window lanes and the synthetic bit-8 predicate BIT-IDENTICAL. The Nov SHR fix (b123d0bb 'SHR true bit-shifter') landed in the fits-0.5B / qwen_full_vm full-32 layout family; it does not reach this lib_neural/nibble_pure_forward doom build (proven by the nibble_bitwise-only swap)."
+ },
+ "bisection": [
+  {
+   "row": "harness scope (pinned aug8; exact D7c subprocess path order)",
+   "dim": 1224,
+   "mismatch_lanes": 8,
+   "effect": "REPRODUCES W-SE's 8/4794 -- same lanes, same 0xFFFFFFFF values"
+  },
+  {
+   "row": "harness scope + C4_PF_STORE_CHECK=0 (kill-switch)",
+   "dim": 1224,
+   "mismatch_lanes": 8,
+   "effect": "no change -- store-check not implicated"
+  },
+  {
+   "row": "aug8 + ALL 20 differing c4_min modules @HEAD (excl. isa.py -- HEAD lacks DRAWPATCH)",
+   "dim": 1224,
+   "mismatch_lanes": 8,
+   "effect": "NO Aug-8->HEAD module drift moves the count or the lane set"
+  },
+  {
+   "row": "aug8 + nibble_bitwise@HEAD only (the Nov SHR-tight-shifter file)",
+   "battery": {
+    "n_valid": 225,
+    "n_model_fail": 58,
+    "predicate_bit8_exact": true,
+    "all_fail_value_is_0xFFFFFFFF": true,
+    "draft_always_correct": true
+   },
+   "effect": "identical failures -- the Nov SHR fix does not reach this build path"
+  },
+  {
+   "row": "battery control (pure aug8, k=3, 357 tests)",
+   "battery": {
+    "n_valid": 225,
+    "n_model_fail": 58,
+    "predicate_bit8_exact": true,
+    "all_fail_value_is_0xFFFFFFFF": true,
+    "draft_always_correct": true
+   }
+  },
+  {
+   "row": "battery, all-20 HEAD swap",
+   "battery": {
+    "n_valid": 225,
+    "n_model_fail": 58,
+    "predicate_bit8_exact": true,
+    "all_fail_value_is_0xFFFFFFFF": true,
+    "draft_always_correct": true
+   }
+  },
+  {
+   "row": "battery, continuous-harness levers (no attn-megablock / no block0-dk)",
+   "battery": {
+    "n_valid": 225,
+    "n_model_fail": 58,
+    "predicate_bit8_exact": true,
+    "all_fail_value_is_0xFFFFFFFF": true,
+    "draft_always_correct": true
+   },
+   "effect": "identical -- the fused-megablock/block0-dk levers are not implicated"
+  },
+  {
+   "row": "battery, C4_TIGHT_SHIFT=0",
+   "battery": {
+    "n_valid": 225,
+    "n_model_fail": 225,
+    "predicate_bit8_exact": false,
+    "all_fail_value_is_0xFFFFFFFF": true,
+    "draft_always_correct": true
+   },
+   "effect": "SHR fails on ALL operands (the non-tight shift route is wholly broken for this build)"
+  },
+  {
+   "row": "battery, C4_FULL32_K=1",
+   "battery": {
+    "n_valid": 225,
+    "n_model_fail": 58,
+    "predicate_bit8_exact": true,
+    "all_fail_value_is_0xFFFFFFFF": true,
+    "draft_always_correct": true
+   },
+   "effect": "no change"
+  },
+  {
+   "row": "battery, C4_BARREL_SHIFT=1",
+   "effect": "BUILD CRASH: compact_alloc.py remap_layout -> IndexError: list index out of range (verbatim: results/r7_shr_battery_composed_env_C4_BARREL_SHIFT1.log)"
+  },
+  {
+   "row": "repo scope (HEAD c4_min first)",
+   "effect": "ImportError at pipeline import (verbatim log): ImportError: cannot import name 'doom_drawpatch' from 'c4_min' (/home/alexlitz/Documents/misc/c4_release/.claude/worktre -- the DRAWPATCH files are dangling-pin-only (R1); W-SE's 'repo-scope dim-1464' run was not a HEAD build"
+  },
+  {
+   "row": "G1-G5 (843297b7 daea0094 1b3b9a34 fb6859c0), exp2 (f510d233), READ_SLOT_MAP (863f9790)",
+   "effect": "all live in examples/{clever_vm_runtime,clever_minflop_fp32_runtime,clever_vm_fullisa,coreutils_fp64_gpu_fused}.py -- ABSENT from the pinned aug8 tree (verified by ls) and imported by nothing in the pipeline's resolved module set (provenance above): they CANNOT participate in D7c"
+  },
+  {
+   "row": "draft-side A/B (aug8 pf_speculative vs HEAD pf_speculative, whole window)",
+   "effect": "0 diff lanes on pc/ax/sp/bp (results/draft_aug8.npz vs draft_head.npz) -- the draft targets are scope-invariant; the mismatch is not draft-side"
+  },
+  {
+   "row": "snapshot identity",
+   "effect": "sha256 3a8fb953f2e78e0787b1e5e1732349b0e43118542656aaab8f5e022f7af00fdf identical across the repo file, the .bak, and the aug8 copy (mtime Aug 2) -- pinned inputs unchanged since Aug-8"
+  }
+ ],
+ "battery_k_sweep_tiny": {
+  "k=1": [
+   263,
+   327,
+   367,
+   439,
+   511,
+   519
+  ],
+  "k=2": [
+   263,
+   327,
+   367,
+   439,
+   511,
+   519
+  ],
+  "k=3": [
+   263,
+   327,
+   367,
+   439,
+   511
+  ],
+  "k=4": [
+   63,
+   71,
+   167,
+   327,
+   367,
+   439,
+   511
+  ],
+  "k=5": [
+   63,
+   71,
+   167,
+   327,
+   367,
+   439,
+   511
+  ],
+  "k=8": [
+   63,
+   71,
+   167,
+   263,
+   327,
+   367,
+   439,
+   511,
+   519,
+   2055,
+   32775
+  ]
+ },
+ "battery_eager_baked_path": "DIFFERENT BUILD (C4_PF_CFM=0 baked layout, dim 1564): its SHR emits 0 for every nonzero operand (its own breakage) -- out-of-family for the doom CFM build; recorded verbatim (results/r7_shr_battery_eager_aug8.json), not used as an oracle",
+ "dim_observations": {
+  "harness_scope": 1224,
+  "head20_swap": 1224,
+  "default_env": 2967,
+  "doom_env_minus_DRAWPATCH": 1224,
+  "env_applied_post_import": 1224,
+  "baked_CFM0_49instr": 1564,
+  "W_SE_dim1464": "NOT REPRODUCIBLE as a harness-faithful build (aug8-first resolution always yields 1224; HEAD-first crashes on doom_drawpatch; default-env yields 2967; CFM-off baked dims scale with code size). W-SE's probe note itself flags the earlier inline replication's import-order/draft-path subtleties; the 1464 run was a mixed-scope artifact and carries no evidential weight for HEAD correctness."
+ },
+ "verdict": "(a), refined -- HEAD IS NOT THE CAUSE; the Aug-8 expectation row is stale",
+ "verdict_detail": [
+  "(b) REFUTED: no Aug-8->HEAD change moves the 8 lanes. The draft is byte-identical across scopes, the snapshot is unchanged, and swapping EVERY differing c4_min module to HEAD leaves the mismatch set bit-identical. G1-G5 / exp2 / READ_SLOT_MAP are not even importable in the harness scope.",
+  "(c) REFUTED as a remedy: the pin is FAITHFUL -- pipeline file sha256 == 07ba1985's version; c4_min == e33d3023's, which equals 07ba1985's for every model-side module (their diff is only the two _agent_* harness files); run_c4_min == c4_doom@1c1dfd4; snapshot sha 3a8fb953 since Aug 2. Re-deriving the pins re-pins the SAME defective weights: the 8 mismatches would remain.",
+  "(a) HOLDS, with the fork class RE-IDENTIFIED: the 8 lanes are NOT one of the W-O oracle fork classes (sign-crossing CMP / SHR v<0 n>=32 / count>=2^16 / wide MUL). They are a MODEL-WEIGHTS fork still live in the c4_min doom family: the SHR unit emits out-of-domain AX-nibble garbage for a per-(v,k) operand class (k=3 -> bit 8 of v set; k=8 -> nearly all v). The Aug-8 'L-inf=0' expectation is stale/mis-attributed: the Aug-8 evidence that exists (the FPS harness, no pow2 rewrite) executed ZERO SHR in this window; the #829 rewrite creates the 36 SHR executions and thereby exposes the latent defect.",
+  "ACTIONABLE (a model fix, not a pin refresh): the D7c byte-exact precondition needs the SHR unit of the c4_min/lib_neural doom build repaired (b123d0bb's tight direct-nibble shifter is the in-repo precedent, but wiring it into this build path is real work -- proven not already wired). Until then the 60-77 fps claim's byte-exactness precondition holds only for the UN-REWRITTEN (base) image on this window (0 SHR executions), and the D7c gate should be recorded as expecting 8 known-defect lanes rather than 0."
+ ],
+ "scope_note": "make_scope.py scope names: 'aug8_all_head' = the CONTROL (pure aug8 base, no swap -- the name is the scratch dir, not the content); 'aug8_head20' = aug8 + all 20 differing modules from HEAD; 'aug8_head_nibble_bitwise' = the single nibble_bitwise swap. The first battery artifact r7_shr_battery_composed_aug8.json was produced under the aug8_all_head control scope.",
+ "artifacts": [
+  "draft_aug8.npz",
+  "draft_head.npz",
+  "r7_continuous_aug8_base.log",
+  "r7_continuous_aug8_pow2.log",
+  "r7_eager_aug8.log",
+  "r7_lanes_harness.json",
+  "r7_lanes_harness.log",
+  "r7_lanes_harness_nostorecheck.json",
+  "r7_lanes_harness_nostorecheck.log",
+  "r7_lanes_head20.json",
+  "r7_lanes_head20.log",
+  "r7_lanes_repo_headfirst.log",
+  "r7_shr_battery_composed_aug8.json",
+  "r7_shr_battery_composed_aug8.log",
+  "r7_shr_battery_composed_aug8_head20.json",
+  "r7_shr_battery_composed_aug8_head20.log",
+  "r7_shr_battery_composed_aug8_head_nibble_bitwise.json",
+  "r7_shr_battery_composed_aug8_head_nibble_bitwise.log",
+  "r7_shr_battery_composed_contflags.json",
+  "r7_shr_battery_composed_contflags.log",
+  "r7_shr_battery_composed_env_C4_BARREL_SHIFT1.log",
+  "r7_shr_battery_composed_env_C4_FULL32_K1.json",
+  "r7_shr_battery_composed_env_C4_FULL32_K1.log",
+  "r7_shr_battery_composed_env_C4_TIGHT_SHIFT0.json",
+  "r7_shr_battery_composed_env_C4_TIGHT_SHIFT0.log",
+  "r7_shr_battery_eager_aug8.json",
+  "r7_shr_battery_eager_aug8.log",
+  "r7_shr_battery_ksweep.json",
+  "r7_shr_battery_ksweep.log",
+  "r7_shr_battery_tiny_margin.json",
+  "r7_shr_battery_tiny_margin.log"
+ ]
+}

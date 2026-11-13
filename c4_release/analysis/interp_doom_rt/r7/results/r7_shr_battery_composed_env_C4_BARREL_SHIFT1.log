@@ -1,0 +1,18 @@
+[battery] 357 SHR tests, 1429 instrs, path=composed
+[battery] drafted 1429 steps code_off=1429
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/probe_r7_shr_battery.py", line 212, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7/probe_r7_shr_battery.py", line 126, in main
+    model, L, _ = build_lib_model_streaming(
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_all_head/c4_min/lib_neural.py", line 119, in build_lib_model_streaming
+    return build_compact_sparse_streaming(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_all_head/c4_min/compact_alloc.py", line 1265, in build_compact_sparse_streaming
+    remap_layout(L, new_slot, new_dim)
+  File "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_all_head/c4_min/compact_alloc.py", line 455, in remap_layout
+    new_base = new_slot[base]
+               ~~~~~~~~^^^^^^
+IndexError: list index out of range

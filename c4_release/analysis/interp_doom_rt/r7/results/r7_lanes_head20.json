@@ -1,0 +1,523 @@
+{
+ "scope": "custom",
+ "scope_dir": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20",
+ "scope_paths": [
+  "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20",
+  "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root",
+  "/home/alexlitz/Documents/misc/c4_doom",
+  "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0858d513c456cf10/c4_release/analysis/interp_doom_rt/r7"
+ ],
+ "c4_min": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min",
+ "pipeline": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/_agent_drawpatch_e2e_pipeline.py",
+ "torch": "2.10.0+cu128",
+ "cuda": "12.8",
+ "main_rc": 0,
+ "main_exc": "StopAfterVerify (verify pass captured; frame loops skipped)",
+ "env_c4": {
+  "PYTHONHASHSEED": "0",
+  "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+  "OMP_NUM_THREADS": "2",
+  "C4_PF_CFM": "1",
+  "C4_DRAFT_CMP32": "1",
+  "C4_CMP32": "1",
+  "C4_CMP32_ORDER": "1",
+  "C4_SHIFT32": "1",
+  "C4_MEM_ADDR_BITS": "18",
+  "C4_EXACT_EVICT": "1",
+  "C4_MEM_EFF": "1",
+  "C4_IMM_NIBS": "6",
+  "C4_PC_WIDE": "1",
+  "C4_CODE_ADDR_BITS": "20",
+  "C4_DOOM_DRAWPATCH": "1",
+  "C4_DEAD_BLOCK_FUSION": "1",
+  "C4_DIRECT_CAM_BATCHED": "1",
+  "C4_DIRECT_LOCAL_CAM": "1",
+  "C4_FLASH_ATTN": "1",
+  "C4_BANDED_LOCAL_ATTN": "1",
+  "C4_FUSED_MEGABLOCK": "1",
+  "C4_DIRECT_CAM_VEC": "1",
+  "C4_ONCHIP_RESIDUAL": "1",
+  "C4_RESIDENT_BATCH": "1",
+  "C4_PRECOMPUTED_SCHEDULE": "1",
+  "C4_SCHED_FAST_BUILD": "1",
+  "C4_SCHED_GPU_BUILD": "1",
+  "C4_SCHED_CACHE_RESOLVED": "1",
+  "C4_SCHED_CHUNK": "4794",
+  "C4_FFN_FUSED_HIDDEN": "1",
+  "C4_FFN_WAVE_BATCH": "1",
+  "C4_MEGABLOCK_BLOCK_K": "512",
+  "C4_ATTN_MEGABLOCK": "1",
+  "C4_BLOCK0_DK": "1"
+ },
+ "gpu": "NVIDIA RTX A5000",
+ "c4_min_modules_resolved": {
+  "c4_min": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/__init__.py",
+  "c4_min.bench_fast_path": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/bench_fast_path.py",
+  "c4_min.blogspec_layout": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/blogspec_layout.py",
+  "c4_min.blogspec_memory": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/blogspec_memory.py",
+  "c4_min.blogspec_model": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/blogspec_model.py",
+  "c4_min.blogspec_vocab": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/blogspec_vocab.py",
+  "c4_min.compact_alloc": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/compact_alloc.py",
+  "c4_min.compile_ffn": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/compile_ffn.py",
+  "c4_min.direct_cam_batched": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/direct_cam_batched.py",
+  "c4_min.direct_local_cam": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/direct_local_cam.py",
+  "c4_min.div_kb_lookahead": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/div_kb_lookahead.py",
+  "c4_min.doom_drawpatch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/doom_drawpatch.py",
+  "c4_min.dsl": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/dsl.py",
+  "c4_min.faithful_single_dispatch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/faithful_single_dispatch.py",
+  "c4_min.fused_megablock": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/fused_megablock.py",
+  "c4_min.fused_sparse_ffn": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/fused_sparse_ffn.py",
+  "c4_min.isa": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/isa.py",
+  "c4_min.lib_neural": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/lib_neural.py",
+  "c4_min.live_head_attention": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/live_head_attention.py",
+  "c4_min.local_attention": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/local_attention.py",
+  "c4_min.moe_top1": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/moe_top1.py",
+  "c4_min.nibble_alu32": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_alu32.py",
+  "c4_min.nibble_bitwise": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_bitwise.py",
+  "c4_min.nibble_evict_schedule": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_evict_schedule.py",
+  "c4_min.nibble_filesys": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_filesys.py",
+  "c4_min.nibble_io_position": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_io_position.py",
+  "c4_min.nibble_kv_prune": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_kv_prune.py",
+  "c4_min.nibble_moe": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_moe.py",
+  "c4_min.nibble_pure_forward": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_pure_forward.py",
+  "c4_min.nibble_pure_forward_cached": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_pure_forward_cached.py",
+  "c4_min.nibble_pure_forward_complete": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_pure_forward_complete.py",
+  "c4_min.nibble_pure_forward_gpu": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_pure_forward_gpu.py",
+  "c4_min.nibble_unified": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_unified.py",
+  "c4_min.nibble_vm": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_vm.py",
+  "c4_min.nibble_vm_layout": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/nibble_vm_layout.py",
+  "c4_min.pf_speculative": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/pf_speculative.py",
+  "c4_min.precomputed_schedule": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/precomputed_schedule.py",
+  "c4_min.shift_tight_nibble": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/shift_tight_nibble.py",
+  "c4_min.sparse_forward": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/sparse_forward.py",
+  "c4_min.tight_attn_compose": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/r7_scopes/aug8_head20/c4_min/tight_attn_compose.py"
+ },
+ "built": {
+  "blocks": 264,
+  "dim": 1224
+ },
+ "state_dict_hash_err": "AttributeError: 'SparseTransformer' object has no attribute 'state_dict'",
+ "n_lanes": 8,
+ "n_total": 4794,
+ "lanes": [
+  221,
+  2084,
+  2523,
+  2796,
+  3190,
+  3742,
+  4151,
+  4560
+ ],
+ "lane_gaps": [
+  273,
+  394,
+  409,
+  439,
+  552,
+  1863
+ ],
+ "lane_detail": [
+  {
+   "lane": 221,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    54,
+    4294967295
+   ],
+   "sp": [
+    192,
+    192
+   ],
+   "bp": [
+    204,
+    204
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 54,
+    "sp": 192,
+    "bp": 204,
+    "stk": 439,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 188,
+    "bp": 204,
+    "stk": 432,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 2084,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    288,
+    4294967295
+   ],
+   "sp": [
+    200,
+    200
+   ],
+   "bp": [
+    212,
+    212
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 288,
+    "sp": 200,
+    "bp": 212,
+    "stk": 2311,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 196,
+    "bp": 212,
+    "stk": 2304,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 2523,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    63,
+    4294967295
+   ],
+   "sp": [
+    200,
+    200
+   ],
+   "bp": [
+    212,
+    212
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 63,
+    "sp": 200,
+    "bp": 212,
+    "stk": 511,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 196,
+    "bp": 212,
+    "stk": 504,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 2796,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    40,
+    4294967295
+   ],
+   "sp": [
+    200,
+    200
+   ],
+   "bp": [
+    212,
+    212
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 40,
+    "sp": 200,
+    "bp": 212,
+    "stk": 327,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 196,
+    "bp": 212,
+    "stk": 320,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 3190,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    45,
+    4294967295
+   ],
+   "sp": [
+    192,
+    192
+   ],
+   "bp": [
+    204,
+    204
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 45,
+    "sp": 192,
+    "bp": 204,
+    "stk": 367,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 188,
+    "bp": 204,
+    "stk": 360,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 3742,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    32,
+    4294967295
+   ],
+   "sp": [
+    192,
+    192
+   ],
+   "bp": [
+    204,
+    204
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 32,
+    "sp": 192,
+    "bp": 204,
+    "stk": 263,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 188,
+    "bp": 204,
+    "stk": 256,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 4151,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    32,
+    4294967295
+   ],
+   "sp": [
+    192,
+    192
+   ],
+   "bp": [
+    204,
+    204
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 32,
+    "sp": 192,
+    "bp": 204,
+    "stk": 263,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 188,
+    "bp": 204,
+    "stk": 256,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  },
+  {
+   "lane": 4560,
+   "op": "SHR",
+   "op_prev": "IMM",
+   "is_file": false,
+   "is_halt": false,
+   "pc": [
+    552180,
+    552180
+   ],
+   "ax": [
+    32,
+    4294967295
+   ],
+   "sp": [
+    192,
+    192
+   ],
+   "bp": [
+    204,
+    204
+   ],
+   "draft_frame": {
+    "pc": 552180,
+    "ax": 32,
+    "sp": 192,
+    "bp": 204,
+    "stk": 263,
+    "op": "SHR",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "draft_frame_prev": {
+    "pc": 552179,
+    "ax": 3,
+    "sp": 188,
+    "bp": 204,
+    "stk": 256,
+    "op": "IMM",
+    "is_store": false,
+    "s_addr": 0,
+    "s_val": 0,
+    "is_halt": false
+   },
+   "channels": [
+    "ax"
+   ]
+  }
+ ],
+ "warmup_vs_verify_dispatch_diff_lanes": 0
+}

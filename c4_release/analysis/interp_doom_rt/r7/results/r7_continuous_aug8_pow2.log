@@ -1,0 +1,32 @@
+[doom] #829 pow2 strength-reduction: 92 DIV/MOD sites -> SHR/AND
+[doom] drafting REAL doom bytecode (552,351 instrs), max_steps=4,794 ...
+[doom] drafted 4,794 steps halted=False in 1s (4658/s)
+[doom] generic DIV/MOD in drafted trace: 0  []
+[doom] DIV-free real-doom trace: [0, 4,794) = 4,794 steps (0 generic DIV/MOD) — satisfies run_verify's DIV-free assertion
+/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py:153: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  csr = w.to_sparse_csr()
+[built] blocks=264 dim=1224 8.0s memAvail=38.8GB
+
+=== REAL-DOOM COMPOSED CONTINUOUS (n=4794 DIV-free doom steps) ===
+  [one-time] build0 2565.9 ms  capture 2924.4 ms  chunk=4096  n_chunks=2
+  [VRAM] free 9.1/25.3 GB  peak_alloc 3.5 GB
+
+  SERIAL   continuous: build   561.00 ms + dispatch    52.10 ms =   613.10 ms/frame  (117.022 + 10.868 us/step)
+  TRUE-PIPE  continuous: double-buffer =  1269.12 ms/frame (steady median; ~max(build,dispatch)=561.00 ms)
+             per-frame walls (ms): [308, 349, 1269]  [first 2 warmup]
+  [BYTE-EXACT] single-dispatch decode vs DRAFT targets (== aligned oracle) mismatches = 8  (MISMATCH!)
+  [BYTE-EXACT] thread-pipe vs serial decode mismatches = 0  (L-inf=0 OK)
+
+  --- REAL-DOOM continuous per-frame @ target step counts ---
+     render-reduced (   358058 steps):
+        SERIAL      45.7919 s/frame     0.02 fps
+        TRUE-PIPE   94.7888 s/frame     0.01 fps   <1 fps
+                raw (  6889264 steps):
+        SERIAL     881.0649 s/frame     0.00 fps
+        TRUE-PIPE  1823.7963 s/frame     0.00 fps   <1 fps
+
+  build 117.022 us/step  dispatch 10.868 us/step  (BUILD-bound)
+  BYTE-EXACT vs draft(==aligned oracle): False  pipe-vs-serial L-inf: 0
+  VRAM peak 3.5 GB @ chunk 4096
+
+=== REAL-DOOM COMPOSED CONTINUOUS COMPLETE ===
