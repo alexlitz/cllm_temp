@@ -1,0 +1,7 @@
+==============================================================================
+FUSED memory-operand MAC (C4_MEM_OPERAND, 1 step/MAC) vs BYTECODE matmul
+==============================================================================
+Each row: ONE dot product y = Σ a[k]*b[k] (a matmul output element), byte-
+exact vs the SP-addressed MAC oracle + numpy, timed on the SAME CPU forward.
+
+watchdog_kill=rss_cap_110gb(RSS=116150680kB) exit=137

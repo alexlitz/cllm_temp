@@ -1,0 +1,217 @@
+{
+ "sections": {
+  "SE0": {
+   "subject": "the fused SELF-EMULATION path (69.8x, ea89c9f9 + 26778ca7)",
+   "levers": [
+    {
+     "name": "C4_DEDUP_WEIGHTS",
+     "where": "c4_min/onnx_runtime_nibble_fixedpoint.c",
+     "replaces": "direct tv[a][flat] weight load",
+     "with_": "palette + index two-access chained load getv()",
+     "claim": "byte-exact (palette[idx] == value); value-KV 198,610 -> 1,895; 0.90x steps alone (ADDS the 2nd load)"
+    },
+    {
+     "name": "C4_MEM_OPERAND",
+     "where": "c4_min/nibble_mem_operand.py",
+     "replaces": "PSH;IMM;LI;PSH;IMM;LI;MUL;ADD per dot-element (8 model.forwards lean; 76-101 steps full C4)",
+     "with_": "one fused MAC [a],[b] forward (early-block CAM reads feed the late-block multiply-accumulate)",
+     "claim": "byte-exact vs numpy + ref_interpret; 1 step/MAC; matmul 12.57M -> 164,654 steps"
+    },
+    {
+     "name": "C4_FUSE_TAIL",
+     "where": "c4_min/onnx_runtime_nibble_fixedpoint.c",
+     "replaces": "unfused op_unary(kind 3) sigmoid loop (141.33 steps/elem) and ew_broadcast(kind 0) add loop (112.00 steps/elem)",
+     "with_": "fused_silu / fused_add3 per-element evaluators",
+     "claim": "byte-exact (identical fixed-point value); tail 10.63M -> 167,644 steps"
+    }
+   ],
+   "composed": "23,201,022 -> 332,298 draft-VM steps (69.8x); measured wall 18.5 min -> ~16 s (best K=512, 47.73 us/step, Aug-5 GPU K-sweep \u2014 CITED, not re-measured: W-D precedent, waves prove lever byte-exactness not wall-clock)"
+  },
+  "SE1": {
+   "domain": "every 16.16 int in [-33*2^16, 8*2^16] (off-vs-fuse) + a 3900-value stratified subset through the dedup builds (+-inf, +-0 sentinels)",
+   "n_values": 2686987,
+   "n_values_dedup_subset": 3910,
+   "fuse_vs_off_mismatches": 0,
+   "dedup_vs_off_mismatches": 0,
+   "composed_vs_off_mismatches": 0,
+   "first_witness": null,
+   "verdict": "fused_silu == unfused sigmoid BITWISE over the full operational domain, and via the deduped two-access read on the subset"
+  },
+  "SE2": {
+   "combos": {
+    "fp*fp": {
+     "pairs": 200806,
+     "dedup_subset_pairs": 3648,
+     "mismatches": 0,
+     "dedup_subset_mismatches": 0,
+     "first_witness": null
+    },
+    "fp*int": {
+     "pairs": 200806,
+     "dedup_subset_pairs": 3648,
+     "mismatches": 0,
+     "dedup_subset_mismatches": 0,
+     "first_witness": null
+    },
+    "int*fp": {
+     "pairs": 200806,
+     "dedup_subset_pairs": 3648,
+     "mismatches": 0,
+     "dedup_subset_mismatches": 0,
+     "first_witness": null
+    },
+    "int*int": {
+     "pairs": 200806,
+     "dedup_subset_pairs": 3648,
+     "mismatches": 0,
+     "dedup_subset_mismatches": 0,
+     "first_witness": null
+    }
+   },
+   "verdict": "fused_add3 == unfused element-wise add BITWISE over boundary^2 + small-grid + 200k random pairs in all four fp/int alignment combos (saturation path included; dedup subset through the palette read too)"
+  },
+  "SE3": {
+   "ops": "MATMUL,ADD,MUL,DIV,GATHER,RESHAPE,TRANSPOSE,UNSQUEEZE,CONCAT,SIGMOID",
+   "palette_unique": 1254,
+   "out_lines": 1024,
+   "dedup_vs_off": 0,
+   "fuse_vs_off": 0,
+   "composed_vs_off": 0,
+   "verdict": "the two-access palette read getv == the direct weight load BITWISE through every reading op (MATMUL/ADD/MUL/DIV + the verbatim-propagation copies + concat value resolution)"
+  },
+  "SE3b": {
+   "dedup_returncode": 1,
+   "off_returncode": 0,
+   "abort_message_present": true,
+   "stdout_tail": "palette overflow (>4096)",
+   "verdict": "4097 unique values ABORT the dedup build before any compute (fail-closed); the off build runs"
+  },
+  "SE4": {
+   "frames": {
+    "single_step": {
+     "rows": 31,
+     "logits_lines": 8277,
+     "logits_mismatches_vs_off": {
+      "fuse": 0,
+      "dedup": 0,
+      "composed": 0
+     },
+     "argmax_all_agree": true,
+     "min_positive_decode_margin_logits": null,
+     "n_tied_rows": 31
+    },
+    "proof_full": {
+     "rows": 152,
+     "logits_lines": 40584,
+     "logits_mismatches_vs_off": {
+      "fuse": 0,
+      "dedup": 0,
+      "composed": 0
+     },
+     "argmax_all_agree": true,
+     "min_positive_decode_margin_logits": 0.074096,
+     "n_tied_rows": 151
+    },
+    "long": {
+     "rows": 152,
+     "logits_lines": 40584,
+     "logits_mismatches_vs_off": {
+      "fuse": 0,
+      "dedup": 0,
+      "composed": 0
+     },
+     "argmax_all_agree": true,
+     "min_positive_decode_margin_logits": 0.074096,
+     "n_tied_rows": 151
+    }
+   },
+   "verdict": "ALL frames BITWISE: off == fuse == dedup == composed on logits AND argmax; fusion changes no bit, so the decode margin is UNCHANGED (impact exactly 0)"
+  },
+  "SE5": {
+   "attempts": {
+    "attempt1_watchdog_kill": {
+     "built_line": null,
+     "tail": "watchdog_kill=rss_cap_110gb(RSS=116150680kB) exit=137"
+    },
+    "attempt2_cgroup_capped": {
+     "built_line": "[built the bytecode + fused models in 67s]",
+     "tail": "the 95G cap (vs 506s uncapped under contention). exit=killed_by_wave"
+    }
+   },
+   "verdict": "NOT re-completed within this wave's memory discipline (both attempts recorded verbatim in results/mac_differential.*.log); the MAC lever's byte-exactness is the committed Aug-5 result (ea89c9f9) and its 1-step/MAC collapse is re-derived by SE6's grounding ladder \u2014 honest residual, not a pass"
+  },
+  "SE6": {
+   "tail_fused_src": {
+    "returncode": 0,
+    "add_steps_per_elem": 112.0,
+    "silu_steps_per_elem": 141.33,
+    "byte_exact": true
+   },
+   "ground_dedup_fused": {
+    "returncode": 0,
+    "ladder": {
+     "baseline": {
+      "steps_per_mac": 76.37,
+      "matmul": 12622114.0,
+      "tail": 10612418.0,
+      "total_steps": 23234532.0,
+      "speedup": 1.0
+     },
+     "dedup-only": {
+      "steps_per_mac": 92.75,
+      "matmul": 15329534.0,
+      "tail": 10612418.0,
+      "total_steps": 25941952.0,
+      "speedup": 0.9
+     },
+     "fused-only": {
+      "steps_per_mac": 1.0,
+      "matmul": 165278.0,
+      "tail": 10612418.0,
+      "total_steps": 10777696.0,
+      "speedup": 2.16
+     },
+     "dedup+fused": {
+      "steps_per_mac": 1.0,
+      "matmul": 165278.0,
+      "tail": 10612418.0,
+      "total_steps": 10777696.0,
+      "speedup": 2.16
+     }
+    },
+    "stdout_tail": null
+   },
+   "ground_fused_tail": {
+    "returncode": 0,
+    "composed": {
+     "baseline_total": 23234532.0,
+     "dedup_fusedmac_total": 10777696.0,
+     "dedup_fusedmac_speedup": 2.16,
+     "fused_tail_matmul": 165278.0,
+     "fused_tail_tail": 167498.0,
+     "fused_tail_total": 332776.0,
+     "speedup": 69.82
+    }
+   },
+   "verdict": "step-collapse grounding reproduces: ADD 112.00 / SILU 141.33 -> 1 per element; MAC ladder 76.37 (baseline) -> 92.75 (dedup) -> 1.00 (fused); composed total 23,234,532 -> 332,776 = 69.82x"
+  }
+ },
+ "meta": {
+  "wall_s": 555.9,
+  "max_rss_mb": 2557.2,
+  "csrc_sha256": "37d5b012a6d0be76",
+  "builds": {
+   "off": [],
+   "fuse": [
+    "-DC4_FUSE_TAIL"
+   ],
+   "dedup": [
+    "-DC4_DEDUP_WEIGHTS"
+   ],
+   "composed": [
+    "-DC4_DEDUP_WEIGHTS",
+    "-DC4_FUSE_TAIL"
+   ]
+  }
+ }
+}
