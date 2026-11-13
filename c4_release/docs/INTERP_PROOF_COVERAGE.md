@@ -59,9 +59,9 @@ build_alu_ffn (§591/§593/§574 as W matrices), build_read_head (§653 RoPE sin
 |---|---|---|
 | P1 §593 neg-half prune | ✅ exhaustive silu(−S·a) ≡ −0.0 (65,536) + bitwise 6w==3w | ✅ effectively |
 | P2 decorative params | ✅ static no-read proof | ✅ |
-| P3 magic-floor fold | 🟡 gates + 6.5k adversarial div battery | ❌ ∀ |
-| C4_OPT_MUL_LEAN | 🟡 byte-identity gates | ❌ ∀ |
-| C4_MEM_ORD_CLASSES (latest-wins ordinals) | 🟡 impossibility proof + in-battery 6/6 | ❌ ∀ |
+| P3 magic-floor fold | ✅ ∀ all 2^64 pairs (tie-edge characterization + lattices + Z3 corrector chain; docs/INTERP_OPT_PROOF.md) | transcendental axioms only |
+| C4_OPT_MUL_LEAN | ✅ ∀ all 2^64 pairs (full 2^32 outer product — upgrades the arc's 65,536 diagonal artifact; ±0.0 lemmas) | none in domain |
+| C4_MEM_ORD_CLASSES (latest-wins ordinals) | ✅ exhaustive sequences + 8 Z3 lemmas (monotone, injective below T+1, 42.25-logit margin) | class saturation > T+1 (by design, documented) |
 | envelope-rejected items (W_k zero etc.) | ✅ documented rejection (honesty rule) | ➖ |
 
 ## C. Runtime-semantics optimizations
