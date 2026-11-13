@@ -93,14 +93,14 @@
       "schematic_peak_abs": 65536.0
     },
     "L11_shifts": {
-      "method": "all n in [0,64) x 16 boundary values (+random).  EXACTNESS (schematic == runtime, no rounding): all pairs.  CORRECTNESS vs the ideal floor(v_signed/2^n) / (v*2^n)&mask: the claimed domain n in [0,31] or v >= 0; (v < 0, n in [32,64)) is the documented GAP (returns 0, not sign-fill 0xFFFFFFFF)",
+      "method": "all n in [0,64) x 16 boundary values (+random).  EXACTNESS (schematic == runtime, no rounding): all pairs.  CORRECTNESS vs the ideal floor(v_signed/2^n) / (v*2^n)&mask: ALL n in [0,64) (since the G1 fix the former gap (v < 0, n >= 32) returns the c4/gcc sign-fill 0xFFFFFFFF, not 0; censused, never weakened)",
       "domain": "schematic + runtime torch",
       "checks": 27648,
       "failures": [],
       "n_failures": 0,
       "ok": true,
-      "gap_pairs_in_battery": 2245,
-      "gap_all_return_zero": true
+      "former_gap_pairs_in_battery": 2245,
+      "former_gap_sign_fill_matches_ideal": true
     },
     "L12_lc": {
       "method": "exhaustive all 256 bytes x widths {8,16,32}",
@@ -132,83 +132,83 @@
         {
           "case": "GE v=0x80000000 ax=1 (sign-cross)",
           "limb": "0x0",
-          "fp64_whole": "0x1",
+          "fp64_whole": "0x0",
           "c4_ref": "0x0",
           "limb_matches_c4": true,
-          "fp64_matches_c4": false,
-          "machines_diverge": true
+          "fp64_matches_c4": true,
+          "machines_diverge": false
         },
         {
           "case": "GE v=1 ax=0x80000000 (sign-cross)",
           "limb": "0x1",
-          "fp64_whole": "0x0",
+          "fp64_whole": "0x1",
           "c4_ref": "0x1",
           "limb_matches_c4": true,
-          "fp64_matches_c4": false,
-          "machines_diverge": true
+          "fp64_matches_c4": true,
+          "machines_diverge": false
         },
         {
           "case": "LT v=0xFFFFFFFF ax=0 (sign-cross)",
           "limb": "0x1",
-          "fp64_whole": "0x0",
+          "fp64_whole": "0x1",
           "c4_ref": "0x1",
           "limb_matches_c4": true,
-          "fp64_matches_c4": false,
-          "machines_diverge": true
+          "fp64_matches_c4": true,
+          "machines_diverge": false
         },
         {
           "case": "SHR v=0x80000000 n=40 (neg, n>=32)",
-          "limb": "0x0",
+          "limb": "0xffffffff",
           "fp64_whole": "0xffffffff",
           "c4_ref": "0xffffffff",
-          "limb_matches_c4": false,
+          "limb_matches_c4": true,
           "fp64_matches_c4": true,
-          "machines_diverge": true
+          "machines_diverge": false
         },
         {
           "case": "SHR v=0xFFFFFFFF n=32 (neg, n>=32)",
-          "limb": "0x0",
+          "limb": "0xffffffff",
           "fp64_whole": "0xffffffff",
           "c4_ref": "0xffffffff",
-          "limb_matches_c4": false,
+          "limb_matches_c4": true,
           "fp64_matches_c4": true,
-          "machines_diverge": true
+          "machines_diverge": false
         },
         {
           "case": "SHR v=0x80000000 n=0x10000 (count>=2^16)",
-          "limb": "0x80000000",
+          "limb": "0xffffffff",
           "fp64_whole": "0xffffffff",
           "c4_ref": "0xffffffff",
-          "limb_matches_c4": false,
+          "limb_matches_c4": true,
           "fp64_matches_c4": true,
-          "machines_diverge": true
+          "machines_diverge": false
         },
         {
           "case": "SHR v=0x7FFFFFFF n=0x10000 (count>=2^16)",
-          "limb": "0x7fffffff",
+          "limb": "0x0",
           "fp64_whole": "0x0",
           "c4_ref": "0x0",
-          "limb_matches_c4": false,
+          "limb_matches_c4": true,
           "fp64_matches_c4": true,
-          "machines_diverge": true
+          "machines_diverge": false
         },
         {
           "case": "SHL v=0x12345678 n=0x10000 (count>=2^16)",
-          "limb": "0x12345678",
+          "limb": "0x0",
           "fp64_whole": "0x0",
           "c4_ref": "0x0",
-          "limb_matches_c4": false,
+          "limb_matches_c4": true,
           "fp64_matches_c4": true,
-          "machines_diverge": true
+          "machines_diverge": false
         },
         {
           "case": "MUL v=0xFFFFFFFF ax=0xFFFFFFFF (wide)",
           "limb": "0x1",
-          "fp64_whole": "0x0",
+          "fp64_whole": "0x1",
           "c4_ref": "0x1",
           "limb_matches_c4": true,
-          "fp64_matches_c4": false,
-          "machines_diverge": true
+          "fp64_matches_c4": true,
+          "machines_diverge": false
         },
         {
           "case": "SHR v=0x80000000 n=4 (agree)",
@@ -238,7 +238,7 @@
           "machines_diverge": false
         }
       ],
-      "n_divergent": 9,
+      "n_divergent": 0,
       "ok": true,
       "note": "witnesses are OUTSIDE the 506-step battery's coverage; see docs/INTERP_FP32LIMB_PROOF.md gaps"
     }

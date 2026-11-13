@@ -260,9 +260,11 @@ CUDA_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=4 \
     python analysis/interp_fp32limb/proof_limbs.py --quick          # smoke, ~15 s
 ```
 
-Committed full run: **ALL 15 lemmas PASS** (torch CPU / numpy; exact check
-count and wall in `results/proof_limbs.json` `env`/`results` of the committed
-run), RSS peak < 2 GB (chunked, array-native — no `.tolist()`).  Since the
-G1-G4 fixes the W witnesses are **0-of-12 divergent** — every fork case agrees
-limb == fp64 == c4.  Failures are reported verbatim and abort the
-run non-zero; nothing is ever weakened to pass.
+Committed full run (post G1-G4/G5 fixes, 2026-11-13): **ALL 15 lemmas PASS,
+99,576,252,605 checks** (~10^11; torch 2.10.0+cu128 CPU / numpy 2.2.6), wall
+≈ 31 min, RSS peak 1.74 GB (chunked, array-native — no `.tolist()`).  The W
+witnesses are **0-of-12 divergent** — every fork case (G1/G2/G3 shifts and
+compares, G5 wide MUL) agrees limb == fp64 == c4; L11 censuses its 2,245
+former-gap pairs (v < 0, n ≥ 32) and every one matches the ideal sign-fill.
+Failures are reported verbatim and abort the run non-zero; nothing is ever
+weakened to pass.
