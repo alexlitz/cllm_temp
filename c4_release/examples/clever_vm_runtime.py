@@ -307,7 +307,15 @@ class CleverVM:
         nSP[isa.JSR] = SP - 4.0
         nPC[isa.JSR] = imm_f
         wADDR[isa.JSR] = SP - 4.0
-        wVAL[isa.JSR] = fp_mask(i_idx + 1.0, MASK8)          # ret addr = index+1 (ref masks 0xFF)
+        # ret addr = index+1 masked to the REGISTER WIDTH: c4.c stores the FULL
+        # pc+1 (``*--sp = (int)(pc + 1)`` — no mask), the 32-bit reference
+        # traces mask to width, and BLOG_SPEC says "push PC".  A hard 0xFF byte
+        # mask truncates the return address for code images >= 256 instructions
+        # (W-A6 G4: at index 300 the store read back 0x2D instead of 0x12D;
+        # reference-c4 executable witness: a call site at index ~600 returns
+        # fine, while the same c4 with the store masked to a byte segfaults).
+        # At the 8-bit width m == MASK8, so the byte machine is unchanged.
+        wVAL[isa.JSR] = fp_mask(i_idx + 1.0, m)              # ret addr = index+1 & width
         wACT[isa.JSR] = one
         # ENT: mem[sp-4] = bp; sp -= 4; bp = sp; sp -= 4*imm
         ent_sp_after_push = SP - 4.0

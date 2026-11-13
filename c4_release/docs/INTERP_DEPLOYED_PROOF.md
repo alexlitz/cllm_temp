@@ -50,7 +50,7 @@ lemma, not a re-run of the cell lemma):
 | ADD/SUB candidates (`fp_mask(u±v, 2³²)`) | §591 "direct thing" at whole-value width = plain fp64 add/sub + floor mask | **T2a** (Z3 IEEE: fpAdd/fpSub of 32-bit ints is exact) + **W2a** (fp_mask exhausted over ALL 3·2³² reachable integers) + **T1b** (Int model) |
 | `_mul_candidate` → `mul_direct_halves` | §593 direct half-products (plain fp64 products, place-value combine) | **T1c** (Z3 Int: the decomposition ≡ A·B mod 2³²) + **W2c** (every half-product exact over ALL 2³² pairs per term; combine battery) + **T2b[8]** |
 | `_shift_candidates` | §597 scale-by-2ⁿ + clamp(0,32) + §599 modulus-floor | **T1f** (33 pure-BV shift identities + Int↔BV bridges k≤7 + the wrap lemma) + **W2b** (fp_mask(v·2ᵏ) exhausted at wrap-critical k, theorem for the rest) |
-| width-aware CMP (EQ/NE/LT/GT/LE/GE) | §574 sign read at whole-value width = the two's-complement where-fold + compare | **T1g** (Z3: fold order == signed BV order, all 6) |
+| width-aware CMP (EQ/NE/LT/GT/LE/GE) | §574 sign read at whole-value width = the two's-complement where-fold + compare (in the base `CleverVM._step_candidates` since the W-A6 G3 fix; the former `Fp64WholeFullISAVM` override computing the same fold is deleted) | **T1g** (Z3: fold order == signed BV order, all 6) |
 
 **(c) NEW wiring with no substrate counterpart**:
 
@@ -170,11 +170,12 @@ built via SHL): AX byte-exact on every step.
 
 *Finding recorded (oracle, not machine):* the differential initially
 flagged 48 steps — root cause is a REFERENCE-ORACLE divergence:
-`ref_state_trace_syscalls` orders LT/GT/LE/GE **unsigned** (its own
+`ref_state_trace_syscalls` ordered LT/GT/LE/GE **unsigned** (its own
 8-bit-slice convention, cf. the comment in `c4_min/isa.py ::
-interpret`), while the c4 ISA, `ref_interpret`, and the DEPLOYED
-machine's width-aware CMP are **signed** two's-complement at 32 bits
-(documented in `Fp64WholeFullISAVM._step_candidates`).  The random mix
+interpret`), while the c4 ISA, `ref_interpret`, and the machine's
+width-aware CMP are **signed** two's-complement at 32 bits (now in the
+base `CleverVM._step_candidates` — the W-A6 G3 fix; the per-subclass
+override that used to carry it is deleted).  The random mix
 therefore excludes the 4 ordering CMPs (EQ/NE are sign-agnostic); the
 signed order is verified program-level against `ref_interpret` (W7) and
 candidate-level against the ISA semantics (W3, L-inf=0).

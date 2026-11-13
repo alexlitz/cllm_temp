@@ -28,7 +28,9 @@ THE DATAPATH (the lean BLOG_SPEC cells, fp64 whole-value)
 * DIV/MOD    §653 LOG-SINK reciprocal (batched) — NOT the 32-round long division.
 * BITWISE    bit-explosion per-bit §593 product (OR/AND/XOR), recombined.
 * SHL/SHR    §597 place-value scale.
-* CMP        signed/unsigned 32-bit order (the §574 sign read, whole-value).
+* CMP        signed 32-bit order (the §574 sign read, whole-value — now in the
+             base CleverVM: the two's-complement where-fold at the fixed 2^31
+             sign bit; byte-identical under the 8-bit fold).
 
 Everything else (fetch, one-hot decode, the 40-way dispatch commit, the I/O
 syscall boundary, the calling convention) is inherited UNCHANGED from
@@ -321,35 +323,15 @@ class Fp64WholeFullISAVM(FullISACleverVM):
             out[getattr(isa, op)] = fp_mask((rbits * pw).sum(-1), m)   # §591 recombine
         return out
 
-    # ---- WIDTH-AWARE JSR RETURN ADDRESS.  The parent CleverVM stores the JSR
-    #      return address (PC+1) masked to a BYTE (MASK8); at 32-bit width a program
-    #      whose code is > 256 instructions (e.g. wc) needs the FULL-width return
-    #      address, else LEV reads a truncated PC and diverges.  FullISACleverVM
-    #      widens LI/SI but NOT JSR — fix it here (matching the fp32-limb runtime's
-    #      ret_m = self.mask and the reference oracle). ----
-    def _step_candidates(self, op_f, imm_f):
-        (nPC, nSP, nBP, nAX, wADDR, wVAL, wACT) = super()._step_candidates(op_f, imm_f)
-        if self.mask != MASK8:
-            # return address = (this instr index + 1), full width.
-            wVAL[isa.JSR] = fp_mask(self.PC + 1.0, self.mask)
-            # WIDTH-AWARE SIGNED CMP.  The parent CleverVM does a NUMERIC compare on
-            # the whole-value (unsigned) representation; a 32-bit signed value stored
-            # as its 2's-complement (e.g. -1 = 0xFFFFFFFF) then compares WRONG
-            # (4294967295 >= 0 numerically vs -1 >= 0 signed).  At 32-bit width use
-            # the genuine c4 SIGNED int order (§574 sign read), matching the fp32-limb
-            # _ge_s32_halves and the reference oracle.  v = popped stk_top, AX.
-            v = fp_mask(self.mem.read(self.SP), self.mask)
-            axm = fp_mask(self.AX, self.mask)
-            sign = float((int(self.mask) >> 1) + 1)          # 0x80000000 for 32-bit
-            vs = torch.where(v >= sign, v - float(self.mask + 1), v)
-            axs = torch.where(axm >= sign, axm - float(self.mask + 1), axm)
-            eq = (vs == axs).to(DT); ne = (vs != axs).to(DT)
-            lt = (vs < axs).to(DT);  gt = (vs > axs).to(DT)
-            le = (vs <= axs).to(DT); ge = (vs >= axs).to(DT)
-            for op, val in ((isa.EQ, eq), (isa.NE, ne), (isa.LT, lt),
-                            (isa.GT, gt), (isa.LE, le), (isa.GE, ge)):
-                nAX[op] = val
-        return (nPC, nSP, nBP, nAX, wADDR, wVAL, wACT)
+    # ---- WIDTH-AWARE JSR RETURN ADDRESS + WIDTH-AWARE SIGNED CMP: both now live
+    #      in the BASE CleverVM._step_candidates (the W-A6 G3/G4 fixes) — the JSR
+    #      return address is masked to the register width (a hard 0xFF byte mask
+    #      truncated it for code images >= 256 instructions) and the ordering
+    #      compares fold two's-complement at the fixed 2^31 sign bit (the c4/gcc
+    #      signed int order; the identity below 2^31 keeps the 8-bit fold's
+    #      unchanged unsigned byte order).  The override that used to live here
+    #      computed exactly these two and is deleted — the deployed machine
+    #      inherits the fixed base unchanged (byte-identical at both widths). ----
 
 
 # =========================================================================== #
