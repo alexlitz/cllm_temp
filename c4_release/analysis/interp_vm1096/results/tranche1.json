@@ -1,0 +1,1082 @@
+{
+ "lemmas": {
+  "T1b_wiring_bijection": {
+   "per_layer": {
+    "0": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 6,
+     "declared_rules": 6,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 6,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "1": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 5,
+     "declared_rules": 5,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 5,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "2": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 10,
+     "declared_rules": 10,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 10,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "3": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 150,
+     "declared_rules": 154,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 150,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 4
+    },
+    "4": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 831,
+     "declared_rules": 544,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 543,
+     "undeclared_bake_rows": 288,
+     "declared_rules_with_no_bake_row": 1
+    },
+    "5": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 89,
+     "declared_rules": 90,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 89,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 1
+    },
+    "6": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 1674,
+     "declared_rules": 1324,
+     "declared_rules_unresolvable_in_build": 64,
+     "matched": 1065,
+     "undeclared_bake_rows": 609,
+     "declared_rules_with_no_bake_row": 259
+    },
+    "7": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 64,
+     "declared_rules": 0,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 0,
+     "undeclared_bake_rows": 64,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "8": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 0,
+     "declared_rules": 0,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 0,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "9": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 2056,
+     "declared_rules": 2072,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 2056,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 16
+    },
+    "10": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 3406,
+     "declared_rules": 3405,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 3405,
+     "undeclared_bake_rows": 1,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "11": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 0,
+     "declared_rules": 0,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 0,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "12": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 0,
+     "declared_rules": 0,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 0,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "13": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 32,
+     "declared_rules": 32,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 32,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "14": {
+     "n_ffn_modules": 8,
+     "n_wrapper_ffns": 7,
+     "active_units": 8712,
+     "declared_rules": 4096,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 4096,
+     "undeclared_bake_rows": 4616,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "15": {
+     "n_ffn_modules": 2,
+     "n_wrapper_ffns": 1,
+     "active_units": 4097,
+     "declared_rules": 4097,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 4097,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "16": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 4096,
+     "declared_rules": 4096,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 4096,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "17": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 4096,
+     "declared_rules": 4096,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 4096,
+     "undeclared_bake_rows": 0,
+     "declared_rules_with_no_bake_row": 0
+    },
+    "18": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 1924,
+     "declared_rules": 1910,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 1793,
+     "undeclared_bake_rows": 131,
+     "declared_rules_with_no_bake_row": 117
+    },
+    "19": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 42,
+     "declared_rules": 42,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 0,
+     "undeclared_bake_rows": 42,
+     "declared_rules_with_no_bake_row": 42
+    },
+    "20": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 865,
+     "declared_rules": 865,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 814,
+     "undeclared_bake_rows": 51,
+     "declared_rules_with_no_bake_row": 51
+    },
+    "21": {
+     "n_ffn_modules": 19,
+     "n_wrapper_ffns": 18,
+     "active_units": 2879,
+     "declared_rules": 1317,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 406,
+     "undeclared_bake_rows": 2473,
+     "declared_rules_with_no_bake_row": 911
+    },
+    "22": {
+     "n_ffn_modules": 1,
+     "n_wrapper_ffns": 0,
+     "active_units": 241,
+     "declared_rules": 241,
+     "declared_rules_unresolvable_in_build": 0,
+     "matched": 1,
+     "undeclared_bake_rows": 240,
+     "declared_rules_with_no_bake_row": 240
+    }
+   },
+   "total_active_units": 35275,
+   "total_matched": 26760,
+   "total_undeclared_bake_rows": 8515,
+   "bijection_complete": false
+  },
+  "T1c_decode_exhaustion": {
+   "layer": 5,
+   "n_decode_rules": 56,
+   "domain": "all 256 opcode bytes (OPCODE_BYTE_LO/HI one-hots + gates)",
+   "max_identity_err_baked_vs_dsl": 1.9287499185972874e-21,
+   "n_selectivity_fail": 0,
+   "min_winner_margin_neural_bytes": 5.0,
+   "max_lane_value_nonneural_bytes": 0.0,
+   "winner_value_min": 5.0,
+   "winner_value_max": 5.0,
+   "PASS": true,
+   "selectivity_fail_sample": []
+  },
+  "T1d_op_threshold": {
+   "NOP": {
+    "op": "NOP",
+    "n_gated_rules": 99,
+    "n_exhausted_full": 32,
+    "n_capped": 64,
+    "n_no_unit_row": 3,
+    "assignments_checked": 4195328,
+    "n_boundary_band": 0,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 2.767793053473475e-85,
+    "min_abs_score_off_boundary": 1.5,
+    "violations": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   },
+   "EXIT": {
+    "op": "EXIT",
+    "n_gated_rules": 323,
+    "n_exhausted_full": 224,
+    "n_capped": 96,
+    "n_no_unit_row": 3,
+    "assignments_checked": 6576128,
+    "n_boundary_band": 128,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 9.64374923981959e-21,
+    "min_abs_score_off_boundary": 0.5,
+    "violations": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   },
+   "PSH": {
+    "op": "PSH",
+    "n_gated_rules": 135,
+    "n_exhausted_full": 96,
+    "n_capped": 33,
+    "n_no_unit_row": 6,
+    "assignments_checked": 2691584,
+    "n_boundary_band": 0,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 9.64374923981959e-21,
+    "min_abs_score_off_boundary": 0.5,
+    "violations": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_ax_add_mul_byte1_materialize_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_ax_add_mul_byte1_materialize_02_from_hi2",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_ax_add_mul_byte1_materialize_02_from_hid",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   },
+   "IMM": {
+    "op": "IMM",
+    "n_gated_rules": 1155,
+    "n_exhausted_full": 669,
+    "n_capped": 192,
+    "n_no_unit_row": 294,
+    "assignments_checked": 19188736,
+    "n_boundary_band": 221291,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 9.64374923981959e-21,
+    "min_abs_score_off_boundary": 0.5,
+    "violations": [
+     {
+      "layer": 20,
+      "op": "layer16_lev_routing",
+      "rule": "l16_psh_mem_addr0_e0_from_sp_no_addr_src",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_ax_lea_local_addr_byte1_ff_after_e8",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_ax_lea_local_addr_byte1_ff_after_e0",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_ax_lea_local_addr_byte1_ff_after_d8",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_0",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_1",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_2",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_3",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_4",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_5",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_6",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_marker_byte0_f8_from_initial_stack_exact.lo.lane_7",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   },
+   "BZ": {
+    "op": "BZ",
+    "n_gated_rules": 327,
+    "n_exhausted_full": 83,
+    "n_capped": 96,
+    "n_no_unit_row": 148,
+    "assignments_checked": 6298312,
+    "n_boundary_band": 99,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 9.64374923981959e-21,
+    "min_abs_score_off_boundary": 0.5,
+    "violations": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_pc_byte0_1a_from_taken_branch_index3_exact_bz",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_0",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_1",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_2",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_3",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_4",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_5",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_6",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "l10_exit_axcarry",
+      "rule": "l10_exit_axcarry_lo_7",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   }
+  },
+  "T1e_step_differential": [
+   {
+    "name": "nop_basic",
+    "n_tokens": 194,
+    "n_steps": 5,
+    "prompt_len": 44,
+    "region_size": 150,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 40,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "exit_imm",
+    "n_tokens": 80,
+    "n_steps": 2,
+    "prompt_len": 20,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "exit_after_psh",
+    "n_tokens": 156,
+    "n_steps": 4,
+    "prompt_len": 36,
+    "region_size": 120,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 32,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "psh_zero",
+    "n_tokens": 118,
+    "n_steps": 3,
+    "prompt_len": 28,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "psh_max24",
+    "n_tokens": 194,
+    "n_steps": 5,
+    "prompt_len": 44,
+    "region_size": 150,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 40,
+    "real_vs_oracle_pcax_mismatch": 8,
+    "real_vs_oracle_pcax_mismatch_sample": [
+     {
+      "step": 0,
+      "slice_offset": 9,
+      "pos": 52,
+      "real": 0,
+      "oracle": 255
+     },
+     {
+      "step": 1,
+      "slice_offset": 7,
+      "pos": 80,
+      "real": 15,
+      "oracle": 255
+     },
+     {
+      "step": 1,
+      "slice_offset": 8,
+      "pos": 81,
+      "real": 0,
+      "oracle": 255
+     },
+     {
+      "step": 1,
+      "slice_offset": 9,
+      "pos": 82,
+      "real": 0,
+      "oracle": 255
+     },
+     {
+      "step": 3,
+      "slice_offset": 7,
+      "pos": 140,
+      "real": 15,
+      "oracle": 255
+     },
+     {
+      "step": 3,
+      "slice_offset": 8,
+      "pos": 141,
+      "real": 0,
+      "oracle": 127
+     },
+     {
+      "step": 4,
+      "slice_offset": 7,
+      "pos": 170,
+      "real": 15,
+      "oracle": 255
+     },
+     {
+      "step": 4,
+      "slice_offset": 8,
+      "pos": 171,
+      "real": 0,
+      "oracle": 127
+     }
+    ],
+    "PASS": false
+   },
+   {
+    "name": "psh_repeat",
+    "n_tokens": 270,
+    "n_steps": 7,
+    "prompt_len": 60,
+    "region_size": 210,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 56,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "imm_edges",
+    "n_tokens": 232,
+    "n_steps": 6,
+    "prompt_len": 52,
+    "region_size": 180,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 48,
+    "real_vs_oracle_pcax_mismatch": 3,
+    "real_vs_oracle_pcax_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 9,
+      "pos": 90,
+      "real": 0,
+      "oracle": 255
+     },
+     {
+      "step": 2,
+      "slice_offset": 9,
+      "pos": 120,
+      "real": 0,
+      "oracle": 255
+     },
+     {
+      "step": 5,
+      "slice_offset": 8,
+      "pos": 209,
+      "real": 0,
+      "oracle": 1
+     }
+    ],
+    "PASS": false
+   },
+   {
+    "name": "bz_taken",
+    "n_tokens": 142,
+    "n_steps": 3,
+    "prompt_len": 52,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "bz_not_taken",
+    "n_tokens": 172,
+    "n_steps": 4,
+    "prompt_len": 52,
+    "region_size": 120,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 32,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "bz_chain",
+    "n_tokens": 248,
+    "n_steps": 6,
+    "prompt_len": 68,
+    "region_size": 180,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 48,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_pcax_mismatch_sample": [],
+    "PASS": true
+   },
+   {
+    "name": "bz_byteaddr_ambiguous_INFO",
+    "n_tokens": 142,
+    "n_steps": 3,
+    "prompt_len": 52,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_pcax_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 1,
+      "pos": 82,
+      "real": 210,
+      "oracle": 26
+     }
+    ],
+    "PASS": false
+   }
+  ]
+ },
+ "failures": [],
+ "subject": {
+  "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "hash_matches_golden": true,
+  "n_params": 518463696,
+  "d_model": 1221,
+  "n_physical_blocks": 60,
+  "n_compiler_layers": 23,
+  "n_wrapper_blocks": 37,
+  "wall_s": 21.1,
+  "peak_rss_gb": 2.62
+ },
+ "block_map": {
+  "0": [
+   {
+    "physical": 0,
+    "wrapper": false
+   }
+  ],
+  "1": [
+   {
+    "physical": 1,
+    "wrapper": false
+   }
+  ],
+  "2": [
+   {
+    "physical": 2,
+    "wrapper": false
+   }
+  ],
+  "3": [
+   {
+    "physical": 3,
+    "wrapper": false
+   },
+   {
+    "physical": 4,
+    "wrapper": true
+   }
+  ],
+  "4": [
+   {
+    "physical": 5,
+    "wrapper": false
+   },
+   {
+    "physical": 6,
+    "wrapper": true
+   }
+  ],
+  "5": [
+   {
+    "physical": 7,
+    "wrapper": false
+   }
+  ],
+  "6": [
+   {
+    "physical": 8,
+    "wrapper": false
+   },
+   {
+    "physical": 9,
+    "wrapper": true
+   }
+  ],
+  "7": [
+   {
+    "physical": 10,
+    "wrapper": false
+   },
+   {
+    "physical": 11,
+    "wrapper": true
+   }
+  ],
+  "8": [
+   {
+    "physical": 12,
+    "wrapper": false
+   }
+  ],
+  "9": [
+   {
+    "physical": 13,
+    "wrapper": false
+   },
+   {
+    "physical": 14,
+    "wrapper": true
+   }
+  ],
+  "10": [
+   {
+    "physical": 15,
+    "wrapper": false
+   },
+   {
+    "physical": 16,
+    "wrapper": true
+   },
+   {
+    "physical": 17,
+    "wrapper": true
+   }
+  ],
+  "11": [
+   {
+    "physical": 18,
+    "wrapper": false
+   }
+  ],
+  "12": [
+   {
+    "physical": 19,
+    "wrapper": false
+   }
+  ],
+  "13": [
+   {
+    "physical": 20,
+    "wrapper": false
+   },
+   {
+    "physical": 21,
+    "wrapper": true
+   }
+  ],
+  "14": [
+   {
+    "physical": 22,
+    "wrapper": false
+   },
+   {
+    "physical": 23,
+    "wrapper": true
+   },
+   {
+    "physical": 24,
+    "wrapper": true
+   },
+   {
+    "physical": 25,
+    "wrapper": true
+   },
+   {
+    "physical": 26,
+    "wrapper": true
+   },
+   {
+    "physical": 27,
+    "wrapper": true
+   },
+   {
+    "physical": 28,
+    "wrapper": true
+   },
+   {
+    "physical": 29,
+    "wrapper": true
+   },
+   {
+    "physical": 30,
+    "wrapper": true
+   }
+  ],
+  "15": [
+   {
+    "physical": 31,
+    "wrapper": false
+   },
+   {
+    "physical": 32,
+    "wrapper": true
+   }
+  ],
+  "16": [
+   {
+    "physical": 33,
+    "wrapper": false
+   },
+   {
+    "physical": 34,
+    "wrapper": true
+   }
+  ],
+  "17": [
+   {
+    "physical": 35,
+    "wrapper": false
+   },
+   {
+    "physical": 36,
+    "wrapper": true
+   }
+  ],
+  "18": [
+   {
+    "physical": 37,
+    "wrapper": false
+   }
+  ],
+  "19": [
+   {
+    "physical": 38,
+    "wrapper": false
+   }
+  ],
+  "20": [
+   {
+    "physical": 39,
+    "wrapper": false
+   }
+  ],
+  "21": [
+   {
+    "physical": 40,
+    "wrapper": false
+   },
+   {
+    "physical": 41,
+    "wrapper": true
+   },
+   {
+    "physical": 42,
+    "wrapper": true
+   },
+   {
+    "physical": 43,
+    "wrapper": true
+   },
+   {
+    "physical": 44,
+    "wrapper": true
+   },
+   {
+    "physical": 45,
+    "wrapper": true
+   },
+   {
+    "physical": 46,
+    "wrapper": true
+   },
+   {
+    "physical": 47,
+    "wrapper": true
+   },
+   {
+    "physical": 48,
+    "wrapper": true
+   },
+   {
+    "physical": 49,
+    "wrapper": true
+   },
+   {
+    "physical": 50,
+    "wrapper": true
+   },
+   {
+    "physical": 51,
+    "wrapper": true
+   },
+   {
+    "physical": 52,
+    "wrapper": true
+   },
+   {
+    "physical": 53,
+    "wrapper": true
+   },
+   {
+    "physical": 54,
+    "wrapper": true
+   },
+   {
+    "physical": 55,
+    "wrapper": true
+   },
+   {
+    "physical": 56,
+    "wrapper": true
+   },
+   {
+    "physical": 57,
+    "wrapper": true
+   },
+   {
+    "physical": 58,
+    "wrapper": true
+   }
+  ],
+  "22": [
+   {
+    "physical": 59,
+    "wrapper": false
+   }
+  ]
+ },
+ "wall_s": 121.2,
+ "peak_rss_gb": 2.66
+}
