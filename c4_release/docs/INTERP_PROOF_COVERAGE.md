@@ -43,11 +43,15 @@ build_alu_ffn (§591/§593/§574 as W matrices), build_read_head (§653 RoPE sin
 | ALU FFN ∀-proofs | 🟡 broad batteries + battery-retest | ❌ | ❌ | ❌ | ❌ |
 | READ head (incl. the closed-form knockout predictor) | 🟡 291+120 buffers | ❌ | ❌ | ❌ | ❌ |
 
-### A5. Deployed runtimes: `examples/` cells, `Fp64WholeFullISAVM` (567-U)
+### A5. Deployed runtimes: `examples/` cells, `Fp64WholeFullISAVM` (567-U / 524 default)
+W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPLOYED_PROOF.md`.
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| §-cells (shared with A1's components) | 🟡 per-pass proofs (P1: 65,536 exhaustive) | ❌ | ❌ | ❌ | ❌ |
-| whole-machine ∀ byte-exactness | ❌ GAP (wiring argument over the 567-U composition) | ❌ | ❌ | ❌ | ❌ |
+| §-cells (shared with A1's components) | ✅ deployed §653 bit-identical to L9 subject + own ε_r sweep (--full: all 2³²−1); §593 half-products ALL 2³² pairs/term; fp_mask ALL 3·2³² reachable ints | ❌ | ❌ | ✅ T1a-T1i + T2a-c (134 lemmas; 3 instances open, each superseded by exhaustion) | ❌ |
+| NEW wiring: dispatch/commit/fetch | ✅ all 40 one-hots + all 40 ids + in/out-of-range PCs | ❌ | ❌ | ✅ one-hot select | ❌ |
+| NEW wiring: sorted CAM (latest-wins, lazy sort) | ✅ differential vs reverse-scan vs dict + no-dirty existing-key adversarial | ❌ | ❌ | ✅ array latest-wins | ❌ |
+| NEW wiring: READ head (fp32 RoPE sink) | ✅ EVERY distance Δ 1..65536 swept; leak ≤ 6.5e−4 → decode margin 0.49 ∀ buffers ≤ 65534 B | ❌ | ❌ | ➖ (fp32 argmax, margin arithmetic) | ❌ |
+| whole-machine ∀ byte-exactness | 🟡 per-step lemmas ∀ + STATED induction (not mechanized); 31 neural ops close; I/O syscalls + lib-subroutine lowering battery-only (gates re-run + 25 fresh random programs, all L-inf=0) | ❌ | ❌ | 🟡 | ❌ |
 
 ### A6. `Fp32LimbFullISAVM` — limb-split fp32 arithmetic
 🟡 byte-identical traces vs fp64 on the syscall program (506 steps); **own dust/rounding analysis unstarted** — different arithmetic path, A1's lemmas do not transfer directly.
@@ -94,9 +98,9 @@ libm (Flocq-scale, out of scope by design).
 ## Wave plan (subagents, machinery now templated)
 1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
-2b. **W-LeanFP**: DONE — analysis/interp_lean_fp.lean: minimal core-only binary64 model (Nat at scale 2^-1074, subnormals exact, `Fp64` bit-triple bridged both ways), rounding facts `fl_exact` / `fl_near`, §555 `magic_floor` (T2 mirror) and the byte/nibble lane round-trips (nearness kernel-decided per lane, no external hypothesis); model fidelity vs numpy float64 in analysis/interp_lean_fp_check.py (0 mismatches). Inventory in docs/INTERP_PROOF.md "Lean fp64 layer". Not attempted: signs, overflow/NaN, the A1/A2 transcendental boundary.
-3. **W-A2**: DONE — analysis/interp_2mlp/proof_2mlp.py (full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 unsat incl. the fp64 lane/down-constants lemmas; sharp biconditional: cross edges carry info IFF both endpoints live; docs/INTERP_2MLP_PROOF.md).
-4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
-5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
-5b. **W-T**: transpiler translation-validation — RUNNING (agent).
+2b. **W-LeanFP**: DONE — analysis/interp_lean_fp.lean: minimal core-only binary64 model (Nat at scale 2^-1074, subnormals exact, `Fp64` bit-triple bridged both ways), rounding facts `fl_exact` / `fl_near`, §555 `magic_floor` (T2 mirror) and the byte/nibble lane round-trips (nearness kernel-decided per lane, no external hypothesis); model fidelity vs numpy float64 0 mismatches. Not attempted: signs, overflow/NaN, the A1/A2 transcendental boundary.
+3. **W-A2**: DONE — full-domain exhaustion + Z3 20/20 incl. fp64 lane lemmas (docs/INTERP_2MLP_PROOF.md).
+4. **W-B**: DONE — P3 magic-fold ∀ 2^64, MUL_LEAN ∀, MEM_ORD exhaustive+Z3 (docs/INTERP_OPT_PROOF.md). **W-C**: runtime semantics — RUNNING (Fable agent).
+5. **W-A5**: DONE — wiring composition for the deployed fp64-whole runtime: per-step ∀ for all 31 neural ops + fabric + READ head (≤65534B), Z3 133/134, stated step induction + 39 fresh programs vs references, 0 violations; residuals: 4 I/O syscalls + lib-lowering battery-only, induction not mechanized (docs/INTERP_DEPLOYED_PROOF.md). **W-A6**: DONE — all 12 ops exact ∀ 2^64 for fp32-limb; semantic forks G1-G5 witnessed incl. the fp64 baseline's own wide-MUL inexactness (docs/INTERP_FP32LIMB_PROOF.md).
+5b. **W-T**: transpiler translation-validation — RUNNING (agent; see section E).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
