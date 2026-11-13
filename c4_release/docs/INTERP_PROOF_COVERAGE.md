@@ -22,12 +22,13 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 | magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ❌ |
 | stream purity + images | ✅ all 2³² | ✅ | ➖ | ➖ (matrix facts) | ❌ |
 
-### A2. `analysis/interp_2mlp/machine2.py` — AM/SA/XA/SS
+### A2. `analysis/interp_2mlp/machine2.py` — AM/SA/XA/SS — **W-A2 DONE** (`analysis/interp_2mlp/proof_2mlp.py`, `docs/INTERP_2MLP_PROOF.md`)
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| out == ref, all 4 machines | ✅ **complete-domain enumeration** (proof by exhaustion; nothing sampled) | ✅ | ❌ | ❌ | ❌ |
-| 45 unit-ablation predicates | ✅ exact | ➖ | ➖ | ❌ | ❌ |
-| restated as named lemmas | ❌ GAP (data exists; restate) | | | ❌ | ❌ |
+| out == ref, all 4 machines | ✅ **complete-domain enumeration** (proof by exhaustion; nothing sampled) — restated as named lemma E1 vs an INDEPENDENT schematic (validate's n=5096 = full 4096 domain + 1000 redundant draws; SS 512 + 1000) | ✅ | ❌ | ✅ Z1 composition == documented formula (BV4/8/16, ALL inputs; SS both flag values) + Z2 fp64 lanes/bus/products/down (IEEE-754, unsat) | ❌ |
+| 45 unit-ablation predicates | ✅ exact (E5, restated per unit) | ➖ | ➖ | ➖ (finite census) | ❌ |
+| restated as named lemmas | ✅ E0-E7 per machine (44 lemmas: out, per-dim wiring + r1, edges, predicates, dead/live census, fp dust 0.0) + Z0/Z1/Z2 (20/20 unsat) | | | ✅ | ❌ |
+| cross-layer edges (new, W-A2) | ✅ registry == weight support (static); **edge carries info ⟺ both endpoints live** (E4b; edges touching a dead −SCALE half are inert BY CONSTRUCTION — the naive "every edge live" is false, said so) | ➖ | ➖ | ✅ via Z0/Z1 | ❌ |
 
 ### A3. `analysis/interp_das/machines.py` — the DAS residual replicas
 | item | EXH | HYP | SUP | Z3 | LEAN |
@@ -85,7 +86,7 @@ libm (Flocq-scale, out of scope by design).
 ## Wave plan (subagents, machinery now templated)
 1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
-3. **W-A2**: restate machine2 + Z3 — RUNNING (agent).
+3. **W-A2**: DONE — analysis/interp_2mlp/proof_2mlp.py (full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 unsat incl. the fp64 lane/down-constants lemmas; sharp biconditional: cross edges carry info IFF both endpoints live; docs/INTERP_2MLP_PROOF.md).
 4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
 5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
