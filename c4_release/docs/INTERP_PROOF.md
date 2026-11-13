@@ -128,3 +128,58 @@ artifact.
 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python analysis/interp_proof.py          # ~20 min
 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python analysis/interp_proof.py --full   # + the 2^32 divisor sweep
 ```
+
+## Lean (W-Lean)
+
+`analysis/interp_lean.lean` restates the **T1 integer composition layer**
+(the same lemmas `interp_z3.py` proves by UNSAT) as Lean 4 **core-only**
+symbolic theorems — no mathlib, zero `sorry`, zero `native_decide`; the
+trusted automation is core `omega` (Presburger + literal div/mod), `simp`,
+kernel `decide`, and explicit `Nat` rewriting.  Statements are over
+`Nat`; where the SMT form uses signed `Int` subtraction/mod, the faithful
+lift-by-2^32 reading is stated and both wrap regimes are proved.
+`#print axioms` on every theorem lists only `[propext, Classical.choice,
+Quot.sound]` (Lean's standard axioms — no `sorryAx`).
+
+- **`byteAt` helpers** — `byteAt x k = x / 256^k % 256` with
+  `byteAt_lt` (digits < 256), `byteAt_zero`, `byteAt_shift`
+  (digit k of `x/256` is digit k+1 of `x`: positional-numeral coherence).
+- **`ripple_spec` + `carry_chain` (§600)** — the n-column base-256
+  ripple-carry chain over byte decompositions is exact for every n:
+  assembled + final-carry · 256^n = a + b + c, carry ∈ {0,1}. At n = 4
+  (256^4 = 2^32): the 4-byte chain assembles to exactly `(a+b) % 2^32`
+  and the final carry IS the wrap bit `(a+b) / 2^32` (= 1 iff
+  `a+b ≥ 2^32`), for every 32-bit pair — proved by induction on the
+  digit count, instantiating the Z3 carry-chain certificate.
+- **`twos_complement_sub` (§591)** — `a + (2^32 - 1 - b) + 1 ≡
+  a - b (mod 2^32)` for every 32-bit pair, with the `no_wrap`
+  (`= a - b` when b ≤ a) and `wrap` (`= 2^32 - (b-a) > 0` when a < b)
+  regimes pinned.
+- **`half_expand` + `mul_decompose_aux` + `mul_decompose` (§593)** —
+  with `al = a % 2^16`, `ah = a / 2^16` (same for b):
+  `al·bl + (al·bh + ah·bl)·2^16 ≡ a·b (mod 2^32)` for ALL a, b — the
+  high half-product lands at weight 2^32 and vanishes. (Z3 splits this
+  into the 16-bit block lemma + vanishing term; `mul_decompose_aux` is
+  the same statement over an arbitrary split, so both are one lemma.)
+- **`div_corrector_aux` + `div_corrector` (§555/L10)** — for every a and
+  b ≥ 1, any candidate quotient within ±1 of `a/b` is repaired by the
+  comparison corrector (`if qh·b > a then qh−1 else if (qh+1)·b ≤ a
+  then qh+1 else qh`) to EXACTLY `a/b`, and `a − corr·b` is EXACTLY
+  `a % b`.  This is the exact-arithmetic half of DIV/MOD; the margin
+  half (initial q lands within ±1) is Z3's A2-conditional lemma.
+- **`signed_lt`** — comparing the two's-complement images
+  (`toSigned32`, case split at 2^31) equals the hardware signed compare:
+  equal sign bits (a/2^31 = b/2^31) compare unsigned, and sign bit 1 vs 0
+  always compares less.
+
+Scope honesty: this wave covers the T1 *integer* lemmas listed above
+(the coverage sheet's ADD/SUB/MUL/LT/DIV-corrector rows).  NOT yet in
+Lean: the AND/OR/XOR bit-recombination, the 32 concrete-k SHL/SHR
+bridges, the T2/T3 fp64 layers (IEEE-754 reasoning needs a float
+formalization, not core `Nat`/`Int`), and the transcendental boundary.
+
+Reproduce: `lean analysis/interp_lean.lean` (toolchain
+`leanprover--lean4---v4.36.0-rc2`; if elan has no default toolchain
+configured, call `~/.elan/toolchains/leanprover--lean4---v4.36.0-rc2/bin/lean`
+directly).
+
