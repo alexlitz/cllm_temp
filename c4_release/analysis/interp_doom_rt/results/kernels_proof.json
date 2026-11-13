@@ -1,0 +1,58 @@
+{
+ "sections": {
+  "D6": {
+   "cases": [
+    {
+     "name": "rand1",
+     "n_active": 96,
+     "K": 32,
+     "snap_eq_dout_bitwise": true,
+     "max_abs_snap_vs_ref": 1.52587890625e-05,
+     "max_abs_dout_vs_ref": 1.52587890625e-05,
+     "differing_fp32_words": 2149
+    },
+    {
+     "name": "rand2",
+     "n_active": 96,
+     "K": 32,
+     "snap_eq_dout_bitwise": true,
+     "max_abs_snap_vs_ref": 1.9073486328125e-05,
+     "max_abs_dout_vs_ref": 1.9073486328125e-05,
+     "differing_fp32_words": 2269
+    },
+    {
+     "name": "rand3",
+     "n_active": 96,
+     "K": 32,
+     "snap_eq_dout_bitwise": true,
+     "max_abs_snap_vs_ref": 3.0517578125e-05,
+     "max_abs_dout_vs_ref": 3.0517578125e-05,
+     "differing_fp32_words": 2230
+    },
+    {
+     "name": "hazard-full",
+     "n_active": 64,
+     "K": 24,
+     "snap_eq_dout_bitwise": true,
+     "max_abs_snap_vs_ref": 1.52587890625e-05,
+     "max_abs_dout_vs_ref": 1.52587890625e-05,
+     "differing_fp32_words": 1027
+    },
+    {
+     "name": "tiny",
+     "n_active": 6,
+     "K": 8,
+     "snap_eq_dout_bitwise": true,
+     "max_abs_snap_vs_ref": 4.76837158203125e-07,
+     "max_abs_dout_vs_ref": 4.76837158203125e-07,
+     "differing_fp32_words": 14
+    }
+   ],
+   "bitwise_failures": [],
+   "verdict": "FUSED_DOUT (dangling 37908d7d) == fused-hidden snapshot (HEAD) BITWISE on every case incl. the full-overlap hazard; both within 3.05e-05 of the CSR-order scalar reference (fp32 sigmoid implementation ulp difference only)"
+  }
+ },
+ "meta": {
+  "max_rss_mb": 1010.3
+ }
+}

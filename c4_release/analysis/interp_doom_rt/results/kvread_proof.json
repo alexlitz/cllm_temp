@@ -1,0 +1,53 @@
+{
+ "sections": {
+  "K1": {
+   "lemmas": {
+    "L1_bisect_found_n2": "unsat",
+    "L1_bisect_found_n3": "unsat",
+    "L1_bisect_found_n4": "unsat",
+    "L1_bisect_found_n5": "unsat",
+    "L2_unique_slot": "unsat",
+    "L3_insert_sorted_p0": "unsat",
+    "L3_insert_sorted_p1": "unsat",
+    "L3_insert_sorted_p2": "unsat",
+    "L3_insert_sorted_p3": "unsat",
+    "L3_no_guard_is_FALSE_expected_sat": "sat (expected-sat)",
+    "L3_update_sorted": "unsat",
+    "L4_argmax_exists_if_any_match": "unsat",
+    "L4_argmax_unique": "unsat",
+    "L4_argmax_is_max_ordinal": "unsat"
+   },
+   "verdict": "NOT PROVEN: ['L3_no_guard_is_FALSE_expected_sat']"
+  },
+  "K2": {
+   "static_cases": 541717,
+   "static_bad": 0,
+   "interleaved_cases": 178158,
+   "interleaved_bad": 0,
+   "verdict": "reverse-scan == dict-latest == argmax-CAM == sorted-bisect on every case (exhausted)"
+  },
+  "K3": {
+   "ops": 9898,
+   "violations": 0,
+   "verdict": "deployed sorted searchsorted read == latest-wins dict on every op (incl. inactive writes, B-lane divergence, duplicate storm, absent)"
+  },
+  "K4": {
+   "reads": 4446,
+   "violations": 0,
+   "equal_frame_tie_violations_vs_first_of_tie": 7,
+   "tie_witness": {
+    "read": 44,
+    "note": "equal-frame tie: last-in-log (reverse-scan) vs first-of-tie disagreement"
+   },
+   "unique_frames_reads": 3753,
+   "unique_frames_violations": 0,
+   "verdict": "deployed vectorized sorted-searchsorted read == scalar latest-store-with-frame<threshold oracle on every read; the equal-frame tie (impossible in production: unique store frames) follows the reverse-scan LAST-in-log rule"
+  }
+ },
+ "meta": {
+  "wall_s": 6.0,
+  "quick": false,
+  "max_rss_mb": 562.2,
+  "note": "re-run post worktree-restoration (9cdf8d99); the contamination window touched only Fp32LimbFullISAVM shift/SHR (G1/G2), not HalfLimbCAMMemory"
+ }
+}

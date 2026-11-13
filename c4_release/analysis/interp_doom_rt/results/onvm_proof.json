@@ -1,0 +1,51 @@
+{
+ "sections": {
+  "D3a": {
+   "checked": 9,
+   "fails": 0,
+   "fail_detail": [],
+   "vm_available": true,
+   "total_vm_steps": 0,
+   "verdict": "deployed verifier re-run: 9/9 byte-identical (framebuffer + dirtybox vs ITS OWN C near-copy)"
+  },
+  "D3b": {
+   "checked": 13,
+   "fails": 0,
+   "fail_detail": [],
+   "verdict": "TRUE-text compiled V_DrawPatch on c4vm32 == draw_patch (framebuffer + dirtybox, faithful M_AddToBox x2) on all cases"
+  },
+  "D3c": {
+   "input": {
+    "x": "0x7FFFFFFF",
+    "y": 0,
+    "scrn": 0,
+    "width": 1,
+    "height": 1,
+    "pixel": "0xAB"
+   },
+   "vm_outcome": "IndexError at cycle 653 (byte store at desttop ~ 2^31, outside the 272 MB image)",
+   "vm_exception": "IndexError('bytearray index out of range')",
+   "vm_dirtybox_at_crash": [
+    999,
+    0,
+    -999,
+    2147483647
+   ],
+   "macro_outcome": "rejected (x + width = 2^31 > 320, unwrapped) -> no write",
+   "macro_dirtybox": [
+    999,
+    999,
+    -999,
+    -999
+   ],
+   "macro_window_all_sentinel": true,
+   "fork_confirmed": true,
+   "verdict": "FORK WITNESSED VERBATIM: the compiled function wraps into a RANGECHECK pass and CRASHES on its first byte store (after running V_MarkRect); the macro rejects cleanly. No completed frame exists on the unfolded side, so no byte-exactness violation is OBSERVABLE; and every Doom call site passes screen-space coordinates far below 2^31, so the fork set is unreachable from the engine."
+  }
+ },
+ "meta": {
+  "wall_s": 3.3,
+  "c4vm32_sha256": "c8a8441f92c33fbc51215324e5e1dfd869dd5c8a9425dd2c59fd90459f705f51",
+  "max_rss_mb": 2590.5
+ }
+}

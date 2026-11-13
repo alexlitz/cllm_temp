@@ -1,0 +1,113 @@
+{
+ "sections": {
+  "D1": {
+   "token_compare": {
+    "__rd16s": "token-identical",
+    "__rd32": "token-identical",
+    "V_DrawPatch": "DIFFERS",
+    "V_MarkRect": "DIFFERS (inlined single-pass min/max, slot map [L,T,R,B] vs true M_AddToBox x2 [ymax,ymin,xmin,xmax])"
+   },
+   "vdp_token_diff": {
+    "at_token": 158,
+    "true_window": [
+     "=",
+     "(",
+     "(",
+     "char",
+     "*",
+     ")",
+     "screens",
+     "[",
+     "scrn",
+     "]",
+     ")",
+     "+"
+    ],
+    "ver_window": [
+     "=",
+     "(",
+     "(",
+     "char",
+     "*",
+     ")",
+     "(",
+     "(",
+     "int",
+     "*",
+     ")",
+     "screens"
+    ],
+    "true_len": 316,
+    "ver_len": 322
+   },
+   "markrect_abstract_cases": 14400,
+   "markrect_abstract_diffs": 3167,
+   "markrect_diff_axes": {
+    "w_or_h_nonpositive": 3167,
+    "other": 0
+   },
+   "markrect_first_diff": {
+    "S": [
+     999,
+     -999,
+     999,
+     -999
+    ],
+    "x": -4,
+    "y": -4,
+    "w": 0,
+    "h": 0,
+    "true": [
+     -5,
+     -999,
+     -5,
+     -999
+    ],
+    "ver": [
+     -4,
+     -5,
+     -4,
+     -5
+    ]
+   },
+   "dirtybox_readers_in_port": 4,
+   "verdict": "verifier C == doom_run.c token-identical for __rd16s/__rd32; V_DrawPatch token-DIFFERS (see vdp_token_diff); its V_MarkRect is a semantically different variant -- abstract disagreement 3167/14400 cases ({'w_or_h_nonpositive': 3167, 'other': 0}), but dirtybox is WRITE-ONLY in the port so no observable frame byte depends on it"
+  },
+  "D2": {
+   "checked": 765216,
+   "fails": 0,
+   "first_fail": null,
+   "tiers": {
+    "T1_clipgrid": 364500,
+    "T2_fullsweep": 206283,
+    "T3_pixels": 131328,
+    "T4_structure": 3105,
+    "T5_random": 60000
+   },
+   "verdict": "draw_patch == gcc-verbatim V_DrawPatch on every case (whole-image region hashes + dirtybox values)"
+  },
+  "D2x": {
+   "call_sites": 23,
+   "arg0_kinds": {
+    "literal": 1,
+    "expr<viewwindowx+(scaledvieww>": 1,
+    "ident": 11,
+    "expr<viewwindowx+x>": 2,
+    "expr<viewwindowx-8>": 3,
+    "expr<viewwindowx+scaledviewwi>": 3,
+    "expr<x - w>": 1,
+    "expr<x - 8>": 1
+   },
+   "suspicious_arg0": [
+    "(143)"
+   ],
+   "fork_set": "x in [2^31-32768, 2^31) with width>0 (and the y analog)",
+   "fork_behavior": "unfolded C/VM passes RANGECHECK with desttop ~ 2^31 -> OOB write (crash) on every runnable implementation; the macro rejects (no write). No byte-exactness violation is observable: the unfolded path cannot run.",
+   "reachable_from_doom": "NO -- every call site passes screen-space coords (<= 320-ish / screen globals), far below 2^31"
+  }
+ },
+ "meta": {
+  "wall_s": 1009.8,
+  "quick": false
+ }
+}
