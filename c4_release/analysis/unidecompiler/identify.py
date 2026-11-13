@@ -146,6 +146,29 @@ class Identifier:
             out.append((name, s))
         return sorted(out, key=lambda x: -x[1])
 
+    @staticmethod
+    def _per_tensor_multiset_equal(a: Dict[str, np.ndarray],
+                                   b: Dict[str, np.ndarray]) -> bool:
+        """True iff every shared tensor holds the same multiset of values
+        (position-independent).  Used by the shuffle corruption tier."""
+        for k in sorted(set(a) & set(b)):
+            ta = np.sort(a[k].reshape(-1))
+            tb = np.sort(b[k].reshape(-1))
+            if ta.shape != tb.shape or not np.array_equal(ta, tb):
+                return False
+        return True
+
+    @staticmethod
+    def _global_multiset_equal(a: Dict[str, np.ndarray],
+                               b: Dict[str, np.ndarray]) -> bool:
+        """True iff the UNION of all values is the same multiset (catches the
+        cross-tensor shuffle, which moves values between tensors)."""
+        va = np.sort(np.concatenate([t.reshape(-1) for t in a.values()])
+                     ) if a else np.array([])
+        vb = np.sort(np.concatenate([t.reshape(-1) for t in b.values()])
+                     ) if b else np.array([])
+        return va.shape == vb.shape and np.array_equal(va, vb)
+
     def identify_path(self, path: str, max_dev=20) -> dict:
         tensors = wset.load_weight_set(path)
         fp = fingerprint(tensors)
@@ -171,13 +194,28 @@ class Identifier:
             # positions displaced (a shuffled / heavily-edited copy) -> report
             # as UNKNOWN-corrupted with the nearest match, not as the version.
             corrupt_limit = max(100, int(0.01 * result["n_nnz"]))
-            if npos > corrupt_limit:
+            # SHUFFLE tier (W-Dec soundness fix): a probe whose value
+            # inventory (per-tensor multiset, or at least the GLOBAL
+            # multiset) equals the reference's exactly, with ANY deviating
+            # positions, is a position permutation of the reference — a
+            # within-tensor shuffle, or the cross-tensor shuffle whose
+            # displaced count slips under corrupt_limit when the inventory
+            # is small and many values are equal.  A legitimate edit cannot
+            # preserve the multiset exactly (a perturb changes values; an
+            # edit adds/removes) — an unambiguous corrupted-copy signal at
+            # ANY deviation count.
+            multiset_equal = npos > 0 and (
+                self._per_tensor_multiset_equal(tensors, self.db[best]["tensors"])
+                or self._global_multiset_equal(tensors, self.db[best]["tensors"]))
+            if npos > corrupt_limit or multiset_equal:
                 result["identified_as"] = None
                 result["rejected"] = True
                 result["verdict"] = (
                     f"UNKNOWN (corrupted) — nearest match {best} (score "
                     f"{best_score:.3f}): same shape/value inventory but "
-                    f"{npos} positions deviate (shuffled or heavily edited?)")
+                    f"{npos} positions deviate"
+                    + (" (value multiset preserved — shuffled?)" if multiset_equal
+                       else " (shuffled or heavily edited?)"))
             else:
                 result["verdict"] = (
                     f"base version {best}"

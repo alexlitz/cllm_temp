@@ -1,0 +1,1182 @@
+{
+ "meta": {
+  "wave": "W-T per-construct translation validation (C90 -> C4)",
+  "date": "2026-11-13",
+  "machine": "compiler32 (WORD=4) + c4vm32u (STRIDE=4), native32",
+  "transpiler_flags": "preprocess=True, native32=True, fnptr=True",
+  "transpiler_path": "/home/alexlitz/.claude/jobs/89327063/tmp/c4doom_fix/id_port",
+  "transpiler_branch_note": "c4_doom branch ctorture-to-100 (79748c9), the state that produced C90_FINAL 281/281 in-subset and the c-torture 816/1100 master",
+  "c4_release_commit": "c623ccbe3c6f16f132b1ad6974b8496c180a1b04",
+  "gcc": "gcc (GCC) 16.1.1 20260430",
+  "batch_points_per_vm": 64,
+  "python": "3.12.6",
+  "scope_statement": "TRANSLATION VALIDATION of generated in-family programs, NOT a verified compiler; per-construct domain coverage stated per row; UB corners (div0, INT_MIN/-1, shift>=32) excluded by domain, never by weakening the oracle"
+ },
+ "summary": {
+  "n_constructs": 53,
+  "tv_pass": 53,
+  "tv_fail": 0,
+  "roundtrip_attempted": 53,
+  "roundtrip_pass": 53,
+  "roundtrip_fail": 0,
+  "py_oracle_pass": 18,
+  "py_oracle_skip": 35,
+  "total_domain_points": 231090,
+  "input_shape_boundaries": 7,
+  "wall_s": 413.6,
+  "peak_rss_gb": 0.29
+ },
+ "boundary_witnesses": [
+  {
+   "boundary": "two struct-typed VALUES in one function (any types, incl. same type / typedef form)",
+   "witness_src": "struct P { int x; int y; };\nint main(){ struct P a; struct P b; a.x=1; b.y=2; return a.x+b.y; }",
+   "error": "SyntaxError: Undefined: struct at line 10 (c4 compile of the transpiled output \u2014 the struct is not lowered away)"
+  },
+  {
+   "boundary": "struct ARRAY + struct POINTER + an int LOCAL in one function (without the int local the shape compiles)",
+   "witness_src": "struct P { int x; int y; };\nint rd(){return 1;}\nint main(){int r;struct P arr[2];struct P *sp; arr[0].x=rd(); arr[1].y=rd(); sp=&arr[1]; r=sp->y; return r;}",
+   "error": "SyntaxError: Undefined: struct at line 19"
+  },
+  {
+   "boundary": "struct VALUE + local ARRAY in one function",
+   "witness_src": "struct S2 { int f; int g; };\nint main(){int v;int arr[4];struct S2 s; v=3; arr[2]=v; s.f=v; return arr[2]+s.f;}",
+   "error": "SyntaxError: Undefined: struct at line 13"
+  },
+  {
+   "boundary": "union VALUE + struct VALUE mixed in one function",
+   "witness_src": "union U { int i; char c[4]; };\nstruct S { int tag; union { int j; char d; } val; };\nint main(){ union U u; struct S s; u.i=5; s.val.j=7; return u.i+s.val.j; }",
+   "error": "SyntaxError: Undefined: struct at line 20"
+  },
+  {
+   "boundary": "fnptr TABLE (array of function pointers), local or global, typed or untyped",
+   "witness_src": "int inc(int x){ return x+1; }\nint main(){ int (*tbl[1])(int); tbl[0]=inc; return tbl[0](4); }",
+   "error": "SyntaxError: Expected 56, got 50 at line 13 (the exact corpus fp_table shape also fails)"
+  },
+  {
+   "boundary": "varargs call NESTED INSIDE printf's argument list",
+   "witness_src": "#include <stdarg.h>\nint vsum(int k, ...){ va_list ap; int i; int s; va_start(ap,k); s=0; i=0; while(i<k){ s=s+va_arg(ap,int); i=i+1; } va_end(ap); return s; }\nint main(){ printf(\"%d\\n\", vsum(3,1,2,3)); return 0; }",
+   "error": "SyntaxError: Unexpected token: 56 at line 28 (assigning the result to a variable first WORKS \u2014 that is the battery shape)"
+  },
+  {
+   "boundary": "BEHAVIORAL: guarded ternary with long-long arms corrupts the lowering of LATER (x>>32) expressions in the same function (softint64)",
+   "witness_src": "int main(){int a;int b;long long la;long long lb;long long v1;long long v2;long long v6;a=0; b=1;la=(long long)a*1000003LL; lb=(long long)b-7LL;v1=la+lb; v2=la-lb;v6=(lb!=0)?la+lb:0;printf(\"%d %d %d %d\\n\", (int)(v1>>32),(int)v1,(int)(v2>>32),(int)v2); return 0;}",
+   "error": "gcc -m32: '-1 -6 0 6'  vs  transpiled-on-c4vm32u: '-6 -6 6 6'  (the high word prints as the LOW word; without the ternary statement the shift is correct \u2014 bisected in the W-T probe; MINIMAL: v6=(lb!=0)?la+lb:0 is sufficient, v6=la+lb alone is fine)"
+  }
+ ],
+ "constructs": [
+  {
+   "name": "io_channel",
+   "family": "io",
+   "mode": "param",
+   "n_points": 76,
+   "note": "the stdin/observable channel every other param lemma uses",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 7.1,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 2,
+    "byte_identity": 0.8866,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "arith_add_sub",
+   "family": "arith",
+   "mode": "param",
+   "n_points": 1808,
+   "note": "all boundary pairs incl. INT_MIN/INT_MAX wrap corners; wrap is UB-by-standard, de-facto two's-complement on both gcc -O0 and c4",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.8,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 29,
+    "byte_identity": 0.8871,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "arith_mul",
+   "family": "arith",
+   "mode": "param",
+   "n_points": 1808,
+   "note": "low-32 wrap product; wrap corners included",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.9,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 29,
+    "byte_identity": 0.8869,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "arith_div_signed",
+   "family": "arith",
+   "mode": "param",
+   "n_points": 1515,
+   "note": "",
+   "gap": "div-by-0 and INT_MIN/-1 excluded from the domain (UB / x86 SIGFPE)",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.0,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 24,
+    "byte_identity": 0.8869,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "arith_mod_signed",
+   "family": "arith",
+   "mode": "param",
+   "n_points": 1515,
+   "note": "",
+   "gap": "div-by-0 and INT_MIN/-1 excluded from the domain (UB / x86 SIGFPE)",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 3.8,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 24,
+    "byte_identity": 0.8869,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "arith_divmod_unsigned",
+   "family": "arith",
+   "mode": "param",
+   "n_points": 1516,
+   "note": "",
+   "gap": "div-by-0 excluded (UB); unsigned lowering via __udiv32/__uge32 helpers",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 8.2,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 24,
+    "byte_identity": 0.8911,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "arith_unsigned_wrap",
+   "family": "arith",
+   "mode": "param",
+   "n_points": 1424,
+   "note": "",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.5,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 23,
+    "byte_identity": 0.8871,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "bitwise_and_or_xor_not",
+   "family": "bitwise",
+   "mode": "sweep",
+   "n_points": 65536,
+   "note": "ALL 65536 signed-char pairs, one line per cell (not a digest): exhaustion of the char-lane bitwise domain",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 3.1,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0825,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "bitwise_int_dense",
+   "family": "bitwise",
+   "mode": "param",
+   "n_points": 1808,
+   "note": "int-lane dense/boundary parametrization; full 2^64 domain out of reach \u2014 composition: char-lane exhaustion + value-set parametrization",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 6.1,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 29,
+    "byte_identity": 0.8876,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "unary_neg_not",
+   "family": "unary",
+   "mode": "sweep",
+   "n_points": 256,
+   "note": "all 256 signed-char values",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.4,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0832,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "unary_int_dense",
+   "family": "unary",
+   "mode": "param",
+   "n_points": 60,
+   "note": "",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.4,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8872,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "shift_shl",
+   "family": "shift",
+   "mode": "param",
+   "n_points": 1664,
+   "note": "k=0..31 exhaustive x 45-value operand set",
+   "gap": "k>=32 / k<0 excluded (C90 UB)",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.1,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 26,
+    "byte_identity": 0.8869,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "shift_shr_signed",
+   "family": "shift",
+   "mode": "param",
+   "n_points": 1664,
+   "note": "arithmetic shift: negative operands included",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.0,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 26,
+    "byte_identity": 0.8869,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "shift_shr_unsigned",
+   "family": "shift",
+   "mode": "param",
+   "n_points": 1664,
+   "note": "logical shift via the native32 unsigned helper",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 5.3,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 26,
+    "byte_identity": 0.888,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "cmp_six",
+   "family": "cmp",
+   "mode": "sweep",
+   "n_points": 65536,
+   "note": "all 65536 signed-char pairs, all six relational/equality ops",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.1,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0817,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "cmp_int_dense",
+   "family": "cmp",
+   "mode": "param",
+   "n_points": 1808,
+   "note": "sign-crossing int pairs incl. INT_MIN/INT_MAX",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 6.4,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 29,
+    "byte_identity": 0.8879,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "ucmp_six",
+   "family": "cmp",
+   "mode": "param",
+   "n_points": 1552,
+   "note": "unsigned compare lowering (__uge32 sign-bit flip)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.3,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 25,
+    "byte_identity": 0.8883,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "logic_shortcircuit",
+   "family": "logic",
+   "mode": "param",
+   "n_points": 1424,
+   "note": "call-count side effect pins the evaluation ORDER (short-circuit), not just the truth value",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.0,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 23,
+    "byte_identity": 0.8884,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "ternary",
+   "family": "logic",
+   "mode": "param",
+   "n_points": 1424,
+   "note": "nested ?:",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.5,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 23,
+    "byte_identity": 0.8877,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "char_promote_trunc",
+   "family": "promote",
+   "mode": "sweep",
+   "n_points": 65536,
+   "note": "all 65536 signed-char pairs: promoted arithmetic + truncation to char",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.9,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0881,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "char_trunc_domain",
+   "family": "promote",
+   "mode": "sweep",
+   "n_points": 514,
+   "note": "every int in -129..384 through (char)/(unsigned char) truncation",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0966,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "char_signed_cmp",
+   "family": "promote",
+   "mode": "sweep",
+   "n_points": 386,
+   "note": "signed-char compare domain (gcc x86 char signed; c4 char likewise)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0963,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "incdec_pre_post",
+   "family": "incdec",
+   "mode": "param",
+   "n_points": 60,
+   "note": "pre/post on both sides, value and effect distinguished",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.7,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0733,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "incdec_lvalues",
+   "family": "incdec",
+   "mode": "param",
+   "n_points": 52,
+   "note": "++/-- on array-element and deref lvalues",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.1137,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "compound_int",
+   "family": "compound",
+   "mode": "param",
+   "n_points": 2782,
+   "note": "",
+   "gap": "points whose GUARDED /= or %= would receive (INT_MIN,-1) through the compound chain are filtered by the Python semantic model (UB / SIGFPE); compound <<= >>= with k outside 0..31 skipped in-program (UB)",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 12.4,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 44,
+    "byte_identity": 0.8925,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "compound_lvalues",
+   "family": "compound",
+   "mode": "param",
+   "n_points": 1344,
+   "note": "compound assignment on a[i], *p and p[0] lvalues (struct-field compound covered by the corpus ca_on_field case; struct+array mix is an input-shape boundary \u2014 see BOUNDARY_WITNESSES)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.7,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 21,
+    "byte_identity": 0.8901,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "comma_operator",
+   "family": "expr",
+   "mode": "param",
+   "n_points": 1344,
+   "note": "comma in an expression and in for init/update",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.8,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 21,
+    "byte_identity": 0.043,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "if_else_chain",
+   "family": "control",
+   "mode": "param",
+   "n_points": 16,
+   "note": "",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.1223,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "while_loop",
+   "family": "control",
+   "mode": "param",
+   "n_points": 11,
+   "note": "trip counts 0/1/n + continue + nested while",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8935,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "for_loop",
+   "family": "control",
+   "mode": "param",
+   "n_points": 7,
+   "note": "multi-init/update comma, empty-update form, continue-with-update (the historical Class-4 bug), final while-form",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0741,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "do_while",
+   "family": "control",
+   "mode": "param",
+   "n_points": 6,
+   "note": "n=0 executes the body ONCE (do-while semantics pin); break inside",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8921,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "break_continue",
+   "family": "control",
+   "mode": "param",
+   "n_points": 7,
+   "note": "break/continue in while(1), nested for, inner-only break",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8954,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "switch_full",
+   "family": "control",
+   "mode": "param",
+   "n_points": 16,
+   "note": "fallthrough, multi-case label, mid-list default, char-typed switch",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8974,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "goto_full",
+   "family": "control",
+   "mode": "param",
+   "n_points": 6,
+   "note": "backward goto loop, forward goto, goto out of nested loops, dead label + unreachable statement after goto",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.9033,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "fn_call_args",
+   "family": "fn",
+   "mode": "param",
+   "n_points": 1360,
+   "note": "2/6-arg calls, recursion (fact/fib), MUTUAL recursion (isev/iod), gcd, early returns; args side-effect-free (arg order is UB)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 5.4,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 22,
+    "byte_identity": 0.1348,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "recursion_deep",
+   "family": "fn",
+   "mode": "param",
+   "n_points": 140,
+   "note": "frame-chain depth 300 pins JSR/ENT/ADJ/LEV; fact wraps mod 2^32 above 13 (de-facto wrap on both sides)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 7.1,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 3,
+    "byte_identity": 0.8895,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "fnptr_optin",
+   "family": "fnptr",
+   "mode": "param",
+   "n_points": 36,
+   "note": "OPT-IN generic fnptr lowering (fnptr=True): local fnptr variable, assignment through an if/else chain, fnptr as call argument, indirect call; fnptr TABLES are an input-shape boundary (see BOUNDARY_WITNESSES)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.1192,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "varargs_optin",
+   "family": "varargs",
+   "mode": "param",
+   "n_points": 36,
+   "note": "OPT-IN user-varargs lowering (#958): va_list/va_start/va_arg/va_end, arg counts 2/3/5 assigned then printed; a varargs call NESTED IN printf args is an input-shape boundary (see BOUNDARY_WITNESSES)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.8,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8941,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "globals_static_init",
+   "family": "storage",
+   "mode": "sweep",
+   "n_points": 1,
+   "note": "uninitialized-global zeroing, per-cell global writes, 2d global, string global, char global, static-local init-once (two calls)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.7,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.892,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "globals_initializer_lists",
+   "family": "storage",
+   "mode": "sweep",
+   "n_points": 1,
+   "note": "deferred global initializer lists (the c4_static_init link step), 2d init list, char-array init, scalar + string init",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8909,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "local_arrays",
+   "family": "arrays",
+   "mode": "param",
+   "n_points": 54,
+   "note": "local int/char arrays (transpiled to storage), masked index, char-array as printf %s",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8921,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "multidim_arrays",
+   "family": "arrays",
+   "mode": "param",
+   "n_points": 8,
+   "note": "2d + 3d local arrays, row-major strides (the historical Class-1 bug)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8931,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "structs_full",
+   "family": "struct",
+   "mode": "param",
+   "n_points": 433,
+   "note": "ONE struct type/value (supported shape): fields, array-of-struct, &struct-elem, -> access, field arithmetic over 4-tuple field domains (each point supplies all four field values); per-file struct contract via struct_engine.  Input-shape boundaries (verbatim witnesses): TWO struct values in one function; struct value + local-array mix; struct array/pointer + int LOCAL mix; sizeof(struct) in a large local context (covered by struct_sizeof_alone)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 2.1,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 7,
+    "byte_identity": 0.8913,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "struct_sizeof_alone",
+   "family": "struct",
+   "mode": "sweep",
+   "n_points": 1,
+   "note": "sizeof(struct) + sizeof(global struct array) in the minimal supported context",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.4,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8843,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "unions_full",
+   "family": "union",
+   "mode": "param",
+   "n_points": 40,
+   "note": "ONE union type, TWO union values (supported): int/char[4] byte view (LITTLE-endian pinned on both gcc x86 and c4vm32u), union reuse; union-value + struct-value mixed in one function is an input-shape boundary (see BOUNDARY_WITNESSES)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8941,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "enums_full",
+   "family": "enum",
+   "mode": "param",
+   "n_points": 9,
+   "note": "implicit+explicit+gap enum values, enum-typed global decl, enum value arithmetic",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.6,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8904,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "pointers_full",
+   "family": "ptr",
+   "mode": "param",
+   "n_points": 1344,
+   "note": "&x, *p, **pp, arr+k, *(p-1), pointer difference within one array, (char*) byte view; cross-object ptr diff is a documented decompiler gap (not tested)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 5.2,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 21,
+    "byte_identity": 0.891,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "strings_literals",
+   "family": "strings",
+   "mode": "sweep",
+   "n_points": 1,
+   "note": "escapes \\\" \\n \\t \\\\ in literals, NUL-terminated walk, putchar, printf %s %c, literal as argument",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8857,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "heap_malloc",
+   "family": "heap",
+   "mode": "param",
+   "n_points": 32,
+   "note": "malloc/free/memset bump heap, per-index write/read domain, second allocation + free; negative n masked to a small size",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8915,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "longlong_softint64",
+   "family": "longlong",
+   "mode": "param",
+   "n_points": 35,
+   "note": "",
+   "gap": "div/mod by zero guarded in-program; values printed as 32-bit halves (VM printf is 32-bit).  KNOWN DIVERGENT (see BOUNDARY_WITNESSES: the guarded ternary with long-long arms corrupts later (x>>32) lowering)",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 2.4,
+    "py_oracle": "PASS"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.0912,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "preproc_macros",
+   "family": "preproc",
+   "mode": "param",
+   "n_points": 1344,
+   "note": "function-like macros, ## token paste onto a global (xy), macro condition; #include lines dropped by the cpp pass",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 4.8,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 21,
+    "byte_identity": 0.8879,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "casts_sizeof",
+   "family": "cast",
+   "mode": "param",
+   "n_points": 60,
+   "note": "narrowing + unsigned casts, int->long long widening (2^32 scale), sizeof(int)/sizeof(char); sizeof(struct) in a large local context is an input-shape boundary (struct_sizeof_alone covers the supported shape)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.7,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.1124,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  },
+  {
+   "name": "io_printf_formats",
+   "family": "io",
+   "mode": "param",
+   "n_points": 10,
+   "note": "the observable channel's format surface: %d %x %X %u %c %s %% width/flag forms (VM _printf vs glibc)",
+   "gap": "",
+   "tv": {
+    "gcc_oracle": "PASS",
+    "detail": "",
+    "elapsed_s": 0.5,
+    "py_oracle": "SKIP(no-py-oracle)"
+   },
+   "roundtrip": {
+    "stage": "PASS",
+    "n_batches": 1,
+    "byte_identity": 0.8882,
+    "unrecovered": 0,
+    "detail": ""
+   }
+  }
+ ],
+ "wdec_note": "W-DEC re-run after the decompiler round-trip fixes (analysis/decompiler/c4_decompiler.py: shared-join fold composition, ternary then-arm recovery, inherited-stack regions, single-pred branch-target stack seeding, join-uniformity validation, string-pointer store literals). gcc-TV column unchanged vs transpile_tv_postfix.json (53/53); round-trip 43/53 -> 53/53 (the 10 R1-R5 rows flipped PASS: switch_full, globals_static_init, globals_initializer_lists, strings_literals, ternary, fn_call_args, preproc_macros, longlong_softint64, logic_shortcircuit, casts_sizeof). Historical decompiler battery analysis/decompiler/roundtrip.py --all: 14/14 PASS. Same transpiler checkout as the postfix run (C4_DOOM_IDPORT=c4doom_fix at d7223c9)."
+}
