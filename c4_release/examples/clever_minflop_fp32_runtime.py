@@ -621,8 +621,16 @@ class Fp32LimbFullISAVM:
             r_hi = self.bitwise(_fold16(vstk_hi), _fold16(axm_hi), name)
             rh, rl = _mask_halves(r_hi, r_lo, m)
             C[op]["ax_hi"], C[op]["ax_lo"] = rh, rl
-        # ---- shifts: shift-amount is AX & 0x3F (a small count); do it on halves ----
-        n_shift = torch.clamp(_fold16(axm_lo), max=63.0)              # count in [0,63]
+        # ---- shifts: the count is the WHOLE AX, taken as-is (c4 ``pop << a`` /
+        #      ``pop >> a`` use the count unmasked; so do the ISA refs).  A
+        #      nonzero high half means count >= 2^16 >= 32 -> the collapsed
+        #      regime (SHL -> 0, SHR -> sign-fill), so fold it onto the sentinel
+        #      63 (same pow2=0 bucket); the low half gives the exact count in
+        #      [0, 2^16).  (G2 fix: the old form took AX & 0xFFFF, so
+        #      AX = 0x10000 shifted by 0 — the identity, not the c4 0.) ----
+        n_shift = torch.where(axm_hi > 0,
+                              torch.full_like(axm_lo, 63.0),
+                              torch.clamp(_fold16(axm_lo), max=63.0))
         # SHL: (v << n) mod 2^32 via a full 32-bit scalar of the RESULT (the shifted
         # value's low 32 bits stay < 2^32; we form it from halves then re-split — the
         # product v*2^n can exceed 2^24 so build it limb-wise via the MUL cell).

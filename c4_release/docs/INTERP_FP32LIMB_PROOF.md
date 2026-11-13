@@ -154,8 +154,8 @@ correct one**.
 | SUB | L0, L4 | two-plane exhaustion (borrow, incl. negative-hi wrap) | **exact ∀ 2^64 pairs** | none |
 | MUL | L0, L9 | §593 byte gate all 65,536 pairs (real torch); columns < 2^24; carries exhausted | **exact ∀ 2^64 pairs** | none (the fp64 whole machine is the inexact one at wide operands — W) |
 | AND / OR / XOR | L7 | peel all 2^16 × 32 k; gate {0,1}²; separability (AND full 2^32 sweep) | **exact ∀ 2^64 pairs** | none |
-| SHL | L8, L9, L11 | = MUL by 2^n; pow2 n∈[0,64) exhausted | **exact ∀ pairs**; == (v<<n)&2^32 for AX < 2^16 | G2: counts ≥ 2^16 taken mod 2^16 |
-| SHR | L8, L10, L11 | magnitude + ceil-trick divmod, sign-reapply | **exact ∀ pairs**; == floor(v_s/2^n) on ALL n∈[0,64) (sign-fill for v<0, n≥32) | none for G1 (fixed 2026-11-13: n≥32 ∧ v<0 → width-mask sign-fill, was 0); G2 pending |
+| SHL | L8, L9, L11 | = MUL by 2^n; pow2 n∈[0,64) exhausted | **exact ∀ pairs**; == (v<<n)&2^32 for the whole 32-bit AX count (counts ≥ 32 → 0) | none (G2 fixed 2026-11-13: the count is the whole AX as-is, was AX & 0xFFFF) |
+| SHR | L8, L10, L11 | magnitude + ceil-trick divmod, sign-reapply | **exact ∀ pairs**; == floor(v_s/2^n) on ALL n∈[0,64) (sign-fill for v<0, n≥32) | none (G1 fixed: n≥32 ∧ v<0 → width-mask sign-fill, was 0; G2 fixed: whole-AX count) |
 | EQ | L6 | compare-exactness sweep [0,2^17]² + composed | **exact ∀ 2^64 pairs** | none |
 | LT/GT/LE/GE/NE | L6 | same | **exact ∀ pairs**; SIGNED 32-bit order (c4/gcc) | none (G3 fixed 2026-11-13: the base fp64 machine's CMP now folds signed at the fixed 2^31 bit; byte-identical under the 8/16-bit fold) |
 | DIV | L10 | primitives full-plane; integer-range invariant induction | **exact ∀ pairs** (d=0 → 0 convention) | none |
@@ -185,10 +185,19 @@ domains.
   L11's correctness domain grew to ALL n ∈ [0,64) — the former-gap pairs are
   censused and MUST match the ideal (the check was strengthened, not
   weakened).
-* **G2 — shift counts ≥ 2^16.**  The limb runtime takes the count from the
-  LOW half only (`clamp(AX & 0xFFFF, max=63)`); AX = 0x10000 shifts by 0.
-  The fp64 machine clamps the whole AX to 32; c4 uses AX as-is.  Witness:
-  SHL(0x12345678, AX=0x10000) → limb v (identity), fp64/c4 0.
+* **G2 — shift counts ≥ 2^16.  FIXED 2026-11-13 (limb → whole-AX count).**
+  The limb runtime took the count from the LOW half only
+  (`clamp(AX & 0xFFFF, max=63)`), so AX = 0x10000 shifted by 0 (the identity)
+  where c4 uses AX as-is and the fp64 machine's clamp-to-width gives the same
+  collapsed result (witness: SHL(0x12345678, AX=0x10000) → limb v, fp64/c4 0).
+  Authoritative semantics: `isa.py::interpret` / `ref_interpret` compute
+  `(v << ax)` / `(sv >> ax)` with the count AS-IS; BLOG_SPEC's `AX = pop <<
+  AX` has no masking; c4.c likewise (the C corner count ≥ width is UB — x86
+  hardware masks it mod 32/64, which the ISA refs deliberately do NOT adopt).
+  For counts ≥ 32 the as-is semantics collapse (SHL → 0, SHR → sign-fill), so
+  the fix maps a nonzero high half onto the ≥ 32 bucket (sentinel 63) and
+  keeps the exact count from the low half.  Compute-path only; the 8-bit
+  machine (high half always 0) is unchanged.
 * **G3 — CMP order at 32-bit.  FIXED 2026-11-13 (base fp64 machine → signed).**
   The limb machine compares SIGNED (genuine c4 `int` order, matching gcc);
   the fp64 whole-value machine inherited the base CleverVM's UNSIGNED compare
