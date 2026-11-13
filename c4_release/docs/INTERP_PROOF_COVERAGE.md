@@ -85,6 +85,28 @@ W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPL
 | fused FFN kernels (C4_FFN_FUSED_HIDDEN @ HEAD vs FUSED_DOUT @ dangling 37908d7d) | ✅ **bitwise** on every case incl. the full-overlap write-after-read hazard | vs scalar CSR-order ref ≤3.1e-5 (tl.sigmoid vs torch.sigmoid ulp; tolerance-stated) |
 | composed GPU e2e (60–77 fps harness) | see doc §R2 (attempted at the Aug-8 tree; outcome verbatim in results/e2e_proof.json) | fps numbers themselves NOT re-measured (W-D proves byte-exactness of the levers, not wall-clock) |
 
+### A10. The fits-0.5B / #923 whole-ISA token pipeline — **W-FITS DONE** (`analysis/interp_fits/proof_fits05b.py`, `docs/INTERP_FITS_PROOF.md`)
+Subject: the COMPACT whole-value divide (`_token_pipeline_divmod.build_compact_whole_value_divmod_blocks`, 83 fp64 blocks, the pipeline `run_packed_divmod` runs per DIV/MOD) + the same emitters in the single-forward `build_sparse("full")`.
+| item | EXH | result |
+|---|---|---|
+| nibble↔scalar place-value recombine (12 weight-row forms: a/b/Q forms, S-scaled, 16^c·b gates) | ✅ **ALL 2³² nibble tuples × 12 forms** (51.5·10⁹ checks, `results/proof_fits05b_L1_full.json`) | exact (0 inexact) |
+| MSB nibble decompose, integer domain (d/m result decomposes) | ✅ stage-separable: stages 5..0 ALL residues; stages 7, 6 (n, binade)-class sweeps (complete by the exact-arithmetic class argument; literal ALL-2³² `--full` exists, 8–36 h on this box, not run); ±E re-sweeps | nibble dust 4.78e−41 at every stage (snap thresholds bit-exact) |
+| offset-0 round-to-nearest snap (`N+e → N`) | ✅ 33,296 structured N × 306-point e grid | clean for e ∈ [−0.508, +0.486]; token pipeline ε = 0; single-forward model MEASURED 1−r = 2.05e−8 (not the K_DIV-predicted 2e−15) → QSC2 = q·(1−8.2e−8) → exact only for q ≲ 6·10⁶ (G-D; explains its documented ≤2¹⁶ envelope) |
+| one-multiply q·b unit | ✅ ALL M = Q·P < 2³³ (8.6·10⁹) + structured (Q, P) | exact (0 ulp; `60·fl(1/60) = 1` exactly) |
+| ±1 flags `[rem≥0]`, `[rem≥b]` | ✅ analytic ∀ \|rem\| < 2³³ (`fl(0.02)` rel. err 2^−55.4 < 2^−54) + 84M-point sweep | exact at B=1; **order-fragile**: B>1 fp64 GEMM leaves ~1e−7 flag dust → `b·dust` in the remainder (56/57 large-b pairs wrong under a B=57 forward; L12 witness) |
+| cross-token CAM carry (`kv_gather`) | ✅ gap sweep + all 36,946 gathers of 406 real runs instrumented | bitwise, 0 mismatches (min gap 678 ≥ 60 needed for nonzero values; exact-zero re-store needs ~770 — decode-irrelevant caveat) |
+| composed divide vs ISA reference | ✅ ALL a,b < 2¹⁰ (1,048,576) + 1,321 boundary + 524,288 random; scalar-driver cross-check 388/388 | **0 failures outside the FORK class; 4/524,288 random FAIL, all inside it (196 random pairs in class)** |
+| **FORK class (new, verbatim)** | mapped: frac(QF) ∈ ~[0.988, 0.992] with ⌊QF⌋ ≡ 0xF mod 16 (b-dependent edges; + a ~1e−6…1e−5-wide c=0 window at f≈0.98983 for any N) | **genuine divergence of the deployed B=1 pipeline AND of the single-forward model** (`1598984/100000 → (16, 47222)`; `30381/1900 → (16, 528)` inside the 916 battery's own envelope; 36/285 in-range single-forward cases); per uniform-random pair ≈ 1e−5 (observed 7.6e−6) → the shipped 2000/2000 and 400/400 random batteries expected ~0.02–0.04 hits: statistically blind to it; schoolbook+refine fallback exact on 8/9 witnesses, fails the three-F-nibble one |
+| base-ISA token pipeline (`_token_pipeline_base`) | ➖ not re-proven (42/42 program battery stands) | battery-only |
+
+### A11. The vanilla discrete-token-registers variant on stock Qwen2 — **W-FITS DONE** (`analysis/interp_fits/proof_vanilla.py`)
+| item | EXH | result |
+|---|---|---|
+| frame codec (ints ↔ nibble tokens) | ✅ ALL 2²⁰ × 5 registers (5,246,976) + 4096 random frames | exact |
+| per-op single-step transitions through the GENUINE `Qwen2ForCausalLM` forward (spec-decode path) | ✅ IMM/LEA (all 256 imm), PSH (256 × 2 depths), BZ/BNZ (256 AX), JMP (11 targets)+HALT; 🟡 ADD/SUB 1,963 structured rows each (not the full 65,536; 0.5–1.8 s/row here) | **5,474/5,474 op-rows exact on PC/AX/SP/BP**; STACK0 after a pop is a pass-through of the operand (SUBSET_BASE has no operand-stack memory) |
+| the "standard AR loop" (`run_program_vanilla`) | 🟡 7 demos × 2 configs (+2 full-recompute) | **BROKEN on the current default build (0/7: AX=0 every step — no code KV frames in its window after the Sept-8 fetch fix)**; 7/7 byte-exact under the legacy code-table config (runtime-injected, 19 layers); loop ≡ iterated step structurally (window = BOS + prior frame) but no single build has both the domain proof and the working loop |
+| multi-step / long-program | ➖ demo-only by nature | stated |
+
 ## B. Optimizer passes (deployed machine)
 | pass | current proof | ∀-status |
 |---|---|---|
@@ -164,6 +186,17 @@ libm (Flocq-scale, out of scope by design).
 5b. **W-T**: DONE — per-construct gcc-oracle TV 50/53, 231,090 domain points, 3 root-caused transpiler bugs (D1 softint64 ternary; D2 &&/|| raw-operand; D3 goto loop-carried), 7 compile-boundary witnesses; round-trip 43/53, failures decompiler-side (docs/INTERP_TRANSPILE_PROOF.md).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
 7. **W-F**: DONE — fused-kernel faithfulness: both GPU-fused cells (CPU bitwise-exact vs their proven parents; CUDA characterized — the fp64 cell's pow-ladder byte divergence found + fail-closed; the limb cell bitwise-clean and G6's silu/pow half closed), the sorted-KV select-equivalence proven (Z3 43/43 + full enumerations), the gather kernels decode-exact on enumerable slices (docs/INTERP_FUSED_PROOF.md).
+8. **W-FITS**: DONE — the two small families (docs/INTERP_FITS_PROOF.md): (a) the
+   fits-0.5B compact divide: compositional ∀ outside a characterized FORK class
+   (place-value ALL 2³² tuples × 12 forms; decompose ALL residues for stages 5..0 +
+   class sweeps for 7, 6; q·b unit ALL M < 2³³; flags analytic ∀ |rem| < 2³³; 1.05M
+   structured + 524k random, 0 failures outside FORK) — and the FORK class is a REAL
+   divergence (≈1e−5 per random pair; compact pipeline AND the single-forward model;
+   the shipped random batteries were statistically blind to it), plus the B>1
+   flag-order fragility and the single-forward RMSNorm residue 1−r = 2.05e−8 that
+   bounds its envelope; (b) vanilla Qwen2: codec ∀, 5,474/5,474 per-op rows exact on
+   stated domains through the genuine forward, AR-loop demo path broken on the default
+   build (0/7) / exact under the legacy config (7/7).
 7. **W-D**: DONE — the realtime Doom stack: DRAWPATCH fold 765,216/765,216
    gcc-verbatim + true-text on-VM 13/13 + SHA gate re-run; pow2 rewrite
    trace-equivalent; sorted-KV == latest-wins (Z3 14/14 + 719,875 exhaustion +
