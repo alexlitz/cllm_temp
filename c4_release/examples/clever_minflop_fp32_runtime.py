@@ -661,7 +661,9 @@ class Fp32LimbFullISAVM:
         floor(v_signed / 2^n), computed by dividing the magnitude and sign-filling the
         top n bits when v is negative.  Uses the half-limb divmod (no > 2^16 scalar).
         The sign bit is the top bit of the width `m` (0x80 for 8-bit, 0x80000000 for
-        32-bit) — matches the fp64 machine's ``v_signed = v - (m+1) if v >= (m>>1)+1``."""
+        32-bit) — matches the fp64 machine's ``v_signed = v - (m+1) if v >= (m>>1)+1``.
+        For n >= 32 the quotient collapses to the sign fill: 0 for v >= 0 and the
+        width-mask all-ones for v < 0 (c4/gcc arithmetic shift, count as-is)."""
         vhi = _fold16(vhi); vlo = _fold16(vlo)
         sign_thr = float((int(m) >> 1) + 1)               # smallest negative magnitude
         if int(m) == _MASK32:
@@ -691,6 +693,16 @@ class Fp32LimbFullISAVM:
         negqh, negql = _sub32_halves(torch.zeros_like(qnh), torch.zeros_like(qnl), qnh, qnl)
         outh = torch.where(neg, negqh, qh)
         outl = torch.where(neg, negql, ql)
+        # n >= 32 (divisor 2^n == 0): floor(v_signed / 2^n) collapses to the
+        # SIGN FILL — 0 for v >= 0 (q above is already 0) and the width-mask
+        # all-ones for v < 0 (c4.c ``a = *sp++ >> a`` on a SIGNED long long:
+        # -2^31 >> 40 == -1 -> 0xFFFFFFFF; gcc agrees, executed; the ISA refs
+        # use the count as-is).  The old form returned 0 for BOTH signs — the
+        # W-A6 G1 fork (SHR(0x80000000, 40) gave 0x00000000).
+        fill_hi, fill_lo = _split32(int(m), outh.shape[0], self.device)
+        big = (n >= 32.0)
+        outh = torch.where(big & neg, fill_hi, outh)
+        outl = torch.where(big & neg, fill_lo, outl)
         return _mask_halves(outh, outl, m)
 
     # ---- MUL / DIV as fp32 limb cells, re-split to halves ----

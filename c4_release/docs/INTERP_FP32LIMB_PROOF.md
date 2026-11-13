@@ -117,10 +117,10 @@ the invariant + restoring-division induction.
 
 **L11 — SHL/SHR composed.** All n ∈ [0,64) × 16 boundary values (+ random):
 EXACTNESS (schematic == runtime) holds everywhere; CORRECTNESS vs the ideal
-`floor(v_signed/2^n)` / `(v·2^n) & mask` holds on the claimed domain
-n ∈ [0,31] ∪ {v ≥ 0}.  The (v < 0, n ∈ [32,64)) cases are the documented
-**gap G1** (censused: all return 0, not the sign-fill), not a failure of the
-lemma.
+`floor(v_signed/2^n)` / `(v·2^n) & mask` holds on ALL of n ∈ [0,64) — since
+the G1 fix the former gap (v < 0, n ∈ [32,64)) returns the c4/gcc sign-fill
+(censused: every former-gap pair matches the ideal; the domain was grown, not
+the check weakened).
 
 **L12 — LC sign-extend.** All 256 bytes × widths {8,16,32}: the sub32-based
 two's-complement + mask equals the reference.
@@ -155,12 +155,12 @@ correct one**.
 | MUL | L0, L9 | §593 byte gate all 65,536 pairs (real torch); columns < 2^24; carries exhausted | **exact ∀ 2^64 pairs** | none (the fp64 whole machine is the inexact one at wide operands — W) |
 | AND / OR / XOR | L7 | peel all 2^16 × 32 k; gate {0,1}²; separability (AND full 2^32 sweep) | **exact ∀ 2^64 pairs** | none |
 | SHL | L8, L9, L11 | = MUL by 2^n; pow2 n∈[0,64) exhausted | **exact ∀ pairs**; == (v<<n)&2^32 for AX < 2^16 | G2: counts ≥ 2^16 taken mod 2^16 |
-| SHR | L8, L10, L11 | magnitude + ceil-trick divmod, sign-reapply | **exact ∀ pairs**; == floor(v_s/2^n) on n∈[0,31] ∪ v≥0, AX < 2^16 | G1: (v<0, n∈[32,64)) → 0 not sign-fill; G2 |
+| SHR | L8, L10, L11 | magnitude + ceil-trick divmod, sign-reapply | **exact ∀ pairs**; == floor(v_s/2^n) on ALL n∈[0,64) (sign-fill for v<0, n≥32) | none for G1 (fixed 2026-11-13: n≥32 ∧ v<0 → width-mask sign-fill, was 0); G2 pending |
 | EQ | L6 | compare-exactness sweep [0,2^17]² + composed | **exact ∀ 2^64 pairs** | none |
 | LT/GT/LE/GE/NE | L6 | same | **exact ∀ pairs**; SIGNED 32-bit order (c4/gcc) | none (G3 fixed 2026-11-13: the base fp64 machine's CMP now folds signed at the fixed 2^31 bit; byte-identical under the 8/16-bit fold) |
 | DIV | L10 | primitives full-plane; integer-range invariant induction | **exact ∀ pairs** (d=0 → 0 convention) | none |
 | MOD | L10 | same | **exact ∀ pairs** (d=0 → 0) | none |
-| framing (IMM/LEA/PSH/LI/LC/SI/SC/JMP/BZ/BNZ/JSR/ENT/ADJ/LEV) | L1–L6, L13, L14 | runtime candidate table vs python reference | exact (compositions of exhausted primitives) | G4: JSR ret-addr mask differs from the fp64 machine (coincides for code < 256 instrs) |
+| framing (IMM/LEA/PSH/LI/LC/SI/SC/JMP/BZ/BNZ/JSR/ENT/ADJ/LEV) | L1–L6, L13, L14 | runtime candidate table vs python reference | exact (compositions of exhausted primitives) | none (G4 fixed 2026-11-13: the base fp64 machine's JSR ret-addr is now masked to the register width, matching the limb machine / c4 full-width store) |
 | join/split + half-limb CAM | L1, L14 | all 2^32 values; adversarial CAM sequences | exact | none |
 
 "Exact" = every fp32 intermediate in the computation is an exactly
@@ -171,12 +171,20 @@ domains.
 
 ## Residual gaps (stated honestly; all witnessed executable in W)
 
-* **G1 — SHR sign-fill, (v < 0, n ∈ [32,64)).**  `_shr_halves`' divmod-by-0
-  guard returns q=0 for the 2^n = 0 divisor, so a negative v shifts to
-  **0x00000000** where c4/gcc and the fp64 machine give the sign-fill
-  0xFFFFFFFF.  Not a rounding failure (the arithmetic is exact); a semantic
-  fork outside the [0,31] count domain that INTERP_PROOF's fp64 table also
-  assumes.  Witness: SHR(0x80000000, n=40) → limb 0x0, fp64 0xFFFFFFFF.
+* **G1 — SHR sign-fill, (v < 0, n ∈ [32,64)).  FIXED 2026-11-13 (limb →
+  sign-fill).**  `_shr_halves`' divmod-by-0 guard returned q=0 for the
+  2^n = 0 divisor, so a negative v shifted to **0x00000000** where c4/gcc and
+  the fp64 machine give the sign-fill 0xFFFFFFFF (witness: SHR(0x80000000,
+  n=40) → limb 0x0, fp64/c4 0xFFFFFFFF).  Authoritative semantics: c4.c
+  `a = *sp++ >> a` on a SIGNED long long — n ∈ [32,64) is well-defined there
+  and sign-fills (executed gcc witness: 0x80000000 >> 40 = 0xFFFF…FF); the
+  ISA refs (`isa.py::interpret`, `ref_interpret`) take the count as-is with
+  Python's sign-filling `>>`.  Fix (compute-path, `examples/
+  clever_minflop_fp32_runtime.py::_shr_halves` + the proof schematic): when
+  n ≥ 32 and v < 0 the result is the width-mask all-ones (v ≥ 0 keeps 0).
+  L11's correctness domain grew to ALL n ∈ [0,64) — the former-gap pairs are
+  censused and MUST match the ideal (the check was strengthened, not
+  weakened).
 * **G2 — shift counts ≥ 2^16.**  The limb runtime takes the count from the
   LOW half only (`clamp(AX & 0xFFFF, max=63)`); AX = 0x10000 shifts by 0.
   The fp64 machine clamps the whole AX to 32; c4 uses AX as-is.  Witness:
@@ -195,10 +203,21 @@ domains.
   byte-exact; 506-step syscall battery L-inf=0 vs both oracles).  The
   deployed `Fp64WholeFullISAVM` already carried an equivalent signed override;
   the base fix makes it redundant (removed with G4).
-* **G4 — JSR return-address mask.**  The fp64 base machine hard-masks the
-  stored return address to 0xFF; the limb machine masks to the register
-  width.  Coincides for code images < 256 instructions (the battery);
-  witness at index 300: limb stores 0x12D, fp64 stores 0x2D.
+* **G4 — JSR return-address mask.  FIXED 2026-11-13 (base fp64 machine →
+  width mask).**  The fp64 base machine hard-masked the stored return address
+  to 0xFF while the limb machine masks to the register width; they coincided
+  only for code images < 256 instructions (witness at index 300: limb stored
+  0x12D, fp64 stored 0x2D).  Authoritative semantics: c4.c `*--sp = (int)(pc +
+  1)` stores the FULL return address (executable witness: reference c4
+  returns correctly from a call site at code index ~600 — 120-statement
+  filler program prints 4362 / exit 0 — while the same c4 with the store
+  masked `& 0xFF` SEGFAULTS on it); the 32-bit reference traces mask to
+  `0xFFFFFFFF`; BLOG_SPEC says "push PC".  Fix (compute-path,
+  `examples/clever_vm_runtime.py`): `wVAL[JSR] = fp_mask(i_idx + 1, m)` —
+  masked to the register WIDTH, which at `m == MASK8` is the unchanged byte
+  mask (the 8-bit machine is byte-identical).  The deployed
+  `Fp64WholeFullISAVM` already carried an equivalent width override; it is
+  deleted as redundant (the deployed machine inherits the fixed base).
 * **G5 — the fp64 baseline's own wide-MUL inexactness.**  `_mul_candidate`
   in the fp64 machine recomposes the 64-bit limb product into ONE fp64 scalar
   (> 2^53 for large operands) before masking, so e.g. MUL(0xFFFFFFFF,

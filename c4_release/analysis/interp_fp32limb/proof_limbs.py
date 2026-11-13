@@ -467,6 +467,14 @@ def sch_shr(vhi, vlo, n, m=MASK32):
     negqh, negql = sch_sub32(np.float32(0.0), np.float32(0.0), qnh, qnl)
     outh = np.where(neg, negqh, qh).astype(np.float32)
     outl = np.where(neg, negql, ql).astype(np.float32)
+    # n >= 32 (2^n == 0): the quotient collapses to the SIGN FILL — 0 for
+    # v >= 0, the width-mask all-ones for v < 0 (c4/gcc arithmetic shift,
+    # count as-is; the G1 fix — the old form returned 0 for both signs).
+    big = n >= np.float32(32.0)
+    fill_hi = np.float32(float(m >> 16))
+    fill_lo = np.float32(float(m & MASK16))
+    outh = np.where(big & neg, fill_hi, outh).astype(np.float32)
+    outl = np.where(big & neg, fill_lo, outl).astype(np.float32)
     return sch_mask(outh, outl, m)
 
 
@@ -1141,11 +1149,12 @@ def lemma_L11(quick: bool) -> None:
     pow2_u = pow2_64.astype(np.uint64)   # 2^63 exact via float64
     ideal_shl = np.where(nn >= 32, np.uint64(0),
                          (vv.astype(np.uint64) * pow2_u[nn])) & np.uint64(0xFFFFFFFF)
-    # the runtime's CLAIMED domain for SHR-correctness: n in [0,31] or v >= 0.
-    # (v < 0, n in [32,64)) is the documented GAP: the runtime returns 0, not
-    # the sign-fill 0xFFFFFFFF — counted here, witnessed in W, not a failure.
-    claimed = (nn <= 31) | (s32v >= 0)
-    gap_mask = ~claimed
+    # CORRECTNESS domain: ALL n in [0,64) — since the G1 fix (2026-11-13) the
+    # former gap (v < 0, n in [32,64)) returns the c4/gcc SIGN FILL
+    # (0xFFFFFFFF), not 0.  The former-gap pairs are censused separately and
+    # MUST match the ideal — the check was never weakened, the domain grew.
+    gap_mask = (nn >= 32) & (s32v < 0)          # the former G1 gap pairs
+    claimed = np.ones_like(nn, dtype=bool)      # correctness now claimed everywhere
     ah, al = u32_to_halves(vv)
     gh, gl = sch_shr(ah, al, nn.astype(np.float32))
     got = (halves_to_u64(gh, gl)) % (1 << 32)
@@ -1164,7 +1173,9 @@ def lemma_L11(quick: bool) -> None:
         i = int(bad[0])
         fails.append(f"L11 runtime shr v={int(vv[i]):#x} n={int(nn[i])} -> "
                      f"{int(tvals[i]):#x} != {int(ideal_shr[i]):#x}")
-    gap_all_zero = bool(np.all(got[gap_mask] == 0)) if gap_mask.any() else True
+    gap_sign_fill_ok = (bool(np.all(got[gap_mask] == ideal_shr[gap_mask]))
+                        and bool(np.all(tvals[gap_mask] == ideal_shr[gap_mask]))
+                        ) if gap_mask.any() else True
     ph, pl = sch_pow2(nn.astype(np.float32))
     shh, shl_ = sch_limb_mul(ah, al, ph, pl)
     sg = ((shh.astype(np.uint64) << np.uint64(16)) | shl_.astype(np.uint64))
@@ -1177,12 +1188,12 @@ def lemma_L11(quick: bool) -> None:
     _record("L11_shifts",
             "all n in [0,64) x 16 boundary values (+random).  EXACTNESS "
             "(schematic == runtime, no rounding): all pairs.  CORRECTNESS vs "
-            "the ideal floor(v_signed/2^n) / (v*2^n)&mask: the claimed domain "
-            "n in [0,31] or v >= 0; (v < 0, n in [32,64)) is the documented "
-            "GAP (returns 0, not sign-fill 0xFFFFFFFF)",
+            "the ideal floor(v_signed/2^n) / (v*2^n)&mask: ALL n in [0,64) "
+            "(since the G1 fix the former gap (v < 0, n >= 32) returns the "
+            "c4/gcc sign-fill 0xFFFFFFFF, not 0; censused, never weakened)",
             "schematic + runtime torch", checks, fails,
-            extra={"gap_pairs_in_battery": int(gap_mask.sum()),
-                   "gap_all_return_zero": gap_all_zero})
+            extra={"former_gap_pairs_in_battery": int(gap_mask.sum()),
+                   "former_gap_sign_fill_matches_ideal": gap_sign_fill_ok})
 
 
 # =========================================================================== #
