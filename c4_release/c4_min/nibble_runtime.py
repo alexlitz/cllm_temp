@@ -351,11 +351,20 @@ def ref_interpret_words(code: List[isa.Instr], max_steps: int = 5000,
             # (STACK0 = popped a, AX = b), result is the raw bits of ``a OP b``.
             ax = isa.f32_op_bits(op, pop(), ax)
         elif op == isa.LT:
-            ax = 1 if pop() < ax else 0
+            # SIGNED 32-bit order (c4 ``*sp++ < a`` on int; the ISA refs and
+            # the machines fold at bit 31 — W-O oracle fix: this was a plain
+            # unsigned compare, forking on every sign-crossing pair).
+            v = pop()
+            sv = v - (1 << 32) if v & 0x80000000 else v
+            sax = ax - (1 << 32) if (ax & 0x80000000) else ax
+            ax = 1 if sv < sax else 0
         elif op == isa.LI:
             ax = load_word(ax)
         elif op == isa.LC:
-            ax = mem.get(ax, 0) & 0xFF
+            # signed-char load (byte >= 0x80 sign-extends to the register
+            # width, like every other ISA oracle / the machine's LC) — W-O.
+            b = mem.get(ax, 0) & 0xFF
+            ax = (b - 0x100) & 0xFFFFFFFF if b & 0x80 else b
         elif op == isa.SI:
             store_word(pop(), ax)
         elif op == isa.SC:

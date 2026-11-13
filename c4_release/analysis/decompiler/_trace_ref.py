@@ -90,12 +90,17 @@ def ref_traced(code, max_steps, stdin_bytes, mem_init, sp_init=STACK_TOP,
         elif op == isa.AND: v = rw(sp) & mask; sp = (sp + 4) & _MASK32; ax = (v & ax) & mask
         elif op == isa.OR: v = rw(sp) & mask; sp = (sp + 4) & _MASK32; ax = (v | ax) & mask
         elif op == isa.XOR: v = rw(sp) & mask; sp = (sp + 4) & _MASK32; ax = (v ^ ax) & mask
-        elif op == isa.SHL: v = rw(sp) & mask; sp = (sp + 4) & _MASK32; ax = (v << (ax & 31)) & mask
+        elif op == isa.SHL:
+            # count AS-IS (no 5-bit mask): >= 32 collapses mod 2^32 (SHL -> 0)
+            v = rw(sp) & mask; sp = (sp + 4) & _MASK32
+            k = ax & _MASK32
+            ax = (v << k) & mask if k < 32 else 0
         elif op == isa.SHR:
             v = rw(sp) & mask; sp = (sp + 4) & _MASK32
             _sign = (mask >> 1) + 1
             vs = v - (mask + 1) if v & _sign else v
-            ax = (vs >> (ax & 31)) & mask
+            k = ax & _MASK32
+            ax = (vs >> k) & mask if k < 32 else (mask if vs < 0 else 0)
         elif op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             def _s(x):
                 x &= _MASK32

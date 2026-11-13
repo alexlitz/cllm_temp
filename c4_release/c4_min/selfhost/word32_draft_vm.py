@@ -56,10 +56,19 @@ def ref_interpret_word32(code: List[isa.Instr], max_steps: int = 20_000_000,
 
     Semantics are the c4 32-bit ISA (``nibble_alu32`` / ISA_SPEC 4.2):
       * every stored / loaded / computed value wraps mod 2^32 (``& WORD``),
-      * ADD/SUB/MUL wrap 32-bit; DIV/MOD are C trunc-toward-zero on the SIGNED
-        32-bit interpretation (matching the model's signed-divide gadget);
+      * ADD/SUB/MUL wrap 32-bit; DIV/MOD are UNSIGNED floor on the masked
+        values with b==0 -> 0 (the ISA convention — ``ref_interpret`` /
+        ``isa.py`` and BOTH deployed machines' restoring divider; the old
+        C-trunc-toward-zero signed form here forked from the machine on every
+        negative-operand divide — W-O oracle fix);
       * ordering compares (LT/GT/LE/GE) are SIGNED 32-bit; EQ/NE bit-equal;
-      * OR/XOR/AND/SHL/SHR are 32-bit;
+      * OR/XOR/AND are 32-bit; SHL/SHR take the count AS-IS (a count >= 32
+        collapses: SHL -> 0, SHR -> sign-fill — the machine's G2 fold; the old
+        ``& 31`` mask forked on every count >= 32); SHR is ARITHMETIC
+        (sign-extending), matching c4/gcc and the machine's G1 datapath (the
+        old logical shift forked on every negative operand);
+      * LC is a SIGNED-char load (byte >= 0x80 sign-extends — was an unsigned
+        32-bit load, W-O); SC stores a BYTE;
       * addresses (LEA / JSR ret / ENT-BP / LEV) are 32-bit — NO byte wrap, so
         a frame's array walk and a call past instruction 255 are correct.
 
@@ -100,12 +109,11 @@ def ref_interpret_word32(code: List[isa.Instr], max_steps: int = 20_000_000,
             elif op == isa.MUL:
                 ax = (v * ax) & WORD
             elif op == isa.DIV:
-                # signed 32-bit trunc-toward-zero (C semantics), then wrap
-                a, b = s32(v), s32(ax)
-                ax = (int(a / b) if b else 0) & WORD
+                # unsigned floor on the masked values, b == 0 -> 0 (the ISA
+                # convention — matches ref_interpret / the machines' divider)
+                ax = (v // ax) if ax else 0
             else:
-                a, b = s32(v), s32(ax)
-                ax = ((a - b * int(a / b)) if b else 0) & WORD
+                ax = (v % ax) if ax else 0
         elif op in (isa.OR, isa.XOR, isa.AND, isa.SHL, isa.SHR):
             v = mem.get(sp, 0) & WORD
             sp += 4
@@ -116,9 +124,16 @@ def ref_interpret_word32(code: List[isa.Instr], max_steps: int = 20_000_000,
             elif op == isa.AND:
                 ax = (v & ax) & WORD
             elif op == isa.SHL:
-                ax = (v << (ax & 31)) & WORD
+                # count AS-IS; >= 32 collapses to 0 mod 2^32 (machine G2)
+                k = ax & WORD
+                ax = (v << k) & WORD if k < 32 else 0
             else:
-                ax = (v >> (ax & 31)) & WORD       # logical (unsigned) SHR
+                # ARITHMETIC (sign-extending) shift; >= 32 -> sign fill (G1)
+                k = ax & WORD
+                if k < 32:
+                    ax = (s32(v) >> k) & WORD
+                else:
+                    ax = WORD if s32(v) < 0 else 0
         elif op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             v = mem.get(sp, 0) & WORD
             sp += 4
@@ -128,11 +143,20 @@ def ref_interpret_word32(code: List[isa.Instr], max_steps: int = 20_000_000,
                  isa.GT: sv > sax, isa.LE: sv <= sax, isa.GE: sv >= sax}[op]
             ax = 1 if r else 0
         elif op in (isa.LI, isa.LC):
-            ax = mem.get(ax, 0) & WORD             # 32-bit load (was & 0xFF)
+            if op == isa.LI:
+                ax = mem.get(ax, 0) & WORD         # 32-bit load (was & 0xFF)
+            else:
+                # SIGNED-char load: byte >= 0x80 sign-extends (W-O; was an
+                # unsigned 32-bit read, forking from every other ISA oracle)
+                b = mem.get(ax, 0) & 0xFF
+                ax = (b - 0x100) & WORD if b & 0x80 else b
         elif op in (isa.SI, isa.SC):
             addr = mem.get(sp, 0)
             sp += 4
-            mem[addr] = ax & WORD                  # 32-bit store (was & 0xFF)
+            if op == isa.SI:
+                mem[addr] = ax & WORD              # 32-bit store (was & 0xFF)
+            else:
+                mem[addr] = ax & 0xFF              # byte store (c4 SC)
         elif op == isa.JMP:
             pc = imm
         elif op == isa.BZ:
