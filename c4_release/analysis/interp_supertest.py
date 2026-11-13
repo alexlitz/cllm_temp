@@ -35,9 +35,11 @@ def _forward(op, a, b, imm):
 # ------------------------- component identities ---------------------------- #
 
 @supertest
-def add_byte_column_exact(u: int, v: int):
-    """§591: h[add_b0]/SCALE == u + v for EVERY byte pair (no snap needed:
-    silu exactly linear past 36)."""
+def add_byte_column_snaps_exact(u: int, v: int):
+    """§591: h[add_b0]/SCALE rounds to exactly u + v for EVERY byte pair.
+    (Pre-snap equality is NOT a claim of the construction: the /255 lanes
+    are non-dyadic and leave dust ~1e-14 — found independently by Schematic's
+    engine at (33, 0); the readout's documented integer snap absorbs it.)"""
     assume(0 <= u <= 255)
     assume(0 <= v <= 255)
     x = torch.zeros(1, 64, dtype=torch.float64)
@@ -45,12 +47,14 @@ def add_byte_column_exact(u: int, v: int):
     x[0, D["bbyte"]] = v / 255.0
     i = _IDX["add_b0"]
     h = _SILU(x @ _M.W_up[i] + _M.up_bias[i]) * (x @ _M.W_gate[i] + _M.gate_bias[i])
-    return float(h[0] / SCALE) == float(u + v)
+    got = float(h[0] / SCALE)
+    return round(got) == u + v and abs(got - (u + v)) < 1e-9
 
 
 @supertest
 def sub_byte_column_exact(u: int, v: int):
-    """§591 sub column: h[sub_b0]/SCALE == u + 255 - v for EVERY byte pair."""
+    """§591 sub column: h[sub_b0]/SCALE rounds to u + 255 - v for EVERY byte
+    pair (snap-level; dust ~1e-14 from the /255 lanes, cf. Schematic's (0, 130))."""
     assume(0 <= u <= 255)
     assume(0 <= v <= 255)
     x = torch.zeros(1, 64, dtype=torch.float64)
@@ -58,7 +62,8 @@ def sub_byte_column_exact(u: int, v: int):
     x[0, D["bbyte"]] = v / 255.0
     i = _IDX["sub_b0"]
     h = _SILU(x @ _M.W_up[i] + _M.up_bias[i]) * (x @ _M.W_gate[i] + _M.gate_bias[i])
-    return float(h[0] / SCALE) == float(u + 255 - v)
+    got = float(h[0] / SCALE)
+    return round(got) == u + 255 - v and abs(got - (u + 255 - v)) < 1e-9
 
 
 @supertest
@@ -86,8 +91,9 @@ def bit_product_exact(abit: int, bbit: int):
 
 @supertest
 def mul_half_product_exact(al: int, bh: int):
-    """§593: the lh unit's h/SCALE == al·bh EXACTLY for every byte-scale
-    half pair (silu exactly linear; the gate is the machine's own row)."""
+    """§593: the lh unit's h/SCALE rounds to al·bh for every byte-scale half
+    pair (snap-level; Schematic's engine found the dust at (33, 3) —
+    99.00000000000001 — matching interp_proof's L7 measured bound)."""
     assume(0 <= al <= 255)
     assume(0 <= bh <= 255)
     x = torch.zeros(1, 64, dtype=torch.float64)
@@ -95,7 +101,8 @@ def mul_half_product_exact(al: int, bh: int):
     x[0, D["bbyte"] + 2] = bh / 255.0     # hi16's byte-2 lane: gate == bh exactly
     i = _IDX["mul_lh_pos"]
     h = _SILU(x @ _M.W_up[i] + _M.up_bias[i]) * (x @ _M.W_gate[i] + _M.gate_bias[i])
-    return float(h[0] / SCALE) == float(al * bh)
+    got = float(h[0] / SCALE)
+    return round(got) == al * bh and abs(got - al * bh) < 1e-6
 
 
 @supertest
