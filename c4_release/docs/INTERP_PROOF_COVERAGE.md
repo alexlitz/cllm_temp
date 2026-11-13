@@ -58,7 +58,15 @@ W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPL
 
 ### A7. Full 1096-layer VM — ➖ out of ALU-proof scope; its gate is the 1096 suite + golden hash.
 
-## B. Optimizer passes (deployed machine)
+### A8. The OPTIMIZED fused execution paths — **W-F DONE** (`analysis/interp_fused/`, `docs/INTERP_FUSED_PROOF.md`)
+| item | current | ∀-status |
+|---|---|---|
+| `Fp64FusedVerifyCell` (coreutils_fp64_gpu_fused) vs parent `Fp64WholeFullISAVM` | ✅ CPU BITWISE: read-order probe (7 reads, addresses exact) + the 3 capture-safe clones (shift 1.08e9 lane-checks; bitwise 566,617 pairs × both MUL_LEAN states; divmod 263,227 pairs × both MAGIC_FOLD states + vs exact int — all 0) + whole-step 3,072 adversarial lanes × 7 channels 0 mismatches; end-to-end echo/wc/seq PASS on GPU | ❌ CUDA: `torch.pow(2,k)` 1-ulp at k∈{11,21,29,31} → SHL −1 for v ≳ 2.2e12 (all sampled lanes at those counts), OR/AND/XOR 36,144/1.7M lanes ±1 (witness OR(0x800,0x0)→2047) — byte-divergent on CUDA, FAIL-CLOSED under the driver's all_matched; DIV/MOD margin-proven exact on GPU (ε_r = 2.1094e−15 over ALL 2^32−1 divisors == CPU bound; 1,049,885 pairs 0 mismatches); MUL exact; silu/16^j bitwise exact |
+| `FusedVerifyCell` (coreutils_minflop_gpu_fused) vs parent `Fp32LimbFullISAVM` | ✅ read-order probe (4 reads) + whole-step 3,072 lanes × 13 channels 0 mismatches (CPU); **bitwise GPU == CPU** (silu 4096-saturation exact on CUDA, all 65,536 byte-pair §593 gates bitwise GPU==CPU==exact, pow2 halves exact k∈[0,64), 0/2,048 batch lanes); end-to-end echo/wc/seq PASS | ✅ closes fp32 half of A6's G6 (silu/pow libdevice) for the datapath domains |
+| honest sorted-KV read (LEVER S: searchsorted latest-match) | ✅ Z3 43/43 (group-end max-Idx, bracket uniqueness, ZFOD, log→sorted bridge all 6 permutation branches, insert-preserves-sorted incl. duplicates) + exhaustive 2,000,718 abstract logs / 111,150 logs through EACH real CAM (0 wrong + 0 invariant violations) + searchsorted==bisect_left CPU&CUDA + committed gate re-run | ✅ select-equivalence to the §B/MO latest-wins select PROVEN |
+| gather/nnz FFN kernels (CooLinear / FusedUpGateSiluFFN / FusedFullFFN / TritonBlockGSChain) | ✅ same-device differentials on structured enumerable slices: COO BITWISE vs dense on 1-read slices; multi-read ≤ 1.1e−5; fused Triton deterministic, ≤ 3.8e−6 ≪ 0.5 decode margin; CUDA-graph == eager BITWISE (8-block slice); CUDA-vs-CPU fp32 silu general-arg last-bit confound measured (G0) | ➖ synthetic slices only (real 242-block chain not loaded — RSS rule; the shipped 9/9 battery cited); CooLinear atomic order measured not proven |
+
+
 | pass | current proof | ∀-status |
 |---|---|---|
 | P1 §593 neg-half prune | ✅ exhaustive silu(−S·a) ≡ −0.0 (65,536) + bitwise 6w==3w | ✅ effectively |
@@ -105,3 +113,4 @@ libm (Flocq-scale, out of scope by design).
 5. **W-A5**: DONE — per-step ∀ for all 31 neural ops + fabric + READ head, Z3 133/134, stated induction + 39 fresh programs 0 violations; residuals: 4 I/O syscalls + lib-lowering battery-only, induction unmechanized (docs/INTERP_DEPLOYED_PROOF.md). **W-A6**: DONE — all 12 ops exact ∀ 2^64 (fp32-limb); semantic forks G1-G5 incl. the fp64 baseline's own wide-MUL inexactness (docs/INTERP_FP32LIMB_PROOF.md).
 5b. **W-T**: DONE — per-construct gcc-oracle TV 50/53, 231,090 domain points, 3 root-caused transpiler bugs (D1 softint64 ternary; D2 &&/|| raw-operand; D3 goto loop-carried), 7 compile-boundary witnesses; round-trip 43/53, failures decompiler-side (docs/INTERP_TRANSPILE_PROOF.md).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
+7. **W-F**: DONE — fused-kernel faithfulness: both GPU-fused cells (CPU bitwise-exact vs their proven parents; CUDA characterized — the fp64 cell's pow-ladder byte divergence found + fail-closed; the limb cell bitwise-clean and G6's silu/pow half closed), the sorted-KV select-equivalence proven (Z3 43/43 + full enumerations), the gather kernels decode-exact on enumerable slices (docs/INTERP_FUSED_PROOF.md).

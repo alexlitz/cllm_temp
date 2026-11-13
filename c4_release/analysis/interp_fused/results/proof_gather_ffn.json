@@ -1,0 +1,291 @@
+{
+ "g0_confound": {
+  "linear_1read_cross_device_bitwise": {
+   "cpu_gemm==gpu_gemm": true,
+   "cpu_gemm==cpu_gather": true,
+   "gpu_gemm==gpu_gather": true,
+   "cpu_gather==gpu_gather": true
+  },
+  "silu_cross_device_on_real_ups": {
+   "lanes": 4257,
+   "bit_diff": 601
+  },
+  "exp_cross_device_100k": 30323,
+  "sigmoid_cross_device_100k": 13191
+ },
+ "g1_slices": {
+  "single_read": {
+   "D": 16,
+   "Dff": 33,
+   "K": 129,
+   "nnz_up": 1,
+   "nnz_down": 1,
+   "coo_vs_dense": {
+    "bitwise": true,
+    "linf": 0.0,
+    "rel": 0.0
+   },
+   "fused2launch_vs_dense": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.238824154370377e-07
+   },
+   "fusedfull_vs_dense": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.238824154370377e-07
+   },
+   "fused2launch_vs_coo": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.238824154370377e-07
+   },
+   "fusedfull_vs_coo": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.238824154370377e-07
+   },
+   "fused2launch_deterministic": true,
+   "fusedfull_deterministic": true,
+   "coo_deterministic": true
+  },
+  "two_read": {
+   "D": 16,
+   "Dff": 33,
+   "K": 129,
+   "nnz_up": 2,
+   "nnz_down": 1,
+   "coo_vs_dense": {
+    "bitwise": false,
+    "linf": 1.9073486328125e-06,
+    "rel": 1.3554856082009792e-07
+   },
+   "fused2launch_vs_dense": {
+    "bitwise": false,
+    "linf": 1.430511474609375e-06,
+    "rel": 1.0166142061507344e-07
+   },
+   "fusedfull_vs_dense": {
+    "bitwise": false,
+    "linf": 1.430511474609375e-06,
+    "rel": 1.0166142061507344e-07
+   },
+   "fused2launch_vs_coo": {
+    "bitwise": false,
+    "linf": 1.430511474609375e-06,
+    "rel": 1.0166141350964608e-07
+   },
+   "fusedfull_vs_coo": {
+    "bitwise": false,
+    "linf": 1.430511474609375e-06,
+    "rel": 1.0166141350964608e-07
+   },
+   "fused2launch_deterministic": true,
+   "fusedfull_deterministic": true,
+   "coo_deterministic": true
+  },
+  "multi_read": {
+   "D": 24,
+   "Dff": 48,
+   "K": 129,
+   "nnz_up": 4,
+   "nnz_down": 2,
+   "coo_vs_dense": {
+    "bitwise": false,
+    "linf": 3.814697265625e-06,
+    "rel": 1.0146973039582008e-07
+   },
+   "fused2launch_vs_dense": {
+    "bitwise": false,
+    "linf": 3.814697265625e-06,
+    "rel": 1.0146973039582008e-07
+   },
+   "fusedfull_vs_dense": {
+    "bitwise": false,
+    "linf": 3.814697265625e-06,
+    "rel": 1.0146973039582008e-07
+   },
+   "fused2launch_vs_coo": {
+    "bitwise": false,
+    "linf": 3.814697265625e-06,
+    "rel": 1.0146973039582008e-07
+   },
+   "fusedfull_vs_coo": {
+    "bitwise": false,
+    "linf": 3.814697265625e-06,
+    "rel": 1.0146973039582008e-07
+   },
+   "fused2launch_deterministic": true,
+   "fusedfull_deterministic": true,
+   "coo_deterministic": false
+  },
+  "mixed_dense_row": {
+   "D": 16,
+   "Dff": 33,
+   "K": 129,
+   "nnz_up": 1,
+   "nnz_down": 1,
+   "coo_vs_dense": {
+    "bitwise": false,
+    "linf": 1.049041748046875e-05,
+    "rel": 9.66708526561888e-08
+   },
+   "fused2launch_vs_dense": {
+    "bitwise": false,
+    "linf": 1.1444091796875e-05,
+    "rel": 1.0545911521830931e-07
+   },
+   "fusedfull_vs_dense": {
+    "bitwise": false,
+    "linf": 1.1444091796875e-05,
+    "rel": 1.0545911521830931e-07
+   },
+   "fused2launch_vs_coo": {
+    "bitwise": false,
+    "linf": 1.52587890625e-05,
+    "rel": 1.4061214415050927e-07
+   },
+   "fusedfull_vs_coo": {
+    "bitwise": false,
+    "linf": 1.52587890625e-05,
+    "rel": 1.4061214415050927e-07
+   },
+   "fused2launch_deterministic": true,
+   "fusedfull_deterministic": true,
+   "coo_deterministic": false
+  },
+  "no_bias": {
+   "D": 16,
+   "Dff": 33,
+   "K": 129,
+   "nnz_up": 2,
+   "nnz_down": 1,
+   "coo_vs_dense": {
+    "bitwise": false,
+    "linf": 4.76837158203125e-07,
+    "rel": 5.204713815487594e-08
+   },
+   "fused2launch_vs_dense": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0409427630975188e-07
+   },
+   "fusedfull_vs_dense": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0409427630975188e-07
+   },
+   "fused2launch_vs_coo": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0409427630975188e-07
+   },
+   "fusedfull_vs_coo": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0409427630975188e-07
+   },
+   "fused2launch_deterministic": true,
+   "fusedfull_deterministic": true,
+   "coo_deterministic": true
+  },
+  "wide_k": {
+   "D": 8,
+   "Dff": 17,
+   "K": 129,
+   "nnz_up": 2,
+   "nnz_down": 1,
+   "coo_vs_dense": {
+    "bitwise": false,
+    "linf": 4.76837158203125e-07,
+    "rel": 5.371749267624182e-08
+   },
+   "fused2launch_vs_dense": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0743498535248364e-07
+   },
+   "fusedfull_vs_dense": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0743498535248364e-07
+   },
+   "fused2launch_vs_coo": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0743498535248364e-07
+   },
+   "fusedfull_vs_coo": {
+    "bitwise": false,
+    "linf": 9.5367431640625e-07,
+    "rel": 1.0743498535248364e-07
+   },
+   "fused2launch_deterministic": true,
+   "fusedfull_deterministic": true,
+   "coo_deterministic": true
+  }
+ },
+ "g3_chain": {
+  "blocks": 8,
+  "D": 24,
+  "K": 128,
+  "eager_vs_dense": {
+   "bitwise": false,
+   "linf": 4.76837158203125e-07,
+   "rel": 9.202108941508413e-08
+  },
+  "graph_captured": true,
+  "graph_vs_eager": {
+   "bitwise": true,
+   "linf": 0.0,
+   "rel": 0.0
+  },
+  "graph_vs_dense": {
+   "bitwise": false,
+   "linf": 4.76837158203125e-07,
+   "rel": 9.202108941508413e-08
+  },
+  "eager_rerun": {
+   "bitwise": true,
+   "linf": 0.0,
+   "rel": 0.0
+  },
+  "dense_nonfinite": false,
+  "note": "tl.atomic_add multi-read accumulation: bitwise determinism is not claimed; the gate is the 0.5 nibble decode margin"
+ },
+ "g4_real_proportion": {
+  "D": 64,
+  "Dff": 256,
+  "K": 256,
+  "nnz_frac_W_up": 0.03125,
+  "nnz_frac_W_down": 0.00390625,
+  "coo_vs_dense": {
+   "bitwise": false,
+   "linf": 1.9073486328125e-06,
+   "rel": 8.404995099908774e-08
+  },
+  "fused2launch_vs_dense": {
+   "bitwise": false,
+   "linf": 3.814697265625e-06,
+   "rel": 1.6809990199817548e-07
+  },
+  "fusedfull_vs_dense": {
+   "bitwise": false,
+   "linf": 3.814697265625e-06,
+   "rel": 1.6809990199817548e-07
+  },
+  "fused2launch_vs_coo": {
+   "bitwise": false,
+   "linf": 3.814697265625e-06,
+   "rel": 1.6809990199817548e-07
+  },
+  "decode_margin": 0.5,
+  "within_decode_margin": true
+ },
+ "summary": {
+  "failures": [],
+  "wall_s": 2.2,
+  "device": "cuda:0",
+  "all_ok": true
+ }
+}

@@ -1,0 +1,293 @@
+{
+ "z1_structural": {
+  "n": 4,
+  "sel_2a_group_end_top": true,
+  "sel_2b_group_last_max_idx": true,
+  "sel_2c_zfod_bracket": true,
+  "sel_3_unique_match": true,
+  "eq_1_bracket_uniqueness": true
+ },
+ "z1_bridge": {
+  "T": 3,
+  "branches": 6,
+  "all_proven": true
+ },
+ "z1_invariant": {
+  "inv_1_sorted_insert": true,
+  "inv_1b_bisect_right": true,
+  "inv_2_strict_insert": true
+ },
+ "z2_abstract_enum": {
+  "alphabet": {
+   "addr": 3,
+   "val": 3,
+   "act": 2,
+   "queries": 4
+  },
+  "max_len": 5,
+  "sequences": 2000718,
+  "reads": 8002872,
+  "mismatches": 0,
+  "first_witness": null
+ },
+ "z3a_half_limb_cam": {
+  "class": "HalfLimbCAMMemory",
+  "max_len": 4,
+  "sequences": 111150,
+  "reads": 444600,
+  "read_mismatches": 0,
+  "sortedness_or_uniqueness_violations": 0,
+  "first_witness": null
+ },
+ "z3b_sorted_whole_cam": {
+  "class": "SortedWholeCAMMemory",
+  "max_len": 4,
+  "sequences": 111150,
+  "reads": 444600,
+  "read_mismatches": 0,
+  "invariant_violations": 0,
+  "first_witness": null
+ },
+ "z4_searchsorted_cuda:0": {
+  "arrays": 462,
+  "queries": 2772,
+  "mismatches": 0,
+  "first_witness": null,
+  "device": "cuda:0"
+ },
+ "z5_continuity": {
+  "returncode": 0,
+  "byte_exact": true,
+  "stdout_tail": [
+   "",
+   ">>> WORST read L-inf across all cases: 0  BYTE-EXACT (sorted==reverse-scan)"
+  ]
+ },
+ "summary": {
+  "z3_lemmas_proven": 43,
+  "z3_lemmas_total": 43,
+  "z2_abstract_enum_ok": true,
+  "z3_real_cam_enum_ok": true,
+  "z4_searchsorted_ok": true,
+  "z5_continuity_ok": true,
+  "failures": [],
+  "wall_s": 148.0
+ },
+ "z3_lemmas": [
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=0 j=0: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2a group-end[4] e=0 j=1: K[e]==q, group-end -> K[j]>q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2a group-end[4] e=0 j=2: K[e]==q, group-end -> K[j]>q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2a group-end[4] e=0 j=3: K[e]==q, group-end -> K[j]>q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=1 j=0: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=1 j=1: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2a group-end[4] e=1 j=2: K[e]==q, group-end -> K[j]>q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2a group-end[4] e=1 j=3: K[e]==q, group-end -> K[j]>q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=2 j=0: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=2 j=1: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=2 j=2: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2a group-end[4] e=2 j=3: K[e]==q, group-end -> K[j]>q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=3 j=0: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=3 j=1: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=3 j=2: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2b group-last max-Idx[4] e=3 j=3: K[j]==q -> Idx[j]<=Idx[e]",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2c strictly-sorted miss[4] p=0: bracket-miss -> no key == q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2c strictly-sorted miss[4] p=1: bracket-miss -> no key == q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2c strictly-sorted miss[4] p=2: bracket-miss -> no key == q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2c strictly-sorted miss[4] p=3: bracket-miss -> no key == q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-2c strictly-sorted miss[4] p=4: bracket-miss -> no key == q",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (0,1): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (0,2): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (0,3): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (1,0): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (1,2): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (1,3): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (2,0): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (2,1): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (2,3): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (3,0): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (3,1): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-3 unique-match[4] (3,2): strictly-sorted & both==q -> False",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "EQ-1 bisect-bracket uniqueness[4]: two bracket positions coincide",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-4 bridge perm=(0, 1, 2): sorted-group-latest == latest-active-wins",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-4 bridge perm=(0, 2, 1): sorted-group-latest == latest-active-wins",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-4 bridge perm=(1, 0, 2): sorted-group-latest == latest-active-wins",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-4 bridge perm=(1, 2, 0): sorted-group-latest == latest-active-wins",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-4 bridge perm=(2, 0, 1): sorted-group-latest == latest-active-wins",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "SEL-4 bridge perm=(2, 1, 0): sorted-group-latest == latest-active-wins",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "INV-1 insert-at-bisect keeps sorted (duplicates), n=3",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "INV-1b insert-at-bisect-right keeps sorted, n=3",
+   "result": "unsat",
+   "wall_s": 0.0
+  },
+  {
+   "name": "INV-2 insert-at-bisect keeps STRICT sort (unique keys), n=3",
+   "result": "unsat",
+   "wall_s": 0.0
+  }
+ ]
+}
