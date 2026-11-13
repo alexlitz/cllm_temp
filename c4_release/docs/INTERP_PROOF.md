@@ -213,10 +213,12 @@ whose conclusion is interp_z3's statement verbatim except that u, v are
 a sort — Z3's fpa2bv/SAT path handles BV→FP conversion; the Int↔BV bridge
 forces the SMT core).
 
-**What closed it: decomposition, not tactics.** The single query asks the
-bit-blasted SAT instance to reason about four chained roundings (÷255,
-×255e6, +, ÷1e6) with a free 53-bit mantissa at every intermediate; no
-tactic/budget combination closes it (portfolio below). In
+**What closed it: decomposition (primary); one bare SAT pipeline also
+closes the single query (secondary, portfolio below).** The single
+query asks the bit-blasted SAT instance to reason about four chained
+roundings (÷255, ×255e6, +, ÷1e6) with a free 53-bit mantissa at every
+intermediate; the default solver, the `qffp` tactic and the original Int
+encoding never finish it within 20 min. In
 `interp_z3_fp2.py` every rounding step is its own lemma over a FRESH fp64
 constant standing for the previous result, constrained by EXACTLY the
 previous lemma's conclusion — the same Python function (`lane_up_concl`,
@@ -256,27 +258,36 @@ below the 1-ulp dust — comes back SAT with the counterexample u = 133,
 where Python fp64 confirms fl(C·fl(133/255)) − 133e6 = 2⁻²⁶. The solver
 is tracking the rounding, not refuting vacuously.
 
-**Portfolio on the UNDECOMPOSED lemmas (for the record;
-`--portfolio`, results in `interp_z3_fp2_portfolio_*.json`).** Nothing
-closes:
+**Portfolio on the UNDECOMPOSED lemmas (`--portfolio`; every
+observation is kept, append-only, in `interp_z3_fp2_portfolio_*.json`
+with the host load it ran under — Z3's timeout is wall-clock).**
 
-| config (encoding / solver) | add-col | sub-col | mul-half |
-|---|---|---|---|
-| orig-int (interp_z3 verbatim: Int u,v, silu UF + A1) / default, 1200 s | unknown 1200.7 s | unknown 1200.6 s | unknown 1200.8 s |
-| bv8-linear (u,v BV8, silu := id) / `qffp` tactic (fpa2bv → SAT), 1200 s | unknown 1200.7 s | unknown 1200.7 s | unknown 1200.7 s |
-| bv8-uf (u,v BV8, silu UF + A1) / default, 900 s | unknown 900.4 s | unknown 900.7 s | unknown 900.7 s |
-| bv8-linear / explicit `simplify→propagate-values→fpa2bv→simplify→bit-blast→sat`, 600 s | unknown 600.2 s | unknown 600.2 s | **unsat 570.2 s** |
-| bv8-linear / `smt` core tactic, 600 s | unknown 600.2 s | unknown 600.2 s | unknown 600.2 s |
+| config (encoding / solver), budget | host load | add-col | sub-col | mul-half |
+|---|---|---|---|---|
+| orig-int (interp_z3 verbatim: Int u,v, silu UF + A1) / default, 1200 s | 3-5 solver procs | unknown 1200.7 s | unknown 1200.6 s | unknown 1200.8 s |
+| orig-int / default, 1200 s (re-run) | idle (2 procs) | unknown 1200.3 s | — | — |
+| bv8-linear (u,v BV8, silu := id) / `qffp` tactic, 1200 s | 3-5 procs | unknown 1200.7 s | unknown 1200.7 s | unknown 1200.7 s |
+| bv8-linear / `qffp`, 1200 s (re-run) | idle (2 procs) | unknown 1200.3 s | — | — |
+| bv8-uf (u,v BV8, silu UF + A1) / default, 900 s | 3-5 procs | unknown 900.4 s | unknown 900.7 s | unknown 900.7 s |
+| bv8-linear / `smt` core tactic, 600 s | 5 procs | unknown 600.2 s | unknown 600.2 s | unknown 600.2 s |
+| bv8-linear / explicit `simplify→propagate-values→fpa2bv→simplify→bit-blast→sat`, 600 s | 5 procs | unknown 600.2 s | unknown 600.2 s | **unsat 570.2 s** |
+| same pipeline, 1200 s | idle (2 procs) | **unsat 401.4 s** | **unsat 473.6 s** | — |
+| same pipeline, 600 s (re-run) | idle (2 procs) | **unsat 420.4 s** | **unsat 483.0 s** | — |
 
-The one tactic win: the explicit fpa2bv→bit-blast→sat pipeline (no
-`qffp` preprocessing) closes the undecomposed **mul-half** in its
-linear-region form in 570 s — the shallowest of the three chains (one
-product per operand, no sum). add-col and sub-col stay `unknown` under
-every configuration at the budgets above; a 1200 s attempt under this
-pipeline is recorded in the follow-up commit. (The `bv8-linear` form replaces silu by the
-identity — valid under A1 + bridge — so these attempts isolate the fp
-rounding chain itself: the pure-SAT path is the wall, not the
-uninterpreted function or the quantifier.)
+Tactic verdict, stated exactly: the bare `fpa2bv → bit-blast → sat`
+pipeline (NOT the packaged `qffp` tactic) closes all three undecomposed
+lemmas in their linear-region form in 400-570 s on an idle host; the
+same two add/sub queries timed out at 600 s when five solver processes
+shared the host (the wall-clock timeout, not the solver — the idle
+re-runs reproduce the proofs under the same budget). `qffp` and the
+original Int encoding do NOT close add-col in 20 min even on the idle
+host, so those two walls are real: the Int↔BV bridge / SMT-core path,
+and `qffp`'s extra preprocessing on this instance. (The `bv8-linear`
+form replaces silu by the identity — valid under A1 + bridge — so these
+attempts isolate the fp rounding chain itself.) The decomposition is
+the robust certificate: every step is a far smaller SAT instance
+(≤ 584 s each under 3-process load), auditable step by step, and
+independent of pipeline choice.
 
 Honest scope: (i) the only statement change is the u,v sort (Int → BV8);
 (ii) the fp model is interp_z3's — each product rounded separately, then

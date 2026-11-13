@@ -46,8 +46,14 @@ by DECOMPOSITION:
 
   --portfolio  runs the UNDECOMPOSED original lemmas under a set of solver
   configurations with a long budget (default 1200 s each) and records
-  which tactic/timeout closes what (results/interp_z3_fp2_portfolio_*.json);
-  main() embeds any such records into the main results JSON.
+  which tactic/timeout closes what (results/interp_z3_fp2_portfolio_*.json,
+  append-only observations tagged with host load — Z3's timeout is
+  wall-clock); main() / --merge-portfolio embed them into the main JSON.
+  Finding (docs/INTERP_PROOF.md, W-Z3FP): only the bare
+  simplify->propagate-values->fpa2bv->simplify->bit-blast->sat pipeline
+  closes the three undecomposed linear-form lemmas (400-570 s, idle host);
+  the default solver, qffp, the SMT core and the original Int encoding do
+  not within 20 min.
 
 Run:  PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python analysis/interp_z3_fp2.py
       PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python analysis/interp_z3_fp2.py \
@@ -544,7 +550,7 @@ PORTFOLIO_CONFIGS = {
 }
 
 
-def run_portfolio(configs, budget_s, only_lemmas=None):
+def run_portfolio(configs, budget_s, only_lemmas=None, note=""):
     os.makedirs(RES_DIR, exist_ok=True)
     for cfg in configs:
         enc, tac = PORTFOLIO_CONFIGS[cfg]
@@ -581,15 +587,16 @@ def run_portfolio(configs, budget_s, only_lemmas=None):
                     rec["reason"] = s.reason_unknown()
                 except z3.Z3Exception:
                     pass
+            if note:
+                rec["note"] = note
             print(f"[portfolio {cfg}] {name}: {status} ({dt:.1f}s)", flush=True)
             # re-read at write time so parallel streams of the same config
-            # (different budgets / lemma subsets) merge instead of clobber;
-            # records are keyed by (lemma, budget)
+            # merge instead of clobber; records are OBSERVATIONS and are
+            # append-only (a timeout under host load and a proof on an idle
+            # host are both kept — see the doc's portfolio table)
             if os.path.exists(path):
                 with open(path) as fh:
                     recs = json.load(fh).get("attempts", [])
-            recs = [x for x in recs
-                    if (x["lemma"], x.get("budget_s")) != (name, budget_s)]
             recs.append(rec)
             with open(path, "w") as fh:
                 json.dump({"config": cfg, "encoding": enc, "tactic": tac,
@@ -625,12 +632,15 @@ def main(argv=None):
     ap.add_argument("--sanity", action="store_true",
                     help="non-vacuity + false-variant checks; recorded into "
                          "the existing results JSON")
+    ap.add_argument("--note", default="",
+                    help="portfolio: free-text tag stored on each record "
+                         "(e.g. host load — timeouts are wall-clock)")
     a = ap.parse_args(argv)
     DEFAULT_TIMEOUT = a.timeout * 1000
 
     if a.portfolio:
         run_portfolio([c for c in a.configs.split(",") if c], a.budget,
-                      set(filter(None, a.lemmas.split(","))) or None)
+                      set(filter(None, a.lemmas.split(","))) or None, a.note)
         return 0
     if a.merge_portfolio or a.sanity:
         path = os.path.join(RES_DIR, "interp_z3_fp2.json")

@@ -306,17 +306,6 @@
  },
  "portfolio": [
   {
-   "lemma": "add-col",
-   "config": "bv8-linear-fpa2bv-sat",
-   "encoding": "bv8-linear",
-   "tactic": "fpa2bv-sat",
-   "budget_s": 600,
-   "status": "unknown",
-   "seconds": 600.2,
-   "proven": false,
-   "reason": "timeout"
-  },
-  {
    "lemma": "sub-col",
    "config": "bv8-linear-fpa2bv-sat",
    "encoding": "bv8-linear",
@@ -325,7 +314,20 @@
    "status": "unknown",
    "seconds": 600.2,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "5 concurrent solver processes on the host (wall-clock timeout); first pass (restored from the run log after a re-run overwrote it; records are append-only since)"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unknown",
+   "seconds": 600.2,
+   "proven": false,
+   "reason": "timeout",
+   "note": "5 concurrent solver processes on the host (wall-clock timeout); first pass (restored from the run log after a re-run overwrote it; records are append-only since)"
   },
   {
    "lemma": "mul-half",
@@ -335,7 +337,52 @@
    "budget_s": 600,
    "status": "unsat",
    "seconds": 570.2,
-   "proven": true
+   "proven": true,
+   "note": "5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 1200,
+   "status": "unsat",
+   "seconds": 401.4,
+   "proven": true,
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 1200,
+   "status": "unsat",
+   "seconds": 473.6,
+   "proven": true,
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unsat",
+   "seconds": 420.4,
+   "proven": true,
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-fpa2bv-sat",
+   "encoding": "bv8-linear",
+   "tactic": "fpa2bv-sat",
+   "budget_s": 600,
+   "status": "unsat",
+   "seconds": 483.0,
+   "proven": true,
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
   },
   {
    "lemma": "add-col",
@@ -346,7 +393,8 @@
    "status": "unknown",
    "seconds": 1200.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "sub-col",
@@ -357,7 +405,8 @@
    "status": "unknown",
    "seconds": 1200.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "mul-half",
@@ -368,7 +417,20 @@
    "status": "unknown",
    "seconds": 1200.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.3,
+   "proven": false,
+   "reason": "timeout",
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
   },
   {
    "lemma": "add-col",
@@ -379,7 +441,8 @@
    "status": "unknown",
    "seconds": 600.2,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "sub-col",
@@ -390,7 +453,8 @@
    "status": "unknown",
    "seconds": 600.2,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "mul-half",
@@ -401,7 +465,8 @@
    "status": "unknown",
    "seconds": 600.2,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "add-col",
@@ -412,7 +477,8 @@
    "status": "unknown",
    "seconds": 900.4,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "sub-col",
@@ -423,7 +489,8 @@
    "status": "unknown",
    "seconds": 900.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "mul-half",
@@ -434,7 +501,8 @@
    "status": "unknown",
    "seconds": 900.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "add-col",
@@ -445,7 +513,8 @@
    "status": "unknown",
    "seconds": 1200.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "sub-col",
@@ -456,7 +525,8 @@
    "status": "unknown",
    "seconds": 1200.6,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "mul-half",
@@ -467,7 +537,20 @@
    "status": "unknown",
    "seconds": 1200.8,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "add-col",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.3,
+   "proven": false,
+   "reason": "timeout",
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
   }
  ],
  "sanity": [

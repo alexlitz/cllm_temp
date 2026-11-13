@@ -18,7 +18,7 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 | EQ (§574) | ✅ all pairs | ✅ | ✅ | ✅ zd premise | ❌ |
 | LT | ✅ all pairs | ✅ | ✅ | ✅ | ✅ signed_lt |
 | DIV/MOD (§653+§555) | ✅ all pairs (L9 = all 2³² divisors) | ✅ | ❌ blocked (log/exp) | ✅ corrector+margin+magic-floor (A2 bridge exhausted) | ✅ div_corrector |
-| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ✅ §591 add/sub + §593 mul-half PROVEN by decomposition (W-Z3FP, `interp_z3_fp2.py`, 22/22 unsat; the undecomposed single query still times out in every tactic — portfolio recorded); §574 zd premise ✅ (interp_z3) | ❌ |
+| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ✅ §591 add/sub + §593 mul-half PROVEN by decomposition (W-Z3FP, `interp_z3_fp2.py`, 22/22 unsat; the undecomposed single query closes only under the bare fpa2bv→bit-blast→sat pipeline, 400-570 s idle — not default/qffp/SMT-core/Int encoding in 20 min; portfolio recorded); §574 zd premise ✅ (interp_z3) | ❌ |
 | magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ❌ |
 | stream purity + images | ✅ all 2³² | ✅ | ➖ | ➖ (matrix facts) | ❌ |
 

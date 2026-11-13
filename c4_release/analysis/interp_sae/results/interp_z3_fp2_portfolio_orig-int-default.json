@@ -12,7 +12,8 @@
    "status": "unknown",
    "seconds": 1200.7,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "sub-col",
@@ -23,7 +24,8 @@
    "status": "unknown",
    "seconds": 1200.6,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
   },
   {
    "lemma": "mul-half",
@@ -34,7 +36,20 @@
    "status": "unknown",
    "seconds": 1200.8,
    "proven": false,
-   "reason": "timeout"
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "add-col",
+   "config": "orig-int-default",
+   "encoding": "orig-int",
+   "tactic": "default",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.3,
+   "proven": false,
+   "reason": "timeout",
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
   }
  ]
 }
