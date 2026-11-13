@@ -1,0 +1,43 @@
+{
+ "config": "bv8-uf-default",
+ "encoding": "bv8-uf",
+ "tactic": "default",
+ "attempts": [
+  {
+   "lemma": "add-col",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.4,
+   "proven": false,
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.7,
+   "proven": false,
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-uf-default",
+   "encoding": "bv8-uf",
+   "tactic": "default",
+   "budget_s": 900,
+   "status": "unknown",
+   "seconds": 900.7,
+   "proven": false,
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  }
+ ]
+}

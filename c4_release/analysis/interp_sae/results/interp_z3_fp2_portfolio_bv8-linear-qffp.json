@@ -1,0 +1,55 @@
+{
+ "config": "bv8-linear-qffp",
+ "encoding": "bv8-linear",
+ "tactic": "qffp",
+ "attempts": [
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "sub-col",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "mul-half",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.7,
+   "proven": false,
+   "reason": "timeout",
+   "note": "3-5 concurrent solver processes on the host (wall-clock timeout); first pass"
+  },
+  {
+   "lemma": "add-col",
+   "config": "bv8-linear-qffp",
+   "encoding": "bv8-linear",
+   "tactic": "qffp",
+   "budget_s": 1200,
+   "status": "unknown",
+   "seconds": 1200.3,
+   "proven": false,
+   "reason": "timeout",
+   "note": "2 concurrent solver processes (otherwise idle host); re-run"
+  }
+ ]
+}

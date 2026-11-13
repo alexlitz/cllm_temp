@@ -18,8 +18,8 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 | EQ (§574) | ✅ all pairs | ✅ | ✅ | ✅ zd premise | ❌ |
 | LT | ✅ all pairs | ✅ | ✅ | ✅ | ✅ signed_lt |
 | DIV/MOD (§653+§555) | ✅ all pairs (L9 = all 2³² divisors) | ✅ | ❌ blocked (log/exp) | ✅ corrector+margin+magic-floor (A2 bridge exhausted) | ✅ div_corrector |
-| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ❌ solver timeouts (bridge lemma proves; error-bound reasoning is Z3's gap) | 🟡 byte/nibble lane round-trip `fl(255·fl(c/255)) = c` ∀ c (W-LeanFP, core binary64 model + kernel-decided nearness); SiLU columns ❌ (A1 boundary) |
-| magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ✅ `magic_floor` (W-LeanFP; T2 mirror, ∀ representable x ∈ [1, 2^51), ties incl.) |
+| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ✅ §591 add/sub + §593 mul-half PROVEN by decomposition (W-Z3FP, interp_z3_fp2.py, 22/22 unsat — my rerun confirmed; single-query form closes only under bare fpa2bv→bit-blast→sat, 400-570s idle); §574 zd premise ✅ | 🟡 lane round-trips + §555 via W-LeanFP; SiLU columns need A1 (transcendental boundary) |
+| magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ✅ `magic_floor` (W-LeanFP, ∀ representable x ∈ [1, 2^51), ties incl.) |
 | stream purity + images | ✅ all 2³² | ✅ | ➖ | ➖ (matrix facts) | ❌ |
 
 ### A2. `analysis/interp_2mlp/machine2.py` — AM/SA/XA/SS — **W-A2 DONE** (`analysis/interp_2mlp/proof_2mlp.py`, `docs/INTERP_2MLP_PROOF.md`)
