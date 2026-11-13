@@ -106,7 +106,16 @@ Hypothesis suite 9/9 ✅, interp_proof ✅ complete, Schematic integration ✅ (
 | structural round-trip (bytecode → decompiled C) | ✅ **W-T**: per-construct round-trip through `analysis/decompiler/c4_decompiler.py` on the SAME domains — 43/53 behavioral PASS; 10 gaps are DECOMPILER-side (switch structuring, data-segment address moves on string/global programs, `?`-operand recompiles on softint64/fnptr-helper shapes) — verbatim per row in the JSON | decompiler fix backlog |
 | verified-compiler (algorithm-level proof) | ➖ out of scope by design | CompCert-scale; stated boundary |
 
-## The transcendental boundary (applies to every row above)
+## F. The IR weight-authoring compiler (`neural_vm/unified_compiler`, pinned `452db860` = `main`) — **W-IR DONE** (`analysis/interp_irproof/proof_lowering.py`, `docs/INTERP_IR_PROOF.md`)
+Per-constructor ∀ proofs that LOWERED WEIGHTS ≡ DECLARED SEMANTICS (the repo's CompCert-lite layer):
+| item | EXH status |
+|---|---|
+| every FFNRule form (constant/gated; conditions × thresholds × gates × gate_terms × gate_biases × writes × `+offset`/dup/alias dims; degenerate empty rules) + all 7 building blocks (step/one_hot/band_range/multi_way_and/multi_way_or/cancel/lookup) | ✅ lowered tensor cells == independent cell-algebra oracle EXHAUSTIVELY over enumerated grids (288+432+~90 instances); module forward == independent fp64 silu algebra on 24,098 condition-region probes (0 exact-region violations vs the step idealization); `symbolic_ffn` == independent step oracle (4,408 probes) |
+| attention `DeclarativeAttentionHeadSpec` + `AP`/`AO` (slots, dup cells, boundary, slopes, GQA `group_size`, custom `head_dim` cumulative bases, same-head collisions) + `TokenEmbeddingRule` ×3 targets | ✅ weight-level exact vs independent cell algebra (assignment last-wins, kv-head bases, cumulative layouts); behavioral = independent fp64 causal masked-softmax from declared writes (11 sequences/spec); GQA/custom-HD weight-level only (needs the deployed GQA/vision runtime — stated) |
+| lowering-level invariants (scope resolution, `dominates_at`, sign-aware contribution algebra, predicate engine) | ✅ INV-P entails/sat/overlaps SOUND vs exhaustive finite-model oracle (1,040 pairs; 0 unsound); INV-E effective_predicate over-approx sound in the strict-conjunction regime (25,248 checks, 0 violations); INV-C sign/dominance + units gap bridged ∀ probes; gaps CHARACTERIZED not hidden: F1 multi_way_and default-thr AND-hold iff max_w<2·min_w (738/780 tuples), F2 52/138 production scope strings in a legacy language `predicates.parse` rejects (scope contract unchecked, fail-loud), F3 contradiction-collapse under-approximates firing set outside strict conjunction (2 minimal witnesses), F4 strength algebra in step-units (ratio 100 vs machine), F6 shipped gate fail-loud on thr≤0/shared-dim shapes |
+| full-model lowering (dim layout, allocators, op ordering, band suppressors), runtime softmax1/KV-eviction/GQA-repeat, imperative fragments | ➖ out of scope by design (gated by golden hash + 1096; boundaries stated in the doc) |
+
+
 σ/log/exp are outside decidable SMT and outside Super's engine. Coverage =
 exhaustive evaluation of the actual implementations (A1's L1 + L9 over ALL
 2³² divisors) as stated axioms; every higher theorem is machine-checked
@@ -129,3 +138,8 @@ libm (Flocq-scale, out of scope by design).
    trace-equivalent; sorted-KV == latest-wins (Z3 14/14 + 719,875 exhaustion +
    deployed diffs); fused FFN kernels bitwise incl. the hazard
    (docs/INTERP_DOOM_RT_PROOF.md).
+8. **W-IR**: DONE — per-constructor ∀ proofs that the IR weight-authoring
+   compiler lowers declared semantics to weights exactly (cells exhaustive,
+   behavior vs independent fp64 algebra on 24k region probes, predicate
+   engine sound vs finite-model oracle); 8 characterized gaps reported
+   verbatim, none fixed (docs/INTERP_IR_PROOF.md).
