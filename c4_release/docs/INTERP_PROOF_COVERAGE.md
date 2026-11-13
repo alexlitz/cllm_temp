@@ -64,12 +64,12 @@ build_alu_ffn (§591/§593/§574 as W matrices), build_read_head (§653 RoPE sin
 | C4_MEM_ORD_CLASSES (latest-wins ordinals) | 🟡 impossibility proof + in-battery 6/6 | ❌ ∀ |
 | envelope-rejected items (W_k zero etc.) | ✅ documented rejection (honesty rule) | ➖ |
 
-## C. Runtime-semantics optimizations
+## C. Runtime-semantics optimizations — **W-C DONE** (`analysis/interp_runtime/proof_runtime{,_model}.py`, `docs/INTERP_RUNTIME_PROOF.md`)
 | item | current | ∀-status |
 |---|---|---|
-| KV eviction / bounded-KV (quine gap closed, 0.33GB byte-exact) | 🟡 demos | ❌ equivalence proof vs reference VM |
-| latest-wins store semantics | 🟡 regression + in-battery | ❌ |
-| fast-path/speculative decode | 🟡 faithfulness tests (draft-trusted reads documented) | ❌ |
+| KV eviction / bounded-KV (quine gap closed, 0.33GB byte-exact) | ✅ invariant "dropped row has softmax1 weight exactly 0 (fp32)": local-window (deficit 180 > 104) + content-bound (1.6e9) unconditional; superseded rows iff gap ≥ 4 frames (25 in fp64); schedule exhaustive 459,872 traces / 937,988 reads, 0 violations; quine block-0 unbounded audit 1199×20 heads exactly 0; bounded == unbounded hidden L∞ 0 (P0); gap-2 witness M2 = 7.0e−26 bit-visible, decode-exact | ✅ fp32 on all shipped workloads (min gap 4–5); ❌ fp64 (G-A1); unbounded whole-model reference only ≤ ~700 tokens (G-A2) |
+| latest-wins store semantics | ✅ Z3 17/17 (ordinal monotonicity, thermometer `= T−2|o−t|`, score signs, margin ≥ 42.25d−16, one-hot select, unique winner iff ≤ T+1); mechanism enum 299,592 traces; real weights 310/310 margin ≥ 42.8 | ❌ as a POSITION-INDEPENDENT mechanism: RoPE lane 14 (ordinal bias, 2.4e−3 rad/row) inverts latest-wins at same-address gap ≥ ~400 rows (returns 9 for 42), lets a 1-bit near-miss win at ≥ 450, sinks the exact row ≥ 1800; > T+1 writes → 41/25 for 42. Compaction (≤ 256 keyed addrs) keeps production inside the safe domain → compaction IS load-bearing |
+| fast-path/speculative decode | ✅ condition: byte-equivalent iff draft `store_log` == reference driver's `(stack-top, AX)` per store step (+ direct-CAM: resolution == latest-wins over it); abstract verifier 7,966 programs / 6 draft classes / 4 verifiers; real model 24 runs, 6/6 theorems | ❌ residual on EVERY path: self-consistent wrong store value/address accepted (softmax + FAITHFUL_ATTN_EVICT too; witnesses AX 99 / 0 for 66); direct-CAM adds self-consistent read-resolution (VERIFY_ADDR closes the address-swap subclass only) |
 
 ## D. Tooling/components (already hardened)
 interp_common helpers (bit-identity ✅ + HYP ✅ + fp32-NaN fix), C1 checker (selftest 23/23 ✅),

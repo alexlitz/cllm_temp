@@ -1,0 +1,32 @@
+{
+ "T1": {
+  "T": 1,
+  "reads": 438690,
+  "tie_iff_overflow_violations": 0,
+  "tie_wrong_under_recency": 0,
+  "ties": 33156,
+  "traces": 299592,
+  "verdict": "PASS",
+  "wrong_no_tie": 0
+ },
+ "T2": {
+  "T": 2,
+  "reads": 438690,
+  "tie_iff_overflow_violations": 0,
+  "tie_wrong_under_recency": 0,
+  "ties": 5994,
+  "traces": 299592,
+  "verdict": "PASS",
+  "wrong_no_tie": 0
+ },
+ "T6": {
+  "T": 6,
+  "reads": 438690,
+  "tie_iff_overflow_violations": 0,
+  "tie_wrong_under_recency": 0,
+  "ties": 0,
+  "traces": 299592,
+  "verdict": "PASS",
+  "wrong_no_tie": 0
+ }
+}

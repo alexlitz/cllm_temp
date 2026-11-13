@@ -1,0 +1,42 @@
+{
+ "quine": {
+  "global_heads_block0": [],
+  "label": "quine_prtf",
+  "live_local_heads": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "max_argmax_dist": 28,
+  "max_weight_dist_ge_30": 0.0,
+  "max_weight_dist_ge_64": 0.0,
+  "min_deficit_dist_ge_30": 180.0,
+  "min_winner_weight": 1.0,
+  "n_queries_with_nonzero_tail_30": 0,
+  "query_rows": 1199,
+  "rows": 37591,
+  "slopes_local": [
+   6.0
+  ],
+  "verdict": "PASS",
+  "wall_s": 87.33562517166138,
+  "windowed_vs_full_out_linf": 0.0
+ }
+}
