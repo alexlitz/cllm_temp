@@ -80,8 +80,8 @@ Hypothesis suite 9/9 ✅, interp_proof ✅ complete, Schematic integration ✅ (
 | item | current | target |
 |---|---|---|
 | per-CASE verification vs gcc | ✅ 281/281 in-subset (transpiler_harness + verify_flash_*) | keep |
-| per-CONSTRUCT translation validation | ❌ GAP | W-T: for each C90 construct in the subset, exhaust/parametrize its input domain; transpiled bytecode executed on the reference VM must match gcc reference outputs on ALL of them |
-| structural round-trip (bytecode → decompiled C) | 🟡 decompiler exists (14/14 behavioral; echo/cat/seq byte-identical) | W-T: round-trip equivalence per construct |
+| per-CONSTRUCT translation validation | ✅ **W-T DONE** — `analysis/id_port_tv/proof_transpiler.py` (+ `results/transpile_tv.json`, `docs/INTERP_TRANSPILE_PROOF.md`): 53 construct families × exhausted/dense domains (231,086 points; full 256×256 char-pair sweeps for bitwise/cmp/promotion; k=0..31 shift exhaustion), transpiled bytecode on the reference VM (compiler32+c4vm32u, the 281/281 machine) vs BATCHED `gcc -m32 -std=c90` + an independent Python C-semantics oracle (17/17 agreement). **50/53 PASS**; the 3 MISMATCH are root-caused with minimal witnesses, NOT fixed: D1 softint64 ternary corrupts later `(x>>32)`, D2 `&&`/`||` return raw operands (not 0/1), D3 goto-out-of-nested-loops drops loop-carried values. 7 input-shape compile boundaries (two struct values/fnptr tables/varargs-in-printf-args/…) recorded verbatim | keep (re-run after any transpiler change) |
+| structural round-trip (bytecode → decompiled C) | ✅ **W-T**: per-construct round-trip through `analysis/decompiler/c4_decompiler.py` on the SAME domains — 43/53 behavioral PASS; 10 gaps are DECOMPILER-side (switch structuring, data-segment address moves on string/global programs, `?`-operand recompiles on softint64/fnptr-helper shapes) — verbatim per row in the JSON | decompiler fix backlog |
 | verified-compiler (algorithm-level proof) | ➖ out of scope by design | CompCert-scale; stated boundary |
 
 ## The transcendental boundary (applies to every row above)
@@ -97,5 +97,7 @@ libm (Flocq-scale, out of scope by design).
 3. **W-A2**: DONE — analysis/interp_2mlp/proof_2mlp.py (full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 unsat incl. the fp64 lane/down-constants lemmas; sharp biconditional: cross edges carry info IFF both endpoints live; docs/INTERP_2MLP_PROOF.md).
 4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
 5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
-5b. **W-T**: transpiler translation-validation — RUNNING (agent).
+5b. **W-T**: DONE — `analysis/id_port_tv/proof_transpiler.py` (per-construct
+   TV, 50/53 PASS, 3 root-caused transpiler bugs reported verbatim;
+   `docs/INTERP_TRANSPILE_PROOF.md`).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
