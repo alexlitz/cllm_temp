@@ -1,0 +1,83 @@
+{
+ "ok": true,
+ "results": {
+  "L1_place_value": {
+   "method": "F.linear on the actual weight rows over nibble tuples",
+   "domain": "ALL 2^32 tuples x 12 forms",
+   "checks": 51539607552,
+   "failures": [],
+   "n_failures": 0,
+   "ok": true,
+   "forms": {
+    "qf.up S*a_form(STACK0)": {
+     "n_bad": 0,
+     "scale": 60.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "rem.gate a_form(STACK0)": {
+     "n_bad": 0,
+     "scale": 1.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qsc.gate sum Q_c 16^c": {
+     "n_bad": 0,
+     "scale": 1.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "correct.up S*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 60.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=0] 16^0*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 1.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=1] 16^1*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 16.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=2] 16^2*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 256.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=3] 16^3*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 4096.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=4] 16^4*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 65536.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=5] 16^5*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 1048576.0,
+     "exact_claimed_for": "all b < 2^32"
+    },
+    "qb.gate[c=6] 16^6*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 16777216.0,
+     "exact_claimed_for": "b < 2^53/1.67772e+07"
+    },
+    "qb.gate[c=7] 16^7*b_form(AX)": {
+     "n_bad": 0,
+     "scale": 268435456.0,
+     "exact_claimed_for": "b < 2^53/2.68435e+08"
+    }
+   },
+   "exactness_argument": "every term scale*16^c*n_c and every partial sum is an integer < 2^53 (max 60*(2^32-1) < 2^38; 16^7*b < 2^60 only for the c=6,7 qb gates, which are exact below 2^53 and multiplied by an exactly-zero Q_c above), so the fp64 GEMM is exact for every tuple regardless of summation order; the sweep is the machine check of that statement on the stated domain"
+  }
+ },
+ "env": {
+  "torch": "2.10.0+cu128",
+  "numpy": "2.2.6",
+  "quick": false,
+  "full": true,
+  "subject": "c4_min/_token_pipeline_divmod.py build_compact_whole_value_divmod_blocks @ TPLayout(896)"
+ }
+}

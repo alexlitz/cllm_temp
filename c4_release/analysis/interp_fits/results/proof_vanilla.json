@@ -1,0 +1,550 @@
+{
+ "ok": true,
+ "results": {
+  "V0_inventory": {
+   "method": "static facts about the built model + artifact census",
+   "domain": "default build",
+   "checks": 4,
+   "failures": [],
+   "n_failures": 0,
+   "ok": true,
+   "isinstance_Qwen2ForCausalLM": true,
+   "isinstance_inner_Qwen2Model": true,
+   "attn_class": "Qwen2Attention",
+   "mlp_class": "Qwen2MLP",
+   "num_hidden_layers": 18,
+   "hidden_size": 896,
+   "intermediate_size": 1660,
+   "num_attention_heads": 14,
+   "num_key_value_heads": 2,
+   "hidden_act": "silu",
+   "rms_norm_eps": 1e-06,
+   "rope_theta": 1000000.0,
+   "vocab": 267,
+   "REG_WIDTH": 5,
+   "FRAME_LEN": 31,
+   "code_from_memory": true,
+   "len_CODE_OP_table": 1,
+   "hier_bytesplit": true,
+   "template_assist_dims": {
+    "SLOT_ADDR_bits": 6,
+    "IS_NIB_TOK": 1,
+    "IS_STEP_END": 1,
+    "note": "program- and step-invariant positional skeleton added to every row (VV._slot_flags) + the program-in-data CODE bands / code KV frames"
+   },
+   "linear_weight_nnz": 11238,
+   "linear_weight_params": 113347584,
+   "linear_density": 9.914635674987126e-05,
+   "embed_abs_sum": 26700001280.0,
+   "lm_head_abs_sum": 31480.0,
+   "artifacts_present": {
+    "c4_min/qwen_vanilla_vm.py": true,
+    "c4_min/vanilla_specverify.py": true,
+    "c4_min/vanilla_verify_cli.py": true,
+    "c4_min/vanilla_verify_doom.py": true,
+    "c4_min/_vanilla_sparse_gate.py": true,
+    "c4_min/test_qwen_vanilla_vm.py": true,
+    "c4_min/_vanilla_sparse_gate_result.json": true,
+    "docs/VANILLA_QWEN_VERIFY_2026_09_08.md": true,
+    "docs/VANILLA_SPARSE_BYTEEXACT_REVERIFY_2026_09_08.md": true,
+    "docs/VANILLA_RESTORE_INVENTORY_2026_06_09.md": true,
+    "docs/VANILLA_EXACTMATH_ENDTOEND_FPS_2026_09_08.md": true
+   }
+  },
+  "V1_frame_codec": {
+   "method": "seed_frame_ids -> _decode_frame round trip",
+   "domain": "ALL 2^20 values x 5 registers + 4096 random frames",
+   "checks": 5246976,
+   "failures": [],
+   "n_failures": 0,
+   "ok": true
+  },
+  "V2_embed_lm_head": {
+   "method": "static read of the token table",
+   "domain": "16 nibble ids",
+   "checks": 17,
+   "failures": [],
+   "n_failures": 0,
+   "ok": true
+  },
+  "V3_per_op_transitions": {
+   "method": "verify_ops_batched (genuine Qwen2ForCausalLM forward, KV-cache emit) vs step1 oracle",
+   "domain": "5474 op-rows over structured domains (see per-op)",
+   "checks": 5510,
+   "failures": [],
+   "n_failures": 0,
+   "ok": true,
+   "per_op": {
+    "oracle_vs_draft_trace_ops": 36,
+    "ADD": {
+     "n": 1963,
+     "n_ok_PC_AX_SP_BP": 1963,
+     "n_ok_incl_STACK0": 18,
+     "wall_s": 3605.7048761844635,
+     "domain": "16x16 low + 16x16 high corners + 6 diagonals over all 256 x",
+     "fails": []
+    },
+    "SUB": {
+     "n": 1963,
+     "n_ok_PC_AX_SP_BP": 1963,
+     "n_ok_incl_STACK0": 18,
+     "wall_s": 1057.8062226772308,
+     "domain": "16x16 low + 16x16 high corners + 6 diagonals over all 256 x",
+     "fails": []
+    },
+    "IMM": {
+     "n": 256,
+     "n_ok_PC_AX_SP_BP": 256,
+     "n_ok_incl_STACK0": 256,
+     "wall_s": 112.65120387077332,
+     "domain": "ALL 256 immediates (11 per 12-slot program, op at PC 0..10)",
+     "fails": []
+    },
+    "LEA": {
+     "n": 256,
+     "n_ok_PC_AX_SP_BP": 256,
+     "n_ok_incl_STACK0": 256,
+     "wall_s": 100.39016556739807,
+     "domain": "ALL 256 immediates (11 per 12-slot program, op at PC 0..10)",
+     "fails": []
+    },
+    "PSH": {
+     "n": 512,
+     "n_ok_PC_AX_SP_BP": 512,
+     "n_ok_incl_STACK0": 512,
+     "wall_s": 612.7752001285553,
+     "domain": "all 256 AX x SP in {SP_INIT, SP_INIT-4}",
+     "fails": []
+    },
+    "BZ": {
+     "n": 256,
+     "n_ok_PC_AX_SP_BP": 256,
+     "n_ok_incl_STACK0": 256,
+     "wall_s": 744.0432016849518,
+     "domain": "all 256 AX, target 1",
+     "fails": []
+    },
+    "BNZ": {
+     "n": 256,
+     "n_ok_PC_AX_SP_BP": 256,
+     "n_ok_incl_STACK0": 256,
+     "wall_s": 910.3274829387665,
+     "domain": "all 256 AX, target 2",
+     "fails": []
+    },
+    "JMP+HALT": {
+     "n": 12,
+     "n_ok_PC_AX_SP_BP": 12,
+     "n_ok_incl_STACK0": 12,
+     "wall_s": 25.690857648849487,
+     "domain": "11 JMP targets covering 0..11 + HALT",
+     "fails": []
+    }
+   }
+  },
+  "V4_ar_loop": {
+   "method": "run_program_vanilla demos on the default build and the legacy code-table build",
+   "domain": "7 demos x 2 configs (+ 2 no-cache)",
+   "checks": 16,
+   "failures": [],
+   "n_failures": 0,
+   "ok": true,
+   "default_build": {
+    "n_exact": 0,
+    "n": 7,
+    "demos": {
+     "add_3_5": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 52.449519872665405,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "sub_20_7": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 18.152804613113403,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "imm_chain": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       3,
+       5,
+       5
+      ],
+      "steps": 3,
+      "forwards": 93,
+      "wall_s": 4.599256992340088,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "100_55_add": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       100,
+       100,
+       55,
+       155,
+       155
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 6.200425624847412,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "200_99_sub": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       200,
+       200,
+       99,
+       101,
+       101
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 5.91567850112915,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "countdown2": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       2,
+       2,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "steps": 6,
+      "forwards": 186,
+      "wall_s": 9.241546869277954,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "chain_add": {
+      "exact": false,
+      "ax": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       10,
+       10,
+       20,
+       30,
+       30,
+       5,
+       35,
+       35
+      ],
+      "steps": 8,
+      "forwards": 248,
+      "wall_s": 12.000164985656738,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     }
+    },
+    "verdict": "BROKEN on the current default build: the driver window is [BOS]+prior frame with a 1-slot CODE_OP overlay and NO code KV frames, so the code-cam fetch returns op 0 at every PC (AX=0 everywhere)"
+   },
+   "legacy_build": {
+    "n_exact": 7,
+    "n": 7,
+    "demos": {
+     "add_3_5": {
+      "exact": true,
+      "ax": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "ref": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 7.5372912883758545,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "sub_20_7": {
+      "exact": true,
+      "ax": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "ref": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 6.358158588409424,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "imm_chain": {
+      "exact": true,
+      "ax": [
+       3,
+       5,
+       5
+      ],
+      "ref": [
+       3,
+       5,
+       5
+      ],
+      "steps": 3,
+      "forwards": 93,
+      "wall_s": 3.7428550720214844,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "100_55_add": {
+      "exact": true,
+      "ax": [
+       100,
+       100,
+       55,
+       155,
+       155
+      ],
+      "ref": [
+       100,
+       100,
+       55,
+       155,
+       155
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 6.220811605453491,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "200_99_sub": {
+      "exact": true,
+      "ax": [
+       200,
+       200,
+       99,
+       101,
+       101
+      ],
+      "ref": [
+       200,
+       200,
+       99,
+       101,
+       101
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 6.834532022476196,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "countdown2": {
+      "exact": true,
+      "ax": [
+       2,
+       2,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       2,
+       2,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "steps": 10,
+      "forwards": 310,
+      "wall_s": 12.363182783126831,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "chain_add": {
+      "exact": true,
+      "ax": [
+       10,
+       10,
+       20,
+       30,
+       30,
+       5,
+       35,
+       35
+      ],
+      "ref": [
+       10,
+       10,
+       20,
+       30,
+       30,
+       5,
+       35,
+       35
+      ],
+      "steps": 8,
+      "forwards": 248,
+      "wall_s": 12.825936794281006,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     }
+    },
+    "no_cache": {
+     "add_3_5": {
+      "exact": true,
+      "ax": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "ref": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 78.47949695587158,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "sub_20_7": {
+      "exact": true,
+      "ax": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "ref": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 103.69752216339111,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     }
+    },
+    "layers": 19,
+    "verdict": "byte-exact (KV-cache and full-recompute paths) under code_from_memory=False"
+   },
+   "loop_structure": "windowed: each step's input is exactly [BOS] + the previously EMITTED frame; no multi-frame history, so the AR loop is the per-step function iterated"
+  }
+ },
+ "env": {
+  "torch": "2.10.0+cu128",
+  "quick": false,
+  "C4_HIER_BYTESPLIT": "1",
+  "transformers": "4.57.6"
+ }
+}
