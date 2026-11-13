@@ -177,12 +177,17 @@ class Fp64FusedVerifyCell(Fp64WholeFullISAVM):
         m = self.mask
         width_bits = int(m).bit_length()
         n_shl = torch.clamp(n, max=float(width_bits))
-        two_n_shl = torch.pow(self._two, n_shl)
+        # exp2, not pow: CUDA fp64 torch.pow(2,k) is 1 ulp LOW at k in
+        # {11,21,29,31,39,44,54,59,...} (independently confirmed; W-F finding)
+        # which flipped SHL/SHR bytes on 2.1% of lanes; exp2 is exact on
+        # CUDA and CPU for every integer count.  CPU behavior unchanged
+        # (pow was already exact there).
+        two_n_shl = torch.exp2(n_shl)
         shl = self._fp_mask(v * two_n_shl, m)
         sign = float((m >> 1) + 1)
         v_signed = torch.where(v >= sign, v - float(m + 1), v)
         n_shr = torch.clamp(n, max=float(width_bits))
-        two_n_shr = torch.pow(self._two, n_shr)
+        two_n_shr = torch.exp2(n_shr)
         shr = self._fp_mask(torch.floor(v_signed / two_n_shr), m)
         return {isa.SHL: shl, isa.SHR: shr}
 
