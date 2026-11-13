@@ -10,16 +10,16 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 ### A1. `analysis/interp_sae/minflop_machine.py` — the 12-op composed machine
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| ADD (§591+§600) | ✅ all pairs | ✅ | ✅ | ✅ carry-chain | ❌ |
-| SUB (two's compl.) | ✅ all pairs | ✅ | ✅ | ✅ | ❌ |
-| MUL (§593 halves) | ✅ all pairs (L7 exhausted) | ✅ | ✅ | 🔄 block lemma | ❌ |
+| ADD (§591+§600) | ✅ all pairs | ✅ | ✅ | ✅ carry-chain | ✅ carry-chain+wrap |
+| SUB (two's compl.) | ✅ all pairs | ✅ | ✅ | ✅ | ✅ +no-wrap/wrap corollaries |
+| MUL (§593 halves) | ✅ all pairs (L7 exhausted) | ✅ | ✅ | ✅ block+vanish (32x32 blast = hard-SAT; L7 exhausts) | ✅ mul_decompose |
 | AND/OR/XOR (§593 bits) | ✅ all pairs | ✅ | ✅ | ✅ | ❌ |
-| SHL/SHR (§597) | ✅ all pairs | ✅ | ✅ | 🔄 32 concrete-k | ❌ |
-| EQ (§574) | ✅ all pairs | ✅ | ✅ | 🔄 premise | ❌ |
-| LT | ✅ all pairs | ✅ | ✅ | 🔄 | ❌ |
-| DIV/MOD (§653+§555) | ✅ all pairs (L9 = all 2³² divisors) | ✅ | ❌ blocked (log/exp) | 🟡 conditional A2 | ❌ |
-| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | 🔄 T3/A1 | ❌ |
-| magic floor (§555) | ✅ | ➖ | ➖ | 🔄 T2 | ❌ |
+| SHL/SHR (§597) | ✅ all pairs | ✅ | ✅ | ✅ SHL all k; SHR k>=17 (k<=16 timeouts, cross-covered) | ❌ |
+| EQ (§574) | ✅ all pairs | ✅ | ✅ | ✅ zd premise | ❌ |
+| LT | ✅ all pairs | ✅ | ✅ | ✅ | ✅ signed_lt |
+| DIV/MOD (§653+§555) | ✅ all pairs (L9 = all 2³² divisors) | ✅ | ❌ blocked (log/exp) | ✅ corrector+margin+magic-floor (A2 bridge exhausted) | ✅ div_corrector |
+| component columns (§591/§593/§574) | ✅ full domains | ✅ | ✅ (3 overclaims fixed; recheck pending quota) | ❌ solver timeouts (bridge lemma proves; error-bound reasoning is Z3's gap) | ❌ |
+| magic floor (§555) | ✅ | ➖ | ➖ | ✅ unconditional IEEE-754 | ❌ |
 | stream purity + images | ✅ all 2³² | ✅ | ➖ | ➖ (matrix facts) | ❌ |
 
 ### A2. `analysis/interp_2mlp/machine2.py` — AM/SA/XA/SS
@@ -83,8 +83,9 @@ modulo them and names the dependence. Removing this boundary = formalizing
 libm (Flocq-scale, out of scope by design).
 
 ## Wave plan (subagents, machinery now templated)
-1. **W-A3**: proof port to the DAS machines (biggest gap).
-2. **W-Lean**: T1 lemmas in Lean 4 core (toolchain installed at ~/.elan, v4.36.0-rc2).
-3. **W-A2**: restate machine2's exhaustive results as named lemmas + Z3.
-4. **W-B/C**: optimizer-pass + runtime-semantics equivalence layers (needs scoping).
-5. **W-A5/A6**: deployed fp64-whole wiring argument; fp32-limb dust analysis.
+1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
+2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
+3. **W-A2**: restate machine2 + Z3 — RUNNING (agent).
+4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
+5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
+6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
