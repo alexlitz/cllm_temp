@@ -318,8 +318,12 @@ def run_on_transformer(m: C4Machine, alu: Optional[TransformerALU],
             elif op == GT: ref32 = 1 if aS > bS else 0
             elif op == LE: ref32 = 1 if aS <= bS else 0
             elif op == GE: ref32 = 1 if aS >= bS else 0
-            elif op == SHL: ref32 = (a << (b & 31)) & 0xFFFFFFFF
-            elif op == SHR: ref32 = (aS >> (b & 31)) & 0xFFFFFFFF
+            # count AS-IS: a count >= 32 collapses (SHL -> 0, SHR -> sign-fill)
+            # — the machine/ISA semantics (ref_interpret@32, ref_shift32); the
+            # old ``& 31`` mask forked from the machine on every count >= 32 (W-O)
+            elif op == SHL: ref32 = (a << b) & 0xFFFFFFFF if b < 32 else 0
+            elif op == SHR: ref32 = (aS >> b) & 0xFFFFFFFF if b < 32 else \
+                (0xFFFFFFFF if aS < 0 else 0)
             # The genuine transformer computes the 8-bit DATA slice whenever both
             # operands fit a byte (the coreutils' character computations — the bytes
             # that become output). Record the request; it is batch-verified below.

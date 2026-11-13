@@ -2608,9 +2608,13 @@ def ref_interpret(code: List[isa.Instr], max_steps: int = 512,
         i = pc
         pc += 1
         if op == isa.IMM:
-            ax = imm & 0xFF
+            # mask at the VALUE WIDTH (byte-identical at mask=0xFF): the old
+            # hardcoded ``& 0xFF`` truncated wide immediates in the 32-bit
+            # mode, forking from the machine (``fp_mask(imm_f, m)``) — W-O.
+            ax = imm & mask
         elif op == isa.LEA:
-            ax = (bp + 4 * imm) & 0xFF
+            # same width fix (address arithmetic wraps at the register width)
+            ax = (bp + 4 * imm) & mask
         elif op == isa.PSH:
             sp -= 4; mem[sp] = ax & mask
         elif op in (isa.ADD, isa.SUB, isa.MUL, isa.DIV, isa.MOD):
@@ -2626,7 +2630,9 @@ def ref_interpret(code: List[isa.Instr], max_steps: int = 512,
             else:
                 ax = ((v % ax) if ax else 0) & mask
         elif op in (isa.OR, isa.XOR, isa.AND, isa.SHL, isa.SHR):
-            # OR/XOR/AND stay 8-bit (per-nibble table over the loaded byte). SHL/SHR
+            # OR/XOR/AND honour ``mask`` (byte-identical to the per-nibble
+            # 8-bit table at mask=0xFF; full-width like the machine's 32-bit
+            # bit-serial bitwise in the 32-bit mode — W-O oracle fix).  SHL/SHR
             # honour ``mask``: the neural model computes them via the NATIVE 32-bit
             # MUL/DIV gadgets (``x*2**n`` / ``x//2**n``, shift-via-mul).  SHL stays
             # logical (c4 ``a = *sp++ << a`` matches at the observable byte).  SHR is
@@ -2642,13 +2648,17 @@ def ref_interpret(code: List[isa.Instr], max_steps: int = 512,
                     sv = v - (mask + 1) if v & _sign else v  # signed operand
                     ax = (sv >> ax) & mask
             else:
-                v = mem.get(sp, 0) & 0xFF; sp += 4
+                # OR/XOR/AND at the VALUE WIDTH (byte-identical at mask=0xFF,
+                # the per-nibble 8-bit table): the old hardcoded ``& 0xFF``
+                # byte-truncated the bitwise family in the 32-bit mode,
+                # forking from the machine's 32-bit bit-serial bitwise — W-O.
+                v = mem.get(sp, 0) & mask; sp += 4
                 if op == isa.OR:
-                    ax = (v | ax) & 0xFF
+                    ax = (v | ax) & mask
                 elif op == isa.XOR:
-                    ax = (v ^ ax) & 0xFF
+                    ax = (v ^ ax) & mask
                 else:
-                    ax = (v & ax) & 0xFF
+                    ax = (v & ax) & mask
         elif op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             # C4's ordering comparisons (LT/GT/LE/GE) are SIGNED two's-complement
             # on the 32-bit word (sign bit 31 — matching the neural model, whose
@@ -2682,7 +2692,11 @@ def ref_interpret(code: List[isa.Instr], max_steps: int = 512,
         elif op == isa.BNZ:
             pc = imm if ax != 0 else pc
         elif op == isa.JSR:
-            sp -= 4; mem[sp] = (i + 1) & 0xFF; pc = imm
+            # ret addr masked at the VALUE WIDTH (byte-identical at 0xFF): the
+            # old ``& 0xFF`` wrapped the return address for code images >= 256
+            # instructions in the 32-bit mode — the W-A6 G4 fork class, fixed
+            # on the machine (full-width store) but latent here until W-O.
+            sp -= 4; mem[sp] = (i + 1) & mask; pc = imm
         elif op == isa.ENT:
             mem[sp - 4] = bp & 0xFFFFFFFF; sp -= 4; bp = sp; sp -= 4 * imm
         elif op == ADJ:

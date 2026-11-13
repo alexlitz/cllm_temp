@@ -1,6 +1,6 @@
 {
  "W0": {
-  "t": "11:04:33",
+  "t": "13:44:05",
   "title": "composition map (static)",
   "optimizer_flags": {
    "C4_OPT_MUL_LEAN": true,
@@ -42,7 +42,7 @@
   "note": "census unrolled 444 at default flags (487 flag-off); + READ head 80 -> 567 pre-optimizer / 524 default"
  },
  "W1": {
-  "t": "11:04:33",
+  "t": "13:44:05",
   "title": "Z3 wiring lemmas (deployed formulas)",
   "lemmas": [
    {
@@ -534,37 +534,37 @@
    {
     "name": "T1f-bridge shl[k=2]: (a*2^2)%2^32 == BV2Int(a<<2)",
     "z3": "unsat",
-    "s": 4.0,
+    "s": 4.4,
     "proven": true
    },
    {
     "name": "T1f-bridge shl[k=3]: (a*2^3)%2^32 == BV2Int(a<<3)",
     "z3": "unsat",
-    "s": 2.0,
+    "s": 1.8,
     "proven": true
    },
    {
     "name": "T1f-bridge shl[k=4]: (a*2^4)%2^32 == BV2Int(a<<4)",
     "z3": "unsat",
-    "s": 4.8,
+    "s": 4.2,
     "proven": true
    },
    {
     "name": "T1f-bridge shl[k=5]: (a*2^5)%2^32 == BV2Int(a<<5)",
     "z3": "unsat",
-    "s": 5.0,
+    "s": 4.5,
     "proven": true
    },
    {
     "name": "T1f-bridge shl[k=6]: (a*2^6)%2^32 == BV2Int(a<<6)",
     "z3": "unsat",
-    "s": 9.2,
+    "s": 7.6,
     "proven": true
    },
    {
     "name": "T1f-bridge shl[k=7]: (a*2^7)%2^32 == BV2Int(a<<7)",
     "z3": "unsat",
-    "s": 16.2,
+    "s": 14.1,
     "proven": true
    },
    {
@@ -810,43 +810,43 @@
    {
     "name": "T2a fp64-add-exact[32]: fl(u+v) == u+v for all 32-bit ints",
     "z3": "unsat",
-    "s": 24.4,
+    "s": 24.0,
     "proven": true
    },
    {
     "name": "T2a fp64-sub-exact[8]: fl(u-v) == u-v for all 8-bit ints",
     "z3": "unsat",
-    "s": 2.1,
+    "s": 2.4,
     "proven": true
    },
    {
     "name": "T2a fp64-sub-exact[12]: fl(u-v) == u-v for all 12-bit ints",
     "z3": "unsat",
-    "s": 13.9,
+    "s": 13.4,
     "proven": true
    },
    {
     "name": "T2a fp64-sub-exact[16]: fl(u-v) == u-v for all 16-bit ints",
     "z3": "unsat",
-    "s": 23.1,
+    "s": 20.3,
     "proven": true
    },
    {
     "name": "T2b fp64-mul-exact[8]: fl(u*v) == u*v for all 8-bit ints",
     "z3": "unsat",
-    "s": 18.2,
+    "s": 49.0,
     "proven": true
    },
    {
     "name": "T2b fp64-mul-exact[16]: fl(u*v) == u*v for all 16-bit ints",
     "z3": "unknown",
-    "s": 300.0,
+    "s": 300.1,
     "proven": false
    },
    {
     "name": "T2c magic-floor == roundToIntegral(RNE, x-0.5) on [1, 2^51)",
     "z3": "unsat",
-    "s": 8.3,
+    "s": 14.9,
     "proven": true
    }
   ],
@@ -858,7 +858,7 @@
   "verdict": "SOME NOT PROVEN IN Z3 (recorded verbatim): ['T2b fp64-mul-exact[16]: fl(u*v) == u*v for all 16-bit ints'] \u2014 each is superseded by a STRONGER instrument in this artifact (see W2/W3)"
  },
  "W2": {
-  "t": "11:11:46",
+  "t": "13:51:47",
   "title": "fp exhaustion lemmas (deployed datapath)"
  },
  "W2a": {
@@ -910,7 +910,7 @@
   "verdict": "2^k exact for k=0..32; silu(1e6*b)*b/1e6 == b EXACTLY for b in {0,1} (interp_proof L1) -> per-bit \u00a7593 product exact (both lean and 2-node forms)"
  },
  "W3": {
-  "t": "11:11:56",
+  "t": "13:53:19",
   "title": "deployed _step_candidates differential vs reference (32-bit)",
   "per_op_linf": {
    "ADD": 0,
@@ -935,7 +935,7 @@
   "verdict": "deployed candidates == reference ALU semantics on every lane; all 40x7 candidate lanes finite (no NaN dispatch poisoning)"
  },
  "W4": {
-  "t": "11:12:00",
+  "t": "13:53:22",
   "title": "CAM differential (deployed sorted-CAM vs reverse-scan vs dict)",
   "trials": 10,
   "ops": 874,
@@ -945,7 +945,7 @@
   "verdict": "sorted-CAM == reverse-scan == dict on every op (latest-wins / ZFOD-0); lazy re-sort + existing-key overwrite path correct [semantic anchor: Z3 T1i]"
  },
  "W5": {
-  "t": "11:12:00",
+  "t": "13:53:22",
   "title": "dispatch/decode/commit/fetch exhaustion",
   "n_onehot_k": 40,
   "decode_ids": 40,
@@ -954,7 +954,7 @@
   "verdict": "decode exactly-one-hot for all 40 ids; commit selects lane k for every one-hot; fetch exact in-range / flagged out-of-range"
  },
  "W6": {
-  "t": "11:12:00",
+  "t": "13:53:22",
   "title": "READ head (RoPE sink, fp32) \u2014 exhaustive margin + batteries",
   "n_freqs": 16,
   "max_delta_swept": 65536,
@@ -979,7 +979,7 @@
   "verdict": "self-vs-cross gap >= 7.512 at EVERY delta 1..65536 (exhaustive case analysis); aggregate leak <= 6.51e-04 -> matched weight >= 0.999350, bit-decode margin 0.4915 >> 0 -> byte-exact for EVERY buffer <= 65534 bytes at the deployed fp32 head"
  },
  "W7": {
-  "t": "11:12:16",
+  "t": "13:56:05",
   "title": "whole-machine gates + fresh random-program differential",
   "gates": {
    "fullisa_8bit": {
@@ -1028,11 +1028,11 @@
   "verdict": "deployed machine byte-exact per-step + final memory vs the reference oracle on every gate and every random program; signed 32-bit CMP byte-exact vs the authoritative ref_interpret"
  },
  "meta": {
-  "wall_s": 480.4,
+  "wall_s": 741.8,
   "full": false,
   "quick": true,
   "torch": "2.10.0+cu128",
   "z3": "5.4.1",
-  "max_rss_mb": 2207.3
+  "max_rss_mb": 1975.5
  }
 }

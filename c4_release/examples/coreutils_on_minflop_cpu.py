@@ -316,12 +316,21 @@ def ref_trace_compiler_abi(code: List[isa.Instr], max_steps: int, stdin_bytes: b
         elif op == isa.XOR:
             v = rw(sp) & mask; sp = (sp + 4) & _MASK32; ax = (v ^ ax) & mask
         elif op == isa.SHL:
-            v = rw(sp) & mask; sp = (sp + 4) & _MASK32; ax = (v << (ax & 31)) & mask
+            # Shift count taken AS-IS (c4 ``pop << a``; the ISA refs + BOTH
+            # deployed machines do NOT mask it to 5 bits): a count >= 32
+            # collapses mod 2^32 (SHL -> 0), a count >= 2^16 included (the
+            # limb machine's G2 fold — the old ``ax & 31`` here made
+            # SHL(5, 32) = 5 and SHL(v, 0x10000) = v, forking from the
+            # machine's 0 on every count >= 32; W-O oracle fix).
+            v = rw(sp) & mask; sp = (sp + 4) & _MASK32
+            k = ax & _MASK32
+            ax = (v << k) & mask if k < 32 else 0
         elif op == isa.SHR:
             v = rw(sp) & mask; sp = (sp + 4) & _MASK32
             _sign = (mask >> 1) + 1
             vs = v - (mask + 1) if v & _sign else v
-            ax = (vs >> (ax & 31)) & mask
+            k = ax & _MASK32            # count AS-IS (see SHL above)
+            ax = (vs >> k) & mask if k < 32 else (mask if vs < 0 else 0)
         elif op in (isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE):
             # SIGNED 32-bit order (genuine c4 `int` compare; matches gcc + the limb
             # VM's _ge_s32_halves).  Interpret both operands as two's-complement.

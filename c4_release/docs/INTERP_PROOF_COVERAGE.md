@@ -106,6 +106,29 @@ Hypothesis suite 9/9 ✅, interp_proof ✅ complete, Schematic integration ✅ (
 | structural round-trip (bytecode → decompiled C) | ✅ **W-T**: per-construct round-trip through `analysis/decompiler/c4_decompiler.py` on the SAME domains — 43/53 behavioral PASS; 10 gaps are DECOMPILER-side (switch structuring, data-segment address moves on string/global programs, `?`-operand recompiles on softint64/fnptr-helper shapes) — verbatim per row in the JSON | decompiler fix backlog |
 | verified-compiler (algorithm-level proof) | ➖ out of scope by design | CompCert-scale; stated boundary |
 
+## F. The ORACLE foundation layer — **W-O DONE** (`analysis/interp_oracle/proof_oracles.py`, `docs/INTERP_ORACLE_PROOF.md`)
+
+Every ✅ above is relative to reference oracles that were themselves never
+cross-verified as a population.  W-O is the foundation check: a 17-row oracle
+inventory (every Python VM, the c4 C references, gcc `-m32 -std=c90`, and the
+absent `c4vm32u` recorded), a whole-ISA cross-differential on the fork classes
+the campaign found (sign-crossing CMP, SHR v<0 counts [0,64), shift counts ≥32
+and ≥2^16, JSR past 256 instructions, wide IMM/LEA, signed-char LC, sign-class
+DIV/MOD + b=0), exhausted on the enumerable domains + stated-N dense samples,
+with BOTH deployed example machines as the anchor tie-in (54 rows / 3,084
+cases / 0 divergences).  Pre-fix: 11,233 oracle-vs-anchor divergences across
+6 latent forks (compiler-ABI + decompiler-trace shift-count `&31`;
+`ref_interpret`@32's IMM/LEA/bitwise/JSR `&0xFF`; `word32_draft_vm`'s logical
+SHR / `&31` / C-trunc DIV; `ref_interpret_words`' unsigned LT + unsigned LC;
+`pf_speculative` + `coreutil_driver` shift-count `&31`) — ALL FIXED
+(compute-path only, zero weight changes), post-fix 0 on every ISA-family
+oracle, every gate re-run green (coreutils 12/12 identical, W7 0 violations,
+edge-ops 67/67, selfhost PASS).  FX-2's `ref_trace_compiler_abi` CMP claim was
+already fixed in this lineage; the live fork at those lines was the shift mask.
+Remaining divergences are exactly the two documented families (c4/C-reference
+semantics; the ISA's unsigned-floor DIV vs C signed-trunc on negatives —
+witnessed verbatim).  Gap: `c4vm32u` absent from every tree (recorded).
+
 ## The transcendental boundary (applies to every row above)
 σ/log/exp are outside decidable SMT and outside Super's engine. Coverage =
 exhaustive evaluation of the actual implementations (A1's L1 + L9 over ALL
@@ -129,3 +152,6 @@ libm (Flocq-scale, out of scope by design).
    trace-equivalent; sorted-KV == latest-wins (Z3 14/14 + 719,875 exhaustion +
    deployed diffs); fused FFN kernels bitwise incl. the hazard
    (docs/INTERP_DOOM_RT_PROOF.md).
+8. **W-O**: DONE — the ORACLE foundation layer (§F above): whole-ISA oracle
+   cross-differential vs gcc-native + the machines; 6 latent oracle forks
+   fixed, every gate re-run green (docs/INTERP_ORACLE_PROOF.md).

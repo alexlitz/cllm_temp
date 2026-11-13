@@ -977,10 +977,17 @@ def draft_pf_program(code: List[isa.Instr], max_steps: int = 300000,
                 # mis-compute ``519 >> 3`` as 0 instead of 64).  Gated: OFF -> the 8-bit
                 # floor (byte-identical to the existing corpus draft).
                 v32 = pop_val & 0xFFFFFFFF
+                # count taken AS-IS (the model's tight shifter collapses
+                # n >= 32 to 0 / sign-fill — ``shifter_bakeoff.ref_shift32``,
+                # matching ref_interpret(mask=0xFFFFFFFF) and BOTH deployed
+                # machines; the old ``& 31`` mask forked from the model on
+                # every count >= 32 — W-O oracle fix).
+                k = ax & 0xFFFFFFFF
                 if op == isa.SHL:
-                    ax = (v32 << (ax & 31)) & 0xFFFFFFFF
+                    ax = (v32 << k) & 0xFFFFFFFF if k < 32 else 0
                 else:
-                    ax = (_s32(v32) >> (ax & 31)) & 0xFFFFFFFF
+                    ax = (_s32(v32) >> k) & 0xFFFFFFFF if k < 32 else \
+                        (0xFFFFFFFF if _s32(v32) < 0 else 0)
             else:
                 v = pop_val & 0xFF
                 if op == isa.OR:
