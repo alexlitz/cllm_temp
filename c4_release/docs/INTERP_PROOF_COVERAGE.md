@@ -36,12 +36,12 @@ Hypothesis properties · **SUP** Schematic Super · **Z3** · **LEAN**.
 | ADD_ripple / MUL_half_orig / XOR_orig / CMP_EQ / DIV_magic / DIV_fold / XOR_lean + hidden sites | 🟡 battery only (18/18 L-inf 0 vs deployed cells, ~8.3k cases) | ❌ | ❌ | ❌ | ❌ |
 | **This is the biggest gap** — small domains, machinery ports directly | | | | | |
 
-### A4. `analysis/interpretability/common.py` — wave-1 instrumented substrate
+### A4. `analysis/interpretability/common.py` — wave-1 instrumented substrate — **W-A4 DONE** (`analysis/interpretability/proof_wave1.py`, `docs/INTERP_WAVE1_PROOF.md`)
 build_alu_ffn (§591/§593/§574 as W matrices), build_read_head (§653 RoPE sink head):
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| ALU FFN ∀-proofs | 🟡 broad batteries + battery-retest | ❌ | ❌ | ❌ | ❌ |
-| READ head (incl. the closed-form knockout predictor) | 🟡 291+120 buffers | ❌ | ❌ | ❌ | ❌ |
+| ALU FFN ∀-proofs | ✅ **W1-W7**: add cols / carry step / bit / shift EXACT (dust 0.0) over full component domains; mul half-products EXACT over the FULL 2^32 outer product per unit (neg halves dead ∀ pairs); zd closed form exact + P1 extension to the signed-32-bit difference domain; honest scope: matrix-form down-reassembly divergences + spare1 collision named | ➖ | ❌ | ✅ ZW1-ZW7 (fp64 round-trips exact; recombine mod 2^32; P1 band; see tally for solver-limited entries) | ❌ |
+| READ head (incl. the closed-form knockout predictor) | ✅ **R0-R4**: all 256 len-1 + all 65,536 len-2 buffers byte-exact; ALL-buffers theorem per length via the value-independent leak bound (≤6.1e-4 ≪ 0.5, all position pairs, N≤4096); W_v/W_o exactly inert ∀ buffers; knockout blend bitwise-uniform; §8a predictor + constructed ties | ➖ | ❌ | ✅ ZR1 (alpha scale, real arithmetic) + **ZKO1/2/5: the closed form as a biconditional over BV64 lanes ∀ n≤64** + wave-1-BUF ground instance + refuted witness | ❌ |
 
 ### A5. Deployed runtimes: `examples/` cells, `Fp64WholeFullISAVM` (567-U)
 | item | EXH | HYP | SUP | Z3 | LEAN |
@@ -95,6 +95,7 @@ libm (Flocq-scale, out of scope by design).
 1. **W-A3**: proof port to the DAS machines — RUNNING (agent).
 2. **W-Lean**: DONE — analysis/interp_lean.lean, 14 theorems, #print axioms clean, merged 2c8a8512.
 3. **W-A2**: DONE — analysis/interp_2mlp/proof_2mlp.py (full-domain exhaustion vs independent schematics, 44 lemmas, Z3 20/20 unsat incl. the fp64 lane/down-constants lemmas; sharp biconditional: cross edges carry info IFF both endpoints live; docs/INTERP_2MLP_PROOF.md).
+3b. **W-A4**: DONE — analysis/interpretability/proof_wave1.py (wave-1 substrate: per-component exhaustion through the actual matrices, all dust 0.0 incl. the full-2^32 half-product sweeps; the READ-head all-buffers theorem via the value-independent leak bound; the §8a closed form as a Z3 biconditional over BV64 lanes; docs/INTERP_WAVE1_PROOF.md).
 4. **W-B**: optimizer-pass equivalences — RUNNING (agent); **W-C**: runtime semantics — queued after W-B.
 5. **W-A5/A6**: deployed fp64-whole wiring + fp32-limb dust — RUNNING (agents).
 5b. **W-T**: transpiler translation-validation — RUNNING (agent).
