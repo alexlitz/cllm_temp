@@ -112,6 +112,14 @@ mixed battery (all 12 ops, uniform + adversarial): L-inf 0. The lemmas
 prove this must hold; the check confirms the implementation is the lemmas'
 subject.
 
+## Optimizer passes (W-B)
+
+The deployed optimizer passes (docs/OPTIMIZER.md) have their own proof layer
+with the same standard: **[`INTERP_OPT_PROOF.md`](INTERP_OPT_PROOF.md)**
+(`analysis/interp_optimizer/proof_passes.py`) — P3 magic-fold ∀ via a
+re-exhausted ε_r + margin + Z3, MUL_LEAN ∀ 2⁶⁴, MEM_ORD exhaustive
+latest-wins enumeration + Z3.
+
 ## Result table
 
 | op | proof | lemmas |

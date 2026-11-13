@@ -1,0 +1,450 @@
+{
+ "full": true,
+ "bake": true,
+ "passes": {
+  "P1_P2_cites": {
+   "p1_neg_half": {
+    "domain_16bit_max_abs_silu_neg": 0.0,
+    "domain_bits_max_abs_silu_neg": 0.0,
+    "full_domain_6w_eq_3w_bitwise": true,
+    "proof": "exhaustive over a in [0,65535] (all 65536 values) x b in [0,65535]; silu(-S*a)==0 exactly and x+0.0==x bitwise for every IEEE double"
+   },
+   "p2_decor": {
+    "declared_but_never_read_in_forward": {
+     "b_gate": true,
+     "carry_thresh": true
+    },
+    "forward_clean": true,
+    "proof": "static source scan: no forward-path read of either tensor"
+   },
+   "ok": true,
+   "verdict": "CITED (docs/OPTIMIZER.md kill certificates; by-construction, not re-claimed here) \u2014 continuity re-run PASSES",
+   "wall_s": 0.0
+  },
+  "P1_P2": null,
+  "P3_MF1": {
+   "n_divisors": 4294967295,
+   "eps_r_max": 2.1094237467877974e-15,
+   "eps_r_argmax_b": 218134306,
+   "over_L9_threshold_2.11e-15": 0,
+   "lane_pairs": 21474836475,
+   "lane_final_disagree": 0,
+   "lane_final_wrong": 0,
+   "lane_init_disagree": 10700828599,
+   "lane_init_out_of_range": 0,
+   "wall_s": 6149.0,
+   "verdict": "|r*b-1| <= 2.109e-15 over ALL 4,294,967,295 divisors (0 over L9's 2.11e-15); tie lanes 21,474,836,475 pairs final-equal, every intermediate disagreement in \u00b11 of q*"
+  },
+  "P3_MF2": {
+   "E": 9.5367431640625e-06,
+   "E_L10_conservative": 1.049041748046875e-05,
+   "ok": true,
+   "verdict": "|qf - a/b| <= 9.537e-06 << 0.5 for ALL pairs (all 2^64; a<2^32, 1<=b<2^32, both roundings counted; L10 form 1.049e-05)",
+   "wall_s": 6149.0
+  },
+  "P3_MF3": {
+   "probes": 9834770,
+   "bad": 0,
+   "disagree_set_formula": true,
+   "disagreements": 524156,
+   "all_disagreements_delta_1": true,
+   "verdict": "UNFOLDED_init(qf) = floor(qf) everywhere in [0, 2^51) EXCEPT exact ODD integers (half-even tie -> qf-1); FOLDED_init = round(qf); D = {frac>1/2} u {frac=1/2, floor odd} u {frac=0, floor odd}, always |delta|=1 \u2014 uniform by ulp arithmetic (qf-0.5 exact, (qf-0.5)+2^52 at ulp 1), verified on every cell boundary + 2^20 random qf in [0, 2^33)",
+   "wall_s": 6150.1
+  },
+  "P3_MF4": {
+   "lemmas": {
+    "corrector_restores_q*_from_every_init": "unsat",
+    "folded_init_in_{qs,qs+1}": "unsat",
+    "unfolded_init_in_{qs-1,qs,qs+1}": "unsat",
+    "both_flags_final_eq_floordiv": "unsat"
+   },
+   "ok": true,
+   "verdict": "given MF-1's exhausted eps_r (|qf-a/b| <= 9.537e-06 < 0.5): for EVERY (a,b) with b >= 1 both flag states' inits lie in {q*-1,q*,q*+1} and the deployed \u00b11 corrector maps each to exactly a//b  => C4_OPT_MAGIC_FOLD is byte-exact for ALL 2^64 pairs; the b = 0 lane returns (0, a) under BOTH flags by the identical post-correction mask (ISA 4.2; checked in MF-6)",
+   "wall_s": 6150.3
+  },
+  "P3_MF5": {
+   "exact_pairs": 4295032831,
+   "exact_init_disagree": 1875934098,
+   "half_pairs": 805404672,
+   "half_init_disagree": 419719141,
+   "KMAX": 65536,
+   "KH": 8192,
+   "wall_s": 7357.8,
+   "verdict": "exact-quotient lattice a=k*b (ALL b<=2^16, ALL k<=65536): 4,295,032,831 pairs, and half-tie lattice a=k*b+b/2+-1 (even b<=2^16): 805,404,672 pairs \u2014 flag-on == flag-off == a//b on EVERY pair; intermediate disagreements 2,295,653,239 all within \u00b11 of q* and repaired by the \u00b11 corrector"
+  },
+  "P3_MF6": {
+   "adversarial": {
+    "n": 6479,
+    "div_linf": 0,
+    "mod_linf": 0,
+    "byte_exact": true
+   },
+   "uniform_n": 16777216,
+   "uniform_init_disagree": 7431669,
+   "b0_lane_ok": true,
+   "verdict": "adversarial battery 6479 pairs byte-exact; fresh uniform 16,777,216 pairs flag-on == flag-off == a//b; b=0 lane: both flags -> (0, a) (ISA 4.2, identical mask)",
+   "wall_s": 7368.1
+  },
+  "P3_magic_fold": {
+   "mirror_fidelity_pairs": 65536,
+   "MF1": {
+    "n_divisors": 4294967295,
+    "eps_r_max": 2.1094237467877974e-15,
+    "eps_r_argmax_b": 218134306,
+    "over_L9_threshold_2.11e-15": 0,
+    "lane_pairs": 21474836475,
+    "lane_final_disagree": 0,
+    "lane_final_wrong": 0,
+    "lane_init_disagree": 10700828599,
+    "lane_init_out_of_range": 0,
+    "wall_s": 6148.8
+   },
+   "MF2": {
+    "E": 9.5367431640625e-06,
+    "E_L10": 1.049041748046875e-05
+   },
+   "MF3": {
+    "probes": 9834770,
+    "bad": 0,
+    "disagreements": 524156
+   },
+   "MF4": {
+    "corrector_restores_q*_from_every_init": "unsat",
+    "folded_init_in_{qs,qs+1}": "unsat",
+    "unfolded_init_in_{qs-1,qs,qs+1}": "unsat",
+    "both_flags_final_eq_floordiv": "unsat"
+   },
+   "MF5": {
+    "n": 4295032831,
+    "final_disagree": 0,
+    "final_wrong_off": 0,
+    "final_wrong_on": 0,
+    "init_disagree": 1875934098,
+    "init_out_of_range": 0,
+    "half": {
+     "n": 805404672,
+     "final_disagree": 0,
+     "final_wrong_off": 0,
+     "final_wrong_on": 0,
+     "init_disagree": 419719141,
+     "init_out_of_range": 0
+    }
+   },
+   "MF6": {
+    "adversarial": {
+     "n": 6479,
+     "div_linf": 0,
+     "mod_linf": 0,
+     "byte_exact": true
+    },
+    "uniform": {
+     "n": 16777216,
+     "final_disagree": 0,
+     "final_wrong_off": 0,
+     "final_wrong_on": 0,
+     "init_disagree": 7431669,
+     "init_out_of_range": 0
+    }
+   }
+  },
+  "P_ML1": {
+   "n_pairs": 4294967296,
+   "bitwise_mismatches": 0,
+   "verdict": "swiglu_mul flag-OFF == flag-ON BITWISE over ALL 2^32 (a,b) pairs of the complete 16-bit half domain (the arc's 65,536 diagonal artifact reproduced at full outer domain)",
+   "wall_s": 7562.5
+  },
+  "P_ML2": {
+   "silu_neg_all_minus_zero": true,
+   "add_minus0_bitwise": true,
+   "n_x": 1245189,
+   "verdict": "silu(-SCALE*a) is EXACTLY -0.0 for all 65,536 a (+ both bits); x + (-0.0) == x bitwise for every IEEE double x checked (+0 + -0 -> +0 by round-to-nearest; -0 + -0 -> -0) \u2014 hence the 3-weight motif is bitwise the 6-weight motif for ANY b",
+   "wall_s": 7562.5
+  },
+  "P_ML3": {
+   "mul_direct_halves_vs_int64": {
+    "n": 268435656,
+    "bad": 0
+   },
+   "MulCell_on_eq_off": {
+    "n": 16394,
+    "ok": true
+   },
+   "BitExplode_on_eq_off": {
+    "n": 16394,
+    "ok": true
+   },
+   "inline_bitwise_motif_bits_domain": {
+    "ok": true
+   },
+   "verdict": "mul_direct_halves == int64 (a*b)&mask on 268,435,656 pairs (fp64-exact by <2^53 ulp); MulCell + BitExplodeBitwiseCell + the inline motif: flag-ON == flag-OFF everywhere checked",
+   "wall_s": 7607.5
+  },
+  "P_ML4": {
+   "ok": true,
+   "verdict": "per-half bitwise equality (ML-1, all 2^32 half pairs) + deterministic place-value combine => C4_OPT_MUL_LEAN is byte-exact for ALL 2^64 32-bit pairs; interp_proof L7's exhausted per-term dust bounds transfer unchanged (the lean chunk IS the 6w chunk bitwise)",
+   "wall_s": 7608.2
+  },
+  "MUL_LEAN": {
+   "ML1": {
+    "n_pairs": 4294967296,
+    "bad": 0
+   },
+   "ML2": {
+    "silu_neg_all_minus_zero": true,
+    "add_minus0_bitwise": true
+   },
+   "ML3": {
+    "mul_direct_halves_vs_int64": {
+     "n": 268435656,
+     "bad": 0
+    },
+    "MulCell_on_eq_off": {
+     "n": 16394,
+     "ok": true
+    },
+    "BitExplode_on_eq_off": {
+     "n": 16394,
+     "ok": true
+    },
+    "inline_bitwise_motif_bits_domain": {
+     "ok": true
+    }
+   },
+   "ML4": {
+    "ok": true
+   }
+  },
+  "MO1": {
+   "T_deployed": 6,
+   "G": 16.0,
+   "GT": 13.0,
+   "addr_exact_logits": 16.0,
+   "addr_1miss_logits": -48.0,
+   "ord_right_logits": 10.5625,
+   "ord_wrong1_logits": -31.6875,
+   "margin_same_addr_logits": 42.25,
+   "margin_cross_addr_logits": 64.0,
+   "target_over_sink_logits": 26.5625,
+   "verdict": "target row (exact addr, o==t*) sits +26.5625 logits over the sink; beats same-address wrong-ordinal rows by 42.25 logits (decisive) and any wrong-address row by >= 64 logits \u2014 position-independent (ordinal lanes on near-identity pairs)",
+   "wall_s": 7608.3
+  },
+  "MO2": {
+   "sequences": 6815096,
+   "loads": 1703774,
+   "detail": {
+    "K3_V3_L6_T6": {
+     "n_seq": 3257436,
+     "n_loads": 814359,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 814359,
+     "recency_only": 0,
+     "recency_only_bad": 0,
+     "wall_s": 2.49
+    },
+    "K2_V3_L7_T6": {
+     "n_seq": 2396744,
+     "n_loads": 599186,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 599186,
+     "recency_only": 0,
+     "recency_only_bad": 0,
+     "wall_s": 1.9
+    },
+    "K1_V3_L9_T6": {
+     "n_seq": 349524,
+     "n_loads": 87381,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 80820,
+     "recency_only": 6561,
+     "recency_only_bad": 0,
+     "wall_s": 0.36
+    },
+    "K2_V3_L5_T2": {
+     "n_seq": 37448,
+     "n_loads": 9362,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 9200,
+     "recency_only": 162,
+     "recency_only_bad": 0,
+     "wall_s": 0.03
+    },
+    "K2_V3_L5_T1": {
+     "n_seq": 37448,
+     "n_loads": 9362,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 8066,
+     "recency_only": 1296,
+     "recency_only_bad": 0,
+     "wall_s": 0.03
+    },
+    "K2_V3_L5_T0": {
+     "n_seq": 37448,
+     "n_loads": 9362,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 5078,
+     "recency_only": 4284,
+     "recency_only_bad": 0,
+     "wall_s": 0.04
+    },
+    "K1_V3_L9_T2": {
+     "n_seq": 349524,
+     "n_loads": 87381,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 4275,
+     "recency_only": 83106,
+     "recency_only_bad": 0,
+     "wall_s": 0.35
+    },
+    "K1_V3_L9_T1": {
+     "n_seq": 349524,
+     "n_loads": 87381,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 873,
+     "recency_only": 86508,
+     "recency_only_bad": 0,
+     "wall_s": 0.35
+    }
+   },
+   "verdict": "for EVERY enumerated sequence and EVERY load (loads anywhere in the sequence): the ordinal-key CAM read == the uncompacted latest-wins reference (value AND row identity), and the win is margin-decisive exactly when the per-address store count <= T+1; beyond T+1 (class saturation) the winner falls back to the weak recency lane \u2014 the documented residual, reached ONLY when count > T+1 (0 exceptions)",
+   "wall_s": 7613.8
+  },
+  "MEM_ORD": {
+   "MO1": {
+    "T_deployed": 6,
+    "G": 16.0,
+    "GT": 13.0,
+    "addr_exact_logits": 16.0,
+    "addr_1miss_logits": -48.0,
+    "ord_right_logits": 10.5625,
+    "ord_wrong1_logits": -31.6875,
+    "margin_same_addr_logits": 42.25,
+    "margin_cross_addr_logits": 64.0,
+    "target_over_sink_logits": 26.5625
+   },
+   "MO2": {
+    "K3_V3_L6_T6": {
+     "n_seq": 3257436,
+     "n_loads": 814359,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 814359,
+     "recency_only": 0,
+     "recency_only_bad": 0,
+     "wall_s": 2.49
+    },
+    "K2_V3_L7_T6": {
+     "n_seq": 2396744,
+     "n_loads": 599186,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 599186,
+     "recency_only": 0,
+     "recency_only_bad": 0,
+     "wall_s": 1.9
+    },
+    "K1_V3_L9_T6": {
+     "n_seq": 349524,
+     "n_loads": 87381,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 80820,
+     "recency_only": 6561,
+     "recency_only_bad": 0,
+     "wall_s": 0.36
+    },
+    "K2_V3_L5_T2": {
+     "n_seq": 37448,
+     "n_loads": 9362,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 9200,
+     "recency_only": 162,
+     "recency_only_bad": 0,
+     "wall_s": 0.03
+    },
+    "K2_V3_L5_T1": {
+     "n_seq": 37448,
+     "n_loads": 9362,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 8066,
+     "recency_only": 1296,
+     "recency_only_bad": 0,
+     "wall_s": 0.03
+    },
+    "K2_V3_L5_T0": {
+     "n_seq": 37448,
+     "n_loads": 9362,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 5078,
+     "recency_only": 4284,
+     "recency_only_bad": 0,
+     "wall_s": 0.04
+    },
+    "K1_V3_L9_T2": {
+     "n_seq": 349524,
+     "n_loads": 87381,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 4275,
+     "recency_only": 83106,
+     "recency_only_bad": 0,
+     "wall_s": 0.35
+    },
+    "K1_V3_L9_T1": {
+     "n_seq": 349524,
+     "n_loads": 87381,
+     "val_wrong": 0,
+     "row_wrong": 0,
+     "decisive": 873,
+     "recency_only": 86508,
+     "recency_only_bad": 0,
+     "wall_s": 0.35
+    }
+   },
+   "MO3": {
+    "ordinals_strictly_increase_per_address": "unsat",
+    "cap_strictly_monotone_below_T+1": "unsat",
+    "cap_collision_iff_both_at_or_beyond_T": "unsat",
+    "collision_in_sequence_iff_count_ge_T+2": "unsat",
+    "ordinal_margin_decisive_42.25_logits": "unsat",
+    "cross_address_gap_preserved": "unsat",
+    "non_target_rows_below_sink": "unsat",
+    "unique_argmax_is_last_store": "unsat"
+   },
+   "MO4": {
+    "committed_gate_ok": true
+   }
+  },
+  "MO3": {
+   "lemmas": {
+    "ordinals_strictly_increase_per_address": "unsat",
+    "cap_strictly_monotone_below_T+1": "unsat",
+    "cap_collision_iff_both_at_or_beyond_T": "unsat",
+    "collision_in_sequence_iff_count_ge_T+2": "unsat",
+    "ordinal_margin_decisive_42.25_logits": "unsat",
+    "cross_address_gap_preserved": "unsat",
+    "non_target_rows_below_sink": "unsat",
+    "unique_argmax_is_last_store": "unsat"
+   },
+   "ok": true,
+   "verdict": "ordinal keys strictly increase per address; cap injective below T+1 (collision IFF count >= T+2); the exact-ordinal comparison margin is 2*GT^2/8 = 42.25 logits (decisive, position-independent); cross-address gaps preserved; every non-target row below the sink",
+   "wall_s": 7613.9
+  },
+  "MO4": {
+   "committed_gate_ok": true,
+   "verdict": "the committed latest-wins regression gate PASSES (real assembled forward, UNCOMPACTED store logs, duplicate frames present)",
+   "wall_s": 7662.8
+  }
+ },
+ "wall_s_total": 7662.8
+}
