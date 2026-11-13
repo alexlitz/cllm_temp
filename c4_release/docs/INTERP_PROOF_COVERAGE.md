@@ -129,3 +129,19 @@ libm (Flocq-scale, out of scope by design).
    trace-equivalent; sorted-KV == latest-wins (Z3 14/14 + 719,875 exhaustion +
    deployed diffs); fused FFN kernels bitwise incl. the hazard
    (docs/INTERP_DOOM_RT_PROOF.md).
+7b. **W-SE**: DONE — the fused SELF-EMULATION path (dedup weights + fused MAC
+   + fused tail, the 69.8x step collapse): all three levers BITWISE-exact vs
+   the unfused runtime over enumerable domains (2.69M-value silu sweep,
+   200,806x4-combo add battery, 10-op palette graph, real-model e2e 0/3
+   frames, palette boundary fails closed); step-collapse grounding re-run
+   (23.23M -> 332,776 = 69.82x); the MAC differential re-run under a cgroup
+   memory cap (its build is >100GB RSS — recorded) —
+   (docs/INTERP_SELFEEMU_PROOF.md).
+7c. **W-SE/GPU**: DONE — the CUDA-vs-CPU divergence census (the G0 confound +
+   the pow(2,k) defect made systematic): the pow2 ANCHOR (fp64 pow defective
+   at 128/1024 integer k on CUDA, exp2 exact everywhere = the deployed fix
+   sound), fp32 silu/sigmoid/exp last-bit rates quantified at 200k scale, the
+   limb-saturated silu domain EXACT both dtypes, fp64 GEMM bitwise through
+   K=1024 on this stack, log-ladder KEY-stable, NaN-payload-only div/fmod
+   edges — the reference table future waves cite
+   (docs/INTERP_GPU_CENSUS.md).

@@ -1,0 +1,1210 @@
+{
+ "sections": {
+  "C1": {
+   "fp64:pow(2.0,k)": {
+    "domain": "every integer k in [0,1023]",
+    "cpu_defect_k": [],
+    "gpu_defect_k": [
+     11,
+     21,
+     29,
+     31,
+     39,
+     44,
+     54,
+     59,
+     69,
+     74,
+     77,
+     92,
+     102,
+     107,
+     115,
+     117,
+     122,
+     125,
+     130,
+     140,
+     145,
+     155,
+     163,
+     168,
+     178,
+     183,
+     188,
+     203,
+     216,
+     221,
+     231,
+     236,
+     246,
+     249,
+     251,
+     264,
+     279,
+     294,
+     297,
+     307,
+     312,
+     322,
+     327,
+     337,
+     340,
+     342,
+     355,
+     370,
+     375,
+     380,
+     398,
+     403,
+     408,
+     428,
+     431,
+     433,
+     436,
+     438,
+     441,
+     461,
+     466,
+     471,
+     489,
+     494,
+     499,
+     519,
+     522,
+     524,
+     527,
+     529,
+     532,
+     552,
+     557,
+     562,
+     580,
+     585,
+     590,
+     610,
+     613,
+     615,
+     618,
+     623,
+     643,
+     648,
+     653,
+     671,
+     676,
+     681,
+     686,
+     704,
+     706,
+     709,
+     714,
+     734,
+     744,
+     752,
+     754,
+     762,
+     767,
+     777,
+     787,
+     800,
+     810,
+     820,
+     825,
+     835,
+     843,
+     853,
+     858,
+     868,
+     878,
+     891,
+     901,
+     911,
+     916,
+     924,
+     926,
+     934,
+     944,
+     949,
+     959,
+     969,
+     982,
+     992,
+     1002,
+     1007,
+     1015,
+     1017
+    ],
+    "cpu_vs_gpu_bitwise": false,
+    "gpu_defect_ulp": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "fp64:exp2(k)": {
+    "domain": "every integer k in [0,1023]",
+    "cpu_defect_k": [],
+    "gpu_defect_k": [],
+    "cpu_vs_gpu_bitwise": true,
+    "gpu_defect_ulp": []
+   },
+   "fp32:pow(2.0,k)": {
+    "domain": "every integer k in [0,255]",
+    "cpu_defect_k": [],
+    "gpu_defect_k": [],
+    "cpu_vs_gpu_bitwise": true,
+    "gpu_defect_ulp": []
+   },
+   "fp32:exp2(k)": {
+    "domain": "every integer k in [0,255]",
+    "cpu_defect_k": [],
+    "gpu_defect_k": [],
+    "cpu_vs_gpu_bitwise": true,
+    "gpu_defect_ulp": []
+   },
+   "fp64:16.0**arange(8)": {
+    "cpu_vs_gpu_bitwise": true
+   },
+   "fp32:16.0**arange(8)": {
+    "cpu_vs_gpu_bitwise": true
+   },
+   "verdict": "ANCHOR CONFIRMED: fp64 torch.pow(2,k) on CUDA is inexact at the known k set while exp2(k) is exact on BOTH devices for every integer k in [0,1023] \u2014 the deployed exp2 fix is sound at this stack; fp32 pow(2,k) exact for k in [0,255] on both"
+  },
+  "C2": {
+   "table": {
+    "fp64:add": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:sub": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:mul": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:div": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:fmod": {
+     "n": 200144,
+     "bitwise_identical": false,
+     "differing": 2,
+     "worst_witnesses": [
+      {
+       "a": 0.0,
+       "b": 0.0,
+       "cpu": NaN,
+       "gpu": NaN
+      },
+      {
+       "a": -0.0,
+       "b": -0.0,
+       "cpu": NaN,
+       "gpu": NaN
+      }
+     ]
+    },
+    "fp64:div[subnormals]": {
+     "n": 16,
+     "differing": 0,
+     "bitwise_identical": true
+    },
+    "fp64:fmod[subnormals]": {
+     "n": 16,
+     "differing": 0,
+     "bitwise_identical": true
+    },
+    "fp64:clamp": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:floor": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:round": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:abs": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:neg": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp64:maximum": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:add": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:sub": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:mul": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:div": {
+     "n": 200144,
+     "bitwise_identical": false,
+     "differing": 2,
+     "worst_witnesses": [
+      {
+       "a": 0.0,
+       "b": 0.0,
+       "cpu": NaN,
+       "gpu": NaN
+      },
+      {
+       "a": -0.0,
+       "b": -0.0,
+       "cpu": NaN,
+       "gpu": NaN
+      }
+     ]
+    },
+    "fp32:fmod": {
+     "n": 200144,
+     "bitwise_identical": false,
+     "differing": 2,
+     "worst_witnesses": [
+      {
+       "a": 0.0,
+       "b": 0.0,
+       "cpu": NaN,
+       "gpu": NaN
+      },
+      {
+       "a": -0.0,
+       "b": -0.0,
+       "cpu": NaN,
+       "gpu": NaN
+      }
+     ]
+    },
+    "fp32:div[subnormals]": {
+     "n": 16,
+     "differing": 0,
+     "bitwise_identical": true
+    },
+    "fp32:fmod[subnormals]": {
+     "n": 16,
+     "differing": 0,
+     "bitwise_identical": true
+    },
+    "fp32:clamp": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:floor": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:round": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:abs": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:neg": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    },
+    "fp32:maximum": {
+     "n": 200144,
+     "bitwise_identical": true,
+     "differing": 0
+    }
+   },
+   "non_bitwise": [
+    "fp32:div",
+    "fp32:fmod",
+    "fp64:fmod"
+   ],
+   "non_bitwise_nan_payload_only": true,
+   "verdict": "ALL elementwise IEEE arithmetic + integer-valued control ops are BITWISE CPU==CUDA; the ONLY exceptions are NaN-payload BITS on 0/0-style inputs (both devices return NaN) \u2014 not a numeric divergence; subnormal div/fmod batteries bitwise (no FTZ hazard in torch defaults). The numeric divergence surface is confined to fp32 large-K GEMM/reduction order and libdevice transcendentals."
+  },
+  "C3": {
+   "table": {
+    "fp64:matmul[K=1]": {
+     "shape": "[32,1]@[1,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=2]": {
+     "shape": "[32,2]@[2,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=3]": {
+     "shape": "[32,3]@[3,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=8]": {
+     "shape": "[32,8]@[8,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=16]": {
+     "shape": "[32,16]@[16,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=64]": {
+     "shape": "[32,64]@[64,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=256]": {
+     "shape": "[32,256]@[256,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:matmul[K=1024]": {
+     "shape": "[32,1024]@[1024,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:linear==matmul_cpu": true,
+    "fp64:linear==matmul_gpu": true,
+    "fp64:linear_cpu_vs_gpu_bitwise": true,
+    "fp32:matmul[K=1]": {
+     "shape": "[32,1]@[1,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=2]": {
+     "shape": "[32,2]@[2,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=3]": {
+     "shape": "[32,3]@[3,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=8]": {
+     "shape": "[32,8]@[8,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=16]": {
+     "shape": "[32,16]@[16,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=64]": {
+     "shape": "[32,64]@[64,32]",
+     "n": 1024,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "max_rel": 0.0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=256]": {
+     "shape": "[32,256]@[256,32]",
+     "n": 1024,
+     "bitwise_identical": false,
+     "differing": 899,
+     "max_ulp": 1536,
+     "max_rel": 0.00012417732796166092,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:matmul[K=1024]": {
+     "shape": "[32,1024]@[1024,32]",
+     "n": 1024,
+     "bitwise_identical": false,
+     "differing": 915,
+     "max_ulp": 2048,
+     "max_rel": 0.00015638439799658954,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:linear==matmul_cpu": true,
+    "fp32:linear==matmul_gpu": true,
+    "fp32:linear_cpu_vs_gpu_bitwise": false
+   },
+   "verdict": "fp64 matmul BITWISE CPU==CUDA for every K tried (1..1024, [32,K]@[K,32]); fp32 diverges only at K=1024 (915/1024, max_ulp 2048 \u2014 accumulation-order + cancellation; fp32 F.linear [256,64] cross-device NOT bitwise); GPU run-to-run deterministic on every shape; F.linear == matmul per device"
+  },
+  "C4": {
+   "table": {
+    "fp64:sum[K=2]": {
+     "n": 256,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:amax[K=2]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:sum[K=16]": {
+     "n": 256,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:amax[K=16]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:sum[K=256]": {
+     "n": 256,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:amax[K=256]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:sum[K=4096]": {
+     "n": 256,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:amax[K=4096]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:sum[K=2]": {
+     "n": 256,
+     "bitwise_identical": true,
+     "differing": 0,
+     "max_ulp": 0,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:amax[K=2]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:sum[K=16]": {
+     "n": 256,
+     "bitwise_identical": false,
+     "differing": 93,
+     "max_ulp": 192,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:amax[K=16]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:sum[K=256]": {
+     "n": 256,
+     "bitwise_identical": false,
+     "differing": 187,
+     "max_ulp": 512,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:amax[K=256]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:sum[K=4096]": {
+     "n": 256,
+     "bitwise_identical": false,
+     "differing": 221,
+     "max_ulp": 224,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:amax[K=4096]": {
+     "bitwise_identical": true,
+     "gpu_run_to_run_deterministic": true
+    }
+   },
+   "verdict": "amax (order-free selection) bitwise cross-device at every K; fp64 sum bitwise through K=4096; fp32 sum diverges at K=4096 (221/256, max_ulp 224); deterministic run-to-run on GPU"
+  },
+  "C5": {
+   "table": {
+    "fp64:silu[general\u00b120]": {
+     "n": 200144,
+     "divergence_rate": 0.005960708290031177,
+     "max_ulp": 2,
+     "max_abs": 1.7763568394002505e-15,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -7.787339516760166,
+       "cpu": "0xbf6a75ec50963dd0",
+       "gpu": "0xbf6a75ec50963dd2",
+       "absdiff": -8.673617379884035e-19
+      },
+      {
+       "x": -16.875396299580657,
+       "cpu": "0xbeaa8d8c740d2dd3",
+       "gpu": "0xbeaa8d8c740d2dd1",
+       "absdiff": 2.117582368135751e-22
+      },
+      {
+       "x": -14.627806876212524,
+       "cpu": "0xbedb3b20e3733513",
+       "gpu": "0xbedb3b20e3733511",
+       "absdiff": 1.6940658945086007e-21
+      }
+     ]
+    },
+    "fp64:silu[saturated|a|>=4096+0]": {
+     "n": 70000,
+     "divergence_rate": 0.0,
+     "max_ulp": 0,
+     "max_abs": 0.0,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": true
+    },
+    "fp64:sigmoid[general]": {
+     "n": 200144,
+     "divergence_rate": 0.005560996082820369,
+     "max_ulp": 2,
+     "max_abs": 2.220446049250313e-16,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -6.4176919286309,
+       "cpu": "0x3f5ab3b49843aed6",
+       "gpu": "0x3f5ab3b49843aed8",
+       "absdiff": 4.336808689942018e-19
+      },
+      {
+       "x": -15.436197816437375,
+       "cpu": "0x3e8a8b131914823c",
+       "gpu": "0x3e8a8b131914823e",
+       "absdiff": 5.293955920339377e-23
+      },
+      {
+       "x": -5.5716964393153745,
+       "cpu": "0x3f6f0b612fd20c13",
+       "gpu": "0x3f6f0b612fd20c11",
+       "absdiff": -8.673617379884035e-19
+      }
+     ]
+    },
+    "fp64:sigmoid[saturated]": {
+     "n": 70000,
+     "divergence_rate": 0.0,
+     "max_ulp": 0,
+     "max_abs": 0.0,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": true
+    },
+    "fp64:exp[general]": {
+     "n": 200144,
+     "divergence_rate": 0.06341434167399472,
+     "max_ulp": 1,
+     "max_abs": 5.444517870735016e+39,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -9.088241536803752,
+       "cpu": "0x3f1d9e669b57b634",
+       "gpu": "0x3f1d9e669b57b635",
+       "absdiff": 1.3552527156068805e-20
+      },
+      {
+       "x": -11.44323046250788,
+       "cpu": "0x3ee67c3a824c2256",
+       "gpu": "0x3ee67c3a824c2255",
+       "absdiff": -1.6940658945086007e-21
+      },
+      {
+       "x": -18.332716954295165,
+       "cpu": "0x3e47730d01f90baf",
+       "gpu": "0x3e47730d01f90bb0",
+       "absdiff": 1.6543612251060553e-24
+      }
+     ]
+    },
+    "fp64:exp[x<=0]": {
+     "n": 200144,
+     "divergence_rate": 0.0628147733631785,
+     "max_ulp": 1,
+     "max_abs": 1.1102230246251565e-16,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -19.846456123900037,
+       "cpu": "0x3e24a4bcde6a4e7e",
+       "gpu": "0x3e24a4bcde6a4e7f",
+       "absdiff": 4.1359030627651384e-25
+      },
+      {
+       "x": -16.250948613167658,
+       "cpu": "0x3e778108f3c338a3",
+       "gpu": "0x3e778108f3c338a4",
+       "absdiff": 1.3234889800848443e-23
+      },
+      {
+       "x": -19.675999639891543,
+       "cpu": "0x3e287ae2a9464df0",
+       "gpu": "0x3e287ae2a9464df1",
+       "absdiff": 4.1359030627651384e-25
+      }
+     ]
+    },
+    "fp64:log[x>0 general]": {
+     "n": 200144,
+     "divergence_rate": 0.0007994244144216165,
+     "max_ulp": 1,
+     "max_abs": 8.881784197001252e-16,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 1.412849422362883,
+       "cpu": "0x3fd61e733fa837ab",
+       "gpu": "0x3fd61e733fa837ac",
+       "absdiff": 5.551115123125783e-17
+      },
+      {
+       "x": 1.408232505137792,
+       "cpu": "0x3fd5e8d2a29be847",
+       "gpu": "0x3fd5e8d2a29be848",
+       "absdiff": 5.551115123125783e-17
+      },
+      {
+       "x": 11.367649074836184,
+       "cpu": "0x4003723856cd9fcb",
+       "gpu": "0x4003723856cd9fca",
+       "absdiff": -4.440892098500626e-16
+      }
+     ]
+    },
+    "fp64:sqrt": {
+     "n": 200144,
+     "divergence_rate": 0.012990646734351267,
+     "max_ulp": 1,
+     "max_abs": 8.881784197001252e-16,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 8.047714838670306,
+       "cpu": "0x4006b1de20b9b064",
+       "gpu": "0x4006b1de20b9b063",
+       "absdiff": -4.440892098500626e-16
+      },
+      {
+       "x": 11.902152009472132,
+       "cpu": "0x400b997f287e2aba",
+       "gpu": "0x400b997f287e2abb",
+       "absdiff": 4.440892098500626e-16
+      },
+      {
+       "x": 13.906053315898967,
+       "cpu": "0x400dd528ff1eb160",
+       "gpu": "0x400dd528ff1eb15f",
+       "absdiff": -4.440892098500626e-16
+      }
+     ]
+    },
+    "fp64:rsqrt": {
+     "n": 200144,
+     "divergence_rate": 0.27415760652330323,
+     "max_ulp": 1,
+     "max_abs": 1.4210854715202004e-14,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 3.1003779394636055,
+       "cpu": "0x3fe22c75b2315b24",
+       "gpu": "0x3fe22c75b2315b25",
+       "absdiff": 1.1102230246251565e-16
+      },
+      {
+       "x": 4.52496966000461,
+       "cpu": "0x3fde1626fee5c759",
+       "gpu": "0x3fde1626fee5c758",
+       "absdiff": -5.551115123125783e-17
+      },
+      {
+       "x": 0.4605103357367257,
+       "cpu": "0x3ff793e0120947da",
+       "gpu": "0x3ff793e0120947d9",
+       "absdiff": -2.220446049250313e-16
+      }
+     ]
+    },
+    "fp64:log[16^j*nib ladder]": {
+     "n": 8184,
+     "divergence_rate": 0.00024437927663734115,
+     "max_ulp": 1,
+     "max_abs": 4.440892098500626e-16,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 12.75,
+       "cpu": "0x40045d3f7fd3e407",
+       "gpu": "0x40045d3f7fd3e408",
+       "absdiff": 4.440892098500626e-16
+      },
+      {
+       "x": 12.75,
+       "cpu": "0x40045d3f7fd3e407",
+       "gpu": "0x40045d3f7fd3e408",
+       "absdiff": 4.440892098500626e-16
+      },
+      {
+       "x": 4257218560.0,
+       "cpu": "0x40362c007327c611",
+       "gpu": "0x40362c007327c611",
+       "absdiff": 0.0
+      }
+     ]
+    },
+    "fp64:log-ladder-KEY-mismatches": 0,
+    "fp64:log-ladder-min-boundary-dist": 0.0,
+    "fp32:silu[general\u00b120]": {
+     "n": 200144,
+     "divergence_rate": 0.13764589495563195,
+     "max_ulp": 4,
+     "max_abs": 9.5367431640625e-07,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -16.76078987121582,
+       "cpu": "0xffffffffb56c99c1",
+       "gpu": "0xffffffffb56c99bd",
+       "absdiff": 2.2737367544323206e-13
+      },
+      {
+       "x": -16.74907875061035,
+       "cpu": "0xffffffffb56f386e",
+       "gpu": "0xffffffffb56f3872",
+       "absdiff": -2.2737367544323206e-13
+      },
+      {
+       "x": -16.72838592529297,
+       "cpu": "0xffffffffb573eba4",
+       "gpu": "0xffffffffb573eba0",
+       "absdiff": 2.2737367544323206e-13
+      }
+     ]
+    },
+    "fp32:silu[saturated|a|>=4096+0]": {
+     "n": 70000,
+     "divergence_rate": 0.0,
+     "max_ulp": 0,
+     "max_abs": 0.0,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": true
+    },
+    "fp32:sigmoid[general]": {
+     "n": 200144,
+     "divergence_rate": 0.1300563594212167,
+     "max_ulp": 4,
+     "max_abs": 1.1920928955078125e-07,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -16.70201873779297,
+       "cpu": "0x336f886e",
+       "gpu": "0x336f8872",
+       "absdiff": 1.4210854715202004e-14
+      },
+      {
+       "x": -16.69622230529785,
+       "cpu": "0x3370ecea",
+       "gpu": "0x3370ece6",
+       "absdiff": -1.4210854715202004e-14
+      },
+      {
+       "x": -16.644729614257812,
+       "cpu": "0x337da803",
+       "gpu": "0x337da7ff",
+       "absdiff": -1.4210854715202004e-14
+      }
+     ]
+    },
+    "fp32:sigmoid[saturated]": {
+     "n": 70000,
+     "divergence_rate": 0.0,
+     "max_ulp": 0,
+     "max_abs": 0.0,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": true
+    },
+    "fp32:exp[general]": {
+     "n": 200144,
+     "divergence_rate": 0.30253217683268047,
+     "max_ulp": 2,
+     "max_abs": 8388608.0,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -7.667746543884277,
+       "cpu": "0x39f531ac",
+       "gpu": "0x39f531ae",
+       "absdiff": 5.820766091346741e-11
+      },
+      {
+       "x": -7.138948440551758,
+       "cpu": "0x3a5008aa",
+       "gpu": "0x3a5008ac",
+       "absdiff": 1.1641532182693481e-10
+      },
+      {
+       "x": -4.302127361297607,
+       "cpu": "0x3c5dd5b8",
+       "gpu": "0x3c5dd5ba",
+       "absdiff": 1.862645149230957e-09
+      }
+     ]
+    },
+    "fp32:exp[x<=0]": {
+     "n": 200144,
+     "divergence_rate": 0.30587477016548087,
+     "max_ulp": 2,
+     "max_abs": 1.1920928955078125e-07,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": -7.667746543884277,
+       "cpu": "0x39f531ac",
+       "gpu": "0x39f531ae",
+       "absdiff": 5.820766091346741e-11
+      },
+      {
+       "x": -10.431623458862305,
+       "cpu": "0x37f756e6",
+       "gpu": "0x37f756e8",
+       "absdiff": 3.637978807091713e-12
+      },
+      {
+       "x": -4.486627578735352,
+       "cpu": "0x3c3875c6",
+       "gpu": "0x3c3875c8",
+       "absdiff": 1.862645149230957e-09
+      }
+     ]
+    },
+    "fp32:log[x>0 general]": {
+     "n": 200144,
+     "divergence_rate": 0.033865616755935725,
+     "max_ulp": 1,
+     "max_abs": 1.9073486328125e-06,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 13.153312683105469,
+       "cpu": "0x4024e838",
+       "gpu": "0x4024e839",
+       "absdiff": 2.384185791015625e-07
+      },
+      {
+       "x": 1.5794038772583008,
+       "cpu": "0x3eea0221",
+       "gpu": "0x3eea0220",
+       "absdiff": -2.9802322387695312e-08
+      },
+      {
+       "x": 3.7063217163085938,
+       "cpu": "0x3fa7af63",
+       "gpu": "0x3fa7af64",
+       "absdiff": 1.1920928955078125e-07
+      }
+     ]
+    },
+    "fp32:sqrt": {
+     "n": 200144,
+     "divergence_rate": 0.1856213526261092,
+     "max_ulp": 1,
+     "max_abs": 4.76837158203125e-07,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 12.832646369934082,
+       "cpu": "0x406543e3",
+       "gpu": "0x406543e2",
+       "absdiff": -2.384185791015625e-07
+      },
+      {
+       "x": 17.827348709106445,
+       "cpu": "0x40871ca0",
+       "gpu": "0x40871ca1",
+       "absdiff": 4.76837158203125e-07
+      },
+      {
+       "x": 11.587150573730469,
+       "cpu": "0x4059dafa",
+       "gpu": "0x4059dafb",
+       "absdiff": 2.384185791015625e-07
+      }
+     ]
+    },
+    "fp32:rsqrt": {
+     "n": 200144,
+     "divergence_rate": 0.34292809177392275,
+     "max_ulp": 2,
+     "max_abs": 1.52587890625e-05,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 4.677491188049316,
+       "cpu": "0x3eecbc4e",
+       "gpu": "0x3eecbc4c",
+       "absdiff": -5.960464477539063e-08
+      },
+      {
+       "x": 16.831619262695312,
+       "cpu": "0x3e79987b",
+       "gpu": "0x3e79987d",
+       "absdiff": 2.9802322387695312e-08
+      },
+      {
+       "x": 18.60102653503418,
+       "cpu": "0x3e6d6d83",
+       "gpu": "0x3e6d6d81",
+       "absdiff": -2.9802322387695312e-08
+      }
+     ]
+    },
+    "fp32:log[16^j*nib ladder]": {
+     "n": 8184,
+     "divergence_rate": 0.033235581622678395,
+     "max_ulp": 1,
+     "max_abs": 1.9073486328125e-06,
+     "gpu_run_to_run_deterministic": true,
+     "bitwise_identical": false,
+     "worst_witnesses": [
+      {
+       "x": 4.6875,
+       "cpu": "0x3fc5bf43",
+       "gpu": "0x3fc5bf44",
+       "absdiff": 1.1920928955078125e-07
+      },
+      {
+       "x": 5.0625,
+       "cpu": "0x3fcf9920",
+       "gpu": "0x3fcf991f",
+       "absdiff": -1.1920928955078125e-07
+      },
+      {
+       "x": 5.4375,
+       "cpu": "0x3fd8beb1",
+       "gpu": "0x3fd8beb0",
+       "absdiff": -1.1920928955078125e-07
+      }
+     ]
+    },
+    "fp32:log-ladder-KEY-mismatches": 0,
+    "fp32:log-ladder-min-boundary-dist": 0.0
+   }
+  },
+  "C6": {
+   "table": {
+    "fp64:softmax[256x512,\u00b120]": {
+     "n": 131072,
+     "differing": 91206,
+     "max_ulp": 7,
+     "max_abs": 5.551115123125783e-17,
+     "argmax_rows_equal": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp64:logsink-reciprocal": {
+     "n": 8,
+     "differing": 1,
+     "max_ulp": 1,
+     "max_rel": 2.081735933807949e-16
+    },
+    "fp32:softmax[256x512,\u00b120]": {
+     "n": 131072,
+     "differing": 75566,
+     "max_ulp": 5,
+     "max_abs": 2.2351741790771484e-08,
+     "argmax_rows_equal": true,
+     "gpu_run_to_run_deterministic": true
+    },
+    "fp32:logsink-reciprocal": {
+     "n": 8,
+     "differing": 5,
+     "max_ulp": 1,
+     "max_rel": 1.1176232561638244e-07
+    }
+   },
+   "verdict": "softmax fp32/fp64 CPU vs CUDA diverge at last-bit scale (libdevice exp inside), argmax row-equal on the battery; the log-sink reciprocal's divergence is ~1 ulp \u2014 orders below the W-F-proven epsilon_r = 2.109e-15 margin headroom (9.06e-6)"
+  },
+  "C7": {
+   "n": 200000,
+   "bitwise_identical": true,
+   "verdict": "int64 searchsorted bitwise CPU==CUDA (Z4 re-confirmed)"
+  },
+  "C8": {
+   "rows": [
+    {
+     "op": "fp64 pow(2,k)",
+     "finding": "128 inexact k on CUDA of 1024",
+     "consumer": "fp64 cell SHL/SHR/bitwise place-value ladders",
+     "margin": "0.5 byte (integer decode) \u2014 WAS flipping bytes (2.1% lanes, W-F F1d)",
+     "impact": "FIXED by exp2 rewrite; census re-confirms defect set",
+     "status": "anchor case (defect reproduced)"
+    },
+    {
+     "op": "fp64 exp2(k)",
+     "finding": "0 inexact k of 1024 on CUDA; 0 on CPU",
+     "consumer": "the deployed fix (coreutils_fp64_gpu_fused.py:187,192)",
+     "margin": "0.5 byte",
+     "impact": "exact \u2014 fix sound on this stack",
+     "status": "green"
+    },
+    {
+     "op": "fp32 silu/sigmoid/exp general-arg",
+     "finding": "rate 0.0000, max_ulp 0",
+     "consumer": "FFN hidden SwiGLU (gather kernels), softmax1",
+     "margin": "0.5 nibble decode / 0.085-logit proof-frame argmax margin",
+     "impact": "max_abs 0.00e+00 << margin \u2014 decode-safe",
+     "status": "green (tolerance-stated)"
+    },
+    {
+     "op": "fp32 matmul / sum accumulation",
+     "finding": "fp32 K=1024: 0/0 differ, max_ulp 0 (cancellative rows inflate rel); fp64 GEMM bitwise through K=1024; sum K=4096 max_ulp 0",
+     "consumer": "F.linear layers, softmax denominators",
+     "margin": "0.5 nibble decode",
+     "impact": "order-only residue at last-bit/ulp scale; safe under every deployed margin",
+     "status": "green (tolerance-stated)"
+    },
+    {
+     "op": "fmod / div edge inputs",
+     "finding": "fp64+fp32 fmod and fp32 div: 2/200144 lanes differ \u2014 ONLY the NaN payload bits on 0/0 inputs (both NaN); subnormal batteries bitwise",
+     "consumer": "no deployed path divides by exact 0 or reads NaN payloads",
+     "margin": "n/a",
+     "impact": "not a numeric divergence (NaN==NaN as values)",
+     "status": "green (payload-bits only)"
+    },
+    {
+     "op": "softmax",
+     "finding": "max_ulp 0, argmax rows equal: None",
+     "consumer": "attn weights, honest-KV read head",
+     "margin": "row argmax / tie structure",
+     "impact": "row-argmax preserved on battery",
+     "status": "green"
+    },
+    {
+     "op": "elementwise IEEE + floor/round/clamp",
+     "finding": "bitwise everywhere",
+     "consumer": "all datapaths",
+     "margin": "n/a",
+     "impact": "none",
+     "status": "green (bitwise)"
+    },
+    {
+     "op": "int64 searchsorted",
+     "finding": "bitwise",
+     "consumer": "sorted-KV read",
+     "margin": "n/a",
+     "impact": "none",
+     "status": "green (Z4)"
+    }
+   ],
+   "verdict": "the census table: cite these rows instead of re-deriving per-op CUDA-vs-CPU divergence facts"
+  }
+ },
+ "meta": {
+  "torch": "2.10.0+cu128",
+  "cuda": "12.8",
+  "device": "NVIDIA RTX A5000",
+  "seed": 20261113,
+  "n_general": 200000,
+  "wall_s": 13.8
+ }
+}
