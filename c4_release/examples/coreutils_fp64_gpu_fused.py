@@ -91,12 +91,14 @@ _IO_OPS = set(int(o) for o in IO_SYSCALL_OPS)
 # reads per step, in this FIXED order (probed, see the module test):
 #     [ mem[SP], mem[AX], mem[BP], mem[BP+4], mem[SP], mem[AX], mem[SP] ]
 # i.e. draft read-slots [SP=0, AX=1, BP=2, BP+4=3] addressed positionally as
-#     READ_SLOT_MAP = [0, 1, 2, 3, 0, 1, 0]
+#     READ_SLOT_MAP = [0, 1, 2, 3, 0, 1]  (post-G4: the deleted deployed
+#     override's extra SP re-read for signed CMP is gone; the base computes
+#     signed CMP inline — 6 reads, same first-6 order, values identical)
 # We serve each positional read from the drafted value tensors — element-identical to
 # a live CAM at the queried address, because the draft's memory IS the ground truth
 # (L-inf==0 vs the real CAM, proven by the CPU driver).  ONE fp64 scalar per value.
 # =========================================================================== #
-READ_SLOT_MAP = (0, 1, 2, 3, 0, 1, 0)
+READ_SLOT_MAP = (0, 1, 2, 3, 0, 1)
 N_READS = len(READ_SLOT_MAP)
 
 

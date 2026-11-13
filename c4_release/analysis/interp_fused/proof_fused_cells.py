@@ -205,7 +205,7 @@ def _pack_mem(mem_dicts, B, device, dtype, addrs_per_lane):
 
 def f1a_read_order(K=64):
     """The injected-read alignment lemma for the fp64 cell: the parent issues
-    exactly 7 reads per _step_candidates in the order [SP,AX,BP,BP+4,SP,AX,SP]
+    exactly 6 reads per _step_candidates in the order [SP,AX,BP,BP+4,SP,AX] (post-G4: the deleted deployed override's extra SP re-read for its signed-CMP recompute is gone; base computes signed CMP inline)
     with each read's address the corresponding slot address."""
     from examples.clever_fp64_whole_runtime import Fp64WholeFullISAVM, DT, _MASK32
     from examples.coreutils_fp64_gpu_fused import READ_SLOT_MAP
@@ -233,7 +233,7 @@ def f1a_read_order(K=64):
     n_reads = len(cam.log)
     # expected addresses per slot, in the parent's fixed order
     bp4 = torch.tensor([float((int(bp[i]) + 4) & 0xFFFFFFFF) for i in range(K)], dtype=DT)
-    expect = [sp, ax, bp, bp4, sp, ax, sp]
+    expect = [sp, ax, bp, bp4, sp, ax]
     ok = n_reads == len(READ_SLOT_MAP)
     detail = {"reads_issued": n_reads, "read_slot_map": list(READ_SLOT_MAP),
               "order_matches": True, "addr_mismatch": None}
