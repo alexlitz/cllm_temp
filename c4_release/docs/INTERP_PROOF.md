@@ -193,3 +193,103 @@ Reproduce: `lean analysis/interp_lean.lean` (toolchain
 configured, call `~/.elan/toolchains/leanprover--lean4---v4.36.0-rc2/bin/lean`
 directly).
 
+## Lean fp64 layer (W-LeanFP)
+
+`analysis/interp_lean_fp.lean` closes the "T2/T3 fp64 layers need a float
+formalization" gap above with a **minimal IEEE-754 binary64 formalization
+in Lean 4 core** (no mathlib — its float support is insufficient; zero
+`sorry`, zero `native_decide`; trusted automation = `omega`, `simp`/`dsimp`,
+kernel `decide` incl. `decide +kernel`, explicit `Nat` rewriting).  Compiles
+clean with the real binary in ~19 s; `#print axioms` on every headline
+theorem lists only `[propext, Classical.choice, Quot.sound]`.
+
+**The model (scope, stated).** A nonneg binary64 magnitude is a `Nat` at
+scale 2^-1074 (the subnormal quantum): `n` denotes `n·2^-1074`, so "1" is
+2^1074, "0.5" is 2^1073, "2^52" is 2^1126.  `ulpOf n = 2^(log2 n − 52)`
+(truncating `Nat` subtraction makes the grid 1 below 2^52 — which IS the
+IEEE subnormal grid, so **subnormals and zero are covered exactly**, for
+free).  `IsFp n := ulpOf n ∣ n` (representable).  `rneRat N D` is the
+nearest integer to the exact rational `N/D`, ties to even; `flRat N D =
+rneRat N (D·ulp)·ulp` is RNE of `N/D` to the grid of its binade — this
+models every correctly-rounded IEEE op on nonneg operands whose exact
+result is `N/D` (`fl(a+b) = flRat (a+b) 1`, `fl(a·b) = flRat (a·b) 2^1074`,
+`fl(a/b) = flRat (a·2^1074) b`); `fl n = flRat n 1`.  Reals are not in core,
+so there is no real-number embedding: "the exact value" is always carried
+as a dyadic `Nat` or a rational pair.  A bit-level `Fp64` structure
+(sign / 11-bit biased exponent / 52-bit mantissa, `bits < 2^64`) is bridged
+to the model by `mag`, with `Fp64.mag_isFp` (every encoding's magnitude is
+`IsFp`) and `Fp64.ofMag_mag` (every `IsFp n < 2^2098` is some encoding's
+magnitude): the model's representable set is exactly the finite binary64
+magnitudes.  **Not modelled**: signs of arithmetic results (all lemmas are
+over magnitudes; RNE is sign-symmetric but this is a scope limit), overflow
+to ∞ (the model keeps rounding above 2^1024; everything here is < 2^52·255),
+NaN.
+
+**Model fidelity is an external check, not a theorem.** Lean cannot certify
+that `flRat` IS the hardware's rounding; `analysis/interp_lean_fp_check.py`
+re-implements the model in Python ints and compares it bit-for-bit with
+numpy float64 (`interp_sae/results/interp_lean_fp_check.json`): all 256 + 16
+lane quotients and products, the magic floor on 80,812 cases (20,524 exact
+ties, binade edges), and +, −, ×, ÷ on ~100k random normal and subnormal
+operands incl. 2,000 constructed exact ties — 0 mismatches.  This is the
+only thing the Lean theorems depend on OUTSIDE Lean, and it is a
+definition-fidelity check, not a proof step (no Lean theorem has a
+hypothesis discharged by it).
+
+**Inventory — fully proved (symbolic, ∀, no finite case split):**
+
+- `rneRat_exact` (round of an integer is the identity), `rneRat_err` (the
+  generic half-unit bound `|rne·D − N| ≤ D/2`), `rneRat_of_lt_half` /
+  `rneRat_of_gt_half` / `rneRat_near` (within half a unit of `m` on either
+  side → rounds to `m`), `rneRat_add_mul` (adding an even multiple of the
+  unit commutes with RNE: tie parity preserved), `rneRat_le`.
+- `fl_exact` — **rounding fact 1**: `IsFp n → fl n = n`.
+- `fl_near_same_binade` — **rounding fact 2** (textbook form): `v` in `r`'s
+  binade, `|v − r| < ulp/2` → `fl v = r`.  `fl_near` — the position-free
+  form: `|v − r| < ulp(r)/4` → `fl v = r` (quarter because when `r = 2^L`
+  and `v < r`, `v` sits in the finer binade below).  `fl_of_nearFp` — the
+  sharp disjunction of the two (`NearFp`, decidable).
+- `flRat_err` — generic `|flRat N D − N/D| ≤ ulp/2`.
+- `isFp_of_dvd_pow` (a multiple of 2^k below 2^(k+53) is representable),
+  `Fp64.mag_isFp`, `Fp64.mag_lt`, `Fp64.ofMag_mag`, `Fp64.bits_lt`.
+- **§555 magic floor (mirrors `interp_z3` T2, which Z3 proved in its
+  IEEE-754 theory):** `magic_floor` — for every representable `x ∈ [1, 2^51)`,
+  `fl(fl(fl(x − 0.5) + 2^52) − 2^52) = roundToIntegral(RNE, fl(x − 0.5))`
+  (`rti`), via `half_sub_exact` (`x − 0.5` is exact), `magic_floor_step`
+  (`fl(y + 2^52) = rti y + 2^52`: the `+2^52` lands in the grid-1 binade
+  and `rneRat_add_mul` keeps the even-tie parity), and `isFp_of_dvd_pow`
+  (the final `−2^52` is exact).  `magic_floor_fp64` restates it for a
+  bit-level `Fp64` encoding.
+- `lane_roundtrip_of_near` — for any `c ∈ [1, 2^53)` and ANY `q` with
+  `NearFp (den·q) c`: `fl(den·q) = c`.
+
+**Inventory — fully proved, symbolic lemma + kernel-decided finite
+hypothesis (NOT externally layered):** `byte_lane_roundtrip` —
+`fl(255·fl(c/255)) = c` for every `c ∈ [0, 255]` (the L2/P2 lane fact) —
+and `nib_lane_roundtrip` (`fl(15·fl(c/15)) = c`, `c ∈ [0, 15]`).  The
+nearness hypothesis `byte_lane_near` / `nib_lane_near` is discharged INSIDE
+Lean by `decide +kernel` (kernel GMP evaluation of the model's 255 / 15
+quotients at scale 2^1074; ~10 s), so the round-trip theorems carry no
+external hypothesis.  Why it cannot be derived symbolically: the generic
+`flRat_err` bound gives `|255·q − c| ≤ 255·ulp(c/255)/2 ≈ 2^-46`, far above
+the half ulp of small `c` (2^-53 at `c = 1`); the actual quotients satisfy
+nearness only through the binary structure of 1/255 and 1/15, and tightly
+— the companion check measures max `|255·q − c| = 0.9922` of a half ulp,
+112/255 lanes exceed the quarter ulp, and `c = 1` falls BELOW its binade
+(`255·fl(1/255) = 1 − 2^-56`), which is exactly why `NearFp` is the
+half-ulp/quarter-ulp disjunction.  (The brief allowed a hypothesis-layered
+form verified in Python; it was not needed — the Python artifact's role is
+model fidelity only.)
+
+**Inventory — hypothesis-layered on external verification:** none.
+
+**Inventory — not attempted:** signed operands / `−0.0`; overflow, ∞, NaN;
+the DIV margin composition (L10's `|qf − a/b| < ½` depends on the
+transcendental A2 sinkval bound — the same boundary as Z3's T3); the T3
+SiLU-column lemmas (A1); any statement that the torch ops ARE `flRat`
+(that is the companion check's job, by construction unprovable in Lean).
+
+Reproduce: `~/.elan/toolchains/leanprover--lean4---v4.36.0-rc2/bin/lean
+analysis/interp_lean_fp.lean` (~19 s) and
+`python analysis/interp_lean_fp_check.py` (~3 s, numpy only).
+
