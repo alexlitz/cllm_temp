@@ -1,0 +1,1408 @@
+{
+ "meta": {
+  "script": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-af0a4a7693475e891/c4_release/analysis/interp_2mlp/proof_2mlp.py",
+  "wall_s": 15.1,
+  "torch": "2.10.0+cu128",
+  "z3": "5.4.1",
+  "dtype": "float64",
+  "note": "machine2.validate n=5096 (AM/SA/XA) = the complete 16^3=4096 domain + 1000 redundant random draws; n=1512 (SS) = the complete 512 + 1000. Here the enumeration is the complete domain only (nothing sampled).",
+  "all_exhaustion_lemmas_proven": true,
+  "failed_lemmas": []
+ },
+ "machines": {
+  "AM": {
+   "domain": {
+    "a": 16,
+    "b": 16,
+    "c": 16,
+    "c_domain": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "N": 4096,
+    "complete": true
+   },
+   "schematic": "r1=a+b; out=(a+b)*c; r1lo=(a+b)%16, r1k=[a+b>=16], r1bus=a+b, p_lo=r1lo*c, p_hi=r1k*c, T=p_lo+16*p_hi",
+   "units": 7,
+   "cross_edges": 10,
+   "lemmas": {
+    "E0-manual-forward==forward": {
+     "status": "PROVEN",
+     "N": 4096,
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E1-out==schematic": {
+     "status": "PROVEN",
+     "N": 4096,
+     "violations": 0,
+     "method": "full-domain enumeration",
+     "statement": "out == schematic for ALL domain inputs, N=4096"
+    },
+    "E1b-out==spec-ref": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E2+E3-dims==schematic": {
+     "status": "PROVEN",
+     "rows": [
+      [
+       "L1:r1bus",
+       "exact"
+      ],
+      [
+       "L1:r1lo",
+       "exact"
+      ],
+      [
+       "L1:r1k",
+       "exact"
+      ],
+      [
+       "L2:p_lo",
+       "exact"
+      ],
+      [
+       "L2:p_hi",
+       "exact"
+      ]
+     ],
+     "max_dust": 0.0,
+     "method": "full-domain enumeration",
+     "statement": "every L1/L2 residual dim == its schematic integer value exactly (dust 0.0)"
+    },
+    "E2b-r1==op1-schematic": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E2c-r1==spec-op1": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E4-edges==weight-support": {
+     "status": "PROVEN",
+     "n_registry": 10,
+     "n_weight_support": 10,
+     "only_registry": [],
+     "only_support": [],
+     "method": "static (exact, no enumeration)"
+    },
+    "E4b-edges-live<=>both-endpoints-live": {
+     "status": "PROVEN",
+     "n_edges": 10,
+     "n_both_endpoints_live": 5,
+     "n_live_with_witness": 5,
+     "n_inert_dead_endpoint": 5,
+     "min_witness_inputs": 1575,
+     "rows": [
+      [
+       "L1:cr_hi",
+       "r1k",
+       "L2:p_hi_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:cr_hi",
+       "r1k",
+       "L2:p_hi_pos",
+       "live",
+       1800,
+       1590
+      ],
+      [
+       "L1:cr_hi",
+       "r1lo",
+       "L2:p_lo_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:cr_hi",
+       "r1lo",
+       "L2:p_lo_pos",
+       "live",
+       1800,
+       1800
+      ],
+      [
+       "L1:cr_lo",
+       "r1k",
+       "L2:p_hi_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:cr_lo",
+       "r1k",
+       "L2:p_hi_pos",
+       "live",
+       1575,
+       1575
+      ],
+      [
+       "L1:cr_lo",
+       "r1lo",
+       "L2:p_lo_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:cr_lo",
+       "r1lo",
+       "L2:p_lo_pos",
+       "live",
+       1575,
+       1575
+      ],
+      [
+       "L1:s_ab",
+       "r1lo",
+       "L2:p_lo_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:s_ab",
+       "r1lo",
+       "L2:p_lo_pos",
+       "live",
+       3600,
+       3825
+      ]
+     ],
+     "statement": "every cross edge whose L1 writer AND L2 reader are live units carries information (a domain input exists where u1's write to the dim is nonzero AND removing exactly that write moves u2's activation); edges touching a dead -SCALE half are inert BY CONSTRUCTION (E6: h == 0 identically)",
+     "method": "full-domain enumeration"
+    },
+    "E5-ablation-predicates": {
+     "status": "PROVEN",
+     "n_units": 7,
+     "n_exact": 7,
+     "rows": [
+      [
+       "L1:s_ab",
+       "exact",
+       0
+      ],
+      [
+       "L1:cr_hi",
+       "exact",
+       0
+      ],
+      [
+       "L1:cr_lo",
+       "exact",
+       0
+      ],
+      [
+       "L2:p_lo_pos",
+       "exact",
+       0
+      ],
+      [
+       "L2:p_lo_neg",
+       "exact",
+       0
+      ],
+      [
+       "L2:p_hi_pos",
+       "exact",
+       0
+      ],
+      [
+       "L2:p_hi_neg",
+       "exact",
+       0
+      ]
+     ],
+     "method": "full-domain enumeration"
+    },
+    "E6-dead/live-census": {
+     "status": "PROVEN",
+     "n_dead": 2,
+     "n_live": 5,
+     "method": "full-domain enumeration"
+    },
+    "E7-fp64-exactness": {
+     "status": "PROVEN",
+     "max_T_dust": 0.0,
+     "max_dim_dust": 0.0,
+     "lane_roundtrip_15": true,
+     "lane_roundtrip_SCALE": true,
+     "down_weights_integral": true,
+     "method": "full-domain measurement + static 16-case / weight-entry checks"
+    }
+   }
+  },
+  "SA": {
+   "domain": {
+    "a": 16,
+    "b": 16,
+    "c": 16,
+    "c_domain": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "N": 4096,
+    "complete": true
+   },
+   "schematic": "r1=(a-b)%16; out=(r1+c)%16; r1bus=a+15-b, r1lo=r1, r1k=[a>=b], r2bus=(r1+c)%16, k2=[r1+c>=16], T=r2bus",
+   "units": 7,
+   "cross_edges": 12,
+   "lemmas": {
+    "E0-manual-forward==forward": {
+     "status": "PROVEN",
+     "N": 4096,
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E1-out==schematic": {
+     "status": "PROVEN",
+     "N": 4096,
+     "violations": 0,
+     "method": "full-domain enumeration",
+     "statement": "out == schematic for ALL domain inputs, N=4096"
+    },
+    "E1b-out==spec-ref": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E2+E3-dims==schematic": {
+     "status": "PROVEN",
+     "rows": [
+      [
+       "L1:r1bus",
+       "exact"
+      ],
+      [
+       "L1:r1lo",
+       "exact"
+      ],
+      [
+       "L1:r1k",
+       "exact"
+      ],
+      [
+       "L2:r2bus",
+       "exact"
+      ],
+      [
+       "L2:k2",
+       "exact"
+      ]
+     ],
+     "max_dust": 0.0,
+     "method": "full-domain enumeration",
+     "statement": "every L1/L2 residual dim == its schematic integer value exactly (dust 0.0)"
+    },
+    "E2b-r1==op1-schematic": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E2c-r1==spec-op1": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E4-edges==weight-support": {
+     "status": "PROVEN",
+     "n_registry": 12,
+     "n_weight_support": 12,
+     "only_registry": [],
+     "only_support": [],
+     "method": "static (exact, no enumeration)"
+    },
+    "E4b-edges-live<=>both-endpoints-live": {
+     "status": "PROVEN",
+     "n_edges": 12,
+     "n_both_endpoints_live": 12,
+     "n_live_with_witness": 12,
+     "n_inert_dead_endpoint": 0,
+     "min_witness_inputs": 560,
+     "rows": [
+      [
+       "L1:bo_hi",
+       "r1lo",
+       "L2:ca_hi",
+       "live",
+       2176,
+       1920
+      ],
+      [
+       "L1:bo_hi",
+       "r1lo",
+       "L2:ca_lo",
+       "live",
+       2160,
+       1920
+      ],
+      [
+       "L1:bo_hi",
+       "r1lo",
+       "L2:s_rc",
+       "live",
+       2176,
+       1920
+      ],
+      [
+       "L1:bo_lo",
+       "r1lo",
+       "L2:ca_hi",
+       "live",
+       680,
+       1800
+      ],
+      [
+       "L1:bo_lo",
+       "r1lo",
+       "L2:ca_lo",
+       "live",
+       560,
+       1800
+      ],
+      [
+       "L1:bo_lo",
+       "r1lo",
+       "L2:s_rc",
+       "live",
+       1920,
+       1800
+      ],
+      [
+       "L1:s_dif",
+       "r1lo",
+       "L2:ca_hi",
+       "live",
+       1919,
+       3944
+      ],
+      [
+       "L1:s_dif",
+       "r1lo",
+       "L2:ca_lo",
+       "live",
+       1680,
+       3944
+      ],
+      [
+       "L1:s_dif",
+       "r1lo",
+       "L2:s_rc",
+       "live",
+       4064,
+       3944
+      ],
+      [
+       "L1:tc_one",
+       "r1lo",
+       "L2:ca_hi",
+       "live",
+       1920,
+       4080
+      ],
+      [
+       "L1:tc_one",
+       "r1lo",
+       "L2:ca_lo",
+       "live",
+       1680,
+       4080
+      ],
+      [
+       "L1:tc_one",
+       "r1lo",
+       "L2:s_rc",
+       "live",
+       4080,
+       4080
+      ]
+     ],
+     "statement": "every cross edge whose L1 writer AND L2 reader are live units carries information (a domain input exists where u1's write to the dim is nonzero AND removing exactly that write moves u2's activation); edges touching a dead -SCALE half are inert BY CONSTRUCTION (E6: h == 0 identically)",
+     "method": "full-domain enumeration"
+    },
+    "E5-ablation-predicates": {
+     "status": "PROVEN",
+     "n_units": 7,
+     "n_exact": 7,
+     "rows": [
+      [
+       "L1:s_dif",
+       "exact",
+       0
+      ],
+      [
+       "L1:tc_one",
+       "exact",
+       0
+      ],
+      [
+       "L1:bo_hi",
+       "exact",
+       0
+      ],
+      [
+       "L1:bo_lo",
+       "exact",
+       0
+      ],
+      [
+       "L2:s_rc",
+       "exact",
+       0
+      ],
+      [
+       "L2:ca_hi",
+       "exact",
+       0
+      ],
+      [
+       "L2:ca_lo",
+       "exact",
+       0
+      ]
+     ],
+     "method": "full-domain enumeration"
+    },
+    "E6-dead/live-census": {
+     "status": "PROVEN",
+     "n_dead": 0,
+     "n_live": 7,
+     "method": "full-domain enumeration"
+    },
+    "E7-fp64-exactness": {
+     "status": "PROVEN",
+     "max_T_dust": 0.0,
+     "max_dim_dust": 0.0,
+     "lane_roundtrip_15": true,
+     "lane_roundtrip_SCALE": true,
+     "down_weights_integral": true,
+     "method": "full-domain measurement + static 16-case / weight-entry checks"
+    }
+   }
+  },
+  "XA": {
+   "domain": {
+    "a": 16,
+    "b": 16,
+    "c": 16,
+    "c_domain": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15
+    ],
+    "N": 4096,
+    "complete": true
+   },
+   "schematic": "r1=a^b; out=(a^b)&c; r1b_i=a_i^b_i, r1bus=a^b, r2bus=sum_i 2^i*r1b_i*c_i, T=r2bus",
+   "units": 24,
+   "cross_edges": 32,
+   "lemmas": {
+    "E0-manual-forward==forward": {
+     "status": "PROVEN",
+     "N": 4096,
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E1-out==schematic": {
+     "status": "PROVEN",
+     "N": 4096,
+     "violations": 0,
+     "method": "full-domain enumeration",
+     "statement": "out == schematic for ALL domain inputs, N=4096"
+    },
+    "E1b-out==spec-ref": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E2+E3-dims==schematic": {
+     "status": "PROVEN",
+     "rows": [
+      [
+       "L1:r1bus",
+       "exact"
+      ],
+      [
+       "L1:r1b0",
+       "exact"
+      ],
+      [
+       "L1:r1b1",
+       "exact"
+      ],
+      [
+       "L1:r1b2",
+       "exact"
+      ],
+      [
+       "L1:r1b3",
+       "exact"
+      ],
+      [
+       "L2:r2bus",
+       "exact"
+      ]
+     ],
+     "max_dust": 0.0,
+     "method": "full-domain enumeration",
+     "statement": "every L1/L2 residual dim == its schematic integer value exactly (dust 0.0)"
+    },
+    "E2b-r1==op1-schematic": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E2c-r1==spec-op1": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E4-edges==weight-support": {
+     "status": "PROVEN",
+     "n_registry": 32,
+     "n_weight_support": 32,
+     "only_registry": [],
+     "only_support": [],
+     "method": "static (exact, no enumeration)"
+    },
+    "E4b-edges-live<=>both-endpoints-live": {
+     "status": "PROVEN",
+     "n_edges": 32,
+     "n_both_endpoints_live": 12,
+     "n_live_with_witness": 12,
+     "n_inert_dead_endpoint": 20,
+     "min_witness_inputs": 512,
+     "rows": [
+      [
+       "L1:pa0",
+       "r1b0",
+       "L2:yn0",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pa0",
+       "r1b0",
+       "L2:yp0",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pa1",
+       "r1b1",
+       "L2:yn1",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pa1",
+       "r1b1",
+       "L2:yp1",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pa2",
+       "r1b2",
+       "L2:yn2",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pa2",
+       "r1b2",
+       "L2:yp2",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pa3",
+       "r1b3",
+       "L2:yn3",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pa3",
+       "r1b3",
+       "L2:yp3",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pb0",
+       "r1b0",
+       "L2:yn0",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pb0",
+       "r1b0",
+       "L2:yp0",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pb1",
+       "r1b1",
+       "L2:yn1",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pb1",
+       "r1b1",
+       "L2:yp1",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pb2",
+       "r1b2",
+       "L2:yn2",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pb2",
+       "r1b2",
+       "L2:yp2",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:pb3",
+       "r1b3",
+       "L2:yn3",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:pb3",
+       "r1b3",
+       "L2:yp3",
+       "live",
+       512,
+       1024
+      ],
+      [
+       "L1:xn0",
+       "r1b0",
+       "L2:yn0",
+       "inert(dead-endpoint)",
+       "u1-deadu2-dead"
+      ],
+      [
+       "L1:xn0",
+       "r1b0",
+       "L2:yp0",
+       "inert(dead-endpoint)",
+       "u1-dead"
+      ],
+      [
+       "L1:xn1",
+       "r1b1",
+       "L2:yn1",
+       "inert(dead-endpoint)",
+       "u1-deadu2-dead"
+      ],
+      [
+       "L1:xn1",
+       "r1b1",
+       "L2:yp1",
+       "inert(dead-endpoint)",
+       "u1-dead"
+      ],
+      [
+       "L1:xn2",
+       "r1b2",
+       "L2:yn2",
+       "inert(dead-endpoint)",
+       "u1-deadu2-dead"
+      ],
+      [
+       "L1:xn2",
+       "r1b2",
+       "L2:yp2",
+       "inert(dead-endpoint)",
+       "u1-dead"
+      ],
+      [
+       "L1:xn3",
+       "r1b3",
+       "L2:yn3",
+       "inert(dead-endpoint)",
+       "u1-deadu2-dead"
+      ],
+      [
+       "L1:xn3",
+       "r1b3",
+       "L2:yp3",
+       "inert(dead-endpoint)",
+       "u1-dead"
+      ],
+      [
+       "L1:xp0",
+       "r1b0",
+       "L2:yn0",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:xp0",
+       "r1b0",
+       "L2:yp0",
+       "live",
+       512,
+       512
+      ],
+      [
+       "L1:xp1",
+       "r1b1",
+       "L2:yn1",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:xp1",
+       "r1b1",
+       "L2:yp1",
+       "live",
+       512,
+       512
+      ],
+      [
+       "L1:xp2",
+       "r1b2",
+       "L2:yn2",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:xp2",
+       "r1b2",
+       "L2:yp2",
+       "live",
+       512,
+       512
+      ],
+      [
+       "L1:xp3",
+       "r1b3",
+       "L2:yn3",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:xp3",
+       "r1b3",
+       "L2:yp3",
+       "live",
+       512,
+       512
+      ]
+     ],
+     "statement": "every cross edge whose L1 writer AND L2 reader are live units carries information (a domain input exists where u1's write to the dim is nonzero AND removing exactly that write moves u2's activation); edges touching a dead -SCALE half are inert BY CONSTRUCTION (E6: h == 0 identically)",
+     "method": "full-domain enumeration"
+    },
+    "E5-ablation-predicates": {
+     "status": "PROVEN",
+     "n_units": 24,
+     "n_exact": 24,
+     "rows": [
+      [
+       "L1:xp0",
+       "exact",
+       0
+      ],
+      [
+       "L1:xn0",
+       "exact",
+       0
+      ],
+      [
+       "L1:pa0",
+       "exact",
+       0
+      ],
+      [
+       "L1:pb0",
+       "exact",
+       0
+      ],
+      [
+       "L1:xp1",
+       "exact",
+       0
+      ],
+      [
+       "L1:xn1",
+       "exact",
+       0
+      ],
+      [
+       "L1:pa1",
+       "exact",
+       0
+      ],
+      [
+       "L1:pb1",
+       "exact",
+       0
+      ],
+      [
+       "L1:xp2",
+       "exact",
+       0
+      ],
+      [
+       "L1:xn2",
+       "exact",
+       0
+      ],
+      [
+       "L1:pa2",
+       "exact",
+       0
+      ],
+      [
+       "L1:pb2",
+       "exact",
+       0
+      ],
+      [
+       "L1:xp3",
+       "exact",
+       0
+      ],
+      [
+       "L1:xn3",
+       "exact",
+       0
+      ],
+      [
+       "L1:pa3",
+       "exact",
+       0
+      ],
+      [
+       "L1:pb3",
+       "exact",
+       0
+      ],
+      [
+       "L2:yp0",
+       "exact",
+       0
+      ],
+      [
+       "L2:yn0",
+       "exact",
+       0
+      ],
+      [
+       "L2:yp1",
+       "exact",
+       0
+      ],
+      [
+       "L2:yn1",
+       "exact",
+       0
+      ],
+      [
+       "L2:yp2",
+       "exact",
+       0
+      ],
+      [
+       "L2:yn2",
+       "exact",
+       0
+      ],
+      [
+       "L2:yp3",
+       "exact",
+       0
+      ],
+      [
+       "L2:yn3",
+       "exact",
+       0
+      ]
+     ],
+     "method": "full-domain enumeration"
+    },
+    "E6-dead/live-census": {
+     "status": "PROVEN",
+     "n_dead": 8,
+     "n_live": 16,
+     "method": "full-domain enumeration"
+    },
+    "E7-fp64-exactness": {
+     "status": "PROVEN",
+     "max_T_dust": 0.0,
+     "max_dim_dust": 0.0,
+     "lane_roundtrip_15": true,
+     "lane_roundtrip_SCALE": true,
+     "down_weights_integral": true,
+     "method": "full-domain measurement + static 16-case / weight-entry checks"
+    }
+   }
+  },
+  "SS": {
+   "domain": {
+    "a": 16,
+    "b": 16,
+    "c": 2,
+    "c_domain": [
+     0,
+     1
+    ],
+    "N": 512,
+    "complete": true
+   },
+   "schematic": "r1=(a-b)%16; out=r1*(1+15c) (c in {0,1}); r1bus=a+15-b, r1lo=r1, r1k=[a>=b], r2bus=r1+15*r1*c, T=r2bus",
+   "units": 7,
+   "cross_edges": 12,
+   "lemmas": {
+    "E0-manual-forward==forward": {
+     "status": "PROVEN",
+     "N": 512,
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E1-out==schematic": {
+     "status": "PROVEN",
+     "N": 512,
+     "violations": 0,
+     "method": "full-domain enumeration",
+     "statement": "out == schematic for ALL domain inputs, N=512"
+    },
+    "E1b-out==spec-ref": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E2+E3-dims==schematic": {
+     "status": "PROVEN",
+     "rows": [
+      [
+       "L1:r1bus",
+       "exact"
+      ],
+      [
+       "L1:r1lo",
+       "exact"
+      ],
+      [
+       "L1:r1k",
+       "exact"
+      ],
+      [
+       "L2:r2bus",
+       "exact"
+      ]
+     ],
+     "max_dust": 0.0,
+     "method": "full-domain enumeration",
+     "statement": "every L1/L2 residual dim == its schematic integer value exactly (dust 0.0)"
+    },
+    "E2b-r1==op1-schematic": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration"
+    },
+    "E2c-r1==spec-op1": {
+     "status": "PROVEN",
+     "violations": 0,
+     "method": "full-domain enumeration (cross-check)"
+    },
+    "E4-edges==weight-support": {
+     "status": "PROVEN",
+     "n_registry": 12,
+     "n_weight_support": 12,
+     "only_registry": [],
+     "only_support": [],
+     "method": "static (exact, no enumeration)"
+    },
+    "E4b-edges-live<=>both-endpoints-live": {
+     "status": "PROVEN",
+     "n_edges": 12,
+     "n_both_endpoints_live": 8,
+     "n_live_with_witness": 8,
+     "n_inert_dead_endpoint": 4,
+     "min_witness_inputs": 120,
+     "rows": [
+      [
+       "L1:bo_hi",
+       "r1lo",
+       "L2:pas_r",
+       "live",
+       272,
+       272
+      ],
+      [
+       "L1:bo_hi",
+       "r1lo",
+       "L2:sh_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:bo_hi",
+       "r1lo",
+       "L2:sh_pos",
+       "live",
+       136,
+       272
+      ],
+      [
+       "L1:bo_lo",
+       "r1lo",
+       "L2:pas_r",
+       "live",
+       240,
+       240
+      ],
+      [
+       "L1:bo_lo",
+       "r1lo",
+       "L2:sh_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:bo_lo",
+       "r1lo",
+       "L2:sh_pos",
+       "live",
+       120,
+       240
+      ],
+      [
+       "L1:s_dif",
+       "r1lo",
+       "L2:pas_r",
+       "live",
+       478,
+       494
+      ],
+      [
+       "L1:s_dif",
+       "r1lo",
+       "L2:sh_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:s_dif",
+       "r1lo",
+       "L2:sh_pos",
+       "live",
+       239,
+       494
+      ],
+      [
+       "L1:tc_one",
+       "r1lo",
+       "L2:pas_r",
+       "live",
+       480,
+       496
+      ],
+      [
+       "L1:tc_one",
+       "r1lo",
+       "L2:sh_neg",
+       "inert(dead-endpoint)",
+       "u2-dead"
+      ],
+      [
+       "L1:tc_one",
+       "r1lo",
+       "L2:sh_pos",
+       "live",
+       240,
+       496
+      ]
+     ],
+     "statement": "every cross edge whose L1 writer AND L2 reader are live units carries information (a domain input exists where u1's write to the dim is nonzero AND removing exactly that write moves u2's activation); edges touching a dead -SCALE half are inert BY CONSTRUCTION (E6: h == 0 identically)",
+     "method": "full-domain enumeration"
+    },
+    "E5-ablation-predicates": {
+     "status": "PROVEN",
+     "n_units": 7,
+     "n_exact": 7,
+     "rows": [
+      [
+       "L1:s_dif",
+       "exact",
+       0
+      ],
+      [
+       "L1:tc_one",
+       "exact",
+       0
+      ],
+      [
+       "L1:bo_hi",
+       "exact",
+       0
+      ],
+      [
+       "L1:bo_lo",
+       "exact",
+       0
+      ],
+      [
+       "L2:pas_r",
+       "exact",
+       0
+      ],
+      [
+       "L2:sh_pos",
+       "exact",
+       0
+      ],
+      [
+       "L2:sh_neg",
+       "exact",
+       0
+      ]
+     ],
+     "method": "full-domain enumeration"
+    },
+    "E6-dead/live-census": {
+     "status": "PROVEN",
+     "n_dead": 1,
+     "n_live": 6,
+     "method": "full-domain enumeration"
+    },
+    "E7-fp64-exactness": {
+     "status": "PROVEN",
+     "max_T_dust": 0.0,
+     "max_dim_dust": 0.0,
+     "lane_roundtrip_15": true,
+     "lane_roundtrip_SCALE": true,
+     "down_weights_integral": true,
+     "method": "full-domain measurement + static 16-case / weight-entry checks"
+    }
+   }
+  }
+ },
+ "z3": {
+  "method": "validity by unsat (free constants + domain constraints; Not(claim) unsat)",
+  "axioms": [
+   {
+    "name": "P1 (silu saturation)",
+    "statement": "silu(S*k) == S*k exactly for fp64 S*k, integer k >= 1; silu(S*k) == -0.0 for k <= -1; silu(0) == 0; S = 1e6",
+    "status": "PROVED ELSEWHERE by exhaustion/analysis: interp_proof.py L1 (sigma(1e6) == 1.0; the transcendental boundary of INTERP_PROOF_COVERAGE)",
+    "used_by": [
+     "Z0.600-*",
+     "Z1.* (ramp semantics)"
+    ]
+   }
+  ],
+  "lemmas": [
+   {
+    "name": "Z0.600-two-ramp[BV16]: k == [V>=16] and lo+16k == V, ALL V",
+    "tier": "Z0",
+    "status": "unsat",
+    "seconds": 0.01,
+    "proven": true
+   },
+   {
+    "name": "Z0.600-nibble[BV16]: lo == V&15 and k == V>>4 for all V<=31 (single-wrap bus range)",
+    "tier": "Z0",
+    "status": "unsat",
+    "seconds": 0.01,
+    "proven": true
+   },
+   {
+    "name": "Z0.593-xorbits[BV4]: sum_i 2^i*(a_i+b_i-2a_i*b_i) == A^B, ALL 4-bit A,B",
+    "tier": "Z0",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z0.593-andbits[BV4]: sum_i 2^i*((a_i^b_i)&c_i) == (A^B)&C, ALL 4-bit A,B,C",
+    "tier": "Z0",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z0.597-shift[BV8]: r*(1+15c) == if c==1 then r<<4 else r, ALL r<=15, c in {0,1} (\u00a7597 place value)",
+    "tier": "Z0",
+    "status": "unsat",
+    "seconds": 0.01,
+    "proven": true
+   },
+   {
+    "name": "Z1.AM-L1: r1bus==a+b, r1lo==(a+b)%16, r1k==[a+b>=16], r1lo+16*r1k==a+b (\u00a7591+\u00a7600)",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.01,
+    "proven": true
+   },
+   {
+    "name": "Z1.AM-comp: p_lo + 16*p_hi == (a+b)*c (\u00a7593 half products, readout T), ALL 4-bit a,b,c",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z1.SA-L1(=SS-L1): r1bus==a+15-b, r1lo==(a-b)%16, r1k==[a>=b] (\u00a7591 two's complement + \u00a7600 borrow)",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.01,
+    "proven": true
+   },
+   {
+    "name": "Z1.SA-comp: r2bus==(a-b+c)%16 and k2==[r1+c>=16], ALL 4-bit a,b,c (\u00a7591+\u00a7600 wrap on the stage-1 output)",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.12,
+    "proven": true
+   },
+   {
+    "name": "Z1.XA-L1: sum_i 2^i*(a_i+b_i-2a_i*b_i) == (a^b) as BV16, ALL 4-bit a,b",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z1.XA-comp: sum_i 2^i*(xorbit_i & c_i) == (a^b)&c, ALL 4-bit a,b,c",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z1.SS-L1: r1lo==(a-b)%16 in BV8 (same algebra as SA-L1)",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z1.SS-comp: r1 + 15*r1*(c&1) == if c==1 then r1<<4 else r1, ALL 4-bit a,b with c in {0,1}",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.01,
+    "proven": true
+   },
+   {
+    "name": "Z1.SS-comp-c0: flag c=0 -> r2bus == r1 exactly",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z1.SS-comp-c1: flag c=1 -> r2bus == concat(r1,0000) = r1<<4 exactly",
+    "tier": "Z1",
+    "status": "unsat",
+    "seconds": 0.0,
+    "proven": true
+   },
+   {
+    "name": "Z2.lane-gate: fl(fl(c/15)*15) == c for ALL c in [0,15] (the \u00a7593 gate lane /15 round-trip)",
+    "tier": "Z2",
+    "status": "unsat",
+    "seconds": 2.34,
+    "proven": true
+   },
+   {
+    "name": "Z2.lane-up: fl(fl(c/15)*15S) == c*S for ALL c in [0,15] (the \u00a7591 up lane, weight 15*S, S=1e6)",
+    "tier": "Z2",
+    "status": "unsat",
+    "seconds": 2.4,
+    "proven": true
+   },
+   {
+    "name": "Z2.bus-add: fl(S*u + S*v) == S*(u+v) EXACTLY for ALL integers u,v in [-46,46] (every pre-activation/bus sum; |S*(u+v)| <= 92e6 < 2^53, integer -> exact)",
+    "tier": "Z2",
+    "status": "unsat",
+    "seconds": 8.36,
+    "proven": true
+   },
+   {
+    "name": "Z2.swiglu-mul: fl(S*k * m) == S*(k*m) EXACTLY for ALL k in [0,31], m in [0,16] (silu-saturated up value x gate value; |S*k*m| <= 496e6 < 2^53)",
+    "tier": "Z2",
+    "status": "unsat",
+    "seconds": 0.99,
+    "proven": true
+   },
+   {
+    "name": "Z2.down-rt: fl(w/S)*S == w AND fl(fl(w/S)*(S*k)) == w*k (value-exact) for every deployed down constant w (n=11) and ALL k<=31 \u2014 the down contribution is the exact integer w*k",
+    "tier": "Z2",
+    "status": "unsat",
+    "seconds": 0.5,
+    "proven": true
+   }
+  ],
+  "tally": {
+   "proven": 20,
+   "total": 20
+  }
+ }
+}

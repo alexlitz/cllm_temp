@@ -1,5 +1,10 @@
 # INTERP_2MLP: cross-layer transcoders on a TWO-MLP min-flop substrate
 
+> **Proof layer (W-A2):** the four machines' complete-domain exhaustion is
+> restated as named lemmas + Z3 BV/fp64 proofs in
+> [`docs/INTERP_2MLP_PROOF.md`](INTERP_2MLP_PROOF.md)
+> (`analysis/interp_2mlp/proof_2mlp.py`).
+
 Wave 4 of the interpretability-on-ground-truth arc. Closes the gap wave 3 had to
 skip: `docs/INTERP_TRANSCODERS.md` §1.3 could not build a cross-layer transcoder
 because the d=64 substrate has ONE MLP layer (the whole-value 32-bit wrap is not
