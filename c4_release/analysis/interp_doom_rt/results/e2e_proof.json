@@ -1,0 +1,40 @@
+{
+ "sections": {
+  "D7a": {
+   "golden": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
+   "baseline_sha": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
+   "macro_sha": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
+   "baseline_cycles": 91146805,
+   "macro_cycles": 88236234,
+   "steps_folded": 2910571,
+   "fold_ratio": 1.0,
+   "verdict": "TITLE-FRAME SHA GATE HOLDS: baseline == macro == 2e883404 on the pinned frame (the fold is byte-exact end-to-end)"
+  },
+  "D7b": {
+   "snapshot_instrs": 552351,
+   "pow2_rewrites_applied": 92,
+   "pow2_sites": 92,
+   "pow2_sites_fired": 76,
+   "steps_compared": 4988,
+   "first_divergence": null,
+   "trace_tail": [
+    2399,
+    234937996,
+    230272,
+    0
+   ],
+   "verdict": "the #829 pow2 rewrite is TRACE-EQUIVALENT on the first 4988 executed steps of the real doom snapshot: every executed rewritten site equalizes at its successor (DIV==SHR / MOD==AND) and no other step diverges -- the dividends at all fired sites are non-negative at runtime"
+  },
+  "D7c": {
+   "tree": "aug8(e33d3023)",
+   "returncode": 1,
+   "byte_exact_assert_passed": false,
+   "log_tail": "[doom] #829 pow2 strength-reduction: 92 DIV/MOD sites -> SHR/AND\n[doom] drafting REAL doom bytecode (552,351 instrs), max_steps=4,794 ...\n[doom] drafted 4,794 steps halted=False in 0.8s\n[doom] DIV-free REAL-doom trace: 4,794 steps (0 generic DIV/MOD)\n[built] blocks=264 dim=1224 6.8s memAvail=95.7GB\n\n--stderr--\n063/tmp/wd/aug8_root/c4_min/precomputed_schedule.py\", line 330, in __init__\n    model.materialize_dense(device=str(self.device))\n  File \"/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py\", line 405, in materialize_dense\n    b.materialize_dense(device)\n  File \"/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py\", line 327, in materialize_dense\n    self.attn.materialize_dense(device); self.ffn.materialize_dense(device)\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py\", line 187, in materialize_dense\n    w.materialize_dense(device)\n  File \"/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root/c4_min/sparse_forward.py\", line 98, in materialize_dense\n    d = self.csr.to_dense()\n        ^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 20.00 MiB. GPU 0 has a total capacity of 23.54 GiB of which 149.00 MiB is free. Process 3413821 has 33.19 MiB memory in use. Process 3213889 has 21.04 GiB memory in use. Including non-PyTorch memory, this process has 1.01 GiB memory in use. Of the allocated memory 789.12 MiB is allocated by PyTorch, and 899.00 KiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)\n",
+   "verdict": "composed pipeline did NOT complete the byte-exact assert at HEAD (verbatim log recorded; see doc residual)"
+  }
+ },
+ "meta": {
+  "wall_s": 131.2,
+  "max_rss_mb": 633.4
+ }
+}

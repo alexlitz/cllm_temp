@@ -1,0 +1,209 @@
+{
+ "pins": {
+  "c4_doom@1c1dfd4": "1c1dfd4e1a6fb4ec850b9bf5c77abe6777d455c2",
+  "c4_release@e33d3023(drawpatch_op)": "e33d30231f53091c87cafee9ac528bcef8ff58db",
+  "c4_release@07ba1985(e2e_pipeline)": "07ba1985b5f952bd0d91fa1135d44f4183bb6bf7",
+  "c4_release@667984ba(fps_harness)": "667984ba6c2a3f8c9d9dae5c479f5f73a76e40be",
+  "c4_release@37908d7d(fused_dout)": "37908d7db658da36eeb9c0394be1f9ba9db6e8a2",
+  "c4_release@HEAD": "9cdf8d998bf9ffcbebbd88cd6054f7c74737f665"
+ },
+ "extracted": [
+  {
+   "stack_layer": "doom_head",
+   "repo": "/home/alexlitz/Documents/misc/c4_doom",
+   "rev": "1c1dfd4",
+   "path": "id_port/_doom_drawpatch_frame.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_doom/_doom_drawpatch_frame.py",
+   "sha256": "846e2a61bf0b20d27d669d544d5180e3339924249c1e0ff436cf061749613640",
+   "bytes": 23044
+  },
+  {
+   "stack_layer": "doom_head",
+   "repo": "/home/alexlitz/Documents/misc/c4_doom",
+   "rev": "1c1dfd4",
+   "path": "id_port/c4vm32.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_doom/c4vm32.py",
+   "sha256": "c8a8441f92c33fbc51215324e5e1dfd869dd5c8a9425dd2c59fd90459f705f51",
+   "bytes": 18816
+  },
+  {
+   "stack_layer": "doom_head",
+   "repo": "/home/alexlitz/Documents/misc/c4_doom",
+   "rev": "1c1dfd4",
+   "path": "id_port/doom_run.c",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_doom/doom_run.c",
+   "sha256": "b7e2e127354fa46650838f139c876bca824b6ec4a249146fc6c1e8f67259c53d",
+   "bytes": 1419810
+  },
+  {
+   "stack_layer": "drawpatch_op",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "e33d30231f53091c87cafee9ac528bcef8ff58db",
+   "path": "c4_release/c4_min/doom_drawpatch.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/doom_drawpatch.py",
+   "sha256": "5c607e072eff820643fd9bb5680b9e2f207ce1ea4cf61125f95ab3ce2c1d28a5",
+   "bytes": 30840
+  },
+  {
+   "stack_layer": "drawpatch_op",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "e33d30231f53091c87cafee9ac528bcef8ff58db",
+   "path": "c4_release/c4_min/test_doom_drawpatch.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/test_doom_drawpatch.py",
+   "sha256": "225b98bf24adedd57823180c3de82fa5cbd2f8dc388b8c1152b457a013f92c30",
+   "bytes": 8693
+  },
+  {
+   "stack_layer": "drawpatch_op",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "e33d30231f53091c87cafee9ac528bcef8ff58db",
+   "path": "c4_release/c4_min/verify_drawpatch_onvm.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/verify_drawpatch_onvm.py",
+   "sha256": "140ea981562a40422670a0b8b79935e7a7ff05beb84a692ae86bcfa05c20dcf0",
+   "bytes": 12578
+  },
+  {
+   "stack_layer": "drawpatch_op",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "e33d30231f53091c87cafee9ac528bcef8ff58db",
+   "path": "c4_release/c4_min/isa.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/isa_drawpatch.py",
+   "sha256": "09b9952eb8e678aa395f2919cde54e29a627e766664ae25aa2a0aa8a66ba7227",
+   "bytes": 22831
+  },
+  {
+   "stack_layer": "e2e_pipeline",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "07ba1985b5f952bd0d91fa1135d44f4183bb6bf7",
+   "path": "c4_release/c4_min/_agent_drawpatch_e2e_pipeline.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/_agent_drawpatch_e2e_pipeline.py",
+   "sha256": "f2619094e41c2f743980ba9c430c1acba2637866dcc2e0089369fb97ba204e9b",
+   "bytes": 21598
+  },
+  {
+   "stack_layer": "fps_harness",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "667984ba6c2a3f8c9d9dae5c479f5f73a76e40be",
+   "path": "c4_release/c4_min/_agent_drawpatch_frame_fps.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/_agent_drawpatch_frame_fps.py",
+   "sha256": "a16d064db2969ea33ebb453e7553cb56c0f5f45da6efc74610f85c8deb8cf963",
+   "bytes": 14346
+  },
+  {
+   "stack_layer": "fused_dout",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "37908d7db658da36eeb9c0394be1f9ba9db6e8a2",
+   "path": "c4_release/c4_min/fused_sparse_ffn.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/fused_sparse_ffn_dangling.py",
+   "sha256": "ae49fe8fa2f5dd37ee0d3836ad2c4172831b080c30099f391b3b6e7b6ce189ad",
+   "bytes": 33887
+  },
+  {
+   "stack_layer": "fused_dout",
+   "repo": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa58a9bfd5dd34353/c4_release",
+   "rev": "37908d7db658da36eeb9c0394be1f9ba9db6e8a2",
+   "path": "c4_release/c4_min/fused_megablock.py",
+   "scratch": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/c4_min/fused_megablock_dangling.py",
+   "sha256": "73c5bb3b84014526d5e3fe78836b595f273595d716c17d9274436925ba18dd94",
+   "bytes": 58968
+  }
+ ],
+ "head_files": [
+  {
+   "path": "c4_min/fused_sparse_ffn.py",
+   "sha256": "ff40630a68add3763837cada2d1f7603219c5973850bef7528b462b536a2074f",
+   "bytes": 28206
+  },
+  {
+   "path": "c4_min/fused_megablock.py",
+   "sha256": "67fe50a4c45c9c6723a8f0e38a90849ff083cf3e7d027f52b30651ddffaca1e2",
+   "bytes": 51463
+  },
+  {
+   "path": "c4_min/precomputed_schedule.py",
+   "sha256": "3fef85bccdde485cd411f4273f74f5ea188e3998f6d9adda99efdfbd57e2c166",
+   "bytes": 114751
+  },
+  {
+   "path": "c4_min/pf_speculative.py",
+   "sha256": "ad74fbe188ac0c869a55de4195dec8e8cdc14c17a1b0e1d75afdda03e8e44daf",
+   "bytes": 176051
+  },
+  {
+   "path": "c4_min/direct_cam_batched.py",
+   "sha256": "1ac073b0c30f82f3dace31d869eeab24d2a3feb5fdd103ecfe7a3c5ab37a760b",
+   "bytes": 40540
+  },
+  {
+   "path": "c4_min/direct_cam_read.py",
+   "sha256": "2a054aaa48bfb2d2942c18355de8373eacd171d87dba4409d8d504d617ad103e",
+   "bytes": 8669
+  },
+  {
+   "path": "c4_min/hash_cam.py",
+   "sha256": "b122a5018e52fb4f019ab6281ea05c9950d07bb9f26ea00b215f9be835d47f1c",
+   "bytes": 13784
+  },
+  {
+   "path": "c4_min/faithful_single_dispatch.py",
+   "sha256": "2e81a0617ff0708e420f91c6b60e4e7e6b2b6d05c50beb6c9e31d4aa947530f5",
+   "bytes": 30766
+  },
+  {
+   "path": "c4_min/tight_attn_compose.py",
+   "sha256": "0ae6283f87da3b3ab72a5104ffbe8c8f5de430d2d2eb159215ee6fa2bb85d69d",
+   "bytes": 20742
+  },
+  {
+   "path": "c4_min/lib_neural.py",
+   "sha256": "bdab2078a7b1da9785d58adc2f80761397a7235ad7a47f07817191e87cd16efc",
+   "bytes": 5944
+  },
+  {
+   "path": "examples/clever_minflop_fp32_runtime.py",
+   "sha256": "07205847320351630f735b741eb7a1a162be146760289a60ffa71a1489e15827",
+   "bytes": 67646
+  },
+  {
+   "path": "examples/test_sorted_kv_read_equiv.py",
+   "sha256": "756720ebaeef709a9dd73dd65c1f6fff1a6e64d7102f779c184b588a8bf779f6",
+   "bytes": 5075
+  }
+ ],
+ "verbatim_c": {
+  "M_AddToBox": {
+   "sha256": "09f1a5258fdcf29ea960e01b5836ba1ff22217c3fd0dc00dddc0895b097bce81",
+   "lines": 15
+  },
+  "V_MarkRect": {
+   "sha256": "a44bc41d02743cd44ac36cf2eae3054673c36685a627d2842131811d2bfeacc7",
+   "lines": 10
+  },
+  "V_DrawPatch": {
+   "sha256": "ebe5ab4ea46f90eda005e2d280fea3d11491a08c29c1bd5df8b000da23599928",
+   "lines": 72
+  },
+  "M_ClearBox": {
+   "sha256": "2a1a67c066bad0ac2100a3ab5ab001ee935cb551345947bd5ed9a1af80aea83b",
+   "lines": 5
+  },
+  "__rd32": {
+   "sha256": "f6196d05e416930b13122500c67c74f2af83b84f477fb289bf093716b1a05327",
+   "lines": 7
+  },
+  "__rd16s": {
+   "sha256": "f7acb9ff60be097ec82539bae4f434e36662defd2e8cd54c98a8b954acfb261a",
+   "lines": 7
+  },
+  "__rd16": {
+   "sha256": "4939eca55953c4ebfd8b30b8782f61fe9424c4440dce4aac6fc99f6134caf5f0",
+   "lines": 4
+  }
+ },
+ "verbatim_c_line_ranges": {
+  "V_DrawPatch": [
+   55048,
+   55113
+  ]
+ }
+}

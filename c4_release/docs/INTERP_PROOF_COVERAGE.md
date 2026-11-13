@@ -66,7 +66,17 @@ W-A5 LANDED → `analysis/interp_deployed/proof_deployed.py` + `docs/INTERP_DEPL
 | honest sorted-KV read (LEVER S: searchsorted latest-match) | ✅ Z3 43/43 (group-end max-Idx, bracket uniqueness, ZFOD, log→sorted bridge all 6 permutation branches, insert-preserves-sorted incl. duplicates) + exhaustive 2,000,718 abstract logs / 111,150 logs through EACH real CAM (0 wrong + 0 invariant violations) + searchsorted==bisect_left CPU&CUDA + committed gate re-run | ✅ select-equivalence to the §B/MO latest-wins select PROVEN |
 | gather/nnz FFN kernels (CooLinear / FusedUpGateSiluFFN / FusedFullFFN / TritonBlockGSChain) | ✅ same-device differentials on structured enumerable slices: COO BITWISE vs dense on 1-read slices; multi-read ≤ 1.1e−5; fused Triton deterministic, ≤ 3.8e−6 ≪ 0.5 decode margin; CUDA-graph == eager BITWISE (8-block slice); CUDA-vs-CPU fp32 silu general-arg last-bit confound measured (G0) | ➖ synthetic slices only (real 242-block chain not loaded — RSS rule; the shipped 9/9 battery cited); CooLinear atomic order measured not proven |
 
+### A9. The REALTIME Doom stack — **W-D DONE** (`analysis/interp_doom_rt/`, `docs/INTERP_DOOM_RT_PROOF.md`)
+### A8. The realtime Doom stack — **W-D DONE** (`analysis/interp_doom_rt/`, `docs/INTERP_DOOM_RT_PROOF.md`)
+| item | current | ∀-status |
+|---|---|---|
+| DRAWPATCH render-macro fold (opcode 50; 6.63M→4,796 steps) | ✅ gcc-32 verbatim-oracle differential **765,216/765,216** (clip grid, full x/y sweeps, pixel-pair exhaustion, post-structure + adversarial columnofs, 60k random) + TRUE-branch-text compiled onto pinned c4vm32 **13/13** (incl. runoff/w0h0/negwidth) + title SHA gate re-run baseline==macro==`2e883404` | coordinate-overflow fork bounded + VM-witnessed (unfolded path crashes; unreachable from all 23 call sites); dirtybox proven dead in the port; R5 exhaustion parameterization stated |
+| #829 pow2 strength-reduction on the doom bytecode | ✅ A/B trace-equivalence: 92 sites, 76 fired in the prologue window, every one equalizes (DIV==SHR / MOD==AND), 0 divergence | window ends at the stubbed-env exit (site coverage stated) |
+| honest sorted-KV read (searchsorted latest-wins) | ✅ Z3 14/14 UNSAT (bisect-found / unique-slot / insert-sortedness under the new-address guard / argmax-latest) + 719,875-case 4-way exhaustion + deployed differentials (HalfLimbCAMMemory 9,898 ops; _genuine_value_at 8,199 reads) | equal-frame tie characterized (impossible in production); realtime path itself uses direct-CAM (W-C's link) |
+| fused FFN kernels (C4_FFN_FUSED_HIDDEN @ HEAD vs FUSED_DOUT @ dangling 37908d7d) | ✅ **bitwise** on every case incl. the full-overlap write-after-read hazard | vs scalar CSR-order ref ≤3.1e-5 (tl.sigmoid vs torch.sigmoid ulp; tolerance-stated) |
+| composed GPU e2e (60–77 fps harness) | see doc §R2 (attempted at the Aug-8 tree; outcome verbatim in results/e2e_proof.json) | fps numbers themselves NOT re-measured (W-D proves byte-exactness of the levers, not wall-clock) |
 
+## B. Optimizer passes (deployed machine)
 | pass | current proof | ∀-status |
 |---|---|---|
 | P1 §593 neg-half prune | ✅ exhaustive silu(−S·a) ≡ −0.0 (65,536) + bitwise 6w==3w | ✅ effectively |
@@ -114,3 +124,8 @@ libm (Flocq-scale, out of scope by design).
 5b. **W-T**: DONE — per-construct gcc-oracle TV 50/53, 231,090 domain points, 3 root-caused transpiler bugs (D1 softint64 ternary; D2 &&/|| raw-operand; D3 goto loop-carried), 7 compile-boundary witnesses; round-trip 43/53, failures decompiler-side (docs/INTERP_TRANSPILE_PROOF.md).
 6. Z3 layer COMMITTED (interp_z3.py); fp-column timeouts documented above.
 7. **W-F**: DONE — fused-kernel faithfulness: both GPU-fused cells (CPU bitwise-exact vs their proven parents; CUDA characterized — the fp64 cell's pow-ladder byte divergence found + fail-closed; the limb cell bitwise-clean and G6's silu/pow half closed), the sorted-KV select-equivalence proven (Z3 43/43 + full enumerations), the gather kernels decode-exact on enumerable slices (docs/INTERP_FUSED_PROOF.md).
+7. **W-D**: DONE — the realtime Doom stack: DRAWPATCH fold 765,216/765,216
+   gcc-verbatim + true-text on-VM 13/13 + SHA gate re-run; pow2 rewrite
+   trace-equivalent; sorted-KV == latest-wins (Z3 14/14 + 719,875 exhaustion +
+   deployed diffs); fused FFN kernels bitwise incl. the hazard
+   (docs/INTERP_DOOM_RT_PROOF.md).
