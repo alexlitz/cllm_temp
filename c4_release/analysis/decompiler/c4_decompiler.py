@@ -43,6 +43,21 @@ Known limitations (docs/DECOMPILER.md):
     arithmetic ACROSS distinct globals would not round-trip behaviorally.
   * a global that is only ever WRITTEN (never LI-read) is invisible to the
     globals scan and its store is emitted as a raw deref (still correct).
+
+W-Dec fixes (2026-11-13, INTERP_TRANSPILE_PROOF R1..R5 close-out):
+  * FOLD composition on SHARED joins: ``A && (x || y)`` and nested ``?:``
+    whose inner fold's join IS the outer branch's target (flat convergence)
+    now compose — ``_region_expr`` returns the join's SEEDED entry value when
+    the region's folded chain lands exactly on the region end (join_seed).
+  * ternary then-arm recovery when the arm and its terminating JMP share one
+    basic block (every plain-arm ``c ? a : b`` shape — the arm used to be
+    dropped and the join emitted ``<ax?>`` / ``?``).
+  * ``_region_expr`` accepts the INHERITED pending stack (an assignment
+    target or printf argument pushed before the whole short-circuit
+    expression) instead of demanding an empty stack-out.
+  * SI/SC store VALUES that are data-segment addresses render as string
+    literals (``g = "hey"``) so global string pointers stay position-
+    independent across the recompiled data layout.
 """
 from __future__ import annotations
 
@@ -104,7 +119,8 @@ def _c_escape(bs: bytes) -> str:
 
 class Block:
     __slots__ = ("start", "end", "kind", "target", "stmts", "stack_out",
-                 "ax_out", "ax_in", "stack_in", "has_ret", "folded", "fold_next", "fjoin", "propagated")
+                 "ax_out", "ax_in", "stack_in", "has_ret", "folded", "fold_next", "fjoin", "propagated",
+                 "join_seed")
 
     def __init__(self, start):
         self.start = start
@@ -121,6 +137,9 @@ class Block:
         self.fold_next = None     # emit resumes here (the join)
         self.fjoin = False        # this block IS a fold's join (seeded)
         self.propagated = False   # fall-state handed to the next block
+        self.join_seed = None     # last value tuple seeded INTO this join
+                                 # (persists after _sim_entry consumes ax_in;
+                                 # the value a folded chain delivers here)
 
 
 class C4Decompiler:
@@ -165,6 +184,8 @@ class C4Decompiler:
                     self.slot_char[(fe, self.imms[i])] = True
         self.globals = {}          # filled by _detect_globals (simulation-based)
         self.strings = {}
+        self._strptr_globals = set()   # globals read through char derefs /
+                                       # string args (filled by _analyze)
         self._analyzed = False
         self.numeric_vals = set()   # CONST values used as arithmetic operands
         self.argc_f = 0
@@ -222,11 +243,53 @@ class C4Decompiler:
         self._fbody = (body_start, end)
         for s in order:
             self._sim_loop(blocks[s], [], blocks[s].ax_in, [], s)
+        self._seed_branch_targets(order)
         self._fold_all(order)
         self._propagate(order)
+        self._seed_branch_targets(order)
         self._fold_all(order)
         self._propagate(order)
         return blocks, body_start, end
+
+    def _seed_branch_targets(self, order):
+        """Seed the entry STACK of single-predecessor branch targets.  The
+        abstract per-block simulation starts every block with an empty stack,
+        but on the real machine a short-circuit's arm blocks (branch targets
+        INSIDE a pending-stack region — a printf argument or assignment target
+        pushed before the whole expression) run with that stack live.  A block
+        whose ONLY predecessor is one branch/fall edge inherits that edge's
+        exit stack (ambiguous merges and fold-owned joins are left to the fold
+        machinery).  Forward edges cascade because `order` is pc-sorted."""
+        preds_map = {s: [] for s in order}
+        for s2 in order:
+            bb = self._blocks[s2]
+            if bb.folded:
+                continue
+            if bb.kind == "jmp":
+                if bb.target in preds_map:
+                    preds_map[bb.target].append(bb)
+            elif bb.kind in ("bz", "bnz"):
+                if bb.target in preds_map:
+                    preds_map[bb.target].append(bb)
+                if bb.end in preds_map:
+                    preds_map[bb.end].append(bb)
+            elif bb.kind == "fall" and not bb.propagated:
+                if bb.end in preds_map:
+                    preds_map[bb.end].append(bb)
+        for s in order:
+            b = self._blocks[s]
+            if b.fjoin or b.folded:
+                continue
+            preds = preds_map.get(s, [])
+            if len(preds) != 1:
+                continue
+            p = preds[0]
+            if s <= p.start:
+                continue          # back edge: loop-entry state may differ
+            if p.stack_out and [t[0] for t in b.stack_out or []] != \
+                    [t[0] for t in p.stack_out]:
+                b.stack_in = list(p.stack_out)
+                self._sim_entry(b)
 
     def _propagate(self, order):
         """Fall-through state propagation: a block whose predecessor falls
@@ -290,9 +353,90 @@ class C4Decompiler:
                 s = self.cstring_at(a)
                 if s and all(32 <= c < 127 or c in (9, 10, 13) for c in s):
                     self.strings[a] = s
+        self._strptr_globals = self._scan_string_ptr_globals()
         # re-simulate everything once globals/strings are final
         for e in sorted(self.funcs):
             self.build_function(e, rebuild=True)
+
+    # ------------- string-pointer global discrimination ------------- #
+    _GLOBAL_CAP = 0x100000       # data pool + globals region; heap is above
+
+    def _scan_minipass(self, si_addrs=None):
+        """Linear per-function mini-simulation.  si_addrs=None: collect the
+        CONST addresses SI/SC stores pop (pass A).  Else: track which of
+        those globals' LOADED values flow into a char deref (LC) or a
+        syscall string argument (pass B -> string-pointer globals)."""
+        strptr = set()
+        for fe in sorted(self.funcs):
+            b0 = fe + 1 if self.op_at(fe) == ENT else fe
+            stack, ax = [], None
+            for i in range(b0, self.ends[fe]):
+                op, imm = self.ops[i], self.imms[i]
+                if op == IMM:
+                    ax = imm if DATA_BASE <= imm < self._GLOBAL_CAP else ("v",)
+                elif op == LEA:
+                    ax = ("v",)      # &local (LEA;LI is a local read)
+                elif op == PSH:
+                    stack.append(ax)
+                    ax = None
+                elif op == LI:
+                    ax = ("g", ax) if si_addrs is not None and \
+                        isinstance(ax, int) and ax in si_addrs else ("v",)
+                elif op == LC:
+                    if isinstance(ax, tuple) and ax[0] == "g":
+                        strptr.add(ax[1])
+                    ax = ("v",)
+                elif op == ADDOP:
+                    ln = stack.pop() if stack else ("v",)
+                    if isinstance(ax, tuple) and ax[0] == "g":
+                        pass                      # ptr + int keeps the tag
+                    elif isinstance(ln, tuple) and ln[0] == "g":
+                        ax = ln
+                    else:
+                        ax = ("v",)
+                elif op in _BIN:
+                    if stack:
+                        stack.pop()
+                    ax = ("v",)
+                elif op in STRIPE:
+                    a = stack.pop() if stack else ("v",)
+                    if si_addrs is None and isinstance(a, int):
+                        strptr.add(a)             # pass A: a store target
+                    ax = ("v",)
+                elif op == JSR:
+                    k = 0
+                    if self.op_at(i + 1) == ADJ:
+                        k = self.imms[i + 1] // WORD
+                    if k:
+                        del stack[len(stack) - k:]
+                    ax = ("v",)
+                elif op in SYSCALL_OPS and not (op == EXIT and
+                                                self.op_at(i + 1) != ADJ):
+                    k = 0
+                    if self.op_at(i + 1) == ADJ:
+                        k = self.imms[i + 1] // WORD
+                    args = stack[len(stack) - k:] if k else []
+                    if k:
+                        del stack[len(stack) - k:]
+                    for a in args:
+                        if isinstance(a, tuple) and a[0] == "g":
+                            strptr.add(a[1])     # string-argument use
+                    ax = ("v",)
+                elif op in BRANCH_OPS or op == LEV:
+                    stack, ax = [], None
+        return strptr
+
+    def _scan_string_ptr_globals(self):
+        """Globals whose stored value is READ as a string (char deref or a
+        syscall string argument) — the ``char *gs = "hey"`` shape.  ONLY
+        these get a stored data-segment address re-emitted as a string
+        literal; the same numeric value stored into a global used as an
+        INTEGER base (e.g. the selfhost compiler's DATA_BASE = 65536, which
+        aliases its first string literal) stays numeric."""
+        si_addrs = self._scan_minipass(None)
+        if not si_addrs:
+            return set()
+        return self._scan_minipass(si_addrs)
 
     def _sim_loop(self, b, stack, ax, stmts, pc):
         while pc < b.end:
@@ -347,7 +491,16 @@ class C4Decompiler:
                 if addr[1] == CONST and addr[2] is not None and \
                         DATA_BASE <= addr[2] < self.data_top and addr[2] % WORD == 0:
                     addr = (self._global_name(addr[2]), GADDR, addr[2])
-                ax = (self._assign_text(addr, ax[0] if ax else "?", op), VAL, None)
+                # a data-segment address stored AS A VALUE into a global the
+                # program READS as a string (char *gs = "hey") renders as the
+                # literal so the recompiled unit uses its own consistent
+                # layout; the same value into an integer-use global (e.g. a
+                # DATA_BASE constant aliasing a string) stays numeric
+                val = self._lit(ax) if (
+                    addr[1] == CONST and addr[2] in self._strptr_globals
+                    and ax is not None and ax[1] == CONST
+                    and ax[2] in self.strings) else (ax[0] if ax else "?")
+                ax = (self._assign_text(addr, val, op), VAL, None)
                 pc += 1
             elif op == JSR:
                 argc = 0
@@ -440,17 +593,76 @@ class C4Decompiler:
                 break
         # UNDO statement-level folds: if the join merely flushed the folded
         # expr as its first statement, prefer an `if` (same bytecode, more
-        # readable).  Re-simulate the join RAW.
+        # readable).  Re-simulate the join RAW.  A join can be seeded by
+        # SEVERAL composed folds (flat &&/||/?: convergence — every member of
+        # the chain folds into the same convergence block): it is
+        # statement-level for ALL of them, and undoing only the first would
+        # leave the others folded (their regions skipped at emission, the
+        # statements dropped).  Mark every such join, then undo every fold
+        # into a marked join.
+        marked = set()
         for s in order:
             b = self._blocks[s]
             if b.folded and b.target in self._blocks and not b.stack_out:
-                j = self._blocks[b.fold_next]
-                if not j.stack_in and j.stmts and \
+                j = self._blocks.get(b.fold_next)
+                if j is not None and not j.stack_in and j.stmts and \
                    j.stmts[0].startswith("(") and j.stmts[0].endswith(");"):
-                    b.folded = False
-                    b.fold_next = None
-                    j.ax_in = None
-                    self._sim_entry(j)
+                    marked.add(b.fold_next)
+        for s in order:
+            b = self._blocks[s]
+            if b.folded and b.fold_next in marked and not b.stack_out:
+                j = self._blocks[b.fold_next]
+                b.folded = False
+                b.fold_next = None
+                j.ax_in = None
+                self._sim_entry(j)
+        self._validate_fold_joins(order)
+
+    def _validate_fold_joins(self, order):
+        """JOIN-UNIFORMITY validation.  A fold's seeded join value is sound
+        only if every branch that reaches the join delivers that value.
+        Branches from inside the fold's span are its own operands; a branch
+        from OUTSIDE the span is sound exactly when it is itself part of a
+        composition over the same join — an outer && / || / ?: fold whose
+        span covers it, or a fold into the same join (its BZ delivers 0 ==
+        the composed condition's false value, e.g. ``A && (x || y)`` where
+        the outer BZ and the inner BNZ share one convergence block).
+        A foreign branch with NO such covering fold delivers an uncontrolled
+        value at the join (a statement-level ``if`` whose target the inner
+        fold hijacked): undo EVERY fold into that join — their seeded texts
+        compose into one expression and must be re-emitted as nested ifs."""
+        while True:
+            bad_join = None
+            for s in order:
+                b = self._blocks[s]
+                if not b.folded or b.fold_next not in self._blocks:
+                    continue
+                J = b.fold_next
+                for s2 in order:
+                    p = self._blocks[s2]
+                    if p is b or p.folded or p.kind not in ("bz", "bnz", "jmp"):
+                        continue
+                    if p.target != J or s <= s2 < J:
+                        continue
+                    # foreign branch: covered by a fold spanning it?
+                    covered = any(
+                        f.folded and f.fold_next == J and f.start <= s2 < f.fold_next
+                        for f in self._blocks.values())
+                    if not covered:
+                        bad_join = J
+                        break
+                if bad_join is not None:
+                    break
+            if bad_join is None:
+                return
+            for s2 in order:
+                b2 = self._blocks[s2]
+                if b2.folded and b2.fold_next == bad_join:
+                    b2.folded = False
+                    b2.fold_next = None
+            j = self._blocks[bad_join]
+            j.ax_in = None
+            self._sim_entry(j)
 
     def _fold_pass(self, order):
         cands = []
@@ -470,15 +682,36 @@ class C4Decompiler:
             T = self._effective_join(T)
             if T <= s:
                 continue
-            if self._region_has_stmts(b.end, T):
+            # the forward jmp ending at T: the ternary else-jump, whose block
+            # also CARRIES the then-arm when the arm is plain (arm + JMP in
+            # one basic block — no branch inside the arm to split it)
+            jb = None
+            for s2 in order:
+                bb = self._blocks[s2]
+                if bb.kind == "jmp" and bb.end == T and bb.target >= T \
+                   and bb.start >= b.end:
+                    jb = bb
+                    break
+            if self._region_has_stmts(b.end, T) and not (
+                    jb is not None and jb.start == b.end
+                    and not self._region_has_stmts(b.end, T, exclude=jb)):
                 continue
             cond = b.ax_out[0] if b.ax_out else None
-            if cond is None:
+            if cond is None or "<ax?>" in cond:
+                # no reconstructed condition (or the branch block has not
+                # been seeded by the fold that feeds it yet) — folding now
+                # would bake ``<ax?>`` into the join.  Defer to a later pass.
+                continue
+            if any(t[0] == "<ax?>" for t in b.stack_out):
+                # the branch's pending stack is not materialized yet — an
+                # EARLIER-in-program fold (a ternary/short-circuit whose join
+                # IS this branch block) seeds it; folding now would bake
+                # ``<ax?>`` into the join.  Defer to a later pass.
                 continue
             if b.kind == "bnz":
                 if not self._region_resim(b.end, T, b.stack_out):
                     continue
-                rhs = self._region_expr(b.end, T)
+                rhs = self._region_expr(b.end, T, b.stack_out)
                 if rhs is not None:
                     j = self._blocks[T]
                     j.ax_in = (f"({cond} || {rhs})", VAL)
@@ -491,32 +724,32 @@ class C4Decompiler:
                 continue
             # BZ: either && or ?:
             jm = self._blocks.get(T - 1) if T - 1 in self._blocks else None
-            # find the block just before T whose kind is 'jmp' forward
-            jb = None
-            for s2 in order:
-                bb = self._blocks[s2]
-                if bb.kind == "jmp" and bb.end == T and bb.target >= T \
-                   and bb.start >= b.end:
-                    jb = bb
-                    break
             if jb is not None and jb.target in self._blocks:
                 J = jb.target
-                a = self._region_expr(b.end, jb.start)
-                c2 = self._region_expr(T, J)
-                if a is not None and c2 is not None and \
-                   not self._region_has_stmts(T, J):
-                    j = self._blocks[J]
-                    j.ax_in = (f"({cond} ? {a} : {c2})", VAL)
-                    j.fjoin = True
-                    j.stack_in = list(b.stack_out)
-                    self._sim_entry(j)
-                    b.folded = True
-                    b.fold_next = J
-                    self.stats["folds"] += 1
-                    continue
+                a = self._region_expr(b.end, jb.start, b.stack_out)
+                if a is None and jb.start == b.end:
+                    # the then-arm and its terminating JMP share ONE block
+                    # (the plain-arm ``c ? a : b`` shape): re-simulate the jmp
+                    # block with the branch's pending stack and read the arm
+                    # out of its live AX (or its flushed single statement).
+                    a = self._arm_from_jmp_block(jb, b)
+                if a is not None:
+                    if not self._region_resim(T, J, b.stack_out):
+                        continue
+                    c2 = self._region_expr(T, J, b.stack_out)
+                    if c2 is not None and not self._region_has_stmts(T, J):
+                        j = self._blocks[J]
+                        j.ax_in = (f"({cond} ? {a} : {c2})", VAL)
+                        j.fjoin = True
+                        j.stack_in = list(b.stack_out)
+                        self._sim_entry(j)
+                        b.folded = True
+                        b.fold_next = J
+                        self.stats["folds"] += 1
+                        continue
             if not self._region_resim(b.end, T, b.stack_out):
                 continue
-            rhs = self._region_expr(b.end, T)
+            rhs = self._region_expr(b.end, T, b.stack_out)
             if rhs is not None:
                 j = self._blocks[T]
                 j.ax_in = (f"({cond} && {rhs})", VAL)
@@ -530,6 +763,8 @@ class C4Decompiler:
     def _sim_entry(self, b):
         ax_in, stack_in = b.ax_in, b.stack_in
         b.ax_in = b.stack_in = None
+        if ax_in is not None:
+            b.join_seed = ax_in
         self._sim_loop(b, list(stack_in) if stack_in else [], ax_in, [], b.start)
 
     def _effective_join(self, T):
@@ -543,6 +778,24 @@ class C4Decompiler:
                     break
             else:
                 return T
+
+    def _arm_from_jmp_block(self, jb, b):
+        """Ternary then-arm recovery when the arm and its terminating JMP are
+        one block (the compiler emits ``[arm instrs][JMP end]`` with no branch
+        inside a plain arm, so the arm never forms its own block).  Re-simulate
+        the jmp block with the branch's pending entry stack; the arm is the
+        block's live AX (unflushed, pending stack non-empty) or its single
+        flushed expression statement (pending stack empty).  Returns None when
+        the block is not a pure value producer."""
+        jb.stack_in = list(b.stack_out)
+        self._sim_entry(jb)
+        if jb.has_ret or jb.stack_out != b.stack_out:
+            return None
+        if jb.ax_out is not None and not jb.stmts:
+            return jb.ax_out[0]
+        if jb.ax_out is None and len(jb.stmts) == 1 and jb.stmts[0].endswith(";"):
+            return jb.stmts[0][:-1]
+        return None
 
     def _region_resim(self, start, end, stack):
         """Re-simulate the rhs chain blocks with the branch's pending stack.
@@ -561,18 +814,28 @@ class C4Decompiler:
                     self._sim_entry(bb)
         return True
 
-    def _region_has_stmts(self, start, end):
+    def _region_has_stmts(self, start, end, exclude=None):
         for s2, b in self._blocks.items():
+            if b is exclude:
+                continue
             if start <= s2 < end and not b.folded and (b.stmts or b.has_ret):
                 return True
         return False
 
-    def _region_expr(self, start, end):
+    def _region_expr(self, start, end, stack=None):
         """The single AX expression produced by the block chain [start, end).
         A folded block contributes its folded value (at its fold_next join) and
-        the walk continues from there."""
+        the walk continues from there.  When the folded chain's join IS the
+        region end (flat convergence: ``A && (x || y)`` / nested ``?:`` share
+        one join), the value delivered at `end` is the join's SEEDED entry —
+        returned so the outer fold can compose with it.
+
+        `stack` is the entry stack the chain inherits from the branch block
+        (an assignment target / call argument pushed before the whole
+        short-circuit expression): a block may leave exactly that stack (it
+        consumed nothing of it, produced nothing) — only NEW residue rejects
+        the chain."""
         ax = None
-        s2 = start
         keys = sorted(self._blocks)
         import bisect
         i = bisect.bisect_left(keys, start)
@@ -582,11 +845,20 @@ class C4Decompiler:
                 if bb.fold_next not in self._blocks:
                     return None
                 i = bisect.bisect_left(keys, bb.fold_next)
+                if bb.fold_next == end:
+                    j = self._blocks[end]
+                    if j.fjoin and j.join_seed is not None:
+                        seed = j.join_seed[0] if isinstance(j.join_seed, tuple) \
+                            else j.join_seed
+                        if "<ax?>" not in seed:
+                            ax = seed      # never compose on an unseeded value
                 continue
             if bb.stmts or bb.has_ret or bb.kind in ("bz", "bnz", "ret"):
                 return None
             if bb.stack_out:
-                return None
+                if stack is None or \
+                        [t[0] for t in bb.stack_out] != [t[0] for t in stack]:
+                    return None
             if bb.ax_out is not None:
                 ax = bb.ax_out[0]
             i += 1

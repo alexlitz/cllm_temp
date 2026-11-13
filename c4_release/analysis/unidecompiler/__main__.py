@@ -6,6 +6,11 @@
   decompile <weights.npz> -o out/ [--corpus DIR]
   perturb <weights.npz> --n 1|10 --eps 1e-6 [--seed 0]  (writes next to src)
   verdict [--corpus DIR] [--out DIR]   run the full verdict table
+  soundness [--corpus DIR] [--out DIR] [--with-fits]
+                                     W-Dec signature-soundness gate
+                                     (adversarial lookalikes must be
+                                     rejected; honest path verified; motif
+                                     grammar + family-key boundary sweeps)
 """
 from __future__ import annotations
 
@@ -47,6 +52,11 @@ def main():
     p = sub.add_parser("verdict")
     p.add_argument("--corpus", default=CORPUS_DEFAULT)
     p.add_argument("--out", default="/dev/shm/unidecomp_probes")
+
+    p = sub.add_parser("soundness")
+    p.add_argument("--corpus", default=CORPUS_DEFAULT)
+    p.add_argument("--out", default="/dev/shm/unidecomp_soundness")
+    p.add_argument("--with-fits", action="store_true")
 
     args = ap.parse_args()
 
@@ -95,6 +105,10 @@ def main():
     elif args.cmd == "verdict":
         from .verdict import run_verdict
         run_verdict(args.corpus, args.out)
+
+    elif args.cmd == "soundness":
+        from .soundness import run_soundness
+        raise SystemExit(run_soundness(args.corpus, args.out, args.with_fits))
 
 
 if __name__ == "__main__":

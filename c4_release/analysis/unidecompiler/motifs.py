@@ -60,7 +60,10 @@ def _coef_key(values):
     if mx == 0:
         return None
     coeffs = np.asarray(values, dtype=np.float64) / mx
-    return tuple(np.round(coeffs, 4).tolist())
+    # canonical (sorted) key: the coefficient MULTISET is the observed
+    # signature — an order-dependent key would misreport a permuted-but-
+    # identical set (e.g. (1,-1) vs (-1,1)) as outside the learned dict
+    return tuple(sorted(np.round(coeffs, 4).tolist()))
 
 
 def _coef_set_ok(values):
@@ -153,7 +156,7 @@ def classify_unit(values: List[float]) -> Tuple[str, Optional[dict]]:
 
     # BITWISE_COEF: {1,-1} / {1,1,-2} / {1,-2}
     svals = sorted(values)
-    if svals in ([1.0, -1.0], [-2.0, 1.0], [-2.0, 1.0, 1.0]):
+    if svals in ([-1.0, 1.0], [-2.0, 1.0], [-2.0, 1.0, 1.0]):
         return "BITWISE_COEF", {"coeffs": svals}
 
     # PLACE_LADDER: every value an exact power of two
