@@ -1,0 +1,243 @@
+{
+ "f0_composition_map": {
+  "fp64_fused": {
+   "cell": "Fp64FusedVerifyCell",
+   "parent": "Fp64WholeFullISAVM",
+   "overrides_vs_parent": [
+    "__init__",
+    "_bitwise_candidates",
+    "_divmod_candidates",
+    "_shift_candidates"
+   ],
+   "replaces": [
+    "serial per-step loop -> K-batched verify_batch (fetch/one-hot/parent _step_candidates/parent commit formula)",
+    "live SortedWholeCAMMemory reads -> _Fp64InjectedCAM positional shim (7 reads/step, READ_SLOT_MAP (0,1,2,3,0,1,0))",
+    "parent _shift_candidates/_divmod_candidates/_bitwise_candidates -> capture-safe clones (device-resident constants); divmod clone: always-\u00a7555-magic-floor + TWO \u00b11 corrector rounds (parent default C4_OPT_MAGIC_FOLD=1: fold to one round() + ONE round); bitwise clone: always 6-weight \u00a7593 gate (parent default C4_OPT_MUL_LEAN=1: 3-weight lean)",
+    "dispatch -> PrecomputedFp64VerifyGraph CUDA graph (claimed dispatch-only)"
+   ]
+  },
+  "limb_fused": {
+   "cell": "FusedVerifyCell",
+   "parent": "Fp32LimbFullISAVM",
+   "overrides_vs_parent": [
+    "__init__"
+   ],
+   "replaces": [
+    "serial per-step loop -> K-batched verify_batch (parent _fetch/_one_hot/_candidates + the parent's own commit formula)",
+    "live HalfLimbCAMMemory reads -> _InjectedCAM positional shim (4 reads/step: SP,AX,BP,BP+4)",
+    "no alive/halted gating + no mem.write inside verify_batch (the driver checks the committed values against the draft instead)",
+    "dispatch -> PrecomputedVerifyGraph CUDA graph (claimed dispatch-only)"
+   ]
+  }
+ },
+ "f1a_read_order_fp64": {
+  "reads_issued": 7,
+  "read_slot_map": [
+   0,
+   1,
+   2,
+   3,
+   0,
+   1,
+   0
+  ],
+  "order_matches": true,
+  "addr_mismatch": null,
+  "ok": true
+ },
+ "f1b_producer_diff_fp64": {
+  "shift_clone_bitwise_mismatches": 0,
+  "shift_first_witness": null,
+  "shift_domain": "16421 values x 4115 counts",
+  "bitwise_clone_bitwise_mismatches": 0,
+  "bitwise_first_witness": null,
+  "bitwise_domain": "320857 pairs x 3 ops, both flag states",
+  "divmod_domain_pairs": 17467,
+  "divmod_clone_vs_parent_mismatches": 0,
+  "divmod_first_witness": null,
+  "divmod_vs_exact_int_mismatches": 0
+ },
+ "f1c_whole_step_fp64": {
+  "batches": 2,
+  "lanes_checked": 1024,
+  "mismatches": 0,
+  "first_witness": null
+ },
+ "f2a_read_order_limb": {
+  "reads_issued": 4,
+  "expected": 4,
+  "ok": true
+ },
+ "f2b_whole_step_limb": {
+  "batches": 2,
+  "lanes": 1024,
+  "mismatches": 0,
+  "first_witness": null
+ },
+ "f1d_gpu_numerics_fp64": {
+  "silu_pm1e6_saturation_gpu": true,
+  "pow2_scalar_bad_k_gpu": [
+   {
+    "k": 11,
+    "cpu": 2048.0,
+    "gpu": 2047.9999999999998
+   },
+   {
+    "k": 21,
+    "cpu": 2097152.0,
+    "gpu": 2097151.9999999998
+   },
+   {
+    "k": 29,
+    "cpu": 536870912.0,
+    "gpu": 536870911.99999994
+   },
+   {
+    "k": 31,
+    "cpu": 2147483648.0,
+    "gpu": 2147483647.9999998
+   },
+   {
+    "k": 39,
+    "cpu": 549755813888.0,
+    "gpu": 549755813887.99994
+   }
+  ],
+  "pow2_ladder_bad_k_gpu": [
+   11,
+   21,
+   29,
+   31
+  ],
+  "pow16_ladder_exact_gpu": true,
+  "shift_ladder_gpu": true,
+  "recip_bit_diff_sample": {
+   "n": 1048576,
+   "n_bit_diff": 241688
+  },
+  "eps_r_sample_gpu": 2.1094237467877974e-15,
+  "eps_r_full_gpu": {
+   "domain": "first 1,073,741,824 divisors",
+   "eps_r_max": 2.1094237467877974e-15,
+   "eps_argmax_b": 100663570,
+   "wall_s": 6.2
+  },
+  "div_margin_bound": {
+   "bound": 9.059906005859375e-06,
+   "magic_floor_band": 1.0,
+   "holds": true
+  },
+  "divmod_gpu_vs_exact_int": {
+   "pairs": 1049885,
+   "mismatches": 0,
+   "first_witness": null
+  },
+  "shift_gpu_vs_exact_int": {
+   "values": 262144,
+   "counts": 38,
+   "shl_mismatches": 1048576,
+   "shr_mismatches": 61,
+   "first_witness": {
+    "n": 11,
+    "v": "0xda0cc786",
+    "gpu": 1715220479,
+    "exact": 1715220480
+   },
+   "note": "pow(2,k) CUDA 1-ulp lanes; see pow2_scalar_bad_k_gpu"
+  },
+  "bitwise_gpu_vs_exact_int": {
+   "lanes": 1699851,
+   "mismatches": 36144,
+   "worst_abs_delta": 1,
+   "first_witness": {
+    "a": "0x800",
+    "b": "0x0",
+    "op": "OR",
+    "gpu": 2047,
+    "exact": 2048
+   },
+   "note": "place-value ladder 2**k with CUDA pow(2,k) 1-ulp lanes"
+  },
+  "mul_gpu_vs_exact_int": {
+   "lanes": 1699851,
+   "mismatches": 0,
+   "first_witness": null
+  },
+  "verify_batch_gpu_vs_cpu": {
+   "batches": 4,
+   "lanes": 2048,
+   "mismatches": 1,
+   "first_witness": {
+    "batch": 3,
+    "lane": 441,
+    "op": "XOR",
+    "field": "ax",
+    "gpu": 648397064.9999999,
+    "cpu": 648397065.0
+   },
+   "note": "the same pow-ladder divergence at the committed-cell level (fail-closed under the driver's all_matched check)"
+  },
+  "gates_passed": true,
+  "divergence_findings": {
+   "pow2_scalar_bad_k": [
+    11,
+    21,
+    29,
+    31,
+    39
+   ],
+   "shift_shl_lanes_off_exact": 1048576,
+   "bitwise_lanes_off_exact": 36144,
+   "verify_batch_lanes_gpu_ne_cpu": 1
+  }
+ },
+ "f2c_gpu_numerics_limb": {
+  "silu_pos_4096a_exact_gpu": true,
+  "silu_neg_4096a_zero_gpu": true,
+  "byte_gate_65536_gpu_vs_cpu_bitwise": true,
+  "byte_gate_65536_gpu_vs_exact": true,
+  "pow2_halves_gpu_vs_cpu_bitwise": true,
+  "pow2_halves_exact": true,
+  "verify_batch_gpu_vs_cpu": {
+   "batches": 4,
+   "lanes": 2048,
+   "mismatches": 0,
+   "first_witness": null
+  }
+ },
+ "f1e_end_to_end_fp64": {
+  "echo": {
+   "overall_ok": true,
+   "all_matched": true,
+   "register_linf": 0,
+   "write_linf": 0,
+   "n_steps": 549,
+   "n_verified_steps": 537,
+   "gate_gpu_eq_gcc": true,
+   "gate_gpu_eq_cpu": true,
+   "gate_graph_eq_perbatch": true,
+   "genuine_cell": true,
+   "warm_us_per_step": 1.6887340992966622
+  }
+ },
+ "f2d_end_to_end_limb": {
+  "echo": {
+   "overall_ok": true,
+   "all_matched": true,
+   "register_linf": 0,
+   "write_linf": 0,
+   "n_steps": 549,
+   "n_verified_steps": 537,
+   "gate_gpu_eq_gcc": true,
+   "gate_gpu_eq_cpu": true,
+   "gate_graph_eq_perbatch": true,
+   "genuine_cell": true
+  }
+ },
+ "summary": {
+  "all_ok": true,
+  "failures": [],
+  "wall_s": 53.1,
+  "device": "cuda:0"
+ }
+}
