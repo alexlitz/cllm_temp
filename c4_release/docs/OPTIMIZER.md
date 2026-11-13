@@ -1,5 +1,10 @@
 # OPTIMIZER.md — the DECOMPILER-DRIVEN WEIGHT OPTIMIZER (task-optdecomp)
 
+> **PROOF LAYER (W-B):** every landed pass now has an equivalence proof at the
+> interp_proof standard — [`INTERP_OPT_PROOF.md`](INTERP_OPT_PROOF.md)
+> (`analysis/interp_optimizer/proof_passes.py`): P3 magic-fold ∀ all pairs,
+> MUL_LEAN ∀ 2⁶⁴ 32-bit pairs, MEM_ORD latest-wins exhaustive + Z3.
+
 The weight-level linter/optimizer from the class survey, made real: **decompile
 the min-flop's hand-authored weights to a structure IR -> run dead-code /
 peephole passes over the STRUCTURE -> regenerate the weights through the real
