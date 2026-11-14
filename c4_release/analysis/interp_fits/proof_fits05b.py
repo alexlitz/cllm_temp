@@ -4,21 +4,21 @@ r"""proof_fits05b.py — exactness lemmas for the fits-0.5B (#923) token-pipelin
 COMPACT DIVIDE (wave W-FITS, family (a)).
 
 Subject: ``c4_min/_token_pipeline_divmod.py`` — ``build_compact_whole_value_divmod_blocks``
-on ``TPLayout(896)`` (the 83 fp64 SwiGLU FFN blocks the whole-ISA token pipeline
+on ``TPLayout(896)`` (the 121 fp64 SwiGLU FFN blocks the whole-ISA token pipeline
 ``_token_pipeline_whole_isa.run_program_pipelined`` runs for every DIV/MOD via
 ``run_packed_divmod``), i.e. the pipeline form of the §653 whole-value divide:
 
     host-seeded r = fl(1/b) -> RECIP2 := r -> QF = a*r -> QREM = QF - 0.5
-    -> MSB nibble decompose (ext/snap/reduce, 8 stages) -> Q_c
+    -> MSB nibble decompose (ext/snap x DECOMPOSE_SNAP_PASSES/reduce, 8 stages) -> Q_c
     -> QSC = sum Q_c 16^c -> QB = sum_c silu(S*Q_c)*(16^c*b)/S  (ONE multiply per nibble)
-    -> REM = a - QB, [REM<0], [REM>=b] -> QSC2/REM2 (+-1)
+    -> REM = a - QB, [REM<0], [REM>=b] (the DYADIC flag ramp) -> QSC2/REM2 (+-1)
     -> DIV_RES / MOD_RES decompose at OFFSET 0 (the round-to-nearest snap) -> finalize(b==0)
 
-The blocks are IMPORTED and run unchanged (analysis-only: nothing in c4_min/ is
-modified).  Every lemma runs the ACTUAL block weights (torch fp64, CPU, 1 thread);
-"projected" means the block is evaluated on its nonzero read/write support (the
-other 296-D residual columns carry exactly-zero weights), with a bitwise/dust
-differential against the full-width ``_ffn_forward`` recorded in L9.
+The blocks are IMPORTED and run unchanged (the analysis only reads them).  Every
+lemma runs the ACTUAL block weights (torch fp64, CPU, 1 thread); "projected" means
+the block is evaluated on its nonzero read/write support (the other 296-D residual
+columns carry exactly-zero weights), with a bitwise/dust differential against the
+full-width ``_ffn_forward`` recorded in L9.
 
 WHAT "PROOF" MEANS HERE (same honest scope as INTERP_PROOF / INTERP_FP32LIMB_PROOF):
 numerical-analysis standard.  Every stage is exhausted over its enumerable domain
@@ -31,20 +31,32 @@ the ramp/snap primitives tabulated) plus structured + random composed batteries.
 "Exact" here is DECODE-EXACT with a measured dust bound: every nibble is an integer
 plus |dust| <= D (D recorded), and the pipeline's own ``round()`` readout is exact.
 
-THE CENTRAL FINDING (the FORK class, reported verbatim in L11/W): the "sharp ramp"
-``_step_ge_sharp`` is relu-via-silu with RELU_S = 200 and half-width 0.02, so its
-transfer function g(u) = (silu(u+4) - silu(u))/4, u = 200*(x - thr), is a SMOOTH
-step: for a quotient-estimate QF whose fractional part f sits in a window just
-below 1 (f in ~(0.987, 0.994), depending on b) and whose integer part has its low
-nibble(s) = 0xF, the stage-c>=1 ext ramp at k*16^c - 0.5 is mid-transition, the
-SINGLE snap pass leaves a fractional or leaky quotient nibble, and the ONE-multiply
-q*b amplifies the leak by 16^c*b/2 -> the +-1 correction is defeated.  Per uniform
-random 32-bit pair the class has probability ~1e-5 (observed 4/524,288), so the shipped
-batteries (2000/2000 random + named) were statistically blind to it (expected ~0.02
-hits).  Nothing is weakened: the failing pairs are listed and the clean domain is stated.
-A second, independent finding (L12): the +-1 flags are exact only under
-round-after-multiply (the deployed B=1 GEMV path); a B>1 fp64 GEMM over the 296-D
-residual leaves ~1e-7 flag dust that ls-correct multiplies by b.
+THE TWO W-FITS FINDINGS AND THE FX-5 FIXES (this run is the POST-FIX instrument):
+
+* FORK (was: 4/524,288 random pairs + 9/13 witnesses divergent): the "sharp ramp"
+  ``_step_ge_sharp`` is relu-via-silu with RELU_S = 200 and half-width 0.02, so its
+  transfer function g(u) = (silu(u+4) - silu(u))/4, u = 200*(x - thr), is a SMOOTH
+  step: for a quotient-estimate QF whose fractional part f sits just below 1
+  (f ~ 0.9898) a decompose-stage extract ramp at k*16^c - 0.5 is exactly
+  mid-transition and emits a FRACTIONAL nibble (g = 0.5 at the centre); the SINGLE
+  snap pass did not converge it (the snap map is repelling at t* ~ 0.4898) and the
+  one-multiply q*b amplified the leak by 16^c*b/2, defeating the +-1 corrector.
+  FX-5 FIX: ``DECOMPOSE_SNAP_PASSES = 6`` snap passes at EVERY q-decompose stage
+  (``nibble_logsink_blocks``; the integer-domain offset-0 result decomposes keep
+  one pass).  Each pass shrinks the surviving non-converged f-window by ~60x
+  (measured on the exhaustive k/b pair grid: 1.6e-3..4.5e-3 at 1 pass ->
+  1.29e-6 at 3 -> 1.86e-8 at 4 -> 3.19e-10 at 5 — still 2 failing k-points at
+  b = 3134018729 — -> 0 hits at every tested (b, N) at 6, window ~5e-12, ~46x
+  below the finest reachable frac(a/b) grid quantum 1/b = 2.3e-10), and the
+  worst witness (3989828/10^6) converges at pass 4 — so the sweep + witness
+  tables must now show ZERO failures.
+* L12 batch-order fragility (was: flag dust 3.2e-7 at B=57, 56/57 pairs wrong,
+  |REM2-r| up to 1316): the +-1 flags were formed by cancelling two ~200*rem-scale
+  relu terms with down weight +-fl(0.02) — exact only under round-after-multiply.
+  FX-5 FIX: the dedicated dyadic flag ramp (integer biases {100, 132}, down weight
+  exactly 2^-5) makes every product and partial sum exact, so the flag is bit-exact
+  0/1 under ANY accumulation order; the B=57 comparison is now a HARD GATE (flags
+  bitwise-equal to B=1, 0 wrong).
 
 Run:
     CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
@@ -198,7 +210,7 @@ class NarrowChain:
 
 
 class Pipeline:
-    """Batched compact divide: all 83 blocks on [B, D] residuals (CAM carry = identity,
+    """Batched compact divide: all blocks on [B, D] residuals (CAM carry = identity,
     justified by L8), with the pipeline's own readout."""
 
     def __init__(self, L, blocks, mode: str = "proj"):
@@ -1079,15 +1091,20 @@ def lemma_L9(L, blocks, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None
 
 
 # =========================================================================== #
-# L12 — the ±1 flag formation [rem >= 0] / [rem >= b]: exact under round-after-multiply
-#       (the B=1 GEMV path) for EVERY rem; fragile under fused/reordered accumulation
+# L12 — the ±1 flag formation [rem >= 0] / [rem >= b]: INTEGER biases + DYADIC down
+#       weights (the FX-5 fix) -> the flag is bit-exact under ANY accumulation order
+#       (B=1 GEMV round-after-multiply AND any batched/fused B>1 GEMM).  The
+#       pre-fix ramp (w=0.25, down = ±fl(0.02)) was exact only under
+#       round-after-multiply; a fused multiply-add kept (4*rem+3)*d of low-bit dust
+#       (d = rel.err of fl(0.02), |d| = 2^-55.4) that ls-correct multiplied by b.
 # =========================================================================== #
 def lemma_L12(L, bn, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None:
     ext = L.LOGSINK
     spec = bn["ls-rem"]
     fails: List[str] = []
     checks = 0
-    # locate the two relu units of REM_NEG's step (W_down[REM_NEG, u] = -scale/w/RELU_S = -+0.02)
+    # locate the two relu units of REM_NEG's step (the FX-5 flag ramp: biases
+    # {100, 100+_FLAG_STEP} exact integers, W_down = ±2^-5 exact dyadic)
     units = torch.nonzero(spec["W_down"][ext.REM_NEG] != 0).flatten().tolist()
     relu_units = [u for u in units if spec["W_gate"][u, L.ONE] == 1.0 and (spec["W_up"][u] != 0).sum() > 1]
     wd = [float(spec["W_down"][ext.REM_NEG, u]) for u in relu_units]
@@ -1095,21 +1112,26 @@ def lemma_L12(L, bn, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None:
     info = {"relu_units": relu_units, "W_down": wd, "b_up": bup,
             "W_up_on_STACK0_0": [float(spec["W_up"][u, L.STACK0]) for u in relu_units],
             "W_up_on_QB": [float(spec["W_up"][u, ext.QB]) for u in relu_units]}
-    if len(relu_units) != 2 or sorted(bup) != [100.0, 150.0]:
+    if len(relu_units) != 2 or sorted(bup) != [100.0, 132.0]:
         fails.append(f"unexpected REM_NEG step structure: units {relu_units} b_up {bup} W_down {wd}")
-    w_abs = abs(wd[0]) if wd else 0.02
-    # (a) round-after-multiply exactness: fl((200*rem + 150) * w) == 4*rem + 3 and
-    #     fl((200*rem + 100) * w) == 4*rem + 2 for EVERY integer rem in [0, 2^33) (|REM| < 2^33)
-    #     -> the two hidden units differ by exactly 1 after the down weights -> flag exactly 0/1.
-    #     The analytic condition: w = fl(0.02) = 0.02*(1 + d) with |d| < 2^-54 (checked exactly
-    #     below with Fraction), so (200 rem + 150)*w = (4 rem + 3)(1 + d) lies within 2^-54
-    #     relative of the integer 4 rem + 3, i.e. inside its half-ulp (>= 2^-53 relative) for
-    #     EVERY rem — the product rounds to the integer.  The sweep confirms on the stated domain.
+    w_abs = abs(wd[0]) if wd else 0.03125
+    # (a) ANY-ORDER exactness (the FX-5 structure): the two hidden units are
+    #     silu(200*rem + 132) and silu(200*rem + 100) — EXACT integers (identity above
+    #     37) — and the down weight is exactly 2^-5, so every product hidden*W_down is
+    #     exact (dyadic x integer < 2^53) and every partial sum is an integer multiple
+    #     of 2^-5 below 2^53: the two products differ by exactly 2^-5*32 = 1 and the
+    #     flag is bit-exact 0/1 under ANY summation order, fused or not.  Checked
+    #     exactly: w is dyadic (Fraction denominator a power of two), the biases are
+    #     integers, 32*w == 1, and the sweep verifies hA*w, hB*w and hA*w - hB*w are
+    #     exact for EVERY |rem| < 2^33.
     wq = Fraction(w_abs)
-    d_rel = wq / Fraction(1, 50) - 1
-    info["w_rel_err_log2"] = float(math.log2(abs(d_rel))) if d_rel != 0 else None
-    if abs(d_rel) >= Fraction(1, 2 ** 54):
-        fails.append(f"fl(0.02) relative error {float(d_rel):.3e} >= 2^-54: the analytic exactness condition fails")
+    info["w_dyadic"] = (wq.denominator & (wq.denominator - 1)) == 0 and wq.numerator == 1
+    info["bias_step_dyadic_product"] = 32.0 * w_abs == 1.0
+    if not info["w_dyadic"] or not info["bias_step_dyadic_product"]:
+        fails.append(f"flag down weight {w_abs!r} is not the exact dyadic 2^-5 (or bias step != 32): "
+                     "the any-order exactness argument fails")
+    if sorted(bup) == [100.0, 132.0] and (32.0 * w_abs != 1.0 or 132.0 - 100.0 != 32.0):
+        fails.append("flag ramp bias step is not an exact integer difference")
     n_bad = 0
     first_bad = None
     wt = torch.tensor(w_abs, dtype=torch.float64)
@@ -1128,11 +1150,13 @@ def lemma_L12(L, bn, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None:
         for g in gens:
             for rem in g():
                 rem = sign * rem
-                hA = 200.0 * rem + 150.0
+                hA = 200.0 * rem + 132.0
                 hB = 200.0 * rem + 100.0
                 pa = hA * wt
                 pb = hB * wt
-                bad = (pa != 4.0 * rem + 3.0) | (pb != 4.0 * rem + 2.0) | ((pa - pb) != 1.0)
+                # exactness: the products round-trip (any rounding of pa/pb would
+                # break the x32 round-trip) and cancel to exactly 1
+                bad = ((pa * 32.0 != hA) | (pb * 32.0 != hB) | ((pa - pb) != 1.0))
                 nb = int(bad.sum())
                 if nb and first_bad is None:
                     i = int(torch.nonzero(bad)[0])
@@ -1140,8 +1164,11 @@ def lemma_L12(L, bn, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None:
                 n_bad += nb
                 checks += rem.numel()
     if n_bad:
-        fails.append(f"round-after-multiply exactness fails for {n_bad} rem values, first {first_bad}")
-    # (b) the fragility witness: the SAME block, same input row, B=1 vs B=57 full-width GEMM
+        fails.append(f"dyadic-product exactness fails for {n_bad} rem values, first {first_bad}")
+    # (b) the order-robustness GATE (pre-fix this was the fragility witness: flag dust
+    #     3.2e-7, 56/57 wrong): the SAME 57 large-b pairs, B=1/proj vs B=57 full-width
+    #     GEMM — with the dyadic flag ramp both must be bitwise-equal on the flags and
+    #     0 wrong on (q, r).
     rng = np.random.default_rng(12)
     n = 57
     a = rng.integers(0, 1 << 32, size=n, dtype=np.uint64)
@@ -1150,18 +1177,27 @@ def lemma_L12(L, bn, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None:
     qp, rp, tp, _ = pipe_p.run(a, b, taps)
     qf_, rf_, tf, _ = pipe_f.run(a, b, taps)
     qw, rw = ref_divmod(a, b)
-    flag_dust_full = float(torch.maximum(tf["ls-rem"][:, 1].abs(), (tf["ls-rem"][:, 1] - 1).abs()).min().item())
     neg_dust_full = tf["ls-rem"][:, 1]
     neg_dust_full = torch.minimum(neg_dust_full.abs(), (neg_dust_full - 1).abs())
     geb_dust_full = tf["ls-rem"][:, 2]
     geb_dust_full = torch.minimum(geb_dust_full.abs(), (geb_dust_full - 1).abs())
     neg_dust_proj = tp["ls-rem"][:, 1]
     neg_dust_proj = torch.minimum(neg_dust_proj.abs(), (neg_dust_proj - 1).abs())
+    flags_bitwise = bool((tf["ls-rem"][:, 1:] == tp["ls-rem"][:, 1:]).all().item())
     rem2_err_full = (tf["ls-correct"][:, 1].numpy() - rw.astype(np.float64))
     rem2_err_proj = (tp["ls-correct"][:, 1].numpy() - rw.astype(np.float64))
     n_wrong_full = int(((qf_ != qw) | (rf_ != rw)).sum())
     n_wrong_proj = int(((qp != qw) | (rp != rw)).sum())
-    # scalar (B=1) on a few of the full-width-wrong rows
+    if n_wrong_full:
+        fails.append(f"B=57 full-width GEMM: {n_wrong_full}/{n} pairs WRONG (order fragility) — "
+                     f"first a={int(a[int(np.nonzero((qf_ != qw) | (rf_ != rw))[0][0])])}")
+    if float(neg_dust_full.max()) > 1e-25 or float(geb_dust_full.max()) > 1e-25:
+        fails.append(f"B=57 flag dust: REM_NEG {float(neg_dust_full.max()):.3e} REM_GEB {float(geb_dust_full.max()):.3e} "
+                     "(the dyadic flag ramp must give 0/1 flags +- <=1e-29 far-tail silu leak under any order; "
+                     "the pre-fix fragility was 3.2e-7)")
+    if not flags_bitwise:
+        fails.append("B=57 full-width flags are not BITWISE equal to the projected B=1 flags")
+    # scalar (B=1) cross-check on a sample of rows
     wrong_idx = np.nonzero((qf_ != qw) | (rf_ != rw))[0][:6]
     scalar_rows = []
     for i in wrong_idx:
@@ -1170,23 +1206,25 @@ def lemma_L12(L, bn, pipe_p: Pipeline, pipe_f: Pipeline, quick: bool) -> None:
                             "want": [int(qw[i]), int(rw[i])], "REM_NEG_full": float(tf["ls-rem"][i, 1]),
                             "REM2_err_full": float(rem2_err_full[i])})
         checks += 1
-    _record("L12_flag_formation", "round-after-multiply exactness (analytic |d|<2^-54 + structured sweep) + B>1 GEMM fragility witness",
+    _record("L12_flag_formation", "dyadic-flag any-order exactness (integer biases + 2^-5 down; sweep x32 round-trip) + the B=57 order-robustness GATE",
             f"{'2^22' if quick else '2^24 low + 2^22 below 2^32 + 2^22 below 2^33 + 2^24 random'} rem x 2 signs; "
             f"{n} random large-b pairs B=1/proj vs B=57 full-width",
             checks, fails, {**info,
                             "max_flag_dust_full_batched": {"REM_NEG": float(neg_dust_full.max()), "REM_GEB": float(geb_dust_full.max())},
                             "max_flag_dust_projected": float(neg_dust_proj.max()),
+                            "flags_bitwise_B57_vs_proj": flags_bitwise,
                             "max_|REM2-r|_full_batched": float(np.abs(rem2_err_full).max()),
                             "max_|REM2-r|_projected": float(np.abs(rem2_err_proj).max()),
                             "n_wrong_full_batched": n_wrong_full, "n_wrong_projected": n_wrong_proj,
                             "scalar_B1_on_fullbatched_wrong_rows": scalar_rows,
-                            "mechanism": "REM_NEG = 1 - ([200(rem+0.75)]_+ - [200(rem+0.5)]_+)*0.02: two ~200*rem-scale "
-                                         "terms cancel to a 0/1 flag.  With a separate rounded multiply each term is "
-                                         "EXACTLY 4rem+3 / 4rem+2 (proven above for every |rem| < 2^33), so the flag "
-                                         "is exact; a fused/reordered accumulation keeps the product's low bits "
-                                         "((4rem+3)*delta, delta = rel.err of fl(0.02)) -> dust ~rem*4e-17, which "
-                                         "ls-correct multiplies by b (<= 2^32).  The deployed driver is B=1; any "
-                                         "batched/fused execution of these blocks inherits the fragility (cf. W-F)."})
+                            "mechanism": "REM_NEG = 1 - (silu(200*rem+132) - silu(200*rem+100))*2^-5 (the FX-5 dyadic "
+                                         "flag ramp; pre-fix: w=0.25, down=+-fl(0.02), exact only under "
+                                         "round-after-multiply — a fused multiply-add kept (4rem+3)*delta of low-bit "
+                                         "dust, delta = rel.err of fl(0.02), which ls-correct multiplied by b).  Now "
+                                         "both biases are exact integers (100, 132) and the down weight is exactly "
+                                         "2^-5: every product hidden*W_down is exact and every partial sum is an "
+                                         "integer multiple of 2^-5 below 2^53, so the flag is bit-exact 0/1 under ANY "
+                                         "summation order (verified at B=57 full-width vs B=1 projected, bitwise)."})
 
 
 blocks_global = None
@@ -1323,7 +1361,7 @@ def lemma_L10(L, pipe: Pipeline, quick: bool, full: bool = False) -> dict:
                             "frac_max": float(max((row["frac_QF"] for row in rows), default=0)),
                             "n_N%256==255": int(sum(1 for row in rows if row["floorQF_mod256"] == 255)),
                             "failures": rows}
-    _record("L10_composed_battery", "the whole 83-block compact divide (batched, projected) vs the ISA reference",
+    _record("L10_composed_battery", f"the whole {len(pipe.blocks)}-block compact divide (batched, projected) vs the ISA reference",
             f"ALL a,b<2^{k} + {out['boundary_classes']['n']} boundary + {nR} random full-32-bit", checks, fails, out)
     return out
 
@@ -1363,7 +1401,8 @@ def lemma_L11(L, pipe: Pipeline, quick: bool) -> dict:
             if N in (14, 16, 3) and bad.any():
                 fails.append(f"control class N={N} b={bb} fails at f={fb.min():.5f} (not a low-nibble-F class)")
     out["windows"] = windows
-    # the c=0 three-snap window: N=3 (no F nibble), fine grid around f=0.99 (b=1e6)
+    # the c=0 snap window (pre-fix the "three-snap window"): N=3 (no F nibble),
+    # fine grid around f=0.9898 (b=1e6) — post-FX-5 this must be 0 fail
     bb = 10**6
     k = np.round((0.99 + np.arange(-300, 301) * 1e-6) * bb).astype(np.int64)
     a = (3 * bb + k).astype(np.uint64)
@@ -1372,13 +1411,47 @@ def lemma_L11(L, pipe: Pipeline, quick: bool) -> dict:
     qw, rw = ref_divmod(a, b)
     bad = (q != qw) | (r != rw)
     checks += len(a)
-    out["c0_three_snap_window_N3_b1e6"] = {"n": int(len(a)), "n_fail": int(bad.sum()),
-                                            "f_fail": (k[bad] / bb).tolist()[:20]}
+    out["c0_snap_window_N3_b1e6"] = {"n": int(len(a)), "n_fail": int(bad.sum()),
+                                     "f_fail": (k[bad] / bb).tolist()[:20]}
+    if bad.any():
+        fails.append(f"the c=0 snap window still fails at b=1e6: f={[float(x) for x in (k[bad] / bb)[:5]]}")
     # per-pair probability prediction from the measured windows (N%16==15 class only, dominant)
     wid = [v["f_hi"] - v["f_lo"] for kk, v in windows.items() if ",N=15" in kk and v["f_lo"] is not None]
     pred = (float(np.mean(wid)) / 16.0) if wid else 0.0
     out["predicted_random_pair_fail_prob_from_N15_windows"] = pred
     out["window_widths_N15"] = wid
+    # the RESIDUAL-window GATE (FX-5): the exhaustive k/b pair grid around the
+    # pre-fix window centre f* ~ 0.989828, at the WORST-CASE b for each mid class —
+    # c >= 1 (needs N with 0xF low nibbles): b ~ 2^28 (the largest b with N = 15
+    # reachable); c = 0 (any N, even N = 0): b ~ 2^32.  This is the finest grid
+    # ANY 32-bit pair can land on (spacing 1/b); 0 failures here bounds the
+    # surviving non-converged window below the pair-grid quantum.
+    res = {}
+    for (N, bb2, tag2) in ((15, (1 << 28) - 3, "c1-class worst b"),
+                           (15, 268435463, "c1-class b=2^28+7"),
+                           (0, 3134018729, "c0-class b~2^32"),
+                           (4095, 10**6, "three-F-nibble b=1e6")):
+        k0, k1 = int(0.98970 * bb2), int(0.98995 * bb2)
+        ks = np.arange(k0, min(k1, bb2 - 1) + 1, dtype=np.int64)
+        a2 = (N * bb2 + ks).astype(np.uint64)
+        m2 = a2 < np.uint64(1 << 32)
+        ks, a2 = ks[m2], a2[m2]
+        if not len(ks):
+            continue
+        b2 = np.full(len(ks), bb2, dtype=np.uint64)
+        q2, r2, _ = _run_battery(pipe, a2, b2)
+        qw2, rw2 = ref_divmod(a2, b2)
+        bad2 = (q2 != qw2) | (r2 != rw2)
+        checks += len(ks)
+        res[f"N={N},b={bb2} ({tag2})"] = {
+            "n": int(len(ks)), "n_fail": int(bad2.sum()),
+            "grid_spacing_1/b": 1.0 / bb2,
+            "f_fail": (ks[bad2] / bb2).tolist()[:10]}
+        if bad2.any():
+            i = int(np.nonzero(bad2)[0])
+            fails.append(f"RESIDUAL window hit at N={N} b={bb2}: a={int(a2[i])} "
+                         f"f={ks[i]/bb2:.16f} — the fork is not closed")
+    out["residual_window_gate"] = res
     _record("L11_fork_window", "f-grid sweeps of frac(a/b) per (b, floor-class) through the whole divide",
             f"{len(bs)} b x {len(Ns)} N classes x {len(f_grid)} f + c0 fine grid", checks, fails, out)
     return out

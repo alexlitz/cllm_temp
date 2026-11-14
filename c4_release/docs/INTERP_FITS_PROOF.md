@@ -221,6 +221,59 @@ result JSON), `test_qwen_vanilla_vm.py`, and the four `docs/VANILLA_*.md` report
 
 ---
 
+## FX-5 POSTSCRIPT (2026-11-13) — both W-FITS findings FIXED and re-proven
+
+The two gaps above are closed by wave FX-5 (commits `a21c9082` + `13a2cecf`;
+compute-path only — `C4_LOGSINK_DIV` is DEFAULT OFF and `_token_pipeline_divmod`
+is off every build path, so no golden build reaches the changed code — verified:
+zero `neural_vm` → `c4_min` code imports, `qwen_full_vm._div_logsink()` is False
+under the bare env, and the pre/post-fix `_e2e_battery_916` out-of-range section
+is identical).
+
+* **G-A (the FORK class) — FIXED** by `DECOMPOSE_SNAP_PASSES = 6` snap passes at
+  EVERY stage of the fractional-input decomposes (`ls-q`/`ls-r`) in both builders;
+  the integer-domain offset-0 result decomposes keep one pass.  Mechanism
+  confirmed by block trace (e.g. `30381/1900`: `ls-q-ext1` emits `Q_1 = 0.5`
+  exactly at the ramp centre, the single snap pass leaves `0.982014`, `QSC =
+  15.712`, flags `(0,0)` → no correction).  The snap map is repelling at
+  `t* ≈ 0.4898`, so convergence is geometric in the PASS COUNT; the surviving
+  frac(QF) window was measured on the real chain over the **exhaustive k/b pair
+  grid** (the finest grid any 32-bit pair can land on): 1.6e−3…4.5e−3 (1 pass,
+  pre-fix) → 1.29e−6 (3) → 1.86e−8 (4) → 3.19e−10 (5 — still 2 failing k-points
+  at `b = 3134018729`, right at the 1/b grid quantum) → **0 hits at every tested
+  (b, N) at 6** (window ~5e−12, ≈ 46× below the finest reachable grid quantum
+  1/b = 2.3e−10 at b → 2³²).  Worst witness `3989828/10⁶` converges at pass 4.
+* **G-B (the ±1 flag order fragility) — FIXED** by a dedicated dyadic flag ramp
+  (`_step_ge_flag`): integer biases `{132, 100}` (bias step 200·0.16 = 32 exact)
+  and down weights exactly ±2⁻⁵, so every product and partial sum is exact —
+  the flag is bit-exact 0/1 under ANY GEMM accumulation order.  Pre-fix dust
+  source confirmed exactly: `15398477791 · 2.08e−17 = 3.205e−7` (the fl(0.02)
+  low bits kept by fused accumulation).  B=57 (the L12 methodology): flag dust
+  **0.0** both paths, flags bitwise-equal to B=1, **0/57 wrong** (was 56/57);
+  0/256 wrong at B=256.
+
+**Post-fix proof (`analysis/interp_fits/results/proof_fits05b.json`, ALL PASS):**
+L1–L12 all PASS (9.8e9 checks); **L10: 1,048,576 structured + 1,321 boundary +
+524,288 random → 0 failures** (the 196 random pairs inside the old FORK class all
+pass; scalar crosscheck 384/388 equal); dust on passing pairs \|REM2−r\| ≤ 3.5e−11
+(was 1.5e−9); **L11 residual-window gate: 0 failures** on the exhaustive k-grids
+at the worst-case b per mid class (N=15 @ b≈2²⁸, N=0 @ b≈2³², N=4095 @ 10⁶;
+~980k pairs); **W: 0/13 divergent** (was 9/13); **W2: 0/285 divergent** (was
+36/285).  Batteries: `_e2e_battery_916` 42/42 + 246/246 + 10/10 wide + 400/400
+random (out-of-range section identical to the pre-fix baseline); whole-ISA token
+pipeline 42/42 + 31/31 + **16/16 full-32-bit + 400/400 random**, fit intact
+(per-token d_model 474 ≤ 896, FFN-hidden 1052 ≤ 4864, ≤ 24 layers/token); the
+standalone compact divmod 46/46 named + 2000/2000 random through the REAL
+`run_packed_divmod`; the `C4_DIVMOD_SCHOOLBOOK=1` escape hatch byte-exact
+including the three-F-nibble witness `4095989500/10⁶` (wrong under schoolbook
+pre-fix).
+
+**Cost (the nnz/block delta):** compact divmod 83 → **121 blocks** (4 → 6
+tokens/DIV @cap23), 7,115 → **12,093 nnz** (+4,978, +70%; 3006 units); the
+schoolbook escape hatch 126 → 202 blocks / 50,393 → 60,349 nnz; the
+single-forward `build_sparse("full")` 113 → 178 physical layers (125 inline
+divmod).  Still 4.2× leaner than the schoolbook divide it replaced.
+
 ## Per-family verdict (short form)
 
 | family | ∀-exact on | NOT exact / unproven | witnesses |
