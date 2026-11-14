@@ -416,6 +416,173 @@ Reproduce: `PYTHONHASHSEED=0 OMP_NUM_THREADS=2 python
 analysis/interp_z3_fp2.py` (~40 min, CPU); portfolio:
 `python analysis/interp_z3_fp2.py --portfolio --budget 1200`.
 
+## solver-limited entries, second attempt (W-Z3R)
+
+`analysis/interp_z3_r2.py` → `analysis/interp_sae/results/interp_z3_r2.json`
+(`interp_z3.py` untouched).  Subject: the three entries `interp_z3.py` t1()
+left solver-limited, re-encoded per the W-Z3FP lesson — Int↔BV bridges and
+the SMT core are the wall; pure-BV statements (and, for the multiplier,
+Int-side composition algebra) are not.  Method: validity by UNSAT; every
+attempt (verdict, wall time, host load) recorded append-only in the JSON;
+every family carries a deliberate FALSE variant that must come back SAT.
+
+**1. shr — CLOSED, all 32 shift amounts.**  The original encoding computes
+floor(signed/2^k) in Int (magnitude + ceil correction), wraps in Int, and
+compares to `BV2Int(Int2BV(ai,32) >> k)` — three Int↔BV bridges per query.
+CONTROL (the original encoding re-run verbatim, 90 s/lemma): k=0 PROVEN
+(0.1 s), k=1..16 all unknown (90 s each), k=17 PROVEN 79.9 s, k=24 17.6 s,
+k=31 0.2 s — the committed run's boundary (k ≥ 17 closes, small quotients;
+k ≤ 16 does not) reproduced per-k.  The pure-BV statement of the same fact:
+
+    Extract(31,0, SignExt(32,A) >>a k)  ==  A >>a k          (shr-wrap[k])
+
+SMT-LIB defines `bvashr` as floor-division by 2^shift on the two's
+complement value, so the wide (BV64) ashr IS floor(signed/2^k) and the
+Extract IS the "+wrap" (mod-2^32 truncation) — the two statements are
+equivalent BY CONSTRUCTION, and each side's reasoning is discharged in its
+home theory:
+
+- `shr-floor-char[k]` (BV64): q = s >>a k satisfies 2^k·q ≤ₛ s <ₛ 2^k·(q+1)
+  — the floor characterization of `bvashr` itself, in pure BV;
+- `shr-floor-unique[k]`: that sandwich has at most one q (guarded with
+  `BVMulNoOverflow/Underflow` — UNguarded, the wrapping BV64 products admit
+  spurious sandwiches and the harness caught the first draft SAT);
+- `int-ceil[k]` + `int-neg-floor[k]` (pure Int, no BV): the machine's
+  magnitude/correction formula equals floor on the negative side,
+  `−If(mag%2^k==0, mag/2^k, mag/2^k+1) == (−mag)/2^k` (z3 Int div is floor
+  for positive divisors), and the correction term is the ceil identity.
+
+**32/32 shr-wrap[k] — including all 17 that were open (k=0..16) — prove in
+≤ 0.1 s each on the DEFAULT solver** (plus 32 floor-char + 32 unique + 62
+Int-side lemmas, likewise ≤ 0.1 s).  The wall was the encoding, not the
+mathematics.  Sanity: shr-wrap[k=16] against LOGICAL shift comes back SAT
+with a negative-A counterexample, as it must.
+
+**2. lt — CLOSED.**  The Lean `signed_lt` sign decomposition in PURE BV (no
+Int bridge), against THREE independent signed-compare oracles:
+
+    Or(And(sa==sb, bvult(A,B)), And(sa!=sb, sa==1))  ==  bvslt(A,B)
+
+with (i) z3's own `bvslt` (the term PARSED from SMT-LIB text, so the oracle
+is independent of z3py's operator construction — see the trap note), (ii)
+the flip-MSB construction (invert bit 31 of both, then unsigned compare),
+(iii) the 33-bit subtract (bit 32 of `sext₁(A)−sext₁(B)`, the true
+difference's sign).  All three lemmas + both oracle cross-checks:
+UNSAT, 0.0 s each.  TRAP NOTE (documented in interp_z3.py's comment,
+re-confirmed here): on BitVec args z3py's `A < B`/`A <= B` build bvslt/
+bvsle (SIGNED, AST kind 0x416) while `z3.ULT/ULE` are the unsigned ones —
+the two print identically as `A < B`.  Sanity: the WRONG oracle this wave's
+first draft used — sign-extend both operands and compare UNSIGNED — comes
+back SAT (it maps negatives ABOVE positives); counterexample recorded.  The
+earlier Int-bridge encoding (`interp_z3.py` §6) was the obstacle, exactly as
+its comment predicted ("do not re-add this lemma without a pure-BV oracle").
+
+**3. mul-32x32 (the ZW3b class) — frontier charted precisely; the monolithic
+blast remains open at 32 bits; coverage is complete without it.**
+
+- **Erratum found in interp_z3.py's `mul-vanish`** (`analysis/interp_z3.py`
+  lines 106-107): the NAME says `(ah*bh) << 32 == 0` but the BODY shifts by
+  16 — and the encoded statement is FALSE: re-run VERBATIM it returns SAT in
+  0.7 s with counterexample A=0xFFFF0000, B=0x00010000 (ah·bh=65535,
+  <<16 = 0xFFFF0000 ≠ 0).  The intended fact is true and trivial: the two
+  corrected forms — `(ah*bh) <<u 32 == 0` in BV32 (SMT-LIB bvshl: shift ≥
+  width → 0; the form `proof_deployed.py` T1c already used) and
+  `Extract(31,0, ZeroExt32(ah·bh) << 32) == 0` in BV64 — both prove in 0.0 s.
+  (The erratum is harmless to every committed claim: mul-block[16] + the
+  corrected vanishing + L7 carry the MUL coverage.)
+- **Karatsuba-shaped decomposition, closed:** `blk8` (8-bit operands, 4-bit
+  halves — one level below interp_z3's blk16) 0.2 s; the SPLIT ALGEBRA in
+  pure Int with abstract pinned block products — 16-bit split
+  (`(al+2^16·ah)·(bl+2^16·bh) ≡ Pll + 2^16·(Plh+Phl) mod 2^32`, pins
+  `Pij := ai·bj`) and byte split (16 pins, the 10 surviving i+j ≤ 3 terms) —
+  0.0 s and 0.2 s; `bridge8` — the BV block multiplier equals the Int block
+  product, `BV2Int(ZeroExt24(x8)·ZeroExt24(y8)) == xi·yi` with
+  `xi=BV2Int(x8)` — 0.0 s (the one Int↔BV meeting point, 8 bits wide, is
+  cheap; it is the 32-bit-wide bridge that is the wall).  Sanity: blk8 with
+  the wrong shift and compose-int with a wrong pin both SAT.
+- **The monolithic width ladder** (`mono[w]`: the half-split composed
+  expression == the monolithic `A*B` product, all BV): 8 bits 0.2-0.3 s,
+  12 bits 77.6-91.7 s (default and bare bit-blast pipeline), 16 bits
+  UNKNOWN at 300 s (interp_z3 encoding re-run), 600 s default and 600 s
+  bare — i.e. the 16-bit instance (interp_z3's committed `mul-block[16]`,
+  budget 300 s) sits exactly ON the solver cliff: it closed in the committed
+  run, and does not re-close under today's host load (load 100-230 during
+  these attempts; z3's timeout is wall-clock; two seed-varied bare-pipeline
+  retries, sat.random_seed 7/42 at 900 s under load ~100, also time out —
+  the committed close was the lucky edge of the cliff, not a robust width).
+  20 and 24 bits: unknown at
+  600 s under both pipelines; 28 bits: unknown at 900 s under both; 32
+  bits: unknown at 1500 s (bare pipeline), 1500 s (default), 900 s
+  (`qffpbv`), 602 s (`qfbv`).  Nothing at ≥ 16 bits closes today; the
+  frontier is a WIDTH cliff at 12 < w ≤ 16 for z3 5.4.1 single-threaded —
+  the classic hard-SAT multiplier-equivalence class (CDCL has no short
+  resolution proofs for structurally different multipliers; the W-Z3FP
+  portfolio's bare-pipeline trick does NOT help here because there is no
+  rounding chain to decompose — both circuits are exact).
+- **Why the residual is purely cosmetic:** the machine's MUL coverage needs
+  exactly (a) each fp half-product term exact (L7, exhausted 2^32 outer
+  products, dust 0.0), (b) the integer recombine ≡ a·b mod 2^32 — which is
+  the SPLIT ALGEBRA (pure Int, 0.0 s here; also Lean `mul_decompose`,
+  machine-checked, and `proof_deployed` T1c), plus (c) the vanishing hh
+  term (corrected form, 0.0 s).  The monolithic 32×32 BV blast asks the
+  SAT solver to re-derive (b)+(c) structurally through two full multiplier
+  circuits — the one statement with no solver-independent coverage role.
+
+**Final table** (all attempts in `interp_z3_r2.json`; times are wall-clock
+under host load 100-260 — load recorded per attempt):
+
+| entry | encoding | pipeline | verdict | time |
+|---|---|---|---|---|
+| shr-wrap[k=0..31] | pure BV (BV64 ashr + truncate vs BV32 ashr) | default | 32/32 PROVEN | ≤0.1 s each |
+| shr-floor-char[k=0..31] | pure BV64 | default | 32/32 PROVEN | ≤0.1 s each |
+| shr-floor-unique[k=0..31] | pure BV64 + no-overflow guards | default | 32/32 PROVEN | 0.1 s each |
+| int-ceil / int-neg-floor[k=1..31] | pure Int | default | 62/62 PROVEN | 0.0 s each |
+| shr-orig CONTROL k=0 | Int floor-div + BV2Int bridge (interp_z3 verbatim) | default | PROVEN | 0.1 s |
+| shr-orig CONTROL k=1..16 | same | default | 16× unknown | 90 s each |
+| shr-orig CONTROL k=17 / 24 / 31 | same | default | PROVEN | 79.9 / 17.6 / 0.2 s |
+| lt decomp == bvslt (native, parsed SMT-LIB) | pure BV | default | PROVEN | 0.0 s |
+| lt decomp == flip-MSB unsigned compare | pure BV | default | PROVEN | 0.0 s |
+| lt decomp == 33-bit subtract sign | pure BV | default | PROVEN | 0.0 s |
+| lt oracle cross-checks (2) | pure BV | default | 2/2 PROVEN | 0.0 s |
+| mul blk8 (8-bit operands, 4-bit halves) | pure BV | default | PROVEN | 0.2 s |
+| mul blk16 (= mono16; interp_z3 mul-block[16] restated) | pure BV | default | unknown | 300 s (budget) |
+| mul vanish-orig VERBATIM (interp_z3 body) | pure BV | default | **SAT — ERRATUM** (counterexample recorded) | 0.7 s |
+| mul vanish-fix (overshoot / BV64) ×2 | pure BV | default | 2/2 PROVEN | 0.0 s |
+| mul compose-int (16-split; byte-split) | pure Int, abstract pins | default | 2/2 PROVEN | 0.0 / 0.2 s |
+| mul bridge8 (BV block mult == Int product) | BV+Int bridge, 8-bit | default | PROVEN | 0.0 s |
+| mul mono8 / mono12 | pure BV | default + bare | 4/4 PROVEN | 0.2-91.7 s |
+| mul mono16 | pure BV | default + bare | unknown ×2 | 600 s each |
+| mul mono16 seed probes | pure BV | bare + sat.random_seed 7 / 42 | 2× unknown | 900 s each (load ~100) |
+| mul mono20 / mono24 | pure BV | default + bare | 4× unknown | 600 s each |
+| mul mono28 | pure BV | default + bare | 2× unknown | 900 s each |
+| mul mono32 (the ZW3b class) | pure BV | bare / default / qffpbv / qfbv | 4× unknown | 1500 / 1500 / 900 / 602 s |
+| sanities (shr-vs-lshr, wrong lt oracle, wrong blk8 shift, wrong compose pin) | — | default | 4/4 SAT as expected | ≤0.4 s |
+
+Tally: 290 attempt records in `interp_z3_r2.json`, 259 met expectation —
+the 31 exceptions are exactly the 16 original-encoding shr controls (k =
+1..16) and the 15 monolithic-ladder/mono32/blk16 unknowns recorded verbatim
+above; peak solver-process RSS 172 MB.
+
+Honest scope: (i) solver certificates (UNSAT/SAT), not proof objects — same
+standard as the rest of the Z3 layer; (ii) the mono-ladder timings are
+upper bounds under load — proofs that close under load 100-260 close at
+least as fast idle, and the five observed timeouts at 16 bits (300 s
+re-run, 600 s × 2 pipelines, 900 s × 2 seeds) are the committed-run vs
+today contrast noted above; (iii) the pure-BV shr
+statement's equivalence to interp_z3's Int statement is by construction
+(SMT-LIB bvashr/floor semantics + BV2Int bijection), witnessed by the
+floor-characterization and uniqueness lemmas on the BV side and the
+ceil/neg-floor lemmas on the Int side — the two theories are never bridged
+inside one query.
+
+Reproduce (CPU, one solver thread per process):
+`PYTHONHASHSEED=0 OMP_NUM_THREADS=1 python analysis/interp_z3_r2.py`
+(fast stages ~6 min incl. the 300 s blk16 attempt);
+`--only shr-control --control-budget 90` (~30 min);
+`--only mul-ladder` (~70 min at the caps);
+`--only mul-mono32 --mono32-budget 1500` (~75 min);
+`--only mul16-seed` (~30 min).
+
 ## Lean extension (W-Lean2)
 
 `analysis/interp_lean2.lean` extends the Lean layer in the three directions
