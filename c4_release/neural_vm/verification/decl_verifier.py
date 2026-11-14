@@ -3771,11 +3771,27 @@ def verify_rule_scopes(
 
     If ``require_scope`` is False (default), rules without a scope are
     silently skipped (opt-in adoption).
+
+    FX-7 (W-IR F2): scope literals in the LEGACY dim-presence language
+    (``"MARK_AX and OP_EQ"``, ``"IS_BYTE and TEMP+3"``, ... -- the language
+    docs/FFN_RULE_MIGRATION_PATTERN.md sec. 4 documents as the checkable
+    one) are accepted via :func:`predicates.parse_with_legacy`, which
+    translates each legacy atom to its declared dim-registry semantics.
+    Atoms with no declared semantics still fail loud as
+    ``scope_parse_error``.
     """
-    from neural_vm.verification.predicates import parse, entails, explain_failure
-    from neural_vm.verification.effective_predicate import effective_predicate
+    from neural_vm.verification.predicates import (
+        entails,
+        explain_failure,
+        parse_with_legacy,
+    )
+    from neural_vm.verification.effective_predicate import (
+        dim_semantics_map,
+        effective_predicate,
+    )
 
     issues: List[Dict] = []
+    semantics_map = dim_semantics_map(registry)
 
     rules = _collect_ffn_rules_from_op(op)
 
@@ -3790,7 +3806,7 @@ def verify_rule_scopes(
             continue
 
         try:
-            scope_pred = parse(scope_str)
+            scope_pred = parse_with_legacy(scope_str, semantics_map)
         except Exception as e:
             issues.append({
                 "kind": "scope_parse_error",

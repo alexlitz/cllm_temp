@@ -2,15 +2,15 @@
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
   "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
-  "compiler_head_sha": "2e44e2108d9c8095b4c1f1df92d40831566f1764",
+  "compiler_head_sha": "d2e096add5264f5e5a5ed62e1defa4d0d7cffcc2",
   "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-14T00:08:18",
+  "timestamp": "2026-11-14T00:24:16",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 11.4,
-  "max_rss_mb": 538.8
+  "elapsed_s": 21.9,
+  "max_rss_mb": 544.0
  },
  "families": {
   "FFNRule.constant_write": {
@@ -19,7 +19,7 @@
    "coverage": {
     "grid": "8 condition patterns (empty / duplicate / offset / negative weight) x 6 thresholds (incl 0.0 and -1.0) x 6 write patterns (incl duplicate-dim and empty) = 288 instances; EXHAUSTIVE over the grid",
     "instances": 288,
-    "seconds": 0.6,
+    "seconds": 0.8,
     "shipped_gate_sample": "50/60 ok"
    },
    "result": "PASS",
@@ -35,7 +35,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 4.3,
+    "seconds": 10.4,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -58,7 +58,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 30,
-    "seconds": 0.2,
+    "seconds": 2.0,
     "shipped_gate_sample": "30/30 ok"
    },
    "result": "PASS",
@@ -81,7 +81,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 17,
-    "seconds": 0.0,
+    "seconds": 0.5,
     "shipped_gate_sample": "17/17 ok"
    },
    "result": "PASS",
@@ -127,7 +127,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 12,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "12/12 ok"
    },
    "result": "PASS",
@@ -173,7 +173,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -474,34 +474,27 @@
    }
   },
   "INV-S scopes / dominates_at / census": {
-   "pass_cases": 3,
-   "flag_cases": 2,
-   "parse_errors": 1,
+   "pass_cases": 4,
+   "flag_cases": 3,
+   "parse_errors": 0,
    "census": {
     "files": 9,
-    "scope_literals": 138,
-    "parse_ok": 86,
-    "parse_error": 52,
+    "scope_literals": 140,
+    "parse_ok": 140,
+    "parse_error": 0,
     "examples_ok": [
+     "flag_gated_ops.py: IO_IN_OUTPUT_MODE AND OUTPUT_BYTE_LO+0 AND OUTPUT_BYTE_HI+0",
+     "flag_gated_ops.py: LAST_WAS_THINKING_START",
      "l10_ops.py: mark ==\n        AX",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP"
+     "l10_ops.py: IS_BYTE and TEMP+3",
+     "l10_ops.py: MARK_AX and OP_EQ",
+     "l10_ops.py: MARK_AX and OP_EQ"
     ],
-    "examples_error": [
-     "flag_gated_ops.py: 'IO_IN_OUTPUT_MODE AND OUTPUT_BYTE_LO+0 AND OUTPUT_BYTE_HI+0' -> unexpected character '+' at position 36",
-     "flag_gated_ops.py: 'LAST_WAS_THINKING_START' -> unknown atom: 'LAST_WAS_THINKING_START' at position 0",
-     "l10_ops.py: 'IS_BYTE and TEMP+3' -> unexpected character '+' at position 16",
-     "l10_ops.py: 'MARK_AX and OP_EQ' -> unknown atom: 'MARK_AX' at position 0",
-     "l10_ops.py: 'MARK_AX and OP_EQ' -> unknown atom: 'MARK_AX' at position 0",
-     "l10_ops.py: 'MARK_AX and (OP_EQ or OP_NE or OP_LT or OP_GT or OP_LE or OP_GE)' -> unknown atom: 'MARK_AX' at position 0"
-    ]
+    "examples_error": []
    },
    "result": "PASS",
    "failures": [],
-   "census_finding": "production scope= strings split across TWO languages: the closed-set predicate DSL (parses; checkable by verify_rule_scopes) and a legacy dim-presence language (UPPERCASE dim atoms, e.g. 'MARK_SE_ONLY and OP_ADJ') that predicates.parse rejects with 'unknown atom'. verify_rule_scopes reports those as scope_parse_error -- the scope contract for those rules is unchecked (finding; not fixed here)."
+   "census_finding": "FX-7 F2 fixed: the legacy dim-presence scope language (the one docs/FFN_RULE_MIGRATION_PATTERN.md sec. 4 documents as the checkable one) is translated by predicates.parse_with_legacy into the closed DSL via each atom's declared registry/band semantics; verify_rule_scopes now checks those literals. The census must show 0 parse errors."
   },
   "CHECK-S step idealization vs silu algebra": {
    "rule": "constant_write(A,1.0) thr=0.5 write 2/S",

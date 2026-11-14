@@ -43,9 +43,11 @@ residual slot (a dim-liveness merge onto a same-width donor whose lifetime
 
 Public API
 ----------
-    register_residual_band(name, size, *, owner, flag=None, never_share=False)
+    register_residual_band(name, size, *, owner, flag=None, never_share=False,
+                           semantics=None)
     collect_registered_residual_bands() -> Dict[str, int]
     collect_never_share_band_names() -> Set[str]
+    collect_registered_band_semantics() -> Dict[str, str]   # FX-7 F2
     register_band_category(name, category, role)        # Phase 7.E.0 Bug-B
     collect_registered_band_categories() -> List[Tuple[str, str, str]]
 
@@ -67,6 +69,12 @@ class _BandSpec:
     flag: Optional[Callable[[], bool]]
     # True => name is threaded into the compiler's _LIVENESS_NEVER_SHARE set.
     never_share: bool
+    # FX-7 (W-IR F2): optional position-semantics predicate string (the
+    # closed predicate-DSL language of ``verification/predicates.py``)
+    # describing WHERE the band's cells are live.  Pure metadata for the
+    # scope verifier's legacy-atom translation -- never read on any
+    # weight-authoring path, so declaring it is byte-identity-safe.
+    semantics: Optional[str] = None
 
 
 # Insertion-ordered registry. Import-time population from the op modules means
@@ -85,6 +93,7 @@ def register_residual_band(
     owner: str,
     flag: Optional[Callable[[], bool]] = None,
     never_share: bool = False,
+    semantics: Optional[str] = None,
 ) -> None:
     """Declare an over-width residual band owned by ``owner``.
 
@@ -107,6 +116,14 @@ def register_residual_band(
             ``_LIVENESS_NEVER_SHARE`` set so the dim-liveness allocator keeps
             it in a private slot (required for carry / dump bands that hold
             cross-step or cross-op state).
+        semantics: optional position-semantics predicate string (closed
+            predicate DSL, ``verification/predicates.py``) declaring WHERE
+            the band's cells are live.  Consumed by the scope verifier's
+            legacy dim-presence translation (FX-7 / W-IR F2) via
+            :func:`collect_registered_band_semantics`; never read on a
+            weight-authoring path (name-table metadata only, like
+            ``register_band_category``), so declaring it is
+            byte-identity-safe.
 
     Re-registering the SAME (name, size, owner) is idempotent (supports module
     re-import under test reload). Registering the same NAME with a different
@@ -130,7 +147,8 @@ def register_residual_band(
     for existing in _REGISTRY:
         if existing.name == name:
             if (existing.size == size and existing.owner == owner
-                    and existing.never_share == never_share):
+                    and existing.never_share == never_share
+                    and existing.semantics == semantics):
                 # Idempotent re-registration (e.g. module reload under test).
                 return
             raise ValueError(
@@ -143,10 +161,25 @@ def register_residual_band(
     _REGISTRY.append(
         _BandSpec(
             name=name, size=size, owner=owner, flag=flag,
-            never_share=never_share,
+            never_share=never_share, semantics=semantics,
         )
     )
     _NAMES_SEEN.add(name)
+
+
+def collect_registered_band_semantics() -> Dict[str, str]:
+    """Return ``{band_name: semantics}`` for every band that DECLARES a
+    position-semantics predicate.
+
+    Includes flag-gated bands regardless of their flag state: the scope
+    literals referencing a band exist in the op source whether or not the
+    band is collected into a given build, and the semantics string is
+    what the literal MEANS, not what the current layout contains.
+    Consumed by the scope verifier's legacy-atom translation
+    (FX-7 / W-IR F2).  Pure metadata; no weight path reads it.
+    """
+    return {spec.name: spec.semantics for spec in _REGISTRY
+            if spec.semantics is not None}
 
 
 def collect_registered_residual_bands() -> Dict[str, int]:

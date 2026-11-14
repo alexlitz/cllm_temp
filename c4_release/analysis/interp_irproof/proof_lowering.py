@@ -1963,7 +1963,12 @@ def run_scope_proofs():
         (FFNRule.constant_write(
             conditions=[("MARK_PC", 1.0)], threshold=0.5,
             writes=[("O", 1.0)], scope="MARK_PC and IS_BYTE"),
-         "parse_error", "legacy-language scope"),
+         False, "legacy-language scope (translated; contradictory scope "
+                "flagged)"),
+        (FFNRule.constant_write(
+            conditions=[("MARK_AX", 1.0), ("OP_LEV", 1.0)], threshold=1.5,
+            writes=[("O", 1.0)], scope="MARK_AX and OP_LEV"),
+         True, "legacy-language scope over registry semantics"),
         (FFNRule.constant_write(
             conditions=[("MARK_PC", 1.0)], threshold=0.5,
             writes=[("O", 1.0)], scope="is_byte AND NOT is_byte"),
@@ -2010,6 +2015,16 @@ def run_scope_proofs():
     census = {"files": 0, "scope_literals": 0, "parse_ok": 0,
               "parse_error": 0, "examples_ok": [], "examples_error": []}
     ops_dir = SNAP / "c4_release" / "neural_vm" / "unified_compiler" / "ops"
+    # FX-7 F2: the census now uses the LEGACY-AWARE parse -- the same one
+    # verify_rule_scopes uses -- over the registry UNION the op-local
+    # residual-band semantics (populate band registrations by importing
+    # the ops package).
+    try:
+        import neural_vm.unified_compiler.ops.all_core_ops  # noqa: F401
+    except Exception as _exc:  # noqa: BLE001
+        census["band_registration_import"] = f"failed: {_exc!r}"
+    from neural_vm.verification.effective_predicate import dim_semantics_map
+    semantics_map = dim_semantics_map(registry)
     pat = re.compile(r'scope=("([^"\\]|\\.)*")')
     for py in sorted(ops_dir.glob("*.py")):
         text = py.read_text(errors="replace")
@@ -2021,7 +2036,7 @@ def run_scope_proofs():
             lit = raw[1:-1]
             census["scope_literals"] += 1
             try:
-                PRED.parse(lit)
+                PRED.parse_with_legacy(lit, semantics_map)
                 census["parse_ok"] += 1
                 if len(census["examples_ok"]) < 6:
                     census["examples_ok"].append(f"{py.name}: {lit}")
@@ -2034,14 +2049,18 @@ def run_scope_proofs():
     inv["census"] = census
     inv["result"] = "PASS" if not fails else "FAIL"
     inv["failures"] = fails[:20]
+    if census["parse_error"]:
+        fails.append(
+            f"census: {census['parse_error']} scope literals still "
+            f"unparseable")
+        inv["result"] = "FAIL"
     inv["census_finding"] = (
-        "production scope= strings split across TWO languages: the "
-        "closed-set predicate DSL (parses; checkable by verify_rule_scopes) "
-        "and a legacy dim-presence language (UPPERCASE dim atoms, e.g. "
-        "'MARK_SE_ONLY and OP_ADJ') that predicates.parse rejects with "
-        "'unknown atom'. verify_rule_scopes reports those as "
-        "scope_parse_error -- the scope contract for those rules is "
-        "unchecked (finding; not fixed here).")
+        "FX-7 F2 fixed: the legacy dim-presence scope language (the one "
+        "docs/FFN_RULE_MIGRATION_PATTERN.md sec. 4 documents as the "
+        "checkable one) is translated by predicates.parse_with_legacy "
+        "into the closed DSL via each atom's declared registry/band "
+        "semantics; verify_rule_scopes now checks those literals. The "
+        "census must show 0 parse errors.")
     return inv
 
 

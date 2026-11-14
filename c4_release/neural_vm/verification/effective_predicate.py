@@ -24,6 +24,30 @@ from neural_vm.verification.predicates import (
 )
 
 
+def dim_semantics_map(registry: DimRegistry):
+    """Return ``{dim_name: semantics_predicate_str}`` over the static dim
+    registry UNION the op-local residual-band declarations.
+
+    FX-7 (W-IR F2): op-private over-width bands (``register_residual_band``)
+    live outside the static registry; their bands' owners can now declare a
+    position-semantics predicate at the registration site, and this union
+    is the single source both for the legacy scope-atom translation
+    (:func:`predicates.parse_with_legacy`) and for
+    :func:`effective_predicate` below, so a scope literal and a condition
+    dim referencing the same band resolve to the SAME predicate.
+    """
+    sem = {name: slot.semantics for name, slot in registry.slots.items()
+           if slot.semantics is not None}
+    try:
+        from neural_vm.unified_compiler.ops.residual_band_registry import (
+            collect_registered_band_semantics,
+        )
+        sem.update(collect_registered_band_semantics())
+    except ImportError:
+        pass
+    return sem
+
+
 HARD_BLOCKER_THRESHOLD = 1e6   # |weight| >= this is treated as hard NOT-blocker
 
 # Maximum disjunct count permitted in any single contribution to the

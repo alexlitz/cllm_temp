@@ -908,6 +908,146 @@ def parse(text: str) -> Predicate:
 
 
 # ---------------------------------------------------------------------------
+# FX-7 (W-IR F2): legacy dim-presence scope language
+# ---------------------------------------------------------------------------
+# Production ``scope=`` strings are written in TWO languages.  The closed
+# predicate DSL above is the verifier's native one, but 52/138 live ops
+# literals use the legacy dim-presence language that
+# docs/FFN_RULE_MIGRATION_PATTERN.md §4 documents AS the checkable one
+# ("``scope`` is checked by the declarative verifier ... a Python-like
+# expression over dim-presence atoms"): ``OP_LEV``, ``MARK_PC``,
+# ``IS_BYTE``, ``BYTE_INDEX_0``, ``H1+1``, ``not X``, ``X and Y``,
+# ``X or Y``.  :func:`parse` rejected those ("unknown atom" /
+# "unexpected character '+'"), so their scope contracts went unchecked
+# (fail-loud ``scope_parse_error`` -- the W-IR F2 finding).
+#
+# :func:`parse_with_legacy` closes the gap with a translation shim: each
+# legacy atom is translated to the dim's DECLARED registry semantics (the
+# same mapping :func:`effective_predicate` uses for condition dims), and
+# the result is parsed by the closed-DSL parser.  Band-cell references
+# (``TEMP+3``) resolve to the band's semantics; the ``__never_fires__``
+# sentinel translates to an unsatisfiable predicate; lowercase
+# ``and``/``or``/``not`` are normalized; the legacy mark role ``SE_ONLY``
+# aliases ``SE``.  Atoms with no declared semantics still fail loud.
+
+# Sentinel scope atom used by op authors for rules that intentionally
+# never fire (e.g. disabled-by-construction L14 chain tails).
+_LEGACY_NEVER_FIRES = "__never_fires__"
+
+# Legacy mark-role names that alias a canonical role (``MARK_SE_ONLY`` has
+# registry semantics ``mark == SE``; bare ``mark == SE_ONLY`` literals use
+# the same alias).
+_LEGACY_MARK_ROLE_ALIASES = {"SE_ONLY": "SE"}
+
+# Canonical atom heads whose ARGUMENT region must pass through verbatim
+# (the argument words -- mark roles, opcode names, literals -- are not
+# legacy dim atoms).
+_CANONICAL_ATOM_HEADS = frozenset({
+    "mark", "step_index", "opcode_at_AX", "opcode_in_step", "byte_index",
+    "byte_value", "sp_byte0", "output_lo_nibble", "output_hi_nibble",
+})
+
+_PASS_THROUGH_KINDS = frozenset({
+    "AND", "OR", "NOT", "in", "(", ")", "{", "}", "[", "]", ",", ".", "==",
+    "INT", "HEX",
+})
+
+
+def translate_legacy(text: str, dim_semantics) -> str:
+    """Translate a legacy dim-presence scope expression into the closed
+    predicate DSL.
+
+    ``dim_semantics`` maps dim name -> declared semantics predicate string
+    (see :func:`effective_predicate.dim_semantics_map`).  Tokens making up
+    canonical atoms are passed through verbatim; lowercase boolean
+    operators are uppercased; band-cell offsets (``NAME+k``) are dropped
+    (semantics are declared per band); each remaining legacy atom is
+    replaced by its parenthesized declared semantics.
+
+    Raises ValueError for a legacy atom with no declared semantics (the
+    scope contract stays explicitly unchecked rather than guessed).
+    """
+    import re as _re
+
+    norm = _re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\+(\d+)", r"\1", text)
+    norm = _re.sub(
+        r"\b(and|or|not)\b", lambda m: m.group(1).upper(), norm)
+
+    tz = _Tokenizer(norm)
+    out = []
+    in_atom_args = False   # inside a canonical atom's argument region
+    set_depth = 0
+    while not tz.at_end():
+        kind, value, _pos = tz.consume()
+        if in_atom_args:
+            if kind in ("AND", "OR", "NOT"):
+                out.append(value)
+                in_atom_args = False
+                continue
+            if kind == ")" and set_depth == 0:
+                out.append(value)
+                in_atom_args = False
+                continue
+            if kind == "{":
+                set_depth += 1
+            elif kind == "}":
+                set_depth -= 1
+                if set_depth <= 0:
+                    set_depth = 0
+                    in_atom_args = False
+            if kind == "WORD":
+                value = _LEGACY_MARK_ROLE_ALIASES.get(value, value)
+                if set_depth == 0:
+                    in_atom_args = False
+            out.append(value)
+            continue
+        if kind in _PASS_THROUGH_KINDS:
+            out.append(value)
+            continue
+        if kind == "WORD":
+            if value in _CANONICAL_ATOM_HEADS:
+                out.append(value)
+                in_atom_args = True
+                continue
+            if value in _BOOL_ATOMS:
+                out.append(value)
+                continue
+            if value == _LEGACY_NEVER_FIRES:
+                out.append("(is_byte AND NOT is_byte)")
+                continue
+            if value in _LEGACY_MARK_ROLE_ALIASES:
+                out.append(_LEGACY_MARK_ROLE_ALIASES[value])
+                continue
+            sem = dim_semantics.get(value)
+            if sem is None:
+                raise ValueError(
+                    f"unknown legacy scope atom {value!r}: no semantics "
+                    f"declared in the dim registry; declare one "
+                    f"(register_residual_band(semantics=...) for op-local "
+                    f"bands) or migrate the literal to the closed DSL"
+                )
+            out.append(f"({sem})")
+            continue
+        out.append(value)
+    return " ".join(out)
+
+
+def parse_with_legacy(text: str, dim_semantics):
+    """Parse ``text`` as a scope predicate, accepting the legacy
+    dim-presence language via :func:`translate_legacy`.
+
+    Canonical text parses directly; only on closed-DSL failure is the
+    legacy translation attempted.  Raises ValueError when neither
+    language accepts the text.
+    """
+    try:
+        return parse(text)
+    except ValueError:
+        pass
+    return parse(translate_legacy(text, dim_semantics))
+
+
+# ---------------------------------------------------------------------------
 # Negation pushdown (De Morgan)
 # ---------------------------------------------------------------------------
 

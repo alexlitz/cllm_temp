@@ -87,6 +87,10 @@ register_residual_band(
     "SUB_FULL_BORROW", 1,
     owner="make_layer14_sub_full_borrow_flag_op",
     flag=sub_full_borrow_enabled, never_share=True,
+    # FX-7 (W-IR F2): the flag is written ONLY on genuine SUB byte-1
+    # full-underflow rows (an AX-row opcode flag); rules scoped
+    # ``scope="SUB_FULL_BORROW"`` mean "fires at those SUB rows".
+    semantics="mark == AX AND opcode_at_AX == SUB",
 )
 
 
@@ -102,6 +106,11 @@ register_residual_band(
     "LI_RELOAD_B1", 32,
     owner="make_layer14_sili_b1_capture_op",
     flag=sili_b1_restore_enabled, never_share=True,
+    # FX-7 (W-IR F2): the band carries the loaded AX byte-1 nibbles at the
+    # 16-bit LI-reload byte-1 predictor row (capture and the L25-tail
+    # restore both live on that row); rules scoped
+    # ``scope="LI_RELOAD_B1"`` mean "fires at the LI-reload byte-1 row".
+    semantics="mark == AX AND opcode_at_AX == LI",
 )
 
 
