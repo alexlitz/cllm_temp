@@ -1,15 +1,16 @@
-# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phases 1-2)
+# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phases 1-3)
 
 Artifacts: `analysis/interp_vm1096/` — `build_wiring_map.py` (the scoping
 map generator → `results/wiring_map.json`), `proof_tranche1.py` (the
 first-tranche prover → `results/tranche1.json`), `proof_phase1.py`
 (phase 1 → `results/phase1.json`), `proof_phase2.py` (phase 2 →
-`results/phase2.json`),
+`results/phase2.json`), `proof_phase3.py` (phase 3 → `results/phase3.json`),
 `anchor_golden_hash.py` / `anchor_golden_hash_e50521f3.py` (the golden-hash
 reproducers).  This doc is the wiring map, the per-op cost estimate, the
 tranche-1 verdicts, the phase-1 verdicts (JMP + BNZ + the IMM disposition),
 the phase-2 verdicts (the attention-mediated ops + the JMP root-cause),
-the phased plan, and the blockers — the deliverable that
+the phase-3 verdicts (the ALU rule families + the MUL NaN), the phased
+plan, and the blockers — the deliverable that
 outlives the session.  **Wave W-1096 is explicitly multi-session**; this is
 the foundation + three tranches, honestly bounded.
 
@@ -635,6 +636,287 @@ it with the dump + the attribution.
    (zero-byte heads are silent by construction — their select is not
    observable through the write).
 
+## 4c. Phase 3 (W-1096-P3) — the ALU rule families: cmp / ADD-SUB / bitwise / shifts / MUL / DIV-MOD
+(`proof_phase3.py` → `results/phase3.json`)
+
+Phase 3 is the plan's Tier C: the sixteen ALU opcodes (EQ/NE/LT/GT/LE/GE,
+ADD/SUB, AND/OR/XOR, SHL/SHR, MUL, DIV/MOD).  In THIS bake their wiring
+splits into three surfaces, each with its own lemma family:
+
+* **the DECLARED FFNRule surface** — the `OP_X`-gated rules (the shared
+  L9/L10 comparator+carry band, the L14/L20 emission relays, the L21 tail
+  correctors) and the NON-OP-gated table families (`layer9_alu` 3,405
+  rules — the comparator itself; `layer11_mul_partial` 4,096 +
+  `layer12_mul_combine` 4,096 — the MUL tables; `layer13_shifts` 4,096 —
+  the shift tables; `l10_alu_postop_attach` 1,536 — the bitwise lookup);
+* **the IMPERATIVE COMPOSITE surface** — the ALU slice of T1-b's 8,515
+  undeclared rows: the six L10 post-op wrapper PureFFNs (exactly T1-b's
+  4,616 L14 rows), the whole-module composites (`AddSub5StageBlock` ×2,
+  `FlattenedDivMod`, `FlattenedALUMul`, `ALUShiftComposite`), and the
+  declared-but-dormant `cmp_h4_qveto` patch;
+* **the SEMANTICS** — component exhaustion over the operand domain through
+  REAL frames (full 16×16 nibble-pair matrices for the seven family cores,
+  stratified 64-pair matrices for the other nine, packed boundary batteries,
+  sign-crossing cmp pairs, 24 random programs).
+
+Everything runs against a fresh `git archive` extraction
+(`/tmp/vm1096_golden_p3`); the branch tip had NOT moved.
+
+**P3-a — subject anchor re-pinned (PASS).**  `hf-release-consolidated` =
+`dc59f9d6…` (asserted); the fresh extraction's default build reproduces
+`state_dict_sha256 = 1c04c3fd…` bit-exactly (60 blocks, d_model 1221,
+518,463,696 params).  D0 decode re-anchored on this bake: PASS.
+
+**P3-b — per-op wiring bijection, overlay-aware (PASS ×16).**  The
+T1-b/P1-b pattern over every `OP_X`-gated rule of the sixteen ops: **0
+found-elsewhere everywhere**; per-op (declared in THIS bake / matched raw /
+inert):
+
+| op | declared | matched raw | inert (L21-tail surface) | op | declared | matched | inert |
+|---|---|---|---|---|---|---|---|
+| EQ | 486 | 161 | 325 | LT | 453 | 129 | 324 |
+| NE | 486 | 161 | 325 | GT | 486 | 161 | 325 |
+| LE | 487 | 161 | 326 | GE | 485 | 161 | 324 |
+| ADD | 228 | 128 | 100 | SUB | 360 | 128 | 232 |
+| AND | 356 | 128 | 228 | OR | 356 | 128 | 228 |
+| XOR | 356 | 128 | 228 | SHL | 329 | 96 | 233 |
+| SHR | 326 | 97 | 229 | MUL | 267 | 160 | 107 |
+| DIV | 396 | 160 | 236 | MOD | 396 | 160 | 236 |
+
+(The wiring map's 726–8,715 counts are the `declarations_only` view — the
+flag-gated families; the inert slice here is attributed by owning op:
+`l10_add_high_byte_adder` 1,792 + `tail_bit32_result_correction` 1,182 +
+`l10_exit/ent_axcarry` 512+512 + `layer14_jsr_ax_bytes_zero` 8 — the
+documented L21 tail wrapper surface, same story as P1/P2.)  The overlay
+veto lemma runs vacuously (no ALU rule matches the branch overlay).
+
+**P3-c — table-owner closure (PASS ×5).**  The ALU compute tables are
+declared but NOT OP-gated (their conditions are `MARK_SE`/`MARK_AX` +
+operand one-hots — why T1-d never reached them): every rule of
+`layer9_alu` (3,405/3,405 — the shared nibble comparator + carry band =
+the cmp family's compute), `layer11_mul_partial` (4,096), `layer12_mul_
+combine` (4,096), `layer13_shifts` (4,096), and `l10_alu_postop_attach`
+(1,536, the bitwise lookup) matches a baked row at its own layer — 0
+inert, 0 elsewhere.
+
+**P3-d1 — the L10 post-op fragment provenance (PASS; closes T1-b's L14
+gap at the module level).**  Re-running the `l10_post_op_attach`
+construction VERBATIM (the same post-op classes, the same
+strengthen/suppress weight mutations, this build's dim_positions) and
+fingerprint-matching against the bake: **all 4,616 undeclared L14 wrapper
+rows match, multiplicity-exact** — zeroing (BinaryOpByteZeroingPostOp,
+8), addsub byte-propagation (1,536), carry0/1/2 (512 each, the declared
+`_l10_carry_propagation_rules` lowerings + the strengthen/suppress
+mutations), bitwise byte-propagation (1,536).  T1-b's "7 post-op wrapper
+FFNs" are now exactly attributed: the seventh (#23, also 1,536) is the
+DECLARED bitwise lookup (P3-c).  Nothing unattributed remains on the ALU
+PureFFN surface.  (The out-of-scope undeclared wrapper rows at
+L4/L6/L7/L21 — 288+10+64+1+911 — are the non-ALU tail surface T1-b
+enumerated; recorded, not re-attributed.)
+
+**P3-d2 — whole-module composite provenance (PASS ×5).**  The composites
+carry no `W_up` of their own (invisible to the unit bijection by
+construction); provenance = param-exact regeneration through the attach
+ops' own constructors: `AddSub5StageBlock` → blocks #14 AND #16 (both
+param-exact), `FlattenedDivMod` → #30 (param-exact),
+`ALUShiftComposite` → #36 (param-exact), `FlattenedALUMul` → #34
+(param-exact modulo `right_size_ffns`: 160 dead units pruned after the
+attach, bitwise row-subset verified).
+
+**P3-d3 — the `cmp_h4_qveto` patch is DORMANT (verified).**  The declared
+unconditional post-bake Q-veto (phase 1450, the retired
+`C4_ALU_OPERAND_SURVIVE` companion) does NOT fire in this bake: its
+trigger surface does not exist — blocks[17] (11 heads here, vs the
+authoring shape's 13) has head-4 K@CONST all-zero, so the bake loop is a
+no-op, and no −1e5-at-CMP-lane cell exists anywhere in the model.  The
+cmp proof therefore rests entirely on the declared wiring — the same
+dormant-declaration pattern as P2-b's LEV heads 4-11.
+
+**P3-d4 — LOAD-BEARINGNESS (the brief's explicit finding).**  Identity-
+swapping each composite / post-op wrapper on the op's real battery frame
+(byte-crossing operand values):
+
+| block | module | load-bearing for |
+|---|---|---|
+| #16 L10 | `AddSub5StageBlock` (the L10-anchored one) | **ADD, SUB** (byte-0 compute) |
+| #14 L9 | `AddSub5StageBlock` (the L8-anchored twin) | nothing — redundant duplicate |
+| #30 L14 | `FlattenedDivMod` | **DIV, MOD** |
+| #23 L14 | bitwise lookup (declared family) | AND's producing-step byte-0 (see below) |
+| #34 L16 | `FlattenedALUMul` | nothing — see the MUL NaN caveat |
+| #36 L17 | `ALUShiftComposite` | nothing — the DECLARED L17 `layer13_shifts` table owns shifts |
+| #24-#29 | zeroing / addsub_prop / carry0-2 / bitwise_prop | nothing on these batteries |
+
+Reading: **the imperative AddSub (at its L10 anchor) and FlattenedDivMod
+ARE load-bearing for their ops** — the phase-3 answer to "are the
+imperative blocks load-bearing?" is YES for ADD/SUB/DIV/MOD.  The L8
+AddSub twin, the L12 `FlattenedALUMul`, and the L13 `ALUShiftComposite`
+are attached but NOT load-bearing (their compute is owned by the declared
+band / the L15-L17 tables — the same redundancy pattern as the removed
+L11 MUL double-fire).  CAVEAT: the MUL column's "not load-bearing" rows
+are measured against a NaN-collapsed baseline (the MUL NaN below) — not
+sound verdicts; MUL's true compute path is the declared L15/L16 tables.
+
+**P3-e — snap exhaustion (PASS ×16 ops + ×5 owners + ×6 wrappers).**  T1-d
+over every OP_X-gated rule (16 ops; 128-161 rules each, 6.3-10.5 M
+assignments per op, max snap dust 9.64e-21) AND over the table owners by
+name: `layer9_alu` 3,405 rules (10.6 M assignments, dust 1.45e-19),
+`layer11_mul_partial` / `layer12_mul_combine` / `layer13_shifts` (4,096
+rules each, full exhaustion — 32/64 assignments per rule — dust
+≤ 9.64e-21), `l10_alu_postop_attach` (1,536, dust 0), plus the
+threshold-snap of every MUTATED L10 wrapper row over its own condition
+domain (268 M assignments, dust 0) — the honest substitute for a raw rule
+snap where the strengthen/suppress helpers mutate the lowered rows.
+
+**P3-f — the operand-domain differential (the semantics triangle; the
+battery = 322 programs: full 16×16 nibble matrices for ADD/SUB/AND/LT/
+MUL/DIV/SHL, stratified matrices for the other nine, packed boundary
+batteries, sign-crossing pairs, re-emission probes; 73 programs run the
+full three-way triangle).**  REAL vs DSL interpreter: **0 mismatches on
+every non-MUL triangle program** (the wiring ≡ declaration invariant
+extends over the whole ALU surface) — with ONE exception family: **MUL
+programs diverge real-vs-interpreter (87-494 positions)**, root-caused
+below as the REAL side NaN-poisoning (the interpreter's own execution is
+finite; the NaN is in the real forward, so the invariant's premise — a
+finite real — fails, not the declaration).  REAL vs DraftVM oracle: the
+per-op classes, verbatim:
+
+1. **the MUL NaN (NEW, the phase's headline defect).**  Every MUL-context
+   tape NaN-poisons the real forward from **block #43** (an L21 tail
+   wrapper PureFFN, H=694, one of T1-b's undeclared tail surface) onward:
+   its always-veto units (e.g. 220-231) carry 1e14-scale marker blockers
+   (`MARK_PC`/`MARK_AX`/`MARK_STACK0` at −1.0014e14, `MARK_SP` +1e12, …,
+   b_up −2004); on the MUL steps' PC rows the up-dot **overflows fp32 to
+   −inf and silu(−inf) = NaN** (IEEE −inf·0), which spreads through
+   attention — every arbitrated position decodes argmax 0.  Witnesses:
+   `mul_m00` (53/53 arbitrated mismatches, all real=0), `mul_boundary_00`,
+   `mul_reemit_0x1100`; reproduced on a fresh process, first NaN at block
+   43 (15,873 cells).  The ADD tape of identical shape is clean — MUL's
+   products push residual magnitudes past the overflow threshold.  The
+   interpreter cannot match a NaN forward (its finite execution is why
+   `real_vs_interp` explodes on exactly the MUL programs).  **This is
+   inside the 1096 weights (the L21 wrapper bakes); any fix re-pins the
+   golden hash — documented, not fixed (read-only wave).**
+2. **the producing-step byte-0 emission lag (NEW, all ops).**  At the ALU
+   op's OWN step the AX byte-0 emission is wrong for most operand pairs
+   (bitwise/OR emit the constant 1; SHR/cmp emit 0 where the result is 1;
+   AND emits operand-derived garbage e.g. 0xF0∧0x0F → 40), and the
+   byte-0 becomes CORRECT at the re-emission from the next step on
+   (witnesses `or_boundary_00` step 3 real 1 vs 255, step 4 real 255;
+   `lt_signx_00` step 7 real 0 vs 1; `and_boundary_00` steps 3/27).
+3. **the result byte-1/2/3 re-emission classes (shared with IMM-B).**
+   Results ≥ 0x1000 re-emit byte-1 with the high nibble dropped (ADD
+   0x1234+1 → byte1 0x02 vs 0x12; SUB wrap 0−1 → byte1 0x0F, bytes 2-3
+   zeroed; SHL 0xFF<<4 → byte1 0), OR/XOR carry operand A's byte-1
+   (0xF0) instead of the result's, DIV 0xFFFF/3 drops byte-1 (85) —
+   the 16-value cross-step byte-1 carry one-hot + the AX_CARRY
+   high-byte-zero families, inherited from IMM-B, now measured on ALU
+   results.
+4. **the stale-AX residue class (P1's late-tape class, GENERALIZED).**
+   On every long battery the non-final steps' AX bytes 1-3 emit
+   0x0A/106/122/138 residue where the oracle holds 0 — the P1
+   `jmp_*_selfloop` class appears from ~step 4 of ANY program (it was
+   "late-tape" only because P1's tapes were short).  It dominates the
+   matrix mismatch counts and is NOT an ALU-wiring defect (the
+   interpreter agrees with the model on every one of these bytes).
+5. **the cmp sign fork (NEW, semantics — model SIGNED vs oracle
+   UNSIGNED).**  On sign-crossing pairs the model emits the SIGNED order
+   (`LT(0, 0xFFFFFFFF)` → 0; witness `lt_signx_00` step 7 real 0 vs
+   oracle 1) — the §574 two's-complement fold, exactly W-A5's deployed
+   signed CMP (T1g Z3 fold-order lemma; the W-A6 `fb6859c0` oracle fix
+   that made the small machine's reference fold signed).  The DraftVM
+   oracle (T1-e's column) compares the RAW 32-bit ints UNSIGNED — the
+   same reference-oracle divergence W-A5 recorded and fixed for the
+   small machine, still present here.  **Corpus reachability: 0
+   sign-crossing cmp pairs in ALL 2,394 executed cmp steps of the 1096
+   corpus** (the dynamic census; also 0 negative operands) — the fork is
+   out-of-corpus; disposition: document, do not fix; the AUTHORITATIVE
+   semantics is the signed fold.
+6. **DIV/MOD by zero (documented-domain violation).**  b=0 → the model
+   emits the dividend (`MOD 5/0` → 5) or 0xFF (`DIV 5/0` → 255) where
+   the oracle returns 0 (witnesses `div_boundary_00` step 15,
+   `mod_boundary_00` step 15).  The FlattenedDivMod spec is b ≥ 1.
+7. **shift ≥ 8 amounts.**  `0xFF << 8` emits the stale operand byte-0
+   (0xF0-class) — the byte-crossing re-emission of amounts past the
+   nibble table's per-byte coverage (witness `shl_edge_00` steps 15/19).
+8. **`cmp_consume_bz` — 0 mismatches**: the cmp→BZ consumption path is
+   CLEAN end-to-end (result 0 → taken branch, PC, AX all exact).
+
+**P3-g — random arbitration.**  24 seeded programs over the cumulative
+opcode set (all 16 ALU ops + PSH/IMM/NOP/BZ/EXIT): 4/24 oracle-clean;
+interpreter == model on 20/24 — the 4 exceptions (`rand_12/16/17/20`, the
+exactly-MUL-containing programs) are real-side NaN poisonings recorded
+with the same class; the non-clean remainder is the residue/byte-1
+taxonomy above.
+
+**P3-h — production full_trace.**  `FaithfulAutoregressiveRunner` on 16
+representative batteries:
+
+| program | verdict | divergence_step | program | verdict | div |
+|---|---|---|---|---|---|
+| add_boundary_0 (0xFF+1) | **pass** | — | xor_boundary_0 (0xF0^0x0F) | fail | 3 |
+| add_m00 (3-pair chain) | **pass** | — | and_boundary_0 (0xF0&0x0F) | fail | 3 |
+| add_wrap32 (−1+1) | fail | 1 | shl_edge_0 (0xFF<<4) | fail | 3 |
+| sub_boundary_0 (0−1) | fail | 4 | shr_edge_0 (0xFF>>4) | fail | 3 |
+| lt_signx_0 (0<−1) | fail | 1 | **mul_boundary_0 (0xFF×0xFF)** | **fail — the NaN reaches PRODUCTION** | 2 |
+| eq_boundary_0 (0x35,0x35) | **pass** | — | div_boundary_0 (255/7) | **pass** | — |
+| or_boundary_2 (0xAA\|0x55) | **pass** | — | mod_boundary_0 (255%7) | **pass** | — |
+| cmp_consume_bz | **pass** | — | div_boundary_3_zero (5/0) | fail | 3 |
+
+7/16 pass.  Reading: the ADD byte-carry chain (0xFF+1), multi-byte DIV and
+MOD, EQ, one OR pattern, the cmp→BZ consumption, and a 3-pair ADD chain
+all work end-to-end in the machine; the failures are exactly the
+differential's classes — **MUL fails in production at step 2 (the NaN
+is verdict-relevant, not just a teacher-forced artifact)**, the wrap32/
+sign-cross batteries fail at the staging steps (the native-negative IMM
+class), XOR/AND/SHL/SHR boundary programs at the producing step (the
+byte-0 lag), sub_boundary at step 4 (the wrap re-emission), DIV b=0 at
+step 3.
+
+**P3-i — shared-class disposition (which ALU ops inherit the P2 classes).**
+
+| class | inherited by | clean |
+|---|---|---|
+| byte-1 high-nibble truncation (IMM-B) | ADD, SUB (wrap), SHL, DIV, MUL(NaN-masked) — every op whose result ≥ 0x1000 | cmp (0/1 results), byte-0-only results |
+| byte-2/3 zero-drop | SUB wrap, ADD ≥ 0x10000, DIV ≥ 0x10000 | byte-1-fitting results |
+| stale-AX residue (0x0A/106/122/138) | ALL (every long program's non-final steps) | short/tail-clean programs |
+| tail AX residue (P2 class 1) | all ALU batteries' NOP/EXIT tails | — |
+| byte-0 producing-step lag | ALL ALU ops (the re-emission is correct) | — |
+| NEW: MUL NaN | MUL only (all frames) | everything non-MUL |
+| NEW: cmp signed-vs-oracle fork | LT/GT/LE/GE on sign-crossing pairs (out-of-corpus) | EQ/NE (sign-agnostic) |
+
+**Cell-construction citations (shared, cited not re-proven).**  The
+1096 bake's ALU cells are the §-construction lineage of the proven
+machines: nibble compare lanes ↔ §574 (W-A5's width-aware signed CMP,
+T1g Z3 fold lemma; L8 zero detector), ADD/SUB byte lanes ↔ §591/§600
+(interp_proof L2/L3/L11), bitwise per-bit products ↔ §593 (L6), MUL
+half-product tables ↔ §593 (L7, W2c's full 2³²-pairs-per-term), shifts ↔
+§597 (T1f/W2b), DIV/MOD long division ↔ §653/§555 (L9/L10, W2d/W2e).
+This phase proves the 1096 bake's OWN wiring (P3-b/c/d/e) and its
+semantics on real frames (P3-f); the cell algebra is the cited layer.
+
+### Phase-3 failures, verbatim (not fixed — read-only wave)
+
+1. **The MUL NaN** (§4c P3-f class 1) — every MUL program NaN-poisons
+   the forward from the L21 tail wrapper #43's 1e14-blocker units;
+   block #43 is part of T1-b's undeclared L21 tail surface (911 rows
+   there); a fix is a tail-wrapper rebake (re-pins the golden hash).
+2. **The MUL ablation caveat** — P3-d4's MUL "not load-bearing" rows
+   are unsound (NaN baseline); MUL's compute attribution rests on P3-c
+   (the declared L15/L16 tables close) + the NaN's location OUTSIDE the
+   MUL tables.
+3. **The producing-step byte-0 lag** — every ALU op's own-step AX byte-0
+   emission (correct from the next step; the 1096 suite's own criterion
+   — see FX8-d's early-exit analysis — judges producing steps, so this
+   class is verdict-relevant only for non-early-exit programs).
+4. **The cmp signed/unsigned oracle fork** — model signed (authoritative
+   per W-A5/W-A6), DraftVM oracle unsigned; 0 corpus exposure.
+5. **DIV/MOD b=0** — model violates the oracle's b=0→0 (out of the
+   composite's specified domain b ≥ 1).
+6. **Interpreter gap on MUL** — the real-vs-interpreter invariant
+   (0 mismatches in three tranches) breaks on MUL programs — caused by
+   the real-side NaN (the interpreter stays finite); recorded as the
+   second interpreter-invariant exception after `ent_lev_no_jsr`.
+
 ## 5. Per-op proof-cost estimate + the phased plan
 
 Cost model (W-A5-pattern units): each op = D0 (done, shared) + wiring
@@ -665,15 +947,22 @@ New machinery needed per tier:
   family + the initial-PC bake).  Open items handed forward: the six
   P2-e semantics classes (§4b), the interpreter gap on no-JSR LEV frames.
   This was the wave's main new build.
-* **Phase 3 — ALU rule-family ops (Tier C), ~3–6 sessions.**  cmp family
-  (EQ/NE/LT/GT/LE/GE — the L14 comparator bands), ADD/SUB (byte adder +
-  carry chains — interp_proof L2/L3/L11 cite directly), OR/XOR/AND (per-bit
-  product cells — L6 cites), SHL/SHR (the L17 2,048-rule shift tables),
-  MUL (the L15/L16 schoolbook passes — the biggest single object at 8,715
-  rules), DIV/MOD (lookup mode's tables + the composite `FlattenedDivMod`
-  wrapper: the arithmetic itself is already proven at the cell level in
-  W-A5/W-A6/L9/L10 — the gap is the WRAPPING rules and the imperative
-  composite units from T1-b's undeclared surface).
+* **Phase 3 — ALU rule-family ops (Tier C), ~3–6 sessions.**  **DONE
+  (W-1096-P3, this doc §4c):** all sixteen ALU opcodes proven at the
+  wiring level (bijection PASS ×16 + table owners PASS ×5 + snap PASS
+  everywhere), the imperative composite surface CLOSED (P3-d1: all 4,616
+  L14 undeclared rows = regenerated post-op construction; P3-d2: all five
+  composites param-exact), the load-bearingness question answered (YES
+  for the L10 AddSub + FlattenedDivMod; the Mul/Shift composites inert —
+  the declared tables own those ops), and the semantics triangle run over
+  the operand domain — finding the **MUL NaN** (the L21 tail wrapper's
+  1e14-blocker units overflow to silu(−inf) on every MUL tape), the
+  producing-step byte-0 lag (all ops), the result byte-1/2/3 re-emission
+  classes (shared with IMM-B), the generalized stale-AX residue, and the
+  cmp signed-vs-unsigned oracle fork (model = the authoritative §574
+  signed fold; 0 corpus exposure).  Open items handed forward: the MUL
+  NaN fix (a tail-wrapper rebake), the producing-step lag, the DIV/MOD
+  b=0 domain, the interpreter gap on MUL.
 * **Phase 4 — composition + induction.**  Cross-op band-composition
   lemmas (the shared OUTPUT/ALU/STACK0 bands — the authoring-side
   counterparts are `lint_cross_op_ffn.py`/`lint_cross_op_attention.py`,
@@ -682,7 +971,7 @@ New machinery needed per tier:
   GETCHAR protocol + the syscall tail) which stays battery-only exactly
   as in W-A5 §4/§5.
 
-### Cumulative op coverage (tranche 1 + phases 1-2) — 16 / 35
+### Cumulative op coverage (tranche 1 + phases 1-3) — 32 / 35
 
 | op | D0 decode | wiring bijection | snap exhaustion | attention bijection / CAM select | oracle-tape differential | production full_trace | verdict |
 |---|---|---|---|---|---|---|---|
@@ -702,16 +991,27 @@ New machinery needed per tier:
 | **JSR** | PASS | PASS | PASS (27.7M assign) | PASS (P2-b; L6 head 7 + savedra select) | FAIL: RA fork (restored PC = target+8) | FAIL | wiring proven; RA-convention fork documented §4b |
 | **ENT** | PASS | PASS | PASS (26.7M assign) | PASS (P2-b; L5 heads 5/6 relays) | FAIL: frame AX-byte classes | FAIL | wiring proven; ENT-frame AX classes documented |
 | **LEV** | PASS | PASS | PASS (31.1M assign; 49 overlay) | PASS (P2-b; h14/h15 select — legacy heads 4-11 dormant) | FAIL: inherits the JSR RA fork | FAIL | wiring proven; restore path documented (heads 14/15 + L9/L10 relays) |
-| remaining 19 neural opcodes | D0 inherited (T1-c, all 256 bytes) | — | — | — | — | — | phases 3–4 |
+| **EQ/NE** | PASS | PASS | PASS (10.5M assign, dust 9.6e-21) | — (qveto DORMANT, verified) | producing-step lag only on cmp results; signed-vs-unsigned fork = LT/GT/LE/GE only | see P3-h | **wiring proven (layer9_alu 3405-rule comparator closes); semantics: EQ/NE sign-agnostic clean, cmp→BZ consumption 0-mismatch** |
+| **LT/GT/LE/GE** | PASS | PASS | PASS | — | + the sign fork on sign-crossing pairs (model = signed §574 fold, oracle raw-unsigned; 0/2394 corpus cmp steps sign-crossing) | see P3-h | **wiring proven; signed order = the authoritative semantics (W-A5 T1g); fork documented out-of-corpus** |
+| **ADD** | PASS | PASS | PASS (8.4M, 2.8e-85) | — | byte-0 + carry-into-byte-1 CORRECT (0xFF+1 clean); ≥0x1000 results hit the byte-1 nibble / byte-2/3 classes; producing-step lag | see P3-h | **wiring proven; byte-0 arithmetic + carry chain proven through real frames; imperative AddSub #16 load-bearing (P3-d4)** |
+| **SUB** | PASS | PASS | PASS | — | byte-0 + borrow CORRECT; wrap 0−1 re-emits byte1 0x0F + bytes2-3 zeroed (IMM-B family) | see P3-h | **wiring proven; load-bearing: AddSub #16 + addsub_prop on SUB-byte paths** |
+| **AND/OR/XOR** | PASS | PASS | PASS (6.7e-107) | — (bitwise lookup #23 declared-closed) | producing-step byte-0 lag/wrong; byte-1 carries operand A; lookup load-bearing for AND's producing byte | see P3-h | **wiring proven (1,536-rule lookup + 3,405-rule band both close)** |
+| **SHL/SHR** | PASS | PASS | PASS | — | amounts 0-7 clean (byte-0); ≥8 byte-crossing classes; producing-step lag | see P3-h | **wiring proven (4,096-rule table closes); the attached ShiftComposite is INERT — the declared table owns the op (P3-d4)** |
+| **MUL** | PASS | PASS | PASS (10.5M) | — | **NaN: every MUL tape collapses (L21 wrapper #43's 1e14 blockers → silu(−inf))** | FAIL expected | **wiring proven (L15/L16 tables close 8,192/8,192; Mul composite inert); the NaN is the phase's headline defect — documented with witnesses, fix = tail-wrapper rebake** |
+| **DIV/MOD** | PASS | PASS | PASS (10.5M) | — | byte-0 + multi-byte division correct (0xFFFF/3 byte-0); b=0 violates oracle (dividend/0xFF); ≥0x10000 byte-1 drops | see P3-h | **wiring proven; FlattenedDivMod #30 param-exact AND load-bearing (the imperative block IS the op)** |
+| remaining 3 opcodes (PUTCHAR/GETCHAR + the syscall tail) | D0 inherited (T1-c, all 256 bytes) | — | — | — | — | — | phase 4 (the I/O boundary stays battery-only, as in W-A5 §4/§5) |
 
 ("production full_trace" = `FaithfulAutoregressiveRunner`, the validated
 CPU form of the 1096 criterion; per-program rows live in
-`results/phase1.json` `P1g_production_full_trace` and
-`results/phase2.json` `P2g_production_full_trace`.  The oracle-tape
+`results/phase1.json` `P1g_production_full_trace`,
+`results/phase2.json` `P2g_production_full_trace`, and
+`results/phase3.json` `P3h_production_full_trace`.  The oracle-tape
 differential is T1-e's teacher-forced construction — interpreter ==
-model at EVERY position for every program in all three tranches except
-the recorded gaps `ent_lev_no_jsr` (47 positions) and the `rand_17`
-single-position tie-flip, §4b.)
+model at EVERY position for every program in all four tranches except
+the recorded gaps `ent_lev_no_jsr` (47 positions), the `rand_17`
+single-position tie-flip (§4b), and the phase-3 MUL NaN family (§4c:
+every MUL-containing tape, caused by the real-side NaN, not the
+declaration).)
 
 ## 6. FX-8 — the IMM-B disposition closed (characterization + verdict impact + fix SPEC)
 
@@ -816,16 +1116,21 @@ oracle-arbitrated differential class for hand-written programs that carry a
    (target+8), the initial-frame PC bake, the LEA negative-offset bytes,
    and the tail AX residue class are all inside the 1096 weights (fixes
    re-pin the golden hash — forbidden in a read-only wave).
-5. **The FaithfulInterpreter gap on no-JSR LEV frames** (`ent_lev_no_jsr`,
-   47 positions, §4b) — the only interpreter≠model divergence in three
-   tranches; W-O scope.
-6. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
+5. **The phase-3 findings (§4c)** — the MUL NaN (an L21 tail-wrapper
+   rebake), the producing-step byte-0 lag, the ALU result byte-1/2/3
+   re-emission classes, DIV/MOD b=0, and the cmp signed/unsigned oracle
+   fork are all inside the 1096 weights / the oracle (same rule).
+6. **The FaithfulInterpreter gap on no-JSR LEV frames** (`ent_lev_no_jsr`,
+   47 positions, §4b) and the MUL NaN family (§4c — the real side
+   NaNs, the interpreter stays finite) — the only interpreter≠model
+   divergence classes in four tranches; W-O scope.
+7. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
    future session can bisect it if the middle golden matters.
-7. **The step induction is stated, not mechanized** — same status as
+8. **The step induction is stated, not mechanized** — same status as
    W-A5; the random-program differential landed its phase-1 (P1-e: 24
-   seeded programs) and phase-2 (P2-f: 24 more) forms but the induction
-   itself is phase 4.
-8. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
+   seeded programs), phase-2 (P2-f: 24 more), and phase-3 (P3-g: 24 more,
+   ALU mixes) forms but the induction itself is phase 4.
+9. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
    batteries of later phases will want the validated CPU verdict runner
    (~85 s/program; the P2-g battery of 22 programs took ~50 min CPU) or a
    GPU tripwire.
@@ -836,10 +1141,10 @@ oracle-arbitrated differential class for hand-written programs that carry a
 # one-time: extract the golden source read-only (~19 MB).  NOTE: run from a
 # repo root where neural_vm lives under c4_release/ (the archive paths carry
 # the c4_release/ prefix — strip it into the target).
-mkdir -p /tmp/vm1096_golden_p2/c4_release && cd <repo-root>
+mkdir -p /tmp/vm1096_golden_p3/c4_release && cd <repo-root>
 git archive hf-release-consolidated c4_release/neural_vm c4_release/src \
-  c4_release/tools c4_release/tests | tar -x -C /tmp/vm1096_golden_p2/c4_release --strip-components=1
-touch /tmp/vm1096_golden_p2/c4_release/__init__.py
+  c4_release/tools c4_release/tests | tar -x -C /tmp/vm1096_golden_p3/c4_release --strip-components=1
+touch /tmp/vm1096_golden_p3/c4_release/__init__.py
 
 cd c4_release
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/build_wiring_map.py        # ~3 min, 2.6 GB
@@ -847,14 +1152,15 @@ PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase1.py             # ~45 min, 2.3 GB (fresh-extraction root below)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/fx8_immb.py                 # ~2 min, 2.6 GB (the FX-8 IMM-B closure, §6)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase2.py             # stages: wiring ~1 min | snap ~2 min | cam ~3 min | t1e ~17 min | production+P2-h ~50 min; all < 2.9 GB
+VM1096_GOLDEN_ROOT=/tmp/vm1096_golden_p3 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase3.py  # stages: wiring ~4 min | composite ~4 min | snap ~4 min | corpus ~3 min | t1e ~2-6 h (322+24 programs, load-dependent) | production ~30-60 min; all < 3.1 GB
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/anchor_golden_hash.py        # 1c04c3fd (tip)
 # anchor_golden_hash_e50521f3.py needs the 16940bec extraction in /tmp/vm1096_e505 (see its header)
 ```
 
 Environment: torch CPU, `PYTHONHASHSEED=0`, golden tree via
 `VM1096_GOLDEN_ROOT` (tranche 1 default `/tmp/vm1096_golden`; phase 1 used
-`/tmp/vm1096_golden_p1`; phase 2 used the fresh `/tmp/vm1096_golden_p2`).
+`/tmp/vm1096_golden_p1`; phase 2 used `/tmp/vm1096_golden_p2`; phase 3
+used the fresh `/tmp/vm1096_golden_p3`).
 All artifacts:
 `analysis/interp_vm1096/results/{wiring_map.json, tranche1.json,
-phase1.json, fx8_immb.json}`.
-phase1.json, phase2.json}`.
+phase1.json, phase2.json, phase3.json, fx8_immb.json}`.
