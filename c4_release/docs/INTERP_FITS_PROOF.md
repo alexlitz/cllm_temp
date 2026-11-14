@@ -18,6 +18,18 @@ re-run green on the fixed tree (`results/proof_vanilla.json`, refreshed); the
 `c4_min/qwen_vanilla_vm.py` change is DRIVER-ONLY (no weight change; the vanilla
 variant is demo-only and off the neural golden path).
 
+Known REMAINING gap (pre-existing, verbatim): the vanilla MEMORY-subset AR loop
+(LI/SI) under the default build — `test_memory_store_load_vanilla` fails with
+`ax=[5, 5, 35, 35, 5, 0, 0]` want `[5, 5, 35, 35, 5, 35, 35]` (the LI load
+returns 0; probed: the `mem-prep` block's QRY_BIN re-expand from the recomposed
+AX_VAL loses bit 0 at the integer boundary once the code frames join the
+read-CAM softmax).  Pre-FX-6 the same test failed HARDER (`ax=[0,0,0,0,0,0,0]`
+on the default build — the wholesale breakage above), so this is NOT a
+regression; the fix needs the nibble-sourced query expand
+(`lib_neural.compile_mem_prep_addr32`) in the vanilla memory build and is left
+as follow-up scope.  The slow suite otherwise passes: 16/17 (cmp ×7, zfod,
+bitwise ×5, muldiv ×3, stock-check).
+
 ---
 
 ## Family (a) — the fits-0.5B (#923) token-pipeline COMPACT DIVIDE
