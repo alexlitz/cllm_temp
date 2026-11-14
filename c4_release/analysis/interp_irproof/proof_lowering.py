@@ -1062,13 +1062,31 @@ def run_attention_proofs():
         except ValueError:
             raised += 1
     coverage["out_of_range_slot_raises"] = raised
+    # FX-7 F7: a spec-carried alibi slope on a target WITHOUT the
+    # alibi_slopes buffer must now raise ValueError (was: silently
+    # dropped).
+    slope_drop_raised = 0
+    bare = PureAttention(dim=ATT_DIM, num_heads=ATT_HEADS)
+    slope_spec = DeclarativeAttentionHeadSpec(
+        head_idx=0, q=(AP(0, 3, 1.0),), k=(AP(0, 5, 2.0),),
+        v=(AP(1, 7, 1.0),), o=(AO(9, 1, 1.0),), alibi_slope=0.5)
+    ir = CompilerIR()
+    op = AttentionOp()
+    op.add_head(slope_spec, name="slope_drop")
+    ir.layer(0).attention = op
+    try:
+        ir.lower_attention(bare, ATT_HD, layer_idx=0, dim_positions=DIM_POS)
+        fails.append("F7: slope onto bufferless target did not raise")
+    except ValueError:
+        slope_drop_raised += 1
+    coverage["alibi_slope_on_bare_target_raises"] = slope_drop_raised
     rec["coverage"] = coverage
     rec["notes"] = [
-        "spec-carried alibi slopes lower only onto targets that expose an "
-        "alibi_slopes buffer (generate_attention_head checks hasattr); "
-        "the deployed attention modules expose it, bare PureAttention "
-        "does not (slope silently dropped there). Proof target registers "
-        "the buffer to model the deployed module.",
+        "FX-7 F7 fixed: generate_attention_head FAILS LOUD (ValueError) "
+        "when a spec-carried alibi_slope meets a target without an "
+        "alibi_slopes buffer (was: silently dropped); the deployed "
+        "attention modules expose the buffer, and the proof target "
+        "registers it to model them.",
         "group_size>1 (GQA) is WEIGHT-LEVEL only: the K/V row bases "
         "(kv_head_idx*HD) are proven, but PureAttention.forward consumes "
         "a full MHA layout (no KV repeat), so a behavioral bridge needs "

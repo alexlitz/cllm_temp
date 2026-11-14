@@ -683,11 +683,13 @@ class Primitives:
     ):
         """Emit Q/K/V/O matrix writes for one declarative attention head.
 
-        If ``spec.alibi_slope`` is not ``None`` and ``attn`` exposes an
-        ``alibi_slopes`` buffer, the slope is written at
-        ``attn.alibi_slopes[spec.head_idx]``. This makes the slope follow
-        the spec across an :class:`AttentionHeadAllocator` first-fit
-        permutation.
+        If ``spec.alibi_slope`` is not ``None`` it is written at
+        ``attn.alibi_slopes[spec.head_idx]``; a target that exposes no
+        ``alibi_slopes`` buffer raises ``ValueError`` instead of
+        silently dropping the declared slope (FX-7 / W-IR F7; the
+        deployed attention modules register the buffer). This makes the
+        slope follow the spec across an :class:`AttentionHeadAllocator`
+        first-fit permutation.
 
         ``head_base`` / ``kv_head_base`` (V1/V2 vision — per-head
         dynamic head_dim) are the starting Q/O and K/V rows for this
@@ -746,8 +748,24 @@ class Primitives:
                 )
             attn.W_o.data[write.out_dim, base + write.slot] = write.weight
         if spec.alibi_slope is not None:
-            if hasattr(attn, "alibi_slopes") and attn.alibi_slopes is not None:
-                attn.alibi_slopes.data[spec.head_idx] = float(spec.alibi_slope)
+            # FX-7 (W-IR F7): fail loud when the target cannot receive
+            # the declared slope.  Bare PureAttention has no
+            # ``alibi_slopes`` buffer, and the historical silent skip
+            # made a declared slope vanish without a trace on such
+            # targets (the deployed attention modules register the
+            # buffer, so production lowerings are unaffected).
+            if not (hasattr(attn, "alibi_slopes")
+                    and attn.alibi_slopes is not None):
+                raise ValueError(
+                    "generate_attention_head: spec declares "
+                    f"alibi_slope={spec.alibi_slope!r} for "
+                    f"head_idx={spec.head_idx} but the attention target "
+                    f"{type(attn).__name__} exposes no 'alibi_slopes' "
+                    f"buffer -- the slope would be silently dropped. "
+                    f"Register the buffer on the target module or drop "
+                    f"the slope from the spec."
+                )
+            attn.alibi_slopes.data[spec.head_idx] = float(spec.alibi_slope)
         # Phase 7.B.7: when the spec carries an AttentionIntent, run
         # the intent-side K-selection verifier at bake time. The check
         # runs against the fully-lowered Q/K matrices through the
