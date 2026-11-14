@@ -80,7 +80,7 @@
      "n": 1963,
      "n_ok_PC_AX_SP_BP": 1963,
      "n_ok_incl_STACK0": 18,
-     "wall_s": 3605.7048761844635,
+     "wall_s": 1293.4144315719604,
      "domain": "16x16 low + 16x16 high corners + 6 diagonals over all 256 x",
      "fails": []
     },
@@ -88,7 +88,7 @@
      "n": 1963,
      "n_ok_PC_AX_SP_BP": 1963,
      "n_ok_incl_STACK0": 18,
-     "wall_s": 1057.8062226772308,
+     "wall_s": 1496.9613687992096,
      "domain": "16x16 low + 16x16 high corners + 6 diagonals over all 256 x",
      "fails": []
     },
@@ -96,7 +96,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 112.65120387077332,
+     "wall_s": 220.56231808662415,
      "domain": "ALL 256 immediates (11 per 12-slot program, op at PC 0..10)",
      "fails": []
     },
@@ -104,7 +104,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 100.39016556739807,
+     "wall_s": 209.0790410041809,
      "domain": "ALL 256 immediates (11 per 12-slot program, op at PC 0..10)",
      "fails": []
     },
@@ -112,7 +112,7 @@
      "n": 512,
      "n_ok_PC_AX_SP_BP": 512,
      "n_ok_incl_STACK0": 512,
-     "wall_s": 612.7752001285553,
+     "wall_s": 392.9225299358368,
      "domain": "all 256 AX x SP in {SP_INIT, SP_INIT-4}",
      "fails": []
     },
@@ -120,7 +120,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 744.0432016849518,
+     "wall_s": 199.70606899261475,
      "domain": "all 256 AX, target 1",
      "fails": []
     },
@@ -128,7 +128,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 910.3274829387665,
+     "wall_s": 211.02253580093384,
      "domain": "all 256 AX, target 2",
      "fails": []
     },
@@ -136,7 +136,7 @@
      "n": 12,
      "n_ok_PC_AX_SP_BP": 12,
      "n_ok_incl_STACK0": 12,
-     "wall_s": 25.690857648849487,
+     "wall_s": 7.994028329849243,
      "domain": "11 JMP targets covering 0..11 + HALT",
      "fails": []
     }
@@ -150,175 +150,6 @@
    "n_failures": 0,
    "ok": true,
    "default_build": {
-    "n_exact": 0,
-    "n": 7,
-    "demos": {
-     "add_3_5": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       3,
-       3,
-       5,
-       8,
-       8
-      ],
-      "steps": 5,
-      "forwards": 155,
-      "wall_s": 52.449519872665405,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     },
-     "sub_20_7": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       20,
-       20,
-       7,
-       13,
-       13
-      ],
-      "steps": 5,
-      "forwards": 155,
-      "wall_s": 18.152804613113403,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     },
-     "imm_chain": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       3,
-       5,
-       5
-      ],
-      "steps": 3,
-      "forwards": 93,
-      "wall_s": 4.599256992340088,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     },
-     "100_55_add": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       100,
-       100,
-       55,
-       155,
-       155
-      ],
-      "steps": 5,
-      "forwards": 155,
-      "wall_s": 6.200425624847412,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     },
-     "200_99_sub": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       200,
-       200,
-       99,
-       101,
-       101
-      ],
-      "steps": 5,
-      "forwards": 155,
-      "wall_s": 5.91567850112915,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     },
-     "countdown2": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0,
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       2,
-       2,
-       1,
-       1,
-       1,
-       1,
-       1,
-       0,
-       0,
-       0
-      ],
-      "steps": 6,
-      "forwards": 186,
-      "wall_s": 9.241546869277954,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     },
-     "chain_add": {
-      "exact": false,
-      "ax": [
-       0,
-       0,
-       0,
-       0,
-       0,
-       0,
-       0,
-       0
-      ],
-      "ref": [
-       10,
-       10,
-       20,
-       30,
-       30,
-       5,
-       35,
-       35
-      ],
-      "steps": 8,
-      "forwards": 248,
-      "wall_s": 12.000164985656738,
-      "used_inputs_embeds": false,
-      "reencoded_state": false
-     }
-    },
-    "verdict": "BROKEN on the current default build: the driver window is [BOS]+prior frame with a 1-slot CODE_OP overlay and NO code KV frames, so the code-cam fetch returns op 0 at every PC (AX=0 everywhere)"
-   },
-   "legacy_build": {
     "n_exact": 7,
     "n": 7,
     "demos": {
@@ -340,7 +171,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 7.5372912883758545,
+      "wall_s": 15.80713677406311,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -362,7 +193,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 6.358158588409424,
+      "wall_s": 11.995954990386963,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -380,7 +211,7 @@
       ],
       "steps": 3,
       "forwards": 93,
-      "wall_s": 3.7428550720214844,
+      "wall_s": 11.19300127029419,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -402,7 +233,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 6.220811605453491,
+      "wall_s": 13.04816198348999,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -424,7 +255,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 6.834532022476196,
+      "wall_s": 11.420677661895752,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -456,7 +287,7 @@
       ],
       "steps": 10,
       "forwards": 310,
-      "wall_s": 12.363182783126831,
+      "wall_s": 23.215059518814087,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -484,7 +315,180 @@
       ],
       "steps": 8,
       "forwards": 248,
-      "wall_s": 12.825936794281006,
+      "wall_s": 21.406434774398804,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     }
+    },
+    "verdict": "byte-exact (KV-cache path) on the current default build: the AR window carries one CODE KV frame per instruction + the fetch@PC query on the STEP_END compute row (the FX-6 fix; same geometry as verify_ops_batched)"
+   },
+   "legacy_build": {
+    "n_exact": 7,
+    "n": 7,
+    "demos": {
+     "add_3_5": {
+      "exact": true,
+      "ax": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "ref": [
+       3,
+       3,
+       5,
+       8,
+       8
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 19.98590922355652,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "sub_20_7": {
+      "exact": true,
+      "ax": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "ref": [
+       20,
+       20,
+       7,
+       13,
+       13
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 13.38758635520935,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "imm_chain": {
+      "exact": true,
+      "ax": [
+       3,
+       5,
+       5
+      ],
+      "ref": [
+       3,
+       5,
+       5
+      ],
+      "steps": 3,
+      "forwards": 93,
+      "wall_s": 7.01379656791687,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "100_55_add": {
+      "exact": true,
+      "ax": [
+       100,
+       100,
+       55,
+       155,
+       155
+      ],
+      "ref": [
+       100,
+       100,
+       55,
+       155,
+       155
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 13.98200273513794,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "200_99_sub": {
+      "exact": true,
+      "ax": [
+       200,
+       200,
+       99,
+       101,
+       101
+      ],
+      "ref": [
+       200,
+       200,
+       99,
+       101,
+       101
+      ],
+      "steps": 5,
+      "forwards": 155,
+      "wall_s": 11.277723789215088,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "countdown2": {
+      "exact": true,
+      "ax": [
+       2,
+       2,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "ref": [
+       2,
+       2,
+       1,
+       1,
+       1,
+       1,
+       1,
+       0,
+       0,
+       0
+      ],
+      "steps": 10,
+      "forwards": 310,
+      "wall_s": 29.31298041343689,
+      "used_inputs_embeds": false,
+      "reencoded_state": false
+     },
+     "chain_add": {
+      "exact": true,
+      "ax": [
+       10,
+       10,
+       20,
+       30,
+       30,
+       5,
+       35,
+       35
+      ],
+      "ref": [
+       10,
+       10,
+       20,
+       30,
+       30,
+       5,
+       35,
+       35
+      ],
+      "steps": 8,
+      "forwards": 248,
+      "wall_s": 19.775989532470703,
       "used_inputs_embeds": false,
       "reencoded_state": false
      }
@@ -508,7 +512,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 78.47949695587158,
+      "wall_s": 56.678712606430054,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -530,7 +534,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 103.69752216339111,
+      "wall_s": 70.10480618476868,
       "used_inputs_embeds": false,
       "reencoded_state": false
      }
@@ -538,7 +542,7 @@
     "layers": 19,
     "verdict": "byte-exact (KV-cache and full-recompute paths) under code_from_memory=False"
    },
-   "loop_structure": "windowed: each step's input is exactly [BOS] + the previously EMITTED frame; no multi-frame history, so the AR loop is the per-step function iterated"
+   "loop_structure": "windowed: each step's input is exactly [BOS] + (code KV frames, default build) + the previously EMITTED frame; no multi-frame history, so the AR loop is the per-step function iterated"
   }
  },
  "env": {

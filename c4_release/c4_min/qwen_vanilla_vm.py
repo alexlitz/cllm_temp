@@ -1088,7 +1088,15 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
     ``used_inputs_embeds`` / ``reencoded_state`` are the VANILLA-NESS witnesses: both
     are False — no COMPUTED REGISTER VALUE is ever hand-written to ``inputs_embeds``
     (register state round-trips purely through emitted nibble tokens), and no python
-    re-encodes a computed register value into the next input."""
+    re-encodes a computed register value into the next input.
+
+    PROGRAM DELIVERY (both configs): on the DEFAULT build (``code_from_memory=True``,
+    the Sept-8 fetch fix) the program rides the window as one CODE KV frame per
+    instruction and the compute row carries the fetch@PC query — the SAME geometry
+    ``vanilla_specverify.verify_ops_batched`` proves per-op (the code CAM baked by
+    ``build`` fetches instr@PC out of these frames).  On the legacy build
+    (``code_from_memory=False``) the program stays the CODE_OP/CODE_IMM overlay on
+    every row (the baked pc-fetch/code-select table)."""
     VL = vm.VL
     L = VL.L
     W = VL.REG_WIDTH
@@ -1099,12 +1107,20 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
                  if subset.muldiv else isa.interpret(code, max_steps=max_steps))
     from .blogspec_memory import ADDR_BITS
 
-    # --- program-in-DATA: the CODE_OP/CODE_IMM bands are the program (INPUT). ---
+    # CODE-FROM-MEMORY: the default build's code-cam attention fetches instr@PC from
+    # KV CODE frames (its FFN is only ax-zero — the query is NOT computed in-weights
+    # on this compaction), so the driver window must supply the frames + the query.
+    cfm = bool(getattr(VL.QL, "code_from_memory", False))
+
+    # --- program-in-DATA (LEGACY build): the CODE_OP/CODE_IMM bands are the program
+    #     (INPUT).  Under cfm the table is the 1-slot vestigial one and nothing reads
+    #     it (the code frames below carry the program instead). ---
     cf: Dict[int, float] = {}
-    for kk, ins in enumerate(code):
-        if kk < len(L.CODE_OP):
-            cf[L.CODE_OP[kk]] = float(ins.op)
-            cf[L.CODE_IMM[kk]] = float(Q._signed_imm(ins.imm))
+    if not cfm:
+        for kk, ins in enumerate(code):
+            if kk < len(L.CODE_OP):
+                cf[L.CODE_OP[kk]] = float(ins.op)
+                cf[L.CODE_IMM[kk]] = float(Q._signed_imm(ins.imm))
 
     # --- seed the FIRST register frame (SPEC-FIXED init, not a computed value). ---
     seed = {"PC": 0, "AX": 0, "SP": SP_INIT, "BP": SP_INIT, "STACK0": 0}
@@ -1132,40 +1148,68 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
                 f[L.VAL_NIB + j] = float(nv)
         return f
 
-    def _build_window(reg_tokens: List[int], load_addr: Optional[int]):
-        """Assemble ``[BOS] + [store frames] + reg_tokens`` ids and the matching overlay
-        tensor.  ``reg_tokens`` is the register-frame token stream (the PRIOR full frame
-        + the partial NEW frame being emitted), each position tagged with its slot
-        ``offset % FL``.  Returns (ids, overlay).
+    def _build_window(reg_tokens: List[int], load_addr: Optional[int],
+                      fetch_pc: Optional[int] = None):
+        """Assemble ``[BOS] + [store frames] + [code frames] + reg_tokens`` ids and the
+        matching overlay tensor.  ``reg_tokens`` is the register-frame token stream (the
+        PRIOR full frame + the partial NEW frame being emitted), each position tagged
+        with its slot ``offset % FL``.  Returns (ids, overlay).
 
         The compute for THIS step ran at the PRIOR frame's STEP_END (the FL-1'th
         register token); that is where the load query goes (so the mem-cam fires once
-        on the compute row)."""
+        on the compute row) — and, under code-from-memory, the fetch@PC query too."""
         n_store = len(store_log) if subset.memory else 0
-        ids = [V.BOS] + [V.MEM] * n_store + reg_tokens
+        n_code = len(code) if cfm else 0
+        ids = ([V.BOS] + [V.MEM] * n_store + [V.MEM] * n_code + reg_tokens)
         n = len(ids)
         ov = torch.zeros(1, n, vm.hidden_size, device=vm.device)
-        # BOS = pure sink (pos 0). store frames = pos 1..n_store. register frames after.
+        # BOS = pure sink (pos 0). store frames = pos 1..n_store, then the code frames,
+        # then the register frames.
         for p in range(n):
-            ov[0, p, cf_keys] = cf_vals        # program-in-data on every row
+            ov[0, p, cf_keys] = cf_vals        # program-in-data on every row (LEGACY)
         if subset.memory:
             for si, st in enumerate(store_log):
                 for d, val in _store_frame_flags(st).items():
                     ov[0, 1 + si, d] = val
-        reg0 = 1 + n_store                     # first register-frame position
+        if cfm:
+            # CODE-FRAME KV tokens (the program, code-from-memory): one per instruction
+            # i — IS_CODE + CODE_KEY_BIN=bits(i) + CODE_OPV/CODE_IMMV — the same frame
+            # geometry ``qwen_full_vm._overlay_code_frames`` writes and
+            # ``vanilla_specverify.verify_ops_batched`` proves through this build.
+            for i, ins in enumerate(code):
+                p = 1 + n_store + i
+                ov[0, p, L.IS_CODE] = 1.0
+                for b, bit in enumerate(Q._address_bits(i, Q.CODE_ADDR_BITS)):
+                    if bit:
+                        ov[0, p, L.CODE_KEY_BIN + b] = 1.0
+                ov[0, p, L.CODE_OPV] = float(ins.op)
+                ov[0, p, L.CODE_IMMV] = float(Q._signed_imm(ins.imm))
+        reg0 = 1 + n_store + n_code           # first register-frame position
         for p in range(reg0, n):               # each register-frame position -> its slot
             s = (p - reg0) % FL                # slot index within its frame (0..FL-1)
             for d, val in _slot_flags(VL, s).items():
                 ov[0, p, d] = val
-        # LOAD query on the PRIOR frame's STEP_END (register-token index FL-1), the
-        # compute row of THIS step.  A data flag (the load address, read from the prior
-        # emitted AX), not a computed reg value.  Present iff we have a full prior frame.
-        if subset.memory and load_addr is not None and len(reg_tokens) >= FL:
+        # Compute row = the PRIOR frame's STEP_END (register-token index FL-1), the row
+        # that runs THIS step's VM compute.  Two queries live there, both DATA flags
+        # read off the prior EMITTED frame (not a re-encode of a computed value):
+        #   * fetch@PC (code-from-memory): IS_FETCH + CODE_QRY_BIN=bits(PC), PC read
+        #     from the prior frame's emitted PC tokens;
+        #   * the LOAD query (LI/LC): IS_LOAD + QRY_BIN=bits(AX), AX read from the
+        #     prior frame's emitted AX tokens.
+        # Both present iff we have a full prior frame.
+        if len(reg_tokens) >= FL:
             comp_pos = reg0 + FL - 1
-            ov[0, comp_pos, L.IS_LOAD] = 1.0
-            for b, bit in enumerate(_address_bits(load_addr & 0xFF, ADDR_BITS)):
-                if bit:
-                    ov[0, comp_pos, L.QRY_BIN + b] = float(bit)
+            if cfm and fetch_pc is not None:
+                ov[0, comp_pos, L.IS_FETCH] = 1.0
+                for b, bit in enumerate(Q._address_bits(
+                        fetch_pc & ((1 << Q.CODE_ADDR_BITS) - 1), Q.CODE_ADDR_BITS)):
+                    if bit:
+                        ov[0, comp_pos, L.CODE_QRY_BIN + b] = 1.0
+            if subset.memory and load_addr is not None:
+                ov[0, comp_pos, L.IS_LOAD] = 1.0
+                for b, bit in enumerate(_address_bits(load_addr & 0xFF, ADDR_BITS)):
+                    if bit:
+                        ov[0, comp_pos, L.QRY_BIN + b] = float(bit)
         return ids, ov
 
     # precompute the code-flags as index/value tensors for a fast scatter.
@@ -1175,12 +1219,12 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
                if cf else torch.zeros(0, device=vm.device))
 
     def _forward_next_full(prev_frame: List[int], frame: List[int],
-                           load_addr: Optional[int]) -> int:
-        """FULL-RECOMPUTE decode (no cache): one forward over ``[BOS]+store+prev_frame+
-        frame``.  The prior frame's STEP_END carries the computed OUT_NIB the emit head
-        broadcasts into the new frame."""
+                           load_addr: Optional[int], fetch_pc: Optional[int]) -> int:
+        """FULL-RECOMPUTE decode (no cache): one forward over ``[BOS]+store+code+
+        prev_frame+frame``.  The prior frame's STEP_END carries the computed OUT_NIB the
+        emit head broadcasts into the new frame."""
         nonlocal n_forwards
-        ids, ov = _build_window(prev_frame + frame, load_addr)
+        ids, ov = _build_window(prev_frame + frame, load_addr, fetch_pc)
         input_ids = torch.tensor([ids], device=vm.device)
         embeds = model.model.embed_tokens(input_ids)          # REAL token->residual
         with torch.no_grad():
@@ -1227,7 +1271,8 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
 
     def _row_overlay(slot: int) -> Dict[int, float]:
         """Overlay row (dict) for a register-frame token at ``slot``: its slot flags +
-        the program-in-data CODE bands (present on every row)."""
+        the program-in-data CODE bands (LEGACY build; under code-from-memory the
+        program lives in the window's CODE frames instead, so this is slot flags only)."""
         ov = dict(cf)
         ov.update(_slot_flags(VL, slot))
         return ov
@@ -1241,14 +1286,15 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
         # frame (a token read of prev state, not a re-encode of a computed value).
         load_addr = (prev_reg["AX"] & 0xFF) if (subset.memory and op in (isa.LI, isa.LC)) else None
         if use_kv_cache:
-            # build the prefill window (BOS + store frames + the PRIOR register frame) +
-            # its overlay (incl. the load query on the STEP_END row), then cache-decode.
-            prev_ids, prev_ov = _build_window(prev_frame, load_addr)
+            # build the prefill window (BOS + store frames + code frames + the PRIOR
+            # register frame) + its overlay (incl. the fetch@PC and load queries on the
+            # STEP_END compute row), then cache-decode.
+            prev_ids, prev_ov = _build_window(prev_frame, load_addr, cur_pc)
             frame = _emit_frame_cached(prev_ids, prev_ov, load_addr)
         else:
             frame = []
             for _slot in range(FL):
-                frame.append(_forward_next_full(prev_frame, frame, load_addr))
+                frame.append(_forward_next_full(prev_frame, frame, load_addr, cur_pc))
         reg = _decode_frame(frame, W)
         ax = _decode_ax(vm, reg, op, mask)
         ax_trace.append(ax)

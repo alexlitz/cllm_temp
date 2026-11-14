@@ -11,6 +11,13 @@ as relu/identity — exhausted on its finite domains and tabulated).  Analysis-o
 nothing under `c4_min/` was modified; the pipeline builders are imported.  CPU,
 fp64, one thread, RSS-watchdogged at 3.8 GB.
 
+**FX-6 amendment (2026-11-13).**  W-FITS's one open c4_min item is now FIXED:
+`run_program_vanilla` carries the code KV frames + the fetch@PC query under the
+default (`code_from_memory=True`) build — see V4 below.  All V1–V4 lemmas were
+re-run green on the fixed tree (`results/proof_vanilla.json`, refreshed); the
+`c4_min/qwen_vanilla_vm.py` change is DRIVER-ONLY (no weight change; the vanilla
+variant is demo-only and off the neural golden path).
+
 ---
 
 ## Family (a) — the fits-0.5B (#923) token-pipeline COMPACT DIVIDE
@@ -185,7 +192,7 @@ result JSON), `test_qwen_vanilla_vm.py`, and the four `docs/VANILLA_*.md` report
 | V1 | frame codec `seed_frame_ids → _decode_frame` | **ALL 2²⁰ values × 5 register slots** + 4096 random full frames | **PASS**, 5,246,976 round trips exact |
 | V2 | embed/lm_head nibble consistency | 16 nibble ids: `embed[n, CUR_NIB] = n`, high nibble 0; lm_head populated | **PASS** |
 | V3 | per-op single-step transitions through the GENUINE `Qwen2ForCausalLM` forward (path i) vs an independent one-step oracle (validated against `draft_trace` on the CLI programs: 36/36 transitions agree) | ADD, SUB: 16×16 low + 16×16 high corners + 6 diagonals over all 256 x (**1,963 rows each**); IMM, LEA: **ALL 256 immediates**; PSH: all 256 AX × 2 depths (512); BZ, BNZ: all 256 AX; JMP: 11 targets covering 0..11; HALT | **PASS — 5,474 / 5,474 op-rows exact on PC/AX/SP/BP** (ADD 1963, SUB 1963, IMM 256, LEA 256, PSH 512, BZ 256, BNZ 256, JMP+HALT 12); STACK0 also exact on PSH 512/512, IMM/LEA/BZ/BNZ/JMP all; ADD/SUB 18/1963 (pass-through, see below); wall 2.0 h on this CPU |
-| V4 | the AR loop `run_program_vanilla` | 7 demos × {default build, legacy code-table build (runtime-injected `code_from_memory=False`, 19 layers)} + 2 full-recompute | default build **0 / 7 exact (AX = 0 on every step)**; legacy build **7 / 7 exact**, full-recompute 2 / 2 exact — PASS only as "legacy exact + default verbatim" |
+| V4 | the AR loop `run_program_vanilla` | 7 demos × {default build, legacy code-table build (runtime-injected `code_from_memory=False`, 19 layers)} + 2 full-recompute | **7 / 7 exact on BOTH builds** (KV-cache path; default build fixed in wave FX-6 — the AR window now carries one CODE KV frame per instruction + the fetch@PC query on the STEP_END compute row, the same geometry as `verify_ops_batched`), full-recompute 2 / 2 exact — PASS |
 
 ### What is proven, what is not (family (b))
 
@@ -200,21 +207,21 @@ result JSON), `test_qwen_vanilla_vm.py`, and the four `docs/VANILLA_*.md` report
   PSH (PSH: 512 / 512 agree) — nested stack depth > 1 is outside the demonstrated domain
   (the shipped gate excludes STACK0 for this reason, and the demos only ever pop what
   the immediately preceding PSH pushed).
-* **The AR-loop path is config-stale (V4, verbatim).**  On the current default build
-  (`code_from_memory=True`, the Sept-8 fix that moved instruction fetch to KV code frames)
-  `run_program_vanilla` decodes **AX = 0 on every step of every demo** — its window never
-  contains code KV frames and its CODE_OP overlay has 1 slot.  Under the legacy
-  code-table config (injected at runtime: `QwenFullLayout(code_from_memory=False)`, 19
-  layers) **all 7 demos are byte-exact**, KV-cache and full-recompute paths alike.  So the
-  memory note's "base ISA byte-exact via standard AR loop" holds only for the legacy
-  configuration; `test_qwen_vanilla_vm.py` fails on the current tree.
-* **Loop ≡ iterated step (structural).**  Because the window is exactly `[BOS] + prior
-  frame`, the AR loop is the per-step function iterated — no multi-frame history, no
-  recency selection.  But the per-op evidence (V3) lives on path (i) (code KV frames) and
-  the loop evidence (V4) on path (ii) under the legacy config: the two paths share the
-  compute blocks but differ in fetch wiring, so **no single build has both the domain
-  proof and the working loop**.  Closing this is a c4_min change (give `run_program_vanilla`
-  code KV frames), outside analysis-only scope.
+* **The AR-loop path is FIXED on the current default build (V4; FX-6, 2026-11-13).**
+  The W-FITS gap is closed: `run_program_vanilla`'s window is now
+  `[BOS] + [store frames] + [one CODE KV frame per instruction] + [prior emitted frame]`
+  with the fetch@PC query (`IS_FETCH` + `CODE_QRY_BIN = bits(PC)`, PC read off the prior
+  frame's emitted PC tokens) on the STEP_END compute row — the SAME frame geometry the
+  spec-decode verify path proved per-op.  **All 7 demos are byte-exact on the default
+  build AND the legacy code-table config** (KV-cache and full-recompute paths);
+  `test_qwen_vanilla_vm.py` passes on the current tree.  (Pre-FX-6 the default build
+  decoded AX = 0 on every step: the window had no code frames and a 1-slot CODE_OP
+  overlay — recorded verbatim in the W-FITS results JSON.)
+* **Loop ≡ iterated step (structural).**  Because the window is exactly
+  `[BOS] + [code frames] + prior frame`, the AR loop is the per-step function iterated —
+  no multi-frame history, no recency selection.  Since FX-6 the per-op evidence (V3) and
+  the loop evidence (V4) live on the SAME default build and fetch wiring, so the
+  composition loop-≡-iterated-V3-step holds on one build for the stated domains.
 * **Demo-only by nature beyond that**: the multi-step byte-exactness is the 7 demos
   (≤ 10 steps); there is no position-horizon or long-program argument (RoPE/ALiBi
   coherence is not exercised: the window is 32 tokens).
@@ -226,7 +233,7 @@ result JSON), `test_qwen_vanilla_vm.py`, and the four `docs/VANILLA_*.md` report
 | family | ∀-exact on | NOT exact / unproven | witnesses |
 |---|---|---|---|
 | (a) fits-0.5B compact divide | all `(a,b)` outside FORK (compositional: 12 forms × ALL 2³² tuples, decompose stages 5..0 ALL residues + (n, binade)-class sweeps for 7, 6, qb unit ALL M < 2³³, flags analytic ∀ \|rem\| < 2³³, 1.05M structured + 524k random, 0 failures outside FORK), b = 0 | **FORK** (≈ 1e−5 per random pair, observed 7.6e−6): real divergence in both the token pipeline and the single-forward model; L12 order fragility for any B > 1 execution; single-forward ε = 8e−8·q bounds its envelope to q ≲ 6·10⁶ | 9 of 13 (W), 36 of 285 (W2), 4 of 524,288 (L10) verbatim |
-| (b) vanilla Qwen2 base ISA | codec ALL 2²⁰×5; IMM/LEA/PSH/BZ/BNZ/JMP full 8-bit domains; ADD/SUB 1,963 structured rows each (5,474/5,474 op-rows exact through the genuine forward); legacy-config AR loop 7/7 demos (+2 full-recompute) | ADD/SUB full 65,536 not exhausted; STACK0-after-pop is pass-through (unmodelled); default-build AR loop BROKEN (AX = 0, 0/7); loop ≡ step only structurally | default-build demos verbatim (results JSON) |
+| (b) vanilla Qwen2 base ISA | codec ALL 2²⁰×5; IMM/LEA/PSH/BZ/BNZ/JMP full 8-bit domains; ADD/SUB 1,963 structured rows each (5,474/5,474 op-rows exact through the genuine forward); AR loop 7/7 demos on BOTH configs (default build fixed FX-6; +2 full-recompute) | ADD/SUB full 65,536 not exhausted; STACK0-after-pop is pass-through (unmodelled); demo-only multi-step (≤ 10 steps, no position-horizon argument) | (pre-FX-6 default-build 0/7 recorded verbatim in the W-FITS results JSON) |
 
 ## Reproduce
 
