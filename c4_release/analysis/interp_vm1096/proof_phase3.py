@@ -422,6 +422,7 @@ def l10_postop_provenance(model, layout, unit_maps):
 class _DummyBlock:
     def __init__(self):
         self.post_ops = []
+        self.ffn = None
 
 
 def regenerate_composites(model, layout):
@@ -444,11 +445,13 @@ def regenerate_composites(model, layout):
     out.append(("FlattenedALUMul@l12_attach",
                 eau.FlattenedALUMul.build_fully_baked(S, BD)))
     # ALUShiftComposite: assembled by the 5 stage ops through the shared
-    # builder; the install op appends builder.composite to block.post_ops.
+    # builder; the install op REPLACES block.ffn with builder.composite.
     blk = _DummyBlock()
     for op in alu_ops.make_alu_shift_composite_ops():
         op.declarative_bake_fn(blk, dp, S)
-    if blk.post_ops:
+    if blk.ffn is not None:
+        out.append(("ALUShiftComposite@l13_attach", blk.ffn))
+    elif blk.post_ops:
         out.append(("ALUShiftComposite@l13_attach", blk.post_ops[-1]))
     # FlattenedDivMod: assembled by the 4 divmod stage ops
     blk = _DummyBlock()
@@ -862,7 +865,15 @@ def loadbearing_ablation(model, layout):
         print(f"[P3-d4] {label}: load_bearing={deltas}")
     res = {"battery_note": "identity-swap of the block's FFN on the op's "
                            "6-instr battery; load_bearing = the arbitrated "
-                           "PC/AX bytes change vs the unablated forward",
+                           "PC/AX bytes change vs the unablated forward.  "
+                           "CAVEAT (measured this phase): every MUL battery "
+                           "baseline is NaN-poisoned (P3-f: the L21 tail "
+                           "wrapper's 1e14-blocker units overflow to "
+                           "silu(-inf)=NaN on MUL-context tapes, argmax 0 "
+                           "everywhere) — the MUL column's load_bearing=False "
+                           "rows are measured against a collapsed baseline "
+                           "and are NOT sound verdicts; see the doc's P3-d4 "
+                           "disposition.",
            "ablations": rows}
     _report["lemmas"]["P3d4_loadbearing"] = res
     return res
@@ -1524,6 +1535,67 @@ def production_full_trace(model, layout):
 
 
 # ---------------------------------------------------------------------------
+# P3-i (reachability): the corpus's sign-crossing cmp exposure
+# ---------------------------------------------------------------------------
+
+def corpus_sign_reachability(max_programs=None):
+    """How often does the 1096 corpus EXECUTE a cmp whose operand pair
+    crosses the sign boundary (bit 31 differs)?  The model's comparator is
+    the §574 signed fold (W-A5 lineage); the DraftVM oracle compares raw
+    unsigned ints — the classes diverge exactly on these pairs.  Dynamic
+    census: every compiled corpus program replayed on the DraftVM, every
+    cmp step's (a, b) checked for sign-bit disagreement."""
+    from neural_vm.speculative import DraftVM
+    from src.compiler import compile_c
+    from tests.test_suite_1000 import generate_test_programs
+
+    CMP_OPS = {t1.opval(n) for n in ("EQ", "NE", "LT", "GT", "LE", "GE")}
+    stats = {"n_programs": 0, "n_compiled": 0, "n_cmp_steps": 0,
+             "n_sign_crossing": 0, "n_signed_operand": 0,
+             "samples": [], "n_instrs": 0}
+    tests = generate_test_programs()
+    stats["n_programs"] = len(tests)
+    for source, _expected, desc in tests:
+        if max_programs and stats["n_compiled"] >= max_programs:
+            break
+        try:
+            code, data = compile_c(source, link_stdlib=True)
+            stats["n_compiled"] += 1
+        except Exception:
+            continue
+        stats["n_instrs"] += len(code)
+        vm = DraftVM(list(code))
+        vm.load_data(data)
+        steps = 0
+        while not vm.halted and steps < 500:
+            idx = vm.idx
+            op = code[idx] & 0xFF if idx < len(code) else -1
+            a = vm._mem_read(vm.sp)
+            b = vm.ax
+            if not vm.step():
+                break
+            if op in CMP_OPS:
+                stats["n_cmp_steps"] += 1
+                sign_cross = bool((a ^ b) & 0x80000000)
+                signed_op = bool(a & 0x80000000) or bool(b & 0x80000000)
+                if sign_cross:
+                    stats["n_sign_crossing"] += 1
+                    if len(stats["samples"]) < 12:
+                        stats["samples"].append(
+                            {"desc": desc[:48], "op": _opname(op),
+                             "a": hex(a & 0xFFFFFFFF), "b": hex(b & 0xFFFFFFFF)})
+                if signed_op:
+                    stats["n_signed_operand"] += 1
+            steps += 1
+    _report["lemmas"]["P3i_corpus_sign_reachability"] = stats
+    print(f"[P3-i] corpus cmp census: {stats['n_cmp_steps']} executed cmp "
+          f"steps over {stats['n_compiled']} programs; sign-crossing pairs: "
+          f"{stats['n_sign_crossing']}; any-negative operands: "
+          f"{stats['n_signed_operand']}")
+    return stats
+
+
+# ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
 
@@ -1573,6 +1645,9 @@ def main():
         flush_report()
         res_rand = step_differential_full(model, random_programs())
         _report["lemmas"]["P3g_random_arbitration"] = res_rand
+        flush_report()
+    if stage in ("all", "corpus"):
+        corpus_sign_reachability()
         flush_report()
     if stage in ("all", "production"):
         production_full_trace(model, layout)
