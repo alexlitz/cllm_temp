@@ -1,15 +1,17 @@
-# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phase 1)
+# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phases 1-2)
 
 Artifacts: `analysis/interp_vm1096/` — `build_wiring_map.py` (the scoping
 map generator → `results/wiring_map.json`), `proof_tranche1.py` (the
 first-tranche prover → `results/tranche1.json`), `proof_phase1.py`
-(phase 1 → `results/phase1.json`),
+(phase 1 → `results/phase1.json`), `proof_phase2.py` (phase 2 →
+`results/phase2.json`),
 `anchor_golden_hash.py` / `anchor_golden_hash_e50521f3.py` (the golden-hash
 reproducers).  This doc is the wiring map, the per-op cost estimate, the
 tranche-1 verdicts, the phase-1 verdicts (JMP + BNZ + the IMM disposition),
+the phase-2 verdicts (the attention-mediated ops + the JMP root-cause),
 the phased plan, and the blockers — the deliverable that
 outlives the session.  **Wave W-1096 is explicitly multi-session**; this is
-the foundation + first two tranches, honestly bounded.
+the foundation + three tranches, honestly bounded.
 
 **Standard of proof** — the W-A5 pattern (`docs/INTERP_DEPLOYED_PROOF.md`)
 adapted to the declarative golden: component exhaustion over the op's operand
@@ -408,7 +410,10 @@ packing that triggers the fork is reachable only by hand-written bytecode.
 2. **JMP production desync** — all three JMP production batteries +
    `corpus_jmp_loop` FAIL full_trace at the first taken-JMP step even when
    the arbitrated PC byte is correct (byte-form) — additional divergent
-   emission lanes at taken-JMP steps, not yet root-caused.
+   emission lanes at taken-JMP steps.  **ROOT-CAUSED in phase 2 (§4b
+   P2-h): the AX byte-0 lane — the L20 `jmp_ax_preserve` family relays a
+   ~zero staged AX while its cancel arms suppress the residual nibbles,
+   so the initial-PC constant (PC_OFFSET = 2) wins the decode.**
 3. **IMM-B** AX byte-1 high-nibble truncation on register re-emission
    (immediates ≥ 0x1000), corpus-reachable, wiring-faithful (see above).
 4. **Late-tape stationary-loop corruption** — `jmp_*_selfloop`: from step
@@ -418,6 +423,217 @@ packing that triggers the fork is reachable only by hand-written bytecode.
    outside declaration-exhaustion (the T1-b imperative surface; phase 3).
 6. T1-d's "no-bake-row" attribution for the L22 rules is CORRECTED by the
    overlay: they were lowered and patched, not inert (see P1-b).
+
+## 4b. Phase 2 (W-1096-P2) — the attention-mediated ops + the JMP root-cause
+(`proof_phase2.py` → `results/phase2.json`)
+
+Phase 2 is the plan's Tier B: **LI, LC, SI, SC** (memory: CAM select +
+address formation), **LEA, ADJ** (byte arithmetic through the bands),
+**JSR, ENT, LEV** (stack frames) — through the T1 pattern plus the NEW
+attention-head machinery the plan called for, and the phase-1 JMP
+production-desync root-cause.  Everything runs against a fresh
+`git archive` extraction (`/tmp/vm1096_golden_p2`); the branch tip had
+NOT moved.
+
+**P2-a — subject anchor re-pinned (PASS).**  `hf-release-consolidated` =
+`dc59f9d6…` (asserted); the fresh extraction's default build reproduces
+`state_dict_sha256 = 1c04c3fd…` bit-exactly (60 blocks, d_model 1221,
+518,463,696 params).  One environment fact this phase pinned explicitly:
+the tip's bare-env default IS the 30-token frame (`Token.STEP_TOKENS
+== 30`; `C4_NO_STACK0_EMIT` and `C4_OPERAND_FROM_MEMSP` default `"1"` at
+the tip — the campaign config became the default build), so all phase-2
+tapes/arbitration use the 30-token slice layout (PC 0-4, AX 5-9, SP
+10-14, BP 15-19, MEM 20-28, STEP_END 29).
+
+**P2-b — the ATTENTION-HEAD WRITE BIJECTION (NEW machinery; PASS).**
+The attention-side analog of T1-b.  For every (layer, head) key the
+phase-2 ops touch — 26 keys: the L7 memory/operand heads 0-7, the L15
+memory-lookup heads 0-3/8-15, the L5/L6 function-call heads, the L9 LEV
+relays — every one of the bake's **6,131 nonzero attention cells matches
+BITWISE a declared `DeclarativeAttentionHeadSpec` cell** (the exact
+`Primitives.generate_attention_head` arithmetic: q/k/v at
+`head_idx·HD + slot`, `W_o[out_dim, head_idx·HD + slot]`, HD =
+`W_q.rows // num_heads` of the real bake; float32-grid equality;
+**bake closure 100.0%**, 0 undeclared cells, 0 weight mismatches).  The
+lowering ≡ declared-semantics half is W-IR's proven cell algebra
+(`docs/INTERP_IR_PROOF.md` — cited, not re-proven); P2-b proves the BAKE
+side.  16 declared cells are ABSENT from the bake — the documented
+suppress-fragment wipes (L19/h0 overlay slot-58/62 rows; the L19/h9
+pop_d8 wipe+rewrite) — i.e. the declarations are a documented slight
+superset of the bake, never a deficit.  Three machinery findings were
+needed to close it:
+
+* **Model-op head resolution** — `function_call_weights` (L5 heads 5/6 =
+  the ENT BP/SP→TEMP relays, L6 head 7 = the JSR PC relay) bakes three
+  blocks from one informational IR; resolved to unique layers by exact
+  cell containment.
+* **Empty-IR bakes with real specs (a documentation gap, recorded)** —
+  `layer8_mem_to_alu` (L8 heads 5/7: the **live mem[SP]→ALU /
+  STACK0_BYTE_VAL_1 CAM** — the SI/SC operand read in this default
+  build) and `lookahead_opcode_fetch` (L5 head 6) carry
+  `compiler_ir=CompilerIR()` while their bake_fns lower real generated
+  specs; the bijection declares them by invoking the same builders under
+  the same env flags (mirroring the bake).
+* **The L15 LEV heads 4-11 are DORMANT in the golden bake** — the bake
+  keys fragment selection on `attn.alibi_base_heads` (= 10 < 12), so the
+  declared saved-BP/RA head specs never lower (baked: a 6-cell Q stub
+  each, zero K/V/O).  The audit path (`num_heads=None`) emits them, which
+  is why the wiring map's declared inventory over-states the bake.  LEV's
+  live frame machinery is **head 14** (`lev_pc_restore`, 421 Q cells) +
+  **head 15** (`savedra`, the 30-token RA delivery) + the L9/L10 relays.
+
+**P2-c — CAM SELECT EXHAUSTION (NEW machinery; the W-C/W-B latest-wins
+lemmas instantiated on this bake).**  `docs/INTERP_RUNTIME_PROOF.md` §B +
+`docs/INTERP_OPT_PROOF.md` MO-1..MO-4 proved latest-wins ordinal CAM
+selection ∀ for the c4_min Qwen machine (Z3 UNSAT lemmas + 6.8M-sequence
+exhaustion + a score model grounded in that bake's constants); P2-c
+instantiates the SAME select semantics on THIS bake's own constants: for
+every LI/LC load of the memory battery, through the REAL per-head
+attention (exact score model: the baked W_q/W_k rows, `scale`, the baked
+per-head ALiBi slope — 0.05 on the load heads, "keeps the most-recent
+write dominant" — causal mask, softmax1 anchor; heads are independent so
+the per-head computation is exact), on the real tape residual entering
+the L15 block:
+
+* the load head's firing row (empirically discovered as the max-|write|
+  row of the step slice) is the AX emission row of its byte (offset 5+h);
+* the select lands at **probability 1.0 with margin 1.0** on the MEM
+  value row of the **LATEST store** to the queried address — latest-wins
+  holds on hits, overwrites (`si_li_overwrite_latest_wins`), two-address
+  interleaves, and cross-step persistence;
+* the relayed OUTPUT nibble write matches the expected value byte;
+* ZFOD misses resolve to the anchor or a zero-value row (value decodes
+  0);
+* heads whose value byte is zero stay silent (write ≈ 0) — the byte is
+  delivered by the emission default, so their select is not asserted.
+
+10/11 active-head checks PASS.  The 1 FAIL is the **phantom-value match**
+(witness `li_chain_pointer` step 6): a store whose VALUE (0x180) decodes
+into the ADDR_KEY band (the L14 `addr_key_neural_decode`) phantom-matches
+the next query address 0x180 → the head selects the wrong row and the
+model emits 0x80 where the ISA reads ZFOD 0 — a genuine LI semantics
+class, predicted by the select lemma and confirmed by the differential.
+
+**LEV frames (P2-c/lev):** head 15 (savedra) selects the AX-MARKER row of
+the latest prior JSR — 5/5 on every JSR-returning frame (asserted PASS;
+key OP_JSR+MARK_AX; the LOOKAHEAD_PC band there carries the return
+address).  Head 14's select is recorded.  The two no-JSR degenerate frames
+(`lev_top_frame`, `ent_lev_no_jsr`) have no RA row and fail the anchor
+expectation — recorded.  **SI/SC store heads 12/13 are ~dormant in this
+build** (max write 0.068): the store address reaches the MEM emission
+through the L14 `mem_generation` + tail rules, not these heads — recorded
+(the wiring map's head inventory over-states them too).
+
+**P2-d — per-op wiring bijection + snap exhaustion (PASS ×9).**  The
+T1-b/T1-d/P1-b/P1-c pattern (overlay-aware) over all nine ops' FFN-gated
+rules: **0 found-elsewhere** everywhere; per-op (matched raw / inert =
+the L21 tail wrapper surface): LI 64/157, LC 64/157, SI 64/159, SC 64/157,
+LEA 97/294, ADJ 98/76, JSR 473/332, ENT 657/383, LEV 726+49(overlay)/42.
+Snap exhaustion: **110.8M assignments** across the nine ops (JSR 27.7M,
+ENT 26.7M, LEV 31.1M; LI/LC/SI/SC 4.2M each), max snap dust **1.19e-15**
+— every located gated rule computes its declared boolean semantics over
+its full/capped condition domain.  D0 re-anchored on this bake: PASS.
+
+**P2-e — the step differential (the wiring-vs-semantics triangle).**  22
+edge programs (load/store hit+miss+overwrite+two-address+cross-step,
+frame enter/leave nesting ×4, LEA/ADJ arithmetic edges, pointer chains)
++ 24 seeded random programs.  **REAL vs DSL interpreter: 0 mismatches on
+21/22 batteries** — the wiring ≡ declaration invariant extends over the
+whole phase-2 surface.  The one exception is itself a finding:
+**`ent_lev_no_jsr` — 47 positions where the DSL interpreter itself
+diverges from the model** (a FaithfulInterpreter gap on the no-JSR LEV
+frame; recorded verbatim, W-O scope).  REAL vs DraftVM oracle: **ADJ
+passes 2/2 (`adj_pos`, `adj_neg_raw`)**; every other battery fails with a
+classified taxonomy (verbatim samples in the JSON):
+
+1. **The tail AX-byte-1 residue class** (slice offset 7; the model emits
+   1/2/0x0A where the oracle holds 0 on post-load NOP/EXIT tails) — the
+   P1 late-tape AX-band class, inherited by the batteries' tails, not the
+   memory ops' own wiring.
+2. **The LI/SC byte-0 high-nibble truncation on the load path** — SC
+   stores 0xFF; the LI reload emits 0x0F (witness `sc_li_byte_mask`
+   `{'slice_offset': 6, 'real': 15, 'oracle': 255}`; the same class the
+   P2-c nibble check flagged).
+3. **The phantom-value CAM match** (`li_chain_pointer`: AX byte0 128 vs
+   0 — predicted by P2-c).
+4. **The JSR/LEV return-address fork** — after an idx-form JSR the
+   restored PC = (the JSR step's emitted PC)+8 = **target+8** (byte
+   evidence `jsr_ent_lev_simple`: `{'slice_offset': 1, 'real': 26,
+   'oracle': 10}`), not the ISA's jsr_idx+1.  The corpus compiler emits
+   index-form JSR targets, so this class is corpus-reachable (the
+   `func_*` cluster's documented desyncs).
+5. **The initial-frame convention** — programs whose FIRST instruction is
+   LEA/LEV/ENT emit the baked initial PC (idx_to_pc(3) = 26 — the corpus
+   `JSR main` layout) at step 0 (`lea_zero`, `lea_pos`, `lev_top_frame`,
+   `ent_lev_no_jsr`); out-of-corpus frame shape, recorded.
+6. **The LEA negative-offset byte classes** (`lea_neg_raw`: AX byte1 240
+   vs 255 — the sign-relay band class).
+
+**P2-f — random-program arbitration.**  24 seeded programs over the
+cumulative opcode set: 2/24 oracle-clean; interpreter == model on
+23/24 (the exception `rand_17`: ONE position, interp 8 vs real 0 — an
+argmax tie-flip class, recorded verbatim; plus the `ent_lev_no_jsr`
+battery case above).
+
+**P2-g — production full_trace verdicts.**  `adj_pos` / `adj_neg_raw`
+**PASS** — ADJ works end-to-end in the machine.  All other batteries FAIL
+at divergence steps matching the P2-e taxonomy (per-program rows in the
+JSON).
+
+**P2-h — the JMP production-desync ROOT CAUSE (phase 1's open item,
+closed).**  Instrumented production decode (the real `_run_fail_fast`
+loop with `_ff_check_new_steps` wrapped — verdict logic untouched) dumps
+the first diverging step slice verbatim:
+
+| battery | status | got pc/ax | oracle pc/ax | first SAFE-offset diff |
+|---|---|---|---|---|
+| jmp_forward_idxform | fail @1 | 3 / 1 | 26 / 1 | PC[0]: emitted 3 (the index-form fork; AX clean) |
+| jmp_forward_byteform | fail @1 | 26 / 2 | 26 / 1 | **AX[0]: emitted 2, oracle 1 — the PC lane is CLEAN** |
+| bnz_taken control | **pass** | — | — | — |
+
+full_trace decodes (pc, ax) from ALL FOUR bytes of each register, so the
+byte-form battery fails on the AX byte-0 lane alone.  Firing attribution
+on the real block-input residual at the diverging AX-marker row (every
+branch-gated OUTPUT-writing rule located by fingerprint and evaluated on
+the actual row): the ONLY active rules are the L20
+**`l16_jmp_ax_preserve_{lo,hi}_{k}` family** (`layer16_lev_routing` — the
+emission layer; OP_JMP-gated, gate = the staged `OUTPUT_LO` nibble k,
+measured `up` ≈ 58.4 ≫ threshold, **gate value 0.0-0.012**); the BNZ
+control row has ZERO active branch-gated OUTPUT rules and passes.  Root
+cause: **at a taken-JMP step the previous-AX nibbles are never staged
+into `OUTPUT` at the AX marker row** (the L6 all-step JMP override
+diverts the band machinery to the FETCH/PC path), so the preserve
+correctors FIRE but relay ≈nothing while their symmetric ±cancel arms
+suppress the residual OUTPUT nibbles — and the LM head decodes the
+PC-lane constant **2** (= `PC_OFFSET` = `idx_to_pc(0)`, the initial-PC
+`REG_PC` embedding bake / instruction-0 PC that survives in the residual)
+as AX byte 0.  Emitted byte 2 == PC_OFFSET is the fingerprint.  The wiring
+itself is proven (interpreter == model on these frames): the divergence
+is declared-semantics vs ISA on the AX re-emission at taken-JMP steps —
+the L6 override ∥ the L20 preserve family ∥ the initial-PC bake interact;
+NOT an L25 defect.  A fix must stage the held AX (or gate the preserve
+family on a live staged nibble); that is fix-fleet scope, W-1096 records
+it with the dump + the attribution.
+
+### Phase-2 failures, verbatim (not fixed — read-only wave)
+
+1. The six P2-e differential classes above (tail AX residue; LI/SC
+   byte-0 nibble truncation; phantom-value match; JSR/LEV RA fork =
+   target+8; initial-frame PC bake; LEA negative-offset bytes).
+2. `ent_lev_no_jsr` — 47 positions where the DSL interpreter ≠ the model
+   (the largest interpreter-fidelity gap found in three tranches; the
+   no-JSR LEV degenerate frame), plus the single-position `rand_17`
+   argmax tie-flip (interp 8 vs real 0).
+3. The phantom-value CAM match (L14 ADDR_KEY VALUE-decode creates keys
+   from stored VALUES; any store whose value equals a later query
+   address phantom-matches).
+4. The dormant-declaration surface: L15 heads 4-11 + heads 12/13
+   declared-but-not-live; `layer8_mem_to_alu` / `lookahead_opcode_fetch`
+   bake real specs through empty `compiler_ir`s (an IR-coverage gap, not
+   a wiring defect — the bijection closes through the builders).
+5. P2-c caps: heads 1-3 asserted only when their value byte is nonzero
+   (zero-byte heads are silent by construction — their select is not
+   observable through the write).
 
 ## 5. Per-op proof-cost estimate + the phased plan
 
@@ -438,12 +654,17 @@ New machinery needed per tier:
   desync at taken-JMP steps (§4 P1-d/P1-g); reconciling them is a fix-fleet
   / phase-2 decision, W-1096 records with witnesses.
 * **Phase 2 — attention-mediated ops (Tier B), ~2–4 sessions, NEW
-  machinery: attention-head exhaustion.**  LI/LC/SI/SC (the L7/L15 memory
-  CAM: per-head Q/K/V/O write-support + CAM select exhaustion over the
-  address×value domain — partial cover exists in W-C's latest-wins Z3 +
-  the honest sorted-KV equivalence), LEA/ADJ (byte arithmetic through the
-  L9/L10 bands), JSR/ENT/LEV (frame chains, model-level
-  `function_call_weights` heads).  This is the wave's main new build.
+  machinery: attention-head exhaustion.**  **DONE (W-1096-P2, this doc
+  §4b):** LI/LC/SI/SC/LEA/ADJ/JSR/ENT/LEV proven at the wiring level
+  with the NEW attention-head write bijection (6,131/6,131 baked cells
+  declaration-exact) + the CAM select exhaustion (latest-wins
+  instantiated on the bake's own constants through the real per-head
+  softmax1; 10/11 + the phantom-match witness); **ADJ passes its battery
+  AND production end-to-end**; the phase-1 JMP production desync
+  ROOT-CAUSED (§4b P2-h: the AX byte-0 lane, the L20 `jmp_ax_preserve`
+  family + the initial-PC bake).  Open items handed forward: the six
+  P2-e semantics classes (§4b), the interpreter gap on no-JSR LEV frames.
+  This was the wave's main new build.
 * **Phase 3 — ALU rule-family ops (Tier C), ~3–6 sessions.**  cmp family
   (EQ/NE/LT/GT/LE/GE — the L14 comparator bands), ADD/SUB (byte adder +
   carry chains — interp_proof L2/L3/L11 cite directly), OR/XOR/AND (per-bit
@@ -461,24 +682,36 @@ New machinery needed per tier:
   GETCHAR protocol + the syscall tail) which stays battery-only exactly
   as in W-A5 §4/§5.
 
-### Cumulative op coverage (tranche 1 + phase 1)
+### Cumulative op coverage (tranche 1 + phases 1-2) — 16 / 35
 
-| op | D0 decode | wiring bijection | snap exhaustion | oracle-tape differential | production full_trace | verdict |
-|---|---|---|---|---|---|---|
-| NOP | PASS (T1-c) | PASS (T1-b) | PASS (T1-d) | PASS | PASS | wiring proven |
-| EXIT | PASS | PASS | PASS | PASS | PASS | wiring proven |
-| PSH | PASS | PASS | PASS | PASS in-range | PASS | wiring proven (inherits IMM edges) |
-| IMM | PASS | PASS | PASS | in-range PASS; IMM-A fork + IMM-B class | PASS (single-byte batteries) | wiring proven; dispositions §4 P1-f |
-| BZ | PASS | PASS (L22 via P1-b overlay) | PASS (T1-d; L22 now exhausted) | PASS | PASS | proven on its batteries |
-| **BNZ** | PASS | **PASS (overlay-aware; L22 160/160)** | **PASS (8.4M assign, dust 9.6e-21)** | **PASS 5/5** | **PASS (3/3)** | **proven, end-to-end** |
-| **JMP** | PASS | **PASS (overlay-aware)** | **PASS (10.8M assign, dust 9.6e-21)** | **FAIL: index-form PC fork; byte-form PC clean** | **FAIL (all 3 + corpus loop)** | **wiring proven; semantics fork + production desync documented** |
-| remaining 27 neural opcodes | D0 inherited (T1-c, all 256 bytes) | — | — | — | — | phases 2–4 |
+| op | D0 decode | wiring bijection | snap exhaustion | attention bijection / CAM select | oracle-tape differential | production full_trace | verdict |
+|---|---|---|---|---|---|---|---|
+| NOP | PASS (T1-c) | PASS (T1-b) | PASS (T1-d) | — | PASS | PASS | wiring proven |
+| EXIT | PASS | PASS | PASS | — | PASS | PASS | wiring proven |
+| PSH | PASS | PASS | PASS | — | PASS in-range | PASS | wiring proven (inherits IMM edges) |
+| IMM | PASS | PASS | PASS | — | in-range PASS; IMM-A fork + IMM-B class | PASS (single-byte batteries) | wiring proven; dispositions §4 P1-f |
+| BZ | PASS | PASS (L22 via P1-b overlay) | PASS (T1-d; L22 now exhausted) | — | PASS | PASS | proven on its batteries |
+| **BNZ** | PASS | PASS (overlay-aware; L22 160/160) | PASS (8.4M assign, dust 9.6e-21) | — | **PASS 5/5** | **PASS (3/3)** | **proven, end-to-end** |
+| JMP | PASS | PASS (overlay-aware) | PASS (10.8M assign, dust 9.6e-21) | — | FAIL: index-form PC fork; byte-form PC clean | FAIL (all 3 + corpus loop) | wiring proven; PC fork + AX desync **root-caused** §4b P2-h |
+| **LI** | PASS | PASS | PASS (dust ≤ 1.2e-15) | **PASS (P2-b cells + P2-c latest-wins select 10/11)** | FAIL: nibble truncation + phantom match + tail AX class | FAIL | **wiring + CAM proven; memory-read semantics classes documented §4b** |
+| **LC** | PASS | PASS | PASS | **PASS (P2-b; select = the LI CAM)** | FAIL: tail AX class only (LC's own masking clean) | FAIL | wiring + CAM proven; inherits the tail class |
+| **SI** | PASS | PASS | PASS | **PASS (P2-b; store heads 12/13 dormant — recorded)** | FAIL: tail AX class | FAIL | wiring proven; the store path runs through L14+tail (documented) |
+| **SC** | PASS | PASS | PASS | **PASS (P2-b)** | FAIL: reload nibble truncation (witness sc_li_byte_mask) | FAIL | wiring proven; store-mask semantics clean, reload class documented |
+| **LEA** | PASS | PASS | PASS | PASS (P2-b incl. the frame-relay head 1) | FAIL: initial-frame + negative-offset byte classes | FAIL | wiring proven; address-arithmetic edges documented |
+| **ADJ** | PASS | PASS | PASS | — | **PASS 2/2** | **PASS 2/2** | **proven, end-to-end (±raw immediates)** |
+| **JSR** | PASS | PASS | PASS (27.7M assign) | PASS (P2-b; L6 head 7 + savedra select) | FAIL: RA fork (restored PC = target+8) | FAIL | wiring proven; RA-convention fork documented §4b |
+| **ENT** | PASS | PASS | PASS (26.7M assign) | PASS (P2-b; L5 heads 5/6 relays) | FAIL: frame AX-byte classes | FAIL | wiring proven; ENT-frame AX classes documented |
+| **LEV** | PASS | PASS | PASS (31.1M assign; 49 overlay) | PASS (P2-b; h14/h15 select — legacy heads 4-11 dormant) | FAIL: inherits the JSR RA fork | FAIL | wiring proven; restore path documented (heads 14/15 + L9/L10 relays) |
+| remaining 19 neural opcodes | D0 inherited (T1-c, all 256 bytes) | — | — | — | — | — | phases 3–4 |
 
 ("production full_trace" = `FaithfulAutoregressiveRunner`, the validated
-CPU form of the 1096 criterion; the per-program rows live in
-`results/phase1.json` `P1g_production_full_trace`.  The oracle-tape
+CPU form of the 1096 criterion; per-program rows live in
+`results/phase1.json` `P1g_production_full_trace` and
+`results/phase2.json` `P2g_production_full_trace`.  The oracle-tape
 differential is T1-e's teacher-forced construction — interpreter ==
-model at EVERY position for every program in both tranches.)
+model at EVERY position for every program in all three tranches except
+the recorded gaps `ent_lev_no_jsr` (47 positions) and the `rand_17`
+single-position tie-flip, §4b.)
 
 ## 6. FX-8 — the IMM-B disposition closed (characterization + verdict impact + fix SPEC)
 
@@ -569,20 +802,33 @@ oracle-arbitrated differential class for hand-written programs that carry a
    per-module fragment proofs (phase 3 tooling) or IR migration (a build
    change — forbidden this wave).  Phase 1 additionally attributes the
    JMP/BNZ-gated slice of it (143/68 rules, the L21 tail wrappers) per-op.
-3. **The JMP semantics fork + production desync (NEW, phase 1)** — the
-   model's JMP wiring is proven exact, but the machine fails production
-   full_trace on every taken JMP (both immediate forms, incl. a corpus
-   loop).  Root-causing and reconciling the compiler's index-form
-   convention with the model's byte-form copy is fix-fleet/phase-2 scope;
-   W-1096-P1 records witnesses only.
-4. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
+3. **The JMP semantics fork + production desync (phase 1; root-caused
+   phase 2)** — the model's JMP wiring is proven exact, but the machine
+   fails production full_trace on every taken JMP (both immediate forms,
+   incl. a corpus loop).  **P2-h closed the desync**: the AX byte-0 lane
+   (L20 `jmp_ax_preserve` relays a ~zero staged AX; the initial-PC
+   constant wins the decode).  Reconciling the compiler's index-form
+   convention with the model's byte-form copy AND staging the held AX at
+   taken-JMP steps is fix-fleet scope; W-1096 records witnesses + the
+   attribution.
+4. **The phase-2 semantics classes (§4b)** — LI/SC byte-0 nibble
+   truncation, the phantom-value CAM match, the JSR/LEV RA fork
+   (target+8), the initial-frame PC bake, the LEA negative-offset bytes,
+   and the tail AX residue class are all inside the 1096 weights (fixes
+   re-pin the golden hash — forbidden in a read-only wave).
+5. **The FaithfulInterpreter gap on no-JSR LEV frames** (`ent_lev_no_jsr`,
+   47 positions, §4b) — the only interpreter≠model divergence in three
+   tranches; W-O scope.
+6. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
    future session can bisect it if the middle golden matters.
-5. **The step induction is stated, not mechanized** — same status as
-   W-A5; the random-program differential (W-A5's W7) landed its phase-1
-   form (P1-e: 24 seeded programs) but the induction itself is phase 4.
-6. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
+7. **The step induction is stated, not mechanized** — same status as
+   W-A5; the random-program differential landed its phase-1 (P1-e: 24
+   seeded programs) and phase-2 (P2-f: 24 more) forms but the induction
+   itself is phase 4.
+8. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
    batteries of later phases will want the validated CPU verdict runner
-   (~85 s/program) or a GPU tripwire.
+   (~85 s/program; the P2-g battery of 22 programs took ~50 min CPU) or a
+   GPU tripwire.
 
 ## 8. Reproduce
 
@@ -590,23 +836,25 @@ oracle-arbitrated differential class for hand-written programs that carry a
 # one-time: extract the golden source read-only (~19 MB).  NOTE: run from a
 # repo root where neural_vm lives under c4_release/ (the archive paths carry
 # the c4_release/ prefix — strip it into the target).
-mkdir -p /tmp/vm1096_golden_p1/c4_release && cd <repo-root>
+mkdir -p /tmp/vm1096_golden_p2/c4_release && cd <repo-root>
 git archive hf-release-consolidated c4_release/neural_vm c4_release/src \
-  c4_release/tools c4_release/tests | tar -x -C /tmp/vm1096_golden_p1/c4_release --strip-components=1
-touch /tmp/vm1096_golden_p1/c4_release/__init__.py
+  c4_release/tools c4_release/tests | tar -x -C /tmp/vm1096_golden_p2/c4_release --strip-components=1
+touch /tmp/vm1096_golden_p2/c4_release/__init__.py
 
 cd c4_release
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/build_wiring_map.py        # ~3 min, 2.6 GB
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_tranche1.py           # ~9 min, 2.7 GB (stages: VM1096_STAGE=t1e reruns only the differential)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase1.py             # ~45 min, 2.3 GB (fresh-extraction root below)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/fx8_immb.py                 # ~2 min, 2.6 GB (the FX-8 IMM-B closure, §6)
+PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase2.py             # stages: wiring ~1 min | snap ~2 min | cam ~3 min | t1e ~17 min | production+P2-h ~50 min; all < 2.9 GB
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/anchor_golden_hash.py        # 1c04c3fd (tip)
 # anchor_golden_hash_e50521f3.py needs the 16940bec extraction in /tmp/vm1096_e505 (see its header)
 ```
 
 Environment: torch CPU, `PYTHONHASHSEED=0`, golden tree via
-`VM1096_GOLDEN_ROOT` (tranche 1 default `/tmp/vm1096_golden`; the phase-1
-run used the fresh `/tmp/vm1096_golden_p1`, proven identical by
-`diff -rq`).  All artifacts:
+`VM1096_GOLDEN_ROOT` (tranche 1 default `/tmp/vm1096_golden`; phase 1 used
+`/tmp/vm1096_golden_p1`; phase 2 used the fresh `/tmp/vm1096_golden_p2`).
+All artifacts:
 `analysis/interp_vm1096/results/{wiring_map.json, tranche1.json,
 phase1.json, fx8_immb.json}`.
+phase1.json, phase2.json}`.
