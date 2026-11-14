@@ -171,6 +171,29 @@ def _floor_div_pow(spec, u, terms, const, m, kmax, dst, scale):
 
 _SHARP_W = 0.02          # steep ramp half-width (for rounding a fractional scalar)
 
+# Snap passes per stage of the FRACTIONAL-input decompose (``ls-q`` / ``ls-r``:
+# the running rem is floor(QF − 0.5), whose fractional part can sit at a ramp
+# CENTRE — the W-FITS FORK class).  When frac(QF) ≈ 0.9898 (any integer part;
+# the c=0 round extracts at k−0.5 for EVERY n_0, and the c ≥ 1 floor extracts
+# when the low c nibbles of the integer part are all 0xF), a stage-c extract
+# ramp at its boundary threshold is exactly mid-transition and the extract
+# emits a FRACTIONAL nibble (g(centre) = 0.5).  One snap pass does NOT
+# converge it (the snap map is repelling at t* ≈ 0.4898: 0.5 → 0.982 → 1.0),
+# and the fractional nibble is amplified by ``ls-qb`` as 16^c·b/2 — defeating
+# the ±1 corrector (W-FITS L10/L11/W: 4/524,288 random pairs wrong, 9/13
+# witnesses divergent; e.g. 30381/1900 → (16,528) want (15,1881); the worst
+# witness 3989828/10^6 converged only at pass 4).  Each additional snap pass
+# shrinks the surviving (non-converged) frac(QF) window ≈ 60×; MEASURED on the
+# real block chain over the exhaustive k/b pair grid: 1.6e-3..4.5e-3 at 1 pass
+# → 1.29e-6 (3) → 1.86e-8 (4) → 3.19e-10 (5, still 2 failing k-points at
+# b = 3134018729, i.e. right at the 1/b ≈ 3.2e-10 grid quantum) → 0 hits at
+# EVERY tested (b, N) at 6 (window ~5e-12, ≈ 46× below the finest reachable
+# frac(a/b) grid quantum 1/b = 2.3e-10 at b → 2^32).  6 passes it is.
+# The INTEGER-domain result decomposes (``ls-d`` / ``ls-m`` / ``clean=True``,
+# offset 0) keep ONE pass: their input is an integer ± ≤ 1e-3, never inside a
+# ramp span (L5's margin ≥ 0.486).
+DECOMPOSE_SNAP_PASSES = 6
+
 
 def _step_ge_sharp(spec, u, terms, thr, dst, scale):
     """dst += scale * [ (terms·x) >= thr ] with a STEEP ramp (transition width
@@ -192,6 +215,59 @@ def _step_ge_mid(spec, u, terms, center, dst, scale):
     w = _SHARP_W
     u = _relu(spec, u, terms, -(center - w), dst, scale / w)
     u = _relu(spec, u, terms, -center, dst, -scale / w)
+    return u
+
+
+# ===========================================================================
+# The ±1 FLAG ramp — EXACT UNDER ANY ACCUMULATION ORDER (the W-FITS L12 fix).
+#
+# ``REM_NEG`` / ``REM_GEB`` are formed by cancelling two ~200·rem-scale relu
+# terms.  The generic ``_step_ge`` ramp (w = 0.25) gives them down weights
+# ±scale/(w·RELU_S) = ±fl(0.02) = ±1/50 — NOT dyadic — so each product
+# ``hidden·W_down`` must be individually rounded for the two large
+# silu-identity terms to cancel: with round-after-multiply each product is
+# EXACTLY the integer 4·rem+3 / 4·rem+2 (fl(0.02) = 0.02(1+d), |d| = 2^-55.4,
+# inside the half-ulp for every |rem| < 2^33) and the flag is a clean 0/1 —
+# the B=1 GEMV path every deployed driver uses.  A BATCHED/FUSED GEMM (torch
+# fp64 at B > 1 over the full-width residual) accumulates the products with
+# fused multiply-adds: the cancellation then happens INSIDE the fused op and
+# the low bits (4·rem+3)·d survive as flag dust |dust| ≈ |rem|·4·2^-55.4 —
+# measured 3.2e-7 at rem ≈ 2^31 (W-FITS L12: 56/57 random large-b pairs wrong
+# at B=57, |REM2 − r| up to 1316, because ``ls-correct`` multiplies the dust
+# by b ≤ 2^32).
+#
+# The fix: give the two ramp units INTEGER biases and DYADIC down weights —
+#   unit 1: up = 200·form + 132   (= 200·(form + 0.5 + _FLAG_W); 200·_FLAG_W = 32)
+#   unit 2: up = 200·form + 100   (= 200·(form + 0.5))
+#   W_down  = ±2^-5              (= 1/(200·_FLAG_W) = 1/32, exactly dyadic)
+# so silu(up) is the exact identity (up ≥ 100 > 37 whenever the ramp reads 1;
+# the far-tail leak below the span is |silu(−68)|/32 ≈ 1e-29), every product
+# ``hidden·W_down`` is exact (dyadic × integer, < 2^53), and every partial sum
+# is an integer multiple of 2^-5 below 2^53 — the flag is bit-exact 0/1 under
+# ANY summation order, fused or not.  The threshold span [−0.66, −0.5] keeps
+# the semantics of the w = 0.25 ramp it replaces ([−0.75, −0.5]) for every
+# reachable input: the form (a − q·b, a − q·b − b) is an integer ± ≤ ~1e-3 of
+# nibble/QB dust, never inside the span.
+# ===========================================================================
+_FLAG_W = 0.16             # 200·_FLAG_W rounds to exactly 32 (asserted below)
+_FLAG_STEP = 32.0          # == RELU_S * _FLAG_W, exact integer by construction
+_FLAG_DOWN = 0.03125       # == 1 / (RELU_S * _FLAG_W) = 2^-5, exact dyadic
+assert _FLAG_STEP == RELU_S * _FLAG_W and _FLAG_DOWN * _FLAG_STEP == 1.0
+
+
+def _step_ge_flag(spec, u, terms, dst, scale):
+    """dst += scale * [ (terms·x) >= 0 ] — the ±1 flag ramp with INTEGER biases
+    and DYADIC down weights, bit-exact under ANY accumulation order (see the
+    block comment above).  Threshold span [-0.66, -0.5]."""
+    for bias, wdn in ((RELU_S * 0.5 + _FLAG_STEP, scale * _FLAG_DOWN),
+                      (RELU_S * 0.5, -scale * _FLAG_DOWN)):
+        _grow(spec, u)
+        for band, coeff in terms.items():
+            spec["W_up"][u, band] += RELU_S * coeff
+        spec["b_up"][u] += bias
+        spec["W_gate"][u, _ONE] = 1.0
+        spec["W_down"][dst, u] += wdn
+        u += 1
     return u
 
 
@@ -910,19 +986,21 @@ def compile_rem(L, dim) -> Dict[str, torch.Tensor]:
     u = _ident(spec, u, a_form, 0.0, a.REM, 1.0)
     u = _ident(spec, u, {a.QB: 1.0}, 0.0, a.REM, -1.0)
     # REM_NEG = [rem < 0] = 1 - [rem >= 0].  rem is an integer (a-q*b), threshold -0.5.
+    # The flags use _step_ge_flag (integer biases + dyadic down weights) so the
+    # 0/1 flag is bit-exact under ANY GEMM accumulation order (B=1 GEMV and any
+    # batched/fused B>1 execution alike) — the W-FITS L12 batch-order fragility.
     u = _clear(spec, u, a.REM_NEG)
     u = _ident(spec, u, {L.ONE: 1.0}, 0.0, a.REM_NEG, 1.0)
-    # [rem >= 0]: use rem form directly; sharp ramp at -0.5.
     rem_form = dict(a_form)
     rem_form[a.QB] = -1.0
-    u = _step_ge(spec, u, rem_form, 0.0, 0, a.REM_NEG, -1.0)
+    u = _step_ge_flag(spec, u, rem_form, a.REM_NEG, -1.0)
     # REM_GEB = [rem >= b] = [rem - b >= 0] (only meaningful when rem>=0).
     u = _clear(spec, u, a.REM_GEB)
     remb = dict(a_form)
     remb[a.QB] = -1.0
     for band, coeff in b_form.items():
         remb[band] = remb.get(band, 0.0) - coeff
-    u = _step_ge(spec, u, remb, 0.0, 0, a.REM_GEB, 1.0)
+    u = _step_ge_flag(spec, u, remb, a.REM_GEB, 1.0)
     return _truncate(spec, u, dim)
 
 
@@ -1097,13 +1175,14 @@ def compile_logsink_blocks(L, dim, compact=None) -> Tuple[List[Tuple[str, Dict]]
     def decompose(prefix, rem_band, nib_band):
         # MSB-first: for each nibble extract -> snap (iterated round -> CLEAN integer)
         # -> reduce the running rem by the CLEAN nibble (so no floor residue
-        # accumulates x16^c).  The LOW nibble needs the iterated snap (a round-boundary
-        # value ~d+0.5 converges to a clean d/d+1 in a few passes); the middle nibbles
-        # are already near-integer so one snap pass suffices.
+        # accumulates x16^c).  EVERY stage runs DECOMPOSE_SNAP_PASSES snap passes:
+        # a mid-transition extract (the W-FITS FORK class: frac(QF) ~ 0.99 with
+        # 0xF low nibbles) emits a fractional nibble at ANY stage c, one snap pass
+        # does not converge it (the snap map is repelling at t* ~ 0.4898), and the
+        # leak is amplified 16^c*b/2 by ls-qb.  See DECOMPOSE_SNAP_PASSES.
         for c in range(7, -1, -1):
             add(f"{prefix}-ext{c}", _msb_extract_block(L, dim, rem_band, nib_band, c, round_low=(c == 0)), True)
-            npass = 3 if c == 0 else 1
-            for s in range(npass):
+            for s in range(DECOMPOSE_SNAP_PASSES):
                 add(f"{prefix}-snap{c}_{s}", compile_snap_nibbles(L, dim, nib_band + c, 1), True)
             if c > 0:
                 add(f"{prefix}-red{c}", _msb_reduce_block(L, dim, rem_band, nib_band, c), True)
