@@ -172,3 +172,30 @@ Wave note: this wave's first worktree (and its uncommitted artifacts) was
 removed externally mid-run at ~16:36; everything here was re-created and
 re-run on the rebuilt worktree (branch `worktree-agent-a0858d513c456cf10`,
 re-based at `minflop-canonical` HEAD).
+
+---
+
+## FX-6 addendum (2026-11-13): the SHR model fix LANDED — root cause + gates
+
+Root cause (per-block replay of the composed row compute, `_fx6_shr_firstbad.py`):
+`shift_tight_nibble.build_amount_blocks` block 1 writes `KEEP = 1 − step(N≥32)`
+ADDITIVELY (no SET clear).  In the compacted doom build the `TS_SHR_KEEP` slot is
+(colouring-legitimately) shared with the SHL chain's scratch, whose stale value is
+nonzero exactly for odd nibble 2 of the popped operand (**bit 8 — the exact
+predicate**), so `KEEP = 1 + stale` shifts every keep-gated ramp window: first
+offender `bw-tshift-SHR-asm` (OUT_NIB[1]=34 for v=263/k=3, want 2), then
+`bw-tshift-SHR-signfill` explodes the band to ~[402..1835] → AX decodes 0xFFFFFFFF.
+Fix: the one missing `_clear(b1, u, L.KEEP)` (SET semantics — exact on any slot).
+
+Refuted along the way (`_fx6_battery_knob.py`): NOT a colouring bug fixable by
+probe coverage — `_default_probe_programs → []` (norefine) and a shift-probe
+extension BOTH leave 5/12 tiny fails + dim 1224 unchanged; the standalone gadget
+is 0-fail on ALL 16-bit operands × k=3 both before and after the fix (private
+slots — the bug is invisible there).
+
+Gates: composed battery 225/225 valid (was 58 fail, bit-8 exact); k-sweep
+{1,2,4,5,8} 1,120/1,120 valid; D7c lanes 0/4794 (un-fixed harness scope still
+8/4794 same session); standalone SHR/SHL 78,228/78,228 each.  Evidence:
+`results/fx6_shr_battery_composed_aug8_fx6fix.json`,
+`results/fx6_shr_battery_ksweep_fx6fix.json`, `results/fx6_lanes_aug8_fx6fix.json`,
+scope recipe `results/fx6_scope_aug8_fx6fix.json`.

@@ -438,6 +438,8 @@ def lemma_V4(vm_default, quick: bool) -> None:
     _log("  V4(a) default build (code_from_memory=True): run_program_vanilla demos")
     dflt = _run_demos(vm_default, which)
     n_ok_default = sum(1 for v in dflt.values() if v["exact"])
+    if n_ok_default != len(which):
+        fails.append(f"default-build AR loop: {len(which) - n_ok_default} demos not exact")
     # free the default model, build the LEGACY config (runtime injection; c4_min untouched)
     del vm_default
     gc.collect()
@@ -459,14 +461,15 @@ def lemma_V4(vm_default, quick: bool) -> None:
     _record("V4_ar_loop", "run_program_vanilla demos on the default build and the legacy code-table build",
             f"{len(which)} demos x 2 configs (+ {len(leg_nocache)} no-cache)", 2 * len(which) + len(leg_nocache), fails,
             {"default_build": {"n_exact": n_ok_default, "n": len(which), "demos": dflt,
-                               "verdict": "BROKEN on the current default build: the driver window is [BOS]+prior "
-                                          "frame with a 1-slot CODE_OP overlay and NO code KV frames, so the "
-                                          "code-cam fetch returns op 0 at every PC (AX=0 everywhere)"},
+                               "verdict": "byte-exact (KV-cache path) on the current default build: the AR window "
+                                          "carries one CODE KV frame per instruction + the fetch@PC query on the "
+                                          "STEP_END compute row (the FX-6 fix; same geometry as verify_ops_batched)"},
              "legacy_build": {"n_exact": n_ok_leg, "n": len(which), "demos": leg, "no_cache": leg_nocache,
                               "layers": vm_leg.n_layers,
                               "verdict": "byte-exact (KV-cache and full-recompute paths) under code_from_memory=False"},
-             "loop_structure": "windowed: each step's input is exactly [BOS] + the previously EMITTED frame; "
-                               "no multi-frame history, so the AR loop is the per-step function iterated"})
+             "loop_structure": "windowed: each step's input is exactly [BOS] + (code KV frames, default build) + "
+                               "the previously EMITTED frame; no multi-frame history, so the AR loop is the "
+                               "per-step function iterated"})
     del vm_leg
     gc.collect()
 

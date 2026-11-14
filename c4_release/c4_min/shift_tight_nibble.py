@@ -201,13 +201,20 @@ def build_amount_blocks(left: bool) -> Callable[["_TightLayout"], List[dict]]:
         u = 0
         u = _clear(b1, u, L.C)
         u = _clear(b1, u, L.R)
+        u = _clear(b1, u, L.KEEP)
         # r seeded with +n; the SHARED floor(n/4) staircase routes +1 into C and
         # -4 into R, giving c and r = n - 4c in ONE staircase (kmax=7).
         u = alu._ident(b1, u, {L.N: 1.0}, 0.0, L.R, 1.0)                    # r += n
         for k in range(1, 8):                                              # floor(n/4), kmax=7
             u = alu._step_ge(b1, u, {L.N: 1.0}, 0.0, 4 * k, L.C, 1.0)      # c += [n>=4k]
             u = alu._step_ge(b1, u, {L.N: 1.0}, 0.0, 4 * k, L.R, -4.0)     # r -= 4*[n>=4k]
-        # keep = [n < 32] = 1 - step(n >= 32).
+        # keep = [n < 32] = 1 - step(n >= 32).  SET (clear first): on a layout
+        # whose KEEP slot is SHARED (the compacted doom build colours it onto a
+        # SHL-scratch dim with a disjoint weight interval), an additive +1 would
+        # land on that stale value and shift EVERY keep-gated ramp window — the
+        # SHR assemble/signfill then write out-of-domain garbage for exactly the
+        # operands whose SHL-scratch residue is nonzero (bit 8 of the operand,
+        # the W-R7 D7c 8/4794 lanes).  The clear makes KEEP exact on any slot.
         u = alu._ident(b1, u, {L.ONE: 1.0}, 0.0, L.KEEP, 1.0)
         u = alu._step_ge(b1, u, {L.N: 1.0}, 0.0, 32, L.KEEP, -1.0)
         block1 = _truncate(b1, u, L.D)

@@ -1,0 +1,28 @@
+{
+ "dst": "/tmp/fx6/sc_aug8_fx6",
+ "note": "FX-6 FIX: aug8 base + differing c4_min modules from FX-6 worktree incl. shift_tight_nibble KEEP-SET fix (isa.py kept aug8)",
+ "swapped": [
+  "pf_speculative.py",
+  "nibble_unified.py",
+  "nibble_logsink_blocks.py",
+  "nibble_pure_forward.py",
+  "shift_tight_nibble.py",
+  "nibble_alu32.py",
+  "nibble_pure_forward_complete.py",
+  "nibble_runtime.py",
+  "live_head_attention.py",
+  "nibble_rope.py",
+  "qwen_full_vm.py",
+  "qwen_fit_solver.py",
+  "test_qwen_fit_solver.py",
+  "div_radix256_est.py",
+  "nibble_io_position.py",
+  "nibble_bitwise.py",
+  "test_qwen_full_vm.py",
+  "qwen_vanilla_vm.py",
+  "nibble_filesys.py",
+  "selfhost/word32_draft_vm.py"
+ ],
+ "symlinked": 695,
+ "base": "/home/alexlitz/.claude/jobs/89327063/tmp/wd/aug8_root"
+}
