@@ -394,6 +394,9 @@ packing that triggers the fork is reachable only by hand-written bytecode.
   semantics of the AX emission bands — the known H-band/byte-1 surface),
   so the 1096 suite judges it under its own criterion, not the oracle's
   re-emission.  Witness `immB_corpus_max_9999`.
+  **[Closed by the FX-8 amendment §6: full 11-instruction
+  characterization, verdict-impact determination (UNAFFECTED — early-exit
+  reads the producing step), and the weight-rebake fix SPEC.]**
 
 ### Phase-1 failures, verbatim (not fixed — read-only wave)
 
@@ -477,7 +480,84 @@ CPU form of the 1096 criterion; the per-program rows live in
 differential is T1-e's teacher-forced construction — interpreter ==
 model at EVERY position for every program in both tranches.)
 
-## 6. Blockers (honest)
+## 6. FX-8 — the IMM-B disposition closed (characterization + verdict impact + fix SPEC)
+
+**FX-8 amendment (wave FX-8, item 1; analysis-only, no weight change).**
+`analysis/interp_vm1096/fx8_immb.py` → `results/fx8_immb.json` closes the
+IMM-B open item handed forward from §4 P1-f, on the same anchored subject
+(tip `dc59f9d6` pin-matched, bake `1c04c3fd` re-hashed in-process, 60
+blocks, d_model 1221, peak RSS 2.62 GB, CPU).
+
+**FX8-a — the full 11-instruction table.**  Every corpus instruction with
+`imm >= 0x1000` (phase 1 sampled 8 of 11): all 11 are **IMM**, each the
+whole body of a **2-instruction `int main() { return val; }` program**
+`[IMM val; EXIT]` — ids **1025, 1032, 1034, 1036, 1037, 1038, 1040, 1042,
+1043, 1044, 1045** (`edge_9999` + 10 `edge_literal_*`), val ∈ [5172, 9999],
+byte-1 ∈ [0x14, 0x27] → truncated to [0x04, 0x09], expected == val in all
+11.
+
+**FX8-b — the trace.**  Per program the DraftVM executes exactly 2 steps:
+step 0 `IMM val` (**producing** — rewrites AX, and its own emission is
+full-precision: the L9 immediate decode off the FETCH tape), step 1 `EXIT`
+(**carried** — AX merely re-emitted, the truncated class).  The production
+runner's **neural-authoritative early exit** fires at step 0's STEP_END
+(`batched_pure_neural._dispatch_pure_neural`: the model-emitted PC points
+at the next-op EXIT → `exit_code = last_ax`, the CURRENT step's emitted AX,
+and **no EXIT frame is ever generated**).
+
+**FX8-c — the step differential (the instrument that found IMM-B).**  On
+all 11 compiled corpus programs: **real == interpreter at every tape
+position** (0 mismatches × 11 — the class is declared-semantics, not a
+wiring defect) and **exactly 1 real-vs-oracle mismatch per program**, all
+of them the carried byte-1 class at the EXIT step: step 1, slice_offset 7
+(AX byte-1), `real = val's byte-1 low nibble` vs `oracle = val's byte-1`
+(e.g. id 1025: `real 7, oracle 39`; id 1032: `real 5, oracle 21`; id 1034:
+`real 5, oracle 37`).  Zero mismatches in any other lane.
+
+**FX8-d — the 1096-suite verdicts are UNAFFECTED.**  The production
+criterion (P1-g's `FaithfulAutoregressiveRunner`, `full_trace`) on all 11:
+**11/11 `pass`, 11/11 decoded exit == expected** (9999, 5561, 9647, 5831,
+5182, 6521, 9849, 5172, 9257, 6271, 5481), `divergence_step = None`
+everywhere.  **No 1096 verdict depends on the truncated re-emitted AX
+byte-1**: the exit code is captured from the IMM *producing* step's own
+(correct) emission via the early exit, and the per-step full_trace compare
+only ever sees the completed producing step — the one frame that would
+carry the truncation (the EXIT frame) is never generated.  The class
+remains visible on the *oracle-arbitrated teacher-forced tape* (FX8-c) —
+differential divergence without verdict impact.
+
+**FX8-e — the fix SPEC for a future weight-rebake wave** (verbatim in
+`results/fx8_immb.json` `FX8e_fix_spec`; mechanism): the byte-1 cross-step
+carry is a **16-value one-hot, not a byte** — the L13 carry head
+(`cross_step_carry(_AX_BYTE1_CARRY_SPEC)`, `l11_ops.py`) V-copies the
+previous step's H1/H2/H3 one-hot bands (7 cells each, the map covering v ∈
+0..15 only, sized to "the whole add/sub corpus, whose high byte is 0..7")
+into `H*_PREV_STEP`; the L25 `ax_byte1_dump_repopulate` copies them to
+`H*_DUMP_OUT` and `b1_to_output` decodes `OUTPUT_LO+(v&0xF)` +
+`OUTPUT_HI+(v>>4)` — for v ≤ 15 always `OUTPUT_HI+0`, i.e. the high nibble
+is dropped by construction; carried bytes 2-3 route through the
+`ax_hibyte_clear_allstep` zero-default.  The spec: **carry the previous
+byte-1 row's OUTPUT nibbles** (the canonical full-precision representation
+the producing step already writes) instead of the 16-value H-band one-hot —
+(1) L13 head: two new `OB1_{LO,HI}_PREV_STEP` bands (16 cells each)
+V/O-copied from the previous byte-1 row's `OUTPUT_{LO,HI}+0..15`; (2) L25:
+32 nibble-relay rules `OB1_*_PREV_STEP+j → OUTPUT_*+j` with the same gate
+signature as `b1_to_output_v{v}` (IS_BYTE + ADDR_B1_HI+8 + ADDR_B0_LO+5 +
+the lit one-hot as hard discriminator + marker blockers + the
+AX_CARRY_OVERFLOW kill) — generalizing 16 → 256 values with 32 units, no
+256-row table; (3) retire the 16 `b1_to_output_v{v}` rules in the same
+rebake (single-wave coordinated sweep, not stacked); (4) bytes 2-3
+(`ax_hibyte_clear_allstep`) are the same class and optional second-wave
+scope — the IMM corpus (max 9999 < 0x10000) does not need them; (5) NOT
+off-golden: new state_dict hash → flag-gated first, the shared-OUTPUT-band
+lint (`lint_cross_op_ffn`), `flag_regression_gate`, golden re-pin, and a
+re-probe of the AX_CARRY band-pass kill margins (measured on the 0..15
+band) at the widened value domain.  Expected effect on the suite: **zero
+verdict flips** (FX8-d — the 11 already pass); the fix closes the
+oracle-arbitrated differential class for hand-written programs that carry a
+≥ 0x1000 AX across steps.
+
+## 7. Blockers (honest)
 
 1. **Oracle trust is W-O's subject** (stated in the brief): T1-e's
    interpreter column and the DraftVM column are trusted here.  The
@@ -504,7 +584,7 @@ model at EVERY position for every program in both tranches.)
    batteries of later phases will want the validated CPU verdict runner
    (~85 s/program) or a GPU tripwire.
 
-## 7. Reproduce
+## 8. Reproduce
 
 ```bash
 # one-time: extract the golden source read-only (~19 MB).  NOTE: run from a
@@ -519,6 +599,7 @@ cd c4_release
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/build_wiring_map.py        # ~3 min, 2.6 GB
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_tranche1.py           # ~9 min, 2.7 GB (stages: VM1096_STAGE=t1e reruns only the differential)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase1.py             # ~45 min, 2.3 GB (fresh-extraction root below)
+PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/fx8_immb.py                 # ~2 min, 2.6 GB (the FX-8 IMM-B closure, §6)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/anchor_golden_hash.py        # 1c04c3fd (tip)
 # anchor_golden_hash_e50521f3.py needs the 16940bec extraction in /tmp/vm1096_e505 (see its header)
 ```
@@ -528,4 +609,4 @@ Environment: torch CPU, `PYTHONHASHSEED=0`, golden tree via
 run used the fresh `/tmp/vm1096_golden_p1`, proven identical by
 `diff -rq`).  All artifacts:
 `analysis/interp_vm1096/results/{wiring_map.json, tranche1.json,
-phase1.json}`.
+phase1.json, fx8_immb.json}`.
