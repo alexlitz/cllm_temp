@@ -80,7 +80,7 @@
      "n": 1963,
      "n_ok_PC_AX_SP_BP": 1963,
      "n_ok_incl_STACK0": 18,
-     "wall_s": 1293.4144315719604,
+     "wall_s": 1233.2115824222565,
      "domain": "16x16 low + 16x16 high corners + 6 diagonals over all 256 x",
      "fails": []
     },
@@ -88,7 +88,7 @@
      "n": 1963,
      "n_ok_PC_AX_SP_BP": 1963,
      "n_ok_incl_STACK0": 18,
-     "wall_s": 1496.9613687992096,
+     "wall_s": 1068.5589666366577,
      "domain": "16x16 low + 16x16 high corners + 6 diagonals over all 256 x",
      "fails": []
     },
@@ -96,7 +96,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 220.56231808662415,
+     "wall_s": 147.09132409095764,
      "domain": "ALL 256 immediates (11 per 12-slot program, op at PC 0..10)",
      "fails": []
     },
@@ -104,7 +104,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 209.0790410041809,
+     "wall_s": 132.00368213653564,
      "domain": "ALL 256 immediates (11 per 12-slot program, op at PC 0..10)",
      "fails": []
     },
@@ -112,7 +112,7 @@
      "n": 512,
      "n_ok_PC_AX_SP_BP": 512,
      "n_ok_incl_STACK0": 512,
-     "wall_s": 392.9225299358368,
+     "wall_s": 245.87465596199036,
      "domain": "all 256 AX x SP in {SP_INIT, SP_INIT-4}",
      "fails": []
     },
@@ -120,7 +120,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 199.70606899261475,
+     "wall_s": 122.37878370285034,
      "domain": "all 256 AX, target 1",
      "fails": []
     },
@@ -128,7 +128,7 @@
      "n": 256,
      "n_ok_PC_AX_SP_BP": 256,
      "n_ok_incl_STACK0": 256,
-     "wall_s": 211.02253580093384,
+     "wall_s": 123.40838980674744,
      "domain": "all 256 AX, target 2",
      "fails": []
     },
@@ -136,7 +136,7 @@
      "n": 12,
      "n_ok_PC_AX_SP_BP": 12,
      "n_ok_incl_STACK0": 12,
-     "wall_s": 7.994028329849243,
+     "wall_s": 5.278405427932739,
      "domain": "11 JMP targets covering 0..11 + HALT",
      "fails": []
     }
@@ -171,7 +171,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 15.80713677406311,
+      "wall_s": 8.65937089920044,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -193,7 +193,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 11.995954990386963,
+      "wall_s": 8.713775157928467,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -211,7 +211,7 @@
       ],
       "steps": 3,
       "forwards": 93,
-      "wall_s": 11.19300127029419,
+      "wall_s": 5.387914419174194,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -233,7 +233,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 13.04816198348999,
+      "wall_s": 8.026877880096436,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -255,7 +255,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 11.420677661895752,
+      "wall_s": 8.13503623008728,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -287,7 +287,7 @@
       ],
       "steps": 10,
       "forwards": 310,
-      "wall_s": 23.215059518814087,
+      "wall_s": 17.002309560775757,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -315,7 +315,7 @@
       ],
       "steps": 8,
       "forwards": 248,
-      "wall_s": 21.406434774398804,
+      "wall_s": 12.783980369567871,
       "used_inputs_embeds": false,
       "reencoded_state": false
      }
@@ -344,7 +344,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 19.98590922355652,
+      "wall_s": 8.029760360717773,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -366,7 +366,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 13.38758635520935,
+      "wall_s": 7.7679431438446045,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -384,7 +384,7 @@
       ],
       "steps": 3,
       "forwards": 93,
-      "wall_s": 7.01379656791687,
+      "wall_s": 4.8447747230529785,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -406,7 +406,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 13.98200273513794,
+      "wall_s": 7.947171211242676,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -428,7 +428,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 11.277723789215088,
+      "wall_s": 8.08636999130249,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -460,7 +460,7 @@
       ],
       "steps": 10,
       "forwards": 310,
-      "wall_s": 29.31298041343689,
+      "wall_s": 15.174887418746948,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -488,7 +488,7 @@
       ],
       "steps": 8,
       "forwards": 248,
-      "wall_s": 19.775989532470703,
+      "wall_s": 13.499935388565063,
       "used_inputs_embeds": false,
       "reencoded_state": false
      }
@@ -512,7 +512,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 56.678712606430054,
+      "wall_s": 39.01490569114685,
       "used_inputs_embeds": false,
       "reencoded_state": false
      },
@@ -534,7 +534,7 @@
       ],
       "steps": 5,
       "forwards": 155,
-      "wall_s": 70.10480618476868,
+      "wall_s": 38.03878402709961,
       "used_inputs_embeds": false,
       "reencoded_state": false
      }

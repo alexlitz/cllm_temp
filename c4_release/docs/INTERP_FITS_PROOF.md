@@ -30,6 +30,37 @@ regression; the fix needs the nibble-sourced query expand
 as follow-up scope.  The slow suite otherwise passes: 16/17 (cmp ×7, zfod,
 bitwise ×5, muldiv ×3, stock-check).
 
+**FX-8 amendment (2026-11-14) — the vanilla LI/SI gap is FIXED, and the FX-6
+root-cause note is CORRECTED.**  The recorded mechanism (the mem-prep QRY_BIN
+re-expand losing bit 0) was a mis-diagnosis: a per-layer tap of the LI step's
+compute row shows the query and every decode/flag lane CORRECT entering the
+memory CAM (`OP_VAL=9`, `OP_IS[LI]=1`, `IS_LOAD=1`, `QRY_BIN=101₂`, AX
+nibble band exactly `5.0`); the mem-cam simply writes NOTHING into the cleared
+AX band.  The real mechanism: the vanilla `build()` baked
+`_bake_memory_cam`'s **write-ordinal exact-match extension** (active only
+under `code_from_memory=True`; `T=_mem_ord_resolved(...)=6` on this arch) but
+— unlike `build_sparse`, which bakes `_bake_mem_ord_probes` on the code-cam
+layer right after `_bake_code_cam` — the vanilla build baked NO stage-1 probe
+heads.  With `MEM_FLAG_t` never set, the `mem-ord-select` FFN leaves
+`MEM_TSTAR` all-zero ("ordinal lanes silent") on a genuine LOAD, but the
+ordinal BIAS lane (`q=-Bt·IS_LOAD`, `k=+Bt·IS_STORE`) is NOT silent: every
+store row scores `-(T-0.5)·GT²/√hd ≈ -50` logits below the BOS sink, so the
+exact-address store loses to the sink and the load returns 0 — which is also
+why the LEGACY code-table build (cfm=False → `T=0`, no ordinal lanes at all)
+passed the same test (A/B measured: default `ax=[5,5,35,35,5,0,0]` vs legacy
+`[5,5,35,35,5,35,35]`).  Monkeypatch-baking the probes on a built VM flips the
+test green in isolation (hypothesis proven before landing), and the landed fix
+mirrors `build_sparse` exactly: `qwen_vanilla_vm.build()` now bakes
+`_bake_mem_ord_probes` on the code-cam layer's group-1, and the store-frame
+overlay writes the per-address `MEM_ORD` write-ordinal thermometer (a no-op
+today — the runner's python store-log dedup keeps every ordinal 0 — but
+correct-by-construction if the log ever carries duplicates uncompacted).
+Gates: `test_memory_store_load_vanilla` +
+`test_memory_zfod_unwritten_reads_zero_vanilla` PASS; slow suite **17/17**
+(was 16/17); the V3/V4 lemmas re-run green (V3 5,474/5,474 op-rows 0
+failures, V4 7/7 default + 7/7 legacy + full-recompute 2/2 — results JSON
+refreshed).
+
 **FX-8 amendment (2026-11-14) — the fits-family XOR top edge is FIXED (the
 full32 battery's one failing row).**  `0xFFFFFFFE ^ 0xFFFFFFFF = 1` decoded 0:
 NOT the XOR cell (the per-layer tap shows the raw residual's AX nibble0
@@ -251,6 +282,11 @@ result JSON), `test_qwen_vanilla_vm.py`, and the four `docs/VANILLA_*.md` report
   `test_qwen_vanilla_vm.py` passes on the current tree.  (Pre-FX-6 the default build
   decoded AX = 0 on every step: the window had no code frames and a 1-slot CODE_OP
   overlay — recorded verbatim in the W-FITS results JSON.)
+* **The vanilla MEMORY subset is FIXED too (FX-8, 2026-11-14).**
+  `test_memory_store_load_vanilla` (the LI/SI store-load round trip) now passes
+  on the default build — the slow suite is 17/17 — and the root cause is the
+  missing mem-ordinal probe bake, NOT the FX-6 note's QRY re-expand story (see
+  the FX-8 amendment above for the corrected mechanism + the A/B).
 * **Loop ≡ iterated step (structural).**  Because the window is exactly
   `[BOS] + [code frames] + prior frame`, the AR loop is the per-step function iterated —
   no multi-frame history, no recency selection.  Since FX-6 the per-op evidence (V3) and

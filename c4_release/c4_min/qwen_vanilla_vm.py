@@ -883,6 +883,20 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
         if getattr(L, "IS_CODE", None) is not None and "code-cam" in compute_names:
             code_layer = compute_base + compute_names.index("code-cam")
             Q._bake_code_cam(qm.layers[code_layer].self_attn, VL.QL, arch, comp, K)
+            # LATEST-WINS-BY-DESIGN stage 1: ordinal-class probe heads (group 1) —
+            # the SAME call build_sparse makes right after _bake_code_cam.  FX-8
+            # (2026-11): the vanilla build OMitted this while _bake_memory_cam (below)
+            # still bakes the WRITE-ORDINAL exact-match extension whenever the layout
+            # is code-from-memory (T = _mem_ord_resolved(...) > 0).  Without the
+            # probes, MEM_FLAG stays 0 on a load -> the mem-ord-select FFN leaves
+            # MEM_TSTAR all-zero ("ordinal lanes silent") — but the ordinal BIAS lane
+            # (q = -Bt*IS_LOAD, k = +Bt*IS_STORE) is NOT silent, so every store row
+            # scored -(T-0.5)*GT^2/sqrt(hd) (~ -50 logits at T=6) below the BOS sink
+            # and the memory CAM returned 0: test_memory_store_load_vanilla's LI lost
+            # the stored byte (ax=[5,5,35,35,5,0,0]; legacy code-table build passed —
+            # A/B).  Baking the probes restores the t* thermometer query so the
+            # exact-ordinal store row gets its +0.5*GT^2 bonus and wins.
+            Q._bake_mem_ord_probes(qm.layers[code_layer].self_attn, VL.QL, arch, comp, K)
         # memory CAM: the address-keyed KV read (LI/SI store-load), baked onto the
         # 'mem-cam' compute block's self_attn (the SAME _bake_memory_cam qwen_full_vm
         # uses; the store frames ride the token stream as persistent MEM tokens).
@@ -1136,9 +1150,15 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
     n_forwards = 0
     store_log: List[dict] = []                 # persistent §Memory KV store frames
 
-    def _store_frame_flags(st: dict) -> Dict[int, float]:
+    def _store_frame_flags(st: dict, ordinal: int = 0) -> Dict[int, float]:
         """Overlay flags for a persistent store MEM token: IS_STORE + ADDR_BIN key +
-        VAL_NIB value (a DATA record, like a CODE frame)."""
+        VAL_NIB value (a DATA record, like a CODE frame) + the MEM_ORD write-ordinal
+        thermometer (the LATEST-WINS-BY-DESIGN data the ordinal-class probe heads and
+        the memory CAM's ordinal lanes key — mirroring qwen_full_vm's store-row
+        overlay).  ``ordinal`` = count of PRIOR stores to the same address in this
+        log (capped at the bake's class count T); the runner's python store-log
+        dedup keeps it 0 today, but the weights resolve latest-wins from it by
+        exact match, so the log may carry duplicates uncompacted."""
         f: Dict[int, float] = {L.IS_STORE: 1.0}
         for b, bit in enumerate(_address_bits(st["addr"] & 0xFF, ADDR_BITS)):
             if bit:
@@ -1146,6 +1166,12 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
         for j, nv in enumerate(V.nibbles_of_value(st["val"], NIB_PER_REG)):
             if nv:
                 f[L.VAL_NIB + j] = float(nv)
+        _ost = getattr(VL.QL, "mem_ord_state", None)
+        _oT = _ost["T"] if _ost else 0
+        if _oT > 0 and getattr(VL.QL, "MEM_ORD", None) is not None:
+            for b in range(_oT):
+                if ordinal > b:
+                    f[VL.QL.MEM_ORD + b] = 1.0
         return f
 
     def _build_window(reg_tokens: List[int], load_addr: Optional[int],
@@ -1168,8 +1194,18 @@ def run_program_vanilla(vm: VanillaVM, code: List[isa.Instr], max_steps: int = 6
         for p in range(n):
             ov[0, p, cf_keys] = cf_vals        # program-in-data on every row (LEGACY)
         if subset.memory:
+            # the per-address WRITE ORDINAL (count of PRIOR stores to the same
+            # address, capped at T) for the MEM_ORD thermometer — same derivation
+            # as qwen_full_vm's store-row overlay.
+            _ost = getattr(VL.QL, "mem_ord_state", None)
+            _oT = _ost["T"] if _ost else 0
+            _omask = (1 << _ost["n_bits"]) - 1 if _ost else 0xFF
+            _oseen: dict = {}
             for si, st in enumerate(store_log):
-                for d, val in _store_frame_flags(st).items():
+                a = st["addr"] & _omask
+                o = min(_oseen.get(a, 0), _oT)
+                _oseen[a] = _oseen.get(a, 0) + 1
+                for d, val in _store_frame_flags(st, ordinal=o).items():
                     ov[0, 1 + si, d] = val
         if cfm:
             # CODE-FRAME KV tokens (the program, code-from-memory): one per instruction
