@@ -79,12 +79,20 @@ PINNED_SHA = "452db86040c57a4088136f8c6af95ed373f148dc"
 
 
 def _bootstrap_compiler() -> Path:
-    """Extract the pinned neural_vm tree from git onto sys.path.
+    """Put the compiler tree under test onto sys.path.
 
-    The worktree's own neural_vm/ (minflop-canonical) no longer contains
-    unified_compiler/ (surgical GOLDEN deletion, commit 26970d03).  We
-    import the pinned final production state, byte-exact from git.
+    FX-7: the golden surgical deletion (26970d03) was partially reverted
+    for this wave -- ``neural_vm/unified_compiler`` + the verifier
+    subgraph were restored byte-identically from PINNED_SHA (the final
+    production state) and now carry the W-IR gap fixes.  When that tree
+    is present in the worktree we import IT (so the proofs exercise the
+    FIXED compiler); otherwise we fall back to the pristine pinned
+    ``git archive`` extraction (pre-restore branches).
     """
+    wt = REPO_ROOT / "c4_release"
+    if (wt / "neural_vm" / "unified_compiler" / "ir.py").exists():
+        sys.path.insert(0, str(wt))
+        return REPO_ROOT
     snap = Path(tempfile.gettempdir()) / f"w_irproof_snapshot_{PINNED_SHA[:12]}"
     marker = snap / ".extracted"
     if not marker.exists():
@@ -1054,13 +1062,31 @@ def run_attention_proofs():
         except ValueError:
             raised += 1
     coverage["out_of_range_slot_raises"] = raised
+    # FX-7 F7: a spec-carried alibi slope on a target WITHOUT the
+    # alibi_slopes buffer must now raise ValueError (was: silently
+    # dropped).
+    slope_drop_raised = 0
+    bare = PureAttention(dim=ATT_DIM, num_heads=ATT_HEADS)
+    slope_spec = DeclarativeAttentionHeadSpec(
+        head_idx=0, q=(AP(0, 3, 1.0),), k=(AP(0, 5, 2.0),),
+        v=(AP(1, 7, 1.0),), o=(AO(9, 1, 1.0),), alibi_slope=0.5)
+    ir = CompilerIR()
+    op = AttentionOp()
+    op.add_head(slope_spec, name="slope_drop")
+    ir.layer(0).attention = op
+    try:
+        ir.lower_attention(bare, ATT_HD, layer_idx=0, dim_positions=DIM_POS)
+        fails.append("F7: slope onto bufferless target did not raise")
+    except ValueError:
+        slope_drop_raised += 1
+    coverage["alibi_slope_on_bare_target_raises"] = slope_drop_raised
     rec["coverage"] = coverage
     rec["notes"] = [
-        "spec-carried alibi slopes lower only onto targets that expose an "
-        "alibi_slopes buffer (generate_attention_head checks hasattr); "
-        "the deployed attention modules expose it, bare PureAttention "
-        "does not (slope silently dropped there). Proof target registers "
-        "the buffer to model the deployed module.",
+        "FX-7 F7 fixed: generate_attention_head FAILS LOUD (ValueError) "
+        "when a spec-carried alibi_slope meets a target without an "
+        "alibi_slopes buffer (was: silently dropped); the deployed "
+        "attention modules expose the buffer, and the proof target "
+        "registers it to model them.",
         "group_size>1 (GQA) is WEIGHT-LEVEL only: the K/V row bases "
         "(kv_head_idx*HD) are proven, but PureAttention.forward consumes "
         "a full MHA layout (no KV repeat), so a behavioral bridge needs "
@@ -1162,18 +1188,18 @@ def run_embedding_proofs():
         fails.append("TokenEmbeddingRule: bad head_bias writes accepted")
     except ValueError:
         pass
-    # raw-tuple writes on head_bias: __post_init__ crashes with
-    # AttributeError instead of the intended ValueError (unclean
-    # validation -- recorded as an observation, not a lowering bug)
+    # FX-7 F8: raw-tuple writes now raise the intended ValueError in
+    # __post_init__ (was an AttributeError crash on .dim).
     try:
         TokenEmbeddingRule(target="head_bias", token_ids=(1,),
                            writes=(("O", 1.0),))
         fails.append("TokenEmbeddingRule: raw-tuple head_bias accepted")
-    except ValueError:
-        pass
-    except AttributeError as e:
+    except ValueError as e:
         coverage["head_bias_raw_tuple_validation"] = (
-            f"AttributeError (unclean): {e}")
+            f"ValueError (clean, F8 fixed): {e}")
+    except AttributeError as e:
+        fails.append(
+            f"F8: raw-tuple head_bias still crashes AttributeError: {e}")
     rec["coverage"] = coverage
     rec["result"] = "PASS" if not fails else "FAIL"
     rec["failures"] = fails[:40]
@@ -1683,12 +1709,14 @@ def run_predicate_proofs():
         "marker/byte partition axiom is_byte <=> mark==NONE applied, "
         "matching atom_contradicts' cross-family rule; opcode_in_step "
         "domain = {} + singletons because the VM executes one opcode per "
-        "step). Characterized divergences (not failures, direction "
-        "safe/named): entails-incompleteness on the partition axiom "
-        "(decider misses mark==X |= NOT is_byte -> false scope-violation "
-        "alarms), overlap-phantom (decider invents competitors -> "
-        "stricter checking), overlap-miss (decider misses competitors on "
-        "cross-family pairs).")
+        "step). FX-7 F5: the partition axiom is now encoded on the "
+        "ENTAILMENT side too (atom_subsumes cross-family section), so "
+        "the former 15 incomplete entails (false scope-violation alarms) "
+        "and 3 overlap-phantoms are gone; the remaining incompleteness "
+        "(2 pairs) is cross-family OR-structure tautologies the pairwise "
+        "decider does not normalize -- direction-safe. The opcode_in_step "
+        "set reasoning stays exact only under the VM's one-opcode-per-step "
+        "contract (characterized in multi_opcode_characterization).")
     return inv
 
 
@@ -1770,48 +1798,50 @@ def run_effective_predicate_proofs():
         PRED.entails(eff, PRED.parse("mark == STACK0")))
     inv.update(stats)
     inv["violation_examples"] = viol_examples
-    # verdict: PASS iff the claimed regime (thr > max single positive
-    # weight) is violation-free; the out-of-regime violations are the
-    # FINDING (characterized, not fixed).
-    inv["result"] = ("PASS (sound regime clean)" if
-                     stats["sound_regime_violations"] == 0 else "FAIL")
-    inv["failures"] = []
-    inv["finding"] = {
-        "kind": "effective_predicate contradiction-collapse under-"
-                "approximates the firing set outside strict-conjunction "
-                "rules",
-        "minimal_witnesses": [
-            {"rule": "constant_write(conditions=[('MARK_PC', 1.0), "
-                     "('MARK_AX', 1.0)], threshold=0.5)",
-             "behavior": "at a mark==AX row MARK_AX=1 alone reaches 0.5, "
-                         "so the rule CAN fire there, but the two marker "
-                         "semantics contradict and effective_predicate "
-                         "returns the _CONTRADICTION sentinel (firing set "
-                         "declared EMPTY) -> verify_rule_scopes vacuously "
-                         "passes ANY scope for this rule"},
-            {"rule": "constant_write(conditions=[('MARK_PC', 1.0), "
-                     "('MARK_AX', 1.0), ('CONST', 1.0)], threshold=1.5)",
-             "behavior": "even with every condition individually "
-                         "necessary-looking (thr 1.5 > 1.0), the "
-                         "always-on CONST dim (registry semantics: "
-                         "tautology) carries the threshold at every "
-                         "mark==AX row (score 2 >= 1.5), while the "
-                         "collapse again returns _CONTRADICTION"},
-        ],
-        "sound_regime": "strict conjunction (thr > sum(pos weights) - "
-                        "min(pos weight): dropping any one condition "
-                        "kills the rule) -- clean on every checked "
-                        "model/rule combination; production conjunction "
-                        "rules (OP-flag + MARK_* with thr = n-0.5) live "
-                        "here",
-        "verbatim_issues": stats,
+    # FX-7 F3 fix witnesses: the two historical under-approximation
+    # witnesses must now get NON-EMPTY effective predicates that hold on
+    # every row where the rule can actually fire.
+    w1 = FFNRule.constant_write(
+        conditions=[("MARK_PC", 1.0), ("MARK_AX", 1.0)], threshold=0.5,
+        writes=[("O", 0.02)])
+    eff1 = EP.effective_predicate(w1, registry)
+    ax_model = dict(next(m for m in models if m["mark"] == "AX"))
+    w2 = FFNRule.constant_write(
+        conditions=[("MARK_PC", 1.0), ("MARK_AX", 1.0), ("CONST", 1.0)],
+        threshold=1.5, writes=[("O", 0.02)])
+    eff2 = EP.effective_predicate(w2, registry)
+    f3_witnesses = {
+        "w1_effective": str(eff1),
+        "w1_covers_AX_row": bool(eval_pred(eff1, ax_model)),
+        "w1_not_contradiction": "is_byte AND NOT is_byte" not in str(eff1),
+        "w2_effective": str(eff2),
+        "w2_covers_AX_row": bool(eval_pred(eff2, ax_model)),
+        "w2_not_contradiction": "is_byte AND NOT is_byte" not in str(eff2),
     }
+    inv["f3_fix_witnesses"] = f3_witnesses
+    if not (f3_witnesses["w1_covers_AX_row"]
+            and f3_witnesses["w1_not_contradiction"]
+            and f3_witnesses["w2_covers_AX_row"]
+            and f3_witnesses["w2_not_contradiction"]):
+        fails.append(f"F3 fix witnesses regressed: {f3_witnesses}")
+    # verdict: FX-7 F3 tightened the approximation to union-of-reaching-
+    # subsets; soundness must now hold in EVERY regime.
+    inv["result"] = "PASS" if stats["violations"] == 0 and not fails else "FAIL"
+    inv["failures"] = fails[:20]
+    inv["approximation"] = (
+        "FX-7 F3 fix: effective = UNION over threshold-reaching subsets S "
+        "of (AND of semantics of conditions in S), hard blockers ANDed as "
+        "NOT-semantics into every disjunct, gate semantics ANDed in "
+        "(F-5-gate-extension fallback preserved).  Degenerates to exactly "
+        "the historical AND-of-positives in the strict-conjunction regime "
+        "(thr > sum(pos) - min(pos)); sound everywhere; the _CONTRADICTION "
+        "sentinel now means PROVABLY-cannot-fire (or the documented gate "
+        "fallback), never an under-approximation of a live rule.")
     inv["statement"] = (
         "for every model m of the finite position universe: if the rule "
         "CAN fire at m (sum of positive-weight condition semantics values "
         ">= threshold, dims bounded by 1.0) then effective_predicate "
-        "holds at m. PROVEN for the regime thr > max single positive "
-        "weight; violated outside it (see finding).")
+        "holds at m.  PROVEN over the full grid (both regimes).")
     return inv
 
 
@@ -1828,13 +1858,16 @@ def run_contribution_proofs():
                                 writes=[("O", -4.0 / S_DEFAULT)])
     rbig = FFNRule.constant_write(conditions=[("A", 3.0)], threshold=0.5,
                                   writes=[("O", 8.0 / S_DEFAULT)])
+    # FX-7 F4: bounds are in MACHINE (silu) units now: the amplitude the
+    # lowered PureFFN writes at the score maximum.
     mag_p, sign_p = CA.signed_contribution_bound(rp, "O")
     mag_n, sign_n = CA.signed_contribution_bound(rn, "O")
     if sign_p != "positive" or sign_n != "negative":
         fails.append(f"sign classification: got {sign_p}/{sign_n}")
-    if not close(mag_p, 0.5 * 2.0 / S_DEFAULT) or \
-       not close(mag_n, 0.5 * 4.0 / S_DEFAULT):
-        fails.append(f"magnitude: {mag_p} {mag_n}")
+    exp_p = silu(S_DEFAULT * 0.5) * 2.0 / S_DEFAULT      # ~1.0
+    exp_n = silu(S_DEFAULT * 0.5) * 4.0 / S_DEFAULT      # ~2.0
+    if not close(mag_p, exp_p, rtol=1e-9) or not close(mag_n, exp_n, rtol=1e-9):
+        fails.append(f"magnitude: {mag_p} {mag_n} vs {exp_p} {exp_n}")
     dom, _ = CA.is_dominant_writer(rp, "O", [rn], backbone_bound=0.0,
                                    margin=0.005)
     if not dom:
@@ -1848,8 +1881,10 @@ def run_contribution_proofs():
     r_off = FFNRule.constant_write(
         conditions=[("A", 1.0)], threshold=0.5,
         writes=[("O+3", 1.0), ("O", 2.0)])
-    if not close(CA.max_contribution(r_off, "O", output_offset=3), 0.5) or \
-       not close(CA.max_contribution(r_off, "O", output_offset=0), 1.0):
+    if not close(CA.max_contribution(r_off, "O", output_offset=3),
+                 silu(S_DEFAULT * 0.5) * 1.0, rtol=1e-9) or \
+       not close(CA.max_contribution(r_off, "O", output_offset=0),
+                 silu(S_DEFAULT * 0.5) * 2.0, rtol=1e-9):
         fails.append("max_contribution offset addressing mismatch")
     if CA.max_contribution(r_off, "P") != 0.0:
         fails.append("max_contribution on unwritten dim must be 0")
@@ -1894,20 +1929,25 @@ def run_contribution_proofs():
     x[0, 0, resolve_dim("NIB+7", DIM_POS)] = 1.0
     with torch.no_grad():
         measured = float(ffn2(x)[0, 0, resolve_dim("O", DIM_POS)])
+    if not close(algebra_val, measured, rtol=1e-3):
+        fails.append(
+            f"F4 fix: max_contribution {algebra_val} != measured lowered "
+            f"residual write {measured} on the one-hot witness")
     inv["result"] = "PASS" if not fails else "FAIL"
     inv["failures"] = fails[:20]
-    inv["units_gap_characterization"] = {
+    inv["units_fix_witness"] = {
         "rule": "one_hot_indicator_rule(NIB,7) -> O, write_value=2.0",
         "contribution_algebra_max_contribution": algebra_val,
         "measured_lowered_residual_write": measured,
         "ratio": measured / algebra_val if algebra_val else None,
         "explanation": (
-            "max_contribution computes write_weight * max(0, sum_pos_w - "
-            "threshold) in STEP units; the lowered machine writes "
-            "silu(S*(score-thr)) * write_weight, i.e. ~silu(50)=50x larger "
-            "in the saturated one-hot regime. Both are internally "
-            "consistent; the verifier's absolute margins (margin=1.0) are "
-            "step-units, NOT residual units."),
+            "FX-7 F4 fix: max_contribution now computes write_weight * "
+            "silu(S * max(0, sum_pos_w - threshold)) -- MACHINE units, "
+            "the exact amplitude the lowered PureFFN writes at the score "
+            "maximum (the historical step-unit algebra read 0.01 here "
+            "while the machine writes 1.0, ratio exactly 100 at S=100). "
+            "Absolute margins (is_dominant_writer margin=1.0) are now "
+            "residual units."),
         "bridge_bound_holds_all_probes": bridge_ok,
         "bridge_checks": n_bridge,
         "bridge_skipped_outside_onehot_regime": n_bridge_skipped,
@@ -1955,7 +1995,12 @@ def run_scope_proofs():
         (FFNRule.constant_write(
             conditions=[("MARK_PC", 1.0)], threshold=0.5,
             writes=[("O", 1.0)], scope="MARK_PC and IS_BYTE"),
-         "parse_error", "legacy-language scope"),
+         False, "legacy-language scope (translated; contradictory scope "
+                "flagged)"),
+        (FFNRule.constant_write(
+            conditions=[("MARK_AX", 1.0), ("OP_LEV", 1.0)], threshold=1.5,
+            writes=[("O", 1.0)], scope="MARK_AX and OP_LEV"),
+         True, "legacy-language scope over registry semantics"),
         (FFNRule.constant_write(
             conditions=[("MARK_PC", 1.0)], threshold=0.5,
             writes=[("O", 1.0)], scope="is_byte AND NOT is_byte"),
@@ -2002,6 +2047,16 @@ def run_scope_proofs():
     census = {"files": 0, "scope_literals": 0, "parse_ok": 0,
               "parse_error": 0, "examples_ok": [], "examples_error": []}
     ops_dir = SNAP / "c4_release" / "neural_vm" / "unified_compiler" / "ops"
+    # FX-7 F2: the census now uses the LEGACY-AWARE parse -- the same one
+    # verify_rule_scopes uses -- over the registry UNION the op-local
+    # residual-band semantics (populate band registrations by importing
+    # the ops package).
+    try:
+        import neural_vm.unified_compiler.ops.all_core_ops  # noqa: F401
+    except Exception as _exc:  # noqa: BLE001
+        census["band_registration_import"] = f"failed: {_exc!r}"
+    from neural_vm.verification.effective_predicate import dim_semantics_map
+    semantics_map = dim_semantics_map(registry)
     pat = re.compile(r'scope=("([^"\\]|\\.)*")')
     for py in sorted(ops_dir.glob("*.py")):
         text = py.read_text(errors="replace")
@@ -2013,7 +2068,7 @@ def run_scope_proofs():
             lit = raw[1:-1]
             census["scope_literals"] += 1
             try:
-                PRED.parse(lit)
+                PRED.parse_with_legacy(lit, semantics_map)
                 census["parse_ok"] += 1
                 if len(census["examples_ok"]) < 6:
                     census["examples_ok"].append(f"{py.name}: {lit}")
@@ -2026,14 +2081,18 @@ def run_scope_proofs():
     inv["census"] = census
     inv["result"] = "PASS" if not fails else "FAIL"
     inv["failures"] = fails[:20]
+    if census["parse_error"]:
+        fails.append(
+            f"census: {census['parse_error']} scope literals still "
+            f"unparseable")
+        inv["result"] = "FAIL"
     inv["census_finding"] = (
-        "production scope= strings split across TWO languages: the "
-        "closed-set predicate DSL (parses; checkable by verify_rule_scopes) "
-        "and a legacy dim-presence language (UPPERCASE dim atoms, e.g. "
-        "'MARK_SE_ONLY and OP_ADJ') that predicates.parse rejects with "
-        "'unknown atom'. verify_rule_scopes reports those as "
-        "scope_parse_error -- the scope contract for those rules is "
-        "unchecked (finding; not fixed here).")
+        "FX-7 F2 fixed: the legacy dim-presence scope language (the one "
+        "docs/FFN_RULE_MIGRATION_PATTERN.md sec. 4 documents as the "
+        "checkable one) is translated by predicates.parse_with_legacy "
+        "into the closed DSL via each atom's declared registry/band "
+        "semantics; verify_rule_scopes now checks those literals. The "
+        "census must show 0 parse errors.")
     return inv
 
 
@@ -2080,6 +2139,36 @@ def run_step_characterization():
     })
     rep = compare_symbolic_to_lowered_ffn(_ir_of(rule), DIM_POS, S=S_DEFAULT)
     rec["production_gate_on_instance"] = "ok" if rep.ok else rep.format()
+    # FX-7 F6: the three historical gate-shape DRIFT classes must now
+    # CLEAR the shipped gate (probe-state battery + transition-band
+    # algebra patch), while mutation sensitivity is preserved below.
+    r_tie = FFNRule.constant_write(conditions=[], threshold=0.0,
+                                   writes=[("O", 0.02)], name="tie")
+    r_neg = FFNRule.constant_write(conditions=[], threshold=-1.0,
+                                   writes=[("O", 0.02)], name="neg")
+    r1 = FFNRule.constant_write(conditions=[("A", 1.0)], threshold=0.5,
+                                writes=[("O", 0.02)], name="g1")
+    r2 = FFNRule.constant_write(conditions=[("A", 1.0)], threshold=2.5,
+                                writes=[("O", 0.03)], name="g2")
+    r3 = FFNRule.gated_write(conditions=[("A", 1.0), ("B", 1.0)],
+                             threshold=1.5, gate="G",
+                             writes=[("O", -0.05), ("P", 1.0)], name="g3")
+    rb = FFNRule.constant_write(conditions=[("B", 1.0)], threshold=0.5,
+                                writes=[("O", 0.03)], name="gb")
+    f6 = {}
+    for label, rules6 in (
+        ("thr0_tie", [r_tie]), ("thr_neg1_saturated", [r_neg]),
+        ("shared_cond_dim", [r1, r2]),
+        ("three_rule_bundle", [r1, rb, r3]),
+        ("duplicate_rule", [r3, r3]),
+    ):
+        ir6 = CompilerIR()
+        ir6.layer(0).ffn.rules.extend(rules6)
+        rep6 = compare_symbolic_to_lowered_ffn(ir6, DIM_POS, S=S_DEFAULT)
+        f6[label] = "ok" if rep6.ok else rep6.format()
+    rec["f6_gate_shape_witnesses"] = f6
+    if any(v != "ok" for v in f6.values()):
+        rec["f6_result"] = "FAIL"
     bad = FFNRule.constant_write(
         conditions=[("A", 1.0)], threshold=0.55,
         writes=[("O", 2.0 / S_DEFAULT)])
@@ -2115,6 +2204,8 @@ def run_and_rule_analysis():
     rec = RESULTS["invariants"].setdefault(
         "multi_way_and_rule default-threshold AND-hood", {})
     violations = []
+    interval_violations = []
+    old_formula_would_violate = 0
     checked = 0
     for size in range(1, 5):
         for weights in itertools.product((0.5, 1.0, 2.0, 3.0, 10.0),
@@ -2124,6 +2215,22 @@ def run_and_rule_analysis():
                 conditions=list(zip(dims, weights)),
                 writes=(("O", 0.02),))
             checked += 1
+            total = sum(weights)
+            # the derived threshold must sit strictly between the largest
+            # proper-subset sum (total - min) and the all-on sum (total)
+            if not (total - min(weights) < rule.threshold <= total):
+                interval_violations.append({
+                    "weights": list(weights),
+                    "derived_threshold": rule.threshold})
+            # historical max-midpoint formula characterization (FX-7 F1):
+            # total - max/2 is a valid AND threshold iff max < 2*min
+            old_thr = total - max(weights) / 2.0
+            old_ok = all(
+                (sum(w for w, b in zip(weights, bits) if b) >= old_thr)
+                == all(bits)
+                for bits in itertools.product((0, 1), repeat=size))
+            if not old_ok:
+                old_formula_would_violate += 1
             for bits in itertools.product((0, 1), repeat=size):
                 score = sum(w for w, b in zip(weights, bits) if b)
                 fires = score >= rule.threshold
@@ -2136,18 +2243,21 @@ def run_and_rule_analysis():
                     break
     rec["checked"] = checked
     rec["violations"] = len(violations)
+    rec["threshold_interval_violations"] = len(interval_violations)
     rec["examples"] = violations[:6]
-    rec["condition"] = (
-        "fires iff ALL conditions on  <=>  max_weight < 2*min_weight "
-        "(derived threshold thr = total - max/2 lets the subset missing "
-        "condition i fire iff w_i <= max_w/2)")
-    rec["docstring_claim"] = ("N-way balanced AND across conditions: "
-                              "fires iff ALL conditions are active")
+    rec["old_max_midpoint_formula_would_violate"] = old_formula_would_violate
+    rec["derivation"] = (
+        "FX-7 F1 fix: derived threshold = total - min_w/2 (midway between "
+        "the largest proper-subset sum total-min_w and the all-on sum "
+        "total), matching band_guarantees._default_all_conditions_threshold")
+    rec["docstring_claim"] = ("N-way AND across conditions: fires iff ALL "
+                              "conditions are active (any strictly "
+                              "positive weights)")
+    ok = not violations and not interval_violations
     rec["result"] = (
-        "PASS (flat claim holds on all checked weight tuples)"
-        if not violations else
-        f"CHARACTERIZED: {len(violations)}/{checked} weight tuples "
-        f"violate the flat 'fires iff ALL' claim (unbalanced weights)")
+        "PASS (flat claim holds on all checked weight tuples)" if ok else
+        f"FAIL: {len(violations)} AND-hood violations, "
+        f"{len(interval_violations)} threshold-interval violations")
     return rec
 
 
@@ -2197,6 +2307,12 @@ def main():
 
     RESULTS["meta"] = {
         "pinned_compiler_sha": PINNED_SHA,
+        "compiler_source": (
+            "worktree (restored+fixed neural_vm; FX-7)" if SNAP == REPO_ROOT
+            else "pristine pinned git-archive snapshot"),
+        "compiler_head_sha": subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            capture_output=True, text=True).stdout.strip(),
         "worktree_branch": subprocess.run(
             ["git", "-C", str(REPO_ROOT), "branch", "--show-current"],
             capture_output=True, text=True).stdout.strip(),

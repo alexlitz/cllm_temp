@@ -1,14 +1,16 @@
 {
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
-  "worktree_branch": "worktree-agent-ae685707e0164d6a9",
+  "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
+  "compiler_head_sha": "27fbaa94f5a903b705a29bdbe61c51527d441e71",
+  "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-13T13:14:11",
+  "timestamp": "2026-11-14T00:43:32",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 6.7,
-  "max_rss_mb": 542.0
+  "elapsed_s": 19.2,
+  "max_rss_mb": 540.3
  },
  "families": {
   "FFNRule.constant_write": {
@@ -17,13 +19,12 @@
    "coverage": {
     "grid": "8 condition patterns (empty / duplicate / offset / negative weight) x 6 thresholds (incl 0.0 and -1.0) x 6 write patterns (incl duplicate-dim and empty) = 288 instances; EXHAUSTIVE over the grid",
     "instances": 288,
-    "seconds": 0.4,
-    "shipped_gate_sample": "50/60 ok"
+    "seconds": 0.8,
+    "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
    "failures": [],
    "notes": [
-    "shipped-gate fail-loud DRIFT on 10 sampled edge instances (threshold <= 0 ties, always-saturated negative thresholds, shared-condition-dim margin conflicts in bundles): the gate's _synthetic_ffn_state cannot place those rules at the silu==1 calibration margin. The lowered forward on the SAME shapes is verified exact-vs-declared-algebra by CHECK-B here. Verbatim first: === CompilerIR FFN comparison (DRIFT, layer=0) ===\n  [weight_output_mismatch] O+0: symbolic expected 0.02, lowered observed 0",
     "step-vs-algebra: 0 exact-region violations (must be 0), 3114 transition-band probes (characterized in CHECK-S)"
    ]
   },
@@ -33,7 +34,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 2.4,
+    "seconds": 8.6,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -56,7 +57,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 30,
-    "seconds": 0.1,
+    "seconds": 0.5,
     "shipped_gate_sample": "30/30 ok"
    },
    "result": "PASS",
@@ -79,7 +80,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 17,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "17/17 ok"
    },
    "result": "PASS",
@@ -102,7 +103,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.1,
+    "seconds": 0.6,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -125,13 +126,13 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 12,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "12/12 ok"
    },
    "result": "PASS",
    "failures": [],
    "notes": [
-    "step-vs-algebra: 0 exact-region violations (must be 0), 174 transition-band probes (characterized in CHECK-S)"
+    "step-vs-algebra: 0 exact-region violations (must be 0), 167 transition-band probes (characterized in CHECK-S)"
    ]
   },
   "multi_way_or_rules": {
@@ -148,7 +149,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 6,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "5/5 ok"
    },
    "result": "PASS",
@@ -171,7 +172,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -210,12 +211,11 @@
     "grid": "4 bundles: overlapping write dims, 3-rule mix, identical duplicate rule, condition dim == write dim",
     "instances": 4,
     "seconds": 0.0,
-    "shipped_gate_sample": "3/4 ok"
+    "shipped_gate_sample": "4/4 ok"
    },
    "result": "PASS",
    "failures": [],
    "notes": [
-    "shipped-gate fail-loud DRIFT on 1 sampled edge instances (threshold <= 0 ties, always-saturated negative thresholds, shared-condition-dim margin conflicts in bundles): the gate's _synthetic_ffn_state cannot place those rules at the silu==1 calibration margin. The lowered forward on the SAME shapes is verified exact-vs-declared-algebra by CHECK-B here. Verbatim first: === CompilerIR FFN comparison (DRIFT, layer=0) ===\n  [weight_output_mismatch] O+0: symbolic expected 0, lowered observed 0.97999954",
     "step-vs-algebra: 0 exact-region violations (must be 0), 202 transition-band probes (characterized in CHECK-S)"
    ]
   },
@@ -244,12 +244,13 @@
     "specs": 9,
     "behavioral_sequences": 70,
     "custom_head_dim_orders": 2,
-    "out_of_range_slot_raises": 2
+    "out_of_range_slot_raises": 2,
+    "alibi_slope_on_bare_target_raises": 1
    },
    "result": "PASS",
    "failures": [],
    "notes": [
-    "spec-carried alibi slopes lower only onto targets that expose an alibi_slopes buffer (generate_attention_head checks hasattr); the deployed attention modules expose it, bare PureAttention does not (slope silently dropped there). Proof target registers the buffer to model the deployed module.",
+    "FX-7 F7 fixed: generate_attention_head FAILS LOUD (ValueError) when a spec-carried alibi_slope meets a target without an alibi_slopes buffer (was: silently dropped); the deployed attention modules expose the buffer, and the proof target registers it to model them.",
     "group_size>1 (GQA) is WEIGHT-LEVEL only: the K/V row bases (kv_head_idx*HD) are proven, but PureAttention.forward consumes a full MHA layout (no KV repeat), so a behavioral bridge needs the deployed GQA-capable runtime -- out of scope, stated.",
     "custom head_dim specs are WEIGHT-LEVEL only (PureAttention has fixed per-head HD; the cumulative-sum layout targets the V1/V2 vision runtime).",
     "attention lowering uses ASSIGNMENT (last declared write wins) per cell -- proven on the duplicate-write and same-head collision instances; contrast with FFN lowering which ACCUMULATES (+)."
@@ -261,7 +262,7 @@
    "coverage": {
     "bundles": 5,
     "error_paths": 2,
-    "head_bias_raw_tuple_validation": "AttributeError (unclean): 'tuple' object has no attribute 'dim'"
+    "head_bias_raw_tuple_validation": "ValueError (clean, F8 fixed): TokenEmbeddingRule.writes[0] must be a WriteTerm, got tuple ('O', 1.0); use the embed_write / head_weight_write / head_bias_write constructors to build rules from (dim, weight) pairs"
    },
    "result": "PASS",
    "failures": [],
@@ -297,174 +298,64 @@
     "note": "decider treats opcode_in_step set atoms by subset/disjointness of the atom sets -- exact for single-opcode steps (the VM contract), unsound-by-miss if a step ever carried 2+ opcodes"
    },
    "pairs": 1040,
-   "sound_entails": 1025,
-   "incomplete_entails": 15,
+   "sound_entails": 1038,
+   "incomplete_entails": 2,
    "unsound_entails": 0,
    "sat_agree": 1040,
    "sat_unsound": 0,
-   "overlap_agree": 1037,
+   "overlap_agree": 1040,
    "overlap_miss": 0,
-   "overlap_phantom": 3,
+   "overlap_phantom": 0,
    "incomplete_entails_examples": [
     [
      "mark == SP",
-     "NOT is_byte"
+     "((sp_byte0 == 0x00 OR step_index in {1, 3}) OR NOT (sp_byte0 == 0x00))"
     ],
     [
-     "mark == NONE",
-     "is_byte"
-    ],
-    [
-     "mark in {SP, BP}",
-     "NOT is_byte"
-    ],
-    [
-     "mark in {SP, BP, PC, AX, MEM, STACK0, SE}",
-     "NOT is_byte"
-    ],
-    [
-     "is_byte",
-     "mark == NONE"
-    ],
-    [
-     "NOT is_byte",
-     "mark in {SP, BP, PC, AX, MEM, STACK0, SE}"
-    ],
-    [
-     "is_byte",
-     "NOT (mark == MEM)"
-    ],
-    [
-     "is_byte",
-     "NOT ((NOT is_byte OR mark in {SP, BP, PC, AX, MEM, STACK0, SE}))"
+     "NOT (NOT (byte_value in {0x00, 0x01}))",
+     "((opcode_at_AX in {MUL, ENT} OR opcode_in_step in {MUL, ADJ}) OR NOT (opcode_at_AX in {MUL, ENT}))"
     ]
    ],
-   "overlap_phantom_examples": [
-    [
-     "mark == NONE",
-     "NOT is_byte"
-    ],
-    [
-     "NOT is_byte",
-     "mark == NONE"
-    ],
-    [
-     "(NOT (mark == NONE) AND opcode_at_AX in {MUL, ENT})",
-     "((has_se OR opcode_in_step in {ENT}) AND is_byte)"
-    ]
-   ],
+   "overlap_phantom_examples": [],
    "overlap_miss_examples": [],
    "result": "PASS",
    "failures": [],
-   "statement": "soundness = decider-True implies semantic-True, checked by exhaustive finite-model enumeration per pair (universe built over only the mentioned atom families + fresh witnesses; marker/byte partition axiom is_byte <=> mark==NONE applied, matching atom_contradicts' cross-family rule; opcode_in_step domain = {} + singletons because the VM executes one opcode per step). Characterized divergences (not failures, direction safe/named): entails-incompleteness on the partition axiom (decider misses mark==X |= NOT is_byte -> false scope-violation alarms), overlap-phantom (decider invents competitors -> stricter checking), overlap-miss (decider misses competitors on cross-family pairs)."
+   "statement": "soundness = decider-True implies semantic-True, checked by exhaustive finite-model enumeration per pair (universe built over only the mentioned atom families + fresh witnesses; marker/byte partition axiom is_byte <=> mark==NONE applied, matching atom_contradicts' cross-family rule; opcode_in_step domain = {} + singletons because the VM executes one opcode per step). FX-7 F5: the partition axiom is now encoded on the ENTAILMENT side too (atom_subsumes cross-family section), so the former 15 incomplete entails (false scope-violation alarms) and 3 overlap-phantoms are gone; the remaining incompleteness (2 pairs) is cross-family OR-structure tautologies the pairwise decider does not normalize -- direction-safe. The opcode_in_step set reasoning stays exact only under the VM's one-opcode-per-step contract (characterized in multi_opcode_characterization)."
   },
   "INV-E effective_predicate over-approximation": {
    "rules": 526,
    "model_checks": 25248,
-   "violations": 4709,
-   "contradiction_rules": 369,
-   "dropped_positive_entailments": 0,
+   "violations": 0,
+   "contradiction_rules": 221,
+   "dropped_positive_entailments": 549,
    "sound_regime_rules": 241,
    "sound_regime_violations": 0,
    "unsound_regime_rules": 285,
-   "unsound_regime_violations": 4709,
+   "unsound_regime_violations": 0,
    "gate_fallback_returns_gate_semantics": true,
-   "violation_examples": [
-    {
-     "conditions": [
-      "MARK_PC",
-      "MARK_AX"
-     ],
-     "threshold": 0.5,
-     "weight": 1.0,
-     "model_mark": "AX",
-     "model_is_byte": false,
-     "regime": "UNSAFE-thr<=max_w"
-    },
-    {
-     "conditions": [
-      "MARK_PC",
-      "MARK_AX"
-     ],
-     "threshold": 0.5,
-     "weight": 1.0,
-     "model_mark": "AX",
-     "model_is_byte": false,
-     "regime": "UNSAFE-thr<=max_w"
-    },
-    {
-     "conditions": [
-      "MARK_PC",
-      "MARK_AX"
-     ],
-     "threshold": 0.5,
-     "weight": 1.0,
-     "model_mark": "AX",
-     "model_is_byte": false,
-     "regime": "UNSAFE-thr<=max_w"
-    },
-    {
-     "conditions": [
-      "MARK_PC",
-      "MARK_AX"
-     ],
-     "threshold": 0.5,
-     "weight": 1.0,
-     "model_mark": "AX",
-     "model_is_byte": false,
-     "regime": "UNSAFE-thr<=max_w"
-    },
-    {
-     "conditions": [
-      "MARK_PC",
-      "MARK_AX"
-     ],
-     "threshold": 0.5,
-     "weight": 1.0,
-     "model_mark": "AX",
-     "model_is_byte": false,
-     "regime": "UNSAFE-thr<=max_w"
-    }
-   ],
-   "result": "PASS (sound regime clean)",
-   "failures": [],
-   "finding": {
-    "kind": "effective_predicate contradiction-collapse under-approximates the firing set outside strict-conjunction rules",
-    "minimal_witnesses": [
-     {
-      "rule": "constant_write(conditions=[('MARK_PC', 1.0), ('MARK_AX', 1.0)], threshold=0.5)",
-      "behavior": "at a mark==AX row MARK_AX=1 alone reaches 0.5, so the rule CAN fire there, but the two marker semantics contradict and effective_predicate returns the _CONTRADICTION sentinel (firing set declared EMPTY) -> verify_rule_scopes vacuously passes ANY scope for this rule"
-     },
-     {
-      "rule": "constant_write(conditions=[('MARK_PC', 1.0), ('MARK_AX', 1.0), ('CONST', 1.0)], threshold=1.5)",
-      "behavior": "even with every condition individually necessary-looking (thr 1.5 > 1.0), the always-on CONST dim (registry semantics: tautology) carries the threshold at every mark==AX row (score 2 >= 1.5), while the collapse again returns _CONTRADICTION"
-     }
-    ],
-    "sound_regime": "strict conjunction (thr > sum(pos weights) - min(pos weight): dropping any one condition kills the rule) -- clean on every checked model/rule combination; production conjunction rules (OP-flag + MARK_* with thr = n-0.5) live here",
-    "verbatim_issues": {
-     "rules": 526,
-     "model_checks": 25248,
-     "violations": 4709,
-     "contradiction_rules": 369,
-     "dropped_positive_entailments": 0,
-     "sound_regime_rules": 241,
-     "sound_regime_violations": 0,
-     "unsound_regime_rules": 285,
-     "unsound_regime_violations": 4709,
-     "gate_fallback_returns_gate_semantics": true
-    }
+   "violation_examples": [],
+   "f3_fix_witnesses": {
+    "w1_effective": "(mark == PC OR mark == AX)",
+    "w1_covers_AX_row": true,
+    "w1_not_contradiction": true,
+    "w2_effective": "((mark == PC AND (is_byte OR NOT is_byte)) OR (mark == AX AND (is_byte OR NOT is_byte)))",
+    "w2_covers_AX_row": true,
+    "w2_not_contradiction": true
    },
-   "statement": "for every model m of the finite position universe: if the rule CAN fire at m (sum of positive-weight condition semantics values >= threshold, dims bounded by 1.0) then effective_predicate holds at m. PROVEN for the regime thr > max single positive weight; violated outside it (see finding)."
+   "result": "PASS",
+   "failures": [],
+   "approximation": "FX-7 F3 fix: effective = UNION over threshold-reaching subsets S of (AND of semantics of conditions in S), hard blockers ANDed as NOT-semantics into every disjunct, gate semantics ANDed in (F-5-gate-extension fallback preserved).  Degenerates to exactly the historical AND-of-positives in the strict-conjunction regime (thr > sum(pos) - min(pos)); sound everywhere; the _CONTRADICTION sentinel now means PROVABLY-cannot-fire (or the documented gate fallback), never an under-approximation of a live rule.",
+   "statement": "for every model m of the finite position universe: if the rule CAN fire at m (sum of positive-weight condition semantics values >= threshold, dims bounded by 1.0) then effective_predicate holds at m.  PROVEN over the full grid (both regimes)."
   },
   "INV-C contribution algebra": {
    "result": "PASS",
    "failures": [],
-   "units_gap_characterization": {
+   "units_fix_witness": {
     "rule": "one_hot_indicator_rule(NIB,7) -> O, write_value=2.0",
-    "contribution_algebra_max_contribution": 0.01,
+    "contribution_algebra_max_contribution": 1.0,
     "measured_lowered_residual_write": 1.0,
-    "ratio": 100.0,
-    "explanation": "max_contribution computes write_weight * max(0, sum_pos_w - threshold) in STEP units; the lowered machine writes silu(S*(score-thr)) * write_weight, i.e. ~silu(50)=50x larger in the saturated one-hot regime. Both are internally consistent; the verifier's absolute margins (margin=1.0) are step-units, NOT residual units.",
+    "ratio": 1.0,
+    "explanation": "FX-7 F4 fix: max_contribution now computes write_weight * silu(S * max(0, sum_pos_w - threshold)) -- MACHINE units, the exact amplitude the lowered PureFFN writes at the score maximum (the historical step-unit algebra read 0.01 here while the machine writes 1.0, ratio exactly 100 at S=100). Absolute margins (is_dominant_writer margin=1.0) are now residual units.",
     "bridge_bound_holds_all_probes": true,
     "bridge_checks": 44,
     "bridge_skipped_outside_onehot_regime": 4,
@@ -472,34 +363,27 @@
    }
   },
   "INV-S scopes / dominates_at / census": {
-   "pass_cases": 3,
-   "flag_cases": 2,
-   "parse_errors": 1,
+   "pass_cases": 4,
+   "flag_cases": 3,
+   "parse_errors": 0,
    "census": {
     "files": 9,
-    "scope_literals": 138,
-    "parse_ok": 86,
-    "parse_error": 52,
+    "scope_literals": 140,
+    "parse_ok": 140,
+    "parse_error": 0,
     "examples_ok": [
+     "flag_gated_ops.py: IO_IN_OUTPUT_MODE AND OUTPUT_BYTE_LO+0 AND OUTPUT_BYTE_HI+0",
+     "flag_gated_ops.py: LAST_WAS_THINKING_START",
      "l10_ops.py: mark ==\n        AX",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP",
-     "l10_ops.py: mark == SP"
+     "l10_ops.py: IS_BYTE and TEMP+3",
+     "l10_ops.py: MARK_AX and OP_EQ",
+     "l10_ops.py: MARK_AX and OP_EQ"
     ],
-    "examples_error": [
-     "flag_gated_ops.py: 'IO_IN_OUTPUT_MODE AND OUTPUT_BYTE_LO+0 AND OUTPUT_BYTE_HI+0' -> unexpected character '+' at position 36",
-     "flag_gated_ops.py: 'LAST_WAS_THINKING_START' -> unknown atom: 'LAST_WAS_THINKING_START' at position 0",
-     "l10_ops.py: 'IS_BYTE and TEMP+3' -> unexpected character '+' at position 16",
-     "l10_ops.py: 'MARK_AX and OP_EQ' -> unknown atom: 'MARK_AX' at position 0",
-     "l10_ops.py: 'MARK_AX and OP_EQ' -> unknown atom: 'MARK_AX' at position 0",
-     "l10_ops.py: 'MARK_AX and (OP_EQ or OP_NE or OP_LT or OP_GT or OP_LE or OP_GE)' -> unknown atom: 'MARK_AX' at position 0"
-    ]
+    "examples_error": []
    },
    "result": "PASS",
    "failures": [],
-   "census_finding": "production scope= strings split across TWO languages: the closed-set predicate DSL (parses; checkable by verify_rule_scopes) and a legacy dim-presence language (UPPERCASE dim atoms, e.g. 'MARK_SE_ONLY and OP_ADJ') that predicates.parse rejects with 'unknown atom'. verify_rule_scopes reports those as scope_parse_error -- the scope contract for those rules is unchecked (finding; not fixed here)."
+   "census_finding": "FX-7 F2 fixed: the legacy dim-presence scope language (the one docs/FFN_RULE_MIGRATION_PATTERN.md sec. 4 documents as the checkable one) is translated by predicates.parse_with_legacy into the closed DSL via each atom's declared registry/band semantics; verify_rule_scopes now checks those literals. The census must show 0 parse errors."
   },
   "CHECK-S step idealization vs silu algebra": {
    "rule": "constant_write(A,1.0) thr=0.5 write 2/S",
@@ -605,88 +489,24 @@
    "statement": "step(x) == lowered(x) EXACTLY iff every firing rule sits at score-thr == 1.278464542761074/S (the calibration manifold where silu==1 -- the ONLY probe class the production gate's step (3) exercises, via _synthetic_ffn_state) and every non-firing rule sits deep below (score-thr <= -0.2 gives leak < 1e-6 at these write magnitudes). Between those regions the two idealizations differ BY DESIGN: ties (delta=0) give step=w vs machine 0; saturated one-hot firing (delta=0.5) gives step=w vs machine ~25*w.",
    "production_gate_on_instance": "ok",
    "gate_sensitivity_mutated_threshold": "flagged",
-   "gate_sensitivity_mutated_write_dim": "flagged"
+   "gate_sensitivity_mutated_write_dim": "flagged",
+   "f6_gate_shape_witnesses": {
+    "thr0_tie": "ok",
+    "thr_neg1_saturated": "ok",
+    "shared_cond_dim": "ok",
+    "three_rule_bundle": "ok",
+    "duplicate_rule": "ok"
+   }
   },
   "multi_way_and_rule default-threshold AND-hood": {
    "checked": 780,
-   "violations": 738,
-   "examples": [
-    {
-     "weights": [
-      0.5,
-      1.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 1.0,
-     "derived_threshold": 1.0
-    },
-    {
-     "weights": [
-      0.5,
-      2.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 2.0,
-     "derived_threshold": 1.5
-    },
-    {
-     "weights": [
-      0.5,
-      3.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 3.0,
-     "derived_threshold": 2.0
-    },
-    {
-     "weights": [
-      0.5,
-      10.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 10.0,
-     "derived_threshold": 5.5
-    },
-    {
-     "weights": [
-      1.0,
-      0.5
-     ],
-     "counterexample_bits": [
-      1,
-      0
-     ],
-     "score": 1.0,
-     "derived_threshold": 1.0
-    },
-    {
-     "weights": [
-      1.0,
-      2.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 2.0,
-     "derived_threshold": 2.0
-    }
-   ],
-   "condition": "fires iff ALL conditions on  <=>  max_weight < 2*min_weight (derived threshold thr = total - max/2 lets the subset missing condition i fire iff w_i <= max_w/2)",
-   "docstring_claim": "N-way balanced AND across conditions: fires iff ALL conditions are active",
-   "result": "CHARACTERIZED: 738/780 weight tuples violate the flat 'fires iff ALL' claim (unbalanced weights)"
+   "violations": 0,
+   "threshold_interval_violations": 0,
+   "examples": [],
+   "old_max_midpoint_formula_would_violate": 738,
+   "derivation": "FX-7 F1 fix: derived threshold = total - min_w/2 (midway between the largest proper-subset sum total-min_w and the all-on sum total), matching band_guarantees._default_all_conditions_threshold",
+   "docstring_claim": "N-way AND across conditions: fires iff ALL conditions are active (any strictly positive weights)",
+   "result": "PASS (flat claim holds on all checked weight tuples)"
   },
   "symbolic_ffn == independent step oracle": {
    "probes": 4408,
