@@ -218,6 +218,59 @@ def _step_ge_mid(spec, u, terms, center, dst, scale):
     return u
 
 
+# ===========================================================================
+# The ±1 FLAG ramp — EXACT UNDER ANY ACCUMULATION ORDER (the W-FITS L12 fix).
+#
+# ``REM_NEG`` / ``REM_GEB`` are formed by cancelling two ~200·rem-scale relu
+# terms.  The generic ``_step_ge`` ramp (w = 0.25) gives them down weights
+# ±scale/(w·RELU_S) = ±fl(0.02) = ±1/50 — NOT dyadic — so each product
+# ``hidden·W_down`` must be individually rounded for the two large
+# silu-identity terms to cancel: with round-after-multiply each product is
+# EXACTLY the integer 4·rem+3 / 4·rem+2 (fl(0.02) = 0.02(1+d), |d| = 2^-55.4,
+# inside the half-ulp for every |rem| < 2^33) and the flag is a clean 0/1 —
+# the B=1 GEMV path every deployed driver uses.  A BATCHED/FUSED GEMM (torch
+# fp64 at B > 1 over the full-width residual) accumulates the products with
+# fused multiply-adds: the cancellation then happens INSIDE the fused op and
+# the low bits (4·rem+3)·d survive as flag dust |dust| ≈ |rem|·4·2^-55.4 —
+# measured 3.2e-7 at rem ≈ 2^31 (W-FITS L12: 56/57 random large-b pairs wrong
+# at B=57, |REM2 − r| up to 1316, because ``ls-correct`` multiplies the dust
+# by b ≤ 2^32).
+#
+# The fix: give the two ramp units INTEGER biases and DYADIC down weights —
+#   unit 1: up = 200·form + 132   (= 200·(form + 0.5 + _FLAG_W); 200·_FLAG_W = 32)
+#   unit 2: up = 200·form + 100   (= 200·(form + 0.5))
+#   W_down  = ±2^-5              (= 1/(200·_FLAG_W) = 1/32, exactly dyadic)
+# so silu(up) is the exact identity (up ≥ 100 > 37 whenever the ramp reads 1;
+# the far-tail leak below the span is |silu(−68)|/32 ≈ 1e-29), every product
+# ``hidden·W_down`` is exact (dyadic × integer, < 2^53), and every partial sum
+# is an integer multiple of 2^-5 below 2^53 — the flag is bit-exact 0/1 under
+# ANY summation order, fused or not.  The threshold span [−0.66, −0.5] keeps
+# the semantics of the w = 0.25 ramp it replaces ([−0.75, −0.5]) for every
+# reachable input: the form (a − q·b, a − q·b − b) is an integer ± ≤ ~1e-3 of
+# nibble/QB dust, never inside the span.
+# ===========================================================================
+_FLAG_W = 0.16             # 200·_FLAG_W rounds to exactly 32 (asserted below)
+_FLAG_STEP = 32.0          # == RELU_S * _FLAG_W, exact integer by construction
+_FLAG_DOWN = 0.03125       # == 1 / (RELU_S * _FLAG_W) = 2^-5, exact dyadic
+assert _FLAG_STEP == RELU_S * _FLAG_W and _FLAG_DOWN * _FLAG_STEP == 1.0
+
+
+def _step_ge_flag(spec, u, terms, dst, scale):
+    """dst += scale * [ (terms·x) >= 0 ] — the ±1 flag ramp with INTEGER biases
+    and DYADIC down weights, bit-exact under ANY accumulation order (see the
+    block comment above).  Threshold span [-0.66, -0.5]."""
+    for bias, wdn in ((RELU_S * 0.5 + _FLAG_STEP, scale * _FLAG_DOWN),
+                      (RELU_S * 0.5, -scale * _FLAG_DOWN)):
+        _grow(spec, u)
+        for band, coeff in terms.items():
+            spec["W_up"][u, band] += RELU_S * coeff
+        spec["b_up"][u] += bias
+        spec["W_gate"][u, _ONE] = 1.0
+        spec["W_down"][dst, u] += wdn
+        u += 1
+    return u
+
+
 def _mul_gate(spec, u, a_band, b_band, dst, scale):
     """dst += scale * (A * B), A a byte multiplicand.  6-weight SiLU multiply."""
     _grow(spec, u + 1)
@@ -933,19 +986,21 @@ def compile_rem(L, dim) -> Dict[str, torch.Tensor]:
     u = _ident(spec, u, a_form, 0.0, a.REM, 1.0)
     u = _ident(spec, u, {a.QB: 1.0}, 0.0, a.REM, -1.0)
     # REM_NEG = [rem < 0] = 1 - [rem >= 0].  rem is an integer (a-q*b), threshold -0.5.
+    # The flags use _step_ge_flag (integer biases + dyadic down weights) so the
+    # 0/1 flag is bit-exact under ANY GEMM accumulation order (B=1 GEMV and any
+    # batched/fused B>1 execution alike) — the W-FITS L12 batch-order fragility.
     u = _clear(spec, u, a.REM_NEG)
     u = _ident(spec, u, {L.ONE: 1.0}, 0.0, a.REM_NEG, 1.0)
-    # [rem >= 0]: use rem form directly; sharp ramp at -0.5.
     rem_form = dict(a_form)
     rem_form[a.QB] = -1.0
-    u = _step_ge(spec, u, rem_form, 0.0, 0, a.REM_NEG, -1.0)
+    u = _step_ge_flag(spec, u, rem_form, a.REM_NEG, -1.0)
     # REM_GEB = [rem >= b] = [rem - b >= 0] (only meaningful when rem>=0).
     u = _clear(spec, u, a.REM_GEB)
     remb = dict(a_form)
     remb[a.QB] = -1.0
     for band, coeff in b_form.items():
         remb[band] = remb.get(band, 0.0) - coeff
-    u = _step_ge(spec, u, remb, 0.0, 0, a.REM_GEB, 1.0)
+    u = _step_ge_flag(spec, u, remb, a.REM_GEB, 1.0)
     return _truncate(spec, u, dim)
 
 
