@@ -1838,13 +1838,16 @@ def run_contribution_proofs():
                                 writes=[("O", -4.0 / S_DEFAULT)])
     rbig = FFNRule.constant_write(conditions=[("A", 3.0)], threshold=0.5,
                                   writes=[("O", 8.0 / S_DEFAULT)])
+    # FX-7 F4: bounds are in MACHINE (silu) units now: the amplitude the
+    # lowered PureFFN writes at the score maximum.
     mag_p, sign_p = CA.signed_contribution_bound(rp, "O")
     mag_n, sign_n = CA.signed_contribution_bound(rn, "O")
     if sign_p != "positive" or sign_n != "negative":
         fails.append(f"sign classification: got {sign_p}/{sign_n}")
-    if not close(mag_p, 0.5 * 2.0 / S_DEFAULT) or \
-       not close(mag_n, 0.5 * 4.0 / S_DEFAULT):
-        fails.append(f"magnitude: {mag_p} {mag_n}")
+    exp_p = silu(S_DEFAULT * 0.5) * 2.0 / S_DEFAULT      # ~1.0
+    exp_n = silu(S_DEFAULT * 0.5) * 4.0 / S_DEFAULT      # ~2.0
+    if not close(mag_p, exp_p, rtol=1e-9) or not close(mag_n, exp_n, rtol=1e-9):
+        fails.append(f"magnitude: {mag_p} {mag_n} vs {exp_p} {exp_n}")
     dom, _ = CA.is_dominant_writer(rp, "O", [rn], backbone_bound=0.0,
                                    margin=0.005)
     if not dom:
@@ -1858,8 +1861,10 @@ def run_contribution_proofs():
     r_off = FFNRule.constant_write(
         conditions=[("A", 1.0)], threshold=0.5,
         writes=[("O+3", 1.0), ("O", 2.0)])
-    if not close(CA.max_contribution(r_off, "O", output_offset=3), 0.5) or \
-       not close(CA.max_contribution(r_off, "O", output_offset=0), 1.0):
+    if not close(CA.max_contribution(r_off, "O", output_offset=3),
+                 silu(S_DEFAULT * 0.5) * 1.0, rtol=1e-9) or \
+       not close(CA.max_contribution(r_off, "O", output_offset=0),
+                 silu(S_DEFAULT * 0.5) * 2.0, rtol=1e-9):
         fails.append("max_contribution offset addressing mismatch")
     if CA.max_contribution(r_off, "P") != 0.0:
         fails.append("max_contribution on unwritten dim must be 0")
@@ -1904,20 +1909,25 @@ def run_contribution_proofs():
     x[0, 0, resolve_dim("NIB+7", DIM_POS)] = 1.0
     with torch.no_grad():
         measured = float(ffn2(x)[0, 0, resolve_dim("O", DIM_POS)])
+    if not close(algebra_val, measured, rtol=1e-3):
+        fails.append(
+            f"F4 fix: max_contribution {algebra_val} != measured lowered "
+            f"residual write {measured} on the one-hot witness")
     inv["result"] = "PASS" if not fails else "FAIL"
     inv["failures"] = fails[:20]
-    inv["units_gap_characterization"] = {
+    inv["units_fix_witness"] = {
         "rule": "one_hot_indicator_rule(NIB,7) -> O, write_value=2.0",
         "contribution_algebra_max_contribution": algebra_val,
         "measured_lowered_residual_write": measured,
         "ratio": measured / algebra_val if algebra_val else None,
         "explanation": (
-            "max_contribution computes write_weight * max(0, sum_pos_w - "
-            "threshold) in STEP units; the lowered machine writes "
-            "silu(S*(score-thr)) * write_weight, i.e. ~silu(50)=50x larger "
-            "in the saturated one-hot regime. Both are internally "
-            "consistent; the verifier's absolute margins (margin=1.0) are "
-            "step-units, NOT residual units."),
+            "FX-7 F4 fix: max_contribution now computes write_weight * "
+            "silu(S * max(0, sum_pos_w - threshold)) -- MACHINE units, "
+            "the exact amplitude the lowered PureFFN writes at the score "
+            "maximum (the historical step-unit algebra read 0.01 here "
+            "while the machine writes 1.0, ratio exactly 100 at S=100). "
+            "Absolute margins (is_dominant_writer margin=1.0) are now "
+            "residual units."),
         "bridge_bound_holds_all_probes": bridge_ok,
         "bridge_checks": n_bridge,
         "bridge_skipped_outside_onehot_regime": n_bridge_skipped,

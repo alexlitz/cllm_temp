@@ -2,15 +2,15 @@
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
   "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
-  "compiler_head_sha": "c9c6c6f848f16f4818b4aaae753f6ba334950dfb",
+  "compiler_head_sha": "c6eebc27994bf2ee5825f8884eff104a7db83f04",
   "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-14T00:27:09",
+  "timestamp": "2026-11-14T00:29:19",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 24.0,
-  "max_rss_mb": 538.6
+  "elapsed_s": 25.0,
+  "max_rss_mb": 540.6
  },
  "families": {
   "FFNRule.constant_write": {
@@ -19,7 +19,7 @@
    "coverage": {
     "grid": "8 condition patterns (empty / duplicate / offset / negative weight) x 6 thresholds (incl 0.0 and -1.0) x 6 write patterns (incl duplicate-dim and empty) = 288 instances; EXHAUSTIVE over the grid",
     "instances": 288,
-    "seconds": 0.9,
+    "seconds": 0.8,
     "shipped_gate_sample": "50/60 ok"
    },
    "result": "PASS",
@@ -35,7 +35,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 13.5,
+    "seconds": 10.2,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -58,7 +58,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 30,
-    "seconds": 0.2,
+    "seconds": 1.9,
     "shipped_gate_sample": "30/30 ok"
    },
    "result": "PASS",
@@ -81,7 +81,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 17,
-    "seconds": 0.1,
+    "seconds": 1.8,
     "shipped_gate_sample": "17/17 ok"
    },
    "result": "PASS",
@@ -104,7 +104,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.3,
+    "seconds": 1.2,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -127,7 +127,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 12,
-    "seconds": 0.1,
+    "seconds": 0.2,
     "shipped_gate_sample": "12/12 ok"
    },
    "result": "PASS",
@@ -150,7 +150,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 6,
-    "seconds": 0.0,
+    "seconds": 0.2,
     "shipped_gate_sample": "5/5 ok"
    },
    "result": "PASS",
@@ -173,7 +173,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.1,
+    "seconds": 0.3,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -196,7 +196,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 3,
-    "seconds": 0.0,
+    "seconds": 0.2,
     "shipped_gate_sample": "2/2 ok"
    },
    "result": "PASS",
@@ -211,7 +211,7 @@
    "coverage": {
     "grid": "4 bundles: overlapping write dims, 3-rule mix, identical duplicate rule, condition dim == write dim",
     "instances": 4,
-    "seconds": 0.0,
+    "seconds": 0.2,
     "shipped_gate_sample": "3/4 ok"
    },
    "result": "PASS",
@@ -388,12 +388,12 @@
   "INV-C contribution algebra": {
    "result": "PASS",
    "failures": [],
-   "units_gap_characterization": {
+   "units_fix_witness": {
     "rule": "one_hot_indicator_rule(NIB,7) -> O, write_value=2.0",
-    "contribution_algebra_max_contribution": 0.01,
+    "contribution_algebra_max_contribution": 1.0,
     "measured_lowered_residual_write": 1.0,
-    "ratio": 100.0,
-    "explanation": "max_contribution computes write_weight * max(0, sum_pos_w - threshold) in STEP units; the lowered machine writes silu(S*(score-thr)) * write_weight, i.e. ~silu(50)=50x larger in the saturated one-hot regime. Both are internally consistent; the verifier's absolute margins (margin=1.0) are step-units, NOT residual units.",
+    "ratio": 1.0,
+    "explanation": "FX-7 F4 fix: max_contribution now computes write_weight * silu(S * max(0, sum_pos_w - threshold)) -- MACHINE units, the exact amplitude the lowered PureFFN writes at the score maximum (the historical step-unit algebra read 0.01 here while the machine writes 1.0, ratio exactly 100 at S=100). Absolute margins (is_dominant_writer margin=1.0) are now residual units.",
     "bridge_bound_holds_all_probes": true,
     "bridge_checks": 44,
     "bridge_skipped_outside_onehot_regime": 4,
