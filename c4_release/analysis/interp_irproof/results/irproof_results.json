@@ -2,15 +2,15 @@
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
   "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
-  "compiler_head_sha": "7ad7de909e6fa252cbdb5f93e2f5b56568623350",
+  "compiler_head_sha": "27fbaa94f5a903b705a29bdbe61c51527d441e71",
   "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-14T00:38:34",
+  "timestamp": "2026-11-14T00:43:32",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 12.9,
-  "max_rss_mb": 538.6
+  "elapsed_s": 19.2,
+  "max_rss_mb": 540.3
  },
  "families": {
   "FFNRule.constant_write": {
@@ -19,7 +19,7 @@
    "coverage": {
     "grid": "8 condition patterns (empty / duplicate / offset / negative weight) x 6 thresholds (incl 0.0 and -1.0) x 6 write patterns (incl duplicate-dim and empty) = 288 instances; EXHAUSTIVE over the grid",
     "instances": 288,
-    "seconds": 0.5,
+    "seconds": 0.8,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -34,7 +34,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 4.9,
+    "seconds": 8.6,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -57,7 +57,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 30,
-    "seconds": 0.2,
+    "seconds": 0.5,
     "shipped_gate_sample": "30/30 ok"
    },
    "result": "PASS",
@@ -80,7 +80,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 17,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "17/17 ok"
    },
    "result": "PASS",
@@ -103,7 +103,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.3,
+    "seconds": 0.6,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -149,7 +149,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 6,
-    "seconds": 0.0,
+    "seconds": 0.1,
     "shipped_gate_sample": "5/5 ok"
    },
    "result": "PASS",
