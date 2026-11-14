@@ -2121,6 +2121,36 @@ def run_step_characterization():
     })
     rep = compare_symbolic_to_lowered_ffn(_ir_of(rule), DIM_POS, S=S_DEFAULT)
     rec["production_gate_on_instance"] = "ok" if rep.ok else rep.format()
+    # FX-7 F6: the three historical gate-shape DRIFT classes must now
+    # CLEAR the shipped gate (probe-state battery + transition-band
+    # algebra patch), while mutation sensitivity is preserved below.
+    r_tie = FFNRule.constant_write(conditions=[], threshold=0.0,
+                                   writes=[("O", 0.02)], name="tie")
+    r_neg = FFNRule.constant_write(conditions=[], threshold=-1.0,
+                                   writes=[("O", 0.02)], name="neg")
+    r1 = FFNRule.constant_write(conditions=[("A", 1.0)], threshold=0.5,
+                                writes=[("O", 0.02)], name="g1")
+    r2 = FFNRule.constant_write(conditions=[("A", 1.0)], threshold=2.5,
+                                writes=[("O", 0.03)], name="g2")
+    r3 = FFNRule.gated_write(conditions=[("A", 1.0), ("B", 1.0)],
+                             threshold=1.5, gate="G",
+                             writes=[("O", -0.05), ("P", 1.0)], name="g3")
+    rb = FFNRule.constant_write(conditions=[("B", 1.0)], threshold=0.5,
+                                writes=[("O", 0.03)], name="gb")
+    f6 = {}
+    for label, rules6 in (
+        ("thr0_tie", [r_tie]), ("thr_neg1_saturated", [r_neg]),
+        ("shared_cond_dim", [r1, r2]),
+        ("three_rule_bundle", [r1, rb, r3]),
+        ("duplicate_rule", [r3, r3]),
+    ):
+        ir6 = CompilerIR()
+        ir6.layer(0).ffn.rules.extend(rules6)
+        rep6 = compare_symbolic_to_lowered_ffn(ir6, DIM_POS, S=S_DEFAULT)
+        f6[label] = "ok" if rep6.ok else rep6.format()
+    rec["f6_gate_shape_witnesses"] = f6
+    if any(v != "ok" for v in f6.values()):
+        rec["f6_result"] = "FAIL"
     bad = FFNRule.constant_write(
         conditions=[("A", 1.0)], threshold=0.55,
         writes=[("O", 2.0 / S_DEFAULT)])

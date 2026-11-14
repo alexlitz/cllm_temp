@@ -2173,13 +2173,24 @@ def compare_symbolic_to_lowered_ffn(
     ``lowering`` means the PureFFN weights do not match the IR lowering
     contract; ``weight_output_mismatch`` means the weights match the contract
     but the PureFFN output disagrees with symbolic execution.
+
+    FX-7 (W-IR F6): when ``state is None`` the comparison runs over the
+    ``_synthetic_ffn_states`` probe battery (one state per rule at its
+    silu==1 calibration manifold + the rest state).  In each state, rules
+    in the step/machine transition band (neither deep below threshold nor
+    at the manifold) are compared through the declared silu algebra --
+    the CHECK-S-characterized divergence of the step idealization, not a
+    lowering error.  An explicit ``state`` keeps the historical
+    single-state step-only comparison.
     """
     ir = _coerce_compiler_ir(ir_or_rule, layer_idx=layer_idx)
     report = FFNComparisonReport(ok=False, layer_idx=layer_idx)
     rules = ir.layer(layer_idx).ffn.rules
-    normalized_state = _normalize_state(
-        _synthetic_ffn_state(rules, S=S) if state is None else state
+    battery = (
+        _synthetic_ffn_states(rules, S=S) if state is None
+        else [("caller", _normalize_state(state))]
     )
+    normalized_state = _normalize_state(battery[0][1])
 
     declaration_issues = _validate_ffn_declarations(
         rules, dim_positions, normalized_state
@@ -2222,28 +2233,41 @@ def compare_symbolic_to_lowered_ffn(
         report.issues.extend(lowering_issues)
         return report
 
-    try:
-        symbolic_state = ir.symbolic_ffn(normalized_state, layer_idx=layer_idx)
-    except Exception as exc:
-        report.issues.append(FFNComparisonIssue(
-            "declaration_semantics",
-            f"symbolic execution failed: {exc!r}",
-        ))
-        return report
+    first = True
+    for state_label, probe in battery:
+        normalized_probe = _normalize_state(probe)
+        try:
+            symbolic_state = ir.symbolic_ffn(
+                normalized_probe, layer_idx=layer_idx)
+        except Exception as exc:
+            report.issues.append(FFNComparisonIssue(
+                "declaration_semantics",
+                f"symbolic execution failed ({state_label}): {exc!r}",
+            ))
+            return report
 
-    lowered_state, output_issues = _run_lowered_ffn_comparison(
-        ffn,
-        dim_positions,
-        normalized_state,
-        symbolic_state,
-        rules,
-        dim=resolved_dim,
-        atol=atol,
-        rtol=rtol,
-    )
-    report.symbolic_state = symbolic_state
-    report.lowered_state = lowered_state
-    report.issues.extend(output_issues)
+        transition_rules = [
+            r for r in rules
+            if not _rule_in_step_agreement_region(r, normalized_probe, S=S)
+        ]
+        lowered_state, output_issues = _run_lowered_ffn_comparison(
+            ffn,
+            dim_positions,
+            normalized_probe,
+            symbolic_state,
+            rules,
+            dim=resolved_dim,
+            atol=atol,
+            rtol=rtol,
+            transition_rules=transition_rules,
+            S=S,
+            state_label=state_label,
+        )
+        if first:
+            report.symbolic_state = symbolic_state
+            report.lowered_state = lowered_state
+            first = False
+        report.issues.extend(output_issues)
     report.ok = not report.issues
     return report
 
@@ -3047,29 +3071,95 @@ def _normalize_state(state: Mapping[str, float]) -> Dict[str, float]:
     return out
 
 
-def _synthetic_ffn_state(rules: Sequence[FFNRule], *, S: float) -> Dict[str, float]:
-    state: Dict[str, float] = {}
-    margin = _SILU_ONE_INPUT / S
-    for rule in rules:
-        for term in rule.conditions:
-            key = term.dim.key()
-            if key not in state:
-                state[key] = 0.0
-        if rule.gate is not None:
-            state.setdefault(rule.gate.key(), 1.0)
-        for term in rule.gate_terms:
-            state.setdefault(term.dim.key(), 1.0)
+# FX-7 (W-IR F6): below this score deficit (in S-units) the silu leak of a
+# non-firing rule is far under the gate tolerances, so the step reading and
+# the machine agree there.
+_DEEP_BAND_S_UNITS = 20.0
 
-        score = sum(state.get(term.dim.key(), 0.0) * term.weight
-                    for term in rule.conditions)
-        needed = rule.threshold + margin - score
-        for term in rule.conditions:
-            if term.weight == 0.0:
-                continue
-            key = term.dim.key()
-            state[key] = state.get(key, 0.0) + needed / term.weight
-            break
-    return state
+
+def _synthetic_ffn_states(
+    rules: Sequence[FFNRule], *, S: float
+) -> List[Tuple[str, Dict[str, float]]]:
+    """Probe-state battery for the symbolic-vs-lowered FFN gate.
+
+    FX-7 (W-IR F6): the historical generator produced ONE state, piling
+    each rule's threshold shortfall onto that rule's first condition dim.
+    Three production-relevant shapes could not be calibrated that way and
+    the gate went fail-loud DRIFT on them (never PASSing a bad lowering,
+    but unable to clear correct ones):
+
+    * bundles whose rules SHARE a condition dim with different
+      thresholds (adjusting one rule saturates another);
+    * rules with threshold <= 0 and no adjustable condition (score is
+      pinned at 0 -- an exact tie or an always-saturated rule);
+    * duplicate rules (the shared-dim special case).
+
+    The battery instead emits one state per CALIBRATABLE rule (>= 1
+    nonzero-weight condition) with exactly THAT rule sitting at the
+    silu==1 calibration manifold (score - threshold == SILU_ONE/S) and
+    every other condition dim at rest, plus the all-at-rest state.  In
+    each state the rules that are neither deep below threshold nor at
+    the calibration manifold (the step/machine transition band,
+    characterized in CHECK-S) are compared through the declared silu
+    algebra instead of the step idealization -- see
+    ``_run_lowered_ffn_comparison(transition_rules=...)``.
+    """
+    margin = _SILU_ONE_INPUT / S
+    states: List[Tuple[str, Dict[str, float]]] = []
+
+    def _rest_state() -> Dict[str, float]:
+        state: Dict[str, float] = {}
+        for r in rules:
+            for term in r.conditions:
+                state.setdefault(term.dim.key(), 0.0)
+            if r.gate is not None:
+                state.setdefault(r.gate.key(), 1.0)
+            for term in r.gate_terms:
+                state.setdefault(term.dim.key(), 1.0)
+        return state
+
+    for idx, rule in enumerate(rules):
+        anchor = next((t for t in rule.conditions if t.weight != 0.0), None)
+        if anchor is None:
+            continue  # fixed-score rule: verified via the algebra patch
+        state = _rest_state()
+        state[anchor.dim.key()] = (
+            rule.threshold + margin) / anchor.weight
+        label = rule.name or f"rule_{idx}"
+        states.append((f"margin:{label}", state))
+
+    states.append(("rest", _rest_state()))
+    return states
+
+
+def _rule_in_step_agreement_region(
+    rule: FFNRule, state: Mapping[str, float], *, S: float, tol: float = 1e-7
+) -> bool:
+    """True when the rule sits in a region where the step idealization
+    equals the lowered machine: deep below threshold (leak under
+    tolerance) or exactly at the silu==1 calibration manifold."""
+    score = sum(
+        state.get(term.dim.key(), 0.0) * term.weight
+        for term in rule.conditions
+    )
+    delta = score - rule.threshold
+    if delta <= -_DEEP_BAND_S_UNITS / S:
+        return True
+    return abs(delta - _SILU_ONE_INPUT / S) <= tol
+
+
+def _silu64(x: float) -> float:
+    """Stable fp64 silu (the declared algebra PureFFN implements)."""
+    import math as _math
+
+    if x >= 0.0:
+        if x > 700.0:
+            return x
+        return x / (1.0 + _math.exp(-x))
+    if x < -700.0:
+        return 0.0
+    e = _math.exp(x)
+    return x * e / (1.0 + e)
 
 
 def _validate_ffn_declarations(
@@ -3251,18 +3341,22 @@ def _run_lowered_ffn_comparison(
     dim: int,
     atol: float,
     rtol: float,
+    transition_rules: Sequence[FFNRule] = (),
+    S: float = 100.0,
+    state_label: str = "",
 ) -> Tuple[Dict[str, float], List[FFNComparisonIssue]]:
     import torch
 
     x = torch.zeros(1, 1, dim, dtype=ffn.W_up.dtype, device=ffn.W_up.device)
-    # ``_synthetic_ffn_state`` builds a state that satisfies every rule's
-    # threshold by piling per-condition activations on a small set of dims.
-    # For huge-rule layers (fan-in > a few hundred), those accumulated values
-    # can exceed fp32 range and the cast into the lowered ``x`` tensor raises
-    # ``RuntimeError: value cannot be converted to type float without
-    # overflow``. That is a harness limitation, not a semantic bug in the IR,
-    # so classify it as ``_synthetic_state_overflow`` and bail out before
-    # running the lowered forward.
+    # ``_synthetic_ffn_states`` builds states that satisfy each probed
+    # rule's threshold by piling per-condition activations on a small set
+    # of dims.  For huge-rule layers (fan-in > a few hundred), those
+    # accumulated values can exceed fp32 range and the cast into the
+    # lowered ``x`` tensor raises ``RuntimeError: value cannot be
+    # converted to type float without overflow``. That is a harness
+    # limitation, not a semantic bug in the IR, so classify it as
+    # ``_synthetic_state_overflow`` and bail out before running the
+    # lowered forward.
     try:
         for key, value in state.items():
             pos = DimRef.parse(key).resolve(dim_positions)
@@ -3278,6 +3372,38 @@ def _run_lowered_ffn_comparison(
     with torch.no_grad():
         y = ffn(x)
 
+    # FX-7 (W-IR F6): rules in the step/machine transition band (neither
+    # deep below threshold nor at the silu==1 calibration manifold --
+    # e.g. saturated negative thresholds, exact ties, or rules sharing a
+    # condition dim with the rule under probe) genuinely diverge from the
+    # step idealization BY DESIGN (CHECK-S).  Their expected contribution
+    # is patched from the step value (gate_pre * w) to the declared silu
+    # algebra value (silu(S*(score-thr)) * gate_pre * w) -- exactly what
+    # the lowered machine computes -- so the gate compares the machine
+    # against the DECLARED semantics for those rules instead of failing
+    # loud on the idealization gap.
+    transition_patch: Dict[str, float] = {}
+    for rule in transition_rules:
+        score = sum(
+            state.get(term.dim.key(), 0.0) * term.weight
+            for term in rule.conditions
+        )
+        gate_pre = rule.gate_bias
+        if rule.gate is not None:
+            gate_pre += state.get(rule.gate.key(), 0.0) * rule.gate_weight
+        gate_pre += sum(
+            state.get(term.dim.key(), 0.0) * term.weight
+            for term in rule.gate_terms
+        )
+        amp = _silu64(S * (score - rule.threshold))
+        step_factor = gate_pre if score >= rule.threshold else 0.0
+        for write in rule.writes:
+            key = write.dim.key()
+            transition_patch[key] = transition_patch.get(key, 0.0) + (
+                (amp * gate_pre - step_factor) * write.weight
+            )
+
+    prefix = f"[{state_label}] " if state_label else ""
     keys = set(symbolic_state) | set(state)
     for rule in rules:
         for ref in _rule_dim_refs(rule):
@@ -3290,13 +3416,14 @@ def _run_lowered_ffn_comparison(
         pos = DimRef.parse(key).resolve(dim_positions)
         expected_positions.add(pos)
         expected = float(symbolic_state.get(key, state.get(key, 0.0)))
+        expected += transition_patch.get(key, 0.0)
         observed = float(y[..., pos].item())
         lowered_state[key] = observed
         if abs(observed - expected) <= atol + rtol * abs(expected):
             continue
         issues.append(FFNComparisonIssue(
             "weight_output_mismatch",
-            f"{key}: symbolic expected {expected:.8g}, "
+            f"{prefix}{key}: symbolic expected {expected:.8g}, "
             f"lowered observed {observed:.8g}",
         ))
 
