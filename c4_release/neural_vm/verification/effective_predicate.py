@@ -9,7 +9,7 @@ returned predicate's satisfying positions.
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 from neural_vm.dim_registry import DimRegistry
 from neural_vm.unified_compiler.ir import FFNRule
@@ -112,82 +112,90 @@ def _nnf_disjunct_count(p: Predicate, negated: bool = False) -> int:
     return 1
 
 
+# FX-7 (W-IR F3): max number of positive-weight conditions for the tight
+# subset-reachability enumeration (2**n subsets); beyond this the sound
+# coarser union-of-singles approximation is used instead.
+_MAX_TIGHT_CONDITIONS = 10
+
+
 def effective_predicate(rule: FFNRule, registry: DimRegistry) -> Predicate:
     """Return the predicate over token-position state characterizing
     positions where `rule` can fire under `registry`.
 
-    Linear-time conservative over-approximation:
-      effective = (AND of every positive-weight condition's semantics)
-                  AND (AND of NOT for every hard-blocker condition's
-                   semantics)
+    FX-7 (W-IR F3) subset-reachability over-approximation.  The rule
+    fires iff ``sum(cond_value * weight) >= threshold`` with condition
+    dims bounded by 1.0, so any position where the rule CAN fire has the
+    set of ON conditions reaching the threshold.  Therefore
+
+        firing set  ⊆  UNION over threshold-reaching subsets S of
+                       (AND of the semantics of the conditions in S)
+
+    (negative-weight conditions can only lower the score, so they are
+    dropped; hard blockers are ANDed as NOT-semantics into every
+    disjunct; gate semantics are ANDed in as before).  In the strict-
+    conjunction regime (threshold > sum(pos weights) - min(pos weights):
+    dropping any one condition kills the rule) the ONLY reaching subset
+    is the full set, so the result degenerates to exactly the historical
+    AND-of-positives -- every production conjunction rule keeps its
+    previous effective predicate byte-for-byte.
+
+    Outside that regime the historical AND-of-positives was an UNDER-
+    approximation (W-IR F3: a subset could carry the threshold while the
+    full AND was unsatisfiable -> the contradiction sentinel claimed
+    "fires nowhere" and verify_rule_scopes vacuously passed ANY scope).
+    The union-of-subsets result is sound everywhere; the contradiction
+    sentinel is now returned only when the rule provably CANNOT fire
+    (no subset reaches the threshold, or every reaching subset's
+    semantics are structurally unsatisfiable) -- modulo the documented
+    gate fallback below.
 
     Contributions whose NNF expansion would exceed
-    ``_MAX_DISJUNCTS_PER_CONTRIB`` disjuncts are dropped to avoid
-    exponential blowup in downstream DNF-based `entails()` evaluation.
-    Dropping is a STRICTLY WEAKER over-approximation: it admits more
-    positions, never fewer. Reflexive entailment and the unit test
-    expectations remain intact.
-
-    The result is STRICTLY MORE CONSERVATIVE than the true firing
-    predicate -- it admits more positions, never fewer. Suitable for
-    "effective |= scope" entailment checking: passing tests in this
-    approximation still correspond to true scope satisfaction.
-
-    O(N) in number of conditions.
+    ``_MAX_DISJUNCTS_PER_CONTRIB`` disjuncts are treated as unconstrained
+    (their weight still counts toward reachability) -- a strictly weaker,
+    still-sound approximation.  Rules with more than
+    ``_MAX_TIGHT_CONDITIONS`` positive conditions, or whose reaching-
+    subset count would exceed ``_TOTAL_DNF_BUDGET``, use the coarser but
+    sound union-of-single-condition-semantics.
     """
-    # First pass: collect (predicate, disjunct_count) for positives and
-    # negated-disjunct_count for hard blockers, dropping any single
-    # contribution that exceeds the per-contribution cap.
-    pos_candidates: List[tuple] = []   # (pred, disjunct_count)
-    blocker_candidates: List[tuple] = []   # (pred, disjunct_count_when_negated)
+    semantics_map = dim_semantics_map(registry)
 
+    # ---- collect positive candidates: (pred_or_None, weight) ----------
+    pos: List[tuple] = []          # (Predicate or None, weight)
+    pos_weight_total = 0.0
     for term in rule.conditions:
-        sem_str = registry.semantics(term.dim.name)
-
-        if sem_str is None:
-            # Conservatively treat as tautology -- don't constrain.
+        if term.weight <= 0:
             continue
-
+        sem_str = semantics_map.get(term.dim.name)
+        if sem_str is None:
+            pos.append((None, float(term.weight)))   # unconstrained dim
+            pos_weight_total += float(term.weight)
+            continue
         sem_pred = parse(sem_str)
+        if _nnf_disjunct_count(sem_pred) > _MAX_DISJUNCTS_PER_CONTRIB:
+            pos.append((None, float(term.weight)))   # too complex: drop
+            pos_weight_total += float(term.weight)
+            continue
+        pos.append((sem_pred, float(term.weight)))
+        pos_weight_total += float(term.weight)
 
-        if term.weight > 0:
-            dc = _nnf_disjunct_count(sem_pred, negated=False)
-            if dc > _MAX_DISJUNCTS_PER_CONTRIB:
-                continue
-            pos_candidates.append((sem_pred, dc))
-        elif term.weight < 0:
-            if abs(term.weight) >= HARD_BLOCKER_THRESHOLD:
-                dc = _nnf_disjunct_count(sem_pred, negated=True)
-                if dc > _MAX_DISJUNCTS_PER_CONTRIB:
-                    continue
-                blocker_candidates.append((sem_pred, dc))
-            # else: soft blocker, dropped in over-approximation
-        # weight == 0: skip
+    # ---- hard blockers (ANDed as NOT-semantics into every disjunct) ---
+    blocker_preds: List[Predicate] = []
+    for term in rule.conditions:
+        if term.weight >= 0 or abs(term.weight) < HARD_BLOCKER_THRESHOLD:
+            continue
+        sem_str = semantics_map.get(term.dim.name)
+        if sem_str is None:
+            continue
+        sem_pred = parse(sem_str)
+        if _nnf_disjunct_count(sem_pred, negated=True) > _MAX_DISJUNCTS_PER_CONTRIB:
+            continue
+        blocker_preds.append(sem_pred)
 
-    # F-5-gate-extension: gated_write rules use `gate=` (and optionally
-    # `gate_terms=`) to FORCE the rule to fire at positions where the
-    # gate is active, regardless of whether `conditions` look
-    # contradictory. The gate is a STRONG constraint and must be ANDed
-    # into the effective predicate as a positive contribution. Without
-    # this, rules like L10's tail_stack0_store_loaded_byte_*
-    # (gate=MARK_STACK0, conditions include both MEM_STORE and
-    # MARK_MEM-as-blocker) collapse to a contradiction sentinel because
-    # their condition semantics structurally clash -- even though the
-    # gate restricts firing to STACK0 rows where the rule is correct
-    # (the MEM_STORE wire is relayed from MEM into STACK0 positions,
-    # so its "mark == MEM" semantics describes the wire's source, not
-    # the firing position).
-    #
-    # We collect gate contributions into SEPARATE lists so they can be
-    # used as an authoritative fallback when the union of
-    # conditions+gate is unsatisfiable (see below).
+    # ---- gate candidates (F-5-gate-extension, unchanged behavior) ------
     gate_pos_candidates: List[tuple] = []
     gate_blocker_candidates: List[tuple] = []
     if rule.gate is not None:
-        try:
-            gate_sem_str = registry.semantics(rule.gate.name)
-        except KeyError:
-            gate_sem_str = None
+        gate_sem_str = semantics_map.get(rule.gate.name)
         if gate_sem_str is not None:
             gate_sem_pred = parse(gate_sem_str)
             dc = _nnf_disjunct_count(gate_sem_pred, negated=False)
@@ -195,10 +203,7 @@ def effective_predicate(rule: FFNRule, registry: DimRegistry) -> Predicate:
                 gate_pos_candidates.append((gate_sem_pred, dc))
 
     for gt in rule.gate_terms:
-        try:
-            sem_str = registry.semantics(gt.dim.name)
-        except KeyError:
-            continue
+        sem_str = semantics_map.get(gt.dim.name)
         if sem_str is None:
             continue
         sem_pred = parse(sem_str)
@@ -216,83 +221,112 @@ def effective_predicate(rule: FFNRule, registry: DimRegistry) -> Predicate:
             # else: soft blocker, dropped in over-approximation
         # weight == 0: skip
 
-    # Merge gate contributions into the unified candidate lists for the
-    # primary "conditions AND gate" attempt.
-    pos_candidates.extend(gate_pos_candidates)
-    blocker_candidates.extend(gate_blocker_candidates)
+    gate_parts: List[Predicate] = [p for p, _dc in gate_pos_candidates]
+    gate_parts.extend(Not(p) for p, _dc in gate_blocker_candidates)
+    gate_result: Optional[Predicate] = None
+    if gate_parts:
+        gate_result = (
+            gate_parts[0] if len(gate_parts) == 1
+            else And(tuple(gate_parts))
+        )
 
-    # Second pass: respect total DNF budget. Prefer atomic (dc==1)
-    # contributions first; spend budget on multi-disjunct contributions
-    # until exhausted.
-    parts: List[Predicate] = []
-    running_product = 1
+    threshold = float(rule.threshold)
 
-    # Cheap (atomic / single-disjunct) contributions first.
-    for pred, dc in pos_candidates:
-        if dc <= 1:
-            parts.append(pred)
-    for pred, dc in blocker_candidates:
-        if dc <= 1:
-            parts.append(Not(pred))
+    def _disjunct(preds: List[Predicate]) -> Optional[Predicate]:
+        """Build AND(preds + blockers + gate); None means the disjunct
+        is the unconstrained tautology (no constraining parts)."""
+        parts = list(preds)
+        parts.extend(Not(p) for p in blocker_preds)
+        if gate_result is not None:
+            parts.append(gate_result)
+        if not parts:
+            return None    # tautology disjunct
+        return parts[0] if len(parts) == 1 else And(tuple(parts))
 
-    # Multi-disjunct contributions, only while the budget allows.
-    for pred, dc in pos_candidates:
-        if dc <= 1:
-            continue
-        if running_product * dc > _TOTAL_DNF_BUDGET:
-            continue
-        parts.append(pred)
-        running_product *= dc
+    # ---- enumerate threshold-reaching subsets ---------------------------
+    disjuncts: List[Predicate] = []
+    saw_tautology = False
+    tight = len(pos) <= _MAX_TIGHT_CONDITIONS
+    if tight:
+        n = len(pos)
+        for mask in range(1 << n):
+            weight_sum = 0.0
+            preds: List[Predicate] = []
+            constrained = False
+            for i in range(n):
+                if not (mask >> i) & 1:
+                    continue
+                pred_i, w_i = pos[i]
+                weight_sum += w_i
+                if pred_i is not None:
+                    preds.append(pred_i)
+                    constrained = True
+            if weight_sum < threshold:
+                continue
+            if not constrained and not blocker_preds and gate_result is None:
+                saw_tautology = True     # unconstrained disjunct
+                continue
+            d = _disjunct(preds)
+            if d is None:
+                saw_tautology = True
+                continue
+            disjuncts.append(d)
+            if len(disjuncts) > _TOTAL_DNF_BUDGET:
+                tight = False    # over budget: fall through to coarse mode
+                break
 
-    for pred, dc in blocker_candidates:
-        if dc <= 1:
-            continue
-        if running_product * dc > _TOTAL_DNF_BUDGET:
-            continue
-        parts.append(Not(pred))
-        running_product *= dc
+    if not tight:
+        # Coarse sound approximation: union of single-condition semantics
+        # (every reaching subset's conjunction is contained in the
+        # semantics of each of its members), plus a tautology disjunct
+        # whenever some reaching subset constrains nothing.
+        disjuncts = []
+        saw_tautology = threshold <= 0.0 or any(
+            p is None and w >= threshold for p, w in pos)
+        for pred_i, w_i in pos:
+            if pred_i is None:
+                continue
+            d = _disjunct([pred_i])
+            if d is None:
+                saw_tautology = True
+                continue
+            disjuncts.append(d)
 
-    if not parts:
-        return _TAUTOLOGY
+    # ---- assemble --------------------------------------------------------
+    result: Optional[Predicate] = None
+    sat_parts: List[Predicate] = [d for d in disjuncts if satisfiable(d)]
+    if saw_tautology:
+        # an unconstrained reaching subset: the rule can fire anywhere
+        # the blockers/gate allow; if those are empty too this is the
+        # plain tautology.
+        gate_or_none = gate_result
+        if gate_or_none is None and not blocker_preds:
+            result = _TAUTOLOGY
+        elif gate_or_none is not None and not blocker_preds:
+            result = gate_or_none
+        else:
+            result = _disjunct([])
+            if result is None:
+                result = _TAUTOLOGY
+    elif sat_parts:
+        result = sat_parts[0] if len(sat_parts) == 1 else Or(tuple(sat_parts))
 
-    if len(parts) == 1:
-        result = parts[0]
-    else:
-        result = And(tuple(parts))
+    if result is not None:
+        return result
 
-    # If the AND of positives + NOT-blockers is unsatisfiable, the
-    # rule's effective firing set is structurally empty: two or more
-    # positive-weight condition semantics contradict (e.g., MARK_MEM
-    # AND a CMP+X-style condition whose semantics force mark == AX).
-    # Returning the original AND would expose `entails(effective, scope)`
-    # to a non-trivial firing set, manufacturing false-positive
-    # scope_violation flags. Collapse to a contradiction sentinel; the
-    # patched entails() (in predicates.py) treats internally-contradictory
-    # disjuncts as vacuously entailing anything.
+    # No satisfiable disjunct remains: the rule provably cannot fire
+    # under the one-hot value bound (no threshold-reaching subset has a
+    # satisfiable semantics conjunction).
     #
-    # EXCEPTION (F-5-gate-extension): if the rule has a `gate`/`gate_terms`
-    # and the gate-only predicate is satisfiable, fall back to JUST the
-    # gate semantics. The gate physically forces firing at gate-positions
-    # regardless of conditions, so even when condition semantics describe
-    # a wire's source position (e.g., MEM_STORE has "mark == MEM" but is
-    # relayed into STACK0 positions), the gate's semantics correctly
-    # identifies the firing set. Without this fallback, all 255 of L10's
-    # tail_stack0_store_loaded_byte_* rules collapse to contradiction
-    # sentinels and silently bypass scope verification.
-    if not satisfiable(result):
-        if gate_pos_candidates or gate_blocker_candidates:
-            gate_parts: List[Predicate] = []
-            for pred, dc in gate_pos_candidates:
-                gate_parts.append(pred)
-            for pred, dc in gate_blocker_candidates:
-                gate_parts.append(Not(pred))
-            if gate_parts:
-                gate_result = (
-                    gate_parts[0] if len(gate_parts) == 1
-                    else And(tuple(gate_parts))
-                )
-                if satisfiable(gate_result):
-                    return gate_result
-        return _CONTRADICTION
-
-    return result
+    # EXCEPTION (F-5-gate-extension, preserved): if the rule has a
+    # `gate`/`gate_terms` and the gate-only predicate is satisfiable,
+    # fall back to JUST the gate semantics.  Even when condition
+    # semantics describe a wire's source position (e.g., MEM_STORE has
+    # "mark == MEM" but is relayed into STACK0 positions), the gate's
+    # semantics correctly identifies the firing set.  Without this
+    # fallback, all 255 of L10's tail_stack0_store_loaded_byte_* rules
+    # collapse to contradiction sentinels and silently bypass scope
+    # verification.
+    if gate_result is not None and satisfiable(gate_result):
+        return gate_result
+    return _CONTRADICTION

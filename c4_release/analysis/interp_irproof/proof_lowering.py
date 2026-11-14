@@ -1778,48 +1778,50 @@ def run_effective_predicate_proofs():
         PRED.entails(eff, PRED.parse("mark == STACK0")))
     inv.update(stats)
     inv["violation_examples"] = viol_examples
-    # verdict: PASS iff the claimed regime (thr > max single positive
-    # weight) is violation-free; the out-of-regime violations are the
-    # FINDING (characterized, not fixed).
-    inv["result"] = ("PASS (sound regime clean)" if
-                     stats["sound_regime_violations"] == 0 else "FAIL")
-    inv["failures"] = []
-    inv["finding"] = {
-        "kind": "effective_predicate contradiction-collapse under-"
-                "approximates the firing set outside strict-conjunction "
-                "rules",
-        "minimal_witnesses": [
-            {"rule": "constant_write(conditions=[('MARK_PC', 1.0), "
-                     "('MARK_AX', 1.0)], threshold=0.5)",
-             "behavior": "at a mark==AX row MARK_AX=1 alone reaches 0.5, "
-                         "so the rule CAN fire there, but the two marker "
-                         "semantics contradict and effective_predicate "
-                         "returns the _CONTRADICTION sentinel (firing set "
-                         "declared EMPTY) -> verify_rule_scopes vacuously "
-                         "passes ANY scope for this rule"},
-            {"rule": "constant_write(conditions=[('MARK_PC', 1.0), "
-                     "('MARK_AX', 1.0), ('CONST', 1.0)], threshold=1.5)",
-             "behavior": "even with every condition individually "
-                         "necessary-looking (thr 1.5 > 1.0), the "
-                         "always-on CONST dim (registry semantics: "
-                         "tautology) carries the threshold at every "
-                         "mark==AX row (score 2 >= 1.5), while the "
-                         "collapse again returns _CONTRADICTION"},
-        ],
-        "sound_regime": "strict conjunction (thr > sum(pos weights) - "
-                        "min(pos weight): dropping any one condition "
-                        "kills the rule) -- clean on every checked "
-                        "model/rule combination; production conjunction "
-                        "rules (OP-flag + MARK_* with thr = n-0.5) live "
-                        "here",
-        "verbatim_issues": stats,
+    # FX-7 F3 fix witnesses: the two historical under-approximation
+    # witnesses must now get NON-EMPTY effective predicates that hold on
+    # every row where the rule can actually fire.
+    w1 = FFNRule.constant_write(
+        conditions=[("MARK_PC", 1.0), ("MARK_AX", 1.0)], threshold=0.5,
+        writes=[("O", 0.02)])
+    eff1 = EP.effective_predicate(w1, registry)
+    ax_model = dict(next(m for m in models if m["mark"] == "AX"))
+    w2 = FFNRule.constant_write(
+        conditions=[("MARK_PC", 1.0), ("MARK_AX", 1.0), ("CONST", 1.0)],
+        threshold=1.5, writes=[("O", 0.02)])
+    eff2 = EP.effective_predicate(w2, registry)
+    f3_witnesses = {
+        "w1_effective": str(eff1),
+        "w1_covers_AX_row": bool(eval_pred(eff1, ax_model)),
+        "w1_not_contradiction": "is_byte AND NOT is_byte" not in str(eff1),
+        "w2_effective": str(eff2),
+        "w2_covers_AX_row": bool(eval_pred(eff2, ax_model)),
+        "w2_not_contradiction": "is_byte AND NOT is_byte" not in str(eff2),
     }
+    inv["f3_fix_witnesses"] = f3_witnesses
+    if not (f3_witnesses["w1_covers_AX_row"]
+            and f3_witnesses["w1_not_contradiction"]
+            and f3_witnesses["w2_covers_AX_row"]
+            and f3_witnesses["w2_not_contradiction"]):
+        fails.append(f"F3 fix witnesses regressed: {f3_witnesses}")
+    # verdict: FX-7 F3 tightened the approximation to union-of-reaching-
+    # subsets; soundness must now hold in EVERY regime.
+    inv["result"] = "PASS" if stats["violations"] == 0 and not fails else "FAIL"
+    inv["failures"] = fails[:20]
+    inv["approximation"] = (
+        "FX-7 F3 fix: effective = UNION over threshold-reaching subsets S "
+        "of (AND of semantics of conditions in S), hard blockers ANDed as "
+        "NOT-semantics into every disjunct, gate semantics ANDed in "
+        "(F-5-gate-extension fallback preserved).  Degenerates to exactly "
+        "the historical AND-of-positives in the strict-conjunction regime "
+        "(thr > sum(pos) - min(pos)); sound everywhere; the _CONTRADICTION "
+        "sentinel now means PROVABLY-cannot-fire (or the documented gate "
+        "fallback), never an under-approximation of a live rule.")
     inv["statement"] = (
         "for every model m of the finite position universe: if the rule "
         "CAN fire at m (sum of positive-weight condition semantics values "
         ">= threshold, dims bounded by 1.0) then effective_predicate "
-        "holds at m. PROVEN for the regime thr > max single positive "
-        "weight; violated outside it (see finding).")
+        "holds at m.  PROVEN over the full grid (both regimes).")
     return inv
 
 
