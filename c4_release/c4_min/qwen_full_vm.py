@@ -1109,11 +1109,18 @@ def _block_specs(L, code_size, subset, efficient_alu=True,
         # small CMP verdict + 32-bit result nibbles below the LM argmax threshold.  Scrub
         # the big divide scalars on NON-(DIV|MOD) steps (the DIV/MOD result is already in
         # AX via the ax-mux upstream), iterated so the ~α-per-pass residue drops below 1.
-        # Gated behind C4_FULL32_DIVSCRUB (DEFAULT OFF — the scrub interacts with the
-        # bitwise high-nibble decode; K=1e13 alone already lands the whole 32-bit range
-        # for MUL/AND/OR/XOR/SHL and CMP within the recompose envelope).
+        # FX-8 (2026-11): DEFAULT ON.  The scrub was default-OFF ("K=1e13 alone already
+        # lands the whole 32-bit range") — true at fits05b-full32-finish (139 layers,
+        # QF ~ +4.5e11), FALSE on the current build (178 layers, the compact-divide
+        # leaves QF = −2.13e13 on the top-edge operand class), and the escape's
+        # one-sided silu(S·lane) clear was silently DEAD for those NEGATIVE lanes
+        # (silu(−large) = −0.0) — measured: the AX nibble0 = 1.0 of 0xFFFFFFFE ^
+        # 0xFFFFFFFF attenuated to 0.420 < the 0.5 snap boundary -> decoded 0 (the
+        # full32 battery's one XOR edge row).  compile_logsink_scratch_clear is now
+        # SIGN-AGNOSTIC (two units per lane) and on by default; the reversible escape
+        # is C4_FULL32_DIVSCRUB=0.
         if (use_logsink and full32_enabled()
-                and os.environ.get("C4_FULL32_DIVSCRUB", "0") == "1"):
+                and os.environ.get("C4_FULL32_DIVSCRUB", "1") == "1"):
             from . import nibble_logsink_blocks as _LSC
             for p in range(6):
                 specs.append((f"alu-divscrub{p}", _LSC.compile_logsink_scratch_clear(L, dim)))

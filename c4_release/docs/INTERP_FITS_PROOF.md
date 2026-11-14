@@ -30,6 +30,28 @@ regression; the fix needs the nibble-sourced query expand
 as follow-up scope.  The slow suite otherwise passes: 16/17 (cmp ×7, zfod,
 bitwise ×5, muldiv ×3, stock-check).
 
+**FX-8 amendment (2026-11-14) — the fits-family XOR top edge is FIXED (the
+full32 battery's one failing row).**  `0xFFFFFFFE ^ 0xFFFFFFFF = 1` decoded 0:
+NOT the XOR cell (the per-layer tap shows the raw residual's AX nibble0
+EXACTLY `+0.999984` at the final layer — the per-bit §593 arithmetic is
+exact), and NOT the 16-value carry-band class (IMM-B, a different family).
+The mechanism is the final-RMSNorm recompose envelope: the unconditional
+log-sink divide leaves `QF = −2.13e13` (NEGATIVE on this operand class) in
+the residual, inflating the RMS ~2.4× past the K=1e13 anchor; the minimum-
+granularity nibble write (nibble0 = 1.0) attenuates to 0.420 < the
+`argmax_n(2nx−n²)` snap boundary 0.5 → decodes 0.  The `C4_FULL32_DIVSCRUB`
+escape was built for exactly this class but was silently DEAD: its SET-clear
+read `silu(S·lane)`, which is exactly −0.0 for NEGATIVE lanes (the escape was
+authored against the lean-era POSITIVE `QF ~ +4.5e11`).  Fix (compute-path
+only, off the neural golden — `c4_min/nibble_logsink_blocks.py` +
+`c4_min/qwen_full_vm.py`, no `neural_vm/` contact): the scrub is now
+SIGN-AGNOSTIC (two units per lane: `up=+S·lane, down=−lane·g/SILU_S` cancels a
+positive lane, `up=−S·lane, down=+|lane|·g/SILU_S` cancels a negative one;
+`S == SILU_S` exactly) and DEFAULT ON (escape `C4_FULL32_DIVSCRUB=0`).
+Gates: `_full32_battery` ALL ops L-inf=0 (XOR 1660/1660 incl the exact edge,
+nibble0 = +1.000); `_e2e_battery_916` 42/42 programs, 246/246 steps, wide
+10/10 + random 400/400, ALL BYTE-EXACT.
+
 ---
 
 ## Family (a) — the fits-0.5B (#923) token-pipeline COMPACT DIVIDE
