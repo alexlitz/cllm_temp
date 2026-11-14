@@ -1,14 +1,16 @@
 {
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
-  "worktree_branch": "worktree-agent-ae685707e0164d6a9",
+  "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
+  "compiler_head_sha": "80a5433421d7bd9c4b49678742328c13418d9ddc",
+  "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-13T13:14:11",
+  "timestamp": "2026-11-14T00:05:06",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 6.7,
-  "max_rss_mb": 542.0
+  "elapsed_s": 13.6,
+  "max_rss_mb": 552.5
  },
  "families": {
   "FFNRule.constant_write": {
@@ -17,7 +19,7 @@
    "coverage": {
     "grid": "8 condition patterns (empty / duplicate / offset / negative weight) x 6 thresholds (incl 0.0 and -1.0) x 6 write patterns (incl duplicate-dim and empty) = 288 instances; EXHAUSTIVE over the grid",
     "instances": 288,
-    "seconds": 0.4,
+    "seconds": 0.6,
     "shipped_gate_sample": "50/60 ok"
    },
    "result": "PASS",
@@ -33,7 +35,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 2.4,
+    "seconds": 4.1,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",

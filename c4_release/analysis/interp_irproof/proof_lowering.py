@@ -79,12 +79,20 @@ PINNED_SHA = "452db86040c57a4088136f8c6af95ed373f148dc"
 
 
 def _bootstrap_compiler() -> Path:
-    """Extract the pinned neural_vm tree from git onto sys.path.
+    """Put the compiler tree under test onto sys.path.
 
-    The worktree's own neural_vm/ (minflop-canonical) no longer contains
-    unified_compiler/ (surgical GOLDEN deletion, commit 26970d03).  We
-    import the pinned final production state, byte-exact from git.
+    FX-7: the golden surgical deletion (26970d03) was partially reverted
+    for this wave -- ``neural_vm/unified_compiler`` + the verifier
+    subgraph were restored byte-identically from PINNED_SHA (the final
+    production state) and now carry the W-IR gap fixes.  When that tree
+    is present in the worktree we import IT (so the proofs exercise the
+    FIXED compiler); otherwise we fall back to the pristine pinned
+    ``git archive`` extraction (pre-restore branches).
     """
+    wt = REPO_ROOT / "c4_release"
+    if (wt / "neural_vm" / "unified_compiler" / "ir.py").exists():
+        sys.path.insert(0, str(wt))
+        return REPO_ROOT
     snap = Path(tempfile.gettempdir()) / f"w_irproof_snapshot_{PINNED_SHA[:12]}"
     marker = snap / ".extracted"
     if not marker.exists():
@@ -2197,6 +2205,12 @@ def main():
 
     RESULTS["meta"] = {
         "pinned_compiler_sha": PINNED_SHA,
+        "compiler_source": (
+            "worktree (restored+fixed neural_vm; FX-7)" if SNAP == REPO_ROOT
+            else "pristine pinned git-archive snapshot"),
+        "compiler_head_sha": subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+            capture_output=True, text=True).stdout.strip(),
         "worktree_branch": subprocess.run(
             ["git", "-C", str(REPO_ROOT), "branch", "--show-current"],
             capture_output=True, text=True).stdout.strip(),
