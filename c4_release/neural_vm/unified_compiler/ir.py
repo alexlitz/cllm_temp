@@ -1245,6 +1245,19 @@ class TokenEmbeddingRule:
                 f"TokenEmbeddingRule.target must be one of "
                 f"'embed' | 'head_weight' | 'head_bias', got {self.target!r}"
             )
+        # FX-7 (W-IR F8): raw ``(dim, weight)`` tuples crash later with
+        # AttributeError ('tuple' object has no attribute 'dim'); reject
+        # them here with the intended ValueError.  The convenience
+        # constructors (embed_write / head_weight_write /
+        # head_bias_write) build WriteTerms themselves.
+        for i, write in enumerate(self.writes):
+            if not isinstance(write, WriteTerm):
+                raise ValueError(
+                    f"TokenEmbeddingRule.writes[{i}] must be a WriteTerm, "
+                    f"got {type(write).__name__} {write!r}; use the "
+                    f"embed_write / head_weight_write / head_bias_write "
+                    f"constructors to build rules from (dim, weight) pairs"
+                )
         if self.target == "head_bias":
             if len(self.writes) != 1 or self.writes[0].dim.name != "":
                 raise ValueError(

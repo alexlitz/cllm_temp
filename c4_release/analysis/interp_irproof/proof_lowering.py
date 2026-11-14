@@ -1188,18 +1188,18 @@ def run_embedding_proofs():
         fails.append("TokenEmbeddingRule: bad head_bias writes accepted")
     except ValueError:
         pass
-    # raw-tuple writes on head_bias: __post_init__ crashes with
-    # AttributeError instead of the intended ValueError (unclean
-    # validation -- recorded as an observation, not a lowering bug)
+    # FX-7 F8: raw-tuple writes now raise the intended ValueError in
+    # __post_init__ (was an AttributeError crash on .dim).
     try:
         TokenEmbeddingRule(target="head_bias", token_ids=(1,),
                            writes=(("O", 1.0),))
         fails.append("TokenEmbeddingRule: raw-tuple head_bias accepted")
-    except ValueError:
-        pass
-    except AttributeError as e:
+    except ValueError as e:
         coverage["head_bias_raw_tuple_validation"] = (
-            f"AttributeError (unclean): {e}")
+            f"ValueError (clean, F8 fixed): {e}")
+    except AttributeError as e:
+        fails.append(
+            f"F8: raw-tuple head_bias still crashes AttributeError: {e}")
     rec["coverage"] = coverage
     rec["result"] = "PASS" if not fails else "FAIL"
     rec["failures"] = fails[:40]
