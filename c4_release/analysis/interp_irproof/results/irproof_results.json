@@ -2,15 +2,15 @@
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
   "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
-  "compiler_head_sha": "80a5433421d7bd9c4b49678742328c13418d9ddc",
+  "compiler_head_sha": "2e44e2108d9c8095b4c1f1df92d40831566f1764",
   "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-14T00:05:06",
+  "timestamp": "2026-11-14T00:08:18",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 13.6,
-  "max_rss_mb": 552.5
+  "elapsed_s": 11.4,
+  "max_rss_mb": 538.8
  },
  "families": {
   "FFNRule.constant_write": {
@@ -35,7 +35,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 4.1,
+    "seconds": 4.3,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -58,7 +58,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 30,
-    "seconds": 0.1,
+    "seconds": 0.2,
     "shipped_gate_sample": "30/30 ok"
    },
    "result": "PASS",
@@ -104,7 +104,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.1,
+    "seconds": 0.2,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -133,7 +133,7 @@
    "result": "PASS",
    "failures": [],
    "notes": [
-    "step-vs-algebra: 0 exact-region violations (must be 0), 174 transition-band probes (characterized in CHECK-S)"
+    "step-vs-algebra: 0 exact-region violations (must be 0), 167 transition-band probes (characterized in CHECK-S)"
    ]
   },
   "multi_way_or_rules": {
@@ -611,84 +611,13 @@
   },
   "multi_way_and_rule default-threshold AND-hood": {
    "checked": 780,
-   "violations": 738,
-   "examples": [
-    {
-     "weights": [
-      0.5,
-      1.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 1.0,
-     "derived_threshold": 1.0
-    },
-    {
-     "weights": [
-      0.5,
-      2.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 2.0,
-     "derived_threshold": 1.5
-    },
-    {
-     "weights": [
-      0.5,
-      3.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 3.0,
-     "derived_threshold": 2.0
-    },
-    {
-     "weights": [
-      0.5,
-      10.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 10.0,
-     "derived_threshold": 5.5
-    },
-    {
-     "weights": [
-      1.0,
-      0.5
-     ],
-     "counterexample_bits": [
-      1,
-      0
-     ],
-     "score": 1.0,
-     "derived_threshold": 1.0
-    },
-    {
-     "weights": [
-      1.0,
-      2.0
-     ],
-     "counterexample_bits": [
-      0,
-      1
-     ],
-     "score": 2.0,
-     "derived_threshold": 2.0
-    }
-   ],
-   "condition": "fires iff ALL conditions on  <=>  max_weight < 2*min_weight (derived threshold thr = total - max/2 lets the subset missing condition i fire iff w_i <= max_w/2)",
-   "docstring_claim": "N-way balanced AND across conditions: fires iff ALL conditions are active",
-   "result": "CHARACTERIZED: 738/780 weight tuples violate the flat 'fires iff ALL' claim (unbalanced weights)"
+   "violations": 0,
+   "threshold_interval_violations": 0,
+   "examples": [],
+   "old_max_midpoint_formula_would_violate": 738,
+   "derivation": "FX-7 F1 fix: derived threshold = total - min_w/2 (midway between the largest proper-subset sum total-min_w and the all-on sum total), matching band_guarantees._default_all_conditions_threshold",
+   "docstring_claim": "N-way AND across conditions: fires iff ALL conditions are active (any strictly positive weights)",
+   "result": "PASS (flat claim holds on all checked weight tuples)"
   },
   "symbolic_ffn == independent step oracle": {
    "probes": 4408,

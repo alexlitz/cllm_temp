@@ -298,15 +298,29 @@ def multi_way_and_rule(
     scope: Optional[str] = None,
     dominates_at: Optional[Mapping[str, str]] = None,
 ) -> FFNRule:
-    """N-way balanced AND across ``conditions``: fires iff ALL conditions
-    are active (each a one-hot binary dim).
+    """N-way AND across ``conditions``: fires iff ALL conditions are
+    active (each a one-hot binary dim), for ANY strictly positive
+    weights.
 
     The blog's 3-way construction ``marker(40) + a(30) + b(30) > 80``
     generalizes naturally. Pass weighted conditions explicitly + a
     matched ``threshold`` to reproduce hand-derived patterns. When
     ``threshold is None``, the helper derives it as
-    ``(total + total - max_w) / 2.0`` so the "missing one" sum is
-    below threshold and the "all on" sum is above.
+    ``total - min_w / 2.0`` -- exactly midway between the largest
+    proper-subset sum (``total - min_w``, the "missing one" sum) and
+    the all-on sum (``total``), so every proper subset of the
+    conditions scores strictly below threshold and the all-on sum is
+    at/above it.  This matches ``band_guarantees
+    ._default_all_conditions_threshold`` and makes the "fires iff ALL"
+    claim hold for unbalanced weights too.
+
+    FX-7/W-IR F1 note: the historical derivation used the max-weight
+    midpoint ``total - max_w / 2.0``, which is a valid AND threshold
+    only when ``max_w < 2 * min_w`` (balanced weights); for balanced
+    weights the two formulas coincide exactly, and no production call
+    site relies on the derived default (all 311 in ``ops/`` pass an
+    explicit ``threshold=``), so this correction is weight-neutral on
+    every production rule instance.
 
     Args:
         conditions: list of ``(dim_name, weight)`` tuples.
@@ -338,8 +352,8 @@ def multi_way_and_rule(
                 f"{weights!r}. Pass explicit threshold=."
             )
         total = sum(weights)
-        max_w = max(weights)
-        threshold = (total + (total - max_w)) / 2.0
+        min_w = min(weights)
+        threshold = (total + (total - min_w)) / 2.0
 
     return _build_rule(
         conditions=cond_tuple,

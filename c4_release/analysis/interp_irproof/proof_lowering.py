@@ -2123,6 +2123,8 @@ def run_and_rule_analysis():
     rec = RESULTS["invariants"].setdefault(
         "multi_way_and_rule default-threshold AND-hood", {})
     violations = []
+    interval_violations = []
+    old_formula_would_violate = 0
     checked = 0
     for size in range(1, 5):
         for weights in itertools.product((0.5, 1.0, 2.0, 3.0, 10.0),
@@ -2132,6 +2134,22 @@ def run_and_rule_analysis():
                 conditions=list(zip(dims, weights)),
                 writes=(("O", 0.02),))
             checked += 1
+            total = sum(weights)
+            # the derived threshold must sit strictly between the largest
+            # proper-subset sum (total - min) and the all-on sum (total)
+            if not (total - min(weights) < rule.threshold <= total):
+                interval_violations.append({
+                    "weights": list(weights),
+                    "derived_threshold": rule.threshold})
+            # historical max-midpoint formula characterization (FX-7 F1):
+            # total - max/2 is a valid AND threshold iff max < 2*min
+            old_thr = total - max(weights) / 2.0
+            old_ok = all(
+                (sum(w for w, b in zip(weights, bits) if b) >= old_thr)
+                == all(bits)
+                for bits in itertools.product((0, 1), repeat=size))
+            if not old_ok:
+                old_formula_would_violate += 1
             for bits in itertools.product((0, 1), repeat=size):
                 score = sum(w for w, b in zip(weights, bits) if b)
                 fires = score >= rule.threshold
@@ -2144,18 +2162,21 @@ def run_and_rule_analysis():
                     break
     rec["checked"] = checked
     rec["violations"] = len(violations)
+    rec["threshold_interval_violations"] = len(interval_violations)
     rec["examples"] = violations[:6]
-    rec["condition"] = (
-        "fires iff ALL conditions on  <=>  max_weight < 2*min_weight "
-        "(derived threshold thr = total - max/2 lets the subset missing "
-        "condition i fire iff w_i <= max_w/2)")
-    rec["docstring_claim"] = ("N-way balanced AND across conditions: "
-                              "fires iff ALL conditions are active")
+    rec["old_max_midpoint_formula_would_violate"] = old_formula_would_violate
+    rec["derivation"] = (
+        "FX-7 F1 fix: derived threshold = total - min_w/2 (midway between "
+        "the largest proper-subset sum total-min_w and the all-on sum "
+        "total), matching band_guarantees._default_all_conditions_threshold")
+    rec["docstring_claim"] = ("N-way AND across conditions: fires iff ALL "
+                              "conditions are active (any strictly "
+                              "positive weights)")
+    ok = not violations and not interval_violations
     rec["result"] = (
-        "PASS (flat claim holds on all checked weight tuples)"
-        if not violations else
-        f"CHARACTERIZED: {len(violations)}/{checked} weight tuples "
-        f"violate the flat 'fires iff ALL' claim (unbalanced weights)")
+        "PASS (flat claim holds on all checked weight tuples)" if ok else
+        f"FAIL: {len(violations)} AND-hood violations, "
+        f"{len(interval_violations)} threshold-interval violations")
     return rec
 
 
