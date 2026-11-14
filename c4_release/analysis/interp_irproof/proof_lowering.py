@@ -1691,12 +1691,14 @@ def run_predicate_proofs():
         "marker/byte partition axiom is_byte <=> mark==NONE applied, "
         "matching atom_contradicts' cross-family rule; opcode_in_step "
         "domain = {} + singletons because the VM executes one opcode per "
-        "step). Characterized divergences (not failures, direction "
-        "safe/named): entails-incompleteness on the partition axiom "
-        "(decider misses mark==X |= NOT is_byte -> false scope-violation "
-        "alarms), overlap-phantom (decider invents competitors -> "
-        "stricter checking), overlap-miss (decider misses competitors on "
-        "cross-family pairs).")
+        "step). FX-7 F5: the partition axiom is now encoded on the "
+        "ENTAILMENT side too (atom_subsumes cross-family section), so "
+        "the former 15 incomplete entails (false scope-violation alarms) "
+        "and 3 overlap-phantoms are gone; the remaining incompleteness "
+        "(2 pairs) is cross-family OR-structure tautologies the pairwise "
+        "decider does not normalize -- direction-safe. The opcode_in_step "
+        "set reasoning stays exact only under the VM's one-opcode-per-step "
+        "contract (characterized in multi_opcode_characterization).")
     return inv
 
 

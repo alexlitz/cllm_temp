@@ -2,15 +2,15 @@
  "meta": {
   "pinned_compiler_sha": "452db86040c57a4088136f8c6af95ed373f148dc",
   "compiler_source": "worktree (restored+fixed neural_vm; FX-7)",
-  "compiler_head_sha": "c6eebc27994bf2ee5825f8884eff104a7db83f04",
+  "compiler_head_sha": "a559499f344db2a6dab65d61d91a473579c1552e",
   "worktree_branch": "worktree-agent-aaf555ee44f34bef9",
   "S": 100.0,
   "silu_one_input": 1.278464542761074,
   "calibration_margin": 0.01278464542761074,
-  "timestamp": "2026-11-14T00:29:19",
+  "timestamp": "2026-11-14T00:32:18",
   "torch": "2.10.0+cu128",
-  "elapsed_s": 25.0,
-  "max_rss_mb": 540.6
+  "elapsed_s": 15.1,
+  "max_rss_mb": 537.1
  },
  "families": {
   "FFNRule.constant_write": {
@@ -19,7 +19,7 @@
    "coverage": {
     "grid": "8 condition patterns (empty / duplicate / offset / negative weight) x 6 thresholds (incl 0.0 and -1.0) x 6 write patterns (incl duplicate-dim and empty) = 288 instances; EXHAUSTIVE over the grid",
     "instances": 288,
-    "seconds": 0.8,
+    "seconds": 0.9,
     "shipped_gate_sample": "50/60 ok"
    },
    "result": "PASS",
@@ -35,7 +35,7 @@
    "coverage": {
     "grid": "3 condition patterns x 2 thresholds x 4 gate variants x 3 gate_term patterns x 3 gate biases x 2 write patterns = 432 instances; EXHAUSTIVE",
     "instances": 432,
-    "seconds": 10.2,
+    "seconds": 5.2,
     "shipped_gate_sample": "60/60 ok"
    },
    "result": "PASS",
@@ -58,7 +58,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 30,
-    "seconds": 1.9,
+    "seconds": 0.7,
     "shipped_gate_sample": "30/30 ok"
    },
    "result": "PASS",
@@ -81,7 +81,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 17,
-    "seconds": 1.8,
+    "seconds": 0.1,
     "shipped_gate_sample": "17/17 ok"
    },
    "result": "PASS",
@@ -104,7 +104,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 1.2,
+    "seconds": 0.2,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -127,7 +127,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 12,
-    "seconds": 0.2,
+    "seconds": 0.1,
     "shipped_gate_sample": "12/12 ok"
    },
    "result": "PASS",
@@ -150,7 +150,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 6,
-    "seconds": 0.2,
+    "seconds": 0.0,
     "shipped_gate_sample": "5/5 ok"
    },
    "result": "PASS",
@@ -173,7 +173,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 8,
-    "seconds": 0.3,
+    "seconds": 0.0,
     "shipped_gate_sample": "8/8 ok"
    },
    "result": "PASS",
@@ -196,7 +196,7 @@
      "lookup_table_rules": "3 tables (plain / scaled+gated+scope / empty)"
     },
     "instances": 3,
-    "seconds": 0.2,
+    "seconds": 0.1,
     "shipped_gate_sample": "2/2 ok"
    },
    "result": "PASS",
@@ -211,7 +211,7 @@
    "coverage": {
     "grid": "4 bundles: overlapping write dims, 3-rule mix, identical duplicate rule, condition dim == write dim",
     "instances": 4,
-    "seconds": 0.2,
+    "seconds": 0.1,
     "shipped_gate_sample": "3/4 ok"
    },
    "result": "PASS",
@@ -299,73 +299,36 @@
     "note": "decider treats opcode_in_step set atoms by subset/disjointness of the atom sets -- exact for single-opcode steps (the VM contract), unsound-by-miss if a step ever carried 2+ opcodes"
    },
    "pairs": 1040,
-   "sound_entails": 1025,
-   "incomplete_entails": 15,
+   "sound_entails": 1038,
+   "incomplete_entails": 2,
    "unsound_entails": 0,
    "sat_agree": 1040,
    "sat_unsound": 0,
-   "overlap_agree": 1037,
+   "overlap_agree": 1040,
    "overlap_miss": 0,
-   "overlap_phantom": 3,
+   "overlap_phantom": 0,
    "incomplete_entails_examples": [
     [
      "mark == SP",
-     "NOT is_byte"
+     "((sp_byte0 == 0x00 OR step_index in {1, 3}) OR NOT (sp_byte0 == 0x00))"
     ],
     [
-     "mark == NONE",
-     "is_byte"
-    ],
-    [
-     "mark in {SP, BP}",
-     "NOT is_byte"
-    ],
-    [
-     "mark in {SP, BP, PC, AX, MEM, STACK0, SE}",
-     "NOT is_byte"
-    ],
-    [
-     "is_byte",
-     "mark == NONE"
-    ],
-    [
-     "NOT is_byte",
-     "mark in {SP, BP, PC, AX, MEM, STACK0, SE}"
-    ],
-    [
-     "is_byte",
-     "NOT (mark == MEM)"
-    ],
-    [
-     "is_byte",
-     "NOT ((NOT is_byte OR mark in {SP, BP, PC, AX, MEM, STACK0, SE}))"
+     "NOT (NOT (byte_value in {0x00, 0x01}))",
+     "((opcode_at_AX in {MUL, ENT} OR opcode_in_step in {MUL, ADJ}) OR NOT (opcode_at_AX in {MUL, ENT}))"
     ]
    ],
-   "overlap_phantom_examples": [
-    [
-     "mark == NONE",
-     "NOT is_byte"
-    ],
-    [
-     "NOT is_byte",
-     "mark == NONE"
-    ],
-    [
-     "(NOT (mark == NONE) AND opcode_at_AX in {MUL, ENT})",
-     "((has_se OR opcode_in_step in {ENT}) AND is_byte)"
-    ]
-   ],
+   "overlap_phantom_examples": [],
    "overlap_miss_examples": [],
    "result": "PASS",
    "failures": [],
-   "statement": "soundness = decider-True implies semantic-True, checked by exhaustive finite-model enumeration per pair (universe built over only the mentioned atom families + fresh witnesses; marker/byte partition axiom is_byte <=> mark==NONE applied, matching atom_contradicts' cross-family rule; opcode_in_step domain = {} + singletons because the VM executes one opcode per step). Characterized divergences (not failures, direction safe/named): entails-incompleteness on the partition axiom (decider misses mark==X |= NOT is_byte -> false scope-violation alarms), overlap-phantom (decider invents competitors -> stricter checking), overlap-miss (decider misses competitors on cross-family pairs)."
+   "statement": "soundness = decider-True implies semantic-True, checked by exhaustive finite-model enumeration per pair (universe built over only the mentioned atom families + fresh witnesses; marker/byte partition axiom is_byte <=> mark==NONE applied, matching atom_contradicts' cross-family rule; opcode_in_step domain = {} + singletons because the VM executes one opcode per step). FX-7 F5: the partition axiom is now encoded on the ENTAILMENT side too (atom_subsumes cross-family section), so the former 15 incomplete entails (false scope-violation alarms) and 3 overlap-phantoms are gone; the remaining incompleteness (2 pairs) is cross-family OR-structure tautologies the pairwise decider does not normalize -- direction-safe. The opcode_in_step set reasoning stays exact only under the VM's one-opcode-per-step contract (characterized in multi_opcode_characterization)."
   },
   "INV-E effective_predicate over-approximation": {
    "rules": 526,
    "model_checks": 25248,
    "violations": 0,
    "contradiction_rules": 221,
-   "dropped_positive_entailments": 579,
+   "dropped_positive_entailments": 549,
    "sound_regime_rules": 241,
    "sound_regime_violations": 0,
    "unsound_regime_rules": 285,

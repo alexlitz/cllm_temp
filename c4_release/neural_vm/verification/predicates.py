@@ -68,6 +68,11 @@ from typing import Iterable, Optional, Union
 # Valid marker role names.
 _MARK_ROLES = frozenset({"SP", "AX", "PC", "BP", "MEM", "STACK0", "SE", "NONE"})
 
+# The marker half of the marker/byte partition (see
+# ``_mark_role_implies_not_byte``); module-level so ``atom_subsumes``
+# can encode the partition axiom on the entailment side too (FX-7 F5).
+_NON_NONE_MARK_ROLES = _MARK_ROLES - {"NONE"}
+
 # Valid boolean atom names.
 _BOOL_ATOMS = frozenset({
     "is_byte",
@@ -1211,6 +1216,52 @@ def atom_subsumes(a: Atom, b: Atom) -> bool:
     # Trivial equality.
     if a == b:
         return True
+
+    # --- Cross-family: marker/byte partition axiom (FX-7 / W-IR F5) -----
+    # The runtime invariant already encoded in ``atom_contradicts`` (via
+    # ``_mark_role_implies_not_byte``) is the BICONDITIONAL
+    # ``is_byte <=> mark == NONE``: every position is either a marker row
+    # (mark in the 7 non-NONE roles, NOT is_byte) or a byte row
+    # (mark == NONE, is_byte).  Entailment was missing it, which made
+    # ``entails('mark == SP', 'NOT is_byte')`` return False -- an
+    # incompleteness that surfaced as false scope-violation alarms (safe
+    # direction, 15/1040 INV-P pairs).  The sound implications:
+    _non_none_roles = _NON_NONE_MARK_ROLES
+    if isinstance(b, BoolAtom) and b.name == "is_byte":
+        if not b.negated:
+            # a must pin mark == NONE
+            if isinstance(a, MarkEq):
+                return a.role == "NONE"
+            if isinstance(a, MarkIn):
+                return a.roles == {"NONE"}
+            if isinstance(a, MarkNotIn):
+                return _non_none_roles.issubset(a.roles)
+            return False
+        # b is NOT is_byte: a must pin mark != NONE
+        if isinstance(a, MarkEq):
+            return a.role != "NONE"
+        if isinstance(a, MarkIn):
+            return bool(a.roles) and a.roles.isdisjoint({"NONE"})
+        if isinstance(a, MarkNotEq):
+            return a.role == "NONE"
+        if isinstance(a, MarkNotIn):
+            return "NONE" in a.roles
+        return False
+    if isinstance(a, BoolAtom) and a.name == "is_byte":
+        if isinstance(b, MarkEq):
+            # is_byte pins mark == NONE; NOT is_byte only pins mark != NONE
+            # (any of the 7 marker roles), never a specific role.
+            return (b.role == "NONE") if not a.negated else False
+        if isinstance(b, MarkIn):
+            if a.negated:
+                return _non_none_roles.issubset(b.roles)
+            return "NONE" in b.roles
+        if isinstance(b, MarkNotEq):
+            return (b.role != "NONE") if not a.negated else (b.role == "NONE")
+        if isinstance(b, MarkNotIn):
+            return ("NONE" not in b.roles) if not a.negated \
+                else ("NONE" in b.roles)
+        return False
 
     # --- Marker family -----------------------------------------------------
     if isinstance(a, MarkEq):
