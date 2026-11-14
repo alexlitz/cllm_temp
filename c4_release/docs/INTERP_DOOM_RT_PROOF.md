@@ -421,3 +421,59 @@ record D7c as expecting **8 known-defect lanes**, and scope the 60–77 fps
 claim's byte-exactness precondition to the **un-rewritten (base) image** on
 this window. **R7 is CLOSED** (superseding residual: the SHR-unit model fix
 itself, which is production work, not analysis).
+
+---
+
+## Postscript (2026-11-13, wave FX-6): the superseding residual is CLOSED — the
+SHR model fix landed, D7c is 0/4794
+
+Fix: `c4_min/shift_tight_nibble.py::build_amount_blocks` block 1 computed
+`KEEP = 1 − step(N ≥ 32)` as an **additive** write (no SET clear) — sound only on
+a PRIVATE slot.  In the compacted doom build, `compact_alloc`'s dim coloring
+legitimately shares the `TS_SHR_KEEP` slot with the SHL chain's scratch
+(`TS_SHL_FEQ+0 / COARSE+2 / FINE_LO+2` — disjoint weight intervals, and the
+empirical value-liveness probe battery has NO shift program so the stale value
+was never observed), leaving the SHL residue in the slot when SHR's amount block
+adds 1.  The residue is nonzero exactly when the popped operand's nibble 2 is
+odd — **bit 8 of v, the exact W-R7 predicate** — so `KEEP = 1 + stale`, every
+KEEP-gated relu window in the SHR assemble/signfill/recompose runs off its
+operating point, and the AX nibble band lands 30–100× out of domain
+(`[402, 631, …, 1835]` → every nibble requantises to 15 → `0xFFFFFFFF`).
+Per-block replay of the composed row compute localized the first offender to
+`bw-tshift-SHR-asm` (OUT_NIB[1] = 34 instead of 2 for v=263, k=3) with the
+explosion in `bw-tshift-SHR-signfill`; the standalone gadget never sees it
+because its layout gives every band a private slot (78,228/78,228 both
+directions, before AND after the fix).
+
+The fix is the one missing SET clear (`u = _clear(b1, u, L.KEEP)` before the
+`+1`), making KEEP exact on any slot.  NOT golden-relevant:
+`c4_min/shift_tight_nibble.py` is not on the `neural_vm` golden build path
+(`test_golden_174ece66_untouched.py`'s regex), and the doom/vanilla `c4_min`
+families are off the `174ece66` / `e50521f3` golden.
+
+Gates (GPU A5000, `PYTHONHASHSEED=0 OMP_NUM_THREADS=2`; scope = pinned aug8 +
+all differing c4_min modules from the fix commit — the W-R7 `aug8_head20` scope
++ the fix; evidence in `analysis/interp_doom_rt/r7/results/`):
+
+* **Synthetic SHR battery (the W-R7 acceptance test), composed path:
+  225/225 valid tests (< 2²⁴) model-exact** — was 58/225 with the bit-8
+  predicate exact (`fx6_shr_battery_composed_aug8_fx6fix.json`; the 132 rows
+  with v ≥ 2²⁴ are draft-limited (`draft_wrong=132`), excluded by W-R7's own
+  accounting, unchanged).
+* k-sweep k ∈ {1, 2, 4, 5, 8}: **1,120/1,120 valid tests exact** (was k=1,2: 6
+  fails; k=4,5: 7; k=8: 11/12 on W-R7's tiny set).
+* **D7c lane probe (`probe_r7_lanes.py`, the real pinned 4,794-step window,
+  `--scope custom` over the fix): 0 / 4794 mismatches** — the 8 known-defect
+  lanes are gone (`fx6_lanes_aug8_fx6fix.json`; the un-fixed harness scope
+  still reproduces 8/4794 in the same session).
+* Standalone tight gadget after the fix: SHR 78,228/78,228 vs the ARITHMETIC
+  reference (incl. negatives and n ≥ 32), SHL 78,228/78,228 — byte-exactness
+  preserved.
+
+Consequence for the record above: the D7c gate should again expect **0**
+mismatch lanes on the pow2 image, and the 60–77 fps claim's byte-exactness
+precondition no longer needs the un-rewritten-image scoping on this window.
+(The stale `ref_shift32`/`byte_exact_32` LOGICAL-vs-arithmetic reference mismatch
+in `shift_tight_nibble`'s own self-battery — visible as its 195/432
+negative-operand "failures" — predates this fix and is a REFERENCE staleness,
+not a model defect; the model is arithmetic-correct per the sweep above.)
