@@ -183,12 +183,20 @@ def build_parallel_divmod_blocks(L: TPLayout, refine: bool = True):
         genuine byte-exact construction).  For the token pipeline this serial reduce
         chain lives WITHIN one decompose-token (measured per-token depth below); the
         CROSS-TOKEN boundaries sit at the INTEGER stage outputs (Q, QSC2, REM2,
-        DIV_RES, MOD_RES), which the CAM carries byte-exact."""
+        DIV_RES, MOD_RES), which the CAM carries byte-exact.
+
+        ``clean`` (the INTEGER-domain offset-0 result decompose, input an integer
+        +- ~1e-3) keeps ONE snap pass; the FRACTIONAL-input q/r decomposes run
+        ``LB.DECOMPOSE_SNAP_PASSES`` passes at EVERY stage — the W-FITS FORK fix
+        (frac(QF) ~ 0.99 with 0xF low nibbles puts a stage-c extract ramp exactly
+        mid-transition; one snap pass leaves a fractional nibble that ls-qb
+        amplifies by 16^c*b/2, defeating the +-1 corrector: 30381/1900 ->
+        (16,528) want (15,1881))."""
         blist = []
         for c in range(7, -1, -1):
             blist.append((f"{prefix}-ext{c}",
                           LB._msb_extract_block(L, dim, rem, nib, c, round_low=(c == 0))))
-            npass = 1 if clean else (3 if c == 0 else 1)
+            npass = 1 if clean else LB.DECOMPOSE_SNAP_PASSES
             for sidx in range(npass):
                 blist.append((f"{prefix}-snap{c}_{sidx}",
                               LB.compile_snap_nibbles(L, dim, nib + c, 1)))
@@ -282,11 +290,15 @@ def build_compact_whole_value_divmod_blocks(L: TPLayout):
     ext = L.LOGSINK
 
     def pdec(prefix, rem, nib, clean=False):
+        # FRACTIONAL-input decomposes (ls-q / ls-r) run LB.DECOMPOSE_SNAP_PASSES
+        # snap passes at EVERY stage (the W-FITS FORK fix — a mid-transition
+        # extract needs >= 4 passes to converge, see nibble_logsink_blocks);
+        # the INTEGER-domain offset-0 result decomposes (clean) keep one.
         blist = []
         for c in range(7, -1, -1):
             blist.append((f"{prefix}-ext{c}",
                           LB._msb_extract_block(L, dim, rem, nib, c, round_low=(c == 0))))
-            npass = 1 if clean else (3 if c == 0 else 1)
+            npass = 1 if clean else LB.DECOMPOSE_SNAP_PASSES
             for sidx in range(npass):
                 blist.append((f"{prefix}-snap{c}_{sidx}",
                               LB.compile_snap_nibbles(L, dim, nib + c, 1)))

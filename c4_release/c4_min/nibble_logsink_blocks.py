@@ -171,6 +171,29 @@ def _floor_div_pow(spec, u, terms, const, m, kmax, dst, scale):
 
 _SHARP_W = 0.02          # steep ramp half-width (for rounding a fractional scalar)
 
+# Snap passes per stage of the FRACTIONAL-input decompose (``ls-q`` / ``ls-r``:
+# the running rem is floor(QF − 0.5), whose fractional part can sit at a ramp
+# CENTRE — the W-FITS FORK class).  When frac(QF) ≈ 0.9898 (any integer part;
+# the c=0 round extracts at k−0.5 for EVERY n_0, and the c ≥ 1 floor extracts
+# when the low c nibbles of the integer part are all 0xF), a stage-c extract
+# ramp at its boundary threshold is exactly mid-transition and the extract
+# emits a FRACTIONAL nibble (g(centre) = 0.5).  One snap pass does NOT
+# converge it (the snap map is repelling at t* ≈ 0.4898: 0.5 → 0.982 → 1.0),
+# and the fractional nibble is amplified by ``ls-qb`` as 16^c·b/2 — defeating
+# the ±1 corrector (W-FITS L10/L11/W: 4/524,288 random pairs wrong, 9/13
+# witnesses divergent; e.g. 30381/1900 → (16,528) want (15,1881); the worst
+# witness 3989828/10^6 converged only at pass 4).  Each additional snap pass
+# shrinks the surviving (non-converged) frac(QF) window ≈ 60×; MEASURED on the
+# real block chain over the exhaustive k/b pair grid: 1.6e-3..4.5e-3 at 1 pass
+# → 1.29e-6 (3) → 1.86e-8 (4) → 3.19e-10 (5, still 2 failing k-points at
+# b = 3134018729, i.e. right at the 1/b ≈ 3.2e-10 grid quantum) → 0 hits at
+# EVERY tested (b, N) at 6 (window ~5e-12, ≈ 46× below the finest reachable
+# frac(a/b) grid quantum 1/b = 2.3e-10 at b → 2^32).  6 passes it is.
+# The INTEGER-domain result decomposes (``ls-d`` / ``ls-m`` / ``clean=True``,
+# offset 0) keep ONE pass: their input is an integer ± ≤ 1e-3, never inside a
+# ramp span (L5's margin ≥ 0.486).
+DECOMPOSE_SNAP_PASSES = 6
+
 
 def _step_ge_sharp(spec, u, terms, thr, dst, scale):
     """dst += scale * [ (terms·x) >= thr ] with a STEEP ramp (transition width
@@ -1097,13 +1120,14 @@ def compile_logsink_blocks(L, dim, compact=None) -> Tuple[List[Tuple[str, Dict]]
     def decompose(prefix, rem_band, nib_band):
         # MSB-first: for each nibble extract -> snap (iterated round -> CLEAN integer)
         # -> reduce the running rem by the CLEAN nibble (so no floor residue
-        # accumulates x16^c).  The LOW nibble needs the iterated snap (a round-boundary
-        # value ~d+0.5 converges to a clean d/d+1 in a few passes); the middle nibbles
-        # are already near-integer so one snap pass suffices.
+        # accumulates x16^c).  EVERY stage runs DECOMPOSE_SNAP_PASSES snap passes:
+        # a mid-transition extract (the W-FITS FORK class: frac(QF) ~ 0.99 with
+        # 0xF low nibbles) emits a fractional nibble at ANY stage c, one snap pass
+        # does not converge it (the snap map is repelling at t* ~ 0.4898), and the
+        # leak is amplified 16^c*b/2 by ls-qb.  See DECOMPOSE_SNAP_PASSES.
         for c in range(7, -1, -1):
             add(f"{prefix}-ext{c}", _msb_extract_block(L, dim, rem_band, nib_band, c, round_low=(c == 0)), True)
-            npass = 3 if c == 0 else 1
-            for s in range(npass):
+            for s in range(DECOMPOSE_SNAP_PASSES):
                 add(f"{prefix}-snap{c}_{s}", compile_snap_nibbles(L, dim, nib_band + c, 1), True)
             if c > 0:
                 add(f"{prefix}-red{c}", _msb_reduce_block(L, dim, rem_band, nib_band, c), True)
