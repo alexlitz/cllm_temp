@@ -1,0 +1,1022 @@
+{
+ "lemmas": {
+  "FX8a_corpus_table": {
+   "rows": [
+    {
+     "id": 1025,
+     "desc": "edge_9999",
+     "source": "int main() { return 9999; }",
+     "expected": 9999,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 9999,
+     "imm_hex": "0x270F",
+     "byte1": 39,
+     "byte1_truncated_to": 7,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x270f01",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1032,
+     "desc": "edge_literal_1: 5561",
+     "source": "int main() { return 5561; }",
+     "expected": 5561,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 5561,
+     "imm_hex": "0x15B9",
+     "byte1": 21,
+     "byte1_truncated_to": 5,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x15b901",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1034,
+     "desc": "edge_literal_3: 9647",
+     "source": "int main() { return 9647; }",
+     "expected": 9647,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 9647,
+     "imm_hex": "0x25AF",
+     "byte1": 37,
+     "byte1_truncated_to": 5,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x25af01",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1036,
+     "desc": "edge_literal_5: 5831",
+     "source": "int main() { return 5831; }",
+     "expected": 5831,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 5831,
+     "imm_hex": "0x16C7",
+     "byte1": 22,
+     "byte1_truncated_to": 6,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x16c701",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1037,
+     "desc": "edge_literal_6: 5182",
+     "source": "int main() { return 5182; }",
+     "expected": 5182,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 5182,
+     "imm_hex": "0x143E",
+     "byte1": 20,
+     "byte1_truncated_to": 4,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x143e01",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1038,
+     "desc": "edge_literal_7: 6521",
+     "source": "int main() { return 6521; }",
+     "expected": 6521,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 6521,
+     "imm_hex": "0x1979",
+     "byte1": 25,
+     "byte1_truncated_to": 9,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x197901",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1040,
+     "desc": "edge_literal_9: 9849",
+     "source": "int main() { return 9849; }",
+     "expected": 9849,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 9849,
+     "imm_hex": "0x2679",
+     "byte1": 38,
+     "byte1_truncated_to": 6,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x267901",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1042,
+     "desc": "edge_literal_11: 5172",
+     "source": "int main() { return 5172; }",
+     "expected": 5172,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 5172,
+     "imm_hex": "0x1434",
+     "byte1": 20,
+     "byte1_truncated_to": 4,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x143401",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1043,
+     "desc": "edge_literal_12: 9257",
+     "source": "int main() { return 9257; }",
+     "expected": 9257,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 9257,
+     "imm_hex": "0x2429",
+     "byte1": 36,
+     "byte1_truncated_to": 4,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x242901",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1044,
+     "desc": "edge_literal_13: 6271",
+     "source": "int main() { return 6271; }",
+     "expected": 6271,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 6271,
+     "imm_hex": "0x187F",
+     "byte1": 24,
+     "byte1_truncated_to": 8,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x187f01",
+      "0x26"
+     ],
+     "data": []
+    },
+    {
+     "id": 1045,
+     "desc": "edge_literal_14: 5481",
+     "source": "int main() { return 5481; }",
+     "expected": 5481,
+     "instr_idx": 0,
+     "op_byte": 1,
+     "op_name": "IMM",
+     "imm": 5481,
+     "imm_hex": "0x1569",
+     "byte1": 21,
+     "byte1_truncated_to": 5,
+     "n_instrs": 2,
+     "bytecode": [
+      "0x156901",
+      "0x26"
+     ],
+     "data": []
+    }
+   ],
+   "stats": {
+    "n_rows": 11,
+    "all_op_imm": true,
+    "all_expected_equals_imm": true,
+    "all_two_instr_imm_exit": true,
+    "n_distinct_programs": 11,
+    "max_imm": 9999,
+    "ids": [
+     1025,
+     1032,
+     1034,
+     1036,
+     1037,
+     1038,
+     1040,
+     1042,
+     1043,
+     1044,
+     1045
+    ]
+   }
+  },
+  "FX8b_trace": {
+   "traces": [
+    {
+     "id": 1025,
+     "desc": "edge_9999",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 9999,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 9999,
+       "ax_after": 9999,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 9999,
+     "expected": 9999,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1032,
+     "desc": "edge_literal_1: 5561",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 5561,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 5561,
+       "ax_after": 5561,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 5561,
+     "expected": 5561,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1034,
+     "desc": "edge_literal_3: 9647",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 9647,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 9647,
+       "ax_after": 9647,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 9647,
+     "expected": 9647,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1036,
+     "desc": "edge_literal_5: 5831",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 5831,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 5831,
+       "ax_after": 5831,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 5831,
+     "expected": 5831,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1037,
+     "desc": "edge_literal_6: 5182",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 5182,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 5182,
+       "ax_after": 5182,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 5182,
+     "expected": 5182,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1038,
+     "desc": "edge_literal_7: 6521",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 6521,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 6521,
+       "ax_after": 6521,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 6521,
+     "expected": 6521,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1040,
+     "desc": "edge_literal_9: 9849",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 9849,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 9849,
+       "ax_after": 9849,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 9849,
+     "expected": 9849,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1042,
+     "desc": "edge_literal_11: 5172",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 5172,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 5172,
+       "ax_after": 5172,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 5172,
+     "expected": 5172,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1043,
+     "desc": "edge_literal_12: 9257",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 9257,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 9257,
+       "ax_after": 9257,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 9257,
+     "expected": 9257,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1044,
+     "desc": "edge_literal_13: 6271",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 6271,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 6271,
+       "ax_after": 6271,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 6271,
+     "expected": 6271,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    },
+    {
+     "id": 1045,
+     "desc": "edge_literal_14: 5481",
+     "steps": [
+      {
+       "step": 0,
+       "op": "IMM",
+       "pc_before": 2,
+       "ax_before": 0,
+       "ax_after": 5481,
+       "produces_ax": true,
+       "halts": false
+      },
+      {
+       "step": 1,
+       "op": "EXIT",
+       "pc_before": 10,
+       "ax_before": 5481,
+       "ax_after": 5481,
+       "produces_ax": false,
+       "halts": true
+      }
+     ],
+     "draftvm_exit_code": 5481,
+     "expected": 5481,
+     "n_steps": 2,
+     "carried_steps_after_ge_0x1000_ax": [
+      1
+     ],
+     "early_exit_step": 0,
+     "early_exit_emits_exit_frame": false,
+     "note": "production halts at the STEP_END of early_exit_step; the EXIT frame (the first CARRIED re-emission of the >= 0x1000 AX) is NEVER generated by the production runner"
+    }
+   ],
+   "summary": {
+    "all_two_step": true,
+    "all_step0_imm_producing": true,
+    "all_step1_exit_carried": true,
+    "all_early_exit_at_step0": true,
+    "all_draftvm_exit_equals_imm": true
+   }
+  },
+  "FX8c_step_differential": {
+   "programs": [
+    {
+     "name": "immb_corpus_1025_edge_9999",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 7,
+       "oracle": 39
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1032_edge_literal_1",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 5,
+       "oracle": 21
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1034_edge_literal_3",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 5,
+       "oracle": 37
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1036_edge_literal_5",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 6,
+       "oracle": 22
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1037_edge_literal_6",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 4,
+       "oracle": 20
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1038_edge_literal_7",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 9,
+       "oracle": 25
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1040_edge_literal_9",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 6,
+       "oracle": 38
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1042_edge_literal_11",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 4,
+       "oracle": 20
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1043_edge_literal_12",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 4,
+       "oracle": 36
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1044_edge_literal_13",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 8,
+       "oracle": 24
+      }
+     ],
+     "PASS": false
+    },
+    {
+     "name": "immb_corpus_1045_edge_literal_14",
+     "n_tokens": 80,
+     "n_steps": 2,
+     "prompt_len": 20,
+     "region_size": 60,
+     "real_vs_interp_mismatch": 0,
+     "real_vs_interp_disagree_sample": [],
+     "n_arbitrated_pcax_bytes": 16,
+     "real_vs_oracle_pcax_mismatch": 1,
+     "real_vs_oracle_pcax_mismatch_sample": [
+      {
+       "step": 1,
+       "slice_offset": 7,
+       "pos": 56,
+       "real": 5,
+       "oracle": 21
+      }
+     ],
+     "PASS": false
+    }
+   ],
+   "aggregate": {
+    "n_programs": 11,
+    "real_vs_interp_total": 0,
+    "n_byte1_mismatches_sampled": 11,
+    "other_class_mismatches": [],
+    "wiring_faithful_everywhere": true
+   }
+  },
+  "FX8d_production_verdicts": {
+   "rows": [
+    {
+     "name": "id1025_edge_9999",
+     "expected": 9999,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 9999,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1032_edge_literal_1",
+     "expected": 5561,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 5561,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1034_edge_literal_3",
+     "expected": 9647,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 9647,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1036_edge_literal_5",
+     "expected": 5831,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 5831,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1037_edge_literal_6",
+     "expected": 5182,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 5182,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1038_edge_literal_7",
+     "expected": 6521,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 6521,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1040_edge_literal_9",
+     "expected": 9849,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 9849,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1042_edge_literal_11",
+     "expected": 5172,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 5172,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1043_edge_literal_12",
+     "expected": 9257,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 9257,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1044_edge_literal_13",
+     "expected": 6271,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 6271,
+     "exit_matches_expected": true
+    },
+    {
+     "name": "id1045_edge_literal_14",
+     "expected": 5481,
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "got_pc": null,
+     "got_ax": null,
+     "decoded_exit": 5481,
+     "exit_matches_expected": true
+    }
+   ],
+   "summary": {
+    "n": 11,
+    "n_pass": 11,
+    "n_exit_matches_expected": 11,
+    "any_divergence_step_not_none": [],
+    "verdict": "UNAFFECTED: every affected corpus program passes the production criterion with the expected exit code \u2014 the neural-authoritative early exit (next-op EXIT) reads the exit code from the IMM PRODUCING step's own frame, so the truncated carried re-emission is never entered"
+   }
+  },
+  "FX8e_fix_spec": {
+   "id": "IMM-B",
+   "class": "AX register RE-EMISSION truncates byte-1's high nibble (and bytes 2-3 to 0) on carried steps for AX >= 0x1000",
+   "mechanism": "The byte-1 cross-step carry is a 16-VALUE one-hot, not a byte: the L13 carry head (cross_step_carry(_AX_BYTE1_CARRY_SPEC), l11_ops.py) V-copies the previous step's H1/H2/H3 one-hot bands (7 cells each) into H{1,2,3}_PREV_STEP; the band map (_ax_byte1_dump_band_for_value, model_ops.py) encodes ONLY v in 0..15 (H1+(v+2) / H2+(v-5) / H3+(v-12)) \u2014 the value range was sized to 'the whole add/sub corpus, whose high byte is 0..7'. The L25 ax_byte1_dump_repopulate FFN copies H*_PREV_STEP -> H*_DUMP_OUT on carried rows (band-passed by the AX_CARRY_OVERFLOW kill), and the L25 b1_to_output decode writes OUTPUT_LO+(v&0xF) + OUTPUT_HI+(v>>4) \u2014 for v <= 15 that is always OUTPUT_HI+0, i.e. byte-1 re-emits with its high nibble dropped (0x27 -> 0x07). Carried bytes 2-3 route through the ax_hibyte_clear_allstep zero-default and re-emit 0 regardless of the true value. The PRODUCING step is unaffected: its byte-1 emission comes from the op's own OUTPUT nibble write (for IMM, the L9 immediate decode off the FETCH tape bytes), which is full-precision \u2014 hence witness immB_corpus_max_9999 step 0 has zero mismatches and steps >= 1 diverge.",
+   "corpus_characterization": "All 11 corpus instructions with imm >= 0x1000 are IMM, each the whole program body of a 2-instruction 'int main() { return val; }' shape: [IMM val; EXIT], ids 1025, 1032, 1034, 1036, 1037, 1038, 1040, 1042, 1043, 1044, 1045 (edge_9999 + 10 edge_literal_*), val in [5172, 9999], byte-1 in [0x14, 0x27].",
+   "verdict_impact": "NONE on the 1096 suite (empirically FX8-d): the production runner halts at the IMM step's STEP_END via the neural-authoritative early exit (batched_pure_neural._dispatch_pure_neural: the model-emitted PC points at the next-op EXIT -> exit_code = the CURRENT step's emitted AX = the producing step's correct emission; no EXIT frame is generated), and full_trace's per-step compare only sees the completed producing step. The truncated class IS visible on the teacher-forced oracle tape (FX8-c: exactly the carried byte-1, slice_offset 7, at the EXIT step) \u2014 the oracle-arbitrated differential diverges even though every suite verdict passes.",
+   "spec_for_rebake": [
+    "Widen the cross-step byte-1 carry from the 16-value H-band one-hot to the FULL byte by carrying the previous byte-1 predictor row's OUTPUT nibbles instead (they are the canonical full-precision representation the producing step already writes):",
+    "1. CARRY HEAD (L13, extend _AX_BYTE1_CARRY_SPEC): add V/O slots copying the previous step's byte-1-row OUTPUT_LO+0..15 and OUTPUT_HI+0..15 (32 cells) into two new declarative PREV_STEP bands (e.g. OB1_LO_PREV_STEP / OB1_HI_PREV_STEP, width 16 each), mirroring the existing multi-band V-copy blocks at V slots 10/17/24 (add at 31/47). Register the bands via register_residual_band (auto-widen handles d_model).",
+    "2. DUMP FFN (L25, after ax_byte1_dump_repopulate, beside b1_to_output): 32 nibble relay rules \u2014 OB1_LO_PREV_STEP+j -> OUTPUT_LO+j and OB1_HI_PREV_STEP+j -> OUTPUT_HI+j (j in 0..15), each with the SAME gate signature as b1_to_output_v{v} (IS_BYTE + ADDR_B1_HI+8 AX-register + ADDR_B0_LO+5 byte-1 row + the lit one-hot as the hard discriminator + the 7 marker blockers + the AX_CARRY_OVERFLOW kill), threshold above the signature-only sum. This generalizes _b1_to_output_rules from 16 to 256 values with 32 units instead of a 256-row table (the writes are already nibble-shaped).",
+    "3. The existing 16 b1_to_output_v{v} rules become redundant for the sub-0x100 path once (2) covers it \u2014 retire them in the same rebake rather than stacking (single-wave coordinated sweep).",
+    "4. BYTES 2-3 (optional second wave): the same class re-emits carried bytes 2-3 as 0 (ax_hibyte_clear_allstep zero-default). A full fix carries OB2/OB3 the same way; the IMM corpus class (max 9999 < 0x10000) does not need it \u2014 scope it separately.",
+    "5. NOT off-golden: the change adds L13 head slots + L25 FFN units + residual bands -> new state_dict hash. It must go through the fix-fleet process (flag-gated first, tools/lint_cross_op_ffn.py for the shared OUTPUT band, tools/flag_regression_gate.py, golden re-pin, full-1096 re-sweep). The AX_CARRY band-pass kill units gating the dump must be re-probed at the widened value domain (the SHL/JMP/LEV over-fire margins were measured on the 0..15 carry band)."
+   ],
+   "expected_effect_on_suite": "Zero verdict flips on the current corpus (FX8-d: the 11 affected programs already pass); the fix closes the oracle-arbitrated differential class (hand-written programs that carry a >= 0x1000 AX across steps \u2014 e.g. any IMM val >= 0x1000 followed by a NOP before consumption, the immB_* witness family)."
+  }
+ },
+ "failures": [],
+ "golden_provenance": {
+  "branch": "hf-release-consolidated",
+  "tip_sha": "dc59f9d610b62cf4d155f2590b2867ee458686dc",
+  "tip_matches_phase1_pin": true,
+  "extraction_root": "/tmp/vm1096_golden/c4_release"
+ },
+ "subject": {
+  "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "hash_matches_golden": true,
+  "n_params": 518463696,
+  "d_model": 1221,
+  "n_physical_blocks": 60,
+  "n_compiler_layers": 23,
+  "n_wrapper_blocks": 37,
+  "wall_s": 29.3,
+  "peak_rss_gb": 2.54
+ },
+ "wall_s": 85.2,
+ "peak_rss_gb": 2.54
+}

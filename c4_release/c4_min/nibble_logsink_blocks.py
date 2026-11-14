@@ -787,7 +787,8 @@ def compile_mul_direct_blocks(L, dim) -> List[Tuple[str, Dict[str, torch.Tensor]
 
 def compile_logsink_scratch_clear(L, dim) -> Dict[str, torch.Tensor]:
     """FULL-32-BIT (C4_FULL32_K): SET-clear the large quotient-scale divide scalars
-    (QF~2^32, QB~2^34, REM/REM2, QSC/QSC2, QREM/DREM/MREM) — GATED on NOT(DIV|MOD).
+    (QF~2^32, QB~2^34, REM/REM2, QSC/QSC2, QREM/DREM/MREM) — GATED on NOT(DIV|MOD),
+    SIGN-AGNOSTIC.
 
     The log-sink divide blocks run UNCONDITIONALLY every step; on a CMP / bitwise /
     non-div step they leave ``QF ~ a/b·scale`` (~4.5e11 for a,b~2^31) in the residual,
@@ -797,22 +798,44 @@ def compile_logsink_scratch_clear(L, dim) -> Dict[str, torch.Tensor]:
     the compensator floor so the verdict/nibbles decode byte-exact.  On a real DIV/MOD
     step the gate is 0 (no clear) — the result (DIV_RES/MOD_RES) is already captured
     into AX by the ax-mux upstream, so this is a pure post-result scrub.  ONE pass;
-    chain a few blocks to drive the ~1% RMS-scaling residue below 1."""
+    chain a few blocks to drive the ~1% RMS-scaling residue below 1.
+
+    FX-8 (2026-11): SIGN-AGNOSTIC two-sided clear.  The original one-sided form read
+    ``silu(S·lane)`` on the up side — for a NEGATIVE lane (the current compact-divide
+    leaves ``QF = −2.13e13`` on the top-edge operand class) silu(−large) is exactly
+    −0.0, so the scrub silently did NOTHING and the final RMSNorm still attenuated
+    the minimum-granularity nibble write (the AX nibble0 = 1.0 of ``0xFFFFFFFE ^
+    0xFFFFFFFF = 1`` landed at 0.420 < the 0.5 snap boundary -> decoded 0).  Each
+    lane now emits TWO units: A ``up = +S·lane, down = −lane·g/SILU_S`` (cancels a
+    positive lane) and B ``up = −S·lane, down = +|lane|·g/SILU_S`` (cancels a
+    negative lane) — ``silu(S·x) − silu(−S·x) = S·x`` on both signs, so the gated
+    delta is exactly ``−g·xn2[band]`` whatever the sign; S == SILU_S exactly (L0).
+    """
     global _ONE
     _ONE = L.ONE
     a = L.LOGSINK
     big = [a.QF, a.QSC, a.QB, a.REM, a.QSC2, a.REM2, a.QREM, a.DREM, a.MREM]
-    spec = _empty64(dim, len(big) + 2)
+    spec = _empty64(dim, 2 * len(big) + 2)
     u = 0
     # NOT(DIV|MOD) gate value: g = 1 - OP_IS[DIV] - OP_IS[MOD] (in {0,1} since one-hot).
-    # SET-clear each big lane, gated: down += -lane · g  (via the guard-style product).
+    # SET-clear each big lane BOTH-SIDED, gated: down += -lane · g for lane > 0 and
+    # down += |lane| · g for lane < 0 (unit B's down weight is POSITIVE so a negative
+    # lane is cancelled toward zero, not driven further from it).
     for band in big:
-        # up = S*(band) on the SiLU side; gate = (1 - OP_IS[DIV] - OP_IS[MOD]).
+        # unit A: up = S*(band); gate = (1 - OP_IS[DIV] - OP_IS[MOD]); cancels lane>0.
         spec["W_up"][u, band] = S
         spec["W_gate"][u, L.ONE] = 1.0
         spec["W_gate"][u, L.OP_IS + isa.DIV] = -1.0
         spec["W_gate"][u, L.OP_IS + isa.MOD] = -1.0
         spec["W_down"][band, u] += -1.0 / SILU_S
+        u += 1
+        # unit B: up = -S*(band) (silu -> S*|lane| when lane < 0, -0 when lane > 0);
+        # POSITIVE down weight so the delta is +|lane|*g = -lane*g for lane < 0.
+        spec["W_up"][u, band] = -S
+        spec["W_gate"][u, L.ONE] = 1.0
+        spec["W_gate"][u, L.OP_IS + isa.DIV] = -1.0
+        spec["W_gate"][u, L.OP_IS + isa.MOD] = -1.0
+        spec["W_down"][band, u] += 1.0 / SILU_S
         u += 1
     return _truncate(spec, u, dim)
 

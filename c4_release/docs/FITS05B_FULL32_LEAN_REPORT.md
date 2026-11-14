@@ -234,8 +234,19 @@ golden. (This block-spec ledger excludes the ~1.3k attn+embed the lean report fo
 - `C4_FULL32_K` — master full-32-bit switch. **DEFAULT ON** (`_FULL32_DEFAULT`). `=0` = the
   reversible escape to the 8-bit-fold golden build. `C4_FULL32_K_VALUE` overrides K (1e13).
 - `C4_BITWISE_COMPACT` — 8-nibble compact bitwise (rides `C4_FULL32_K` ON unless `=0`).
-- `C4_FULL32_DIVSCRUB` — non-DIV divide-scratch scrub (DEFAULT OFF; NO LONGER NEEDED — the
-  XOR/GE top edges pass without it).
+- `C4_FULL32_DIVSCRUB` — non-DIV divide-scratch scrub.  **FX-8 (2026-11-14): DEFAULT ON,
+  SIGN-AGNOSTIC.**  The lean-era note "no longer needed" held only while the compact divide
+  left POSITIVE `QF ~ +4.5e11` (the scrub's one-sided `silu(S·lane)` clear worked, and
+  K=1e13 alone stayed inside the recompose envelope at 139 layers).  On the current build
+  the divide leaves NEGATIVE `QF = −2.13e13` on the top-edge operand class: `silu(−large)`
+  is exactly −0.0, so the one-sided scrub was silently DEAD, and the final RMSNorm
+  attenuated the minimum-granularity nibble write (AX nibble0 = 1.0 of
+  `0xFFFFFFFE^0xFFFFFFFF = 1`) to 0.420 < the 0.5 snap boundary → the full32 battery's
+  one XOR edge row decoded 0.  The scrub now emits TWO units per lane (positive-down
+  cancels a positive lane; negative-up + positive-down cancels a negative lane; S ==
+  SILU_S exactly) and runs by default after `alu-ax-mux`; the escape is `=0` (reproduces
+  the failing edge verbatim).  Gates: `_full32_battery` ALL ops L-inf=0 (XOR 1660/1660);
+  `_e2e_battery_916` 42/42 + 246/246 + wide 10/10 + random 400/400.
 
 ## Test / measure entry points (this branch)
 
