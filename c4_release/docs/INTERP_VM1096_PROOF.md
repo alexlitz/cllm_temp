@@ -1,13 +1,15 @@
-# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1)
+# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phase 1)
 
 Artifacts: `analysis/interp_vm1096/` — `build_wiring_map.py` (the scoping
 map generator → `results/wiring_map.json`), `proof_tranche1.py` (the
-first-tranche prover → `results/tranche1.json`),
+first-tranche prover → `results/tranche1.json`), `proof_phase1.py`
+(phase 1 → `results/phase1.json`),
 `anchor_golden_hash.py` / `anchor_golden_hash_e50521f3.py` (the golden-hash
 reproducers).  This doc is the wiring map, the per-op cost estimate, the
-tranche-1 verdicts, the phased plan, and the blockers — the deliverable that
+tranche-1 verdicts, the phase-1 verdicts (JMP + BNZ + the IMM disposition),
+the phased plan, and the blockers — the deliverable that
 outlives the session.  **Wave W-1096 is explicitly multi-session**; this is
-the foundation + first tranche, honestly bounded.
+the foundation + first two tranches, honestly bounded.
 
 **Standard of proof** — the W-A5 pattern (`docs/INTERP_DEPLOYED_PROOF.md`)
 adapted to the declarative golden: component exhaustion over the op's operand
@@ -238,7 +240,183 @@ attention-side machinery (operand gather / memory CAM), the shared emission
 path beyond what the frames exercise, the step induction, or operand
 classes the batteries did not reach (the IMM sign edge above).
 
-## 4. Per-op proof-cost estimate + the phased plan
+## 4. Phase 1 (W-1096-P1) — JMP + BNZ + the IMM disposition (`proof_phase1.py` → `results/phase1.json`)
+
+Phase 1 completed the pure-wiring tier (its plan §5 below): JMP and BNZ
+through the T1 pattern, plus the IMM sign-edge disposition.  It also CLOSED
+a tranche-1 machinery gap (the `branch_override_patch` overlay) and found
+two new honest semantics findings (the JMP immediate-convention fork and the
+IMM-B re-emission class).  Everything runs against a **fresh `git archive`
+re-extraction** of the golden tree; the branch tip had NOT moved.
+
+**P1-a — subject anchor re-pinned (PASS).**  `hf-release-consolidated` still
+resolves to `dc59f9d6…` (asserted in-process); the fresh extraction's default
+build reproduces `state_dict_sha256 = 1c04c3fd…` bit-exactly (60 blocks,
+d_model 1221, 518,463,696 params; the tranche-1 numbers stand).
+
+**P1-b — the `branch_override_patch` overlay (NEW machinery; corrects T1-b's
+L22 row).**  T1-b counted L22 as "240/241 undeclared" and T1-d silently
+skipped those rules as "no-bake-row".  Root cause (found this phase): the
+model op **`branch_override_patch`** (`ops/model_ops.py`, phase 1100,
+`declarative_authority="structural_model"`, **empty `compiler_ir` by
+design**) introspects every baked FFN unit with (W_up[u, MARK_PC] > 50) ∧
+(W_down into OUTPUT_LO/HI) ∧ (a first matching trigger in {OP_JMP, OP_LEV,
+OP_BZ, OP_BNZ, CMP+0} with weight > 5) and **sets
+`W_up[u, other-opcode] = min(cur, −S)`** on that trigger's 31-opcode blocker
+list — a whole-model defensive opcode-exclusivity surgery over the declared
+rows.  P1 mirrors this transformation in the analysis-side fingerprint
+(`overlay_fingerprint`), verified by closure: **BNZ's L22 block matches
+160/160 rules fingerprint-exactly through the overlay** (the whole
+post_l9 BZ/BNZ block is patched), and **JMP's L6 band closes 128/224 via
+the overlay** (the direct_copy all-step override; the other 96 L6 rules
+match raw).  Two lemmas:
+
+* **P1-b wiring bijection** — per op, every declared `OP_X`-gated rule in
+  THIS bake is either fingerprint-exact at its own layer (raw or via the
+  overlay) or provably absent from every layer's bake (inert: the l10-tail
+  wrapper families whose weights the post-op classes bake, not the FFNRule
+  path — the T1-b documented imperative surface; per-op attribution in the
+  JSON).  **No rule matches a baked row at the wrong layer (0
+  found-elsewhere; PASS ×2).**
+
+  | op | declared gated (this bake) | matched raw | matched overlay | inert (wrapper surface) | verdict |
+  |---|---|---|---|---|---|
+  | JMP | 671 | 400 | 128 | 143 (all L21 tail) | PASS |
+  | BNZ | 455 | 227 | **160 (the whole L22 block)** | 68 (L21 tail) | PASS |
+
+  (The wiring map's 751/535 are the `declarations_only` view; the deltas are
+  the flag-gated families not lowered into this bake.)
+* **P1-b overlay-veto lemma** — for every overlay-patched rule, every one of
+  its 31 blocker columns vetoes the unit below threshold in pure weight
+  arithmetic at unit activation (JMP: 3,968 checks, min margin 3.5; BNZ:
+  4,960 checks, min margin 1.3; the measured lane amplitude is 5.0, so the
+  real margin is ~5× larger).  PASS ×2.
+
+**P1-c — snap exhaustion (PASS ×2).**  T1-d with overlay-aware row location
+(now the L22 rules are actually exhausted — T1-d skipped them): JMP 671
+gated rules, 10.79 M assignments, snap dust 9.64e-21; BNZ 455 rules
+(160 located via the overlay), 8.40 M assignments, dust 9.64e-21.  D0 decode
+re-run on this bake as a consistency gate: PASS, same numbers as T1-c.
+
+**P1-d — the step differential (the JMP finding).**  16 hand-written
+programs (taken/not-taken × distances × back-edges × stationary self-loop ×
+mixed control × both immediate forms) + one real corpus program
+(`loop_sum_0`, 39 instrs, compiler-emitted JMPs).  REAL vs DSL interpreter: **0 mismatches
+at every tape position of every program** — the wiring is declared-faithful
+everywhere, including every divergent byte below.  REAL vs DraftVM oracle:
+
+* **BNZ: 5/5 battery PASS** (taken, not-taken, chain, far, back-edge-taken-
+  once; canonical instruction-index targets).
+* **JMP: FAIL at every taken-JMP step when the immediate is INDEX-form**
+  (the compiler's canonical form — `compiler.py::current_addr` documents
+  "compiler output should use the neural-native form" = instruction
+  indexes): the model emits the immediate VERBATIM as PC byte 0 (e.g.
+  `JMP 3` → PC=3) where the oracle emits the encoded PC `idx_to_pc(3)=26`.
+  The declared cause is visible in the wiring: the L6 all-step JMP override
+  is a **`direct_copy` of the FETCH bytes** ("the immediate is staged as an
+  already-encoded PC byte"), i.e. the implemented convention is the
+  BYTE-FORM immediate — while BZ/BNZ's post-L9 override implements
+  `imm_to_byte_addr` (index-form).  With byte-form immediates
+  (`imm = 8·idx+2`) the PC emission matches (`jmp_byteform_far_last`
+  PASS; `jmp_byteform_forward` clean at PC, 1 AX-byte glitch).
+* Residual non-JMP classes in the same battery (both forms): a late-tape
+  stationary-loop AX-band corruption (steps ≥ 18 of `jmp_*_selfloop`:
+  AX bytes 1–3 emit 0x0A where the oracle emits 0), and the corpus loop's
+  pre-existing AX/LEA emission classes (below).
+* `corpus_jmp_loop` (loop_sum_0): 8+ arbitrated mismatches — the JMP
+  index-form class at the back-edge PC byte plus the AX high-byte / LEA
+  negative-offset relay classes.
+
+**P1-e — random-program arbitration.**  24 seeded random programs over
+{IMM≤255, NOP, PSH, JMP, BZ, BNZ, EXIT} with random in-range index targets:
+interpreter == model at every position (0 mismatches); oracle arbitration
+6/24 clean.  Failure attribution (DraftVM replay labels each recorded
+mismatching byte with its executing op + taken-ness): the taxonomy is
+**56/126 samples the JMP-taken class** (PC byte0 = raw index: 30; AX byte0
+at the same steps: 26) and the remainder a **late-tape AX-band class**
+(AX bytes 1–3 emitting stale nonzero values, appearing only at step ≥ 13
+of looping programs — the same class as the bounded self-loop batteries'
+step-≥18 corruption).  **BNZ-taken steps contribute at most one attributed
+sample byte** (1/126); BNZ itself is clean.
+
+**P1-g — production full_trace verdicts (the criterion that gates the
+machine).**  `FaithfulAutoregressiveRunner` (model-authority AR decode —
+run_vm: "the model emission overrides any mismatching draft"), short
+batteries for both tranches:
+
+| program | verdict |
+|---|---|
+| nop_basic / exit_imm / psh_zero / psh_repeat | **pass** (tranche-1 ops hold in production) |
+| bz_taken / bz_not_taken | **pass** |
+| **bnz_taken / bnz_not_taken / bnz_backedge** | **pass** |
+| jmp_forward_idxform / jmp_forward_byteform / jmp_backedge_idxform | **fail — divergence at the first taken-JMP step (1/1/3)** |
+| corpus_jmp_loop (loop_sum_0) | **fail (divergence_step 11)** |
+
+BNZ works end-to-end in the machine.  **Every program with a taken JMP
+fails the production criterion — including the corpus loop and the
+byte-form immediate whose arbitrated PC emission is clean** — i.e. the
+taken-JMP step also diverges in emission lanes the PC/AX arbitration does
+not see.  Root-causing that desync (and whether the compiler's index-form
+JMP convention can be reconciled with the model's byte-form copy) is phase
+2+ work; W-1096-P1 records it with witnesses, it does not fix.
+
+**P1-f — the IMM sign-edge disposition.**
+
+*Authority.*  The ISA family sign-extends: the T1-e oracle (DraftVM fetch,
+`speculative.py` "Sign extend 24-bit immediate"), the authoritative 32-bit
+oracles and gcc ground truth (W-O's matrix — IMM/LEA full-width signed),
+and c4.c's full-width `a = *pc++`.  The authoritative semantics for the
+packed 24-bit field ≥ 0x800000 is therefore SIGN-extension; the model
+zero-extends.
+
+*Reachability.*  Corpus scan (all 1096 programs compiled, 19,838 instrs):
+**zero** immediates ≥ 0x800000; the compiler's negative constants are
+emitted as raw negative ints, whose 4-byte token encoding
+(`run_vm._build_context`) is 32-bit two's complement.  The 24-bit-masked
+packing that triggers the fork is reachable only by hand-written bytecode.
+
+*Disposition — DOCUMENT, DO NOT FIX (two classes).*
+
+* **IMM-A (the tranche-1 sign edge): a documented latent model/ISA fork**
+  (the W-A6 G-class pattern).  Witnesses `immA_fork_24bit_0xffffff` /
+  `_0x800000`: model AX = 0x00·imm24 vs oracle 0xFF·imm24.  A fix
+  (sign-extend the immediate materialization on the FETCH byte-2 high
+  nibble) is compute-path-only but NOT off the golden path — the IMM
+  lowering is in the 1096 weights, so fixing would re-pin the golden hash;
+  forbidden in a read-only wave.
+* **IMM-B (NEW this phase): the AX register re-emission truncates byte 1's
+  high nibble (and higher bytes) for immediates ≥ 0x1000** — nibble-shaped:
+  0x27→0x07, 0xFF→0x0F, 0x12→0x02; 0x0100/0x0FFF clean.  Corpus-REACHABLE
+  (max corpus IMM 9999 = 0x270F; 11 corpus instrs ≥ 0x1000, all
+  IMM — `edge_9999` + the `edge_literal_*` family), and
+  **wiring-faithful**: the DSL interpreter
+  agrees with the model on every divergent byte (it is the declared
+  semantics of the AX emission bands — the known H-band/byte-1 surface),
+  so the 1096 suite judges it under its own criterion, not the oracle's
+  re-emission.  Witness `immB_corpus_max_9999`.
+
+### Phase-1 failures, verbatim (not fixed — read-only wave)
+
+1. **JMP index-form PC emission** — every taken JMP with a compiler-form
+   (instruction-index) immediate emits the raw index as PC byte 0 (witness
+   `jmp_forward`: `{'slice_offset': 1, 'real': 3, 'oracle': 26}`); the
+   model's implemented convention is the byte-form immediate (direct_copy),
+   the compiler's is index-form.
+2. **JMP production desync** — all three JMP production batteries +
+   `corpus_jmp_loop` FAIL full_trace at the first taken-JMP step even when
+   the arbitrated PC byte is correct (byte-form) — additional divergent
+   emission lanes at taken-JMP steps, not yet root-caused.
+3. **IMM-B** AX byte-1 high-nibble truncation on register re-emission
+   (immediates ≥ 0x1000), corpus-reachable, wiring-faithful (see above).
+4. **Late-tape stationary-loop corruption** — `jmp_*_selfloop`: from step
+   ~18 the AX bytes 1–3 emit 0x0A against the oracle's 0 on a tape whose
+   state never changes (a long-horizon KV effect; both immediate forms).
+5. **The 143/68 inert JMP/BNZ-gated rules** (L21 tail wrappers) remain
+   outside declaration-exhaustion (the T1-b imperative surface; phase 3).
+6. T1-d's "no-bake-row" attribution for the L22 rules is CORRECTED by the
+   overlay: they were lowered and patched, not inert (see P1-b).
+
+## 5. Per-op proof-cost estimate + the phased plan
 
 Cost model (W-A5-pattern units): each op = D0 (done, shared) + wiring
 bijection at its layers (machinery done; ~free) + snap exhaustion
@@ -247,12 +425,15 @@ differential batteries (cheap) + the op-specific hard part: semantic
 composition lemmas over the operand domain and/or attention-side lemmas.
 New machinery needed per tier:
 
-* **Phase 1 — pure-wiring ops (Tier A), ~1–2 sessions.**  BZ/BNZ (done
-  this tranche for BZ), JMP, NOP/EXIT/PSH (done), IMM (done except the
-  sign edge — either prove the zero-extension IS the machine's spec
-  against `c4_min/isa.py`'s authoritative semantics, or record it as a
-  machine bug for the fix fleet; W-1096 does not fix).  All reuse T1
-  machinery as-is.
+* **Phase 1 — pure-wiring ops (Tier A).**  **DONE (W-1096-P1, this doc
+  §4):** BZ/BNZ/JMP proven at the wiring level with the NEW
+  `branch_override_patch` overlay machinery (also closing T1-b's L22 gap),
+  NOP/EXIT/PSH/IMM from tranche 1, and the IMM disposition settled
+  (IMM-A latent fork documented; IMM-B found).  **Open item handed
+  forward: the JMP semantics fork** — the model's byte-form direct_copy vs
+  the compiler's index-form immediates, plus the production full_trace
+  desync at taken-JMP steps (§4 P1-d/P1-g); reconciling them is a fix-fleet
+  / phase-2 decision, W-1096 records with witnesses.
 * **Phase 2 — attention-mediated ops (Tier B), ~2–4 sessions, NEW
   machinery: attention-head exhaustion.**  LI/LC/SI/SC (the L7/L15 memory
   CAM: per-head Q/K/V/O write-support + CAM select exhaustion over the
@@ -277,7 +458,26 @@ New machinery needed per tier:
   GETCHAR protocol + the syscall tail) which stays battery-only exactly
   as in W-A5 §4/§5.
 
-## 5. Blockers (honest)
+### Cumulative op coverage (tranche 1 + phase 1)
+
+| op | D0 decode | wiring bijection | snap exhaustion | oracle-tape differential | production full_trace | verdict |
+|---|---|---|---|---|---|---|
+| NOP | PASS (T1-c) | PASS (T1-b) | PASS (T1-d) | PASS | PASS | wiring proven |
+| EXIT | PASS | PASS | PASS | PASS | PASS | wiring proven |
+| PSH | PASS | PASS | PASS | PASS in-range | PASS | wiring proven (inherits IMM edges) |
+| IMM | PASS | PASS | PASS | in-range PASS; IMM-A fork + IMM-B class | PASS (single-byte batteries) | wiring proven; dispositions §4 P1-f |
+| BZ | PASS | PASS (L22 via P1-b overlay) | PASS (T1-d; L22 now exhausted) | PASS | PASS | proven on its batteries |
+| **BNZ** | PASS | **PASS (overlay-aware; L22 160/160)** | **PASS (8.4M assign, dust 9.6e-21)** | **PASS 5/5** | **PASS (3/3)** | **proven, end-to-end** |
+| **JMP** | PASS | **PASS (overlay-aware)** | **PASS (10.8M assign, dust 9.6e-21)** | **FAIL: index-form PC fork; byte-form PC clean** | **FAIL (all 3 + corpus loop)** | **wiring proven; semantics fork + production desync documented** |
+| remaining 27 neural opcodes | D0 inherited (T1-c, all 256 bytes) | — | — | — | — | phases 2–4 |
+
+("production full_trace" = `FaithfulAutoregressiveRunner`, the validated
+CPU form of the 1096 criterion; the per-program rows live in
+`results/phase1.json` `P1g_production_full_trace`.  The oracle-tape
+differential is T1-e's teacher-forced construction — interpreter ==
+model at EVERY position for every program in both tranches.)
+
+## 6. Blockers (honest)
 
 1. **Oracle trust is W-O's subject** (stated in the brief): T1-e's
    interpreter column and the DraftVM column are trusted here.  The
@@ -287,31 +487,45 @@ New machinery needed per tier:
 2. **The imperative composite/tail surface (8,515 FFN rows + runtime
    attention fragments)** cannot be declaration-exhausted without either
    per-module fragment proofs (phase 3 tooling) or IR migration (a build
-   change — forbidden this wave).
-3. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
+   change — forbidden this wave).  Phase 1 additionally attributes the
+   JMP/BNZ-gated slice of it (143/68 rules, the L21 tail wrappers) per-op.
+3. **The JMP semantics fork + production desync (NEW, phase 1)** — the
+   model's JMP wiring is proven exact, but the machine fails production
+   full_trace on every taken JMP (both immediate forms, incl. a corpus
+   loop).  Root-causing and reconciling the compiler's index-form
+   convention with the model's byte-form copy is fix-fleet/phase-2 scope;
+   W-1096-P1 records witnesses only.
+4. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
    future session can bisect it if the middle golden matters.
-4. **The step induction is stated, not mechanized** — same status as
-   W-A5; the random-program differential (W-A5's W7) is phase-4 work
-   (needs the CPU `cpu_full_trace`-style battery over the tranche ops).
-5. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
+5. **The step induction is stated, not mechanized** — same status as
+   W-A5; the random-program differential (W-A5's W7) landed its phase-1
+   form (P1-e: 24 seeded programs) but the induction itself is phase 4.
+6. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
    batteries of later phases will want the validated CPU verdict runner
    (~85 s/program) or a GPU tripwire.
 
-## 6. Reproduce
+## 7. Reproduce
 
 ```bash
-# one-time: extract the golden source read-only (~19 MB)
-mkdir -p /tmp/vm1096_golden/c4_release && cd <repo-root>
-git archive hf-release-consolidated neural_vm src tools tests | tar -x -C /tmp/vm1096_golden/c4_release
-touch /tmp/vm1096_golden/c4_release/__init__.py
+# one-time: extract the golden source read-only (~19 MB).  NOTE: run from a
+# repo root where neural_vm lives under c4_release/ (the archive paths carry
+# the c4_release/ prefix — strip it into the target).
+mkdir -p /tmp/vm1096_golden_p1/c4_release && cd <repo-root>
+git archive hf-release-consolidated c4_release/neural_vm c4_release/src \
+  c4_release/tools c4_release/tests | tar -x -C /tmp/vm1096_golden_p1/c4_release --strip-components=1
+touch /tmp/vm1096_golden_p1/c4_release/__init__.py
 
 cd c4_release
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/build_wiring_map.py        # ~3 min, 2.6 GB
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_tranche1.py           # ~9 min, 2.7 GB (stages: VM1096_STAGE=t1e reruns only the differential)
+PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase1.py             # ~45 min, 2.3 GB (fresh-extraction root below)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/anchor_golden_hash.py        # 1c04c3fd (tip)
 # anchor_golden_hash_e50521f3.py needs the 16940bec extraction in /tmp/vm1096_e505 (see its header)
 ```
 
 Environment: torch CPU, `PYTHONHASHSEED=0`, golden tree via
-`VM1096_GOLDEN_ROOT` (default `/tmp/vm1096_golden`).  All artifacts:
-`analysis/interp_vm1096/results/{wiring_map.json, tranche1.json}`.
+`VM1096_GOLDEN_ROOT` (tranche 1 default `/tmp/vm1096_golden`; the phase-1
+run used the fresh `/tmp/vm1096_golden_p1`, proven identical by
+`diff -rq`).  All artifacts:
+`analysis/interp_vm1096/results/{wiring_map.json, tranche1.json,
+phase1.json}`.
