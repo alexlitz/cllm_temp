@@ -1,18 +1,20 @@
-# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phases 1-3)
+# INTERP_VM1096_PROOF — W-1096: the wiring-proof layer for the FULL 1096-VM (scoping + tranche 1 + phases 1-4)
 
 Artifacts: `analysis/interp_vm1096/` — `build_wiring_map.py` (the scoping
 map generator → `results/wiring_map.json`), `proof_tranche1.py` (the
 first-tranche prover → `results/tranche1.json`), `proof_phase1.py`
 (phase 1 → `results/phase1.json`), `proof_phase2.py` (phase 2 →
 `results/phase2.json`), `proof_phase3.py` (phase 3 → `results/phase3.json`),
+`proof_phase4.py` (phase 4 → `results/phase4.json`),
 `anchor_golden_hash.py` / `anchor_golden_hash_e50521f3.py` (the golden-hash
 reproducers).  This doc is the wiring map, the per-op cost estimate, the
 tranche-1 verdicts, the phase-1 verdicts (JMP + BNZ + the IMM disposition),
 the phase-2 verdicts (the attention-mediated ops + the JMP root-cause),
-the phase-3 verdicts (the ALU rule families + the MUL NaN), the phased
-plan, and the blockers — the deliverable that
+the phase-3 verdicts (the ALU rule families + the MUL NaN), the phase-4
+verdicts (PUTCHAR + GETCHAR + the syscall tail at the I/O boundary), the
+phased plan, and the blockers — the deliverable that
 outlives the session.  **Wave W-1096 is explicitly multi-session**; this is
-the foundation + three tranches, honestly bounded.
+the foundation + four tranches, honestly bounded.
 
 **Standard of proof** — the W-A5 pattern (`docs/INTERP_DEPLOYED_PROOF.md`)
 adapted to the declarative golden: component exhaustion over the op's operand
@@ -59,7 +61,7 @@ golden at `1c04c3fd` is:
 | d_model | **1221** (base 872 + auto-widened residual bands, head-dim-aligned) |
 | FFN hidden units (active, all PureFFN-family modules) | **35,275** |
 | parameters | 518,463,696 |
-| neural ISA | **35 opcodes** (the `OPCODE_FLAGS` lanes: LEA…EXIT, NOP, PUTCHAR, GETCHAR); the rest of the `Opcode` enum is the host-boundary syscall tail |
+| neural ISA | **34 opcodes** (the `OPCODE_FLAGS` lanes 262..295: LEA…EXIT, NOP, PUTCHAR, GETCHAR — `len(_OPCODES) == 34`, verified P4-b; this doc's earlier "35" was an off-by-one) plus the **12-member host-boundary syscall tail** (OPEN/READ/CLOS/PRTF/MALC/FREE/MSET/MCMP/POP/BLT/BGE/PRINTF2 — no lane; §4c P4-b/P4-f) |
 
 Build cost on CPU: **~13–160 s wall (host-load dependent), peak RSS
 2.6 GB** — comfortably inside the < 8 GB rule.  The historical ~108 GB OOM
@@ -108,9 +110,9 @@ post-ops @L21 (18 wrapper FFNs), the BZ/BNZ PC override @L22, emission
 @L20 (`layer16_lev_routing` legacy) + model-level head/embedding rules.
 
 **Corpus evidence (static bytecode census, all 1096 programs compiled, 0
-failures).**  10 of the 35 neural opcodes are NEVER emitted by the 1096
+failures).**  11 of the 34 neural opcodes are NEVER emitted by the 1096
 corpus's compiler path (BNZ, LC, SC, OR, XOR, AND, GE, SHL, SHR, PUTCHAR,
-GETCHAR — 11 counting BNZ's zero count as compiler-emitted-never): their
+GETCHAR): their
 behavioral evidence today is the smoke suites + the 67 edge-corpus entries,
 NOT the 1096 rows.  Conversely IMM/EXIT appear in all 1096 programs, PSH in
 1064, LEA/JSR/ENT/LI/NOP in 602.  (Counts include the linked stdlib.)
@@ -917,6 +919,224 @@ semantics on real frames (P3-f); the cell algebra is the cited layer.
    the real-side NaN (the interpreter stays finite); recorded as the
    second interpreter-invariant exception after `ent_lev_no_jsr`.
 
+## 4d. Phase 4 (W-1096-P4) — the I/O boundary: PUTCHAR, GETCHAR, the syscall tail
+(`proof_phase4.py` → `results/phase4.json`)
+
+The plan (§5) left the last three table rows as "phase 4, battery-only"
+because they cross the host I/O boundary (BLOG_SPEC.md:851 — the
+tool-call / FileRunner interface).  Phases 1-3 built the machinery, so
+phase 4 proves everything the boundary PERMITS proving, and states the
+boundary itself.  Everything runs against a fresh `git archive` extraction
+(`/tmp/vm1096_golden_p4`); the branch tip had NOT moved.
+
+**P4-a — subject anchor re-pinned (PASS).**  `hf-release-consolidated` =
+`dc59f9d6…` (asserted); the fresh extraction's default build reproduces
+`state_dict_sha256 = 1c04c3fd…` bit-exactly (60 blocks, d_model 1221,
+518,463,696 params; D0 decode re-anchored: PASS, same numbers as T1-c).
+
+**P4-b — the ISA census + a correction to this doc.**  The
+`OPCODE_FLAGS` pin list has **34 lanes** (`len(_OPCODES) == 34`, pin
+`OPCODE_FLAGS@262` width 34; the corpus census counts 34) — §0's earlier
+"35 opcodes" was an off-by-one.  The `Opcode` class exposes 46 distinct
+opcode BYTES: 34 laned + the **12-member syscall tail** (OPEN 30, READ 31,
+CLOS 32, PRTF 33, MALC 34, FREE 35, MSET 36, MCMP 37, POP 40, BLT 41,
+BGE 42, PRINTF2 66; the other unlanned names — CALL/RET/BEQ/BNE/LOAD/
+STORE/PUSH/HALT — are byte-aliases of laned opcodes and decode through
+their lane).  D0's 256-byte exhaustion covers every tail byte: **no lane
+fires** (all 34 lanes ≤ 1e-6) — the tail opcodes decode to NOTHING.
+
+**P4-c — PUTCHAR wiring bijection (PASS, with the phase's headline
+finding).**  Two surfaces:
+
+* *the per-layer rules* (the P1-b machinery): L14's 32
+  `l10_ax_passthrough` blockers **match raw 32/32**; L21's 3
+  `tail_sp_pop_carry` blockers are the documented inert tail-wrapper
+  surface; 0 found-elsewhere.  Overlay veto vacuous (PUTCHAR is not a
+  branch trigger).  PASS.
+* *the model-op band* — `io_putchar_routing` (kind="model", phase 998,
+  **33 rules pinned at L6 units 1500..1532**: 1 `io_putchar_detect` →
+  `IO_IS_PUTCHAR` + 16 `route_lo_k` (gate `AX_CARRY_LO+k` →
+  `OUTPUT_LO+k`) + 16 `route_hi_k`).  All 33 rules are located **unique
+  by term-exact containment** in the bake — and every located row carries
+  EXTRA terms.  Attribution: the io band (1500..1532) **OVERLAPS the
+  `l6_psh_stack0_marker_override` band (1492..1587)** — a pinned-unit-range
+  collision.  `CompilerIR.lower_ffn` merges W_up/W_gate/W_down with `+=`
+  while `b_up`/`b_gate` are ASSIGNED, so the phase-998 io lowering
+  superposed its terms onto 33 of the override band's units (the overlap
+  1500..1532 = override units 8..40) and overwrote their thresholds.
+  All **33/33 merged rows attribute
+  term-exactly** to `io rule ⊕ override rule` (0 unattributed weights) —
+  the bijection CLOSES at the superposition level.
+
+**P4-d — GETCHAR wiring bijection (PASS) + the read side is UNBAKED.**
+L6's 32 `l6_getchar_ax_to_output_{lo,hi}_k` rules (OP_GETCHAR & MARK_AX &
+!MARK_PC, gate `AX_CARRY_k` → `OUTPUT_k` — the AX **passthrough**) match
+raw 32/32; L21's 3 inert; 0 elsewhere.  The **READ side does not exist in
+the weights**: the V9 phase-2 ops (`layer5_user_input_gather`,
+`layer6_getchar_routing`) are registered `enable=False` with empty IR and
+bake bodies that raise `NotImplementedError` if enabled; **no
+STDIN_BYTE / MARK_USER_INPUT dim exists in the built layout**; L5's 11
+attention heads are all owned by the fetch/decode bakes (P2-b's 6,131-cell
+bijection); and the runner-side `_inject_getchar` shim was REMOVED (Wave
+B, 2026-06-09).  The golden machine cannot read stdin.
+
+**P4-e — snap exhaustion (PASS ×2 + the merged band).**  PUTCHAR 35 gated
+rules (2.10 M assignments, dust 6.7e-107), GETCHAR 35 (512 assignments,
+dust 2.8e-85), and — the honest form for superposed rows — the 33 BAKED
+merged rows over their own condition/gate domains (2,080 assignments,
+dust 7.4e-42): every row computes exact silu-linear threshold semantics.
+
+**P4-f — the I/O surface (the boundary's weights-side proof).**
+
+* `IO_IS_PUTCHAR` is a **DEAD WRITE**: exactly 1 FFN writer (the detect
+  unit), 0 FFN readers, 0 attention V/O cells — its consumer (the
+  THINK-protocol / TOOL_CALL dispatch) is not baked.
+* **every tail / tool-call / THINK dim has ZERO FFN readers and writers
+  and ZERO embedding rows** (`ACTIVE_OPCODE_PRTF/READ`, `IO_IS_PRTF/
+  READ/TOOL_CALL`, `NEXT_TOOL_CALL`, `IO_IN_OUTPUT_MODE/OUTPUT_COMPLETE/
+  STATE/OUTPUT_COUNT`, `NEXT_THINKING_*`) — the flag-gated bakes
+  (`enable_tool_calling` / `enable_conversational_io` /
+  `enable_neural_io_think_protocol`, all default False) are absent; the
+  residual at those positions is identically zero, so any q/k cell there
+  is inert by construction.
+* the **USER_INPUT markers (269/270)** carry only the generic 1-cell
+  marker embedding and are **unemittable** (head row all-zero, bias −50);
+  TOOL_CALL/THINKING markers are near-unemittable (one 20-weight cell,
+  bias −10).  The stdin block is present in the tape but the model can
+  neither read nor produce it.
+
+**P4-g — the step differential (the semantics triangle, stdin in the
+tape).**  33 batteries (6 PUTCHAR edges + the 16-value lo-nibble sweep +
+chain/ALU-fed/default-AX + 4 GETCHAR + the echo round trip + 3 tail
+no-ops), the tape built with the USER_INPUT block (`_build_context`
+stdin).  **REAL vs DSL interpreter: 0 mismatches at every position of
+every battery** — the wiring ≡ declaration invariant holds over the whole
+I/O surface (the merged rows included: the interpreter runs the same
+weights).  REAL vs DraftVM oracle and vs the **ISA I/O-stream reference**
+(the `symbolic_program` declarative opcode table — PUTCHAR appends
+`chr(AX & 0xFF)` to `state.output`, GETCHAR writes the next stdin byte /
+−1 into AX):
+
+1. **the PUTCHAR byte-0 corruption (the phase's headline defect).**  At
+   the PUTCHAR step the model emits a WRONG AX byte-0 for 14 of the 16
+   lo-nibble values: imm 0→9, 1→9, …, 7→9, 10→9, …, 14→9, 15→8; only
+   lo 8 and lo 9 are correct (witnesses `putchar_A` `{'step': 1,
+   'slice_offset': 6, 'real': 72, 'oracle': 65}`, `putchar_lo3` real 9 vs
+   3; 0xFF → 0xF8; the ALU-fed 42 → 40).  The model-side OUTPUT stream
+   (the AX byte-0 the deleted runner capture would append) is therefore
+   wrong on 5 of the 6 non-sweep putchar batteries + 14 of the 16 sweep
+   values (`putchar_chain`'s 'H'/'i' — lo nibbles 8/9 — and the lo-8/
+   lo-9 sweep entries survive by luck of the nibble).
+2. **P4-g2 — the causal attribution (ablation, PASS 19/19).**  Subtracting
+   EXACTLY the attributed marker-override terms from the 33 merged unit
+   rows (an in-memory weight copy, restored after) makes every tested
+   PUTCHAR byte emit correctly (imm 0-15, 65, 42, 255 → exact).  The
+   declared io rules are CORRECT in isolation; **the pinned-range
+   collision is the entire cause of the corruption.**  A fix is a unit
+   repin (io band → 1588+) — a weight rebake that re-pins the golden
+   hash; documented, not fixed (read-only wave).
+3. **GETCHAR = the passthrough convention, NOT getchar semantics
+   (measured).**  At every GETCHAR step the model re-emits the incoming
+   AX byte-0 (0 or the pre-set 7) where the ISA table specifies the stdin
+   byte / −1 at EOF — `getchar_ax_match` False on all four batteries
+   (`getchar_x` model 0 vs ISA 120; `getchar_after_imm` model 7 vs ISA
+   81).  real-vs-oracle is CLEAN (0 mismatches): the DraftVM oracle also
+   treats GETCHAR as a no-op — the wiring faithfully implements the no-op
+   convention; the ISA read semantics are simply absent (P4-d).
+4. **the tail is behaviorally transparent.**  MALC / OPEN batteries: real
+   == interpreter == oracle at every position (the model executes
+   no-lane opcode steps as PC-advance no-ops).  POP: 1 AX byte-0 mismatch
+   at the POP step (real 0 vs held 5) — POP is in the tail (no lane), and
+   unlike MALC/OPEN its byte value (40 = 0x28) hits the L6 emission
+   families' un-gated surface; recorded verbatim.  The ISA table declares
+   POP/BLT/BGE/PRINTF2 as unsupported (`ValueError` — the neural-VM
+   extensions), itself a census finding.
+
+**P4-h — production full_trace on the I/O battery** (the validated CPU
+criterion, `stdin_list` threaded through the production context builder).
+Reading (33 rows, `results/phase4.json` `P4h_production_full_trace`):
+the PUTCHAR sweep fails at the PUTCHAR step on exactly the corrupted
+nibble values (16/22 fail at divergence_step 1; `putchar_chain`,
+`putchar_lo8`, `putchar_lo9` pass) — **the superposition corruption is
+verdict-relevant in production, not just a teacher-forced artifact**;
+`putchar_after_alu` fails at step 3 (the ADD producing-step lag + the
+corrupted PUTCHAR byte), `putchar_default_ax` at step 0.  GETCHAR passes
+3/4 — the no-op convention works end-to-end (`getchar_x`, `getchar_eof`,
+`getchar_after_imm` all pass); the tail passes 2/3 (MALC/OPEN clean; POP
+drops AX byte-0 at its step).  The `getchar_chain` failure is NOT
+GETCHAR's — the stdin-block controls prove it: `nop_stdin_abc` /
+`imm_stdin_abc` fail at step 0 while `imm_stdin_x` (1-byte stdin)
+passes — see P4-g3 below.
+
+**P4-g3 — the stdin-block resumption emission (the fifth finding).**
+Instrumented production decode (`_ff_check_new_steps` wrapped, the P2-h
+pattern): every program whose stdin block has **≥ 2 bytes** fails
+production at step 0 — including pure `nop_stdin_abc` / `imm_stdin_abc`
+— with the emitted slice collapsing to the first stdin byte repeated
+(witness `nop_stdin_abc`: emitted `[0, 97, 97, …]` vs oracle `[257, 10,
+0, …]`, got pc/ax = None/None; 1-byte stdin clean).  On the
+teacher-forced tape the same class is measurable where the T1-e
+arbitration never looks (offset 0 — the step-slice marker): the model's
+emission for the FIRST step-slice token (the PC marker 257) is **0** for
+every ≥2-byte stdin battery (4/7 stdin batteries clean — the failures
+are exactly the ≥2-byte blocks).  The class sits at the
+prompt/step-slice boundary the harness contract (`stdin_bytes` → the
+USER_INPUT block) crosses; inside the 1096 weights; not a GETCHAR
+defect.
+
+**P4-i — corpus reachability (PASS).**  All 1096 programs compile; 19,838
+instructions: **0 PUTCHAR, 0 GETCHAR, 0 tail opcodes**.  The compiler CAN
+emit them (`src/compiler.py` registers getchar/putchar/printf symbols);
+the 0-count is a corpus property — no 1096 verdict depends on any I/O
+opcode.
+
+**P4-j — the I/O boundary statement** (verbatim in `results/phase4.json`
+`P4j_boundary_statement`):
+
+* **Provable, and proven (model side).**  PUTCHAR's character path
+  (AX_CARRY → OUTPUT at the PUTCHAR step's AX marker: bijection + snap +
+  differential + the ablated-correct emission), GETCHAR's passthrough
+  band, and the tail's weights-side absence.  The model-side computation
+  of every I/O opcode is a deterministic function of (operand state,
+  emitted-register state) already covered by the shared bands.
+* **NOT in the weights (and therefore not provable of them).**
+  GETCHAR's stdin→AX read (V9 unbaked; the machine cannot read — the
+  divergence class is measured, not hypothesized); PUTCHAR's host-side
+  stdout append (runner state; `IO_IS_PUTCHAR` is a proven dead write);
+  the tail's syscall compute (100% the host tool-call interface —
+  `run_vm.py`'s deleted handler surface / `c4_min.nibble_filesys.
+  FileRunner` is the reference implementation of the same
+  ToolCall→ToolResponse contract).  The input-stream state enters the
+  tape through the USER_INPUT block / tool responses — channels the
+  golden bake can neither read nor produce; whatever crosses them is
+  host code, outside the `state_dict`, and its guarantee is the runner
+  protocol's (a pure function of (syscall, args, host state)), not the
+  transformer's.
+
+### Phase-4 failures, verbatim (not fixed — read-only wave)
+
+1. **the io_putchar pinned-band collision (1500..1532 ⊂ 1492..1587)** —
+   the golden bake corrupts the PUTCHAR character emission (14/16 lo
+   nibbles; §4d P4-g class 1), causally attributed by ablation (P4-g2);
+   the fix is a unit repin → weight rebake → re-pin the golden hash.
+2. **GETCHAR's read side is absent from the weights** (V9 phase-2
+   NotImplementedError; no STDIN dims; shim deleted) — the model
+   implements the no-op passthrough, the ISA specifies stdin/−1; the
+   divergence class is recorded per battery.
+3. **POP's AX byte-0 drop at the POP step** (`tail_pop_noop` step 2:
+   real 0 vs held 5) — the tail opcodes are laneless, but POP's byte
+   value still interacts with the un-gated emission surface.
+4. **`IO_IS_PUTCHAR` dead write** + the whole THINK/tool-call surface
+   dims with zero writers — recorded as the boundary's weights-side
+   signature.
+5. **the ≥2-byte stdin-block resumption failure (P4-g3)** — the first
+   step-slice PC-marker emission decodes 0 (production: the decode
+   collapses to the first stdin byte); NOP/IMM programs included; 1-byte
+   blocks clean; inside the 1096 weights.
+6. **the ISA census off-by-one** — this doc's §0 previously said "35
+   opcodes"; the lanes are 34 (+ the 12-member tail row = the cumulative
+   table's 35 rows).  Corrected above.
+
 ## 5. Per-op proof-cost estimate + the phased plan
 
 Cost model (W-A5-pattern units): each op = D0 (done, shared) + wiring
@@ -963,15 +1183,26 @@ New machinery needed per tier:
   signed fold; 0 corpus exposure).  Open items handed forward: the MUL
   NaN fix (a tail-wrapper rebake), the producing-step lag, the DIV/MOD
   b=0 domain, the interpreter gap on MUL.
-* **Phase 4 — composition + induction.**  Cross-op band-composition
-  lemmas (the shared OUTPUT/ALU/STACK0 bands — the authoring-side
-  counterparts are `lint_cross_op_ffn.py`/`lint_cross_op_attention.py`,
-  but PROOF-side composition needs its own machinery), the stated
-  per-step induction (W-A5 §3 form), and the I/O boundary (PUTCHAR/
-  GETCHAR protocol + the syscall tail) which stays battery-only exactly
-  as in W-A5 §4/§5.
+* **Phase 4 — the I/O boundary (PUTCHAR/GETCHAR + the syscall tail).**
+  **DONE (W-1096-P4, this doc §4d):** the last three table rows proven to
+  the boundary — PUTCHAR's model side fully (bijection incl. the
+  pinned-band superposition finding, snap, differential, and the ablation
+  that proves the declared routing emits the exact ISA character stream
+  once the collision terms are stripped), GETCHAR's passthrough band +
+  the measured proof that the READ side is not in the weights (V9
+  unbaked), the syscall tail's weights-side absence (12 opcodes, no lane,
+  zero FFN/embedding surface, behaviorally transparent no-ops), and the
+  boundary statement itself (§4d P4-j).  Two new inside-the-weights
+  defects found and causally attributed: the io_putchar pinned-band
+  collision (corrupts the character emission; production-verdict-relevant)
+  and the ≥2-byte stdin-block resumption failure.  The I/O ops are
+  therefore NOT "battery-only" anymore — the model side is proven over
+  its batteries' operand domains; what remains outside proof scope is
+  exactly the host side (runner / FileRunner), which is not a property
+  of the weights.  Composition + induction lemmas remain future work
+  (below).
 
-### Cumulative op coverage (tranche 1 + phases 1-3) — 32 / 35
+### Cumulative op coverage (tranche 1 + phases 1-4) — 35 / 35 rows (34 neural opcodes + the syscall-tail row)
 
 | op | D0 decode | wiring bijection | snap exhaustion | attention bijection / CAM select | oracle-tape differential | production full_trace | verdict |
 |---|---|---|---|---|---|---|---|
@@ -999,15 +1230,18 @@ New machinery needed per tier:
 | **SHL/SHR** | PASS | PASS | PASS | — | amounts 0-7 clean (byte-0); ≥8 byte-crossing classes; producing-step lag | see P3-h | **wiring proven (4,096-rule table closes); the attached ShiftComposite is INERT — the declared table owns the op (P3-d4)** |
 | **MUL** | PASS | PASS | PASS (10.5M) | — | **NaN: every MUL tape collapses (L21 wrapper #43's 1e14 blockers → silu(−inf))** | FAIL expected | **wiring proven (L15/L16 tables close 8,192/8,192; Mul composite inert); the NaN is the phase's headline defect — documented with witnesses, fix = tail-wrapper rebake** |
 | **DIV/MOD** | PASS | PASS | PASS (10.5M) | — | byte-0 + multi-byte division correct (0xFFFF/3 byte-0); b=0 violates oracle (dividend/0xFF); ≥0x10000 byte-1 drops | see P3-h | **wiring proven; FlattenedDivMod #30 param-exact AND load-bearing (the imperative block IS the op)** |
-| remaining 3 opcodes (PUTCHAR/GETCHAR + the syscall tail) | D0 inherited (T1-c, all 256 bytes) | — | — | — | — | — | phase 4 (the I/O boundary stays battery-only, as in W-A5 §4/§5) |
+| **PUTCHAR** | PASS | PASS (L14 32/32 raw; L21 3 inert-tail; **the 33 io band rules: 33/33 located, 33/33 attributed to the marker-override SUPERPOSITION — the pinned bands 1500..1532 ⊂ 1492..1587 collide**) | PASS (2.1M assign, dust 6.7e-107; + the 33 merged baked rows, dust 7.4e-42) | — (0 heads by construction; P2-b closes the attention surface) | real==interp 0-mismatch ∀33 batteries; **byte-0 corruption at PUTCHAR steps: 14/16 lo nibbles** (imm 3→9, 65→72, 0xFF→0xF8) — **causally attributed + FIXED-in-ablation 19/19** (P4-g2) | **16/22 fail at the PUTCHAR step (exactly the corrupted nibbles; lo8/lo9/'H''i' pass) — verdict-relevant** | **wiring proven + declared semantics proven CORRECT in isolation; the golden bake's collision corrupts the emission (defect #1 §4d); host stdout append = boundary (dead-write IO_IS_PUTCHAR)** |
+| **GETCHAR** | PASS | PASS (L6 32/32 raw; L21 3 inert) | PASS (512 assign, dust 2.8e-85) | — (the spec'd V9 gather heads UNBAKED — enable=False/NotImplementedError, no STDIN dims) | real==interp 0-mismatch; real==oracle CLEAN (both the no-op convention); **vs ISA read semantics: FAIL ∀4 batteries** (model re-emits AX 0/7; ISA says stdin byte/−1) | **3/4 pass** (getchar_chain's failure = the ≥2-byte stdin class P4-g3, NOT getchar) | **wiring proven (the passthrough band); the READ side is provably NOT in the weights — the machine cannot read stdin (finding #2 §4d)** |
+| **syscall tail** (OPEN/READ/CLOS/PRTF/MALC/FREE/MSET/MCMP/POP/BLT/BGE/PRINTF2) | PASS (no lane fires — D0 all 256 bytes) | **vacuous by measurement: 0 FFN readers/writers + 0 embedding rows on every IO dim** (P4-f) | vacuous | vacuous (0 cells) | real==interp==oracle clean on MALC/OPEN; POP drops AX byte-0 at its step (recorded) | 2/3 (MALC/OPEN pass; POP fail @2) | **proven absent from the weights — the tail's compute is 100% the host tool-call interface (boundary statement §4d P4-j); 0/19,838 corpus instrs** |
 
 ("production full_trace" = `FaithfulAutoregressiveRunner`, the validated
 CPU form of the 1096 criterion; per-program rows live in
 `results/phase1.json` `P1g_production_full_trace`,
-`results/phase2.json` `P2g_production_full_trace`, and
-`results/phase3.json` `P3h_production_full_trace`.  The oracle-tape
+`results/phase2.json` `P2g_production_full_trace`,
+`results/phase3.json` `P3h_production_full_trace`, and
+`results/phase4.json` `P4h_production_full_trace`.  The oracle-tape
 differential is T1-e's teacher-forced construction — interpreter ==
-model at EVERY position for every program in all four tranches except
+model at EVERY position for every program in all five tranches except
 the recorded gaps `ent_lev_no_jsr` (47 positions), the `rand_17`
 single-position tie-flip (§4b), and the phase-3 MUL NaN family (§4c:
 every MUL-containing tape, caused by the real-side NaN, not the
@@ -1120,17 +1354,23 @@ oracle-arbitrated differential class for hand-written programs that carry a
    rebake), the producing-step byte-0 lag, the ALU result byte-1/2/3
    re-emission classes, DIV/MOD b=0, and the cmp signed/unsigned oracle
    fork are all inside the 1096 weights / the oracle (same rule).
-6. **The FaithfulInterpreter gap on no-JSR LEV frames** (`ent_lev_no_jsr`,
+6. **The phase-4 findings (§4d)** — the io_putchar pinned-band collision
+   (fix = unit repin → rebake), GETCHAR's absent read side (fix = the V9
+   phase-2 bake chain), the POP byte-0 drop, and the ≥2-byte stdin-block
+   resumption failure are all inside the 1096 weights / the unbaked V9
+   surface (same rule: any fix re-pins the golden hash).
+7. **The FaithfulInterpreter gap on no-JSR LEV frames** (`ent_lev_no_jsr`,
    47 positions, §4b) and the MUL NaN family (§4c — the real side
    NaNs, the interpreter stays finite) — the only interpreter≠model
-   divergence classes in four tranches; W-O scope.
-7. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
+   divergence classes in five tranches; W-O scope.
+8. **`174ece66` not re-derived** (only the tip and `16940bec` were); a
    future session can bisect it if the middle golden matters.
-8. **The step induction is stated, not mechanized** — same status as
+9. **The step induction is stated, not mechanized** — same status as
    W-A5; the random-program differential landed its phase-1 (P1-e: 24
-   seeded programs), phase-2 (P2-f: 24 more), and phase-3 (P3-g: 24 more,
-   ALU mixes) forms but the induction itself is phase 4.
-9. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
+   seeded programs), phase-2 (P2-f: 24 more), phase-3 (P3-g: 24 more,
+   ALU mixes), and phase-4 (P4-g: 33 I/O batteries) forms but the
+   induction itself is future work.
+10. **No GPU this wave** — nothing here needed one; the 1096-suite-scale
    batteries of later phases will want the validated CPU verdict runner
    (~85 s/program; the P2-g battery of 22 programs took ~50 min CPU) or a
    GPU tripwire.
@@ -1153,6 +1393,7 @@ PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/fx8_immb.py                 # ~2 min, 2.6 GB (the FX-8 IMM-B closure, §6)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase2.py             # stages: wiring ~1 min | snap ~2 min | cam ~3 min | t1e ~17 min | production+P2-h ~50 min; all < 2.9 GB
 VM1096_GOLDEN_ROOT=/tmp/vm1096_golden_p3 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase3.py  # stages: wiring ~4 min | composite ~4 min | snap ~4 min | corpus ~3 min | t1e ~2-6 h (322+24 programs, load-dependent) | production ~30-60 min; all < 3.1 GB
+VM1096_GOLDEN_ROOT=/tmp/vm1096_golden_p4 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/proof_phase4.py  # stages: wiring ~35 s | t1e+ablation ~2.5 min | corpus ~2 min | production ~10-20 min; all < 2.7 GB (fresh extraction /tmp/vm1096_golden_p4, same archive command)
 PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_vm1096/anchor_golden_hash.py        # 1c04c3fd (tip)
 # anchor_golden_hash_e50521f3.py needs the 16940bec extraction in /tmp/vm1096_e505 (see its header)
 ```
@@ -1160,7 +1401,8 @@ PYTHONHASHSEED=0 OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= python analysis/interp_
 Environment: torch CPU, `PYTHONHASHSEED=0`, golden tree via
 `VM1096_GOLDEN_ROOT` (tranche 1 default `/tmp/vm1096_golden`; phase 1 used
 `/tmp/vm1096_golden_p1`; phase 2 used `/tmp/vm1096_golden_p2`; phase 3
-used the fresh `/tmp/vm1096_golden_p3`).
+used the fresh `/tmp/vm1096_golden_p3`; phase 4 used the fresh
+`/tmp/vm1096_golden_p4`).
 All artifacts:
 `analysis/interp_vm1096/results/{wiring_map.json, tranche1.json,
-phase1.json, phase2.json, phase3.json, fx8_immb.json}`.
+phase1.json, phase2.json, phase3.json, phase4.json, fx8_immb.json}`.
