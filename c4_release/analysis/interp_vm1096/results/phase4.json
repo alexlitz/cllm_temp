@@ -1,0 +1,2406 @@
+{
+ "lemmas": {
+  "P4g_step_differential": [
+   {
+    "name": "putchar_A",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 72,
+      "oracle": 65
+     }
+    ],
+    "isa_output_stream": "A",
+    "model_side_output_stream": "H",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 65,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_nul",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 0
+     }
+    ],
+    "isa_output_stream": "\u0000",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 0,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_ff",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 248,
+      "oracle": 255
+     }
+    ],
+    "isa_output_stream": "\u00ff",
+    "model_side_output_stream": "\u00f8",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 255,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_chain",
+    "stdin": "",
+    "n_steps": 5,
+    "region_size": 150,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 40,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "Hi",
+    "model_side_output_stream": "Hi",
+    "putchar_stream_match": true,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 105,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_after_alu",
+    "stdin": "",
+    "n_steps": 6,
+    "region_size": 180,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 48,
+    "real_vs_oracle_pcax_mismatch": 2,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 3,
+      "slice_offset": 6,
+      "pos": 147,
+      "real": 0,
+      "oracle": 42
+     },
+     {
+      "step": 4,
+      "slice_offset": 6,
+      "pos": 177,
+      "real": 40,
+      "oracle": 42
+     }
+    ],
+    "isa_output_stream": "*",
+    "model_side_output_stream": "(",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 42,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_default_ax",
+    "stdin": "",
+    "n_steps": 2,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 0,
+      "slice_offset": 6,
+      "pos": 25,
+      "real": 8,
+      "oracle": 0
+     }
+    ],
+    "isa_output_stream": "\u0000",
+    "model_side_output_stream": "\b",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 0,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo0",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 0
+     }
+    ],
+    "isa_output_stream": "\u0000",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 0,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo1",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 1
+     }
+    ],
+    "isa_output_stream": "\u0001",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 1,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo2",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 2
+     }
+    ],
+    "isa_output_stream": "\u0002",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 2,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo3",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 3
+     }
+    ],
+    "isa_output_stream": "\u0003",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 3,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo4",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 4
+     }
+    ],
+    "isa_output_stream": "\u0004",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 4,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo5",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 5
+     }
+    ],
+    "isa_output_stream": "\u0005",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 5,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo6",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 6
+     }
+    ],
+    "isa_output_stream": "\u0006",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 6,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo7",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 7
+     }
+    ],
+    "isa_output_stream": "\u0007",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 7,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo8",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "\b",
+    "model_side_output_stream": "\b",
+    "putchar_stream_match": true,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 8,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo9",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "\t",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": true,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 9,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo10",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 10
+     }
+    ],
+    "isa_output_stream": "\n",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 10,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo11",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 11
+     }
+    ],
+    "isa_output_stream": "\u000b",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 11,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo12",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 12
+     }
+    ],
+    "isa_output_stream": "\f",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 12,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo13",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 13
+     }
+    ],
+    "isa_output_stream": "\r",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 13,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo14",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 9,
+      "oracle": 14
+     }
+    ],
+    "isa_output_stream": "\u000e",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 14,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "putchar_lo15",
+    "stdin": "",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 63,
+      "real": 8,
+      "oracle": 15
+     }
+    ],
+    "isa_output_stream": "\u000f",
+    "model_side_output_stream": "\b",
+    "putchar_stream_match": false,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 15,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "getchar_x",
+    "stdin": "x",
+    "n_steps": 2,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": false,
+    "getchar_ax_rows": [
+     {
+      "step": 0,
+      "model_ax_byte0": 0,
+      "isa_ax_byte0": 120
+     }
+    ],
+    "final_ax_isa": 120,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "getchar_eof",
+    "stdin": "",
+    "n_steps": 2,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": false,
+    "getchar_ax_rows": [
+     {
+      "step": 0,
+      "model_ax_byte0": 0,
+      "isa_ax_byte0": 255
+     }
+    ],
+    "final_ax_isa": 4294967295,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "getchar_chain",
+    "stdin": "abc",
+    "n_steps": 4,
+    "region_size": 120,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 32,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": false,
+    "getchar_ax_rows": [
+     {
+      "step": 0,
+      "model_ax_byte0": 0,
+      "isa_ax_byte0": 97
+     },
+     {
+      "step": 1,
+      "model_ax_byte0": 0,
+      "isa_ax_byte0": 98
+     },
+     {
+      "step": 2,
+      "model_ax_byte0": 0,
+      "isa_ax_byte0": 99
+     }
+    ],
+    "final_ax_isa": 99,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "getchar_after_imm",
+    "stdin": "Q",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": false,
+    "getchar_ax_rows": [
+     {
+      "step": 1,
+      "model_ax_byte0": 7,
+      "isa_ax_byte0": 81
+     }
+    ],
+    "final_ax_isa": 81,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "echo_roundtrip",
+    "stdin": "Z",
+    "n_steps": 3,
+    "region_size": 90,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 24,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 1,
+      "slice_offset": 6,
+      "pos": 66,
+      "real": 9,
+      "oracle": 0
+     }
+    ],
+    "isa_output_stream": "Z",
+    "model_side_output_stream": "\t",
+    "putchar_stream_match": false,
+    "getchar_ax_match": false,
+    "getchar_ax_rows": [
+     {
+      "step": 0,
+      "model_ax_byte0": 0,
+      "isa_ax_byte0": 90
+     }
+    ],
+    "final_ax_isa": 90,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "tail_malc_noop",
+    "stdin": "",
+    "n_steps": 4,
+    "region_size": 120,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 32,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 6,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "nop_stdin_abc",
+    "stdin": "abc",
+    "n_steps": 2,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 0,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "imm_stdin_abc",
+    "stdin": "abc",
+    "n_steps": 2,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 7,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "imm_stdin_x",
+    "stdin": "x",
+    "n_steps": 2,
+    "region_size": 60,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 16,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 7,
+    "isa_unsupported_opcode": null
+   },
+   {
+    "name": "tail_pop_noop",
+    "stdin": "",
+    "n_steps": 5,
+    "region_size": 150,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 40,
+    "real_vs_oracle_pcax_mismatch": 1,
+    "real_vs_oracle_mismatch_sample": [
+     {
+      "step": 2,
+      "slice_offset": 6,
+      "pos": 109,
+      "real": 0,
+      "oracle": 5
+     }
+    ],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 5,
+    "isa_unsupported_opcode": "unsupported opcode 40 at idx 2"
+   },
+   {
+    "name": "tail_open_noop",
+    "stdin": "",
+    "n_steps": 4,
+    "region_size": 120,
+    "real_vs_interp_mismatch": 0,
+    "real_vs_interp_disagree_sample": [],
+    "n_arbitrated_pcax_bytes": 32,
+    "real_vs_oracle_pcax_mismatch": 0,
+    "real_vs_oracle_mismatch_sample": [],
+    "isa_output_stream": "",
+    "model_side_output_stream": "",
+    "putchar_stream_match": null,
+    "getchar_ax_match": null,
+    "getchar_ax_rows": [],
+    "final_ax_isa": 6,
+    "isa_unsupported_opcode": null
+   }
+  ],
+  "P4b_isa_census": {
+   "opcode_flags_lanes": [
+    "LEA",
+    "IMM",
+    "JMP",
+    "JSR",
+    "BZ",
+    "BNZ",
+    "ENT",
+    "ADJ",
+    "LEV",
+    "LI",
+    "LC",
+    "SI",
+    "SC",
+    "PSH",
+    "OR",
+    "XOR",
+    "AND",
+    "EQ",
+    "NE",
+    "LT",
+    "GT",
+    "LE",
+    "GE",
+    "SHL",
+    "SHR",
+    "ADD",
+    "SUB",
+    "MUL",
+    "DIV",
+    "MOD",
+    "EXIT",
+    "NOP",
+    "PUTCHAR",
+    "GETCHAR"
+   ],
+   "n_lanes": 34,
+   "opcode_flags_pin": {
+    "start": 262,
+    "width": 34
+   },
+   "doc_claim_correction": "docs/INTERP_VM1096_PROOF.md \u00a70 says '35 opcodes (the OPCODE_FLAGS lanes)'; the registry pins exactly 34 lanes (262..295, len(_OPCODES)==34) and the corpus census counts 34. The cumulative table's 35 rows = 34 neural opcodes + the syscall-tail row.",
+   "opcode_enum_members": 46,
+   "syscall_tail": [
+    {
+     "byte": 30,
+     "names": [
+      "OPEN"
+     ]
+    },
+    {
+     "byte": 31,
+     "names": [
+      "READ"
+     ]
+    },
+    {
+     "byte": 32,
+     "names": [
+      "CLOS"
+     ]
+    },
+    {
+     "byte": 33,
+     "names": [
+      "PRTF"
+     ]
+    },
+    {
+     "byte": 34,
+     "names": [
+      "MALC"
+     ]
+    },
+    {
+     "byte": 35,
+     "names": [
+      "FREE"
+     ]
+    },
+    {
+     "byte": 36,
+     "names": [
+      "MSET"
+     ]
+    },
+    {
+     "byte": 37,
+     "names": [
+      "MCMP"
+     ]
+    },
+    {
+     "byte": 40,
+     "names": [
+      "POP"
+     ]
+    },
+    {
+     "byte": 41,
+     "names": [
+      "BLT"
+     ]
+    },
+    {
+     "byte": 42,
+     "names": [
+      "BGE"
+     ]
+    },
+    {
+     "byte": 66,
+     "names": [
+      "PRINTF2"
+     ]
+    }
+   ],
+   "n_tail": 12,
+   "tail_note": "distinct opcode BYTES without an OPCODE_FLAGS lane: the 8 C4 syscalls (OPEN/READ/CLOS/PRTF/MALC/FREE/MSET/MCMP) + the 3 neural-VM extensions (POP/BLT/BGE) + PRINTF2; the embedding class's other unlanned names are BYTES-aliases of laned opcodes (CALL=JSR etc.) and decode through their lane.  No lane, no decode rule, no gated rule, no attention head (P4-f proves the weights side); the compute is the host tool-call interface (run_vm.py _TOOL_CALL_OPS / the c4_min FileRunner reference) \u2014 outside the model's weights"
+  },
+  "P4b_decode_reanchor": {
+   "D0_PASS": true,
+   "D0_detail": {
+    "layer": 5,
+    "n_decode_rules": 56,
+    "domain": "all 256 opcode bytes (OPCODE_BYTE_LO/HI one-hots + gates)",
+    "max_identity_err_baked_vs_dsl": 1.9287499185972874e-21,
+    "n_selectivity_fail": 0,
+    "min_winner_margin_neural_bytes": 5.0,
+    "max_lane_value_nonneural_bytes": 0.0,
+    "winner_value_min": 5.0,
+    "winner_value_max": 5.0,
+    "PASS": true,
+    "selectivity_fail_sample": []
+   },
+   "io_and_tail_bytes": [
+    {
+     "names": [
+      "PUTCHAR"
+     ],
+     "byte": 65,
+     "is_neural": true
+    },
+    {
+     "names": [
+      "GETCHAR"
+     ],
+     "byte": 64,
+     "is_neural": true
+    },
+    {
+     "names": [
+      "OPEN"
+     ],
+     "byte": 30,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "READ"
+     ],
+     "byte": 31,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "CLOS"
+     ],
+     "byte": 32,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "PRTF"
+     ],
+     "byte": 33,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "MALC"
+     ],
+     "byte": 34,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "FREE"
+     ],
+     "byte": 35,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "MSET"
+     ],
+     "byte": 36,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "MCMP"
+     ],
+     "byte": 37,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "POP"
+     ],
+     "byte": 40,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "BLT"
+     ],
+     "byte": 41,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "BGE"
+     ],
+     "byte": 42,
+     "is_neural": false
+    },
+    {
+     "names": [
+      "PRINTF2"
+     ],
+     "byte": 66,
+     "is_neural": false
+    }
+   ],
+   "note": "D0 (T1-c) exhausts ALL 256 opcode bytes through the baked decode FFN: for every neural byte the matching lane is the unique winner (margin 5.0), for every other byte \u2014 including all 12 syscall-tail bytes \u2014 every lane stays <= 1e-6.  PUTCHAR (65) and GETCHAR (64) therefore decode exactly like every proven opcode; the tail bytes decode to NOTHING."
+  },
+  "P4c_putchar_layer_wiring": {
+   "P1b_op_wiring": {
+    "op": "PUTCHAR",
+    "per_layer": {
+     "14": {
+      "matched": 32,
+      "_overlay_matched": 0
+     },
+     "21": {
+      "inert (not lowered in this build)": 3,
+      "_overlay_matched": 0
+     }
+    },
+    "totals": {
+     "declared": 35,
+     "matched_raw": 32,
+     "matched_overlay": 0,
+     "inert_everywhere": 3,
+     "found_elsewhere": 0
+    },
+    "inert_by_op": {
+     "tail_bit32_result_correction": 3
+    },
+    "inert_rule_sample": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01"
+     }
+    ],
+    "found_elsewhere_sample": [],
+    "PASS": true,
+    "note": "PASS = no declared gated rule matches a baked row at the WRONG layer.  matched (raw | overlay) = fingerprint-exact at its own layer.  inert = declared but absent from EVERY layer's bake (the l10-tail wrapper families whose weights are baked by the post-op classes, not the FFNRule path \u2014 the T1-b documented imperative surface; per-op attribution in inert_by_op).  The wiring-map's declared-rule counts (JMP 751, BNZ 535) are the declarations_only-build view; the counts here are THIS bake's lowered reality."
+   },
+   "P1b_overlay_veto": {
+    "op": "PUTCHAR",
+    "n_veto_checks": 0,
+    "min_veto_margin_unit_activation": null,
+    "violations": [],
+    "PASS": true
+   }
+  },
+  "P4c_putchar_model_op_band": {
+   "model_op": "io_putchar_routing (kind=model, phase 998, pinned start_unit=1500)",
+   "n_declared_rules": 33,
+   "l6_units_reading_OP_PUTCHAR": 33,
+   "rules_located_unique": 33,
+   "rules_missing": 0,
+   "rules_multi_unit": 0,
+   "superposition": {
+    "finding": "the io_putchar band (pinned 1500..1532) OVERLAPS the l6_psh_stack0_marker_override band (1492..1587): every baked unit in the overlap is the term-exact superposition of one declared io rule and one declared marker-override rule (CompilerIR.lower_ffn merges W_up/W_gate/W_down with += while b_up/b_gate are ASSIGNED, so the phase-998 io lowering overwrote b_up=-S*4.0 on top of the override's b_up=-S*1.5)",
+    "override_band": [
+     1492,
+     1587
+    ],
+    "io_band": [
+     1500,
+     1532
+    ],
+    "attributed": [
+     {
+      "io_rule": "io_putchar_detect",
+      "baked_unit": 1227,
+      "pre_rightsize_unit": 1500,
+      "superposition": {
+       "override_pre_unit": 1500,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_0",
+      "baked_unit": 1228,
+      "pre_rightsize_unit": 1501,
+      "superposition": {
+       "override_pre_unit": 1501,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_1",
+      "baked_unit": 1229,
+      "pre_rightsize_unit": 1502,
+      "superposition": {
+       "override_pre_unit": 1502,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_2",
+      "baked_unit": 1230,
+      "pre_rightsize_unit": 1503,
+      "superposition": {
+       "override_pre_unit": 1503,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_3",
+      "baked_unit": 1231,
+      "pre_rightsize_unit": 1504,
+      "superposition": {
+       "override_pre_unit": 1504,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_4",
+      "baked_unit": 1232,
+      "pre_rightsize_unit": 1505,
+      "superposition": {
+       "override_pre_unit": 1505,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_5",
+      "baked_unit": 1233,
+      "pre_rightsize_unit": 1506,
+      "superposition": {
+       "override_pre_unit": 1506,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_6",
+      "baked_unit": 1234,
+      "pre_rightsize_unit": 1507,
+      "superposition": {
+       "override_pre_unit": 1507,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_7",
+      "baked_unit": 1235,
+      "pre_rightsize_unit": 1508,
+      "superposition": {
+       "override_pre_unit": 1508,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_8",
+      "baked_unit": 1236,
+      "pre_rightsize_unit": 1509,
+      "superposition": {
+       "override_pre_unit": 1509,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_9",
+      "baked_unit": 1237,
+      "pre_rightsize_unit": 1510,
+      "superposition": {
+       "override_pre_unit": 1510,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_10",
+      "baked_unit": 1238,
+      "pre_rightsize_unit": 1511,
+      "superposition": {
+       "override_pre_unit": 1511,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_11",
+      "baked_unit": 1239,
+      "pre_rightsize_unit": 1512,
+      "superposition": {
+       "override_pre_unit": 1512,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_12",
+      "baked_unit": 1240,
+      "pre_rightsize_unit": 1513,
+      "superposition": {
+       "override_pre_unit": 1513,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_13",
+      "baked_unit": 1241,
+      "pre_rightsize_unit": 1514,
+      "superposition": {
+       "override_pre_unit": 1514,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_14",
+      "baked_unit": 1242,
+      "pre_rightsize_unit": 1515,
+      "superposition": {
+       "override_pre_unit": 1515,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_lo_15",
+      "baked_unit": 1243,
+      "pre_rightsize_unit": 1516,
+      "superposition": {
+       "override_pre_unit": 1516,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_0",
+      "baked_unit": 1244,
+      "pre_rightsize_unit": 1517,
+      "superposition": {
+       "override_pre_unit": 1517,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_1",
+      "baked_unit": 1245,
+      "pre_rightsize_unit": 1518,
+      "superposition": {
+       "override_pre_unit": 1518,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_2",
+      "baked_unit": 1246,
+      "pre_rightsize_unit": 1519,
+      "superposition": {
+       "override_pre_unit": 1519,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_3",
+      "baked_unit": 1247,
+      "pre_rightsize_unit": 1520,
+      "superposition": {
+       "override_pre_unit": 1520,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_4",
+      "baked_unit": 1248,
+      "pre_rightsize_unit": 1521,
+      "superposition": {
+       "override_pre_unit": 1521,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_5",
+      "baked_unit": 1249,
+      "pre_rightsize_unit": 1522,
+      "superposition": {
+       "override_pre_unit": 1522,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_6",
+      "baked_unit": 1250,
+      "pre_rightsize_unit": 1523,
+      "superposition": {
+       "override_pre_unit": 1523,
+       "override_b_up_overwritten": 150.0,
+       "override_b_gate_overwritten": 0.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_7",
+      "baked_unit": 1251,
+      "pre_rightsize_unit": 1524,
+      "superposition": {
+       "override_pre_unit": 1524,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_8",
+      "baked_unit": 1252,
+      "pre_rightsize_unit": 1525,
+      "superposition": {
+       "override_pre_unit": 1525,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_9",
+      "baked_unit": 1253,
+      "pre_rightsize_unit": 1526,
+      "superposition": {
+       "override_pre_unit": 1526,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_10",
+      "baked_unit": 1254,
+      "pre_rightsize_unit": 1527,
+      "superposition": {
+       "override_pre_unit": 1527,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_11",
+      "baked_unit": 1255,
+      "pre_rightsize_unit": 1528,
+      "superposition": {
+       "override_pre_unit": 1528,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_12",
+      "baked_unit": 1256,
+      "pre_rightsize_unit": 1529,
+      "superposition": {
+       "override_pre_unit": 1529,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_13",
+      "baked_unit": 1257,
+      "pre_rightsize_unit": 1530,
+      "superposition": {
+       "override_pre_unit": 1530,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_14",
+      "baked_unit": 1258,
+      "pre_rightsize_unit": 1531,
+      "superposition": {
+       "override_pre_unit": 1531,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     },
+     {
+      "io_rule": "io_putchar_route_hi_15",
+      "baked_unit": 1259,
+      "pre_rightsize_unit": 1532,
+      "superposition": {
+       "override_pre_unit": 1532,
+       "override_b_up_overwritten": 250.0,
+       "override_b_gate_overwritten": 1.0
+      }
+     }
+    ],
+    "n_attributed": 33,
+    "unattributed": []
+   },
+   "PASS": true,
+   "located_units": {
+    "io_putchar_detect": [
+     1227
+    ],
+    "io_putchar_route_lo_0": [
+     1228
+    ],
+    "io_putchar_route_lo_1": [
+     1229
+    ],
+    "io_putchar_route_lo_2": [
+     1230
+    ],
+    "io_putchar_route_lo_3": [
+     1231
+    ],
+    "io_putchar_route_lo_4": [
+     1232
+    ],
+    "io_putchar_route_lo_5": [
+     1233
+    ],
+    "io_putchar_route_lo_6": [
+     1234
+    ],
+    "io_putchar_route_lo_7": [
+     1235
+    ],
+    "io_putchar_route_lo_8": [
+     1236
+    ],
+    "io_putchar_route_lo_9": [
+     1237
+    ],
+    "io_putchar_route_lo_10": [
+     1238
+    ],
+    "io_putchar_route_lo_11": [
+     1239
+    ],
+    "io_putchar_route_lo_12": [
+     1240
+    ],
+    "io_putchar_route_lo_13": [
+     1241
+    ],
+    "io_putchar_route_lo_14": [
+     1242
+    ],
+    "io_putchar_route_lo_15": [
+     1243
+    ],
+    "io_putchar_route_hi_0": [
+     1244
+    ],
+    "io_putchar_route_hi_1": [
+     1245
+    ],
+    "io_putchar_route_hi_2": [
+     1246
+    ],
+    "io_putchar_route_hi_3": [
+     1247
+    ],
+    "io_putchar_route_hi_4": [
+     1248
+    ],
+    "io_putchar_route_hi_5": [
+     1249
+    ],
+    "io_putchar_route_hi_6": [
+     1250
+    ],
+    "io_putchar_route_hi_7": [
+     1251
+    ],
+    "io_putchar_route_hi_8": [
+     1252
+    ],
+    "io_putchar_route_hi_9": [
+     1253
+    ],
+    "io_putchar_route_hi_10": [
+     1254
+    ],
+    "io_putchar_route_hi_11": [
+     1255
+    ],
+    "io_putchar_route_hi_12": [
+     1256
+    ],
+    "io_putchar_route_hi_13": [
+     1257
+    ],
+    "io_putchar_route_hi_14": [
+     1258
+    ],
+    "io_putchar_route_hi_15": [
+     1259
+    ]
+   },
+   "semantics_note": "containment + superposition close the band: every term of every baked unit row is a declared term of one of the two families (0 unattributed weights).  The merged rows' BEHAVIOR is measured on real frames by P4-g."
+  },
+  "P4d_getchar_wiring": {
+   "P1b_op_wiring": {
+    "op": "GETCHAR",
+    "per_layer": {
+     "6": {
+      "matched": 32,
+      "_overlay_matched": 0
+     },
+     "21": {
+      "inert (not lowered in this build)": 3,
+      "_overlay_matched": 0
+     }
+    },
+    "totals": {
+     "declared": 35,
+     "matched_raw": 32,
+     "matched_overlay": 0,
+     "inert_everywhere": 3,
+     "found_elsewhere": 0
+    },
+    "inert_by_op": {
+     "tail_bit32_result_correction": 3
+    },
+    "inert_rule_sample": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01"
+     }
+    ],
+    "found_elsewhere_sample": [],
+    "PASS": true,
+    "note": "PASS = no declared gated rule matches a baked row at the WRONG layer.  matched (raw | overlay) = fingerprint-exact at its own layer.  inert = declared but absent from EVERY layer's bake (the l10-tail wrapper families whose weights are baked by the post-op classes, not the FFNRule path \u2014 the T1-b documented imperative surface; per-op attribution in inert_by_op).  The wiring-map's declared-rule counts (JMP 751, BNZ 535) are the declarations_only-build view; the counts here are THIS bake's lowered reality."
+   },
+   "P1b_overlay_veto": {
+    "op": "GETCHAR",
+    "n_veto_checks": 0,
+    "min_veto_margin_unit_activation": null,
+    "violations": [],
+    "PASS": true
+   },
+   "v9_staging_ops": {
+    "layer5_user_input_gather": {
+     "reads": [],
+     "writes": [],
+     "ir_rules": 0,
+     "bake_raises_not_implemented_at_enable_true": true
+    },
+    "layer6_getchar_routing": {
+     "reads": [],
+     "writes": [],
+     "ir_rules": 0,
+     "bake_raises_not_implemented_at_enable_true": true
+    }
+   },
+   "stdin_dims_in_layout": [],
+   "l5_num_heads": 11,
+   "v9_needs_l5_heads": [
+    8,
+    9
+   ],
+   "finding": "GETCHAR's READ side is not in the weights: the V9 phase-2 ops are registered enable=False with empty IR and a bake body that raises NotImplementedError if enabled; no STDIN_BYTE / MARK_USER_INPUT dim exists in the built layout; L5's 11 attention heads are all owned by the fetch/decode bakes (P2-b's 6,131-cell bijection closes on them; no USER_INPUT gather head was ever allocated).  The runner-side _inject_getchar shim was REMOVED (Wave B, 2026-06-09, run_vm.py).  What IS baked: the L6 AX passthrough band (32 rules l6_getchar_ax_to_output_{lo,hi}_k: OP_GETCHAR & MARK_AX & !MARK_PC, gate AX_CARRY_k -> OUTPUT_k) \u2014 i.e. the model RE-EMITS the incoming AX at a GETCHAR step (the DraftVM no-op convention), it does not read stdin.",
+   "PASS": true
+  },
+  "P4e_snap": {
+   "PUTCHAR": {
+    "op": "PUTCHAR",
+    "n_gated_rules": 35,
+    "n_exhausted_full": 0,
+    "n_capped": 32,
+    "n_no_unit_row": 3,
+    "n_located_via_overlay": 0,
+    "assignments_checked": 2097152,
+    "n_boundary_band": 0,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 6.672975538853191e-107,
+    "min_abs_score_off_boundary": 1.5,
+    "violations": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   },
+   "GETCHAR": {
+    "op": "GETCHAR",
+    "n_gated_rules": 35,
+    "n_exhausted_full": 32,
+    "n_capped": 0,
+    "n_no_unit_row": 3,
+    "n_located_via_overlay": 0,
+    "assignments_checked": 512,
+    "n_boundary_band": 0,
+    "max_identity_err": 0.0,
+    "max_snap_dust": 2.767793053473475e-85,
+    "min_abs_score_off_boundary": 2.0,
+    "violations": [
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte1_zero",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_00",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     },
+     {
+      "layer": 21,
+      "op": "tail_bit32_result_correction",
+      "rule": "tail_sp_pop_carry_byte2_01",
+      "kind": "no-bake-row (declared but not lowered \u2014 inert in this build)"
+     }
+    ],
+    "PASS": true
+   },
+   "io_band_merged_rows": {
+    "n_units": 33,
+    "assignments": 2080,
+    "max_snap_dust": 7.440151952041671e-42,
+    "boundary_band": 184,
+    "violations": [],
+    "PASS": true
+   }
+  },
+  "P4f_io_surface": {
+   "dims": {
+    "ACTIVE_OPCODE_PRTF": {
+     "in_layout": true,
+     "pos": 14,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 17,
+     "attn_qk_cells": 34,
+     "embedding_rows": 0
+    },
+    "ACTIVE_OPCODE_READ": {
+     "in_layout": true,
+     "pos": 15,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 17,
+     "attn_qk_cells": 34,
+     "embedding_rows": 0
+    },
+    "IO_IS_PRTF": {
+     "in_layout": true,
+     "pos": 232,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 14,
+     "attn_qk_cells": 33,
+     "embedding_rows": 0
+    },
+    "IO_IS_READ": {
+     "in_layout": true,
+     "pos": 233,
+     "aliases": [
+      "SE_REG_SP_PRESENT"
+     ],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 15,
+     "attn_qk_cells": 33,
+     "embedding_rows": 0
+    },
+    "IO_IS_TOOL_CALL": {
+     "in_layout": true,
+     "pos": 236,
+     "aliases": [
+      "SE_REG_STACK0_PRESENT"
+     ],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 15,
+     "attn_qk_cells": 33,
+     "embedding_rows": 0
+    },
+    "NEXT_TOOL_CALL": {
+     "in_layout": true,
+     "pos": 29,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 15,
+     "attn_qk_cells": 6,
+     "embedding_rows": 0
+    },
+    "IO_IN_OUTPUT_MODE": {
+     "in_layout": true,
+     "pos": 185,
+     "aliases": [
+      "IO_IN_OUTPUT_MODE.*.-1"
+     ],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 0,
+     "attn_qk_cells": 0,
+     "embedding_rows": 0
+    },
+    "IO_OUTPUT_COMPLETE": {
+     "in_layout": true,
+     "pos": 186,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 0,
+     "attn_qk_cells": 0,
+     "embedding_rows": 0
+    },
+    "IO_STATE": {
+     "in_layout": true,
+     "pos": 234,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 14,
+     "attn_qk_cells": 33,
+     "embedding_rows": 0
+    },
+    "IO_OUTPUT_COUNT": {
+     "in_layout": true,
+     "pos": 235,
+     "aliases": [
+      "SE_REG_BP_PRESENT"
+     ],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 15,
+     "attn_qk_cells": 33,
+     "embedding_rows": 0
+    },
+    "IO_IS_PUTCHAR": {
+     "in_layout": true,
+     "pos": 184,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 1,
+     "attn_vo_cells": 0,
+     "attn_qk_cells": 0,
+     "embedding_rows": 0
+    },
+    "NEXT_THINKING_START": {
+     "in_layout": true,
+     "pos": 30,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 15,
+     "attn_qk_cells": 6,
+     "embedding_rows": 0
+    },
+    "NEXT_THINKING_END": {
+     "in_layout": true,
+     "pos": 31,
+     "aliases": [],
+     "ffn_readers": 0,
+     "ffn_writers": 0,
+     "attn_vo_cells": 15,
+     "attn_qk_cells": 9,
+     "embedding_rows": 0
+    },
+    "IO_IS_GETCHAR": {
+     "in_layout": false
+    }
+   },
+   "tokens": {
+    "USER_INPUT_START": {
+     "token": 269,
+     "embed_max_abs": 1.0,
+     "embed_nnz": 1,
+     "head_row_max_abs": 0.0,
+     "head_row_nnz": 0,
+     "head_bias": -50.0
+    },
+    "USER_INPUT_END": {
+     "token": 270,
+     "embed_max_abs": 1.0,
+     "embed_nnz": 1,
+     "head_row_max_abs": 0.0,
+     "head_row_nnz": 0,
+     "head_bias": -50.0
+    },
+    "TOOL_CALL": {
+     "token": 271,
+     "embed_max_abs": 1.0,
+     "embed_nnz": 4,
+     "head_row_max_abs": 20.0,
+     "head_row_nnz": 1,
+     "head_bias": -10.0
+    },
+    "THINKING_START": {
+     "token": 272,
+     "embed_max_abs": 1.0,
+     "embed_nnz": 4,
+     "head_row_max_abs": 20.0,
+     "head_row_nnz": 1,
+     "head_bias": -10.0
+    },
+    "THINKING_END": {
+     "token": 273,
+     "embed_max_abs": 1.0,
+     "embed_nnz": 4,
+     "head_row_max_abs": 20.0,
+     "head_row_nnz": 1,
+     "head_bias": -10.0
+    }
+   },
+   "findings": [
+    "IO_IS_PUTCHAR is a DEAD WRITE in the golden bake: exactly 1 FFN writer (the io_putchar_detect unit), 0 FFN readers, 0 attention V/O cells \u2014 its consumer (the THINK-protocol / tool-call dispatch) is not baked.",
+    "every syscall-tail / tool-call / THINK-protocol dim has ZERO FFN readers and writers and ZERO embedding rows in the default build (the flag-gated ops enable_tool_calling / enable_conversational_io / enable_neural_io_think_protocol default False \u2014 their L5 units 400-405 / L6 unit 1300 / heads 4-5 are absent); the residual at those positions is identically zero, so any q/k cell there is inert by construction.",
+    "the USER_INPUT_START/END markers carry only the generic marker-embedding rows and can never be EMITTED (head columns all-zero, bias -50): the stdin block is visible in the tape but unreadable and unproducible by the model."
+   ],
+   "PASS": true
+  },
+  "P4g2_superposition_ablation": {
+   "method": "in-memory subtraction of the attributed marker-override terms from the 33 superposed unit rows (weights restored after); re-decode of the same teacher-forced tapes at the PUTCHAR step's AX byte-0",
+   "rows": [
+    {
+     "imm": 0,
+     "ablated_model_ax0": 0,
+     "expected": 0
+    },
+    {
+     "imm": 1,
+     "ablated_model_ax0": 1,
+     "expected": 1
+    },
+    {
+     "imm": 2,
+     "ablated_model_ax0": 2,
+     "expected": 2
+    },
+    {
+     "imm": 3,
+     "ablated_model_ax0": 3,
+     "expected": 3
+    },
+    {
+     "imm": 4,
+     "ablated_model_ax0": 4,
+     "expected": 4
+    },
+    {
+     "imm": 5,
+     "ablated_model_ax0": 5,
+     "expected": 5
+    },
+    {
+     "imm": 6,
+     "ablated_model_ax0": 6,
+     "expected": 6
+    },
+    {
+     "imm": 7,
+     "ablated_model_ax0": 7,
+     "expected": 7
+    },
+    {
+     "imm": 8,
+     "ablated_model_ax0": 8,
+     "expected": 8
+    },
+    {
+     "imm": 9,
+     "ablated_model_ax0": 9,
+     "expected": 9
+    },
+    {
+     "imm": 10,
+     "ablated_model_ax0": 10,
+     "expected": 10
+    },
+    {
+     "imm": 11,
+     "ablated_model_ax0": 11,
+     "expected": 11
+    },
+    {
+     "imm": 12,
+     "ablated_model_ax0": 12,
+     "expected": 12
+    },
+    {
+     "imm": 13,
+     "ablated_model_ax0": 13,
+     "expected": 13
+    },
+    {
+     "imm": 14,
+     "ablated_model_ax0": 14,
+     "expected": 14
+    },
+    {
+     "imm": 15,
+     "ablated_model_ax0": 15,
+     "expected": 15
+    },
+    {
+     "imm": 65,
+     "ablated_model_ax0": 65,
+     "expected": 65
+    },
+    {
+     "imm": 42,
+     "ablated_model_ax0": 42,
+     "expected": 42
+    },
+    {
+     "imm": 255,
+     "ablated_model_ax0": 255,
+     "expected": 255
+    }
+   ],
+   "n_correct_after_ablation": 19,
+   "n_total": 19,
+   "PASS": true
+  },
+  "P4i_corpus_scan": {
+   "n_programs": 1096,
+   "n_compiled": 1096,
+   "n_instrs": 19838,
+   "io_ops": {
+    "PUTCHAR": 0,
+    "GETCHAR": 0
+   },
+   "tail_ops": {},
+   "sample_tail": [],
+   "compiler_can_emit": "src/compiler.py registers getchar/putchar as Sys symbols (Op.GETCHAR/Op.PUTCHAR) and PRTF for printf \u2014 the 0-count is a corpus property (no 1096 program calls them), not a compiler gap"
+  },
+  "P4h_production_full_trace": [
+   {
+    "name": "putchar_A",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_nul",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_ff",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_chain",
+    "stdin": "",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_after_alu",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 3,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_default_ax",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 0,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo0",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo1",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo2",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo3",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo4",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo5",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo6",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo7",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo8",
+    "stdin": "",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo9",
+    "stdin": "",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo10",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo11",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo12",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo13",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo14",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "putchar_lo15",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "getchar_x",
+    "stdin": "x",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "getchar_eof",
+    "stdin": "",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "getchar_chain",
+    "stdin": "abc",
+    "status": "fail",
+    "divergence_step": 0,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "getchar_after_imm",
+    "stdin": "Q",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "echo_roundtrip",
+    "stdin": "Z",
+    "status": "fail",
+    "divergence_step": 1,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "tail_malc_noop",
+    "stdin": "",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "nop_stdin_abc",
+    "stdin": "abc",
+    "status": "fail",
+    "divergence_step": 0,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "imm_stdin_abc",
+    "stdin": "abc",
+    "status": "fail",
+    "divergence_step": 0,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "imm_stdin_x",
+    "stdin": "x",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "tail_pop_noop",
+    "stdin": "",
+    "status": "fail",
+    "divergence_step": 2,
+    "steps": null,
+    "exit_code": null
+   },
+   {
+    "name": "tail_open_noop",
+    "stdin": "",
+    "status": "pass",
+    "divergence_step": null,
+    "steps": null,
+    "exit_code": null
+   }
+  ],
+  "P4g3_stdin_marker_emission": {
+   "rows": [
+    {
+     "name": "getchar_x",
+     "stdin": "x",
+     "n_stdin_bytes": 1,
+     "first_step_token_argmax": 257,
+     "want_pc_marker": 257,
+     "pc_marker_OK": true,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    },
+    {
+     "name": "getchar_chain",
+     "stdin": "abc",
+     "n_stdin_bytes": 3,
+     "first_step_token_argmax": 0,
+     "want_pc_marker": 257,
+     "pc_marker_OK": false,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    },
+    {
+     "name": "getchar_after_imm",
+     "stdin": "Q",
+     "n_stdin_bytes": 1,
+     "first_step_token_argmax": 257,
+     "want_pc_marker": 257,
+     "pc_marker_OK": true,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    },
+    {
+     "name": "echo_roundtrip",
+     "stdin": "Z",
+     "n_stdin_bytes": 1,
+     "first_step_token_argmax": 257,
+     "want_pc_marker": 257,
+     "pc_marker_OK": true,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    },
+    {
+     "name": "nop_stdin_abc",
+     "stdin": "abc",
+     "n_stdin_bytes": 3,
+     "first_step_token_argmax": 0,
+     "want_pc_marker": 257,
+     "pc_marker_OK": false,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    },
+    {
+     "name": "imm_stdin_abc",
+     "stdin": "abc",
+     "n_stdin_bytes": 3,
+     "first_step_token_argmax": 0,
+     "want_pc_marker": 257,
+     "pc_marker_OK": false,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    },
+    {
+     "name": "imm_stdin_x",
+     "stdin": "x",
+     "n_stdin_bytes": 1,
+     "first_step_token_argmax": 257,
+     "want_pc_marker": 257,
+     "pc_marker_OK": true,
+     "ax_marker_argmax": 258,
+     "want_ax_marker": 258,
+     "ax_marker_OK": true
+    }
+   ],
+   "finding": "a >= 2-byte USER_INPUT block breaks the FIRST step-slice marker emission: the model emits 0 where the PC marker (257) is required (NOP/IMM programs included \u2014 not a GETCHAR defect); in the autoregressive production loop the decode collapses to repeating the first stdin byte (witness nop_stdin_abc: emitted slice [0, 97, 97, ...] vs oracle [257, 10, 0, ...], got pc/ax = None/None).  A 1-byte stdin block is clean.  The class sits at the prompt/step-slice boundary the harness contract (stdin_bytes -> USER_INPUT block) crosses; inside the 1096 weights.",
+   "n_clean": 4,
+   "n_batteries": 7,
+   "PASS": false
+  }
+ },
+ "failures": [],
+ "golden_provenance": {
+  "branch": "hf-release-consolidated",
+  "tip_sha": "dc59f9d610b62cf4d155f2590b2867ee458686dc",
+  "tip_matches_phase3_pin": true,
+  "extraction_root": "/tmp/vm1096_golden_p4/c4_release",
+  "extraction_note": "fresh `git archive` of the branch tip into VM1096_GOLDEN_ROOT this session (default /tmp/vm1096_golden_p4)"
+ },
+ "subject": {
+  "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "hash_matches_golden": true,
+  "n_params": 518463696,
+  "d_model": 1221,
+  "n_physical_blocks": 60,
+  "n_compiler_layers": 23,
+  "n_wrapper_blocks": 37,
+  "wall_s": 20.7,
+  "peak_rss_gb": 2.62
+ },
+ "P4j_boundary_statement": {
+  "what_is_provable": [
+   "PUTCHAR, model side (PROVEN, P4-c/e/g/g2): the character byte's declared path AX_CARRY -> OUTPUT nibbles at the PUTCHAR step's AX marker (the 33 io_putchar rules + the L14 passthrough + the L21 blockers) \u2014 the wiring bijection closes (superposition-attributed), the threshold snap closes, the teacher-forced differential closes (real == interpreter at every position), and the ablation PROVES the declared routing emits the exact ISA character stream (19/19) once the pinned-band collision terms are stripped.  The GOLDEN bake's own emission is corrupted by that collision (14/16 lo nibbles; finding 1) \u2014 a defect inside the weights, not a boundary property.",
+   "GETCHAR, model side (PROVEN for what exists, P4-d/e/g): the L6 passthrough band re-emits the incoming AX \u2014 argmax-identical to the DSL interpreter and to the DraftVM oracle (which also treats GETCHAR as a no-op).",
+   "the syscall tail (PROVEN, P4-b/f/g): no tail opcode has a decode lane, an FFN reader/writer on any IO dim, or an embedding row; on real frames the model executes tail steps as transparent no-ops (PC advance, AX held \u2014 POP's byte-0 drop recorded)."
+  ],
+  "what_is_NOT_provable_about_the_weights": [
+   "GETCHAR's read semantics: the stdin byte -> AX write is NOT IN THE WEIGHTS (V9 phase-2 staging ops enable=False / NotImplementedError; STDIN dims absent; the runner _inject_getchar shim deleted).  The golden machine cannot read; P4-g records the divergence class verbatim (model re-emits the pre-GETCHAR AX; the ISA table specifies AX=stdin byte / -1).",
+   "PUTCHAR's host side: appending the emitted byte to the program's stdout is RUNNER state (the Wave-D deletion moved it to the unbaked THINK-protocol / tool-call path); IO_IS_PUTCHAR is a proven dead write.",
+   "the tail's compute (OPEN/READ/CLOS/PRTF/...): entirely the host FileRunner / tool-call interface (c4_min/nibble_filesys.py FileRunner is the reference implementation of the same ToolCall->ToolResponse contract); the weights provably contain none of it in the default build."
+  ],
+  "the_boundary": "The model-side computation of every I/O opcode is a deterministic function of (operand state, emitted-register state) already covered by the shared bands; the INPUT-stream state (stdin bytes, file contents) enters the tape through the USER_INPUT block / tool responses \u2014 channels the golden bake can neither read (no STDIN wiring; and a >=2-byte block breaks the first step-slice marker emission, P4-g3) nor produce (marker tokens unemittable).  Whatever crosses that channel is HOST code, outside the state_dict, and therefore outside a wiring proof: its guarantee is the runner protocol's (a pure function of (syscall, args, host state) \u2014 FileRunner.handle), not the transformer's."
+ },
+ "wall_s": 23.4,
+ "peak_rss_gb": 2.62
+}
