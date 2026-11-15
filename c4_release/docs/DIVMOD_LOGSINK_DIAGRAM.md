@@ -14,7 +14,7 @@ flowchart LR
     S -->|"sink weight =<br/>exp(−mx)/denom"| R["r = 1/b<br/>exact in ℝ"]
     A2["a (dividend)"] --> Q["qf = a · r<br/>(one attention write)"]
     R --> Q
-    Q --> F["round-to-nearest<br/>(deployed: .round()<br/>via the 555 fold)"]
+    Q --> F["round-to-nearest<br/>(plain .round())"]
     F --> C["±1 correctors<br/>qi·b vs a in exact int64<br/>rem = a − qi·b"]
     C --> OUT["q = a÷b, r = a mod b"]
 ```
@@ -33,7 +33,7 @@ optimizer pass (W-B proved the fold ∀ 2⁶⁴ pairs): the production code uses
 `.round()` call, and the ±1 correctors carry correctness. The 0.5B pipeline never used it.
 
 **Why ±1 correctors finish it.** `|qf − a/b| ≤ 2³²·ε_r ≈ 1e−5 ≪ 0.5` (L10), so the
-floor lands within ±1 of `a//b`; the correctors compare `qi·b` vs `a` in **exact int64**
+rounded value lands within ±1 of `a//b`; the correctors compare `qi·b` vs `a` in **exact int64**
 (`qi·b ≤ a + b < 2³³` — provably never overflows) and fix the off-by-one. Lemma proven
 in both Z3 and Lean (`div_corrector`). MOD is the remainder of the same computation.
 
@@ -45,7 +45,7 @@ computed exactly on the host at bake time and written straight into the weights
 (`RECIP2 := RECIP`, Newton steps skipped). The on-model §653 log-sink head (the thing
 L9 exhausts) is the *single-forward* build's mechanism; the 0.5B pipeline doesn't even
 run it at inference — no log/exp lanes, no Newton, just the precomputed reciprocal
-lane feeding `qf = a·r`. The divide the 0.5B executes is: seed → floor → one multiply
+lane feeding `qf = a·r`. The divide the 0.5B executes is: seed → round → one multiply
 → ±1.
 
 The 0.5B registers are **nibble-encoded** (8×4-bit per value), so the port keeps that
@@ -91,8 +91,7 @@ flowchart LR
     subgraph proofs ["the proof layer underneath (all ∀, all machine-checked)"]
         P1["L9: ε_r over ALL<br/>2³²−1 divisors"] --> P4["DIV/MOD byte-exact<br/>∀ pairs, b ≥ 1"]
         P2["L10 margin + Z3/Lean<br/>div_corrector"] --> P4
-        P3["§555 magic floor:<br/>Z3 (IEEE) + Lean"] --> P4
-        P5["W-B: the MAGIC_FOLD<br/>optimizer pass ∀ 2⁶⁴<br/>(corrector carries it)"] --> P4
+        P5["W-B: .round() + correctors<br/>∀ 2⁶⁴ pairs<br/>(no magic floor)"] --> P4
     end
 ```
 
@@ -101,7 +100,7 @@ flowchart LR
 The minimal form is the min-flop `DivModCell` itself: the whole-value fp64 cell whose
 **reciprocal core is ~186 nnz** (the log-sink head's census in
 `CLEVER_FP64_BLOGSPEC_ALU`) plus a handful of corrector units — the §653 head, one
-multiply, the §555 floor, two compares. Everything else in the 0.5B port's 7.1k–8.1k
+multiply, a `.round()`, two compares. Everything else in the 0.5B port's 7.1k–8.1k
 divmod nnz is *nibble-band adaptation* (the three decomposes + recombine), not divide
 math. That ~186-nnz core is exactly the construction the proof layer certifies ∀.
 
