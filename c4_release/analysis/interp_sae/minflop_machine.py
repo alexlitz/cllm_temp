@@ -272,8 +272,10 @@ class MinFlopLayerMachine(torch.nn.Module):
         a_s32 = x1[:, D["a"]] * 2.0 ** 32                    # exact integer
         r = x1[:, D["sinkval"]]
         qf = a_s32 * r
-        q = ((qf - 0.5) + MG) - MG
-        q = q.round()
+        # NOTE: the deployed production path (C4_OPT_MAGIC_FOLD=1) already
+        # replaced the 555 magic floor with a plain .round() + correctors;
+        # this analysis substrate now matches that (user directive: no magic floor)
+        q = qf.round()
         bi64 = (x1[:, D["b"]] * 2.0 ** 32).round().to(torch.int64)
         ai64 = a_s32.round().to(torch.int64)
         qi = q.to(torch.int64)

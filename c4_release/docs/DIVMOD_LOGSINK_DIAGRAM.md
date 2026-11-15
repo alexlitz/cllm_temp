@@ -14,7 +14,7 @@ flowchart LR
     S -->|"sink weight =<br/>exp(−mx)/denom"| R["r = 1/b<br/>exact in ℝ"]
     A2["a (dividend)"] --> Q["qf = a · r<br/>(one attention write)"]
     R --> Q
-    Q --> F["§555 magic floor<br/>((qf−0.5)+2⁵²)−2⁵²<br/>= round-to-nearest"]
+    Q --> F["round-to-nearest<br/>(deployed: .round()<br/>via the 555 fold)"]
     F --> C["±1 correctors<br/>qi·b vs a in exact int64<br/>rem = a − qi·b"]
     C --> OUT["q = a÷b, r = a mod b"]
 ```
@@ -27,10 +27,10 @@ no table lookup — one head, 8 log-key lanes, and the softmax does the work. In
 relative error is `ε_r ≤ 2.109e−15` — **exhausted over every divisor b ∈ [1, 2³²)**
 (interp_proof L9, all 4,294,967,295).
 
-**Why the magic floor is one add.** `((qf − 0.5) + 2⁵²) − 2⁵²` exploits
-`ulp(2⁵²) = 1`: adding 2⁵² snaps the mantissa to integer spacing, subtracting recovers
-`round-to-nearest-even(qf − 0.5)` exactly (§555; proven unconditionally in Z3's
-IEEE-754 theory and in Lean — `interp_z3.py` T2, `interp_lean_fp.lean` `magic_floor`).
+**The rounding step.** The original §555 magic floor (`((qf − 0.5) + 2⁵²) − 2⁵²)` — proven
+unconditionally in Z3 and Lean — is **folded out of the deployed path** by the default-ON
+optimizer pass (W-B proved the fold ∀ 2⁶⁴ pairs): the production code uses a plain
+`.round()` call, and the ±1 correctors carry correctness. The 0.5B pipeline never used it.
 
 **Why ±1 correctors finish it.** `|qf − a/b| ≤ 2³²·ε_r ≈ 1e−5 ≪ 0.5` (L10), so the
 floor lands within ±1 of `a//b`; the correctors compare `qi·b` vs `a` in **exact int64**
