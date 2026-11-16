@@ -27,8 +27,12 @@ Fine print that has to travel with those numbers:
    runs the full ISA but Doom only at ~0.014 fps (title); realtime there is measured-impossible.
 2. **Draft → verify.** A native c4 interpreter runs the frame first (draft), which makes the
    frame's steps independent; the transformer then verifies every step, batched across the
-   GPU. fps = measured per-step cost × measured steps per frame (2 GPUs = per-step halved
-   across the parallel lanes). No single wall-clock frame was timed on this path. Strictly
+   GPU. fps = per-step cost × steps per frame (2 GPUs = per-step halved). ⚠ The per-step is
+   ONE op archetype (PSH) timed and scaled to the Doom op mix by active-weight count, and each
+   folded render macro-op is costed as one emit — so 42.1 is a PROJECTION from a microbenchmark,
+   not a measured frame (the Sep doc's "measured, not a projection" over-states it). Re-measure
+   per-op + real 2-GPU: `c4_min/_finalize_remeasure.py` on the variant branch; a wall-clock
+   end-to-end frame harness is still to be built. Strictly
    sequential (batch 1) execution is orders of magnitude slower.
 3. **Render fold.** For the 42 fps gameplay number the heavy render functions are folded
    into gated superinstructions (5.31M → 3,668 transformer emits per frame); the game-logic
