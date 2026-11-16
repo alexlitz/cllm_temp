@@ -1,0 +1,362 @@
+--- a/c4_release/neural_vm/unified_compiler/full_vm_compiler_dynamic.py
++++ b/c4_release/neural_vm/unified_compiler/full_vm_compiler_dynamic.py
+@@ -1598,6 +1598,23 @@
+         "step's BP byte-k ``CLEAN_EMBED_HI`` (high nibble of old_BP) into "
+         "``BP_SAVE_PREV+16..31``. Same rationale. See ops/l11_ops.py "
+         "make_bp_save_prev_carry_op.",
++    # IMM-B rebake (C4_REBAKE_IMMB_OB1_CARRY; only present in the op list when
++    # the flag is on).
++    ('layer13_ax_byte1_ob1_carry', 'CLEAN_EMBED_LO.*.-1'):
++        "AX byte-1 full-byte cross-step carry (IMM-B, INTERP_VM1096_PROOF §6). "
++        "The L13 head attends the PREVIOUS VM step's AX byte-1 TOKEN row and "
++        "copies its ``CLEAN_EMBED_LO`` (exact low-nibble one-hot of the emitted "
++        "byte) into the distinct ``OB1_LO_PREV_STEP`` band (read ONLY by the "
++        "gated L25 relay -> no back-edge). The same-step value is the wrong "
++        "row by construction (the current step's byte-1 token is not emitted "
++        "yet), so the ``.*.-1`` alias is exactly what must be read. On VM step "
++        "0 there is no prior step: the head falls onto the softmax1 anchor and "
++        "the relay is additionally gated by the carried-row H*_DUMP_OUT "
++        "discriminator. See ops/l11_ops.py make_layer13_ax_byte1_ob1_carry_op.",
++    ('layer13_ax_byte1_ob1_carry', 'CLEAN_EMBED_HI.*.-1'):
++        "IMM-B full-byte carry: the HIGH-nibble partner of the "
++        "``CLEAN_EMBED_LO.*.-1`` read above (-> ``OB1_HI_PREV_STEP``). Same "
++        "rationale. See ops/l11_ops.py make_layer13_ax_byte1_ob1_carry_op.",
+ }
+ 
+ 
+--- a/c4_release/neural_vm/unified_compiler/ops/all_core_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/all_core_ops.py
+@@ -24,6 +24,7 @@
+ # Underscore-prefixed flag predicate: not exported by the wildcard import, so
+ # pull it in explicitly for the flag-gated registration below.
+ from .l11_ops import _loop_ax_byte3_cap_enabled  # noqa: F401
++from .l11_ops import _immb_ob1_carry_enabled  # noqa: F401
+ from .l12_ops import *  # noqa: F401,F403
+ from .l13_ops import *  # noqa: F401,F403
+ from .l14_ops import *  # noqa: F401,F403
+@@ -429,6 +430,14 @@
+         # attempt. See l11_ops.make_layer11_ax_byte1_dump_carry_op and
+         # docs/AX_BYTE1_DUMP_CARRY_H1_WRITE_CYCLE_2026_06_13.md.
+         make_layer11_ax_byte1_dump_carry_op(enable=True),
++        # IMM-B rebake (C4_REBAKE_IMMB_OB1_CARRY, DEFAULT-OFF): the full-byte
++        # AX byte-1 cross-step carry head (L13 head 9). Registered ONLY when
++        # the flag is on -> flag-OFF op list (and golden) unchanged. See
++        # l11_ops._AX_BYTE1_OB1_CARRY_SPEC.
++        *(
++            [make_layer13_ax_byte1_ob1_carry_op()]
++            if _immb_ob1_carry_enabled() else []
++        ),
+         # STACK0 byte-0 cross-step carry HEAD (L9 head 5). KEPT — it is the SOLE
+         # survivor of the former STACK0-b0 register-dump machinery. It copies the
+         # prev step's STACK0-marker ``H1``/``H3`` byte-0 one-hot into the
+--- a/c4_release/neural_vm/unified_compiler/ops/l11_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l11_ops.py
+@@ -1389,7 +1389,13 @@
+             op_name="ax_byte1_carry_overflow_flag",
+             flag_band="AX_CARRY_OVERFLOW",
+             rules_builder=lambda: _ax_byte1_carry_overflow_flag_rules(),
+-            reads={"AX_CARRY_HI", "AX_CARRY_LO", "ADDR_B1_HI"},
++            reads={"AX_CARRY_HI", "AX_CARRY_LO", "ADDR_B1_HI"} | (
++                # IMM-B rebake: the load-step kill unit (see
++                # _ax_byte1_carry_overflow_flag_rules) reads the LI/LC lanes.
++                {"OP_LI", "OP_LC"}
++                if _os_stack0.environ.get("C4_REBAKE_IMMB_OB1_CARRY", "0") != "0"
++                else set()
++            ),
+             writes={"AX_CARRY_OVERFLOW"},
+             target_op_name="l10_post_ops_combined",
+             requires={"after": "tail_bit32_result_correction"},
+@@ -1752,6 +1758,28 @@
+             writes=(("AX_CARRY_OVERFLOW", 2.0 / 100.0),),
+         ),
+     )
++    if _immb_ob1_carry_enabled():
++        # IMM-B rebake (C4_REBAKE_IMMB_OB1_CARRY): LOAD-STEP kill.  The full-
++        # byte OB1 relay re-emits the PREVIOUS step's AX byte-1 token on
++        # carried steps; on an LI / LC step AX is REWRITTEN by the load, so the
++        # carried byte must never be re-emitted there (witness p2 rand_01: LC
++        # after a negative LEA re-emitted 0xFF as AX byte 1, oracle 0; LI
++        # likewise).  Measured at the relay rows (rebake/
++        # immb_load_gate_probe.py): OP_LI / OP_LC read 0.22-0.27 on LI/LC
++        # steps and <= 0.061 on every carried step (NOP/EXIT/PSH/ADJ/LEA/BZ/
++        # LEV).  Threshold 0.14 sits in the gap; write_value 20 makes the
++        # flag ~1.6 at the measured LI/LC rows, i.e. -1.6e5 through the
++        # relay's / dump's -1000*S read (relay up there ~2.0e4).
++        base = base + tuple(
++            step_function_rule(
++                name=f"ax_byte1_load_step_kill_{lane.lower()}",
++                input_dim=lane,
++                threshold=0.14,
++                write_dim="AX_CARRY_OVERFLOW",
++                write_value=20.0,
++            )
++            for lane in ("OP_LI", "OP_LC")
++        )
+     if not _lev_ax_byte1_kill_enabled():
+         return base
+     # Unit 2 (C4_LEV_AX_BYTE1_KILL): fire when Σ AX_CARRY >= 3.0 (the LEV
+@@ -1802,7 +1830,7 @@
+     """
+     _expected_units = _AX_CARRY_OVERFLOW_FLAG_HIDDEN_DIM + (
+         1 if _lev_ax_byte1_kill_enabled() else 0
+-    )
++    ) + (2 if _immb_ob1_carry_enabled() else 0)
+     assert len(_ax_byte1_carry_overflow_flag_rules()) == _expected_units, (
+         "ax_byte1_carry_overflow_flag rule-count drift: produced "
+         f"{len(_ax_byte1_carry_overflow_flag_rules())}, "
+@@ -2274,7 +2302,7 @@
+             "IS_BYTE", "BYTE_INDEX_1", "BYTE_INDEX_2",
+             "MARK_AX", "MARK_PC", "MARK_SP", "MARK_BP", "MARK_STACK0",
+             "MARK_MEM", "MARK_SE", "AX_CARRY_OVERFLOW",
+-        },
++        } | ({"OB1_LO_PREV_STEP", "OB1_HI_PREV_STEP"} if _ob1 else set()),
+         writes={"OUTPUT_LO", "OUTPUT_HI"},
+         kind="block",
+         # After ax_hibyte_clear_allstep (thus after tail_bit32_result_correction)
+@@ -2608,6 +2636,199 @@
+     return tuple(rules)
+ 
+ 
++# ===========================================================================
++# IMM-B rebake (C4_REBAKE_IMMB_OB1_CARRY, DEFAULT-OFF): full-byte AX byte-1
++# cross-step carry (docs/INTERP_VM1096_PROOF.md §6 FX8-e).
++# ===========================================================================
++#
++# ROOT (FX-8, re-probed on the 1c04c3fd bake): the carried-step byte-1 path
++# above is a 16-VALUE one-hot — the L13 carry head copies the prev step's
++# H1/H2/H3 marker-distance one-hot (which encodes only byte-1's LOW nibble,
++# v in 0..15), the L25 dump re-supplies it into H*_DUMP_OUT and
++# ``b1_to_output_v{v}`` writes ``OUTPUT_LO+v`` + ``OUTPUT_HI+0`` — so a carried
++# AX byte-1 >= 0x10 re-emits ``byte1 & 0x0F`` (IMM 0x270F; NOP -> byte-1 7).
++#
++# FIX: carry the FULL byte. The canonical full-precision representation of the
++# previous step's AX byte-1 is the emitted byte-1 TOKEN itself, whose
++# ``CLEAN_EMBED_LO/HI`` embedding is an exact nibble one-hot. (The FX8-e spec
++# names the prev byte-1 PREDICTOR row's ``OUTPUT`` nibbles; re-probed at the
++# L13 read point those are value-faithful only for IMM — for ADD/SUB/MUL/SHL/
++# DIV producing steps the predictor row's OUTPUT is the all-zero default there,
++# so an OUTPUT carry would turn the currently-correct carried ADD 0xFF+1 byte-1
++# (=1) into 0.  The token embedding is value-faithful for every producer, and
++# is the same BP_SAVE_PREV CLEAN_EMBED cross-step pattern the ISA DSL already
++# generalizes.)
++#   (1) L13 head 9 (free at bake + runtime; head 7 is the H-band carry): Q =
++#       CONST; K = BYTE_INDEX_1 + H1+1 (the AX-register byte-1 TOKEN row,
++#       offset 7 of the step slice) - 1.5 baseline, so ONLY the full match
++#       scores > 0 against the softmax1 anchor; ALiBi 0.5 => the NEAREST prior
++#       step's row (latest-wins). V/O copy ``CLEAN_EMBED_{LO,HI}.*.-1`` ->
++#       ``OB1_{LO,HI}_PREV_STEP`` (16 cells each, ~1.0 one-hot).
++#   (2) L25: 32 nibble relays ``OB1_{LO,HI}_PREV_STEP+j -> OUTPUT_{LO,HI}+j``
++#       (multiplicative gate = the OB1 cell) with the b1_to_output signature
++#       (IS_BYTE + ADDR_B1_HI+8 + ADDR_B0_LO+5 + the lit H*_DUMP_OUT one-hot as
++#       the HARD carried-row discriminator + marker blockers + the
++#       AX_CARRY_OVERFLOW kill), same threshold / write scale as b1_to_output,
++#       so the carried/fresh gating and the write magnitude are unchanged —
++#       only the VALUE source widens 16 -> 256.
++#   (3) the 16 ``b1_to_output_v{v}`` rules are RETIRED in the same op (the
++#       ``b1_to_output`` op lowers the 32 relays instead) — no stacking.
++#   (4) bytes 2-3: NOT in this wave (ax_hibyte_clear_allstep zero-default kept;
++#       the IMM corpus class max 9999 < 0x10000 does not need it).
++# Flag OFF => no bands, no head, the 16 legacy rules => golden 1c04c3fd.
++def _immb_ob1_carry_enabled() -> bool:
++    return _os_stack0.environ.get("C4_REBAKE_IMMB_OB1_CARRY", "0") != "0"
++
++
++_OB1_WIDTH = 16
++_OB1_HEAD_IDX = 9           # L13 (physical block 20): heads 0..8 used, 9/10 free
++_OB1_HEAD_LAYOUT = (("layer13_ax_byte1_ob1_carry.head_9", _OB1_HEAD_IDX),)
++_OB1_HEAD_L = 30.0          # q.k = L^2 * scale(1/sqrt(111)) ~ 85 logits / unit
++_OB1_HEAD_BASELINE = 1.5    # full match (BI1 0.97 + H1+1 1.0) clears; partial no
++_OB1_HEAD_ALIBI = 0.5
++_OB1_V_LO_BASE = 10
++_OB1_V_HI_BASE = 26
++
++_AX_BYTE1_OB1_CARRY_SPEC = CrossStepCarrySpec(
++    name="ax_byte1_ob1",
++    band_name="OB1_LO_PREV_STEP",   # nominal (register_band=False)
++    band_width=_OB1_WIDTH,
++    register_band=False,            # registered in model_ops (appended last)
++    band_flag=_immb_ob1_carry_enabled,
++    carry_head_alibi_slope=_OB1_HEAD_ALIBI,
++    carry_byte_count=1,
++    position_source="layout",
++    head_q=(
++        HeadWrite(0, "CONST", _OB1_HEAD_L),
++        HeadWrite(1, "CONST", _OB1_HEAD_L),
++        HeadWrite(2, "CONST", _OB1_HEAD_L),
++    ),
++    head_k=(
++        HeadWrite(0, "BYTE_INDEX_1", _OB1_HEAD_L),
++        HeadWrite(1, "H1+1", _OB1_HEAD_L),
++        HeadWrite(2, "CONST", -_OB1_HEAD_BASELINE * _OB1_HEAD_L),
++    ),
++    head_v=(
++        HeadWrite(_OB1_V_LO_BASE, "CLEAN_EMBED_LO", 1.0, count=_OB1_WIDTH),
++        HeadWrite(_OB1_V_HI_BASE, "CLEAN_EMBED_HI", 1.0, count=_OB1_WIDTH),
++    ),
++    head_o=(
++        HeadWrite(_OB1_V_LO_BASE, "OB1_LO_PREV_STEP", 1.0, count=_OB1_WIDTH),
++        HeadWrite(_OB1_V_HI_BASE, "OB1_HI_PREV_STEP", 1.0, count=_OB1_WIDTH),
++    ),
++    head_reads={"CONST", "BYTE_INDEX_1", "H1", "CLEAN_EMBED_LO.*.-1",
++                "CLEAN_EMBED_HI.*.-1"},
++    head_writes={"OB1_LO_PREV_STEP", "OB1_HI_PREV_STEP"},
++    dump_blocks=lambda: _ax_byte1_ob1_relay_blocks(),
++    dump_blocks_off=(),
++    dump_reads_explicit={
++        "IS_BYTE", "ADDR_B1_HI", "ADDR_B0_LO",
++        "H1_DUMP_OUT", "H2_DUMP_OUT", "H3_DUMP_OUT",
++        "MARK_AX", "MARK_PC", "MARK_SP", "MARK_BP", "MARK_STACK0",
++        "MARK_MEM", "MARK_SE", "AX_CARRY_OVERFLOW",
++        "OB1_LO_PREV_STEP", "OB1_HI_PREV_STEP",
++    },
++    dump_writes_explicit={"OUTPUT_LO", "OUTPUT_HI"},
++)
++
++
++def _ax_byte1_ob1_relay_blocks():
++    """The 32 relay rules as two DumpBlocks (LO / HI), b1_to_output gate."""
++    IS_BYTE_W = 1.0
++    AX_REG_W = 1.0
++    SIG_W = 2.0
++    DUMP_SLOT_W = 20.0
++    THRESHOLD = 12.0
++    BLOCKER_W = 1_000.0
++    OVERFLOW_KILL_W = 1_000.0
++    WW = 0.16
++    lit = tuple(
++        (f"{_b1_to_output_band_for_value(v)[0]}+"
++         f"{_b1_to_output_band_for_value(v)[1]}", DUMP_SLOT_W)
++        for v in range(_B1_TO_OUTPUT_HIDDEN_DIM)
++    )
++    conditions = (
++        ("IS_BYTE", IS_BYTE_W),
++        ("ADDR_B1_HI+8", AX_REG_W),
++        ("ADDR_B0_LO+5", SIG_W),
++    ) + lit + (
++        ("MARK_AX", -BLOCKER_W),
++        ("MARK_PC", -BLOCKER_W),
++        ("MARK_SP", -BLOCKER_W),
++        ("MARK_BP", -BLOCKER_W),
++        ("MARK_STACK0", -BLOCKER_W),
++        ("MARK_MEM", -BLOCKER_W),
++        ("MARK_SE", -BLOCKER_W),
++        ("AX_CARRY_OVERFLOW", -OVERFLOW_KILL_W),
++    )
++    return (
++        DumpBlock(name_prefix="ax_byte1_ob1_relay_lo", width=_OB1_WIDTH,
++                  gate_band="OB1_LO_PREV_STEP", emit_band="OUTPUT_LO",
++                  write_scale=WW, conditions=conditions, threshold=THRESHOLD),
++        DumpBlock(name_prefix="ax_byte1_ob1_relay_hi", width=_OB1_WIDTH,
++                  gate_band="OB1_HI_PREV_STEP", emit_band="OUTPUT_HI",
++                  write_scale=WW, conditions=conditions, threshold=THRESHOLD),
++    )
++
++
++_AX_BYTE1_OB1_CARRY_BUNDLE = cross_step_carry(_AX_BYTE1_OB1_CARRY_SPEC)
++
++
++def _allocate_ax_byte1_ob1_carry_heads() -> AttentionHeadAllocator:
++    # L13 (block 20) carries 11 heads at bake (the head-dim-preserving widen);
++    # head 9 sits past the legacy 8-head allocator default -> dynamic count.
++    allocator = AttentionHeadAllocator(strategy="dynamic_first_fit",
++                                       layer_max_heads=None)
++    for (op_name, head_idx) in _OB1_HEAD_LAYOUT:
++        allocator.alloc(op_name, layer_idx=13, pin=head_idx)
++    return allocator
++
++
++def make_layer13_ax_byte1_ob1_carry_op() -> Operation:
++    """L13 head 9: copy the prev step's AX byte-1 TOKEN nibbles -> OB1 bands.
++
++    Registered only when ``C4_REBAKE_IMMB_OB1_CARRY`` is on (all_core_ops)."""
++    def bake(block, dim_positions, S):
++        attn = block.attn
++        allocator = _allocate_ax_byte1_ob1_carry_heads()
++        attn._l13_ax_byte1_ob1_carry_head_allocator = allocator
++        head_idx = allocator.heads()[-1].head_idx
++        HD = attn.W_q.shape[0] // attn.num_heads
++        assert attn.W_q.data[head_idx * HD:(head_idx + 1) * HD].abs().sum() == 0, (
++            "OB1 carry head slot is not free at bake time")
++        spec = _AX_BYTE1_OB1_CARRY_BUNDLE.carry_head_spec_builder(
++            dim_positions, head_idx)
++        Primitives.generate_attention_head(attn, spec, HD)
++
++    def _ir(dim_positions, HD) -> CompilerIR:
++        del HD
++        head_idx = _allocate_ax_byte1_ob1_carry_heads().heads()[-1].head_idx
++        spec = _AX_BYTE1_OB1_CARRY_BUNDLE.carry_head_spec_builder(
++            dim_positions, head_idx)
++        ir = CompilerIR()
++        ir.layer(0).attention.append(
++            spec, name="layer13_ax_byte1_ob1_carry.head_9")
++        return ir
++
++    return Operation(
++        name="layer13_ax_byte1_ob1_carry",
++        reads=set(_AX_BYTE1_OB1_CARRY_BUNDLE.carry_head_reads),
++        writes=set(_AX_BYTE1_OB1_CARRY_BUNDLE.carry_head_writes),
++        kind="block",
++        declarative_bake_fn=bake,
++        compiler_ir_factory=_ir,
++        target_op_name="_layer13_mem_addr_anchor",
++        migrated=True,
++        declarative_authority="spec_generated",
++        smoke_tests={"all"},
++        spec_section="INTERP_VM1096_PROOF.md#6",
++    )
++
++
++def _ax_byte1_ob1_relay_rules() -> tuple[FFNRule, ...]:
++    return _AX_BYTE1_OB1_CARRY_BUNDLE.dump_rules_builder(True)
++
++
+ def make_b1_to_output_op() -> Operation:
+     """Append the AX byte-1 DUMP->OUTPUT decode FFN after the L25 tail block.
+ 
+@@ -2619,7 +2840,10 @@
+     OUTPUT-canonical byte-1 emission path. ALL gate + target dims resolve from
+     the declarative ``dim_positions`` layout (no legacy-registry split).
+     """
+-    rules = _b1_to_output_rules()
++    _ob1 = _immb_ob1_carry_enabled()
++    # IMM-B rebake: the 32 OB1 nibble relays REPLACE the 16 one-hot decodes.
++    rules = _ax_byte1_ob1_relay_rules() if _ob1 else _b1_to_output_rules()
++    _expected = 2 * _OB1_WIDTH if _ob1 else _B1_TO_OUTPUT_HIDDEN_DIM
+ 
+     def bake(block, dim_positions, S):
+         from ...base_layers import PureFFN
+@@ -2645,9 +2869,9 @@
+                 d_model = None
+         if d_model is None:
+             d_model = 512
+-        assert len(rules) == _B1_TO_OUTPUT_HIDDEN_DIM, (
++        assert len(rules) == _expected, (
+             f"b1_to_output rule-count drift: produced {len(rules)}, "
+-            f"expected {_B1_TO_OUTPUT_HIDDEN_DIM}"
++            f"expected {_expected}"
+         )
+         ffn = PureFFN(d_model, len(rules))
+         dim_map = {}
+--- a/c4_release/neural_vm/unified_compiler/ops/model_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/model_ops.py
+@@ -2983,6 +2983,20 @@
+     flag=l8_operand_sp_disc_enabled, never_share=True,
+ )
+ 
++# IMM-B rebake (C4_REBAKE_IMMB_OB1_CARRY, DEFAULT-OFF): the full-byte AX byte-1
++# cross-step carry bands (l11_ops ``_AX_BYTE1_OB1_CARRY_SPEC``). Appended AFTER
++# the last existing band (same rationale as SP_ADDR_* above) so every other
++# band's dim position is byte-stable; flag-OFF omits both -> golden d_model.
++from .l11_ops import _immb_ob1_carry_enabled  # noqa: E402
++register_residual_band(
++    "OB1_LO_PREV_STEP", 16, owner="make_layer13_ax_byte1_ob1_carry_op",
++    flag=_immb_ob1_carry_enabled, never_share=True,
++)
++register_residual_band(
++    "OB1_HI_PREV_STEP", 16, owner="make_layer13_ax_byte1_ob1_carry_op",
++    flag=_immb_ob1_carry_enabled, never_share=True,
++)
++
+ 
+ def _ax_byte1_lo_dump_cell(lo: int) -> str:
+     """The carried-step LOW-nibble DUMP cell the LM head reads for nibble ``lo``.

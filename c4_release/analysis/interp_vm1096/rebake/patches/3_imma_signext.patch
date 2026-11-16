@@ -1,0 +1,153 @@
+diff --git a/c4_release/neural_vm/unified_compiler/ops/all_core_ops.py b/c4_release/neural_vm/unified_compiler/ops/all_core_ops.py
+index 263be6a..e53fb39 100644
+--- a/c4_release/neural_vm/unified_compiler/ops/all_core_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/all_core_ops.py
+@@ -293,6 +293,9 @@ def all_core_ops(
+         # 8.6 runs after all other L8 ops so the sentinel is visible to
+         # L9+ consumers without disturbing earlier-phase bakes.
+         make_layer8_sp_gathered_sentinel_op(),
++        # REBAKE defect 3 (IMM-A): flag-gated IMM byte-3 sign extension
++        # (C4_REBAKE_IMM_SIGNEXT, DEFAULT OFF -> not registered -> golden).
++        *([make_layer8_imm_signext_op()] if imm_signext_enabled() else []),
+         make_layer9_alu_op(alu_mode=alu_mode),
+         make_lev_addr_relay_op(),
+         make_lev_bp_to_pc_relay_op(),
+diff --git a/c4_release/neural_vm/unified_compiler/ops/l8_ops.py b/c4_release/neural_vm/unified_compiler/ops/l8_ops.py
+index 688633f..abee240 100644
+--- a/c4_release/neural_vm/unified_compiler/ops/l8_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l8_ops.py
+@@ -219,6 +219,11 @@ def _allocate_layer8_ffn_units(
+     allocator = FFNUnitAllocator()
+     for name, _legacy_start, n_units in _L8_FFN_UNIT_LAYOUT:
+         allocator.alloc(name, n_units)
++    if imm_signext_enabled():
++        # REBAKE defect 3 (IMM-A): two trailing units after the SP-gathered
++        # sentinel (first-fit -> 2056..2057). Flag-OFF: not allocated, the
++        # layout (and the golden hash) is unchanged.
++        allocator.alloc("layer8_imm_signext", _L8_IMM_SIGNEXT_UNITS)
+     if include_format_position_counter:
+         allocator.alloc(
+             "format_position_counter",
+@@ -3142,3 +3147,122 @@ def make_layer8_sp_gathered_sentinel_op() -> Operation:
+         smoke_tests={"all"},
+         spec_section="BLOG_SPEC.md#registers",
+     )
++
++
++# ---------------------------------------------------------------------------
++# REBAKE defect 3 (IMM-A): sign-extend a 24-bit-packed IMM immediate into
++# AX byte 3 at the IMM producing step.
++# ---------------------------------------------------------------------------
++#
++# ISA: the packed 24-bit immediate field is SIGN-extended (DraftVM fetch:
++# ``imm >= 0x800000 -> imm -= 0x1000000``; c4.c full-width ``a = *pc++``).
++# The code-token encoding (``run_vm._build_context``) emits 4 immediate bytes
++# ``(imm >> 8k) & 0xFF``: a 24-bit-packed ``imm24 >= 0x800000`` therefore
++# carries byte-3 token 0x00, while the compiler's NATIVE negative packing
++# (``op | (imm << 8)`` with a negative Python int) already carries 0xFF.
++# ``layer8_multibyte_routing`` copies the fetched byte (AX_CARRY_LO/HI, the
++# L8 multibyte-fetch head's relay of code byte k+1) into OUTPUT at AX byte
++# row k, so the byte-2 row predicts AX byte 3 = the raw token 0x00 -> the
++# model zero-extends.
++#
++# Fix (2 rules, same gate/scale shape as the route rules they correct): at
++# the IMM producing step's AX byte-2 row (IS_BYTE & H1[AX] & OP_IMM &
++# !MARK_AX & BYTE_INDEX_2), when the CURRENT token (= AX byte 2 = imm byte 2)
++# has its sign nibble set (CLEAN_EMBED_HI+8..15), move each fetched ZERO
++# nibble's mass from OUTPUT_*+0 to OUTPUT_*+15 (gate = the same
++# AX_CARRY_*+0 one-hot the route_*_0 unit is gated on, write +-8/S = the
++# route scale, so the relabel exactly cancels the route_*_0 write) -> a
++# fetched byte 3 of 0x00 emits 0xFF.  The native-negative packing (byte 3
++# already 0xFF: AX_CARRY_*+15 hot, *+0 cold) is only reinforced.  Scope
++# caveat (out of the 24-bit IMM field, 0 corpus instances): a NATIVE 32-bit
++# immediate whose byte 3 has exactly one zero nibble and whose byte 2 is
++# >= 0x80 (e.g. 0x01800000, 0xF0800000) gets that nibble relabelled too.
++# Carried (non-producing) steps are not OP_IMM at the byte rows, so the
++# rules are inert there (the carried AX bytes 2-3 are the separate
++# ax_hibyte_clear_allstep / IMM-B class, out of scope).
++#
++# Measured FFN-input values at the producing-step byte-2 row (golden
++# 1c04c3fd, rebake/imma_probe.py dims): IS_BYTE 1, H1[AX] 1, OP_IMM 5 (L8
++# head-4 relay), BYTE_INDEX_2 0.97, sign one-hot 1.  All-on sum 10.94 vs
++# threshold 10.4 (up ~= 54, like the route units' 50); missing the sign bit
++# or BYTE_INDEX_2 (the byte-0/1 rows) is >= 1.4 under it.
++
++_L8_IMM_SIGNEXT_UNITS = 2
++
++
++def imm_signext_enabled() -> bool:
++    """``C4_REBAKE_IMM_SIGNEXT`` (DEFAULT OFF -> golden byte-identical)."""
++    return _os_l8.environ.get("C4_REBAKE_IMM_SIGNEXT", "0") != "0"
++
++
++def _layer8_imm_signext_rules(S: float) -> tuple[FFNRule, ...]:
++    AX_I = marker_bank_index("AX")
++    conditions = (
++        ("IS_BYTE", 1.0),
++        (f"H1+{AX_I}", 1.0),
++        ("OP_IMM", 1.0),
++        ("MARK_AX", -4.0),
++        ("BYTE_INDEX_2", 2.0),
++    ) + tuple((f"CLEAN_EMBED_HI+{k}", 2.0) for k in range(8, 16))
++    # NOTE: AX_CARRY is deliberately NOT an up-path condition. It is
++    # unbounded on marker rows (the 40x-amplified FETCH relay: ~40 per hot
++    # nibble at the AX and PC markers), so any positive AX_CARRY term in the
++    # up path fires these units on marker rows (measured in the first cut:
++    # rewrote AX byte 0 at the AX marker and PC byte 0 at taken-JMP PC
++    # markers).  AX_CARRY_*+0 is used only as the multiplicative GATE (as in
++    # the route rules), so the zero-nibble relabel is per nibble: a fetched
++    # byte-3 nibble of 0 becomes F when byte 2's sign bit is set.
++    rules = []
++    for band, out in (("LO", "OUTPUT_LO"), ("HI", "OUTPUT_HI_THIS_STEP")):
++        rules.append(multi_way_and_rule(
++            name=f"l8_imm_signext_byte3_{band.lower()}",
++            conditions=conditions,
++            threshold=10.4,
++            gate=f"AX_CARRY_{band}+0",
++            writes=((f"{out}+15", 8.0 / S), (f"{out}+0", -8.0 / S)),
++        ))
++    return tuple(rules)
++
++
++def make_layer8_imm_signext_ir(S: float = 100.0) -> CompilerIR:
++    ir = CompilerIR()
++    ir.layer(0).ffn.rules.extend(_layer8_imm_signext_rules(S))
++    return ir
++
++
++def make_layer8_imm_signext_op() -> Operation:
++    """L8 FFN (REBAKE defect 3, ``C4_REBAKE_IMM_SIGNEXT``): IMM byte-3 sign
++    extension at the producing step. Registered only when the flag is on."""
++
++    def bake(block, dim_positions, S):
++        proxy = _as_setdim_proxy(dim_positions)
++        allocator = _allocate_layer8_ffn_units()
++        block.ffn._l8_unit_allocator = allocator
++        start_unit = _l8_ffn_range_start(allocator, "layer8_imm_signext")
++        rules = _layer8_imm_signext_rules(S)
++        dim_map = Primitives.dim_positions_from_bd(
++            proxy, Primitives.ffn_rule_dim_names(rules))
++        Primitives.lower_ffn_rules(block.ffn, rules, dim_map,
++                                   start_unit=start_unit, S=S)
++
++    return Operation(
++        name="layer8_imm_signext",
++        slot_share=("ffn_units",),
++        reads={"IS_BYTE", "H1", "OP_IMM", "MARK_AX", "BYTE_INDEX_2",
++               "CLEAN_EMBED_HI", "AX_CARRY_LO", "AX_CARRY_HI"},
++        writes={"OUTPUT_LO", "OUTPUT_HI_THIS_STEP"},
++        kind="block",
++        declarative_bake_fn=bake,
++        declarative_authority="spec_generated",
++        compiler_ir=make_layer8_imm_signext_ir(),
++        target_op_name="layer10_byte_passthrough",
++        migrated=True,
++        ffn_units_used=_L8_SP_GATHERED_SENTINEL_UNIT + 1 + _L8_IMM_SIGNEXT_UNITS,
++        opcodes={"OP_IMM"},
++        requires={
++            "after": "layer8_sp_gathered_sentinel",
++            "same_layer_as": "layer8_alu",
++        },
++        smoke_tests={"all"},
++        spec_section="BLOG_SPEC.md#how-bytecode-is-passed-to-the-network",
++    )

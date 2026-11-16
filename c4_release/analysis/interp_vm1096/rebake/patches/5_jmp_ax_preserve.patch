@@ -1,0 +1,122 @@
+diff --git a/c4_release/neural_vm/unified_compiler/ops/l16_ops.py b/c4_release/neural_vm/unified_compiler/ops/l16_ops.py
+index 1ce011c..f7a5442 100644
+--- a/c4_release/neural_vm/unified_compiler/ops/l16_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l16_ops.py
+@@ -493,6 +493,9 @@ def _layer16_lev_routing_unit_total() -> int:
+     legacy 827 (byte-identical golden).
+     """
+     base = 827
++    if os.environ.get("C4_REBAKE_JMP_AX_PRESERVE", "0") != "0":
++        # the 16 l16_jmp_ax_preserve_lo_k rules are retired (rebake defect 5)
++        base -= 16
+     if no_stack0_emit_enabled():
+         return base + _L16_NO_STACK0_EMIT_EXTRA_UNITS
+     return base
+@@ -1841,7 +1844,18 @@ def _layer16_lev_routing_rules(S: float) -> tuple[FFNRule, ...]:
+         (dim_ref('marker', 'MEM'), -10.0),
+     )
+     jmp_ax_preserve = 50.0 / S
+-    for k in range(16):
++    # C4_REBAKE_JMP_AX_PRESERVE (rebake defect 5): this family exists only to
++    # counter the fetched JMP immediate that L6 head 2 leaks into
++    # OUTPUT/AX_CARRY at the AX marker.  It is LO-only (the leaked high
++    # nibble survives) and its symmetric -cancel arms drive every other
++    # OUTPUT_LO / AX_CARRY_LO lane to ~-29, which flips the 1e11-scale
++    # AX_CARRY_LO+0 blocker of an L21 tail unit into a 1.7e12 enabler that
++    # forces OUTPUT = 0x02 (the emitted "PC_OFFSET" AX byte 0).  With the
++    # leak removed at its source (l6 head 2 MARK_AX blocker, same flag) the
++    # plain L6 JMP AX route already relays the held AX, so the family is
++    # retired under the flag.  OFF -> byte-identical golden.
++    _jmp_ax_rebake = os.environ.get("C4_REBAKE_JMP_AX_PRESERVE", "0") != "0"
++    for k in range(0 if _jmp_ax_rebake else 16):
+         extra_conditions = [(f"FETCH_LO+{k}", -2.0)]
+         if k == 11:
+             # The REG_AX marker row can carry a weak low-11 artifact through
+diff --git a/c4_release/neural_vm/unified_compiler/ops/l6_ops.py b/c4_release/neural_vm/unified_compiler/ops/l6_ops.py
+index 63fd3bd..620e279 100644
+--- a/c4_release/neural_vm/unified_compiler/ops/l6_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l6_ops.py
+@@ -740,6 +740,34 @@ def _layer6_jsr_ax_route_rules(S: float) -> tuple[FFNRule, ...]:
+ def _layer6_jmp_ax_route_rules(S: float) -> tuple[FFNRule, ...]:
+     """CompilerIR rules for L6 JMP AX_CARRY -> OUTPUT units 160..191."""
+ 
++    if _os.environ.get("C4_REBAKE_JMP_AX_PRESERVE", "0") != "0":
++        # Rebake defect 5: with L6 head 2's AX-marker leak closed (same
++        # flag), this route is the SOLE relay of the held AX at a JMP step
++        # (the L16 jmp_ax_preserve family is retired).  The legacy form
++        # (OP_JMP + MARK_AX + HAS_SE >= 6.5) clears its threshold by only
++        # ~0.5 at the runtime OP_JMP broadcast amplitude (~5.0 at L6), so
++        # it writes OUTPUT at ~1x the AX_CARRY cell (vs ~4x for the
++        # BZ/BNZ/NOP routes).  Re-weighted so the later-step AX-marker row
++        # clears by ~2 (write ~4x, matching the sibling routes) while every
++        # wrong context stays >= 2 below threshold:
++        #   later-step AX row  5 + 4 + 4*0.99           = 12.96  (T = 11)
++        #   first-step AX row  5 + 4 + 0                =  9     (off)
++        #   JMP non-AX marker  5.4 + 4*0.99             =  9.4   (off)
++        #   non-JMP AX row     0 + 4 + 4                =  8     (off)
++        #   PC / byte rows     MARK_PC -8 / IS_BYTE -10          (off)
++        return _layer6_ax_output_route_rules(
++            name_prefix="l6_jmp_ax_to_output",
++            threshold=11.0,
++            conditions=(
++                ("OP_JMP", 1.0),
++                ("MARK_AX", 4.0),
++                ("HAS_SE", 4.0),
++                ("MARK_PC", -8.0),
++                ("IS_BYTE", -10.0),
++            ),
++            S=S,
++        )
++
+     return _layer6_ax_output_route_rules(
+         name_prefix="l6_jmp_ax_to_output",
+         threshold=6.5,
+@@ -3236,14 +3264,46 @@ def _layer6_attn_head_specs(BD) -> tuple[DeclarativeAttentionHeadSpec, ...]:
+     ))
+ 
+     # Head 2: first-step JMP relay, PC marker self-attends to fetched target.
++    #
++    # C4_REBAKE_JMP_AX_PRESERVE (rebake defect 5): the ``OP_JMP * 20L`` term
++    # is sized for an OP_JMP one-hot of ~1, but the in-step OP broadcast
++    # puts OP_JMP at ~5.0-5.4 on EVERY row of a JMP step, so the query is
++    # ~+3900 on the AX-marker row and the AX byte rows too (the -L MARK_AX /
++    # HAS_SE blockers are 80x too small): those rows attend the PC marker
++    # and the fetched JMP immediate is relayed into AX_CARRY there
++    # (measured at the AX marker: AX_CARRY_LO = 40.0 on the fetched nibble
++    # vs the held AX at 1.0).  The L6 JMP AX route then emits the jump
++    # target as AX, and the leaked AX_CARRY at the AX byte rows trips the
++    # AX byte-1..3 carry machinery.  Flag ON adds a PC-marker-only window
++    # (+W at MARK_PC, -W CONST, W = 200L > 20L * max OP_JMP): the PC-marker
++    # query is UNCHANGED (+W - W = 0) while every non-PC row's query is
++    # pushed to <= -W + 20L*5.4 < 0, so the head is exactly the declared
++    # PC-marker relay.  OFF -> byte-identical golden.
++    _jmp_ax_rebake = _os.environ.get("C4_REBAKE_JMP_AX_PRESERVE", "0") != "0"
+     h2_q = [
+-        AP(0, BD.MARK_PC, L),
++        AP(0, BD.MARK_PC, L * 201.0 if _jmp_ax_rebake else L),
+         AP(0, BD.HAS_SE, -L),
+         AP(0, BD.MARK_AX, -L),
+         AP(0, BD.OP_JMP, L * 20),
+-        AP(0, BD.CONST, -L * 20),
++        AP(0, BD.CONST, -L * 220.0 if _jmp_ax_rebake else -L * 20),
+     ]
+     h2_k = [AP(0, BD.MARK_PC, L)]
++    if _jmp_ax_rebake:
++        # Rebake defect 5: a non-PC query now scores every key <= 0, but the
++        # non-PC keys score EXACTLY 0 (K is MARK_PC-only), so on a JMP step
++        # the head still spreads ~uniformly over the step's rows and averages
++        # their FETCH lanes into AX_CARRY (measured residual leak 0.29 at the
++        # AX marker, enough to trip the AX byte-1..3 dump at the byte rows).
++        # A JMP-scoped uniform key bias (Q slot 1 = OP_JMP*L, K slot 1 =
++        # -CONST*L/10 -> every score shifted by -OP_JMP*L^2/10, ~-156 after
++        # 1/sqrt(HD) at the broadcast OP_JMP ~5) lets the softmax1 anchor
++        # absorb a non-PC query of a JMP step entirely, while the designed
++        # PC-marker query (q0 >= L*OP_JMP at the lowest, score >= +312*OP_JMP)
++        # still selects its PC key.  On every non-JMP row OP_JMP ~ 0 so the
++        # shift vanishes: head 2's softmax there is unchanged (the PC keys
++        # were already scored at <= -6250 by the legacy -20L CONST term).
++        h2_q.append(AP(1, BD.OP_JMP, L))
++        h2_k.append(AP(1, BD.CONST, -L / 10.0))
+     h2_v = [AP(1, BD.OP_JMP, 1.0)]
+     h2_o = [AO(BD.CMP + 0, 1, 1.0)]
+     for k in range(16):

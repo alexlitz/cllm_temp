@@ -1,0 +1,178 @@
+diff --git a/c4_release/neural_vm/unified_compiler/isa_semantics_dsl.py b/c4_release/neural_vm/unified_compiler/isa_semantics_dsl.py
+index 3d4d36f..1db0a57 100644
+--- a/c4_release/neural_vm/unified_compiler/isa_semantics_dsl.py
++++ b/c4_release/neural_vm/unified_compiler/isa_semantics_dsl.py
+@@ -1397,6 +1397,20 @@ class ConsumerLookaheadGateSpec:
+         pc_chain_gate_marker: the marker dim the chain FFN gates on (the
+             relayed-PC AX row). Also the chain ``scope``.
+         pc_chain_magnitude: per-nibble write magnitude (chain ``magnitude=``).
++        pc_chain_freshness_key / pc_chain_first_step_value: optional FIRST-STEP
++            semantics of the chain (both ``None`` => the legacy chain, byte-
++            identical). When set, every chain rule additionally requires the
++            freshness key (``HAS_SE``: 0 at VM step 0, ~1 afterwards) and two
++            constant rules write ``pc_chain_first_step_value`` (the byte address
++            of the instruction AFTER the first executed one = PC_OFFSET +
++            INSTR_WIDTH) into the band at ``gate_marker AND NOT key``. Reason:
++            at step 0 there is no previous step, so the chain's source (the
++            L4-relayed current PC in EMBED) is the SUPERPOSITION of the initial
++            PC (PC_OFFSET) and the L3 first-step PC-next default (PC_OFFSET +
++            INSTR_WIDTH) that L3 also writes into EMBED; adding the offset to
++            that mixture yields a spurious nibble carry (lo 10 -> lo 2 + hi
++            carry), i.e. the 0x1A = 26 return address after a step-0 JSR
++            (rebake defect 6, C4_REBAKE_JSR_RA).
+ 
+         opcode_band_lo / opcode_band_hi: the fetched-opcode band names (16 each
+             — the consumer's opcode-byte nibble one-hots). Written by the fetch
+@@ -1485,6 +1499,8 @@ class ConsumerLookaheadGateSpec:
+     feature_flag: Optional[Callable[[], bool]] = None
+ 
+     pc_chain_magnitude: float = 2.0
++    pc_chain_freshness_key: Optional[str] = None
++    pc_chain_first_step_value: Optional[int] = None
+ 
+     fetch_addr_weight: float = 20.0
+     fetch_marker_weight: float = 20.0
+@@ -1645,13 +1661,23 @@ def consumer_lookahead_gate(
+     # (2) PC+offset nibble-rotation chain rules. Reuses the declarative L4
+     #     chain (the same one L4 uses for PC+1..+4) with ``offset=pc_offset``.
+     pc_chain_hidden_dim = 32 + 32 * spec.pc_offset  # offset, with carry
++    _first_step = (spec.pc_chain_freshness_key is not None
++                   and spec.pc_chain_first_step_value is not None)
++    if (spec.pc_chain_freshness_key is None) != (
++            spec.pc_chain_first_step_value is None):
++        raise ValueError(
++            f"ConsumerLookaheadGateSpec({spec.name!r}): pc_chain_freshness_key "
++            "and pc_chain_first_step_value must be set together"
++        )
++    if _first_step:
++        pc_chain_hidden_dim += 2  # the first-step constant lo/hi rules
+ 
+     def pc_chain_rules_builder(S: float) -> Tuple[FFNRule, ...]:
+         # Lazy import: the L4 chain helper lives in the ops package; importing
+         # it at module scope would create an import cycle (l4_ops imports the
+         # registry which this module's siblings populate).
+         from .ops.l4_ops import _nibble_rotation_chain_rules
+-        return _nibble_rotation_chain_rules(
++        rules = _nibble_rotation_chain_rules(
+             name_prefix=f"{spec.name}_pc{spec.pc_offset}_ax",
+             gate_marker_name=spec.pc_chain_gate_marker,
+             source_lo_name=spec.pc_chain_source_lo, source_lo_offset=0,
+@@ -1660,8 +1686,34 @@ def consumer_lookahead_gate(
+             target_hi_name=spec.pc_band_hi, target_hi_offset=0,
+             offset=spec.pc_offset, with_carry=True, S=S,
+             magnitude=spec.pc_chain_magnitude,
++            condition_names=((spec.pc_chain_freshness_key,)
++                             if _first_step else ()),
+             scope=spec.pc_chain_gate_marker,
+         )
++        if _first_step:
++            # Step 0: the chain is dark (freshness key absent) and the band is
++            # the CONSTANT next-instruction address (the first executed
++            # instruction is always code[0]). Same per-nibble magnitude as a
++            # unit-gate chain write (0.5 * S * magnitude / S).
++            _v = int(spec.pc_chain_first_step_value)
++            _conds = ((f"{spec.pc_chain_gate_marker}+0", 1.0),
++                      (spec.pc_chain_freshness_key, -1.0))
++            _scale = spec.pc_chain_magnitude / S
++            rules = tuple(rules) + (
++                multi_way_and_rule(
++                    name=f"{spec.name}_pc{spec.pc_offset}_ax_first_step_lo",
++                    conditions=_conds, threshold=0.5,
++                    writes=((f"{spec.pc_band_lo}+{_v & 0xF}", _scale),),
++                    scope=spec.pc_chain_gate_marker,
++                ),
++                multi_way_and_rule(
++                    name=f"{spec.name}_pc{spec.pc_offset}_ax_first_step_hi",
++                    conditions=_conds, threshold=0.5,
++                    writes=((f"{spec.pc_band_hi}+{(_v >> 4) & 0xF}", _scale),),
++                    scope=spec.pc_chain_gate_marker,
++                ),
++            )
++        return rules
+ 
+     # (3) Opcode-fetch head: DERIVED by the generic :func:`fetch` FETCH primitive.
+     #     The PC+offset lookahead fetch is the SAME content-address copy as the
+@@ -1782,6 +1834,8 @@ def consumer_lookahead_gate(
+     # declare them on its Operation.
+     pc_chain_reads = {spec.pc_chain_gate_marker,
+                       spec.pc_chain_source_lo, spec.pc_chain_source_hi}
++    if _first_step:
++        pc_chain_reads.add(spec.pc_chain_freshness_key)
+     pc_chain_writes = {spec.pc_band_lo, spec.pc_band_hi}
+ 
+     fetch_reads = {spec.fetch_marker, spec.fetch_const, spec.fetch_has_se,
+diff --git a/c4_release/neural_vm/unified_compiler/ops/l10_ops.py b/c4_release/neural_vm/unified_compiler/ops/l10_ops.py
+index 2f99291..ce02c8c 100644
+--- a/c4_release/neural_vm/unified_compiler/ops/l10_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l10_ops.py
+@@ -8499,7 +8499,18 @@ def _tail_bit32_result_correction_rules() -> tuple[FFNRule, ...]:
+                 ("OUTPUT_LO+2", 0.1),
+                 ("OUTPUT_HI_THIS_STEP+0", 0.1),
+                 ("IS_BYTE", -1000.0),
+-                ("HAS_SE", -1000.0),
++                # C4_REBAKE_JSR_RA (rebake defect 6, part 2): the rule is the
++                # FIRST-STEP (initial) JMP corrector, but -1000 on HAS_SE is
++                # NOT a hard blocker against its own 0.1-weighted OUTPUT
++                # terms: at a LEV PC marker of an ENT-with-locals frame the
++                # L20 LEV routing leaves OUTPUT_HI+0 ~7e4, the rule clears
++                # threshold through the OUTPUT term alone and stamps PC byte0
++                # high nibble 1 (jsr_ent8_lev: RA 0x0A -> 0x1A = 26). Flag-ON
++                # makes the first-step guard a hard blocker (same scale as the
++                # marker blockers); flag-OFF keeps the golden -1000.
++                ("HAS_SE", (-1_000_000.0
++                            if os.environ.get("C4_REBAKE_JSR_RA", "0") != "0"
++                            else -1000.0)),
+                 ("MARK_AX", -1000000.0),
+                 ("MARK_SP", -1000000.0),
+                 ("MARK_BP", -1000000.0),
+diff --git a/c4_release/neural_vm/unified_compiler/ops/l5_ops.py b/c4_release/neural_vm/unified_compiler/ops/l5_ops.py
+index b01fc54..1632ee9 100644
+--- a/c4_release/neural_vm/unified_compiler/ops/l5_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l5_ops.py
+@@ -102,6 +102,26 @@ _PRIOR_ARITH_OPCODES = (
+ # built #221 so the migration is byte-identical (the generator registers the
+ # six bands as an import-time side effect, exactly where the hand-built
+ # register_residual_band calls sat).
++from ...constants import INSTR_WIDTH as _RA_INSTR_WIDTH  # noqa: E402
++from ...constants import PC_OFFSET as _RA_PC_OFFSET  # noqa: E402
++
++
++def _rebake_jsr_ra_enabled() -> bool:
++    """``C4_REBAKE_JSR_RA`` (rebake defect 6, DEFAULT-OFF -> golden 1c04c3fd).
++
++    The JSR return address L15 head 15 (savedra) delivers at LEV is the
++    ``LOOKAHEAD_PC`` band (= current PC + INSTR_WIDTH) read off the JSR step's
++    AX-marker row. At VM step 0 the chain's EMBED source is the superposition
++    of the initial PC (PC_OFFSET) and the L3 first-step PC-next default that L3
++    also writes into EMBED; +8 over that mixture carries spuriously and the band
++    decodes 0x1A = 26 -> a step-0 JSR returns to code[3] instead of code[1].
++    ON: the chain is gated on ``HAS_SE`` (non-first steps, unchanged
++    semantics) and the first step writes the constant PC_OFFSET + INSTR_WIDTH
++    (the instruction after code[0], the only instruction step 0 can execute).
++    """
++    return os.environ.get("C4_REBAKE_JSR_RA", "0") != "0"
++
++
+ _ARITH_CONSUMER_SPEC = ConsumerLookaheadGateSpec(
+     name="stack0_arith_consumer",
+     feature_flag=_stack0_next_arith_enabled,
+@@ -113,6 +133,9 @@ _ARITH_CONSUMER_SPEC = ConsumerLookaheadGateSpec(
+     fetch_addr_key="ADDR_KEY",
+     fetch_clean_embed_lo="CLEAN_EMBED_LO", fetch_clean_embed_hi="CLEAN_EMBED_HI",
+     fetch_marker="MARK_AX", fetch_const="CONST", fetch_has_se="HAS_SE",
++    pc_chain_freshness_key=("HAS_SE" if _rebake_jsr_ra_enabled() else None),
++    pc_chain_first_step_value=((_RA_PC_OFFSET + _RA_INSTR_WIDTH)
++                               if _rebake_jsr_ra_enabled() else None),
+     consumer_opcodes=_NEXT_ARITH_OPCODES,
+     consumer_flag_band="STACK0_B0_NEXT_ARITH",
+     relay_target_marker="MARK_STACK0",
+@@ -1057,7 +1080,8 @@ def make_lookahead_pc8_chain_op() -> Operation:
+ 
+     return Operation(
+         name="lookahead_pc8_chain",
+-        reads={"MARK_AX", "EMBED_LO", "EMBED_HI"} if enabled else set(),
++        reads=(set(_ARITH_CONSUMER_GATE.pc_chain_reads) if enabled
++               else set()),
+         writes={"LOOKAHEAD_PC_LO", "LOOKAHEAD_PC_HI"} if enabled else set(),
+         kind="block",
+         # Host on the L4 FFN block (physical block right after the PC relay)
