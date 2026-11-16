@@ -152,8 +152,10 @@ The compact §653 log-sink divide is the fits-0.5B path: DIVMOD 51,367 → **8,1
 FFN → lean), core U 69,223 → 25,983, 6 → 4 tokens per DIV, and it **FITS stock Qwen2.5-0.5B's
 layers: ≤24 layers per token** (d_model 411 ≤ 896, FFN 1124 ≤ 4864) in the literal-0.5B token
 pipeline (the 113-layer figure is the single-forward build's depth, not the 0.5B's), byte-exact incl.
-full-32-bit. Its key efficiency step beyond the naive log-sink: the reciprocal is **host-seeded**
-(exact 1/b written at bake time; no log/exp lanes, no Newton at inference). The minimal form is
+full-32-bit. ⚠ CAVEAT: in the 0.5B token pipeline the reciprocal is **host-supplied**
+(the runner writes exact 1/b into the activations at runtime — `_token_pipeline_divmod.py:392`);
+the in-model softmax1-sink reciprocal runs only in the 113-layer single-forward build. Wiring the
+sink head into the 0.5B pipeline is not yet built. State this in the post. The minimal form is
 the ~186-nnz `DivModCell` reciprocal core. Proof: ε_r ≤ 2.109e−15 **exhausted over all 2³²−1
 divisors** + the ±1 corrector lemma in Z3 and Lean → DIV/MOD byte-exact ∀ pairs.
 **Use the diagrams in `c4_release/docs/DIVMOD_LOGSINK_DIAGRAM.md`** (mermaid: the 4-step

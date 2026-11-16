@@ -39,14 +39,17 @@ in both Z3 and Lean (`div_corrector`). MOD is the remainder of the same computat
 
 ## 2. Inside the 0.5B model (the #923 whole-ISA pipeline)
 
-**The key efficiency step beyond the naive log-sink:** in the token pipeline — the
-variant that must FIT stock Qwen2.5-0.5B — the reciprocal is **host-seeded**: `1/b` is
-computed exactly on the host at bake time and written straight into the weights
-(`RECIP2 := RECIP`, Newton steps skipped). The on-model §653 log-sink head (the thing
-L9 exhausts) is the *single-forward* build's mechanism; the 0.5B pipeline doesn't even
-run it at inference — no log/exp lanes, no Newton, just the precomputed reciprocal
-lane feeding `qf = a·r`. The divide the 0.5B executes is: seed → round → one multiply
-→ ±1.
+**⚠ Correction (2026-11-16): the 0.5B token pipeline does NOT compute the reciprocal in-model.**
+"Host-seeded" means the *runner* computes the exact fp64 `1/b` and writes it into the `LS_RECIP`
+activation band at runtime (`c4_min/_token_pipeline_divmod.py:392-409`, the seed block is an
+identity passthrough; `:553` / `:687` write `x[ext.RECIP] = recip`); `RECIP2 := RECIP` skips the
+Newton steps. It is not baked into the weights and is not an efficiency construction — it was a
+test harness choice to exercise the downstream chain "without re-baking the RoPE-lane sink CAM".
+The genuine in-model §653 softmax1-sink reciprocal runs byte-exact in the **single-forward build**
+(`_e2e_battery_916`, 42/42) — which is 113 layers, not the 0.5B's 24. Wiring the sink head into the
+0.5B token pipeline (one attention op, 8 digit lanes; expected to fit) is **not yet built or
+measured**. So: everything *after* the reciprocal fits the 0.5B per-token (≤24 L/token); the
+reciprocal itself is host-supplied there.
 
 The 0.5B registers are **nibble-encoded** (8×4-bit per value), so the port keeps that
 spine but pays three per-digit decomposes the fp64 cell never needs:
@@ -54,7 +57,7 @@ spine but pays three per-digit decomposes the fp64 cell never needs:
 ```mermaid
 flowchart TB
     subgraph spine ["the §653 spine (shared with the fp64 cell)"]
-        R1["reciprocal-sink attn → r = 1/b"] --> NW["+2 Newton steps<br/>(pipeline: host-seeded<br/>exact reciprocal)"]
+        R1["reciprocal-sink attn → r = 1/b"] --> NW["+2 Newton steps<br/>(0.5B pipeline: runner supplies<br/>exact 1/b — NOT in-model)"]
         NW --> QF["qf = a·r → q-seed"]
     end
     subgraph nib ["nibble-band adaptations (unavoidable)"]
