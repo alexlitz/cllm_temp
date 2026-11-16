@@ -146,13 +146,17 @@ all still exactly how it works. Just finish the "TODO cleanup and add graph" ite
 multiply in 6 weights, schoolbook multiply (byte-level: 10 partials, 3 carry rounds, skip
 i+j≥threshold overflow), base-16 long division by threshold counting, mod = div-subroutine +
 mul + sub, bitwise = per-nibble lookup tables. All correct and still shipped.
-⚠️ **REVISE the Division section's honesty.** The draft presents three ideas (log-attention,
-long division, log-sink-via-attention). The *shipped* production path is **long division /
-recurrent divmod**; the elegant **log-sink attention division is designed but does not fit** —
-its depth (the recurrent divmod variant is ~291 layers) blows the stock 24-layer budget, so it's
-**not the wired path**. Keep the beautiful log-sink derivation, but label it "the construction I'd
-use with more depth / native float; the shipped model uses long division." (This matches the
-project note: "log-sink div not yet wired.")
+⚠️ **REVISE the Division section — the log-sink divide SHIPS now (2026-11-16 update).** The
+Sep note here ("log-sink designed but does not fit; shipped path is long division") is OBSOLETE.
+The compact §653 log-sink divide is the fits-0.5B path: DIVMOD 51,367 → **8,127 nnz** (74% of the
+FFN → lean), core U 69,223 → 25,983, 153 → 113 layers, 6 → 4 tokens per DIV, byte-exact incl.
+full-32-bit. Its key efficiency step beyond the naive log-sink: the reciprocal is **host-seeded**
+(exact 1/b written at bake time; no log/exp lanes, no Newton at inference). The minimal form is
+the ~186-nnz `DivModCell` reciprocal core. Proof: ε_r ≤ 2.109e−15 **exhausted over all 2³²−1
+divisors** + the ±1 corrector lemma in Z3 and Lean → DIV/MOD byte-exact ∀ pairs.
+**Use the diagrams in `c4_release/docs/DIVMOD_LOGSINK_DIAGRAM.md`** (mermaid: the 4-step
+algorithm, the 0.5B nibble pipeline, the proof layer) + its before/after table. Long division
+becomes the "schoolbook baseline we replaced" (escape hatch `C4_DIVMOD_SCHOOLBOOK=1`).
 ⚠️ Also note the Qwen-baked path had a real multi-byte MUL/DIV/MOD arch-block history (L15/L20
 result corruptors, d_model pressure) that the *clean minimal VM* doesn't have — the minimal-VM
 constructions in the draft are the honest, working ones; don't let a reader assume the 0.5B path
@@ -177,7 +181,9 @@ insight is what makes Doom's present cheap — see §New/Doom below (host-offloa
 ### MoE Routing / Internal Representation / Efficient Floor / Efficient Exp
 ✅ **HOLDS** — opcode-routed experts (avoid interference + reuse residual dims), 8-nibble values
 (⚠ not 16), efficient floor via per-nibble range checks / rescale-subtract, exp via log-sink.
-All still exact.
+All still exact. ⚠️ (2026-11-16) **No magic floor** (user directive): if the draft's "Efficient
+Floor" uses the §555 `((x−0.5)+2⁵²)−2⁵²` trick, replace it — the deployed divide rounds with a
+plain `.round()` and the ±1 correctors carry correctness (proven ∀ 2⁶⁴ pairs).
 
 ### Memory Allocation and Freeing
 ✅ **HOLDS** and it's a highlight — bump allocator (+4), free = overwrite-with-zero ⇒ ZFOD ⇒
@@ -343,8 +349,8 @@ for "fast" is host dispatch / schedule build, not FLOPs; (d) a real, large, unfo
 - Opcode table numbering (64/65/41/42; separate 38/39/40) → current 40-op set, HALT=38 alias.
 - "16 4-bit nibbles" ↔ "32-bit" → **8 nibbles / 32-bit**, BYTES_PER_REG=4.
 - "C4 only supports int and chars" → native float + soft-float + full C90 front-end.
-- Log-sink attention division reads as shipped → it's **designed but depth-infeasible**; shipped
-  path is long division. Label it.
+- ~~Log-sink division is designed but depth-infeasible~~ → **SUPERSEDED (2026-11-16): log-sink
+  (host-seeded reciprocal) IS the shipped 0.5B divide**, proven ∀; see DIVMOD_LOGSINK_DIAGRAM.md.
 - Weight counts (5,487/1,397/800) are the **minimal VM**, not the Qwen-0.5B model — say so.
 - Fully-vanilla register frame had a **template-add assist** — don't imply zero assists.
 
