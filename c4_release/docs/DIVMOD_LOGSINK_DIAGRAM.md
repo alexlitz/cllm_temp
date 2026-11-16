@@ -78,7 +78,8 @@ round-to-nearest snap `N−ε → N`.
 |---|---|---|---|
 | DIVMOD nnz / blocks | 51,367 / 127 (**74% of FFN**) | **8,127 / 87** | 6.3× leaner divide |
 | CORE non-zero U | 69,223 | **25,983** | 2.66× leaner model |
-| geometry | 153 L, inter 2422 | 113 L, inter 1124 | shallower + narrower |
+| single-forward geometry | 153 L, inter 2422 | 113 L, inter 1124 | shallower + narrower |
+| 0.5B token pipeline | ≤24 L/token | **≤24 L/token** (fits Qwen2.5-0.5B's 24 layers) | |
 | tokens per DIV | 6 | **4** | |
 | byte-exactness | 42/42 + 400/400 wide | same, **plus** 16/16 full-32-bit named, 600/600 random | no accuracy cost |
 

@@ -149,7 +149,9 @@ mul + sub, bitwise = per-nibble lookup tables. All correct and still shipped.
 ⚠️ **REVISE the Division section — the log-sink divide SHIPS now (2026-11-16 update).** The
 Sep note here ("log-sink designed but does not fit; shipped path is long division") is OBSOLETE.
 The compact §653 log-sink divide is the fits-0.5B path: DIVMOD 51,367 → **8,127 nnz** (74% of the
-FFN → lean), core U 69,223 → 25,983, 153 → 113 layers, 6 → 4 tokens per DIV, byte-exact incl.
+FFN → lean), core U 69,223 → 25,983, 6 → 4 tokens per DIV, and it **FITS stock Qwen2.5-0.5B's
+layers: ≤24 layers per token** (d_model 411 ≤ 896, FFN 1124 ≤ 4864) in the literal-0.5B token
+pipeline (the 113-layer figure is the single-forward build's depth, not the 0.5B's), byte-exact incl.
 full-32-bit. Its key efficiency step beyond the naive log-sink: the reciprocal is **host-seeded**
 (exact 1/b written at bake time; no log/exp lanes, no Newton at inference). The minimal form is
 the ~186-nnz `DivModCell` reciprocal core. Proof: ε_r ≤ 2.109e−15 **exhausted over all 2³²−1
