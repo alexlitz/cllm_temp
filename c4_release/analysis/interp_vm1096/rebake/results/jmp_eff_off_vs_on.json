@@ -1,0 +1,227 @@
+{
+ "base": {
+  "file": "results/jmp_eff_f0.json",
+  "build": {
+   "alu_mode": "efficient",
+   "state_dict_sha256": "24cbe52d06a8ce9172f5953d79b8ff629cb51b06e5a36f2b0e8f66a08125f6c3",
+   "equals_golden_1c04c3fd": false,
+   "n_blocks": 62,
+   "d_model": 1221,
+   "n_params": 717106490,
+   "build_wall_s": 135.7
+  },
+  "flags": {
+   "C4_REBAKE_JMP_AX_PRESERVE": "0"
+  }
+ },
+ "new": {
+  "file": "results/jmp_eff_f1.json",
+  "build": {
+   "alu_mode": "efficient",
+   "state_dict_sha256": "9c9f2d5d828bb76885df54b08e0a95ae91312e5063b52006e91bbb2f6f21cc8b",
+   "equals_golden_1c04c3fd": false,
+   "n_blocks": 62,
+   "d_model": 1221,
+   "n_params": 717047850,
+   "build_wall_s": 137.5
+  },
+  "flags": {
+   "C4_REBAKE_JMP_AX_PRESERVE": "1"
+  }
+ },
+ "diff": {},
+ "prod": {
+  "p1": {
+   "counts": {
+    "same": 12,
+    "flip_to_pass": 1
+   },
+   "n_pass_base": 9,
+   "n_pass_new": 10,
+   "rows": [
+    {
+     "name": "bnz_backedge",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "base": [
+      "fail",
+      11,
+      null
+     ],
+     "new": [
+      "fail",
+      11,
+      null
+     ]
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "jmp_backedge_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_byteform",
+     "verdict": "flip_to_pass",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  }
+ }
+}

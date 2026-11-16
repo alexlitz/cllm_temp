@@ -1,0 +1,88 @@
+{
+ "base_hash": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+ "new_hash": "745fb56384b7fc0be6450ca13f58f3301c7e64439271bb77efd22540342900be",
+ "flags": {
+  "C4_REBAKE_IMM_SIGNEXT": "1"
+ },
+ "diff": {
+  "t1": {
+   "n_programs": 11,
+   "n_identical": 9,
+   "changed": [
+    {
+     "name": "psh_max24",
+     "base_n": 8,
+     "new_n": 7,
+     "removed": [
+      [
+       0,
+       9,
+       0,
+       255
+      ]
+     ],
+     "added": []
+    },
+    {
+     "name": "imm_edges",
+     "base_n": 3,
+     "new_n": 1,
+     "removed": [
+      [
+       1,
+       9,
+       0,
+       255
+      ],
+      [
+       2,
+       9,
+       0,
+       255
+      ]
+     ],
+     "added": []
+    }
+   ]
+  },
+  "p1": {
+   "n_programs": 49,
+   "n_identical": 47,
+   "changed": [
+    {
+     "name": "immA_fork_24bit_0xffffff",
+     "base_n": 7,
+     "new_n": 6,
+     "removed": [
+      [
+       0,
+       9,
+       0,
+       255
+      ]
+     ],
+     "added": []
+    },
+    {
+     "name": "immA_fork_24bit_0x800000",
+     "base_n": 5,
+     "new_n": 4,
+     "removed": [
+      [
+       0,
+       9,
+       0,
+       255
+      ]
+     ],
+     "added": []
+    }
+   ]
+  },
+  "fx8": "no-baseline"
+ },
+ "prod": {
+  "p1": "no-baseline",
+  "fx8": "no-baseline"
+ }
+}

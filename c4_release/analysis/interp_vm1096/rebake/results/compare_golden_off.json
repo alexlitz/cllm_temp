@@ -1,0 +1,157 @@
+{
+ "build": {
+  "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "equals_golden_1c04c3fd": true,
+  "n_blocks": 60,
+  "d_model": 1221,
+  "n_params": 518463696,
+  "build_wall_s": 20.5
+ },
+ "flags": {},
+ "families": {
+  "neural_vm.unified_compiler.ops.model_ops:_io_putchar_routing_rules": {
+   "n_rules": 33,
+   "n_ok": 33,
+   "failures": []
+  },
+  "neural_vm.unified_compiler.ops.l6_ops:_layer6_psh_stack0_marker_override_rules": {
+   "n_rules": 96,
+   "n_ok": 80,
+   "failures": [
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_0",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+0: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+0: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_1",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+1: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+1: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_2",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+2: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+2: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_3",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+3: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+3: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_4",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+4: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+4: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_5",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+5: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+5: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_6",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+6: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+6: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_7",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+7: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+7: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_8",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+8: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+8: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_9",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+9: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+9: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_10",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+10: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+10: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_11",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+11: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+11: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_12",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+12: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+12: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_13",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+13: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+13: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_14",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+14: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+14: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    },
+    {
+     "rule": "l6_psh_stack0_marker_cancel_output_lo_15",
+     "ok": false,
+     "issues": [
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO+15: symbolic expected -0.02, lowered observed 0.98000014')",
+      "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_LO.*.-1+15: symbolic expected 1, lowered observed 0.98000014')"
+     ]
+    }
+   ]
+  },
+  "neural_vm.unified_compiler.ops.l14_ops:_layer14_clear_output_corruption_rules": {
+   "n_rules": 3,
+   "n_ok": 3,
+   "failures": []
+  }
+ }
+}

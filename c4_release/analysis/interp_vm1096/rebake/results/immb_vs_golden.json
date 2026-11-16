@@ -1,0 +1,12934 @@
+{
+ "base": {
+  "file": "results/baseline_golden.json",
+  "build": {
+   "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+   "equals_golden_1c04c3fd": true,
+   "n_blocks": 60,
+   "d_model": 1221,
+   "n_params": 518463696,
+   "build_wall_s": 28.2
+  },
+  "flags": {}
+ },
+ "new": {
+  "file": "results/immb_on.json",
+  "build": {
+   "state_dict_sha256": "0364c4a46178afb186d2e5802ccabd5b85f8ed04003a8500af63914725d75ed9",
+   "equals_golden_1c04c3fd": false,
+   "n_blocks": 60,
+   "d_model": 1221,
+   "n_params": 518522336,
+   "build_wall_s": 44.6
+  },
+  "flags": {
+   "C4_REBAKE_IMMB_OB1_CARRY": "1"
+  }
+ },
+ "diff": {
+  "fx8": {
+   "counts": {
+    "improved": 11
+   },
+   "total_mismatches_base": 11,
+   "total_mismatches_new": 0,
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       7,
+       39
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1032",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       5,
+       21
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1034",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       5,
+       37
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1036",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       6,
+       22
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1037",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       4,
+       20
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1038",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       9,
+       25
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1040",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       6,
+       38
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1042",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       4,
+       20
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1043",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       4,
+       36
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1044",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       8,
+       24
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1045",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       5,
+       21
+      ]
+     ],
+     "changed_values": []
+    }
+   ]
+  },
+  "p1": {
+   "counts": {
+    "same": 32,
+    "improved": 17
+   },
+   "total_mismatches_base": 847,
+   "total_mismatches_new": 728,
+   "rows": [
+    {
+     "name": "bnz_backedge_taken_once",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_chain",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_taken_far",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "control_mixed_bz_jmp_bnz",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "n_base": 21,
+     "n_new": 21,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immA_fork_24bit_0x800000",
+     "verdict": "same",
+     "n_base": 5,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immA_fork_24bit_0xffffff",
+     "verdict": "improved",
+     "n_base": 7,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       2,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_0x1234",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       2,
+       18
+      ],
+      [
+       2,
+       7,
+       2,
+       18
+      ],
+      [
+       3,
+       7,
+       2,
+       18
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_0x7fffff",
+     "verdict": "improved",
+     "n_base": 4,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       2,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_corpus_max_9999",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       7,
+       39
+      ],
+      [
+       2,
+       7,
+       7,
+       39
+      ],
+      [
+       3,
+       7,
+       7,
+       39
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "imm_ctrl_255",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_ctrl_4095",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_native_neg1",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       2,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_backedge_terminating",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_far_last",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_forward",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_selfloop_bounded",
+     "verdict": "same",
+     "n_base": 31,
+     "n_new": 31,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_far_last",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_forward",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_over_exit",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_selfloop_bounded",
+     "verdict": "same",
+     "n_base": 51,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_to_exit",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_to_next",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_00",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       34,
+       8,
+       10,
+       0
+      ],
+      [
+       35,
+       8,
+       10,
+       0
+      ],
+      [
+       36,
+       8,
+       10,
+       0
+      ],
+      [
+       37,
+       8,
+       10,
+       0
+      ],
+      [
+       38,
+       8,
+       10,
+       0
+      ],
+      [
+       39,
+       8,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_01",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 55,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       26,
+       7,
+       10,
+       0
+      ],
+      [
+       31,
+       7,
+       10,
+       0
+      ],
+      [
+       36,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_02",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 28,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       9,
+       7,
+       11,
+       0
+      ],
+      [
+       10,
+       7,
+       11,
+       0
+      ],
+      [
+       12,
+       7,
+       11,
+       0
+      ],
+      [
+       13,
+       7,
+       11,
+       0
+      ],
+      [
+       15,
+       7,
+       11,
+       0
+      ],
+      [
+       16,
+       7,
+       11,
+       0
+      ],
+      [
+       18,
+       7,
+       11,
+       0
+      ],
+      [
+       19,
+       7,
+       11,
+       0
+      ],
+      [
+       21,
+       7,
+       11,
+       0
+      ],
+      [
+       22,
+       7,
+       11,
+       0
+      ],
+      [
+       24,
+       7,
+       11,
+       0
+      ],
+      [
+       25,
+       7,
+       11,
+       0
+      ],
+      [
+       27,
+       7,
+       11,
+       0
+      ],
+      [
+       28,
+       7,
+       11,
+       0
+      ],
+      [
+       30,
+       7,
+       11,
+       0
+      ],
+      [
+       31,
+       7,
+       11,
+       0
+      ],
+      [
+       33,
+       7,
+       11,
+       0
+      ],
+      [
+       34,
+       7,
+       11,
+       0
+      ],
+      [
+       36,
+       7,
+       11,
+       0
+      ],
+      [
+       37,
+       7,
+       11,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_03",
+     "verdict": "improved",
+     "n_base": 19,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       12,
+       0
+      ],
+      [
+       15,
+       7,
+       12,
+       0
+      ],
+      [
+       17,
+       7,
+       12,
+       0
+      ],
+      [
+       19,
+       7,
+       12,
+       0
+      ],
+      [
+       21,
+       7,
+       12,
+       0
+      ],
+      [
+       23,
+       7,
+       12,
+       0
+      ],
+      [
+       25,
+       7,
+       12,
+       0
+      ],
+      [
+       27,
+       7,
+       12,
+       0
+      ],
+      [
+       29,
+       7,
+       12,
+       0
+      ],
+      [
+       30,
+       8,
+       12,
+       0
+      ],
+      [
+       31,
+       7,
+       12,
+       0
+      ],
+      [
+       32,
+       8,
+       12,
+       0
+      ],
+      [
+       33,
+       7,
+       12,
+       0
+      ],
+      [
+       34,
+       8,
+       12,
+       0
+      ],
+      [
+       35,
+       7,
+       12,
+       0
+      ],
+      [
+       36,
+       8,
+       12,
+       0
+      ],
+      [
+       37,
+       7,
+       12,
+       0
+      ],
+      [
+       38,
+       8,
+       12,
+       0
+      ],
+      [
+       39,
+       7,
+       12,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_04",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_05",
+     "verdict": "same",
+     "n_base": 73,
+     "n_new": 73,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_06",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       34,
+       8,
+       4,
+       0
+      ],
+      [
+       35,
+       8,
+       4,
+       0
+      ],
+      [
+       36,
+       8,
+       4,
+       0
+      ],
+      [
+       37,
+       8,
+       4,
+       0
+      ],
+      [
+       38,
+       8,
+       4,
+       0
+      ],
+      [
+       39,
+       8,
+       4,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_07",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       20,
+       7,
+       2,
+       0
+      ],
+      [
+       23,
+       7,
+       2,
+       0
+      ],
+      [
+       26,
+       7,
+       2,
+       0
+      ],
+      [
+       29,
+       7,
+       2,
+       0
+      ],
+      [
+       32,
+       7,
+       2,
+       0
+      ],
+      [
+       35,
+       7,
+       2,
+       0
+      ],
+      [
+       38,
+       7,
+       2,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_08",
+     "verdict": "same",
+     "n_base": 44,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_09",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_10",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       20,
+       7,
+       10,
+       0
+      ],
+      [
+       22,
+       7,
+       2,
+       0
+      ],
+      [
+       26,
+       7,
+       10,
+       0
+      ],
+      [
+       28,
+       7,
+       2,
+       0
+      ],
+      [
+       32,
+       7,
+       10,
+       0
+      ],
+      [
+       34,
+       7,
+       2,
+       0
+      ],
+      [
+       38,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_11",
+     "verdict": "improved",
+     "n_base": 16,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       11,
+       7,
+       5,
+       0
+      ],
+      [
+       13,
+       7,
+       5,
+       0
+      ],
+      [
+       15,
+       7,
+       5,
+       0
+      ],
+      [
+       17,
+       7,
+       5,
+       0
+      ],
+      [
+       19,
+       7,
+       5,
+       0
+      ],
+      [
+       21,
+       7,
+       5,
+       0
+      ],
+      [
+       23,
+       7,
+       5,
+       0
+      ],
+      [
+       25,
+       7,
+       5,
+       0
+      ],
+      [
+       27,
+       7,
+       5,
+       0
+      ],
+      [
+       29,
+       7,
+       5,
+       0
+      ],
+      [
+       31,
+       7,
+       5,
+       0
+      ],
+      [
+       33,
+       7,
+       5,
+       0
+      ],
+      [
+       35,
+       7,
+       5,
+       0
+      ],
+      [
+       37,
+       7,
+       5,
+       0
+      ],
+      [
+       38,
+       8,
+       5,
+       0
+      ],
+      [
+       39,
+       7,
+       5,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_12",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_13",
+     "verdict": "improved",
+     "n_base": 46,
+     "n_new": 41,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ],
+      [
+       33,
+       7,
+       10,
+       0
+      ],
+      [
+       37,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_14",
+     "verdict": "improved",
+     "n_base": 38,
+     "n_new": 35,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       34,
+       8,
+       3,
+       0
+      ],
+      [
+       36,
+       8,
+       3,
+       0
+      ],
+      [
+       38,
+       8,
+       3,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_15",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_16",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_17",
+     "verdict": "improved",
+     "n_base": 39,
+     "n_new": 31,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       18,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       24,
+       7,
+       10,
+       0
+      ],
+      [
+       27,
+       7,
+       10,
+       0
+      ],
+      [
+       30,
+       7,
+       10,
+       0
+      ],
+      [
+       33,
+       7,
+       10,
+       0
+      ],
+      [
+       36,
+       7,
+       10,
+       0
+      ],
+      [
+       39,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_18",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_19",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       18,
+       7,
+       10,
+       0
+      ],
+      [
+       24,
+       7,
+       10,
+       0
+      ],
+      [
+       30,
+       7,
+       10,
+       0
+      ],
+      [
+       36,
+       7,
+       10,
+       0
+      ],
+      [
+       38,
+       8,
+       14,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_20",
+     "verdict": "same",
+     "n_base": 74,
+     "n_new": 74,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_21",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_22",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_23",
+     "verdict": "same",
+     "n_base": 76,
+     "n_new": 76,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  },
+  "p3": {
+   "counts": {
+    "improved": 280,
+    "same": 66
+   },
+   "total_mismatches_base": 17398,
+   "total_mismatches_new": 16161,
+   "rows": [
+    {
+     "name": "add_boundary_00",
+     "verdict": "improved",
+     "n_base": 48,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       15,
+       255
+      ],
+      [
+       17,
+       7,
+       10,
+       255
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m00",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m01",
+     "verdict": "improved",
+     "n_base": 45,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m02",
+     "verdict": "improved",
+     "n_base": 45,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m03",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m04",
+     "verdict": "improved",
+     "n_base": 43,
+     "n_new": 42,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m05",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m06",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m07",
+     "verdict": "improved",
+     "n_base": 43,
+     "n_new": 42,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m08",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m09",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m10",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m11",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m12",
+     "verdict": "improved",
+     "n_base": 45,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m13",
+     "verdict": "improved",
+     "n_base": 47,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m14",
+     "verdict": "improved",
+     "n_base": 46,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m15",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m16",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m17",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m18",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m19",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m20",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m21",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m22",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m23",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m24",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m25",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m26",
+     "verdict": "improved",
+     "n_base": 44,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m27",
+     "verdict": "improved",
+     "n_base": 45,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_m28",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "add_reemit_0x1235",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       2,
+       18
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "add_wrap32",
+     "verdict": "improved",
+     "n_base": 4,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_boundary_00",
+     "verdict": "improved",
+     "n_base": 62,
+     "n_new": 57,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       240
+      ],
+      [
+       29,
+       7,
+       10,
+       240
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m00",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m01",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m02",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m03",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m04",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m05",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m06",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m07",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m08",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m09",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m10",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m11",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m12",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m13",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m14",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m15",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m16",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m17",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m18",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m19",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m20",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m21",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m22",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m23",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m24",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m25",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m26",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m27",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "and_m28",
+     "verdict": "same",
+     "n_base": 4,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "and_reemit_0x1010",
+     "verdict": "improved",
+     "n_base": 7,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       240
+      ],
+      [
+       7,
+       7,
+       15,
+       16
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "cmp_consume_bnz",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "cmp_consume_bz",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "div_boundary_00",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       255
+      ],
+      [
+       25,
+       7,
+       10,
+       18
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m00",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m01",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m02",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m03",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m04",
+     "verdict": "improved",
+     "n_base": 47,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m05",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m06",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m07",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m08",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m09",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m10",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m11",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m12",
+     "verdict": "improved",
+     "n_base": 47,
+     "n_new": 42,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m13",
+     "verdict": "improved",
+     "n_base": 43,
+     "n_new": 38,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m14",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m15",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m16",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m17",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m18",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m19",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m20",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m21",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m22",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m23",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m24",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m25",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m26",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m27",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "div_m28",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "div_reemit_0x1234",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       2,
+       18
+      ],
+      [
+       4,
+       7,
+       0,
+       18
+      ],
+      [
+       5,
+       7,
+       0,
+       18
+      ],
+      [
+       6,
+       7,
+       0,
+       18
+      ],
+      [
+       7,
+       7,
+       0,
+       18
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "eq_eq_00",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "eq_signx_00",
+     "verdict": "improved",
+     "n_base": 68,
+     "n_new": 61,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       9,
+       7,
+       15,
+       255
+      ],
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "eq_signx_01",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_eq_00",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m00",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m01",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m02",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m03",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m04",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m05",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m06",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_m07",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "ge_signx_00",
+     "verdict": "improved",
+     "n_base": 68,
+     "n_new": 61,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       9,
+       7,
+       15,
+       255
+      ],
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ge_signx_01",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_eq_00",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m00",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m01",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m02",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m03",
+     "verdict": "improved",
+     "n_base": 48,
+     "n_new": 43,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m04",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m05",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m06",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_m07",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "gt_signx_00",
+     "verdict": "improved",
+     "n_base": 68,
+     "n_new": 61,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       9,
+       7,
+       15,
+       255
+      ],
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "gt_signx_01",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_eq_00",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m00",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m01",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m02",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m03",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m04",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m05",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m06",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_m07",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "le_signx_00",
+     "verdict": "improved",
+     "n_base": 73,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       9,
+       7,
+       15,
+       255
+      ],
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "le_signx_01",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_eq_00",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m00",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m01",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m02",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m03",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m04",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m05",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m06",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m07",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m08",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m09",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m10",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m11",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m12",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m13",
+     "verdict": "improved",
+     "n_base": 47,
+     "n_new": 42,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m14",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m15",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m16",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m17",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m18",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m19",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m20",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m21",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m22",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m23",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m24",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m25",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m26",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m27",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_m28",
+     "verdict": "same",
+     "n_base": 4,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lt_signx_00",
+     "verdict": "improved",
+     "n_base": 73,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       9,
+       7,
+       15,
+       255
+      ],
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lt_signx_01",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_boundary_00",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       255
+      ],
+      [
+       25,
+       7,
+       10,
+       18
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m00",
+     "verdict": "improved",
+     "n_base": 51,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m01",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m02",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m03",
+     "verdict": "improved",
+     "n_base": 50,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m04",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m05",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m06",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mod_m07",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mod_reemit_0x1",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       2,
+       18
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "mul_boundary_00",
+     "verdict": "same",
+     "n_base": 100,
+     "n_new": 100,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m00",
+     "verdict": "same",
+     "n_base": 53,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m01",
+     "verdict": "same",
+     "n_base": 60,
+     "n_new": 60,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m02",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m03",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m04",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m05",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m06",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m07",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m08",
+     "verdict": "same",
+     "n_base": 79,
+     "n_new": 79,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m09",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m10",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m11",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m12",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m13",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m14",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m15",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m16",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m17",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m18",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m19",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m20",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m21",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m22",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m23",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m24",
+     "verdict": "same",
+     "n_base": 79,
+     "n_new": 79,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m25",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m26",
+     "verdict": "same",
+     "n_base": 81,
+     "n_new": 81,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m27",
+     "verdict": "same",
+     "n_base": 83,
+     "n_new": 83,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_m28",
+     "verdict": "same",
+     "n_base": 36,
+     "n_new": 36,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "mul_reemit_0x1100",
+     "verdict": "same",
+     "n_base": 16,
+     "n_new": 16,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "ne_eq_00",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m00",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m01",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m02",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m03",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m04",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m05",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m06",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_m07",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "ne_signx_00",
+     "verdict": "improved",
+     "n_base": 69,
+     "n_new": 62,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       9,
+       7,
+       15,
+       255
+      ],
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "ne_signx_01",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_boundary_00",
+     "verdict": "improved",
+     "n_base": 61,
+     "n_new": 56,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       240
+      ],
+      [
+       29,
+       7,
+       10,
+       240
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m00",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m01",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m02",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m03",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m04",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m05",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m06",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "or_m07",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "or_reemit_0xffff",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       240
+      ],
+      [
+       4,
+       7,
+       15,
+       255
+      ],
+      [
+       5,
+       7,
+       15,
+       255
+      ],
+      [
+       6,
+       7,
+       15,
+       255
+      ],
+      [
+       7,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_00",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_01",
+     "verdict": "same",
+     "n_base": 39,
+     "n_new": 39,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_02",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_03",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_04",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_05",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_06",
+     "verdict": "improved",
+     "n_base": 28,
+     "n_new": 24,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       22,
+       7,
+       2,
+       0
+      ],
+      [
+       27,
+       7,
+       2,
+       0
+      ],
+      [
+       32,
+       7,
+       2,
+       0
+      ],
+      [
+       37,
+       7,
+       2,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_07",
+     "verdict": "improved",
+     "n_base": 4,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       11,
+       7,
+       15,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_08",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_09",
+     "verdict": "same",
+     "n_base": 45,
+     "n_new": 45,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_10",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_11",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       11,
+       7,
+       15,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_12",
+     "verdict": "same",
+     "n_base": 20,
+     "n_new": 20,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_13",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_14",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_15",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_16",
+     "verdict": "same",
+     "n_base": 18,
+     "n_new": 18,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_17",
+     "verdict": "same",
+     "n_base": 19,
+     "n_new": 19,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_18",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_19",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_20",
+     "verdict": "same",
+     "n_base": 24,
+     "n_new": 24,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_21",
+     "verdict": "improved",
+     "n_base": 37,
+     "n_new": 31,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       18,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       26,
+       7,
+       10,
+       0
+      ],
+      [
+       33,
+       7,
+       10,
+       0
+      ],
+      [
+       34,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_22",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_23",
+     "verdict": "improved",
+     "n_base": 12,
+     "n_new": 11,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       11,
+       7,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_edge_00",
+     "verdict": "improved",
+     "n_base": 78,
+     "n_new": 73,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       128
+      ],
+      [
+       25,
+       7,
+       10,
+       255
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m00",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m01",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m02",
+     "verdict": "improved",
+     "n_base": 67,
+     "n_new": 62,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m03",
+     "verdict": "improved",
+     "n_base": 75,
+     "n_new": 70,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m04",
+     "verdict": "improved",
+     "n_base": 76,
+     "n_new": 72,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m05",
+     "verdict": "improved",
+     "n_base": 71,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m06",
+     "verdict": "improved",
+     "n_base": 80,
+     "n_new": 75,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m07",
+     "verdict": "improved",
+     "n_base": 71,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m08",
+     "verdict": "improved",
+     "n_base": 73,
+     "n_new": 68,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m09",
+     "verdict": "improved",
+     "n_base": 75,
+     "n_new": 70,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m10",
+     "verdict": "improved",
+     "n_base": 77,
+     "n_new": 72,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m11",
+     "verdict": "improved",
+     "n_base": 79,
+     "n_new": 74,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m12",
+     "verdict": "improved",
+     "n_base": 73,
+     "n_new": 68,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m13",
+     "verdict": "improved",
+     "n_base": 72,
+     "n_new": 67,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m14",
+     "verdict": "improved",
+     "n_base": 70,
+     "n_new": 65,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m15",
+     "verdict": "improved",
+     "n_base": 75,
+     "n_new": 70,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m16",
+     "verdict": "improved",
+     "n_base": 73,
+     "n_new": 68,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m17",
+     "verdict": "improved",
+     "n_base": 79,
+     "n_new": 74,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m18",
+     "verdict": "improved",
+     "n_base": 73,
+     "n_new": 68,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m19",
+     "verdict": "improved",
+     "n_base": 71,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m20",
+     "verdict": "improved",
+     "n_base": 82,
+     "n_new": 77,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m21",
+     "verdict": "improved",
+     "n_base": 71,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m22",
+     "verdict": "improved",
+     "n_base": 78,
+     "n_new": 73,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m23",
+     "verdict": "improved",
+     "n_base": 68,
+     "n_new": 63,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m24",
+     "verdict": "improved",
+     "n_base": 67,
+     "n_new": 62,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m25",
+     "verdict": "improved",
+     "n_base": 76,
+     "n_new": 71,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m26",
+     "verdict": "improved",
+     "n_base": 71,
+     "n_new": 66,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m27",
+     "verdict": "improved",
+     "n_base": 79,
+     "n_new": 74,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_m28",
+     "verdict": "improved",
+     "n_base": 23,
+     "n_new": 21,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       16,
+       7,
+       0,
+       128
+      ],
+      [
+       17,
+       7,
+       0,
+       128
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shl_reemit_0x1230",
+     "verdict": "improved",
+     "n_base": 8,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       4,
+       7,
+       0,
+       18
+      ],
+      [
+       5,
+       7,
+       0,
+       18
+      ],
+      [
+       6,
+       7,
+       0,
+       18
+      ],
+      [
+       7,
+       7,
+       0,
+       18
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m00",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m01",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m02",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m03",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m04",
+     "verdict": "improved",
+     "n_base": 43,
+     "n_new": 38,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m05",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m06",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m07",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m08",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m09",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m10",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m11",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m12",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m13",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_amt_m14",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "shr_edge_00",
+     "verdict": "improved",
+     "n_base": 68,
+     "n_new": 62,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       9,
+       7,
+       15,
+       0
+      ],
+      [
+       13,
+       7,
+       15,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       128
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       15
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m00",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m01",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m02",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m03",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m04",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m05",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m06",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "shr_m07",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "sub_boundary_00",
+     "verdict": "improved",
+     "n_base": 65,
+     "n_new": 59,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       5,
+       7,
+       0,
+       1
+      ],
+      [
+       13,
+       7,
+       10,
+       1
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       255
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m00",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m01",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m02",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m03",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m04",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m05",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m06",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m07",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m08",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m09",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m10",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m11",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m12",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m13",
+     "verdict": "improved",
+     "n_base": 61,
+     "n_new": 56,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m14",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m15",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m16",
+     "verdict": "improved",
+     "n_base": 69,
+     "n_new": 64,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m17",
+     "verdict": "improved",
+     "n_base": 63,
+     "n_new": 58,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m18",
+     "verdict": "improved",
+     "n_base": 69,
+     "n_new": 64,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m19",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m20",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m21",
+     "verdict": "improved",
+     "n_base": 55,
+     "n_new": 50,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m22",
+     "verdict": "improved",
+     "n_base": 57,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m23",
+     "verdict": "improved",
+     "n_base": 66,
+     "n_new": 61,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m24",
+     "verdict": "improved",
+     "n_base": 66,
+     "n_new": 61,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m25",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m26",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 48,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m27",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_m28",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "sub_reemit_0x1fff",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       32
+      ],
+      [
+       4,
+       7,
+       0,
+       31
+      ],
+      [
+       5,
+       7,
+       0,
+       31
+      ],
+      [
+       6,
+       7,
+       0,
+       31
+      ],
+      [
+       7,
+       7,
+       0,
+       31
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "sub_wrap32",
+     "verdict": "improved",
+     "n_base": 12,
+     "n_new": 9,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       4,
+       7,
+       0,
+       255
+      ],
+      [
+       5,
+       7,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_boundary_00",
+     "verdict": "improved",
+     "n_base": 63,
+     "n_new": 58,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       240
+      ],
+      [
+       25,
+       7,
+       10,
+       240
+      ],
+      [
+       29,
+       7,
+       10,
+       240
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m00",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m01",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m02",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m03",
+     "verdict": "improved",
+     "n_base": 56,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m04",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m05",
+     "verdict": "improved",
+     "n_base": 58,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m06",
+     "verdict": "improved",
+     "n_base": 60,
+     "n_new": 55,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       10,
+       0
+      ],
+      [
+       17,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "xor_m07",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  },
+  "t1": {
+   "counts": {
+    "same": 10,
+    "improved": 1
+   },
+   "total_mismatches_base": 12,
+   "total_mismatches_new": 9,
+   "rows": [
+    {
+     "name": "bz_byteaddr_ambiguous_INFO",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_chain",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "exit_after_psh",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_edges",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "psh_max24",
+     "verdict": "improved",
+     "n_base": 8,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       3,
+       7,
+       15,
+       255
+      ],
+      [
+       4,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  }
+ },
+ "prod": {
+  "fx8": {
+   "counts": {
+    "same": 11
+   },
+   "n_pass_base": 11,
+   "n_pass_new": 11,
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1032",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1034",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1036",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1037",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1038",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1040",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1042",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1043",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1044",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1045",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  "p1": {
+   "counts": {
+    "same": 13
+   },
+   "n_pass_base": 9,
+   "n_pass_new": 9,
+   "rows": [
+    {
+     "name": "bnz_backedge",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "base": [
+      "fail",
+      11,
+      null
+     ],
+     "new": [
+      "fail",
+      11,
+      null
+     ]
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "jmp_backedge_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_byteform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  "p3": {
+   "counts": {
+    "same": 16
+   },
+   "n_pass_base": 7,
+   "n_pass_new": 7,
+   "rows": [
+    {
+     "name": "add_boundary_0",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "add_m00",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "add_wrap32",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "and_boundary_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "cmp_consume_bz",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "div_boundary_0",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "div_boundary_3_zero",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "eq_boundary_0",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "lt_signx_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "mod_boundary_0",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "mul_boundary_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      2,
+      null
+     ],
+     "new": [
+      "fail",
+      2,
+      null
+     ]
+    },
+    {
+     "name": "or_boundary_2",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "shl_edge_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "shr_edge_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "sub_boundary_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      4,
+      null
+     ],
+     "new": [
+      "fail",
+      4,
+      null
+     ]
+    },
+    {
+     "name": "xor_boundary_0",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    }
+   ]
+  }
+ }
+}

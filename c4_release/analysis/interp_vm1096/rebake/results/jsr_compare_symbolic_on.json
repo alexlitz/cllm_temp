@@ -1,0 +1,22 @@
+{
+ "flag": "1",
+ "n_rules": 291,
+ "n_fail": 1,
+ "fail_sample": [
+  {
+   "rule": "tail_pc_byte0_12_from_initial_jmp_exact",
+   "issues": [
+    "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_HI_THIS_STEP+0: symbolic expected -5000, lowered observed -4994.3965')",
+    "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_HI_THIS_STEP+1: symbolic expected 5000, lowered observed 4994.3965')",
+    "FFNComparisonIssue(kind='weight_output_mismatch', message='OUTPUT_HI_THIS_STEP+10: symbolic expected -5000, lowered observed -4994.3965')"
+   ]
+  }
+ ],
+ "first_step_rules": [
+  "stack0_arith_consumer_pc8_ax_first_step_lo",
+  "stack0_arith_consumer_pc8_ax_first_step_hi"
+ ],
+ "tail_rule_has_se_weight": [
+  -1000000.0
+ ]
+}

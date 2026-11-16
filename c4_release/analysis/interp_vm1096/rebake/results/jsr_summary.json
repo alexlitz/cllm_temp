@@ -1,0 +1,40 @@
+{
+ "defect": 6,
+ "flag": "C4_REBAKE_JSR_RA",
+ "hashes": {
+  "lookup_flag_off": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "lookup_flag_on": "d35cbbc835f3918241f44e8591879b853e74b6a38db17502b15c16fbab5c98af",
+  "lookup_flag_on_part1_only": "7d74145acb005084a07bce8ec198b14b2e42e67c53fdc7b561899f6f9dce6dad",
+  "efficient_flag_off": "24cbe52d06a8ce9172f5953d79b8ff629cb51b06e5a36f2b0e8f66a08125f6c3",
+  "efficient_flag_on": "c614e58ea444f80103f97208668ace902252f2941601d2df691b99a0a5e7173e"
+ },
+ "corpus_cpu_full_trace_spec_k0": {
+  "ids": [
+   0,
+   550,
+   600,
+   627,
+   700,
+   655
+  ],
+  "flag_off_run1_progress": [
+   "[cpu-full-trace]   1/10 id=0 add steps=5: ok (43 fwd, 177.2s)",
+   "[cpu-full-trace]   2/10 id=550 func_identity steps=11: ok (251 fwd, 1056.0s)",
+   "[cpu-full-trace]   3/10 id=600 func_mul steps=17: ok (363 fwd, 2403.1s)"
+  ],
+  "flag_off_run2_verdicts": [
+   "[FAIL] id=0627 cluster=func_square    decl_exit=64 decoded_exit=65504 steps=15  func_square_2: square(8)  div_step=9 got=(pc=66,ax=65504) oracle=(pc=66,ax=65512)",
+   "[PASS] id=0655 cluster=func_max       decl_exit=76 decoded_exit=76 steps=20  func_max_5: max(76, 75)",
+   "[PASS] id=0700 cluster=rec_factorial  decl_exit=1 decoded_exit=1 steps=16  rec_factorial_0: 0!"
+  ],
+  "flag_on_verdicts": [
+   "[PASS] id=0000 cluster=add            decl_exit=768 decoded_exit=768 steps=5  add_0: 654 + 114",
+   "[PASS] id=0550 cluster=func_identity  decl_exit=70 decoded_exit=70 steps=11  func_identity_0: identity(70)",
+   "[PASS] id=0600 cluster=func_mul       decl_exit=1764 decoded_exit=1764 steps=17  func_mul_0: mul(49, 36)",
+   "[FAIL] id=0627 cluster=func_square    decl_exit=64 decoded_exit=65504 steps=15  func_square_2: square(8)  div_step=9 got=(pc=66,ax=65504) oracle=(pc=66,ax=65512)",
+   "[PASS] id=0655 cluster=func_max       decl_exit=76 decoded_exit=76 steps=20  func_max_5: max(76, 75)",
+   "[PASS] id=0700 cluster=rec_factorial  decl_exit=1 decoded_exit=1 steps=16  rec_factorial_0: 0!"
+  ],
+  "note": "flag-OFF ids 0/550/600 from run 1 (killed after id 600 for wall time; its per-program 'ok' lines recorded), 627/700/655 from run 2. Efficient-mode production build (cpu_full_trace), dedicated C4_VM_CACHE_DIR per flag state. ON == OFF on all 6: 5 pass, id 627 fails identically (div_step 9 got ax=65504 vs oracle 65512 \u2014 a pre-existing non-RA class)."
+ }
+}

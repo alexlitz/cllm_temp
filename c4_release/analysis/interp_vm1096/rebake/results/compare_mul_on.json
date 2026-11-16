@@ -1,0 +1,20 @@
+{
+ "build": {
+  "state_dict_sha256": "4b7fc586f742ed49d2e794b03c0291af068258d889f350c7e15acb3baf63307d",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 60,
+  "d_model": 1221,
+  "n_params": 518463696,
+  "build_wall_s": 20.9
+ },
+ "flags": {
+  "C4_REBAKE_MUL_NAN_FIX": "1"
+ },
+ "families": {
+  "neural_vm.unified_compiler.ops.l14_ops:_layer14_clear_output_corruption_rules": {
+   "n_rules": 3,
+   "n_ok": 3,
+   "failures": []
+  }
+ }
+}

@@ -1,0 +1,1088 @@
+{
+ "base": {
+  "file": "results/baseline_golden.json",
+  "build": {
+   "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+   "equals_golden_1c04c3fd": true,
+   "n_blocks": 60,
+   "d_model": 1221,
+   "n_params": 518463696,
+   "build_wall_s": 28.2
+  },
+  "flags": {}
+ },
+ "new": {
+  "file": "results/imma_on.json",
+  "build": {
+   "state_dict_sha256": "745fb56384b7fc0be6450ca13f58f3301c7e64439271bb77efd22540342900be",
+   "equals_golden_1c04c3fd": false,
+   "n_blocks": 60,
+   "d_model": 1221,
+   "n_params": 518471026,
+   "build_wall_s": 21.1
+  },
+  "flags": {
+   "C4_REBAKE_IMM_SIGNEXT": "1"
+  }
+ },
+ "diff": {
+  "fx8": {
+   "counts": {
+    "same": 11
+   },
+   "total_mismatches_base": 11,
+   "total_mismatches_new": 11,
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1032",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1034",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1036",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1037",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1038",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1040",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1042",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1043",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1044",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1045",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  },
+  "p1": {
+   "counts": {
+    "same": 47,
+    "improved": 2
+   },
+   "total_mismatches_base": 847,
+   "total_mismatches_new": 845,
+   "rows": [
+    {
+     "name": "bnz_backedge_taken_once",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_chain",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_taken_far",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "control_mixed_bz_jmp_bnz",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "n_base": 21,
+     "n_new": 21,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immA_fork_24bit_0x800000",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       0,
+       9,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immA_fork_24bit_0xffffff",
+     "verdict": "improved",
+     "n_base": 7,
+     "n_new": 6,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       0,
+       9,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_0x1234",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immB_0x7fffff",
+     "verdict": "same",
+     "n_base": 4,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immB_corpus_max_9999",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_ctrl_255",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_ctrl_4095",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_native_neg1",
+     "verdict": "same",
+     "n_base": 6,
+     "n_new": 6,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_backedge_terminating",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_far_last",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_forward",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_selfloop_bounded",
+     "verdict": "same",
+     "n_base": 31,
+     "n_new": 31,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_far_last",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_forward",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_over_exit",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_selfloop_bounded",
+     "verdict": "same",
+     "n_base": 51,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_to_exit",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_to_next",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_00",
+     "verdict": "same",
+     "n_base": 6,
+     "n_new": 6,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_01",
+     "verdict": "same",
+     "n_base": 59,
+     "n_new": 59,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_02",
+     "verdict": "same",
+     "n_base": 49,
+     "n_new": 49,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_03",
+     "verdict": "same",
+     "n_base": 19,
+     "n_new": 19,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_04",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_05",
+     "verdict": "same",
+     "n_base": 73,
+     "n_new": 73,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_06",
+     "verdict": "same",
+     "n_base": 6,
+     "n_new": 6,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_07",
+     "verdict": "same",
+     "n_base": 54,
+     "n_new": 54,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_08",
+     "verdict": "same",
+     "n_base": 44,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_09",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_10",
+     "verdict": "same",
+     "n_base": 53,
+     "n_new": 53,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_11",
+     "verdict": "same",
+     "n_base": 16,
+     "n_new": 16,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_12",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_13",
+     "verdict": "same",
+     "n_base": 46,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_14",
+     "verdict": "same",
+     "n_base": 38,
+     "n_new": 38,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_15",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_16",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_17",
+     "verdict": "same",
+     "n_base": 39,
+     "n_new": 39,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_18",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_19",
+     "verdict": "same",
+     "n_base": 52,
+     "n_new": 52,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_20",
+     "verdict": "same",
+     "n_base": 74,
+     "n_new": 74,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_21",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_22",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_23",
+     "verdict": "same",
+     "n_base": 76,
+     "n_new": 76,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  },
+  "t1": {
+   "counts": {
+    "same": 9,
+    "improved": 2
+   },
+   "total_mismatches_base": 12,
+   "total_mismatches_new": 9,
+   "rows": [
+    {
+     "name": "bz_byteaddr_ambiguous_INFO",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_chain",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "exit_after_psh",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_edges",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       9,
+       0,
+       255
+      ],
+      [
+       2,
+       9,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "psh_max24",
+     "verdict": "improved",
+     "n_base": 8,
+     "n_new": 7,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       0,
+       9,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  }
+ },
+ "prod": {
+  "fx8": {
+   "counts": {
+    "same": 11
+   },
+   "n_pass_base": 11,
+   "n_pass_new": 11,
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1032",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1034",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1036",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1037",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1038",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1040",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1042",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1043",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1044",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1045",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  "p1": {
+   "counts": {
+    "same": 13
+   },
+   "n_pass_base": 9,
+   "n_pass_new": 9,
+   "rows": [
+    {
+     "name": "bnz_backedge",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "base": [
+      "fail",
+      11,
+      null
+     ],
+     "new": [
+      "fail",
+      11,
+      null
+     ]
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "jmp_backedge_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_byteform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  }
+ }
+}

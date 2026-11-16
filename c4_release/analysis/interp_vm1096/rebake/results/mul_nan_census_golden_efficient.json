@@ -1,0 +1,232 @@
+{
+ "build": {
+  "alu_mode": "efficient",
+  "state_dict_sha256": "24cbe52d06a8ce9172f5953d79b8ff629cb51b06e5a36f2b0e8f66a08125f6c3",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 62,
+  "d_model": 1221,
+  "n_params": 717106490,
+  "build_wall_s": 183.4
+ },
+ "flags": {},
+ "n_mul_programs": 36,
+ "n_with_nonfinite": 0,
+ "rows": [
+  {
+   "name": "mul_m00",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m01",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m02",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m03",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m04",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m05",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m06",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m07",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m08",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m09",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m10",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m11",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m12",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m13",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m14",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m15",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m16",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m17",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m18",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m19",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m20",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m21",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m22",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m23",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m24",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m25",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m26",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m27",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_m28",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_boundary_00",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "mul_reemit_0x1100",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "rand_12",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "rand_15",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.008045931470938e+21
+  },
+  {
+   "name": "rand_16",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.012728549183496e+21
+  },
+  {
+   "name": "rand_17",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.000045286732914e+21
+  },
+  {
+   "name": "rand_20",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.004815724638206e+21
+  }
+ ]
+}

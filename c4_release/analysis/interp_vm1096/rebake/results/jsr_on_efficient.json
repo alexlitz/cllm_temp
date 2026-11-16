@@ -1,0 +1,179 @@
+{
+ "root": "/home/alexlitz/.claude/jobs/89327063/tmp/rebake_scratch_jsr",
+ "flags": {
+  "C4_REBAKE_JSR_RA": "1"
+ },
+ "build": {
+  "alu_mode": "efficient",
+  "state_dict_sha256": "c614e58ea444f80103f97208668ace902252f2941601d2df691b99a0a5e7173e",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 62,
+  "d_model": 1221,
+  "n_params": 717113820,
+  "build_wall_s": 52.8
+ },
+ "diff": {},
+ "prod": {
+  "p2": {
+   "rows": [
+    {
+     "name": "si_li_hit",
+     "status": "fail",
+     "divergence_step": 6,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "si_li_miss_zfod",
+     "status": "fail",
+     "divergence_step": 1,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "si_li_overwrite_latest_wins",
+     "status": "fail",
+     "divergence_step": 10,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "si_li_two_addr",
+     "status": "fail",
+     "divergence_step": 10,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "sc_li_byte_mask",
+     "status": "fail",
+     "divergence_step": 5,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lc_byte_mask",
+     "status": "fail",
+     "divergence_step": 5,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "li_cross_step_persistence",
+     "status": "fail",
+     "divergence_step": 10,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lea_si_li_frame",
+     "status": "fail",
+     "divergence_step": 0,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "li_chain_pointer",
+     "status": "fail",
+     "divergence_step": 6,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jsr_ent_lev_simple",
+     "status": "fail",
+     "divergence_step": 2,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jsr_ent8_lev",
+     "status": "fail",
+     "divergence_step": 3,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jsr_nested_two_frames",
+     "status": "fail",
+     "divergence_step": 4,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jsr_chain_two_calls",
+     "status": "fail",
+     "divergence_step": 2,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lev_top_frame",
+     "status": "fail",
+     "divergence_step": 0,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "ent_lev_no_jsr",
+     "status": "fail",
+     "divergence_step": 1,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lea_zero",
+     "status": "fail",
+     "divergence_step": 0,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lea_pos",
+     "status": "fail",
+     "divergence_step": 0,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lea_neg_raw",
+     "status": "fail",
+     "divergence_step": 0,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lea_after_ent",
+     "status": "fail",
+     "divergence_step": 0,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "adj_pos",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "adj_neg_raw",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "lea_si_li_after_adj",
+     "status": "fail",
+     "divergence_step": 9,
+     "steps": null,
+     "exit_code": null
+    }
+   ],
+   "wall_s": 4310.6
+  }
+ },
+ "wall_s": 4365.4,
+ "peak_rss_gb": 4.54
+}

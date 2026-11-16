@@ -1,0 +1,130 @@
+{
+ "alu_mode": "efficient",
+ "state_dict_sha256": "24cbe52d06a8ce9172f5953d79b8ff629cb51b06e5a36f2b0e8f66a08125f6c3",
+ "flags": {},
+ "rows": [
+  {
+   "name": "id1025_edge_9999",
+   "expected": 9999,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 9999,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1032_edge_literal_1",
+   "expected": 5561,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 5561,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1034_edge_literal_3",
+   "expected": 9647,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 9647,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1036_edge_literal_5",
+   "expected": 5831,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 5831,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1037_edge_literal_6",
+   "expected": 5182,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 5182,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1038_edge_literal_7",
+   "expected": 6521,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 6521,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1040_edge_literal_9",
+   "expected": 9849,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 9849,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1042_edge_literal_11",
+   "expected": 5172,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 5172,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1043_edge_literal_12",
+   "expected": 9257,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 9257,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1044_edge_literal_13",
+   "expected": 6271,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 6271,
+   "exit_matches_expected": true
+  },
+  {
+   "name": "id1045_edge_literal_14",
+   "expected": 5481,
+   "status": "pass",
+   "divergence_step": null,
+   "steps": null,
+   "got_pc": null,
+   "got_ax": null,
+   "decoded_exit": 5481,
+   "exit_matches_expected": true
+  }
+ ],
+ "n_pass": 11,
+ "n_exit_matches_expected": 11
+}

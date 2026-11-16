@@ -1,0 +1,28 @@
+{
+ "build": {
+  "state_dict_sha256": "745fb56384b7fc0be6450ca13f58f3301c7e64439271bb77efd22540342900be",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 60,
+  "d_model": 1221,
+  "n_params": 518471026,
+  "build_wall_s": 15.7
+ },
+ "fresh_lowering": {
+  "ok": true,
+  "report": "FFNComparisonReport(ok=True, issues=[], symbolic_state={'IS_BYTE+0': 10.41278464542761, 'H1+1': 0.0, 'OP_IMM+0': 0.0, 'MARK_AX+0': 0.0, 'BYTE_INDEX_2+0': 0.0, 'CLEAN_EMBED_HI+8': 0.0, 'CLEAN_EMBED_HI+9': 0.0, 'CLEAN_EMBED_HI+10': 0.0, 'CLEAN_EMBED_HI+11': 0.0, 'CLEAN_EMBED_HI+12': 0.0, 'CLEAN_EMBED_HI+13': 0.0, 'CLEAN_EMBED_HI+14': 0.0, 'CLEAN_EMBED_HI+15': 0.0, 'AX_CARRY_LO+0': 1.0, 'AX_CARRY_HI+0': 1.0, 'OUTPUT_LO+15': 0.08, 'OUTPUT_LO+0': -0.08, 'OUTPUT_HI_THIS_STEP+15': 0.08, 'OUTPUT_HI_THIS_STEP+0': -0.08}, lowered_state={'AX_CARRY_HI+0': 1.0, 'AX_CARRY_LO+0': 1.0, 'BYTE_INDEX_2+0': 0.0, 'CLEAN_EMBED_HI+10': 0.0, 'CLEAN_EMBED_HI+11': 0.0, 'CLEAN_EMBED_HI+12': 0.0, 'CLEAN_EMBED_HI+13': 0.0, 'CLEAN_EMBED_HI+14': 0.0, 'CLEAN_EMBED_HI+15': 0.0, 'CLEAN_EMBED_HI+8': 0.0, 'CLEAN_EMBED_HI+9': 0.0, 'H1+1': 0.0, 'IS_BYTE+0': 10.412784576416016, 'MARK_AX+0': 0.0, 'OP_IMM+0': 0.0, 'OUTPUT_HI_THIS_STEP+0': -0.07999822497367859, 'OUTPUT_HI_THIS_STEP+15': 0.07999822497367859, 'OUTPUT_LO+0': -0.07999822497367859, 'OUTPUT_LO+15': 0.07999822497367859}, layer_idx=0)"
+ },
+ "baked_units": {
+  "l8_imm_signext_byte3_lo": [
+   [
+    13,
+    2056
+   ]
+  ],
+  "l8_imm_signext_byte3_hi": [
+   [
+    13,
+    2057
+   ]
+  ]
+ }
+}
