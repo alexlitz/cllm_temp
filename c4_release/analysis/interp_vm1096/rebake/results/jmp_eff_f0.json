@@ -1,0 +1,116 @@
+{
+ "root": "/home/alexlitz/.claude/jobs/89327063/tmp/rebake_scratch_jmp",
+ "flags": {
+  "C4_REBAKE_JMP_AX_PRESERVE": "0"
+ },
+ "build": {
+  "alu_mode": "efficient",
+  "state_dict_sha256": "24cbe52d06a8ce9172f5953d79b8ff629cb51b06e5a36f2b0e8f66a08125f6c3",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 62,
+  "d_model": 1221,
+  "n_params": 717106490,
+  "build_wall_s": 135.7
+ },
+ "diff": {},
+ "prod": {
+  "p1": {
+   "rows": [
+    {
+     "name": "nop_basic",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "exit_imm",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "psh_zero",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "psh_repeat",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bz_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bz_not_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bnz_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bnz_not_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bnz_backedge",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jmp_forward_idxform",
+     "status": "fail",
+     "divergence_step": 1,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jmp_forward_byteform",
+     "status": "fail",
+     "divergence_step": 1,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jmp_backedge_idxform",
+     "status": "fail",
+     "divergence_step": 3,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "status": "fail",
+     "divergence_step": 11,
+     "steps": null,
+     "exit_code": null
+    }
+   ],
+   "wall_s": 6630.2
+  }
+ },
+ "wall_s": 6769.4,
+ "peak_rss_gb": 4.41
+}

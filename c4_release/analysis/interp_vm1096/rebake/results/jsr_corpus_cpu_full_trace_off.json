@@ -1,0 +1,97 @@
+{
+  "criterion": "full_trace",
+  "spec_k": 0,
+  "workers": 1,
+  "max_steps_cap": 1000,
+  "device": "cpu",
+  "wall_seconds": 11188.73436254263,
+  "summary": {
+    "total": 3,
+    "pass": 2,
+    "fail": 1,
+    "error": 0,
+    "skipped": 0
+  },
+  "clusters": {
+    "func_square": {
+      "n": 1,
+      "pass": 0,
+      "fail": 1,
+      "error": 0,
+      "skipped": 0
+    },
+    "func_max": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "rec_factorial": {
+      "n": 1,
+      "pass": 1,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "idx": 627,
+      "description": "func_square_2: square(8)",
+      "suite_expected": 64,
+      "declarative_exit": 64,
+      "declarative_steps": 15,
+      "neural_exit": 65504,
+      "status": "fail",
+      "error": "full-trace divergence at step 9: expected (pc=66, ax=65512) got (pc=66, ax=65504)",
+      "divergence_step": 9,
+      "expected_pc": 66,
+      "expected_ax": 65512,
+      "got_pc": 66,
+      "got_ax": 65504,
+      "divergence_offset": null,
+      "divergence_offset_name": null,
+      "expected_tok": null,
+      "got_tok": null
+    },
+    {
+      "idx": 655,
+      "description": "func_max_5: max(76, 75)",
+      "suite_expected": 76,
+      "declarative_exit": 76,
+      "declarative_steps": 20,
+      "neural_exit": 76,
+      "status": "ok",
+      "error": null,
+      "divergence_step": null,
+      "expected_pc": null,
+      "expected_ax": null,
+      "got_pc": null,
+      "got_ax": null,
+      "divergence_offset": null,
+      "divergence_offset_name": null,
+      "expected_tok": null,
+      "got_tok": null
+    },
+    {
+      "idx": 700,
+      "description": "rec_factorial_0: 0!",
+      "suite_expected": 1,
+      "declarative_exit": 1,
+      "declarative_steps": 16,
+      "neural_exit": 1,
+      "status": "ok",
+      "error": null,
+      "divergence_step": null,
+      "expected_pc": null,
+      "expected_ax": null,
+      "got_pc": null,
+      "got_ax": null,
+      "divergence_offset": null,
+      "divergence_offset_name": null,
+      "expected_tok": null,
+      "got_tok": null
+    }
+  ]
+}

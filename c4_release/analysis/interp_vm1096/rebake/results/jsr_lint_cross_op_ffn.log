@@ -1,0 +1,6 @@
+[lint] flag=C4_REBAKE_JSR_RA
+[lint] modified blocks: 1 (writing a SHARED OUTPUT/ALU band read downstream: 0)
+[lint]   block=43 ffn=PureFFN              dFFN=9.99e+07 dAttn=0  shared_dims=[]  [local/private]
+[lint] PASS: no block modifies a SHARED OUTPUT/ALU residual band that a downstream op reads -> no cross-op FFN/band hazard.
+
+[lint] C4_REBAKE_JSR_RA: PASS (0 non-local (opcode,context) row(s) changed beyond tolerance in a shared OUTPUT/ALU band)

@@ -1,0 +1,52 @@
+--- a/c4_release/neural_vm/unified_compiler/ops/l14_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l14_ops.py
+@@ -2156,6 +2156,38 @@
+     )
+ 
+ 
++def _mul_nan_fix_enabled() -> bool:
++    """C4_REBAKE_MUL_NAN_FIX (default OFF): sane TEMP+8/+9 blocker scale.
++
++    Root cause of the MUL NaN (INTERP_VM1096_PROOF §4c P3-f class 1): the
++    ``l14_clear_output_corruption_lo0_boost`` rule's TEMP+8/+9 NOT-blockers
++    are ``-1e20`` (lowered ``-1e22``).  On MUL tapes the L15/L16 MUL tables
++    leave a small NEGATIVE TEMP+9 residue (measured -3.36e-3) on later
++    steps' rows; ``-1e22 * -3.36e-3 = +3.4e19`` overwhelms the unit's
++    ``CONST`` boundary guard (``-1e9``) and the unit FIRES, writing ~7e18
++    into OUTPUT_LO+0.  The L20 emission rules (x1e4 * x2000) amplify that
++    to ~2e27, the L21 wrapper #41 to ~3e29 in NONFIRST_PSH_SP_SUPPRESS, and
++    the L21 tail wrapper #43's 1e11-scale blockers then overflow fp32 to
++    -inf -> silu(-inf) = NaN.  #43 is only where the overflow lands.
++
++    The blocker only has to dominate the unit's largest positive drive —
++    the boundary guard's structural boost (``S * 1e7`` = 1e9 per unit of
++    the H4 structural dim) — on rows where TEMP+8/+9 ~ 1 (the ADD/SUB byte
++    rows it exists to block).  ``-1e8`` (lowered ``-1e10``) keeps a 10x
++    hard-veto margin there, while a negative residue now needs
++    TEMP < -0.1 (30x the measured worst case) to beat the -1e9 guard, and
++    the largest product it can form on a MUL row (TEMP+8 ~ 3.6e3) is
++    ~3.6e13 — far from fp32 overflow.  OFF -> ``-1e20`` -> golden
++    byte-identical.
++    """
++    import os as _os
++    return _os.environ.get("C4_REBAKE_MUL_NAN_FIX", "0") != "0"
++
++
++def _l14_clear_output_temp_blocker() -> float:
++    return -1e8 if _mul_nan_fix_enabled() else -1e20
++
++
+ def _layer14_clear_output_corruption_rules(S: float) -> tuple[FFNRule, ...]:
+     """FFNRule program for ``_set_layer14_clear_output_corruption``.
+ 
+@@ -2202,8 +2234,8 @@
+         ]
+         # k==0 (OUTPUT_LO band) also blocks ADD/SUB byte rows hard.
+         if k == 0:
+-            cond.append(("TEMP+8", -1e20))
+-            cond.append(("TEMP+9", -1e20))
++            cond.append(("TEMP+8", _l14_clear_output_temp_blocker()))
++            cond.append(("TEMP+9", _l14_clear_output_temp_blocker()))
+         cond.append(("BYTE_INDEX_3", suppress_weight))
+         # Preserve already-computed nonzero nibbles.
+         for nonzero in range(1, 16):

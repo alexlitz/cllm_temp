@@ -1,0 +1,336 @@
+{
+ "build": {
+  "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "equals_golden_1c04c3fd": true,
+  "n_blocks": 60,
+  "d_model": 1221,
+  "n_params": 518463696,
+  "build_wall_s": 20.2
+ },
+ "flags": {},
+ "n_mul_programs": 36,
+ "n_with_nonfinite": 35,
+ "rows": [
+  {
+   "name": "mul_m00",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330211332562399e+29
+  },
+  {
+   "name": "mul_m01",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330211332562399e+29
+  },
+  {
+   "name": "mul_m02",
+   "first_nonfinite_block": [
+    43,
+    17094
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330167509001438e+29
+  },
+  {
+   "name": "mul_m03",
+   "first_nonfinite_block": [
+    43,
+    17094
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330167509001438e+29
+  },
+  {
+   "name": "mul_m04",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.32961291428169e+29
+  },
+  {
+   "name": "mul_m05",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.32961291428169e+29
+  },
+  {
+   "name": "mul_m06",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330167509001438e+29
+  },
+  {
+   "name": "mul_m07",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330230977606968e+29
+  },
+  {
+   "name": "mul_m08",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330230977606968e+29
+  },
+  {
+   "name": "mul_m09",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330167509001438e+29
+  },
+  {
+   "name": "mul_m10",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330167509001438e+29
+  },
+  {
+   "name": "mul_m11",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330172042473262e+29
+  },
+  {
+   "name": "mul_m12",
+   "first_nonfinite_block": [
+    43,
+    17094
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330172042473262e+29
+  },
+  {
+   "name": "mul_m13",
+   "first_nonfinite_block": [
+    43,
+    17094
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330172042473262e+29
+  },
+  {
+   "name": "mul_m14",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330172042473262e+29
+  },
+  {
+   "name": "mul_m15",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3294451758242185e+29
+  },
+  {
+   "name": "mul_m16",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3292819708385705e+29
+  },
+  {
+   "name": "mul_m17",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3292819708385705e+29
+  },
+  {
+   "name": "mul_m18",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3302264441351445e+29
+  },
+  {
+   "name": "mul_m19",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3302264441351445e+29
+  },
+  {
+   "name": "mul_m20",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330259689595184e+29
+  },
+  {
+   "name": "mul_m21",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330259689595184e+29
+  },
+  {
+   "name": "mul_m22",
+   "first_nonfinite_block": [
+    43,
+    17094
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330300490841596e+29
+  },
+  {
+   "name": "mul_m23",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330252133808811e+29
+  },
+  {
+   "name": "mul_m24",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.330252133808811e+29
+  },
+  {
+   "name": "mul_m25",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3303080466279685e+29
+  },
+  {
+   "name": "mul_m26",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3303080466279685e+29
+  },
+  {
+   "name": "mul_m27",
+   "first_nonfinite_block": [
+    43,
+    18315
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.3302264441351445e+29
+  },
+  {
+   "name": "mul_m28",
+   "first_nonfinite_block": [
+    43,
+    9768
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.077316140357215e+29
+  },
+  {
+   "name": "mul_boundary_00",
+   "first_nonfinite_block": [
+    43,
+    15873
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 3.329999770543967e+29
+  },
+  {
+   "name": "mul_reemit_0x1100",
+   "first_nonfinite_block": [
+    43,
+    2442
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 2.9505315561824053e+29
+  },
+  {
+   "name": "rand_12",
+   "first_nonfinite_block": [
+    43,
+    7326
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 7.660814825485002e+29
+  },
+  {
+   "name": "rand_15",
+   "first_nonfinite_block": null,
+   "logits_all_finite": true,
+   "peak_abs_residual": 9.48609064701734e+21
+  },
+  {
+   "name": "rand_16",
+   "first_nonfinite_block": [
+    43,
+    3663
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 1.3394166681209224e+30
+  },
+  {
+   "name": "rand_17",
+   "first_nonfinite_block": [
+    43,
+    4884
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 9.972048274367897e+29
+  },
+  {
+   "name": "rand_20",
+   "first_nonfinite_block": [
+    43,
+    2442
+   ],
+   "logits_all_finite": false,
+   "peak_abs_residual": 2.987047160563865e+29
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+[lint] flag=C4_REBAKE_IMM_SIGNEXT
+[lint] modified blocks: 1 (writing a SHARED OUTPUT/ALU band read downstream: 1)
+[lint]   block=13 ffn=PureFFN              dFFN=inf dAttn=0  shared_dims=[69, 84, 85, 100]  [SHARED-BAND]
+
+[lint] probe results — block 13 (PureFFN, shared dims [69, 84, 85, 100]):
+[lint]   (no probe row changed beyond tolerance)
+
+[lint] C4_REBAKE_IMM_SIGNEXT: PASS (0 non-local (opcode,context) row(s) changed beyond tolerance in a shared OUTPUT/ALU band)
+exit=0

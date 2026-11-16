@@ -1,0 +1,99 @@
+--- a/c4_release/neural_vm/unified_compiler/ops/model_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/model_ops.py
+@@ -27,6 +27,35 @@
+ 
+ _IO_PUTCHAR_ROUTING_START_UNIT = 1500
+ 
++# === PUTCHAR routing repin (flag C4_REBAKE_PUTCHAR_REPIN, default OFF) ===
++#
++# The legacy pin 1500..1532 lies INSIDE the L6 ``psh_stack0_marker_override``
++# band (1492..1587). ``lower_ffn`` merges W_up/W_gate/W_down with ``+=`` but
++# ASSIGNS b_up/b_gate, so the io rules superposed their terms onto 33 of the
++# override band's units and overwrote their thresholds (INTERP_VM1096_PROOF
++# §4d P4-c/P4-g: 14/16 PUTCHAR lo-nibbles emitted wrong; the ablation
++# P4-g2 proved the declared io rules correct in isolation). When ON, the 33
++# rules are pinned at 1633..1665: inside the free 1588..1667 gap of the L6
++# layout, past the disabled V9 getchar reservation (1600..1632,
++# user_input_ops), below ``layer6_ent_after_jsr_sp_byte0_fixup`` (1668). The
++# band is also REGISTERED on the L6 FFN unit allocator (``_L6_FFN_UNIT_LAYOUT``)
++# so any future collision raises at bake time instead of superposing. OFF ->
++# the legacy pin + no allocator entry -> golden byte-identical.
++_IO_PUTCHAR_ROUTING_REPIN_START_UNIT = 1633
++_IO_PUTCHAR_ROUTING_N_UNITS = 33
++
++
++def _putchar_repin_enabled() -> bool:
++    import os as _os
++    return _os.environ.get("C4_REBAKE_PUTCHAR_REPIN", "0") != "0"
++
++
++def io_putchar_routing_start_unit() -> int:
++    """Pinned first L6 FFN unit of the ``io_putchar_routing`` band."""
++    if _putchar_repin_enabled():
++        return _IO_PUTCHAR_ROUTING_REPIN_START_UNIT
++    return _IO_PUTCHAR_ROUTING_START_UNIT
++
+ 
+ # === JSR-target PC byte-1 delivery (flag C4_JSR_PC_BYTE1, default OFF) ===
+ #
+@@ -146,7 +175,7 @@
+         ffn,
+         rules,
+         dim_positions,
+-        start_unit=_IO_PUTCHAR_ROUTING_START_UNIT,
++        start_unit=io_putchar_routing_start_unit(),
+         S=S,
+     )
+ 
+@@ -207,19 +236,20 @@
+     # The verifier doesn't track b_up / b_gate bias cells, so those writes
+     # are intentionally absent from this claim set.
+     _claims = set()
++    _u0 = io_putchar_routing_start_unit()
+     # W_up: 33 units * 2 columns (OP_PUTCHAR, MARK_AX) = 66 cells
+-    for unit in range(1500, 1533):
++    for unit in range(_u0, _u0 + _IO_PUTCHAR_ROUTING_N_UNITS):
+         _claims.add((6, "ffn_W_up", str(unit), "OP_PUTCHAR+0"))
+         _claims.add((6, "ffn_W_up", str(unit), "MARK_AX+0"))
+-    # W_down: detector unit 1500 -> IO_IS_PUTCHAR; routing units -> OUTPUT_*[k]
+-    _claims.add((6, "ffn_W_down", "1500", "IO_IS_PUTCHAR+0"))
++    # W_down: detector unit _u0 -> IO_IS_PUTCHAR; routing units -> OUTPUT_*[k]
++    _claims.add((6, "ffn_W_down", str(_u0), "IO_IS_PUTCHAR+0"))
+     for k in range(16):
+-        _claims.add((6, "ffn_W_down", str(1501 + k), f"OUTPUT_LO+{k}"))
+-        _claims.add((6, "ffn_W_down", str(1517 + k), f"OUTPUT_HI+{k}"))
++        _claims.add((6, "ffn_W_down", str(_u0 + 1 + k), f"OUTPUT_LO+{k}"))
++        _claims.add((6, "ffn_W_down", str(_u0 + 17 + k), f"OUTPUT_HI+{k}"))
+     # W_gate: routing units read AX_CARRY_*[k]
+     for k in range(16):
+-        _claims.add((6, "ffn_W_gate", str(1501 + k), f"AX_CARRY_LO+{k}"))
+-        _claims.add((6, "ffn_W_gate", str(1517 + k), f"AX_CARRY_HI+{k}"))
++        _claims.add((6, "ffn_W_gate", str(_u0 + 1 + k), f"AX_CARRY_LO+{k}"))
++        _claims.add((6, "ffn_W_gate", str(_u0 + 17 + k), f"AX_CARRY_HI+{k}"))
+ 
+     return Operation(
+         name="io_putchar_routing",
+--- a/c4_release/neural_vm/unified_compiler/ops/l6_ops.py
++++ b/c4_release/neural_vm/unified_compiler/ops/l6_ops.py
+@@ -373,6 +373,21 @@
+     allocator = FFNUnitAllocator()
+     for name, start, n_units in _L6_FFN_UNIT_LAYOUT:
+         allocator.alloc(name, n_units, pin=start)
++    # C4_REBAKE_PUTCHAR_REPIN: register the model-op io_putchar_routing band
++    # on the same allocator so a pinned-range collision with any L6 band
++    # raises FFNUnitAllocatorError (the golden 1500..1532 pin overlapped
++    # psh_stack0_marker_override 1492..1587 silently). Flag OFF -> no entry.
++    from .model_ops import (
++        _IO_PUTCHAR_ROUTING_N_UNITS,
++        _putchar_repin_enabled,
++        io_putchar_routing_start_unit,
++    )
++    if _putchar_repin_enabled():
++        allocator.alloc(
++            "io_putchar_routing",
++            _IO_PUTCHAR_ROUTING_N_UNITS,
++            pin=io_putchar_routing_start_unit(),
++        )
+     return allocator
+ 
+ 

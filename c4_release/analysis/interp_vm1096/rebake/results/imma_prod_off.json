@@ -1,0 +1,109 @@
+{
+ "build": {
+  "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+  "equals_golden_1c04c3fd": true,
+  "n_blocks": 60,
+  "d_model": 1221,
+  "n_params": 518463696,
+  "build_wall_s": 56.1
+ },
+ "flags": {},
+ "prod": [
+  {
+   "name": "immA_fork_24bit_0xffffff",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "immA_fork_24bit_0x800000",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "immA_exit_0xffffff",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "immA_exit_0x800000",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "immA_exit_0x8a1234",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "immA_exit_0xfffff0",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_exit_0x7fffff",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_exit_0x7f0000",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_exit_0x123456",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_native_neg1",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_native_neg2",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_native_neg100000",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_native_neg8388608",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_exit_255",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "ctrl_exit_0",
+   "status": "pass",
+   "divergence_step": null,
+   "exit_code": null
+  },
+  {
+   "name": "immA_psh_add",
+   "status": "fail",
+   "divergence_step": 0,
+   "exit_code": null
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "flag_on": false,
+ "l6_jmp_ax_route": {
+  "n_rules": 32,
+  "ok": true,
+  "issues": []
+ },
+ "l6_head2": {
+  "ok": true,
+  "issues": [],
+  "q_mark_ax_weight": [
+   -50.0
+  ],
+  "baked_Wq_slot0": {
+   "MARK_PC": 50.0,
+   "MARK_AX": -50.0,
+   "HAS_SE": -50.0,
+   "OP_JMP": 1000.0,
+   "CONST": -1000.0
+  },
+  "baked_Wq_slot1_CONST": 0.0,
+  "baked_Wk_slot1_CONST": 0.0
+ },
+ "l16_lev_routing": {
+  "n_rules": 865,
+  "unit_total": 865,
+  "n_jmp_ax_preserve": 16
+ }
+}

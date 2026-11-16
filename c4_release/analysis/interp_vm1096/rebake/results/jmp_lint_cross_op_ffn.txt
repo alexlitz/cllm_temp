@@ -1,0 +1,9 @@
+[lint] flag=C4_REBAKE_JMP_AX_PRESERVE
+[lint] modified blocks: 2 (writing a SHARED OUTPUT/ALU band read downstream: 2)
+[lint]   block= 8 ffn=PureFFN              dFFN=5.6e+04 dAttn=2.006e+04  shared_dims=[330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361]  [SHARED-BAND]
+[lint]   block=39 ffn=PureFFN              dFFN=inf dAttn=0  shared_dims=[69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100]  [SHARED-BAND]
+[lint] probe results — block 8 (PureFFN, shared dims [330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361]):
+[lint]   (no probe row changed beyond tolerance)
+[lint] probe results — block 39 (PureFFN, shared dims [69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100]):
+[lint]   (no probe row changed beyond tolerance)
+[lint] C4_REBAKE_JMP_AX_PRESERVE: PASS (0 non-local (opcode,context) row(s) changed beyond tolerance in a shared OUTPUT/ALU band)

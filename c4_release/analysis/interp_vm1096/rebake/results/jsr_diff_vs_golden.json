@@ -1,0 +1,177 @@
+{
+ "base_hash": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+ "new_hash": "d35cbbc835f3918241f44e8591879b853e74b6a38db17502b15c16fbab5c98af",
+ "diff": {
+  "t1": {
+   "n_programs": 11,
+   "total_mismatches_base": 12,
+   "total_mismatches_new": 12,
+   "programs_changed": [],
+   "n_programs_with_new_mismatches": 0
+  },
+  "p1": {
+   "n_programs": 49,
+   "total_mismatches_base": 847,
+   "total_mismatches_new": 847,
+   "programs_changed": [],
+   "n_programs_with_new_mismatches": 0
+  },
+  "p2": {
+   "n_programs": 46,
+   "total_mismatches_base": 278,
+   "total_mismatches_new": 273,
+   "programs_changed": [
+    {
+     "name": "jsr_ent_lev_simple",
+     "base_n": 2,
+     "new_n": 1,
+     "fixed": [
+      {
+       "prog": "jsr_ent_lev_simple",
+       "step": 2,
+       "off": 1,
+       "op": "LEV",
+       "real": 26,
+       "oracle": 10,
+       "class": "other"
+      }
+     ],
+     "new": [],
+     "changed_value": []
+    },
+    {
+     "name": "jsr_ent8_lev",
+     "base_n": 2,
+     "new_n": 1,
+     "fixed": [
+      {
+       "prog": "jsr_ent8_lev",
+       "step": 3,
+       "off": 1,
+       "op": "LEV",
+       "real": 26,
+       "oracle": 10,
+       "class": "other"
+      }
+     ],
+     "new": [],
+     "changed_value": []
+    },
+    {
+     "name": "jsr_chain_two_calls",
+     "base_n": 3,
+     "new_n": 3,
+     "fixed": [],
+     "new": [],
+     "changed_value": [
+      {
+       "base": {
+        "prog": "jsr_chain_two_calls",
+        "step": 2,
+        "off": 1,
+        "op": "LEV",
+        "real": 26,
+        "oracle": 0,
+        "class": "other"
+       },
+       "new": {
+        "prog": "jsr_chain_two_calls",
+        "step": 2,
+        "off": 1,
+        "op": "LEV",
+        "real": 10,
+        "oracle": 0,
+        "class": "other"
+       }
+      }
+     ]
+    },
+    {
+     "name": "lev_top_frame",
+     "base_n": 3,
+     "new_n": 3,
+     "fixed": [],
+     "new": [],
+     "changed_value": [
+      {
+       "base": {
+        "prog": "lev_top_frame",
+        "step": 0,
+        "off": 6,
+        "op": "LEV",
+        "real": 26,
+        "oracle": 0,
+        "class": "other"
+       },
+       "new": {
+        "prog": "lev_top_frame",
+        "step": 0,
+        "off": 6,
+        "op": "LEV",
+        "real": 1,
+        "oracle": 0,
+        "class": "other"
+       }
+      }
+     ]
+    },
+    {
+     "name": "rand_01",
+     "base_n": 15,
+     "new_n": 14,
+     "fixed": [
+      {
+       "prog": "rand_01",
+       "step": 12,
+       "off": 1,
+       "op": "LEV",
+       "real": 18,
+       "oracle": 34,
+       "class": "other"
+      }
+     ],
+     "new": [],
+     "changed_value": []
+    },
+    {
+     "name": "rand_10",
+     "base_n": 8,
+     "new_n": 7,
+     "fixed": [
+      {
+       "prog": "rand_10",
+       "step": 8,
+       "off": 1,
+       "op": "LEV",
+       "real": 18,
+       "oracle": 50,
+       "class": "other"
+      }
+     ],
+     "new": [],
+     "changed_value": []
+    },
+    {
+     "name": "rand_11",
+     "base_n": 6,
+     "new_n": 5,
+     "fixed": [
+      {
+       "prog": "rand_11",
+       "step": 9,
+       "off": 1,
+       "op": "LEV",
+       "real": 26,
+       "oracle": 10,
+       "class": "other"
+      }
+     ],
+     "new": [],
+     "changed_value": []
+    }
+   ],
+   "n_programs_with_new_mismatches": 2
+  }
+ },
+ "prod": {}
+}

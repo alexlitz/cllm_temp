@@ -1,0 +1,18 @@
+--- a/c4_release/neural_vm/unified_compiler/full_vm_compiler_dynamic.py
++++ b/c4_release/neural_vm/unified_compiler/full_vm_compiler_dynamic.py
+@@ -2179,6 +2179,15 @@
+             tuple(sorted(extra_residual_dims.items()))
+             if extra_residual_dims else None
+         ),
++        # Golden-rebake fix flags (analysis/interp_vm1096/rebake): every
++        # C4_REBAKE_* flag changes the baked weights, so ON / OFF builds (and
++        # any two different flag sets) must never share a memo / disk entry.
++        # One generic key covers the whole family (flag-free builds key on
++        # ()). Cache-key only: no effect on the baked weights.
++        "C4_REBAKE": tuple(sorted(
++            (k, v) for k, v in os.environ.items()
++            if k.startswith("C4_REBAKE_") and v not in ("", "0")
++        )),
+         # Namespace the dynamic cache so it never collides with the static
+         # entry (same kwargs, different scheduler).
+         "__dynamic": True,

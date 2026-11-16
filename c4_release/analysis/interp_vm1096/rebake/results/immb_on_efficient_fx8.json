@@ -1,0 +1,218 @@
+{
+ "root": "/home/alexlitz/.claude/jobs/89327063/tmp/rebake_scratch_immb",
+ "flags": {
+  "C4_REBAKE_IMMB_OB1_CARRY": "1"
+ },
+ "build": {
+  "alu_mode": "efficient",
+  "state_dict_sha256": "7329d75a1e2ca4e0f96cde484fb9049724d1999883728b72fe5a3813749a5f53",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 62,
+  "d_model": 1221,
+  "n_params": 717165130,
+  "build_wall_s": 132.2
+ },
+ "diff": {
+  "fx8": {
+   "results": [
+    {
+     "name": "immb_corpus_1025",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1032",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1034",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1036",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1037",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1038",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1040",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1042",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1043",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1044",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "immb_corpus_1045",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    }
+   ],
+   "wall_s": 25.2
+  }
+ },
+ "prod": {
+  "fx8": {
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1032",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1034",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1036",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1037",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1038",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1040",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1042",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1043",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1044",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1045",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    }
+   ],
+   "wall_s": 16.4
+  }
+ },
+ "wall_s": 185.1,
+ "peak_rss_gb": 4.06
+}

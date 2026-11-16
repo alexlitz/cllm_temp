@@ -1,0 +1,17 @@
+{
+ "note": "flag-ON (C4_REBAKE_JSR_RA=1) production rows vs golden 1c04c3fd rows (baseline_golden.json if present, else the committed phase1/phase2.json P1g/P2g records)",
+ "p1": {
+  "baseline_source": "results/phase1.json",
+  "n": 13,
+  "pass_golden": 9,
+  "pass_on": 9,
+  "changes": []
+ },
+ "p2": {
+  "baseline_source": "results/phase2.json",
+  "n": 22,
+  "pass_golden": 2,
+  "pass_on": 2,
+  "changes": []
+ }
+}

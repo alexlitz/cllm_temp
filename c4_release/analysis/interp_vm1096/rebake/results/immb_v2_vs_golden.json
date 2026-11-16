@@ -1,0 +1,2820 @@
+{
+ "base": {
+  "file": "results/baseline_golden.json",
+  "build": {
+   "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01",
+   "equals_golden_1c04c3fd": true,
+   "n_blocks": 60,
+   "d_model": 1221,
+   "n_params": 518463696,
+   "build_wall_s": 28.2
+  },
+  "flags": {}
+ },
+ "new": {
+  "file": "results/immb_v2_on.json",
+  "build": {
+   "alu_mode": "lookup",
+   "state_dict_sha256": "51f2570c546921f1e371d7a33492da7010b96f9bce5f58d8ced51f669e77b682",
+   "equals_golden_1c04c3fd": false,
+   "n_blocks": 60,
+   "d_model": 1221,
+   "n_params": 518529666,
+   "build_wall_s": 20.3
+  },
+  "flags": {
+   "C4_REBAKE_IMMB_OB1_CARRY": "1"
+  }
+ },
+ "diff": {
+  "fx8": {
+   "counts": {
+    "improved": 11
+   },
+   "total_mismatches_base": 11,
+   "total_mismatches_new": 0,
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       7,
+       39
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1032",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       5,
+       21
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1034",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       5,
+       37
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1036",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       6,
+       22
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1037",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       4,
+       20
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1038",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       9,
+       25
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1040",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       6,
+       38
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1042",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       4,
+       20
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1043",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       4,
+       36
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1044",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       8,
+       24
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immb_corpus_1045",
+     "verdict": "improved",
+     "n_base": 1,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       5,
+       21
+      ]
+     ],
+     "changed_values": []
+    }
+   ]
+  },
+  "p1": {
+   "counts": {
+    "same": 32,
+    "improved": 17
+   },
+   "total_mismatches_base": 847,
+   "total_mismatches_new": 728,
+   "rows": [
+    {
+     "name": "bnz_backedge_taken_once",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_chain",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bnz_taken_far",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "control_mixed_bz_jmp_bnz",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "n_base": 21,
+     "n_new": 21,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immA_fork_24bit_0x800000",
+     "verdict": "same",
+     "n_base": 5,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "immA_fork_24bit_0xffffff",
+     "verdict": "improved",
+     "n_base": 7,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       2,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_0x1234",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       2,
+       18
+      ],
+      [
+       2,
+       7,
+       2,
+       18
+      ],
+      [
+       3,
+       7,
+       2,
+       18
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_0x7fffff",
+     "verdict": "improved",
+     "n_base": 4,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       2,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "immB_corpus_max_9999",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       7,
+       39
+      ],
+      [
+       2,
+       7,
+       7,
+       39
+      ],
+      [
+       3,
+       7,
+       7,
+       39
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "imm_ctrl_255",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_ctrl_4095",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_native_neg1",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       2,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_backedge_terminating",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_far_last",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_forward",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_byteform_selfloop_bounded",
+     "verdict": "same",
+     "n_base": 31,
+     "n_new": 31,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_far_last",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_forward",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_over_exit",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_selfloop_bounded",
+     "verdict": "same",
+     "n_base": 51,
+     "n_new": 51,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_to_exit",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jmp_to_next",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_00",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       34,
+       8,
+       10,
+       0
+      ],
+      [
+       35,
+       8,
+       10,
+       0
+      ],
+      [
+       36,
+       8,
+       10,
+       0
+      ],
+      [
+       37,
+       8,
+       10,
+       0
+      ],
+      [
+       38,
+       8,
+       10,
+       0
+      ],
+      [
+       39,
+       8,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_01",
+     "verdict": "improved",
+     "n_base": 59,
+     "n_new": 55,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       26,
+       7,
+       10,
+       0
+      ],
+      [
+       31,
+       7,
+       10,
+       0
+      ],
+      [
+       36,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_02",
+     "verdict": "improved",
+     "n_base": 49,
+     "n_new": 28,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       9,
+       7,
+       11,
+       0
+      ],
+      [
+       10,
+       7,
+       11,
+       0
+      ],
+      [
+       12,
+       7,
+       11,
+       0
+      ],
+      [
+       13,
+       7,
+       11,
+       0
+      ],
+      [
+       15,
+       7,
+       11,
+       0
+      ],
+      [
+       16,
+       7,
+       11,
+       0
+      ],
+      [
+       18,
+       7,
+       11,
+       0
+      ],
+      [
+       19,
+       7,
+       11,
+       0
+      ],
+      [
+       21,
+       7,
+       11,
+       0
+      ],
+      [
+       22,
+       7,
+       11,
+       0
+      ],
+      [
+       24,
+       7,
+       11,
+       0
+      ],
+      [
+       25,
+       7,
+       11,
+       0
+      ],
+      [
+       27,
+       7,
+       11,
+       0
+      ],
+      [
+       28,
+       7,
+       11,
+       0
+      ],
+      [
+       30,
+       7,
+       11,
+       0
+      ],
+      [
+       31,
+       7,
+       11,
+       0
+      ],
+      [
+       33,
+       7,
+       11,
+       0
+      ],
+      [
+       34,
+       7,
+       11,
+       0
+      ],
+      [
+       36,
+       7,
+       11,
+       0
+      ],
+      [
+       37,
+       7,
+       11,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_03",
+     "verdict": "improved",
+     "n_base": 19,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       13,
+       7,
+       12,
+       0
+      ],
+      [
+       15,
+       7,
+       12,
+       0
+      ],
+      [
+       17,
+       7,
+       12,
+       0
+      ],
+      [
+       19,
+       7,
+       12,
+       0
+      ],
+      [
+       21,
+       7,
+       12,
+       0
+      ],
+      [
+       23,
+       7,
+       12,
+       0
+      ],
+      [
+       25,
+       7,
+       12,
+       0
+      ],
+      [
+       27,
+       7,
+       12,
+       0
+      ],
+      [
+       29,
+       7,
+       12,
+       0
+      ],
+      [
+       30,
+       8,
+       12,
+       0
+      ],
+      [
+       31,
+       7,
+       12,
+       0
+      ],
+      [
+       32,
+       8,
+       12,
+       0
+      ],
+      [
+       33,
+       7,
+       12,
+       0
+      ],
+      [
+       34,
+       8,
+       12,
+       0
+      ],
+      [
+       35,
+       7,
+       12,
+       0
+      ],
+      [
+       36,
+       8,
+       12,
+       0
+      ],
+      [
+       37,
+       7,
+       12,
+       0
+      ],
+      [
+       38,
+       8,
+       12,
+       0
+      ],
+      [
+       39,
+       7,
+       12,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_04",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_05",
+     "verdict": "same",
+     "n_base": 73,
+     "n_new": 73,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_06",
+     "verdict": "improved",
+     "n_base": 6,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       34,
+       8,
+       4,
+       0
+      ],
+      [
+       35,
+       8,
+       4,
+       0
+      ],
+      [
+       36,
+       8,
+       4,
+       0
+      ],
+      [
+       37,
+       8,
+       4,
+       0
+      ],
+      [
+       38,
+       8,
+       4,
+       0
+      ],
+      [
+       39,
+       8,
+       4,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_07",
+     "verdict": "improved",
+     "n_base": 54,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       20,
+       7,
+       2,
+       0
+      ],
+      [
+       23,
+       7,
+       2,
+       0
+      ],
+      [
+       26,
+       7,
+       2,
+       0
+      ],
+      [
+       29,
+       7,
+       2,
+       0
+      ],
+      [
+       32,
+       7,
+       2,
+       0
+      ],
+      [
+       35,
+       7,
+       2,
+       0
+      ],
+      [
+       38,
+       7,
+       2,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_08",
+     "verdict": "same",
+     "n_base": 44,
+     "n_new": 44,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_09",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_10",
+     "verdict": "improved",
+     "n_base": 53,
+     "n_new": 46,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       20,
+       7,
+       10,
+       0
+      ],
+      [
+       22,
+       7,
+       2,
+       0
+      ],
+      [
+       26,
+       7,
+       10,
+       0
+      ],
+      [
+       28,
+       7,
+       2,
+       0
+      ],
+      [
+       32,
+       7,
+       10,
+       0
+      ],
+      [
+       34,
+       7,
+       2,
+       0
+      ],
+      [
+       38,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_11",
+     "verdict": "improved",
+     "n_base": 16,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       11,
+       7,
+       5,
+       0
+      ],
+      [
+       13,
+       7,
+       5,
+       0
+      ],
+      [
+       15,
+       7,
+       5,
+       0
+      ],
+      [
+       17,
+       7,
+       5,
+       0
+      ],
+      [
+       19,
+       7,
+       5,
+       0
+      ],
+      [
+       21,
+       7,
+       5,
+       0
+      ],
+      [
+       23,
+       7,
+       5,
+       0
+      ],
+      [
+       25,
+       7,
+       5,
+       0
+      ],
+      [
+       27,
+       7,
+       5,
+       0
+      ],
+      [
+       29,
+       7,
+       5,
+       0
+      ],
+      [
+       31,
+       7,
+       5,
+       0
+      ],
+      [
+       33,
+       7,
+       5,
+       0
+      ],
+      [
+       35,
+       7,
+       5,
+       0
+      ],
+      [
+       37,
+       7,
+       5,
+       0
+      ],
+      [
+       38,
+       8,
+       5,
+       0
+      ],
+      [
+       39,
+       7,
+       5,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_12",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_13",
+     "verdict": "improved",
+     "n_base": 46,
+     "n_new": 41,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       25,
+       7,
+       10,
+       0
+      ],
+      [
+       29,
+       7,
+       10,
+       0
+      ],
+      [
+       33,
+       7,
+       10,
+       0
+      ],
+      [
+       37,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_14",
+     "verdict": "improved",
+     "n_base": 38,
+     "n_new": 35,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       34,
+       8,
+       3,
+       0
+      ],
+      [
+       36,
+       8,
+       3,
+       0
+      ],
+      [
+       38,
+       8,
+       3,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_15",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_16",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_17",
+     "verdict": "improved",
+     "n_base": 39,
+     "n_new": 31,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       18,
+       7,
+       10,
+       0
+      ],
+      [
+       21,
+       7,
+       10,
+       0
+      ],
+      [
+       24,
+       7,
+       10,
+       0
+      ],
+      [
+       27,
+       7,
+       10,
+       0
+      ],
+      [
+       30,
+       7,
+       10,
+       0
+      ],
+      [
+       33,
+       7,
+       10,
+       0
+      ],
+      [
+       36,
+       7,
+       10,
+       0
+      ],
+      [
+       39,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_18",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_19",
+     "verdict": "improved",
+     "n_base": 52,
+     "n_new": 47,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       18,
+       7,
+       10,
+       0
+      ],
+      [
+       24,
+       7,
+       10,
+       0
+      ],
+      [
+       30,
+       7,
+       10,
+       0
+      ],
+      [
+       36,
+       7,
+       10,
+       0
+      ],
+      [
+       38,
+       8,
+       14,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_20",
+     "verdict": "same",
+     "n_base": 74,
+     "n_new": 74,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_21",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_22",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_23",
+     "verdict": "same",
+     "n_base": 76,
+     "n_new": 76,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  },
+  "p2": {
+   "counts": {
+    "same": 31,
+    "improved": 15
+   },
+   "total_mismatches_base": 278,
+   "total_mismatches_new": 247,
+   "rows": [
+    {
+     "name": "adj_neg_raw",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "adj_pos",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "ent_lev_no_jsr",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jsr_chain_two_calls",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jsr_ent8_lev",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jsr_ent_lev_simple",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "jsr_nested_two_frames",
+     "verdict": "same",
+     "n_base": 4,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lc_byte_mask",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       6,
+       7,
+       1,
+       0
+      ],
+      [
+       7,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lea_after_ent",
+     "verdict": "same",
+     "n_base": 11,
+     "n_new": 11,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lea_neg_raw",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       0,
+       255
+      ],
+      [
+       2,
+       7,
+       0,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "lea_pos",
+     "verdict": "same",
+     "n_base": 5,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lea_si_li_after_adj",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lea_si_li_frame",
+     "verdict": "same",
+     "n_base": 8,
+     "n_new": 8,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lea_zero",
+     "verdict": "same",
+     "n_base": 5,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "lev_top_frame",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "li_chain_pointer",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       7,
+       7,
+       1,
+       0
+      ],
+      [
+       8,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "li_cross_step_persistence",
+     "verdict": "improved",
+     "n_base": 2,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       10,
+       7,
+       1,
+       0
+      ],
+      [
+       11,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_00",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_01",
+     "verdict": "same",
+     "n_base": 15,
+     "n_new": 15,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_02",
+     "verdict": "improved",
+     "n_base": 8,
+     "n_new": 7,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       6,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_03",
+     "verdict": "improved",
+     "n_base": 19,
+     "n_new": 13,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       4,
+       7,
+       1,
+       0
+      ],
+      [
+       5,
+       7,
+       1,
+       0
+      ],
+      [
+       7,
+       7,
+       1,
+       0
+      ],
+      [
+       8,
+       7,
+       1,
+       0
+      ],
+      [
+       10,
+       7,
+       1,
+       0
+      ],
+      [
+       11,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_04",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_05",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_06",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_07",
+     "verdict": "improved",
+     "n_base": 10,
+     "n_new": 8,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       5,
+       7,
+       1,
+       0
+      ],
+      [
+       6,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_08",
+     "verdict": "same",
+     "n_base": 10,
+     "n_new": 10,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_09",
+     "verdict": "same",
+     "n_base": 40,
+     "n_new": 40,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_10",
+     "verdict": "same",
+     "n_base": 8,
+     "n_new": 8,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_11",
+     "verdict": "same",
+     "n_base": 6,
+     "n_new": 6,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_12",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_13",
+     "verdict": "same",
+     "n_base": 4,
+     "n_new": 4,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_14",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_15",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_16",
+     "verdict": "same",
+     "n_base": 2,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_17",
+     "verdict": "improved",
+     "n_base": 9,
+     "n_new": 8,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       12,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_18",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 2,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       6,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_19",
+     "verdict": "same",
+     "n_base": 9,
+     "n_new": 9,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_20",
+     "verdict": "improved",
+     "n_base": 9,
+     "n_new": 8,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       12,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "rand_21",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_22",
+     "verdict": "same",
+     "n_base": 38,
+     "n_new": 38,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "rand_23",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "sc_li_byte_mask",
+     "verdict": "improved",
+     "n_base": 5,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       6,
+       7,
+       1,
+       0
+      ],
+      [
+       7,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "si_li_hit",
+     "verdict": "improved",
+     "n_base": 2,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       6,
+       7,
+       10,
+       0
+      ],
+      [
+       7,
+       7,
+       10,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "si_li_miss_zfod",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       2,
+       7,
+       2,
+       0
+      ],
+      [
+       3,
+       7,
+       2,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "si_li_overwrite_latest_wins",
+     "verdict": "improved",
+     "n_base": 2,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       10,
+       7,
+       1,
+       0
+      ],
+      [
+       11,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "si_li_two_addr",
+     "verdict": "improved",
+     "n_base": 3,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       10,
+       7,
+       1,
+       0
+      ],
+      [
+       13,
+       7,
+       1,
+       0
+      ],
+      [
+       14,
+       7,
+       1,
+       0
+      ]
+     ],
+     "changed_values": []
+    }
+   ]
+  },
+  "t1": {
+   "counts": {
+    "same": 10,
+    "improved": 1
+   },
+   "total_mismatches_base": 12,
+   "total_mismatches_new": 9,
+   "rows": [
+    {
+     "name": "bz_byteaddr_ambiguous_INFO",
+     "verdict": "same",
+     "n_base": 1,
+     "n_new": 1,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_chain",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "exit_after_psh",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "imm_edges",
+     "verdict": "same",
+     "n_base": 3,
+     "n_new": 3,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "psh_max24",
+     "verdict": "improved",
+     "n_base": 8,
+     "n_new": 5,
+     "new_positions": [],
+     "fixed_positions": [
+      [
+       1,
+       7,
+       15,
+       255
+      ],
+      [
+       3,
+       7,
+       15,
+       255
+      ],
+      [
+       4,
+       7,
+       15,
+       255
+      ]
+     ],
+     "changed_values": []
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "n_base": 0,
+     "n_new": 0,
+     "new_positions": [],
+     "fixed_positions": [],
+     "changed_values": []
+    }
+   ]
+  }
+ },
+ "prod": {
+  "fx8": {
+   "counts": {
+    "same": 11
+   },
+   "n_pass_base": 11,
+   "n_pass_new": 11,
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1032",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1034",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1036",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1037",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1038",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1040",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1042",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1043",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1044",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "immb_corpus_1045",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  "p1": {
+   "counts": {
+    "same": 13
+   },
+   "n_pass_base": 9,
+   "n_pass_new": 9,
+   "rows": [
+    {
+     "name": "bnz_backedge",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bnz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_not_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "bz_taken",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "verdict": "same",
+     "base": [
+      "fail",
+      11,
+      null
+     ],
+     "new": [
+      "fail",
+      11,
+      null
+     ]
+    },
+    {
+     "name": "exit_imm",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "jmp_backedge_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_byteform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "jmp_forward_idxform",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "nop_basic",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_repeat",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "psh_zero",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  "p2": {
+   "counts": {
+    "same": 18,
+    "flip_to_pass": 3,
+    "changed": 1
+   },
+   "n_pass_base": 2,
+   "n_pass_new": 5,
+   "rows": [
+    {
+     "name": "adj_neg_raw",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "adj_pos",
+     "verdict": "same",
+     "base": [
+      "pass",
+      null,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "ent_lev_no_jsr",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "jsr_chain_two_calls",
+     "verdict": "same",
+     "base": [
+      "fail",
+      2,
+      null
+     ],
+     "new": [
+      "fail",
+      2,
+      null
+     ]
+    },
+    {
+     "name": "jsr_ent8_lev",
+     "verdict": "same",
+     "base": [
+      "fail",
+      3,
+      null
+     ],
+     "new": [
+      "fail",
+      3,
+      null
+     ]
+    },
+    {
+     "name": "jsr_ent_lev_simple",
+     "verdict": "same",
+     "base": [
+      "fail",
+      2,
+      null
+     ],
+     "new": [
+      "fail",
+      2,
+      null
+     ]
+    },
+    {
+     "name": "jsr_nested_two_frames",
+     "verdict": "same",
+     "base": [
+      "fail",
+      4,
+      null
+     ],
+     "new": [
+      "fail",
+      4,
+      null
+     ]
+    },
+    {
+     "name": "lc_byte_mask",
+     "verdict": "same",
+     "base": [
+      "fail",
+      5,
+      null
+     ],
+     "new": [
+      "fail",
+      5,
+      null
+     ]
+    },
+    {
+     "name": "lea_after_ent",
+     "verdict": "same",
+     "base": [
+      "fail",
+      0,
+      null
+     ],
+     "new": [
+      "fail",
+      0,
+      null
+     ]
+    },
+    {
+     "name": "lea_neg_raw",
+     "verdict": "same",
+     "base": [
+      "fail",
+      0,
+      null
+     ],
+     "new": [
+      "fail",
+      0,
+      null
+     ]
+    },
+    {
+     "name": "lea_pos",
+     "verdict": "same",
+     "base": [
+      "fail",
+      0,
+      null
+     ],
+     "new": [
+      "fail",
+      0,
+      null
+     ]
+    },
+    {
+     "name": "lea_si_li_after_adj",
+     "verdict": "same",
+     "base": [
+      "fail",
+      9,
+      null
+     ],
+     "new": [
+      "fail",
+      9,
+      null
+     ]
+    },
+    {
+     "name": "lea_si_li_frame",
+     "verdict": "same",
+     "base": [
+      "fail",
+      0,
+      null
+     ],
+     "new": [
+      "fail",
+      0,
+      null
+     ]
+    },
+    {
+     "name": "lea_zero",
+     "verdict": "same",
+     "base": [
+      "fail",
+      0,
+      null
+     ],
+     "new": [
+      "fail",
+      0,
+      null
+     ]
+    },
+    {
+     "name": "lev_top_frame",
+     "verdict": "same",
+     "base": [
+      "fail",
+      0,
+      null
+     ],
+     "new": [
+      "fail",
+      0,
+      null
+     ]
+    },
+    {
+     "name": "li_chain_pointer",
+     "verdict": "same",
+     "base": [
+      "fail",
+      6,
+      null
+     ],
+     "new": [
+      "fail",
+      6,
+      null
+     ]
+    },
+    {
+     "name": "li_cross_step_persistence",
+     "verdict": "flip_to_pass",
+     "base": [
+      "fail",
+      10,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "sc_li_byte_mask",
+     "verdict": "same",
+     "base": [
+      "fail",
+      5,
+      null
+     ],
+     "new": [
+      "fail",
+      5,
+      null
+     ]
+    },
+    {
+     "name": "si_li_hit",
+     "verdict": "flip_to_pass",
+     "base": [
+      "fail",
+      6,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "si_li_miss_zfod",
+     "verdict": "same",
+     "base": [
+      "fail",
+      1,
+      null
+     ],
+     "new": [
+      "fail",
+      1,
+      null
+     ]
+    },
+    {
+     "name": "si_li_overwrite_latest_wins",
+     "verdict": "flip_to_pass",
+     "base": [
+      "fail",
+      10,
+      null
+     ],
+     "new": [
+      "pass",
+      null,
+      null
+     ]
+    },
+    {
+     "name": "si_li_two_addr",
+     "verdict": "changed",
+     "base": [
+      "fail",
+      10,
+      null
+     ],
+     "new": [
+      "fail",
+      12,
+      null
+     ]
+    }
+   ]
+  }
+ }
+}

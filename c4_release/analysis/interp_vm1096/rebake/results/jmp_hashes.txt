@@ -1,0 +1,2 @@
+REBAKE_HASH {"flags": {"C4_REBAKE_JMP_AX_PRESERVE": "1"}, "state_dict_sha256": "2d81861be3e0f5e3b5af11dc058f0bd966d892aa311b84d26dbe67a39b9e84ab", "params": 518405056, "n_blocks": 60, "d_model": 1221}
+REBAKE_HASH {"flags": {"C4_REBAKE_JMP_AX_PRESERVE": "0"}, "state_dict_sha256": "1c04c3fd58f4c814ecf20811298d6b5f682dfcd7b3ca971a3da400fd18339d01", "params": 518463696, "n_blocks": 60, "d_model": 1221}

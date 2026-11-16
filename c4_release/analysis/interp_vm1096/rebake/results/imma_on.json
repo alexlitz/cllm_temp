@@ -1,0 +1,8881 @@
+{
+ "root": "/home/alexlitz/.claude/jobs/89327063/tmp/rebake_scratch_imma",
+ "flags": {
+  "C4_REBAKE_IMM_SIGNEXT": "1"
+ },
+ "build": {
+  "state_dict_sha256": "745fb56384b7fc0be6450ca13f58f3301c7e64439271bb77efd22540342900be",
+  "equals_golden_1c04c3fd": false,
+  "n_blocks": 60,
+  "d_model": 1221,
+  "n_params": 518471026,
+  "build_wall_s": 21.1
+ },
+ "diff": {
+  "t1": {
+   "results": [
+    {
+     "name": "nop_basic",
+     "triangle": false,
+     "n_steps": 5,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "exit_imm",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "exit_after_psh",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "psh_zero",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "psh_max24",
+     "triangle": false,
+     "n_steps": 5,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 7,
+     "classified": [
+      {
+       "prog": "psh_max24",
+       "step": 1,
+       "off": 7,
+       "op": "PSH",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "psh_max24",
+       "step": 1,
+       "off": 8,
+       "op": "PSH",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "psh_max24",
+       "step": 1,
+       "off": 9,
+       "op": "PSH",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "psh_max24",
+       "step": 3,
+       "off": 7,
+       "op": "PSH",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "psh_max24",
+       "step": 3,
+       "off": 8,
+       "op": "PSH",
+       "real": 0,
+       "oracle": 127,
+       "class": "other"
+      },
+      {
+       "prog": "psh_max24",
+       "step": 4,
+       "off": 7,
+       "op": "EXIT",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "psh_max24",
+       "step": 4,
+       "off": 8,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 127,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 3,
+      "other": 4
+     }
+    },
+    {
+     "name": "psh_repeat",
+     "triangle": false,
+     "n_steps": 7,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "imm_edges",
+     "triangle": false,
+     "n_steps": 6,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "imm_edges",
+       "step": 5,
+       "off": 8,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 1,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 1
+     }
+    },
+    {
+     "name": "bz_taken",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bz_not_taken",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bz_chain",
+     "triangle": false,
+     "n_steps": 6,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bz_byteaddr_ambiguous_INFO",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "bz_byteaddr_ambiguous_INFO",
+       "step": 1,
+       "off": 1,
+       "op": "BZ",
+       "real": 210,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1
+     }
+    }
+   ],
+   "wall_s": 20.6
+  },
+  "p1": {
+   "results": [
+    {
+     "name": "jmp_forward",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "jmp_forward",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1
+     }
+    },
+    {
+     "name": "jmp_to_next",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 2,
+     "classified": [
+      {
+       "prog": "jmp_to_next",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_to_next",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 7,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1,
+      "other": 1
+     }
+    },
+    {
+     "name": "jmp_far_last",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "jmp_far_last",
+       "step": 0,
+       "off": 1,
+       "op": "JMP",
+       "real": 21,
+       "oracle": 42,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1
+     }
+    },
+    {
+     "name": "jmp_over_exit",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "jmp_over_exit",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1
+     }
+    },
+    {
+     "name": "jmp_to_exit",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 2,
+     "classified": [
+      {
+       "prog": "jmp_to_exit",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_to_exit",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 1,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1,
+      "other": 1
+     }
+    },
+    {
+     "name": "jmp_backedge_terminating",
+     "triangle": false,
+     "n_steps": 6,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "jmp_backedge_terminating",
+       "step": 3,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1
+     }
+    },
+    {
+     "name": "jmp_selfloop_bounded",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 51,
+     "classified": [
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 3,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 5,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 7,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 9,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 11,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 13,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 15,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 17,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 19,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 21,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 23,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 25,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 26,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 26,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 26,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 27,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 29,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 31,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 33,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 35,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 37,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 38,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 38,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 38,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_selfloop_bounded",
+       "step": 39,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 20,
+      "other": 31
+     }
+    },
+    {
+     "name": "bnz_taken",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bnz_not_taken",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bnz_chain",
+     "triangle": false,
+     "n_steps": 5,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bnz_taken_far",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "bnz_backedge_taken_once",
+     "triangle": false,
+     "n_steps": 7,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "control_mixed_bz_jmp_bnz",
+     "triangle": false,
+     "n_steps": 6,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "control_mixed_bz_jmp_bnz",
+       "step": 2,
+       "off": 1,
+       "op": "JMP",
+       "real": 5,
+       "oracle": 42,
+       "class": "branch_target (P1 class)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1
+     }
+    },
+    {
+     "name": "jmp_byteform_forward",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "jmp_byteform_forward",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 1,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 1
+     }
+    },
+    {
+     "name": "jmp_byteform_far_last",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "jmp_byteform_selfloop_bounded",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 31,
+     "classified": [
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 26,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 26,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 26,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 38,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 38,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "jmp_byteform_selfloop_bounded",
+       "step": 38,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 31
+     }
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 21,
+     "classified": [
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 13,
+       "off": 7,
+       "op": "IMM",
+       "real": 130,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 13,
+       "off": 8,
+       "op": "IMM",
+       "real": 130,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 13,
+       "off": 9,
+       "op": "IMM",
+       "real": 130,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 14,
+       "off": 6,
+       "op": "LE",
+       "real": 0,
+       "oracle": 1,
+       "class": "alu_step_byte0 (real=0 vs oracle=1)"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 23,
+       "off": 6,
+       "op": "ADD",
+       "real": 241,
+       "oracle": 1,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 25,
+       "off": 7,
+       "op": "LEA",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 26,
+       "off": 7,
+       "op": "PSH",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 29,
+       "off": 2,
+       "op": "PSH",
+       "real": 0,
+       "oracle": 1,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 30,
+       "off": 2,
+       "op": "IMM",
+       "real": 0,
+       "oracle": 1,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 31,
+       "off": 2,
+       "op": "ADD",
+       "real": 0,
+       "oracle": 1,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 31,
+       "off": 6,
+       "op": "ADD",
+       "real": 242,
+       "oracle": 2,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 32,
+       "off": 2,
+       "op": "SI",
+       "real": 0,
+       "oracle": 1,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 33,
+       "off": 1,
+       "op": "JMP",
+       "real": 12,
+       "oracle": 98,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 34,
+       "off": 7,
+       "op": "LEA",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 37,
+       "off": 7,
+       "op": "IMM",
+       "real": 130,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 37,
+       "off": 8,
+       "op": "IMM",
+       "real": 130,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 37,
+       "off": 9,
+       "op": "IMM",
+       "real": 130,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "corpus_jmp_loop",
+       "step": 38,
+       "off": 6,
+       "op": "LE",
+       "real": 0,
+       "oracle": 1,
+       "class": "alu_step_byte0 (real=0 vs oracle=1)"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 16,
+      "alu_step_byte0 (real=0 vs oracle=1)": 2,
+      "nibble_inflation (extra high nibble)": 2,
+      "branch_target (P1 class)": 1
+     }
+    },
+    {
+     "name": "immA_fork_24bit_0xffffff",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 6,
+     "classified": [
+      {
+       "prog": "immA_fork_24bit_0xffffff",
+       "step": 1,
+       "off": 7,
+       "op": "NOP",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immA_fork_24bit_0xffffff",
+       "step": 1,
+       "off": 8,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "immA_fork_24bit_0xffffff",
+       "step": 1,
+       "off": 9,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "immA_fork_24bit_0xffffff",
+       "step": 2,
+       "off": 7,
+       "op": "EXIT",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immA_fork_24bit_0xffffff",
+       "step": 2,
+       "off": 8,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "immA_fork_24bit_0xffffff",
+       "step": 2,
+       "off": 9,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 2,
+      "other": 4
+     }
+    },
+    {
+     "name": "immA_fork_24bit_0x800000",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 4,
+     "classified": [
+      {
+       "prog": "immA_fork_24bit_0x800000",
+       "step": 1,
+       "off": 8,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 128,
+       "class": "other"
+      },
+      {
+       "prog": "immA_fork_24bit_0x800000",
+       "step": 1,
+       "off": 9,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "immA_fork_24bit_0x800000",
+       "step": 2,
+       "off": 8,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 128,
+       "class": "other"
+      },
+      {
+       "prog": "immA_fork_24bit_0x800000",
+       "step": 2,
+       "off": 9,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 4
+     }
+    },
+    {
+     "name": "immB_0x7fffff",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 4,
+     "classified": [
+      {
+       "prog": "immB_0x7fffff",
+       "step": 1,
+       "off": 7,
+       "op": "NOP",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immB_0x7fffff",
+       "step": 1,
+       "off": 8,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 127,
+       "class": "other"
+      },
+      {
+       "prog": "immB_0x7fffff",
+       "step": 2,
+       "off": 7,
+       "op": "EXIT",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immB_0x7fffff",
+       "step": 2,
+       "off": 8,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 127,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 2,
+      "other": 2
+     }
+    },
+    {
+     "name": "imm_native_neg1",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 6,
+     "classified": [
+      {
+       "prog": "imm_native_neg1",
+       "step": 1,
+       "off": 7,
+       "op": "NOP",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "imm_native_neg1",
+       "step": 1,
+       "off": 8,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "imm_native_neg1",
+       "step": 1,
+       "off": 9,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "imm_native_neg1",
+       "step": 2,
+       "off": 7,
+       "op": "EXIT",
+       "real": 15,
+       "oracle": 255,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "imm_native_neg1",
+       "step": 2,
+       "off": 8,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      },
+      {
+       "prog": "imm_native_neg1",
+       "step": 2,
+       "off": 9,
+       "op": "EXIT",
+       "real": 0,
+       "oracle": 255,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 2,
+      "other": 4
+     }
+    },
+    {
+     "name": "immB_corpus_max_9999",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 3,
+     "classified": [
+      {
+       "prog": "immB_corpus_max_9999",
+       "step": 1,
+       "off": 7,
+       "op": "NOP",
+       "real": 7,
+       "oracle": 39,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immB_corpus_max_9999",
+       "step": 2,
+       "off": 7,
+       "op": "NOP",
+       "real": 7,
+       "oracle": 39,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immB_corpus_max_9999",
+       "step": 3,
+       "off": 7,
+       "op": "EXIT",
+       "real": 7,
+       "oracle": 39,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 3
+     }
+    },
+    {
+     "name": "immB_0x1234",
+     "triangle": false,
+     "n_steps": 4,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 3,
+     "classified": [
+      {
+       "prog": "immB_0x1234",
+       "step": 1,
+       "off": 7,
+       "op": "NOP",
+       "real": 2,
+       "oracle": 18,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immB_0x1234",
+       "step": 2,
+       "off": 7,
+       "op": "NOP",
+       "real": 2,
+       "oracle": 18,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "immB_0x1234",
+       "step": 3,
+       "off": 7,
+       "op": "EXIT",
+       "real": 2,
+       "oracle": 18,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 3
+     }
+    },
+    {
+     "name": "imm_ctrl_255",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "imm_ctrl_4095",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_00",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 6,
+     "classified": [
+      {
+       "prog": "rand_00",
+       "step": 34,
+       "off": 8,
+       "op": "BNZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_00",
+       "step": 35,
+       "off": 8,
+       "op": "BNZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_00",
+       "step": 36,
+       "off": 8,
+       "op": "BNZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_00",
+       "step": 37,
+       "off": 8,
+       "op": "BNZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_00",
+       "step": 38,
+       "off": 8,
+       "op": "BNZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_00",
+       "step": 39,
+       "off": 8,
+       "op": "BNZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 6
+     }
+    },
+    {
+     "name": "rand_01",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 59,
+     "classified": [
+      {
+       "prog": "rand_01",
+       "step": 4,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 4,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 9,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 9,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 14,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 14,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 18,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 19,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 19,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 20,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 21,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 23,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 23,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 23,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 24,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 24,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 25,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 25,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 25,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 26,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 27,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 27,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 27,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 29,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 29,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 31,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 33,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 33,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 33,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 34,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 34,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 35,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 35,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 35,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 36,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 37,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 37,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 37,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 38,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 38,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 38,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_01",
+       "step": 39,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_01",
+       "step": 39,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 52,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 8,
+      "other": 51
+     }
+    },
+    {
+     "name": "rand_02",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 49,
+     "classified": [
+      {
+       "prog": "rand_02",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 5,
+       "oracle": 42,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 5,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 2,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 2,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 5,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 5,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 8,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 8,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 9,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 10,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 11,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 11,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 12,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 13,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 14,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 14,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 15,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 16,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 17,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 17,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 18,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 19,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 20,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 20,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 21,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 22,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 23,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 23,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 24,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 25,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 26,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 26,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 27,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 28,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 29,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 29,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 30,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 31,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 32,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 32,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 33,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 34,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 35,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 35,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 36,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 37,
+       "off": 7,
+       "op": "PSH",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 38,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_02",
+       "step": 38,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 107,
+       "class": "other"
+      },
+      {
+       "prog": "rand_02",
+       "step": 39,
+       "off": 7,
+       "op": "BZ",
+       "real": 11,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 14,
+      "other": 35
+     }
+    },
+    {
+     "name": "rand_03",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 19,
+     "classified": [
+      {
+       "prog": "rand_03",
+       "step": 13,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 15,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 17,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 19,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 21,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 23,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 25,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 27,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 29,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 30,
+       "off": 8,
+       "op": "BNZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 31,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 32,
+       "off": 8,
+       "op": "BNZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 33,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 34,
+       "off": 8,
+       "op": "BNZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 35,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 36,
+       "off": 8,
+       "op": "BNZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 37,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 38,
+       "off": 8,
+       "op": "BNZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_03",
+       "step": 39,
+       "off": 7,
+       "op": "BZ",
+       "real": 12,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 19
+     }
+    },
+    {
+     "name": "rand_04",
+     "triangle": false,
+     "n_steps": 7,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_05",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 73,
+     "classified": [
+      {
+       "prog": "rand_05",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 3,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 3,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 5,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 5,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 7,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 7,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 9,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 9,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 11,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 11,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 13,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 13,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 15,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 15,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 17,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 17,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 18,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 19,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 19,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 20,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 21,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 21,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 23,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 23,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 25,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 25,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 26,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 26,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 26,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 27,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 27,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 29,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 29,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 31,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 31,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 33,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 33,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 35,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 35,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 37,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 37,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 38,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 38,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 38,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_05",
+       "step": 39,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_05",
+       "step": 39,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 106,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 20,
+      "nibble_truncation (byte high-nibble dropped)": 20,
+      "other": 33
+     }
+    },
+    {
+     "name": "rand_06",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 6,
+     "classified": [
+      {
+       "prog": "rand_06",
+       "step": 34,
+       "off": 8,
+       "op": "BNZ",
+       "real": 4,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_06",
+       "step": 35,
+       "off": 8,
+       "op": "BNZ",
+       "real": 4,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_06",
+       "step": 36,
+       "off": 8,
+       "op": "BNZ",
+       "real": 4,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_06",
+       "step": 37,
+       "off": 8,
+       "op": "BNZ",
+       "real": 4,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_06",
+       "step": 38,
+       "off": 8,
+       "op": "BNZ",
+       "real": 4,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_06",
+       "step": 39,
+       "off": 8,
+       "op": "BNZ",
+       "real": 4,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 6
+     }
+    },
+    {
+     "name": "rand_07",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 54,
+     "classified": [
+      {
+       "prog": "rand_07",
+       "step": 3,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 3,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 6,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 6,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 9,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 9,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 12,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 12,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 15,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 15,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 18,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 18,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 19,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 19,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 19,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 20,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 21,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 21,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 23,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 24,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 24,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 25,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 25,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 25,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 26,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 27,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 27,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 29,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 30,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 30,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 31,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 31,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 31,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 32,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 33,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 33,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 35,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 36,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 36,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 37,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 37,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 37,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 38,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_07",
+       "step": 39,
+       "off": 1,
+       "op": "JMP",
+       "real": 1,
+       "oracle": 10,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_07",
+       "step": 39,
+       "off": 6,
+       "op": "JMP",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 13,
+      "nibble_truncation (byte high-nibble dropped)": 13,
+      "other": 28
+     }
+    },
+    {
+     "name": "rand_08",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 44,
+     "classified": [
+      {
+       "prog": "rand_08",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 19,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 19,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 19,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 21,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 21,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 21,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 25,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 25,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 25,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 27,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 27,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 27,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 31,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 31,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 31,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 33,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 33,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 33,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 37,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 37,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 37,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 39,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 39,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_08",
+       "step": 39,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 44
+     }
+    },
+    {
+     "name": "rand_09",
+     "triangle": false,
+     "n_steps": 3,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_10",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 53,
+     "classified": [
+      {
+       "prog": "rand_10",
+       "step": 7,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 7,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 74,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 13,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 13,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 74,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 17,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 18,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 19,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 19,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 74,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 20,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 21,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 21,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 21,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 22,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 23,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 23,
+       "off": 8,
+       "op": "IMM",
+       "real": 50,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 23,
+       "off": 9,
+       "op": "IMM",
+       "real": 50,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 25,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 25,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 74,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 26,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 27,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 27,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 27,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 28,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 29,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 29,
+       "off": 8,
+       "op": "IMM",
+       "real": 50,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 29,
+       "off": 9,
+       "op": "IMM",
+       "real": 50,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 31,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 31,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 74,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 32,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 33,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 33,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 33,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 34,
+       "off": 7,
+       "op": "BZ",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 35,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 35,
+       "off": 8,
+       "op": "IMM",
+       "real": 50,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 35,
+       "off": 9,
+       "op": "IMM",
+       "real": 50,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 37,
+       "off": 1,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 18,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 37,
+       "off": 6,
+       "op": "JMP",
+       "real": 10,
+       "oracle": 74,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_10",
+       "step": 38,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 39,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 39,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_10",
+       "step": 39,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 6,
+      "nibble_truncation (byte high-nibble dropped)": 6,
+      "other": 41
+     }
+    },
+    {
+     "name": "rand_11",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 16,
+     "classified": [
+      {
+       "prog": "rand_11",
+       "step": 11,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 13,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 15,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 17,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 19,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 21,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 23,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 25,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 27,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 29,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 31,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 33,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 35,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 37,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 38,
+       "off": 8,
+       "op": "BNZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_11",
+       "step": 39,
+       "off": 7,
+       "op": "BZ",
+       "real": 5,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 16
+     }
+    },
+    {
+     "name": "rand_12",
+     "triangle": false,
+     "n_steps": 7,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_13",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 46,
+     "classified": [
+      {
+       "prog": "rand_13",
+       "step": 6,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 10,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 14,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 18,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 19,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 19,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 20,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 21,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 22,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 23,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 23,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 23,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 25,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 26,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 27,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 27,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 27,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 29,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 30,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 31,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 31,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 31,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 33,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 34,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 35,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 35,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 35,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 37,
+       "off": 7,
+       "op": "BZ",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 38,
+       "off": 1,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 26,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_13",
+       "step": 39,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 39,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_13",
+       "step": 39,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 9,
+      "other": 37
+     }
+    },
+    {
+     "name": "rand_14",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 38,
+     "classified": [
+      {
+       "prog": "rand_14",
+       "step": 17,
+       "off": 8,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 17,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 19,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 19,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 19,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 21,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 21,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 21,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 23,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 23,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 23,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 25,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 25,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 25,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 27,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 27,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 27,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 29,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 29,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 29,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 31,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 31,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 31,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 33,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 33,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 33,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 34,
+       "off": 8,
+       "op": "BNZ",
+       "real": 3,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 35,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 35,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 35,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 36,
+       "off": 8,
+       "op": "BNZ",
+       "real": 3,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 37,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 37,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 37,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 38,
+       "off": 8,
+       "op": "BNZ",
+       "real": 3,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 39,
+       "off": 7,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 39,
+       "off": 8,
+       "op": "IMM",
+       "real": 18,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_14",
+       "step": 39,
+       "off": 9,
+       "op": "IMM",
+       "real": 2,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 38
+     }
+    },
+    {
+     "name": "rand_15",
+     "triangle": false,
+     "n_steps": 5,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_16",
+     "triangle": false,
+     "n_steps": 7,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "rand_16",
+       "step": 4,
+       "off": 6,
+       "op": "NOP",
+       "real": 0,
+       "oracle": 19,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 1
+     }
+    },
+    {
+     "name": "rand_17",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 39,
+     "classified": [
+      {
+       "prog": "rand_17",
+       "step": 17,
+       "off": 7,
+       "op": "IMM",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 17,
+       "off": 8,
+       "op": "IMM",
+       "real": 16,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 17,
+       "off": 9,
+       "op": "IMM",
+       "real": 16,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 18,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 19,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 20,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 21,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 22,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 23,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 23,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 23,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 24,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 25,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 26,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 26,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 26,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 27,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 28,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 29,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 29,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 29,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 30,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 31,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 33,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 34,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 35,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 35,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 35,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 36,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 37,
+       "off": 7,
+       "op": "BNZ",
+       "real": 16,
+       "oracle": 0,
+       "class": "nibble_inflation (extra high nibble)"
+      },
+      {
+       "prog": "rand_17",
+       "step": 38,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 38,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 38,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_17",
+       "step": 39,
+       "off": 7,
+       "op": "NOP",
+       "real": 10,
+       "oracle": 0,
+       "class": "tail_ax_residue (P2 class 1)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_inflation (extra high nibble)": 8,
+      "other": 23,
+      "tail_ax_residue (P2 class 1)": 8
+     }
+    },
+    {
+     "name": "rand_18",
+     "triangle": false,
+     "n_steps": 6,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_19",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 52,
+     "classified": [
+      {
+       "prog": "rand_19",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 7,
+       "oracle": 58,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_19",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 12,
+       "oracle": 236,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_19",
+       "step": 17,
+       "off": 7,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 17,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 17,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 18,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 19,
+       "off": 7,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 19,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 19,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 21,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 21,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 21,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 23,
+       "off": 7,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 23,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 23,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 24,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 25,
+       "off": 7,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 25,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 25,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 27,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 27,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 27,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 29,
+       "off": 7,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 29,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 29,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 30,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 31,
+       "off": 7,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 31,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 31,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 33,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 33,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 33,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 34,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 35,
+       "off": 7,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 35,
+       "off": 8,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 35,
+       "off": 9,
+       "op": "IMM",
+       "real": 42,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 36,
+       "off": 7,
+       "op": "PSH",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 37,
+       "off": 7,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 37,
+       "off": 8,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 37,
+       "off": 9,
+       "op": "IMM",
+       "real": 58,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 38,
+       "off": 8,
+       "op": "BNZ",
+       "real": 14,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 39,
+       "off": 7,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 39,
+       "off": 8,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_19",
+       "step": 39,
+       "off": 9,
+       "op": "IMM",
+       "real": 26,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 1,
+      "nibble_truncation (byte high-nibble dropped)": 1,
+      "other": 50
+     }
+    },
+    {
+     "name": "rand_20",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 74,
+     "classified": [
+      {
+       "prog": "rand_20",
+       "step": 1,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 1,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 3,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 3,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 5,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 5,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 7,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 7,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 9,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 9,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 11,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 11,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 13,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 13,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 15,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 15,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 16,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 16,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 17,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 17,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 18,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 18,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 19,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 19,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 20,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 20,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 20,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 21,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 21,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 22,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 22,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 22,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 23,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 23,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 24,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 24,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 24,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 25,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 25,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 26,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 26,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 26,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 27,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 27,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 28,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 28,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 28,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 29,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 29,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 30,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 30,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 30,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 31,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 31,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 32,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 32,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 32,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 33,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 33,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 34,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 34,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 34,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 35,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 35,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 36,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 36,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 36,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 37,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 37,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 38,
+       "off": 7,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 38,
+       "off": 8,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 38,
+       "off": 9,
+       "op": "IMM",
+       "real": 10,
+       "oracle": 0,
+       "class": "other"
+      },
+      {
+       "prog": "rand_20",
+       "step": 39,
+       "off": 1,
+       "op": "JMP",
+       "real": 0,
+       "oracle": 2,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_20",
+       "step": 39,
+       "off": 6,
+       "op": "JMP",
+       "real": 2,
+       "oracle": 114,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 20,
+      "nibble_truncation (byte high-nibble dropped)": 20,
+      "other": 34
+     }
+    },
+    {
+     "name": "rand_21",
+     "triangle": false,
+     "n_steps": 5,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 0,
+     "classified": [],
+     "mismatch_classes": {}
+    },
+    {
+     "name": "rand_22",
+     "triangle": false,
+     "n_steps": 6,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "rand_22",
+       "step": 5,
+       "off": 7,
+       "op": "IMM",
+       "real": 255,
+       "oracle": 0,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "other": 1
+     }
+    },
+    {
+     "name": "rand_23",
+     "triangle": false,
+     "n_steps": 40,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 76,
+     "classified": [
+      {
+       "prog": "rand_23",
+       "step": 2,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 2,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 3,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 3,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 4,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 4,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 5,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 5,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 6,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 6,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 7,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 7,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 8,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 8,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 9,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 9,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 10,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 10,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 11,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 11,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 12,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 12,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 13,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 13,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 14,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 14,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 15,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 15,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 16,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 16,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 17,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 17,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 18,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 18,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 19,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 19,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 20,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 20,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 21,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 21,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 22,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 22,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 23,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 23,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 24,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 24,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 25,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 25,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 26,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 26,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 27,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 27,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 28,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 28,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 29,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 29,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 30,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 30,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 31,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 31,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 32,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 32,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 33,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 33,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 34,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 34,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 35,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 35,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 36,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 36,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 37,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 37,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 38,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 38,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      },
+      {
+       "prog": "rand_23",
+       "step": 39,
+       "off": 1,
+       "op": "JMP",
+       "real": 6,
+       "oracle": 50,
+       "class": "branch_target (P1 class)"
+      },
+      {
+       "prog": "rand_23",
+       "step": 39,
+       "off": 6,
+       "op": "JMP",
+       "real": 3,
+       "oracle": 142,
+       "class": "other"
+      }
+     ],
+     "mismatch_classes": {
+      "branch_target (P1 class)": 38,
+      "other": 38
+     }
+    }
+   ],
+   "wall_s": 869.8
+  },
+  "fx8": {
+   "results": [
+    {
+     "name": "immb_corpus_1025",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1025",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 7,
+       "oracle": 39,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1032",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1032",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 5,
+       "oracle": 21,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1034",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1034",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 5,
+       "oracle": 37,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1036",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1036",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 6,
+       "oracle": 22,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1037",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1037",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 4,
+       "oracle": 20,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1038",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1038",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 9,
+       "oracle": 25,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1040",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1040",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 6,
+       "oracle": 38,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1042",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1042",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 4,
+       "oracle": 20,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1043",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1043",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 4,
+       "oracle": 36,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1044",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1044",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 8,
+       "oracle": 24,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    },
+    {
+     "name": "immb_corpus_1045",
+     "triangle": false,
+     "n_steps": 2,
+     "real_vs_interp_mismatch": null,
+     "real_vs_interp_sample": null,
+     "n_arbitrated_mismatches": 1,
+     "classified": [
+      {
+       "prog": "immb_corpus_1045",
+       "step": 1,
+       "off": 7,
+       "op": "EXIT",
+       "real": 5,
+       "oracle": 21,
+       "class": "nibble_truncation (byte high-nibble dropped)"
+      }
+     ],
+     "mismatch_classes": {
+      "nibble_truncation (byte high-nibble dropped)": 1
+     }
+    }
+   ],
+   "wall_s": 14.4
+  }
+ },
+ "prod": {
+  "p1": {
+   "rows": [
+    {
+     "name": "nop_basic",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "exit_imm",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "psh_zero",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "psh_repeat",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bz_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bz_not_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bnz_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bnz_not_taken",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "bnz_backedge",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jmp_forward_idxform",
+     "status": "fail",
+     "divergence_step": 1,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jmp_forward_byteform",
+     "status": "fail",
+     "divergence_step": 1,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "jmp_backedge_idxform",
+     "status": "fail",
+     "divergence_step": 3,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "corpus_jmp_loop",
+     "status": "fail",
+     "divergence_step": 11,
+     "steps": null,
+     "exit_code": null
+    }
+   ],
+   "wall_s": 1656.0
+  },
+  "fx8": {
+   "rows": [
+    {
+     "name": "immb_corpus_1025",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1032",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1034",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1036",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1037",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1038",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1040",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1042",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1043",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1044",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    },
+    {
+     "name": "immb_corpus_1045",
+     "status": "pass",
+     "divergence_step": null,
+     "steps": null,
+     "exit_code": null
+    }
+   ],
+   "wall_s": 12.7
+  }
+ },
+ "wall_s": 2597.9,
+ "peak_rss_gb": 2.82
+}
