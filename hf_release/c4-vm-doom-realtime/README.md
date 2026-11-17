@@ -24,7 +24,15 @@ virtual-machine step**. No training: every non-zero weight is placed by hand
 (lowered from the c4_min declarative compiler). This is the **FULL ISA**
 (MUL / DIV / MOD / bitwise / compares / memory **in the forward**) — which needs the
 wider d3200 residual and 131 layers, i.e. **bigger than a literal 0.5B**. It runs a
-byte-exact Doom **gameplay** frame at **36.28 fps (2-GPU)** — realtime — measured.
+byte-exact Doom **gameplay** frame at a projected **36.28 fps (2-GPU)** (see the note below).
+
+> **⚠ How the fps was obtained (2026-11-16).** The fps is *projected*, not timed on a real frame:
+> per-step cost (timed in a CUDA-graph microbenchmark on ONE op archetype, scaled to Doom's op mix by active-weight count; each folded render
+> macro-op is costed as one step) × steps per frame, with the
+> 2-GPU figure being the 1-GPU per-step halved. The steps are first drafted by a native c4
+> interpreter, then verified by the model in parallel batches; strictly sequential execution is
+> far slower. A wall-clock, end-to-end run over real frames is still to be done.
+
 
 > **Honest one-liner.** Inference is **valid on ANY weights** (the fast paths
 > self-validate and fall back to the correct dense/unfolded computation); it is

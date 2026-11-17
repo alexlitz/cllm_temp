@@ -27,8 +27,15 @@ every non-zero weight is placed by hand (lowered from the c4_min declarative
 compiler). This is the **FULL ISA** (MUL / DIV / MOD / bitwise / compares / memory
 **in the forward**) — needing the wider d3200 residual and **136 layers** (the native
 hier emit adds 5 carry lanes vs the 131L doom sibling), i.e. **bigger than a literal
-0.5B**. It runs a byte-exact Doom **game-logic** tic at **66.74 fps (2-GPU)** —
-realtime — measured, using **only conditional / weight-agnostic** optimizations.
+0.5B**. It runs a byte-exact Doom **game-logic** tic at a projected **66.74 fps (2-GPU)**
+(see the note below), using **only conditional / weight-agnostic** optimizations.
+
+> **⚠ How the fps was obtained (2026-11-16).** The fps is *projected*, not timed on a real frame:
+> per-step cost (timed in a CUDA-graph microbenchmark) × steps per frame, with the
+> 2-GPU figure being the 1-GPU per-step halved. The steps are first drafted by a native c4
+> interpreter, then verified by the model in parallel batches; strictly sequential execution is
+> far slower. A wall-clock, end-to-end run over real frames is still to be done.
+
 
 > **Honest one-liner.** This reaches Doom **game-logic** realtime with **CONDITIONAL /
 > WEIGHT-AGNOSTIC optimizations only** — **NO render fold, NO gated emit flag**. Every

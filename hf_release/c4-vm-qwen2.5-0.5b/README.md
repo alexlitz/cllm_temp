@@ -183,6 +183,11 @@ stock 0.5B). The pure-unchanged-weights single-step forward is a genuine
   (SwiGLU-multiply / reciprocal-Newton-divide), labelled `path: "gadget"`. Do NOT
   read this as "the full Doom/C ISA runs in a 0.5B" — **only the base ISA fits a
   literal 0.5B**; the wider ISA is the bigger-geometry sibling.
+
+  **Update (2026-11-16):** this card predates a later build that DOES fit the whole c4 ISA,
+  including an in-model DIV/MOD, in the exact 0.5B shape (hidden 896, 24 layers, fp32,
+  non-looping): the full-ISA monolith (`variants/llm-qwen05b-exact-fullisa-monolith`). It is
+  not packaged here yet; this repo remains the 8-bit base-ISA build.
 - **Never dense.** The model is 99.988% sparse; the dense `.safetensors`
   (1.43 GB) stores the zeros for portability, but the computation is the ~44.6k
   non-zeros. The forward is a sparse-gather VM step, not a dense model.

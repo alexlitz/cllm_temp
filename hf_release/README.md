@@ -11,8 +11,9 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 | repo | substrate | one-line honest descriptor |
 |---|---|---|
 | [`c4-vm-qwen2.5-0.5b`](./c4-vm-qwen2.5-0.5b) | stock **Qwen2.5-0.5B** (d896 / 24L, genuine `Qwen2ForCausalLM`) | The **base ISA** baked into the *exact* released 0.5B geometry: runs C **byte-exact in `model.forward`**, compile-and-run-in-one-forward. Golden `069cc32f`. |
-| [`c4-vm-doom-realtime`](./c4-vm-doom-realtime) | **d3200 / 131L** full-ISA vanilla Qwen (`Qwen2ForCausalLM` geometry) | Byte-exact Doom **gameplay** realtime (**36.28 fps 2-GPU**, 42.09 with delta-emit) via **weight-guarded** render superinstructions + fp32-exact hier-split emit — a **model change**, self-validating. Weights ship **sparse COO** (~3.84 MB). |
-| [`c4-vm-gamelogic-realtime`](./c4-vm-gamelogic-realtime) | **d3200 / 136L** native-efficient vanilla Qwen (`Qwen2ForCausalLM` geometry) | Byte-exact Doom **game-logic** realtime (**66.74 fps 2-GPU**, 77.45 with delta-emit) via **conditional-only weight-agnostic** optimizations (op-gather / activation-sparse / COO-input-gather) — **no render fold, no gated flag**; render offloaded. Weights ship **sparse COO** (~3.63 MB). |
+| [`c4-vm-doom-realtime`](./c4-vm-doom-realtime) | **d3200 / 131L** full-ISA vanilla Qwen (`Qwen2ForCausalLM` geometry) | Byte-exact Doom **gameplay**, projected (**36.28 fps 2-GPU**, 42.09 with delta-emit) via **weight-guarded** render superinstructions + fp32-exact hier-split emit — a **model change**, self-validating. Weights ship **sparse COO** (~3.84 MB). |
+| [`c4-vm-gamelogic-realtime`](./c4-vm-gamelogic-realtime) | **d3200 / 136L** native-efficient vanilla Qwen (`Qwen2ForCausalLM` geometry) | Byte-exact Doom **game-logic**, projected (**66.74 fps 2-GPU**, 77.45 with delta-emit) via **conditional-only weight-agnostic** optimizations (op-gather / activation-sparse / COO-input-gather) — **no render fold, no gated flag**; render offloaded. Weights ship **sparse COO** (~3.63 MB). |
+| [`c4-vm-minflop`](./c4-vm-minflop) | hand-built **min-flop** machine (fp64-whole, the canonical one) | Self-contained (~9.6K lines). The **system prompt is a C compiler** that runs on the machine; chat interface + byte tokenizer. 88/88 corpus sample byte-exact. CPU, ~1.9 ms/step. |
 | [`c4-vm-minimal`](./c4-vm-minimal) | hand-built **hidden-256** pure-forward transformer | The pedagogical VM: one VM step = one `model.forward`, ~800 nonzero weights. Runs tiny C programs byte-exact vs the `./c4` golden. |
 | [`c4-vm-minparam-runtime`](./c4-vm-minparam-runtime) | **d64** tensor-VM | The min-param CleverVM — a **reference RUNTIME, NOT a `transformers` model** (no `Qwen2ForCausalLM`, no `AutoModel`): registers are fp32 tensors, dispatch is a one-hot commit, memory is a softmax1-CAM. Byte-exact per-step machine state vs `./c4`. |
 
@@ -25,7 +26,7 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
   the c4-VM weights (fast) and normal-Qwen weights (dense fallback).
 - [`space/`](./space) — a **live HF Space** (Gradio / Docker, GPU-capable): pick a
   version → run a C program byte-exact, render a small c4-VM fixed-point Mandelbrot, or
-  show the measured Doom / game-logic fps. Runs the **light** models live (minimal +
+  show the projected Doom / game-logic fps. Runs the **light** models live (minimal +
   minparam); references the heavy ones.
 - [`CONVENTIONS.md`](./CONVENTIONS.md) — the per-repo layout + card spec every repo follows.
 - [`push_all.sh`](./push_all.sh) — the master **staged** push script (calls each repo's
@@ -49,8 +50,9 @@ These apply across the release (CONVENTIONS §4–5):
     and the efficient emit is the **native bake**, not a flag.
 - **d3200 ≠ 0.5B.** The **full** Doom ISA (MUL/DIV/MOD/bitwise/compares/memory in the
   forward) runs only at the **d3200 / 131–136L** geometry — **bigger than a literal
-  0.5B**. Only the **base ISA** fits a literal 0.5B (`c4-vm-qwen2.5-0.5b`). Do **not**
-  read "Doom realtime on Qwen-0.5B".
+  0.5B**. The whole ISA also fits the exact 0.5B shape (the full-ISA monolith, not yet
+  packaged), but Doom on that shape runs at ~0.014 fps. Do **not** read "Doom realtime on
+  Qwen-0.5B".
 - **fps is spec-decode / whole-frame-batch throughput** (measured-per-step ×
   measured-emit-count, 2-GPU = the 1-GPU per-step halved across the independent-lane
   batch), **not** single-step latency.
