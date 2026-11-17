@@ -20,7 +20,7 @@ regressions, the per-defect step differentials pass, and the new state_dict hash
 Patches + evidence: `analysis/interp_vm1096/rebake/` (README has the per-defect table and
 the apply commands). All six ON: state_dict `2d5c1da9` (lookup, reproduced independently),
 `6c9f131e` (efficient). Flags off → `1c04c3fd` unchanged. Interp batteries: 0 pass→fail.
-1096 stratified sample (≤40 steps): 104/118 done, 88 = 88 pass, 0 regressions (14 still running).
+1096 stratified sample (≤40 steps): 118/118 done, 88 = 88 pass, 0 regressions.
 Not yet applied to `hf-release-consolidated` — that is the `[x]` step.
 
 Follow-ups surfaced by the fixes:

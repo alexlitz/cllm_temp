@@ -34,7 +34,7 @@ a Python interpreter. Five HF model repos share the same VM; this Space runs the
 2. **Mandelbrot (c4-VM fixed-point).** Render a small escape-time Mandelbrot using the
    c4-VM's **own byte-exact fixed-point semantics** (`SCALE=16` `FixedMul` escape loop,
    byte-identical to the VM). Honestly a bounded slice, not a float textbook set.
-3. **Doom / game-logic fps (measured).** Show the **MEASURED** byte-exact fps of the two
+3. **Doom / game-logic fps (projected).** Show the **projected** byte-exact fps of the two
    heavy d3200 builds — `c4-vm-doom-realtime` (full-render gameplay, **36–42 fps 2-GPU**,
    gated render superinstructions) and `c4-vm-gamelogic-realtime` (game-logic
    conditional-only, **66.74 fps 2-GPU**). These are **referenced**: the ~45 GB dense
@@ -54,7 +54,7 @@ a Python interpreter. Five HF model repos share the same VM; this Space runs the
 
 - **fps is 2-GPU spec-decode / whole-frame-batch throughput**, not single-step latency.
 - **d3200 ≠ 0.5B.** The full Doom ISA needs the d3200/131–136L geometry (bigger than a
-  literal 0.5B); only the base ISA fits a literal 0.5B. Do **not** read "Doom realtime on
+  literal 0.5B); the whole ISA also fits the exact 0.5B shape (unpackaged monolith) but runs Doom at ~0.014 fps. Do **not** read "Doom realtime on
   Qwen-0.5B".
 - **Never dense.** The heavy builds ship **sparse COO** (~3.6–3.8 MB); the dense
   d3200 build is the ~45 GB OOM strawman, not the model.
