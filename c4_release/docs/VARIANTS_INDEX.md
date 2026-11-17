@@ -10,35 +10,21 @@ They were recovered from unreachable git objects on 2026-11-16:
 Code for a recovered variant runs on its branch (`git worktree add ../wt variants/<name>`);
 it was not merged into `minflop-canonical`, because it was written against the tree of its time.
 
-## Headline numbers to quote (fastest genuine LLM)
+## Numbers to quote: measured end to end only
 
-"LLM" here means a genuine `Qwen2ForCausalLM` (stock `Qwen2Attention` + `Qwen2MLP`, real
-embed / lm_head; `isinstance` verified), with our baked weights (not pretrained weights).
-
-| claim | number | variant |
+| claim | measured | how |
 |---|---|---|
-| byte-exact Doom **gameplay**, Qwen2ForCausalLM | **42.1 fps** (2 GPUs) · 21.1 fps (1 GPU) | `llm-qwen2-d3200-doom-gameplay-realtime` |
-| byte-exact Doom **game logic** (no fold), Qwen2ForCausalLM | **77.5 fps** (2 GPUs) · 38.7 fps (1 GPU) | `llm-qwen2-d3200-gamelogic-native-eff` |
-| whole c4 ISA incl. in-model DIV/MOD in the **exact Qwen2.5-0.5B shape** | byte-exact, d896 / 24 L / fp32 | `llm-qwen05b-exact-fullisa-monolith` |
+| byte-exact Doom title screen on a transformer VM | **57.8 fps**, 1 GPU | nibble VM, 20 consecutive real frames timed on the clock (`recovered/docs/DOOM_MINFLOP_TITLE_REALTIME_2026_09_06.md`) |
+| byte-exact E1M1 gameplay in the browser (plain VM, no transformer) | **23 fps** | WebAssembly, node/V8 (`REALTIME_BROWSER_DOOM_REPORT.md`) |
+| the compiler compiles itself on the transformer | **2.92 s** for 20.93M verified steps | GPU-fused min-flop, warm wall time (`TRANSPILER_M5_REPORT.md`) |
+| longest browser verify run | **18.02B steps, 0 mismatches**, 1h49m | WebGPU (`REALTIME_BROWSER_DOOM_REPORT.md`) |
+| whole c4 ISA in the exact Qwen2.5-0.5B shape | byte-exact | `variants/llm-qwen05b-exact-fullisa-monolith` |
 
-Fine print that has to travel with those numbers:
-1. **Model size.** The fast Doom model is the Qwen2 architecture at hidden 3,200 × 131–136
-   layers (the full Doom instruction set needs that), not the 0.5B. The exact-0.5B shape
-   runs the full ISA but Doom only at ~0.014 fps (title); realtime there is measured-impossible.
-2. **Draft → verify.** A native c4 interpreter runs the frame first (draft), which makes the
-   frame's steps independent; the transformer then verifies every step, batched across the
-   GPU. fps = per-step cost × steps per frame (2 GPUs = per-step halved). ⚠ The per-step is
-   ONE op archetype (PSH) timed and scaled to the Doom op mix by active-weight count, and each
-   folded render macro-op is costed as one emit — so 42.1 is a PROJECTION from a microbenchmark,
-   not a measured frame (the Sep doc's "measured, not a projection" over-states it). Re-measure
-   per-op + real 2-GPU: `c4_min/_finalize_remeasure.py` on the variant branch; a wall-clock
-   end-to-end frame harness is still to be built. Strictly
-   sequential (batch 1) execution is orders of magnitude slower.
-3. **Render fold.** For the 42 fps gameplay number the heavy render functions are folded
-   into gated superinstructions (5.31M → 3,668 transformer emits per frame); the game-logic
-   number has no fold.
-4. **Byte-exact**: decoded registers L∞ = 0 vs the reference; carry path exhaustively
-   checked over all 65,537 values; framebuffer SHA matches gcc.
+**Not quotable yet (projections, 2026-11-17 policy: measure, don't project):** the Qwen2
+d3200 gameplay (36–42 fps) and game-logic (67–77 fps) figures, and ~0.014 fps for the exact
+0.5B shape. Each was per-step microbenchmark × steps per frame (2-GPU = halved), never a
+real frame on the clock. A shared-GPU per-op re-measure (2026-11-16, `eb4f0bb9` on the
+variant branch) passed the byte-exact gate but is contention-limited and not a frame timing.
 
 ## Variant map
 
