@@ -90,3 +90,36 @@ same draft→verify caveat — `recovered/docs/DOOM_GAMEPLAY_REALTIME_CONSOLIDAT
 ### The 1096 golden (compiler-DSL VM)
 Deleted from `minflop-canonical`; source on `hf-release-consolidated@dc59f9d6`
 (state_dict `1c04c3fd`). Rebake patches for its six defects: `analysis/interp_vm1096/rebake/`.
+
+## Other model variants (main line, docs on this branch)
+| variant | what | doc |
+|---|---|---|
+| fp64-whole min-flop | 567 nonzero weights, each value one float64; fits Pythia-14M | `FP64_VS_FP32_AND_PYTHIA_FIT.md`, `CLEVER_FP64_BLOGSPEC_ALU.md` |
+| fp32-limb min-flop | 4,719 weights, pure float32 datapath | `MINPARAM_FP32_LIMB_AUDIT.md`, `CLEVER_MINFLOP_FP32_RUNTIME.md` |
+| fits-0.5B token pipeline (#923) | whole ISA, nibble tokens, ≤24 L/token; log-sink divide with host-supplied reciprocal | `FITS05B_*_REPORT.md`, `INTERP_FITS05B.md` |
+| self-hosting (M5) | compiler compiles itself on the transformer, 20.93M steps | `TRANSPILER_M5_REPORT.md`, `SELFHOST_*.md` |
+| fly connectome | VM controller embedded in FlyWire; fly plays Doom | `CONNECTOME_*_REPORT.md`, `FLY_*_REPORT.md`, `BROWSER_FLY_REPORT.md` |
+| browser / WebGPU | wasm VM + WebGPU verify | `BROWSER_DOOM_REPORT.md`, `PLAYABLE_BROWSER_DOOM_REPORT.md`, `REALTIME_BROWSER_DOOM_REPORT.md`, `WEBGPU_*.md` |
+| RL graft | RL on the grafted VM: protects but cannot repair | `GRAFT_RL_UPDATED_REPORT.md` |
+
+## The Doom port (separate repo `c4_doom`, ~130 branches, no remote)
+| lineage | branch | state |
+|---|---|---|
+| **build-your-own (canonical title build)** | `byod-build` | one command from official id source; title == gcc `2e883404` |
+| transpiler C90 conformance | `fix-transpiler-d1-d2-d3`, `ctorture-to-100`, `task-c90-*`, `task-ct-*` | feeds byod-build |
+| E1M5 DEMO1 gameplay byte-exact | `task-e1m5-extend-2366` (whole DEMO1, tics 1–5,027 modulo 5 UB pixels), `task-doom-gameplay-master`, `task-gameplay-frames` (150 frames) | NOT merged into byod-build |
+| E1M1 playable / interactive | `task-playdoom-e1m1`, `task840-*`, `task896-*` | not merged |
+| render folding / superinstructions | `render-setup-fold-2026-08-25`, `gameplay-render-super`, `task-render-*`, `task-fixedpoint-fold` | not merged |
+| fps measurements | `sustained-gameplay-fps-2026-08-09`, `fps-neurality-curve-*`, `worst-case-tic-fps-*` | measurement records |
+
+## Hugging Face release (`hf_release/`, staged, NOT pushed)
+| HF repo | variant | gap |
+|---|---|---|
+| `c4-vm-minimal` | hand-built hidden-256 VM | — |
+| `c4-vm-minparam-runtime` | d64 tensor-VM (not a transformers model) | — |
+| `c4-vm-qwen2.5-0.5b` | stock 0.5B shape, base ISA, 8-bit; MUL/DIV/MOD via outside gadget | stale: the full-ISA exact-0.5B monolith (in-model DIV) is not released |
+| `c4-vm-doom-realtime` | d3200 gameplay | card quotes 36.28 fps as measured: it is a projection; imports `c4_min._agent_sparsevm_qwen05b_fps`, missing on this branch |
+| `c4-vm-gamelogic-realtime` | d3200 game logic | same import gap |
+| not released | min-flop canonical, fp64-whole / fp32-limb, exact-0.5B monolith, fits-0.5B pipeline, 1096 golden | — |
+
+All HF repos call `model.run_c(src)`, which compiles on the host and feeds bytecode; none ships a tokenizer, chat template or system-prompt format, and all import the full research tree (`c4_min/`, ~157K LOC) rather than being self-contained.
