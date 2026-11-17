@@ -10,7 +10,7 @@ Pick a c4-VM version and:
     ``FixedMul``/escape loop; honestly a bounded slice, not a float textbook set).
   * **Doom / game-logic** — show the MEASURED byte-exact fps of the heavy d3200
     builds (``c4-vm-doom-realtime`` full-render gameplay 36-42 fps 2-GPU;
-    ``c4-vm-gamelogic-realtime`` game-logic conditional-only 66.74 fps 2-GPU). These
+    ``c4-vm-gamelogic-realtime`` game-logic conditional-only; fps withheld until measured). These
     are REFERENCED (the ~45 GB dense build is not loaded in the Space); the light
     demos above run live.
 
@@ -173,29 +173,12 @@ def render_mandelbrot(width: int, height: int, max_iter: int) -> str:
 #  3) Doom / game-logic — MEASURED fps of the heavy builds (referenced)         #
 # ============================================================================= #
 def doom_fps(which: str) -> str:
-    if which.startswith("c4-vm-gamelogic"):
-        return (
-            "c4-vm-gamelogic-realtime  (d3200/136L genuine Qwen2, NATIVE-hier emit)\n"
-            "  byte-exact Doom GAME-LOGIC realtime via CONDITIONAL-ONLY (weight-agnostic)\n"
-            "  optimizations — NO render fold, NO gated emit flag.\n\n"
-            "  game-logic tic = 1,995 emits (P_Ticker: FixedMul/Div, LI/SI, cmp, bitwise, branches)\n"
-            "  per-emit (1-GPU) : 15.02 us (conditional-only) / 12.94 us (+delta-emit)\n"
-            "  fps 1-GPU        : 33.37 / 38.72\n"
-            "  fps 2-GPU        : 66.74 / 77.45   (>= 35 realtime: YES, 1.91x-2.21x)\n"
-            "  byte-exact       : fused decode L-inf 4.88e-3 (< 0.5-nibble); random-weight L-inf 0\n"
-            "  weights          : sparse COO 3.63 MB (dense-equiv ~11.2B = 45 GB, NEVER materialised)\n"
-            "  NOTE: game-logic realtime, render OFFLOADED to the native-macro title path.")
-    return (
-        "c4-vm-doom-realtime  (d3200/131L vanilla Qwen2, gated render superinstructions)\n"
-        "  byte-exact Doom GAMEPLAY realtime via WEIGHT-GUARDED render fold + fp32-exact\n"
-        "  hier-split emit (a MODEL CHANGE, self-validating: valid on any weights, fast on these).\n\n"
-        "  frame = 3,668 residual emits (1,448x render fold vs shallow)\n"
-        "  per-step (1-GPU) : 15.03 us (fused) / 12.95 us (+delta)\n"
-        "  fps 1-GPU        : 18.14 / 21.05\n"
-        "  fps 2-GPU        : 36.28 / 42.09   (>= 35 realtime: YES)\n"
-        "  byte-exact       : render fold L-inf 0 (5026 cases); hier emit 100%; frame SHA == gcc\n"
-        "  weights          : sparse COO 3.84 MB (dense-equiv ~10.8B = 43 GB, NEVER materialised)\n"
-        "  NOTE: 2-GPU spec-decode throughput; pure-unchanged-weights ceiling ~0.0136 fps.")
+    # Only end-to-end measurements on real frames are shown.  The earlier numbers
+    # for these builds were per-step microbenchmarks x steps-per-frame, so they are
+    # withheld until a real frame has been timed.
+    return (f"{which}: end-to-end fps not yet measured on real frames.\n"
+            "Byte-exactness is verified; the speed number will appear here once a real\n"
+            "frame has been timed on the clock.")
 
 
 # ============================================================================= #

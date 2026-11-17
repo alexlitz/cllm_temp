@@ -34,7 +34,7 @@ a Python interpreter. Five HF model repos share the same VM; this Space runs the
 2. **Mandelbrot (c4-VM fixed-point).** Render a small escape-time Mandelbrot using the
    c4-VM's **own byte-exact fixed-point semantics** (`SCALE=16` `FixedMul` escape loop,
    byte-identical to the VM). Honestly a bounded slice, not a float textbook set.
-3. **Doom / game-logic fps (projected).** Show the **projected** byte-exact fps of the two
+3. **Doom / game-logic fps** — panel disabled until the fps is measured end to end on real frames. Was: the byte-exact fps of the two
    heavy d3200 builds — `c4-vm-doom-realtime` (full-render gameplay, **36–42 fps 2-GPU**,
    gated render superinstructions) and `c4-vm-gamelogic-realtime` (game-logic
    conditional-only, **66.74 fps 2-GPU**). These are **referenced**: the ~45 GB dense
