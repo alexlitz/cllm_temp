@@ -60,8 +60,9 @@ parameters and locals, `if`/`else`, `while`, `return`, the full expression ladde
 casts, array indexing, string literals, `printf`, `read`, `open`, `close`, and
 `malloc`/`free`/`memset`/`memcmp` (the bundled stdlib is appended as source and
 compiled on the machine). Output is byte-identical to the reference compiler
-(`compiler32`, c4.c's codegen at 32-bit words). Not supported: `for`, `struct`,
-`switch`, floats.
+(`compiler32`, c4.c's codegen at 32-bit words). Not supported: `for`, `++`/`--`,
+compound assignment (`+=` …), `sizeof`, `struct`, `switch`, floats. Write loops with
+`while` and `i = i + 1`.
 
 ## Verification
 
