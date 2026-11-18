@@ -24,6 +24,12 @@ VM_BUILDS = {
                                num_attention_heads=14, num_key_value_heads=2, head_dim=64,
                                vocab_size=267, hidden_act="silu", rms_norm_eps=1e-6,
                                tie_word_embeddings=False, max_position_embeddings=32768),
+    # min-param fp32 as a dense vanilla decoder (c4_census: d64, max_depth 32 = long division)
+    "minparam-fp32-vanilla": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
+                               hidden_size=64, intermediate_size=64, num_hidden_layers=32,
+                               num_attention_heads=8, num_key_value_heads=8, head_dim=8,
+                               vocab_size=276, hidden_act="silu", rms_norm_eps=1e-6,
+                               tie_word_embeddings=False, max_position_embeddings=32768),
     # min-param fp64 as a dense vanilla decoder (fp64_vs_fp32_census_and_pythia_fit, b-bind)
     "minparam-fp64-vanilla": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
                                hidden_size=64, intermediate_size=64, num_hidden_layers=6,

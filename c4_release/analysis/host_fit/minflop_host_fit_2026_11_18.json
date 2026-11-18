@@ -231,6 +231,230 @@
    ]
   ]
  },
+ "minparam-fp32-vanilla": {
+  "vm_shape": {
+   "hidden": 64,
+   "ffn": 64,
+   "layers": 32,
+   "q": 8,
+   "kv": 8,
+   "head_dim": 8
+  },
+  "vm_total_params": 956992,
+  "n_lm_checkpoints": 3936,
+  "n_fit": 180,
+  "smallest_hosts": [
+   [
+    "Azurro/APT3-275M-Base",
+    4143,
+    275663616
+   ],
+   [
+    "m-a-p/YuE-s2-1B-general",
+    2736,
+    1962543104
+   ],
+   [
+    "ByteDance/Ouro-2.6B",
+    10093,
+    2667776000
+   ],
+   [
+    "ByteDance/Ouro-2.6B-Thinking",
+    7803,
+    2667776000
+   ],
+   [
+    "Efficient-Large-Model/VILA1.5-3b",
+    16296,
+    2701560320
+   ],
+   [
+    "princeton-nlp/Sheared-LLaMA-2.7B",
+    1384,
+    2701560320
+   ],
+   [
+    "BAAI/bge-reranker-v2-minicpm-layerwise",
+    51595,
+    2724880896
+   ],
+   [
+    "stabilityai/stablelm-zephyr-3b",
+    23891,
+    2795276800
+   ]
+  ],
+  "top_fits": [
+   [
+    "defog/sqlcoder-7b-2",
+    432484,
+    6738546688
+   ],
+   [
+    "codellama/CodeLlama-7b-hf",
+    146047,
+    6738546688
+   ],
+   [
+    "laion/delphi-1e22-9_7Bparams-160Btokens-base-wc386k_lr1e5-sft",
+    123933,
+    9714689280
+   ],
+   [
+    "humain-ai/ALLaM-7B-Instruct-preview",
+    93888,
+    7000559616
+   ],
+   [
+    "lmsys/vicuna-7b-v1.5",
+    89666,
+    6738415616
+   ],
+   [
+    "Qwen/Qwen1.5-7B",
+    87488,
+    7720931328
+   ],
+   [
+    "huggyllama/llama-7b",
+    84938,
+    6738415616
+   ],
+   [
+    "deepseek-ai/deepseek-coder-6.7b-base",
+    68888,
+    6740512768
+   ],
+   [
+    "BAAI/bge-reranker-v2-minicpm-layerwise",
+    51595,
+    2724880896
+   ],
+   [
+    "Qwen/Qwen-7B-Chat",
+    43723,
+    12049453056
+   ],
+   [
+    "Qwen/Qwen-7B",
+    41581,
+    12049453056
+   ],
+   [
+    "allenai/OLMo-2-1124-7B-Instruct",
+    41301,
+    7298355200
+   ],
+   [
+    "baichuan-inc/Baichuan2-7B-Chat",
+    41019,
+    7505973248
+   ],
+   [
+    "ibm-granite/granite-3b-code-base-2k",
+    40427,
+    3481438720
+   ],
+   [
+    "Featherless-Chat-Models/llama2-13b-chat-hf",
+    39764,
+    13015864320
+   ],
+   [
+    "cais/HarmBench-Llama-2-13b-cls",
+    37504,
+    13015864320
+   ],
+   [
+    "haoranxu/ALMA-7B-R",
+    33572,
+    6738415616
+   ],
+   [
+    "baichuan-inc/Baichuan-7B",
+    30563,
+    7000559616
+   ],
+   [
+    "haoranxu/ALMA-13B-R",
+    29107,
+    13015864320
+   ],
+   [
+    "liuhaotian/llava-v1.6-vicuna-7b",
+    24662,
+    6738415616
+   ],
+   [
+    "deepseek-ai/deepseek-coder-6.7b-instruct",
+    24618,
+    6740512768
+   ],
+   [
+    "llama-moe/LLaMA-MoE-v1-3_0B-2_16",
+    24347,
+    6738415616
+   ],
+   [
+    "stabilityai/stablelm-zephyr-3b",
+    23891,
+    2795276800
+   ],
+   [
+    "Qwen/Qwen-VL-Chat",
+    18791,
+    12049453056
+   ],
+   [
+    "paloalma/Le_Triomphant-ECE-TW3",
+    17623,
+    72285954048
+   ]
+  ],
+  "reasons": [
+   [
+    "architecture cannot emulate",
+    3590
+   ],
+   [
+    "too small: layers",
+    142
+   ],
+   [
+    "too small: layers,q,kv",
+    13
+   ],
+   [
+    "too small: ffn,layers,q,kv",
+    3
+   ],
+   [
+    "too small: hidden,ffn,layers,q,kv,head_dim",
+    2
+   ],
+   [
+    "too small: ffn",
+    2
+   ],
+   [
+    "too small: layers,head_dim",
+    1
+   ],
+   [
+    "too small: hidden,layers,q,kv,head_dim",
+    1
+   ],
+   [
+    "too small: ffn,layers",
+    1
+   ],
+   [
+    "too small: q,kv",
+    1
+   ]
+  ]
+ },
  "minparam-fp64-vanilla": {
   "vm_shape": {
    "hidden": 64,
