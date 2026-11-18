@@ -19,7 +19,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPOS=(
   c4-vm-minimal
   c4-vm-minparam-runtime
-  c4-vm-qwen2.5-0.5b
+  # c4-vm-qwen2.5-0.5b: NOT released (8-bit base ISA; everything must be 32-bit)
   # c4-vm-doom-realtime / c4-vm-gamelogic-realtime: HELD until their fps is
   # measured end to end on real frames (2026-11-17); their cards quote projections.
   c4-vm-minflop

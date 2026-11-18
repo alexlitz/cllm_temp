@@ -13,7 +13,7 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 | `c4-vm-minflop` | `alexlitz/llmvm-minflop` | uploaded |
 | `c4-vm-minimal` | `alexlitz/llmvm-minimal` | uploaded |
 | `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | uploaded |
-| `c4-vm-qwen2.5-0.5b` | `alexlitz/llmvm-qwen2.5-0.5b-base` | uploaded |
+| `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | deleted from HF 2026-11-18 |
 | (to build: prompt-based full ISA) | `alexlitz/llmvm-qwen2.5-0.5b` | placeholder |
 | `c4-vm-doom-realtime` | `alexlitz/llmvm-qwen2-doom` | placeholder (held until measured) |
 | `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | placeholder (held until measured) |
