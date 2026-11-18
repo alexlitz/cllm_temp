@@ -13,7 +13,7 @@ tags:
 
 **Family: min-param** (the hand-built "clever" c4 VM; also called min-flop). **32-bit.**
 
-The canonical **min-param** c4 virtual machine: every weight is placed by hand (no
+The **min-param** c4 virtual machine: every weight is placed by hand (no
 training), and the machine executes the full c4 instruction set (arithmetic incl.
 MUL/DIV/MOD, bitwise, compares, memory, calls, I/O) byte-exact. Each 32-bit value is
 one float64; division uses the softmax1 log-sink reciprocal with a ±1 correction.
@@ -42,6 +42,14 @@ r = run_c('int f(int n){ if(n<2) return n; return f(n-1)+f(n-2); } '
           'int main(){ printf("%d\\n", f(10)); return 0; }')
 r.stdout, r.exit_code, r.steps        # (b'55\n', 0, 3195)
 ```
+
+## How it executes (honest)
+
+The machine is defined by designed weight cells. This runtime evaluates them as written only for
+the divide (softmax1 reciprocal sink) and bitwise ops (SiLU units); fetch, add/sub/mul,
+compares, shifts and memory reads use exact arithmetic shortcuts that compute the same
+functions, with a one-hot dispatch. A vanilla implementation (a stock Qwen2 decoder) is in
+progress.
 
 ## Prompt format
 

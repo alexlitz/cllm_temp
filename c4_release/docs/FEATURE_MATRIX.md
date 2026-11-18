@@ -7,7 +7,7 @@ not measured or not tested says so. Sources are in the notes under the table.
 |---|---|---|---|---|---|---|---|
 | Family | **min-param** (clever VM) | **min-param** (clever VM) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | nibble VM |
 | HF repo (private) | `llmvm-fp64` | — | `llmvm-qwen2.5-0.5b` (placeholder) | — | retired (no HF repo) | `llmvm-qwen2-doom-gamelogic` (held) | — |
-| Architecture | hand-built designed layers | hand-built designed layers | stock `Qwen2ForCausalLM` | Qwen2-sized blocks, multi-token | stock `Qwen2ForCausalLM` geometry | stock `Qwen2ForCausalLM` geometry | hand-built transformer |
+| Architecture | designed cells; **runtime is partly arithmetic shortcuts** (divide = softmax1 sink, bitwise = SiLU units; fetch/add/mul/compare/memory = exact arithmetic, one-hot dispatch) | designed cells; **runtime is arithmetic shortcuts** (no SiLU/softmax on the step path) | stock `Qwen2ForCausalLM` | Qwen2-sized blocks, multi-token | stock `Qwen2ForCausalLM` geometry | stock `Qwen2ForCausalLM` geometry | hand-built transformer |
 | Size | 444 unrolled / 217 stored / 21 distinct values [1] | 2,563 unrolled ALU core; 4,891 full 39-op [2] | hidden 896, 24 L, FFN 17,534; 1.18B dense, 457,520 nonzero [3] | per token: d 411, FFN 1,124, ≤24 L [4] | hidden 3,200, 131 L | hidden 3,200, 136 L | 264 blocks, d 1,464 [8] |
 | Number format | one float64 per value | float32 half-limbs | float32 | float32 nibbles | float32 | float32 | float32 nibbles |
 | Fits stock Qwen2.5-0.5B dims | n/a | n/a | **no** (FFN 3.6× wider) | **yes** | no | no | n/a |
@@ -19,6 +19,16 @@ not measured or not tested says so. Sources are in the notes under the table.
 | Doom | not tested | used as a byte-exact reference when verifying Doom gameplay steps | per-step 15.1 ms measured; no frame timed | not tested | gameplay byte-exact; **fps not measured** | game logic byte-exact; **fps not measured** | **title 57.8 fps, measured end to end** [8] |
 | Proofs | exhaustive divide check (all 2³²−1 divisors) + Z3/Lean lemmas + interpretability ground truth | fp32-limb proof doc [9] | byte-exact batteries | byte-exact batteries | carry exhaustive over 65,537 values | carry exhaustive over 65,537 values | byte-exact batteries |
 | CPU speed (this machine, 1 thread, measured) [10] | **~800 steps/s** | **~43 steps/s** | not measured | not measured | not measured | not measured | not measured |
+
+## How the min-param runtimes execute (2026-11-18 audit)
+
+The min-param machines are *defined* by designed weight cells (attention + softmax1, SiLU/SwiGLU
+MLPs, softmax memory) — those are what the census counts and the proofs cover. The runtimes
+evaluate the same functions with exact arithmetic shortcuts checked equal to the cells; only the
+fp64 divide (softmax1 sink) and bitwise (SiLU) units run as neural units on the step path. The
+browser WebGPU "min-flop verify" shader is a GPU interpreter with the fp32 machine's arithmetic, no
+weights. A fully vanilla implementation of each (a stock Qwen2 decoder, mostly zeros) is the fix
+in progress; the 0.5B-config one is to be canonical.
 
 ## How they relate
 
