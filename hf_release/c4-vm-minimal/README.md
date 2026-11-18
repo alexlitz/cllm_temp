@@ -67,9 +67,9 @@ state-dict is:
 
 The tensors are almost entirely zeros; the computation is controlled by ~11k
 carefully placed non-zero weights, drawn from just **162 distinct values**. The
-blog's headline **"~800 unique non-zero weights"** is an *idealised* count for
+earlier blog draft's **"~800 unique non-zero weights"** is an *idealised* count for
 the full VM (incl. the memory-KV op class) with maximal op-class sharing; the
-`~800` and `1,397`/`5,487` figures in the blog are the with/without-sharing
+`~800` and `1,397`/`5,487` figures in that earlier draft are the with/without-sharing
 accounting, **not** the raw census of any single exported build. This lean build
 (base ISA + comparisons + bitwise, **no** memory-KV) measures **162** unique
 non-zero values across **11,356** non-zero entries.

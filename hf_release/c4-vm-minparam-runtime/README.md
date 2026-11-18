@@ -109,27 +109,14 @@ print(OG.verify_opgather_vs_dense(device="cuda:0"))   # {'byte_exact': True, ...
 
 Or the whole battery: `python example.py`.
 
-## Performance (honest)
+## Performance (measured only)
 
-The min-param CleverVM is the substrate behind the **byte-exact Doom *gameplay*
-realtime** headline, but state the operating point precisely:
-
-- **The fps is a spec-decode / whole-frame-batch VERIFY throughput number, not a
-  single-step latency.** The realtime pipeline is *draft → verify*: a native-c4
-  interpreter (CPU, single core, ~48–67 fps, framebuffer SHA == gcc) produces the
-  full per-tic instruction trace as the **draft**; the min-param CleverVM
-  **VERIFIES** that whole trace as one big batch (a per-tic frame is millions of
-  independent steps → `B ≈ 1M` fills the batch) via the **op-gather** fast path at
-  **~0.00416 µs/step/lane**, byte-exact `L-inf = 0`.
-
-  | config (per-tic gameplay trace) | verify wall | 1-GPU | 2-GPU |
-  |---|---|---:|---:|
-  | no-fold (8.93M steps) | 37.17 ms | 26.9 fps | **53.8 fps** |
-  | render-folded (5.31M steps) | 22.10 ms | **45.3 fps** | 90.5 fps |
-
-  **2-GPU clears 35 fps in every config (53.8 no-fold / 90.5 folded).** 1-GPU
-  clears it only *folded* (45.3 fps, verify-bound); no-fold 1-GPU is 26.9 fps
-  (short). These are measured `us/step × step-count`, not extrapolated.
+- **Verify throughput (measured):** the op-gather fast path verifies a batch of
+  independent VM steps at **~0.00416 µs per step per lane**, byte-exact `L-inf = 0`.
+  That is a per-step throughput in a large batch (`B ≈ 1M`), not a latency.
+- **End-to-end Doom fps: not yet measured.** Earlier versions of this card multiplied
+  the per-step cost by the steps in a frame to get an fps; that is a projection, so it
+  is withheld until a real frame is timed on the clock (draft + verify together).
 
 - **Weight-agnostic.** The op-gather (and the optional fused Triton megakernel,
   source branch `doom-minflop-megakernel`) is a **runtime dispatch** — a
@@ -139,21 +126,15 @@ realtime** headline, but state the operating point precisely:
 
 - **Batch property, not a single-frame latency.** At `B=1` (one sequential frame)
   the step is hundreds of µs (device-dispatch floor); the fast number is a
-  *launch-amortized batched rate*. The realtime claim depends on the whole per-tic
-  frame being a large independent batch that the draft supplies — the spec-decode
-  structure. This is why it is realtime for *verifying a frame*, not for stepping
-  one instruction at a time.
+  *launch-amortized batched rate*, which only applies when a drafted frame supplies a
+  large independent batch of steps to verify.
 
 ## Limits / caveats
 
 - **NOT a Qwen forward, and it cannot run Qwen-0.5B weights.** The real stock
-  `Qwen2-0.5B` forward is **~440,000× short of 35 fps** for Doom gameplay (the
-  d896 FFN width × ~136 tokens/step is ~98% of the roofline — a per-step FLOP cost
-  no batch/sparsity/fusion removes). This min-param runtime achieves realtime by
-  being a *different, tiny tensor interpreter*, not by making the transformer
-  fast. Do not conflate the two: **"byte-exact Doom gameplay realtime via a
-  spec-decode draft→verify pipeline on a min-param tensor-VM"**, distinct from the
-  transformer.
+  `Qwen2-0.5B` forward is far slower per step (measured 15.1 ms per step on the exact
+  0.5B shape). This runtime is a *different, tiny tensor interpreter*; do not
+  conflate its speed with the transformer's.
 - **Never dense (semantics are a gather).** Memory is a direct-CAM
   latest-write-wins gather; the op-gather step routes present opcodes only
   (block-skip). No dense op-materialization on the fast path.
@@ -192,6 +173,6 @@ MIT. Cite the c4 neural-VM blog draft.
   title  = {c4-vm-minparam-runtime: a min-param tensor-VM interpreter for c4},
   year   = {2026},
   note   = {d64 fp32 fetch-decode-execute machine; byte-exact vs ./c4;
-            spec-decode draft->verify realtime; NOT a transformers model.}
+            spec-decode draft->verify; NOT a transformers model.}
 }
 ```
