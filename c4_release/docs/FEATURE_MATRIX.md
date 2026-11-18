@@ -1,24 +1,29 @@
-# llmvm feature matrix (2026-11-18)
+# llmvm feature matrix — canonical models (2026-11-18)
 
 All variants listed are **32-bit** (the release rule). Every number is measured; anything
 not measured or not tested says so. Sources are in the notes under the table.
 
-| | **llmvm-fp64** (min-flop, fp64) | **min-flop fp32** | **Qwen2, 0.5B hidden/depth** | **Qwen2 0.5B token pipeline** | **Qwen2 d3200 Doom (retired)** | **Qwen2 d3200 game logic** | **nibble VM** |
-|---|---|---|---|---|---|---|---|
-| Family | **min-param** (clever VM) | **min-param** (clever VM) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | nibble VM |
-| HF repo (private) | `llmvm-fp64` | — | `llmvm-qwen2.5-0.5b` (placeholder) | — | retired (no HF repo) | `llmvm-qwen2-doom-gamelogic` (held) | — |
-| Architecture | designed cells; **runtime is partly arithmetic shortcuts** (divide = softmax1 sink, bitwise = SiLU units; fetch/add/mul/compare/memory = exact arithmetic, one-hot dispatch) | designed cells; **runtime is arithmetic shortcuts** (no SiLU/softmax on the step path) | stock `Qwen2ForCausalLM` | Qwen2-sized blocks, multi-token | stock `Qwen2ForCausalLM` geometry | stock `Qwen2ForCausalLM` geometry | hand-built transformer |
-| Size | 444 unrolled / 217 stored / 21 distinct values [1] | 2,563 unrolled ALU core; 4,891 full 39-op [2] | hidden 896, 24 L, FFN 17,534; 1.18B dense, 457,520 nonzero [3] | per token: d 411, FFN 1,124, ≤24 L [4] | hidden 3,200, 131 L | hidden 3,200, 136 L | 264 blocks, d 1,464 [8] |
-| Number format | one float64 per value | float32 half-limbs | float32 | float32 nibbles | float32 | float32 | float32 nibbles |
-| Fits stock Qwen2.5-0.5B dims | n/a | n/a | **no** (FFN 3.6× wider) | **yes** | no | no | n/a |
-| Whole ISA incl. MUL/DIV/MOD in-model | yes | yes | yes | yes, but **1/b supplied by the host** [4] | yes | yes | yes |
-| Divide method | softmax1 log-sink reciprocal + ±1 | 32-round long division | self-built reciprocal table (18 L) [3] | host 1/b + ±1 | see source | see source | see source |
-| Program enters via | host loader, or **compiler as system prompt** | host loader | baked into an attention head per program (prompt-based build planned) | tokens | host loader | host loader | host loader |
-| Self-hosts (compiler compiles itself on it) | **yes**: 20.93M steps, byte-exact 4 ways [5] | not tested | not tested | not tested | not tested | not tested | not tested |
-| Runs itself (a c4 VM emulating the machine on the machine) | not tested | not tested | not tested | not tested | not tested | **yes**: 17.43 µs per emulated step, measured [6] | **yes**, measured [7] |
-| Doom | not tested | used as a byte-exact reference when verifying Doom gameplay steps | per-step 15.1 ms measured; no frame timed | not tested | gameplay byte-exact; **fps not measured** | game logic byte-exact; **fps not measured** | **title 57.8 fps, measured end to end** [8] |
-| Proofs | exhaustive divide check (all 2³²−1 divisors) + Z3/Lean lemmas + interpretability ground truth | fp32-limb proof doc [9] | byte-exact batteries | byte-exact batteries | carry exhaustive over 65,537 values | carry exhaustive over 65,537 values | byte-exact batteries |
-| CPU speed (this machine, 1 thread, measured) [10] | **~800 steps/s** | **~43 steps/s** | not measured | not measured | not measured | not measured | not measured |
+| | **llmvm-qwen2.5-0.5b** (canonical) | **llmvm-fp64** | **llmvm-fp32** | **llmvm-qwen2-doom-gamelogic** |
+|---|---|---|---|---|
+| Family | LLM-shaped (stock Qwen2) | min-param | min-param | LLM-shaped (stock Qwen2) |
+| Word size | 32-bit | 32-bit | 32-bit | 32-bit |
+| Shape | hidden 896, 24 L, 14q/2kv, head 64; FFN 17,534 today → target 4,864 | 444 unrolled / 217 stored / 21 distinct values | 2,563 unrolled ALU core; 4,891 full 39-op | hidden 3,200, 136 L |
+| Number format | float32 | one float64 per value | float32 half-limbs | float32 |
+| Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **not yet** (gate `vanilla05b_conformance`: FFN width, rope_theta, tied embeddings) | n/a — vanilla (float64 Qwen2) build to add | n/a — vanilla build to add | stock Qwen2 class, own geometry |
+| Step format | one forward per VM step; 46 nibble tokens today → **35 byte tokens** | one machine step per instruction | same | 46-token nibble frame |
+| Program enters via | emitted-token state loop (combined model still uses a host-built embedding + host Rq → to fix) | host loader, or **compiler as system prompt** | host loader | emitted-token loop |
+| Whole ISA incl. in-model DIV/MOD | yes (18-layer divide; Rq self-built, host-stored today) | yes (softmax1 log-sink divide) | yes (long division) | yes |
+| How the step executes | genuine Qwen2 forward | designed cells; runtime partly exact-arithmetic shortcuts (divide + bitwise run neural units) | runtime is exact-arithmetic shortcuts | genuine Qwen2 forward |
+| Self-hosts | not tested | **yes**: 20.93M steps, byte-exact 4 ways | not tested | not tested |
+| Runs itself (self-emulation) | not tested | not tested | not tested | **yes**: 17.43 µs per emulated step |
+| Doom | not tested | not tested | used as a reference for verifying gameplay steps | game logic byte-exact; **fps not measured** |
+| Proofs | byte-exact batteries | exhaustive divide check + Z3/Lean lemmas | fp32-limb proof doc | carry exhaustive over 65,537 values |
+| Measured speed | not measured | **~800 steps/s** CPU, 1 thread | **~43 steps/s** CPU, 1 thread | per-step microbenchmarks only |
+| Hugging Face (private) | placeholder | uploaded (self-contained package) | placeholder | placeholder (held) |
+
+Legacy / not canonical (for reference): the #923 token pipeline (a per-token fit, not a runnable
+model), the 8-bit builds, the retired purpose-built Qwen2 Doom model, the nibble VM (measured
+Doom title 57.8 fps), the 1096 compiler-DSL model.
 
 ## How the min-param runtimes execute (2026-11-18 audit)
 
