@@ -10,11 +10,11 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 
 | local folder | Hugging Face repo | state |
 |---|---|---|
-| `c4-vm-minflop` | `alexlitz/llmvm-minflop` | uploaded |
+| `c4-vm-minflop` | `alexlitz/llmvm-fp64` | uploaded (renamed from llmvm-minflop) |
 | `c4-vm-minimal` | `alexlitz/llmvm-minimal` | uploaded |
 | `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | uploaded |
 | `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | deleted from HF 2026-11-18 |
-| (to build: prompt-based full ISA) | `alexlitz/llmvm-qwen2.5-0.5b` | placeholder |
+| (to build: prompt-based full ISA, 0.5B hidden/depth, 3.6x wider FFN) | `alexlitz/llmvm-qwen2.5-0.5b` | placeholder |
 | `c4-vm-doom-realtime` | `alexlitz/llmvm-qwen2-doom` | placeholder (held until measured) |
 | `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | placeholder (held until measured) |
 | `space` | `alexlitz/llmvm-demo` (Space) | placeholder |
@@ -66,8 +66,8 @@ These apply across the release (CONVENTIONS §4–5):
     and the efficient emit is the **native bake**, not a flag.
 - **d3200 ≠ 0.5B.** The **full** Doom ISA (MUL/DIV/MOD/bitwise/compares/memory in the
   forward) runs only at the **d3200 / 131–136L** geometry — **bigger than a literal
-  0.5B**. The whole ISA also fits the exact 0.5B shape (the full-ISA monolith, not yet
-  packaged), but Doom on that shape runs at ~0.014 fps. Do **not** read "Doom realtime on
+  0.5B**. The whole ISA also runs in a Qwen2 with the 0.5B's hidden size and depth but a
+  3.6x wider FFN (the full-ISA monolith, not yet packaged), but Doom on that shape runs at ~0.014 fps. Do **not** read "Doom realtime on
   Qwen-0.5B".
 - **fps is spec-decode / whole-frame-batch throughput** (measured-per-step ×
   measured-emit-count, 2-GPU = the 1-GPU per-step halved across the independent-lane

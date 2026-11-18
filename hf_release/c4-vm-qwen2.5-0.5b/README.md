@@ -185,8 +185,8 @@ stock 0.5B). The pure-unchanged-weights single-step forward is a genuine
   literal 0.5B**; the wider ISA is the bigger-geometry sibling.
 
   **Update (2026-11-16):** this card predates a later build that DOES fit the whole c4 ISA,
-  including an in-model DIV/MOD, in the exact 0.5B shape (hidden 896, 24 layers, fp32,
-  non-looping): the full-ISA monolith (`variants/llm-qwen05b-exact-fullisa-monolith`). It is
+  including an in-model DIV/MOD, at the 0.5B's hidden size and depth (hidden 896, 24
+  layers, fp32, non-looping) but with a 3.6x wider FFN (17,534 vs 4,864): the full-ISA monolith (`variants/llm-qwen05b-exact-fullisa-monolith`). It is
   not packaged here yet; this repo remains the 8-bit base-ISA build.
 - **Never dense.** The model is 99.988% sparse; the dense `.safetensors`
   (1.43 GB) stores the zeros for portability, but the computation is the ~44.6k

@@ -18,7 +18,7 @@ it was not merged into `minflop-canonical`, because it was written against the t
 | byte-exact E1M1 gameplay in the browser (plain VM, no transformer) | **23 fps** | WebAssembly, node/V8 (`REALTIME_BROWSER_DOOM_REPORT.md`) |
 | the compiler compiles itself on the transformer | **2.92 s** for 20.93M verified steps | GPU-fused min-flop, warm wall time (`TRANSPILER_M5_REPORT.md`) |
 | longest browser verify run | **18.02B steps, 0 mismatches**, 1h49m | WebGPU (`REALTIME_BROWSER_DOOM_REPORT.md`) |
-| whole c4 ISA in the exact Qwen2.5-0.5B shape | byte-exact | `variants/llm-qwen05b-exact-fullisa-monolith` |
+| whole c4 ISA in a Qwen2 with the 0.5B's hidden size/depth (FFN 17,534 vs 4,864; 1.18B dense, 457,520 nonzero) | byte-exact | `variants/llm-qwen05b-exact-fullisa-monolith` |
 
 **Not quotable yet (projections, 2026-11-17 policy: measure, don't project):** the Qwen2
 d3200 gameplay (36–42 fps) and game-logic (67–77 fps) figures, and ~0.014 fps for the exact
@@ -39,7 +39,7 @@ variant branch) passed the byte-exact gate but is contention-limited and not a f
 Supporting arc docs (same substrate): `SPARSEVM_QWEN05B_FPS`, `SPARSEVM_SEMANTIC_ACTIVATION_DEPTH`,
 `SPARSEVM_EMIT_FUSED_DELTA`, `SPARSEVM_MEGAFOLD_GAMEPLAY_FPS`, `SPARSEVM_HIERSPLIT` (all `_2026_09_06`).
 
-### Genuine LLM: exact Qwen2.5-0.5B shape (hidden 896, 24 layers)
+### Genuine LLM: Qwen2 at the 0.5B hidden size and depth (896, 24 layers; FFN 17,534, 3.6x the stock 0.5B)
 | branch | what | key doc |
 |---|---|---|
 | `variants/llm-qwen05b-exact-fullisa-monolith` | ONE model, whole c4 ISA byte-exact, 0 float64, non-looping; DIV/MOD = 18-layer self-built reciprocal CAM (static table poisoned) | `recovered/docs/FULLISA_MONOLITH_2026_09_05.md`, `FULL_ISA_ON_QWEN_0P5B_FINAL_2026_09.md`, `UNIFIED_24L_GENUINE_DIVIDE_2026_09.md` |

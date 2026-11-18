@@ -54,7 +54,7 @@ a Python interpreter. Five HF model repos share the same VM; this Space runs the
 
 - **fps is 2-GPU spec-decode / whole-frame-batch throughput**, not single-step latency.
 - **d3200 ≠ 0.5B.** The full Doom ISA needs the d3200/131–136L geometry (bigger than a
-  literal 0.5B); the whole ISA also fits the exact 0.5B shape (unpackaged monolith) but runs Doom at ~0.014 fps. Do **not** read "Doom realtime on
+  literal 0.5B); the whole ISA also runs at the 0.5B's hidden size/depth with a 3.6x wider FFN (unpackaged monolith) but runs Doom at ~0.014 fps. Do **not** read "Doom realtime on
   Qwen-0.5B".
 - **Never dense.** The heavy builds ship **sparse COO** (~3.6–3.8 MB); the dense
   d3200 build is the ~45 GB OOM strawman, not the model.
