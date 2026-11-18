@@ -18,6 +18,12 @@ import sys
 from collections import Counter
 
 VM_BUILDS = {
+    # min-param fp64 LOOPED: one shared block applied 6x per step (c4_census N-tied)
+    "minparam-fp64-looped": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
+                               hidden_size=64, intermediate_size=64, num_hidden_layers=1,
+                               num_loops=6, num_attention_heads=8, num_key_value_heads=8,
+                               head_dim=8, vocab_size=276, hidden_act="silu", rms_norm_eps=1e-6,
+                               tie_word_embeddings=False, max_position_embeddings=32768),
     # #913: fp32 full ISA with MUL/DIV as bytecode subroutines (qwen_fit_solver, e44dbde3)
     "fits05b-913-subroutine": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
                                hidden_size=896, intermediate_size=896, num_hidden_layers=14,
@@ -110,8 +116,12 @@ def main():
                 why["architecture cannot emulate"] += 1
                 continue
             hs = shape(MG._lm_config(cfg))
-            short = [k for k in ("hidden", "ffn", "layers", "q", "kv")
-                     if not hs[k] or hs[k] < vs[k]]
+            lmc = MG._lm_config(cfg)
+            h_phys, h_eff = MG._loop_depth(lmc, hs["layers"] or 0) if MG._looped(lmc) else (hs["layers"], hs["layers"])
+            v_phys, v_eff = MG._loop_depth(vm, vs["layers"]) if MG._looped(vm) else (vs["layers"], vs["layers"])
+            short = [k for k in ("hidden", "ffn", "q", "kv") if not hs[k] or hs[k] < vs[k]]
+            if not h_eff or h_eff < v_eff:
+                short.append("layers")
             # head_dim: a wider host head holds the VM head as zero padding (the RoPE
             # frequency table is a settable buffer -- model_subsets rope_fits); the
             # 1/sqrt(head_dim) scale change is absorbed by rescaling W_q.

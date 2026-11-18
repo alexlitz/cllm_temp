@@ -1,4 +1,232 @@
 {
+ "minparam-fp64-looped": {
+  "vm_shape": {
+   "hidden": 64,
+   "ffn": 64,
+   "layers": 1,
+   "q": 8,
+   "kv": 8,
+   "head_dim": 8
+  },
+  "vm_total_params": 64192,
+  "n_lm_checkpoints": 3936,
+  "n_fit": 315,
+  "smallest_hosts": [
+   [
+    "AI4PD/ProtGPT3-MSA",
+    1268,
+    21018112
+   ],
+   [
+    "SupraLabs/Supra2-Medium-Instruct",
+    1168,
+    25382400
+   ],
+   [
+    "vrishv/Viveka-34M",
+    1299,
+    33890816
+   ],
+   [
+    "timinar/baby-llama-58m",
+    1223,
+    58343936
+   ],
+   [
+    "KBlueLeaf/TIPO-100M",
+    1444,
+    100382080
+   ],
+   [
+    "RedHatAI/llama2.c-stories110M-pruned50",
+    2522,
+    109529856
+   ],
+   [
+    "Subject-Emu-5259/NeuralAI-Nae1",
+    2079,
+    109529856
+   ],
+   [
+    "Xenova/llama2.c-stories110M",
+    1470,
+    109529856
+   ]
+  ],
+  "top_fits": [
+   [
+    "defog/sqlcoder-7b-2",
+    432484,
+    6738546688
+   ],
+   [
+    "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+    267615,
+    1711376384
+   ],
+   [
+    "deepseek-ai/deepseek-coder-7b-instruct-v1.5",
+    160570,
+    6910365696
+   ],
+   [
+    "Qwen/Qwen1.5-1.8B-Chat",
+    159437,
+    1836681216
+   ],
+   [
+    "codellama/CodeLlama-7b-hf",
+    146047,
+    6738546688
+   ],
+   [
+    "allenai/OLMo-2-0425-1B",
+    125075,
+    1484851200
+   ],
+   [
+    "laion/delphi-1e22-9_7Bparams-160Btokens-base-wc386k_lr1e5-sft",
+    123933,
+    9714689280
+   ],
+   [
+    "humain-ai/ALLaM-7B-Instruct-preview",
+    93888,
+    7000559616
+   ],
+   [
+    "lmsys/vicuna-7b-v1.5",
+    89666,
+    6738415616
+   ],
+   [
+    "Qwen/Qwen1.5-7B",
+    87488,
+    7720931328
+   ],
+   [
+    "huggyllama/llama-7b",
+    84938,
+    6738415616
+   ],
+   [
+    "deepseek-ai/deepseek-coder-6.7b-base",
+    68888,
+    6740512768
+   ],
+   [
+    "llm-jp/llm-jp-3-150m",
+    60991,
+    152318464
+   ],
+   [
+    "Qwen/Qwen1.5-0.5B-Chat",
+    55624,
+    463913984
+   ],
+   [
+    "laion/delphi-1e21-3.4Bparams-46.3Btokens-base-wc386k_lr1e5-sft",
+    53787,
+    3383104000
+   ],
+   [
+    "BAAI/bge-reranker-v2-minicpm-layerwise",
+    51595,
+    2724880896
+   ],
+   [
+    "allenai/OLMo-2-0425-1B-Instruct",
+    49006,
+    1484851200
+   ],
+   [
+    "PowCal/deepseek-math-7b-base-4bit",
+    47584,
+    6910365696
+   ],
+   [
+    "Qwen/Qwen1.5-MoE-A2.7B",
+    47281,
+    1855555584
+   ],
+   [
+    "allenai/OLMoE-1B-7B-0924",
+    46088,
+    575211520
+   ],
+   [
+    "Qwen/Qwen-7B-Chat",
+    43723,
+    12049453056
+   ],
+   [
+    "Qwen/Qwen-7B",
+    41581,
+    12049453056
+   ],
+   [
+    "allenai/OLMo-2-1124-7B-Instruct",
+    41301,
+    7298355200
+   ],
+   [
+    "baichuan-inc/Baichuan2-7B-Chat",
+    41019,
+    7505973248
+   ],
+   [
+    "Qwen/Qwen1.5-0.5B",
+    40857,
+    463913984
+   ]
+  ],
+  "reasons": [
+   [
+    "architecture cannot emulate",
+    3590
+   ],
+   [
+    "too small: q,kv",
+    8
+   ],
+   [
+    "too small: layers",
+    7
+   ],
+   [
+    "too small: q,kv,layers",
+    6
+   ],
+   [
+    "too small: hidden,ffn,q,kv,layers,head_dim",
+    2
+   ],
+   [
+    "too small: ffn",
+    2
+   ],
+   [
+    "too small: ffn,q,kv",
+    2
+   ],
+   [
+    "too small: head_dim",
+    1
+   ],
+   [
+    "too small: hidden,q,kv,layers,head_dim",
+    1
+   ],
+   [
+    "too small: ffn,layers",
+    1
+   ],
+   [
+    "too small: ffn,q,kv,layers",
+    1
+   ]
+  ]
+ },
  "fits05b-913-subroutine": {
   "vm_shape": {
    "hidden": 896,
@@ -194,7 +422,7 @@
     94
    ],
    [
-    "too small: hidden,layers,q,gqa_group",
+    "too small: hidden,q,layers,gqa_group",
     46
    ],
    [
@@ -206,7 +434,7 @@
     25
    ],
    [
-    "too small: hidden,ffn,layers,q,head_dim,gqa_group",
+    "too small: hidden,ffn,q,layers,head_dim,gqa_group",
     23
    ],
    [
@@ -218,7 +446,7 @@
     18
    ],
    [
-    "too small: hidden,ffn,layers,q,gqa_group",
+    "too small: hidden,ffn,q,layers,gqa_group",
     7
    ],
    [
@@ -226,7 +454,7 @@
     4
    ],
    [
-    "too small: layers,q,gqa_group",
+    "too small: q,layers,gqa_group",
     4
    ]
   ]
@@ -422,15 +650,15 @@
     142
    ],
    [
-    "too small: layers,q,kv",
+    "too small: q,kv,layers",
     13
    ],
    [
-    "too small: ffn,layers,q,kv",
+    "too small: ffn,q,kv,layers",
     3
    ],
    [
-    "too small: hidden,ffn,layers,q,kv,head_dim",
+    "too small: hidden,ffn,q,kv,layers,head_dim",
     2
    ],
    [
@@ -442,7 +670,7 @@
     1
    ],
    [
-    "too small: hidden,layers,q,kv,head_dim",
+    "too small: hidden,q,kv,layers,head_dim",
     1
    ],
    [
@@ -650,11 +878,11 @@
     7
    ],
    [
-    "too small: layers,q,kv",
+    "too small: q,kv,layers",
     6
    ],
    [
-    "too small: hidden,ffn,layers,q,kv,head_dim",
+    "too small: hidden,ffn,q,kv,layers,head_dim",
     2
    ],
    [
@@ -670,7 +898,7 @@
     1
    ],
    [
-    "too small: hidden,layers,q,kv,head_dim",
+    "too small: hidden,q,kv,layers,head_dim",
     1
    ],
    [
@@ -678,7 +906,7 @@
     1
    ],
    [
-    "too small: ffn,layers,q,kv",
+    "too small: ffn,q,kv,layers",
     1
    ]
   ]
@@ -890,7 +1118,7 @@
     81
    ],
    [
-    "too small: hidden,ffn,layers,q,gqa_group",
+    "too small: hidden,ffn,q,layers,gqa_group",
     61
    ],
    [
@@ -902,11 +1130,11 @@
     35
    ],
    [
-    "too small: hidden,ffn,layers,q,head_dim,gqa_group",
+    "too small: hidden,ffn,q,layers,head_dim,gqa_group",
     25
    ],
    [
-    "too small: ffn,layers,q,gqa_group",
+    "too small: ffn,q,layers,gqa_group",
     15
    ],
    [
@@ -955,11 +1183,11 @@
     220
    ],
    [
-    "too small: hidden,ffn,layers,q,gqa_group",
+    "too small: hidden,ffn,q,layers,gqa_group",
     112
    ],
    [
-    "too small: hidden,layers,q,gqa_group",
+    "too small: hidden,q,layers,gqa_group",
     86
    ],
    [
@@ -967,7 +1195,7 @@
     45
    ],
    [
-    "too small: hidden,ffn,layers,q,head_dim,gqa_group",
+    "too small: hidden,ffn,q,layers,head_dim,gqa_group",
     26
    ],
    [
