@@ -5,6 +5,7 @@ not measured or not tested says so. Sources are in the notes under the table.
 
 | | **llmvm-fp64** (min-flop, fp64) | **min-flop fp32** | **Qwen2, 0.5B hidden/depth** | **Qwen2 0.5B token pipeline** | **Qwen2 d3200 Doom** | **Qwen2 d3200 game logic** | **nibble VM** |
 |---|---|---|---|---|---|---|---|
+| Family | **min-param** (clever VM) | **min-param** (clever VM) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | nibble VM |
 | HF repo (private) | `llmvm-fp64` | — | `llmvm-qwen2.5-0.5b` (placeholder) | — | `llmvm-qwen2-doom` (held) | `llmvm-qwen2-doom-gamelogic` (held) | — |
 | Architecture | hand-built designed layers | hand-built designed layers | stock `Qwen2ForCausalLM` | Qwen2-sized blocks, multi-token | stock `Qwen2ForCausalLM` geometry | stock `Qwen2ForCausalLM` geometry | hand-built transformer |
 | Size | 444 unrolled / 217 stored / 21 distinct values [1] | 2,563 unrolled ALU core; 4,891 full 39-op [2] | hidden 896, 24 L, FFN 17,534; 1.18B dense, 457,520 nonzero [3] | per token: d 411, FFN 1,124, ≤24 L [4] | hidden 3,200, 131 L | hidden 3,200, 136 L | 264 blocks, d 1,464 [8] |
@@ -20,6 +21,12 @@ not measured or not tested says so. Sources are in the notes under the table.
 | CPU speed (this machine, 1 thread) | see benchmark | see benchmark | not measured | not measured | not measured | not measured | not measured |
 
 ## How they relate
+
+- **Families.** *Min-param* (also called min-flop in older docs) is the hand-built "clever"
+  c4 VM: every weight designed, as few as possible. The 8-bit d64 reference runtime
+  (`llmvm-minparam-runtime`) is also min-param but is excluded here by the 32-bit rule.
+  *LLM-shaped* builds express the machine inside stock Qwen2 blocks. The *nibble VM* is the
+  older hand-built transformer that carries the measured Doom title result.
 
 - **fp64 and fp32 min-flop are the same machine design** with different number formats:
   fp64 holds each 32-bit value in one float64 (smallest, simplest units); fp32 splits it

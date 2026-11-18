@@ -8,16 +8,16 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 
 ## Hugging Face names (all PRIVATE, created 2026-11-18)
 
-| local folder | Hugging Face repo | state |
-|---|---|---|
-| `c4-vm-minflop` | `alexlitz/llmvm-fp64` | uploaded (renamed from llmvm-minflop) |
-| `c4-vm-minimal` | `alexlitz/llmvm-minimal` | uploaded |
-| `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | uploaded |
-| `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | deleted from HF 2026-11-18 |
-| (to build: prompt-based full ISA, 0.5B hidden/depth, 3.6x wider FFN) | `alexlitz/llmvm-qwen2.5-0.5b` | placeholder |
-| `c4-vm-doom-realtime` | `alexlitz/llmvm-qwen2-doom` | placeholder (held until measured) |
-| `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | placeholder (held until measured) |
-| `space` | `alexlitz/llmvm-demo` (Space) | placeholder |
+| local folder | Hugging Face repo | family | state |
+|---|---|---|---|
+| `c4-vm-minflop` | `alexlitz/llmvm-fp64` | min-param | uploaded (renamed from llmvm-minflop) |
+| `c4-vm-minimal` | `alexlitz/llmvm-minimal` | hand-built teaching VM (8-bit) | uploaded |
+| `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | min-param (8-bit) | uploaded |
+| `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | LLM-shaped (Qwen2, 8-bit) | deleted from HF 2026-11-18 |
+| (to build: prompt-based full ISA, 0.5B hidden/depth, 3.6x wider FFN) | `alexlitz/llmvm-qwen2.5-0.5b` | LLM-shaped (Qwen2) | placeholder |
+| `c4-vm-doom-realtime` | `alexlitz/llmvm-qwen2-doom` | LLM-shaped (Qwen2) | placeholder (held until measured) |
+| `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | LLM-shaped (Qwen2) | placeholder (held until measured) |
+| `space` | `alexlitz/llmvm-demo` (Space) | — | placeholder |
 
 The public code repo will be `github.com/alexlitz/llmvm` (one repo; Doom is built from id's
 source downloaded at build time).

@@ -9,9 +9,11 @@ tags:
 - interpreter
 ---
 
-# c4-vm-minflop — a hand-built transformer VM that compiles and runs C
+# llmvm-fp64 — a min-param c4 VM (fp64) that compiles and runs C
 
-The canonical **min-flop** c4 virtual machine: every weight is placed by hand (no
+**Family: min-param** (the hand-built "clever" c4 VM; also called min-flop). **32-bit.**
+
+The canonical **min-param** c4 virtual machine: every weight is placed by hand (no
 training), and the machine executes the full c4 instruction set (arithmetic incl.
 MUL/DIV/MOD, bitwise, compares, memory, calls, I/O) byte-exact. Each 32-bit value is
 one float64; division uses the softmax1 log-sink reciprocal with a ±1 correction.
