@@ -1,0 +1,109 @@
+{
+ "env": {
+  "cpu": "x86_64",
+  "torch": "2.10.0+cu128",
+  "threads": 1
+ },
+ "rows": [
+  {
+   "program": "arith",
+   "engine": "fp64",
+   "steps": 25,
+   "wall_s": 0.032,
+   "steps_per_s": 793.3,
+   "matches_reference": true,
+   "stdout": "56088 14285 4\n"
+  },
+  {
+   "program": "arith",
+   "engine": "fp32",
+   "steps": 25,
+   "wall_s": 0.562,
+   "steps_per_s": 44.5,
+   "matches_reference": true,
+   "stdout": "56088 14285 4\n"
+  },
+  {
+   "program": "arith",
+   "engine": "python-reference",
+   "steps": null,
+   "wall_s": 0.0003,
+   "matches_reference": true
+  },
+  {
+   "program": "loop_sum_1000",
+   "engine": "fp64",
+   "steps": 24029,
+   "wall_s": 29.963,
+   "steps_per_s": 801.9,
+   "matches_reference": true,
+   "stdout": "500500\n"
+  },
+  {
+   "program": "loop_sum_1000",
+   "engine": "fp32",
+   "steps": 24029,
+   "wall_s": 556.907,
+   "steps_per_s": 43.1,
+   "matches_reference": true,
+   "stdout": "500500\n"
+  },
+  {
+   "program": "loop_sum_1000",
+   "engine": "python-reference",
+   "steps": null,
+   "wall_s": 0.0095,
+   "matches_reference": true
+  },
+  {
+   "program": "fib_15",
+   "engine": "fp64",
+   "steps": 35523,
+   "wall_s": 44.137,
+   "steps_per_s": 804.8,
+   "matches_reference": true,
+   "stdout": "610\n"
+  },
+  {
+   "program": "fib_15",
+   "engine": "fp32",
+   "steps": 35523,
+   "wall_s": 822.755,
+   "steps_per_s": 43.2,
+   "matches_reference": true,
+   "stdout": "610\n"
+  },
+  {
+   "program": "fib_15",
+   "engine": "python-reference",
+   "steps": null,
+   "wall_s": 0.0162,
+   "matches_reference": true
+  },
+  {
+   "program": "sort_20",
+   "engine": "fp64",
+   "steps": 14641,
+   "wall_s": 18.071,
+   "steps_per_s": 810.2,
+   "matches_reference": true,
+   "stdout": "4 98\n"
+  },
+  {
+   "program": "sort_20",
+   "engine": "fp32",
+   "steps": 14641,
+   "wall_s": 337.722,
+   "steps_per_s": 43.4,
+   "matches_reference": true,
+   "stdout": "4 98\n"
+  },
+  {
+   "program": "sort_20",
+   "engine": "python-reference",
+   "steps": null,
+   "wall_s": 0.0057,
+   "matches_reference": true
+  }
+ ]
+}

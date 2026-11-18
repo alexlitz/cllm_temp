@@ -18,7 +18,7 @@ not measured or not tested says so. Sources are in the notes under the table.
 | Runs itself (a c4 VM emulating the machine on the machine) | not tested | not tested | not tested | not tested | not tested | **yes**: 17.43 µs per emulated step, measured [6] | **yes**, measured [7] |
 | Doom | not tested | used as a byte-exact reference when verifying Doom gameplay steps | per-step 15.1 ms measured; no frame timed | not tested | gameplay byte-exact; **fps not measured** | game logic byte-exact; **fps not measured** | **title 57.8 fps, measured end to end** [8] |
 | Proofs | exhaustive divide check (all 2³²−1 divisors) + Z3/Lean lemmas + interpretability ground truth | fp32-limb proof doc [9] | byte-exact batteries | byte-exact batteries | carry exhaustive over 65,537 values | carry exhaustive over 65,537 values | byte-exact batteries |
-| CPU speed (this machine, 1 thread) | see benchmark | see benchmark | not measured | not measured | not measured | not measured | not measured |
+| CPU speed (this machine, 1 thread, measured) [10] | **~800 steps/s** | **~43 steps/s** | not measured | not measured | not measured | not measured | not measured |
 
 ## How they relate
 
@@ -50,3 +50,7 @@ not measured or not tested says so. Sources are in the notes under the table.
 7. `docs/recovered/docs/SELFEMU_MINFLOP_DOOMRT_2026_09_05.md`.
 8. `docs/recovered/docs/DOOM_MINFLOP_TITLE_REALTIME_2026_09_06.md`.
 9. `docs/INTERP_FP32LIMB_PROOF.md`.
+10. `analysis/bench_variants/bench_cpu.py` → `cpu_2026_11_18.json`: 4 programs (arith, loop to 1000,
+    recursive fib(15), bubble sort of 20), 25–35,523 steps each, run to HALT, all byte-identical to
+    the Python c4 interpreter (which runs the same programs at ~2.2M steps/s). fp64 793–810 steps/s;
+    fp32 43.1–44.5 steps/s. CPU, torch 2.10, 1 thread, B=1 (no batching).
