@@ -7,7 +7,9 @@ not measured or not tested says so. Sources are in the notes under the table.
 |---|---|---|---|---|
 | Family | LLM-shaped (stock Qwen2) | min-param | min-param | LLM-shaped (stock Qwen2) |
 | Word size | 32-bit | 32-bit | 32-bit | 32-bit |
-| Shape | hidden 896, 24 L, 14q/2kv, head 64; FFN 17,534 today → target 4,864 | 444 unrolled / 217 stored / 21 distinct values | 2,563 unrolled ALU core; 4,891 full 39-op | hidden 3,200, 136 L |
+| Shape | hidden 896, 24 L, 14q/2kv, head 64; FFN 17,534 today → target 4,864 | 444 unrolled / 217 stored / 21 distinct values | 2,418 unrolled / 332 stored / 26 distinct (31-op core); 2,498 unrolled with the 39-op I/O head | hidden 3,200, 136 L |
+| Parameters: total (dense) | 1,175,743,616 today (vocab 267, FFN 17,534); target at the exact 0.5B config: 494,032,768 | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | not computed | 11,234,380,672 |
+| Parameters: nonzero | 457,520 (99.961% zero) | 444 unrolled / 217 stored | 2,418 unrolled / 332 stored | 296,309 in the FFN (shipped COO); attention/embedding nonzeros not in that file |
 | Number format | float32 | one float64 per value | float32 half-limbs | float32 |
 | Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **not yet** (gate `vanilla05b_conformance`: FFN width, rope_theta, tied embeddings) | n/a — vanilla (float64 Qwen2) build to add | n/a — vanilla build to add | stock Qwen2 class, own geometry |
 | Step format | one forward per VM step; 46 nibble tokens today → **35 byte tokens** | one machine step per instruction | same | 46-token nibble frame |
