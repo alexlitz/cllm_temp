@@ -6,7 +6,23 @@ dispatch → ALU → branch → register emit) is placed **by hand into a transf
 weights** — no training. Each repo is a self-contained HF model directory (config +
 weights + `trust_remote_code` modeling + handler + example + card + staged push).
 
-## The five model repos
+## Hugging Face names (all PRIVATE, created 2026-11-18)
+
+| local folder | Hugging Face repo | state |
+|---|---|---|
+| `c4-vm-minflop` | `alexlitz/llmvm-minflop` | uploaded |
+| `c4-vm-minimal` | `alexlitz/llmvm-minimal` | uploaded |
+| `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | uploaded |
+| `c4-vm-qwen2.5-0.5b` | `alexlitz/llmvm-qwen2.5-0.5b-base` | uploaded |
+| (to build: prompt-based full ISA) | `alexlitz/llmvm-qwen2.5-0.5b` | placeholder |
+| `c4-vm-doom-realtime` | `alexlitz/llmvm-qwen2-doom` | placeholder (held until measured) |
+| `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | placeholder (held until measured) |
+| `space` | `alexlitz/llmvm-demo` (Space) | placeholder |
+
+The public code repo will be `github.com/alexlitz/llmvm` (one repo; Doom is built from id's
+source downloaded at build time).
+
+## The model repos
 
 | repo | substrate | one-line honest descriptor |
 |---|---|---|
