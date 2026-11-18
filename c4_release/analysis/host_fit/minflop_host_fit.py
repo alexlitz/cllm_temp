@@ -18,6 +18,18 @@ import sys
 from collections import Counter
 
 VM_BUILDS = {
+    # #913: fp32 full ISA with MUL/DIV as bytecode subroutines (qwen_fit_solver, e44dbde3)
+    "fits05b-913-subroutine": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
+                               hidden_size=896, intermediate_size=896, num_hidden_layers=14,
+                               num_attention_heads=14, num_key_value_heads=2, head_dim=64,
+                               vocab_size=267, hidden_act="silu", rms_norm_eps=1e-6,
+                               tie_word_embeddings=False, max_position_embeddings=32768),
+    # min-param fp64 as a dense vanilla decoder (fp64_vs_fp32_census_and_pythia_fit, b-bind)
+    "minparam-fp64-vanilla": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
+                               hidden_size=64, intermediate_size=64, num_hidden_layers=6,
+                               num_attention_heads=8, num_key_value_heads=8, head_dim=8,
+                               vocab_size=276, hidden_act="silu", rms_norm_eps=1e-6,
+                               tie_word_embeddings=False, max_position_embeddings=32768),
     # FULLISA_MONOLITH_PARAMCOUNT_2026_09_06.md
     "minflop-qwen2-d896": dict(model_type="qwen2", architectures=["Qwen2ForCausalLM"],
                                hidden_size=896, intermediate_size=17534, num_hidden_layers=24,
@@ -48,6 +60,19 @@ def shape(d):
     return dict(hidden=h, ffn=num(d, "intermediate_size", "n_inner", "ffn_dim"),
                 layers=num(d, "num_hidden_layers", "n_layer"), q=nh,
                 kv=num(d, "num_key_value_heads", default=nh), head_dim=hd)
+
+
+def total_params(d):
+    """Dense parameter count from a config (decoder: attn + gated MLP + norms + embed/head)."""
+    s = shape(d)
+    h, f, L, q, kv, hd = s["hidden"], s["ffn"], s["layers"], s["q"], s["kv"], s["head_dim"]
+    V = num(d, "vocab_size", default=0)
+    if not all((h, f, L, q, kv, hd)):
+        return None
+    attn = h * q * hd + 2 * h * kv * hd + q * hd * h
+    mlp = 3 * h * f
+    tied = d.get("tie_word_embeddings", True)
+    return L * (attn + mlp + 2 * h) + V * h * (1 if tied else 2) + h
 
 
 def main():
@@ -92,16 +117,18 @@ def main():
             if short:
                 why["too small: " + ",".join(short)] += 1
                 continue
-            fits.append((h["id"], h.get("downloads", 0)))
+            fits.append((h["id"], h.get("downloads", 0), total_params(MG._lm_config(cfg))))
         fits.sort(key=lambda t: -t[1])
-        out[name] = dict(vm_shape=vs, n_lm_checkpoints=n_lm, n_fit=len(fits),
-                         top_fits=fits[:25], reasons=why.most_common(12))
+        smallest = sorted([f for f in fits if f[2]], key=lambda t: t[2])[:8]
+        out[name] = dict(vm_shape=vs, vm_total_params=total_params(vm), n_lm_checkpoints=n_lm,
+                         n_fit=len(fits), smallest_hosts=smallest, top_fits=fits[:25],
+                         reasons=why.most_common(12))
         print(f"\n=== {name}  {vs}")
         print(f"  {len(fits)} / {n_lm} LM checkpoints can host it")
         for r, c in why.most_common(8):
             print(f"    {c:5d}  {r}")
-        for i, d in fits[:10]:
-            print(f"    fits: {i}  ({d:,} downloads)")
+        for i, d, tp in smallest:
+            print(f"    smallest host: {i}  ({tp:,} params, {d:,} downloads)")
     if a.json:
         json.dump(out, open(a.json, "w"), indent=1)
 
