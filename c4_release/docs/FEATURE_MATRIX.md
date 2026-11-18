@@ -3,10 +3,10 @@
 All variants listed are **32-bit** (the release rule). Every number is measured; anything
 not measured or not tested says so. Sources are in the notes under the table.
 
-| | **llmvm-fp64** (min-flop, fp64) | **min-flop fp32** | **Qwen2, 0.5B hidden/depth** | **Qwen2 0.5B token pipeline** | **Qwen2 d3200 Doom** | **Qwen2 d3200 game logic** | **nibble VM** |
+| | **llmvm-fp64** (min-flop, fp64) | **min-flop fp32** | **Qwen2, 0.5B hidden/depth** | **Qwen2 0.5B token pipeline** | **Qwen2 d3200 Doom (retired)** | **Qwen2 d3200 game logic** | **nibble VM** |
 |---|---|---|---|---|---|---|---|
 | Family | **min-param** (clever VM) | **min-param** (clever VM) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | LLM-shaped (Qwen2) | nibble VM |
-| HF repo (private) | `llmvm-fp64` | — | `llmvm-qwen2.5-0.5b` (placeholder) | — | `llmvm-qwen2-doom` (held) | `llmvm-qwen2-doom-gamelogic` (held) | — |
+| HF repo (private) | `llmvm-fp64` | — | `llmvm-qwen2.5-0.5b` (placeholder) | — | retired (no HF repo) | `llmvm-qwen2-doom-gamelogic` (held) | — |
 | Architecture | hand-built designed layers | hand-built designed layers | stock `Qwen2ForCausalLM` | Qwen2-sized blocks, multi-token | stock `Qwen2ForCausalLM` geometry | stock `Qwen2ForCausalLM` geometry | hand-built transformer |
 | Size | 444 unrolled / 217 stored / 21 distinct values [1] | 2,563 unrolled ALU core; 4,891 full 39-op [2] | hidden 896, 24 L, FFN 17,534; 1.18B dense, 457,520 nonzero [3] | per token: d 411, FFN 1,124, ≤24 L [4] | hidden 3,200, 131 L | hidden 3,200, 136 L | 264 blocks, d 1,464 [8] |
 | Number format | one float64 per value | float32 half-limbs | float32 | float32 nibbles | float32 | float32 | float32 nibbles |

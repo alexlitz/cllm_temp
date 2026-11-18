@@ -15,7 +15,7 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 | `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | min-param (8-bit) | uploaded |
 | `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | LLM-shaped (Qwen2, 8-bit) | deleted from HF 2026-11-18 |
 | (to build: prompt-based full ISA, 0.5B hidden/depth, 3.6x wider FFN) | `alexlitz/llmvm-qwen2.5-0.5b` | LLM-shaped (Qwen2) | placeholder |
-| `c4-vm-doom-realtime` | `alexlitz/llmvm-qwen2-doom` | LLM-shaped (Qwen2) | placeholder (held until measured) |
+| `c4-vm-doom-realtime` | (retired 2026-11-18: purpose-built Doom model dropped; min-flop is the Doom path) | LLM-shaped (Qwen2) | HF repo deleted |
 | `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | LLM-shaped (Qwen2) | placeholder (held until measured) |
 | `space` | `alexlitz/llmvm-demo` (Space) | — | placeholder |
 
