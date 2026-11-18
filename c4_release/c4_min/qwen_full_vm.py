@@ -782,6 +782,17 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
         model_dtype = torch.float64
     block_names = [nm for nm, _ in block_specs]
     apply_order = getattr(L, "_qwen_apply", None)
+    # LAYER PACKING (``C4_PACK_LAYERS=1``, DEFAULT OFF): place independent blocks in the
+    # same layer by data dependency (c4_min/layer_pack.py).  Attention-carrying blocks
+    # keep their order, one per layer; ``_layer_of`` maps a block name to its layer.
+    _layer_of = {nm: i for i, nm in enumerate(block_names)}
+    if os.environ.get("C4_PACK_LAYERS", "0") == "1":
+        assert apply_order is None, "layer packing is for non-recurrent builds"
+        from . import layer_pack as _LP
+        _anchors = [nm for nm in ("ingest+recompose", "code-cam", "mem-cam", "ls-recip-attn")
+                    if nm in _layer_of]
+        block_specs, _layer_of = _LP.pack(block_specs, _anchors)
+        block_names = [nm for nm, _ in block_specs]
 
     dim_needed = QL.D_used + 1
     hidden_size = arch.hidden_for(dim_needed)
@@ -836,13 +847,13 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
         cam_layers["ingest"] = 0
         if code_from_memory:
             # bake the code-fetch CAM onto the code-cam block's self_attn (fetch@PC).
-            code_idx = block_names.index("code-cam")
+            code_idx = _layer_of["code-cam"]
             _bake_code_cam(qmodel.layers[code_idx].self_attn, QL, arch, comp, K)
             # LATEST-WINS-BY-DESIGN stage 1: ordinal-class probe heads (group 1).
             _bake_mem_ord_probes(qmodel.layers[code_idx].self_attn, QL, arch, comp, K)
             cam_layers["code-cam"] = code_idx
         if subset.memory:
-            mem_idx = block_names.index("mem-cam")
+            mem_idx = _layer_of["mem-cam"]
             _bake_memory_cam(qmodel.layers[mem_idx].self_attn, QL, arch, comp, K,
                              mem_addr_bits=mem_addr_bits)
             cam_layers["mem-cam"] = mem_idx
@@ -850,7 +861,7 @@ def build(code_size: int = 24, subset: Subset = SUBSET_BASE,
             # LOG-SINK: bake the reciprocal softmax1 sink head onto the recip-attn
             # block (its FFN is a no-op passthrough; the work is this baked head).
             from . import nibble_logsink_blocks as LS
-            ls_idx = block_names.index("ls-recip-attn")
+            ls_idx = _layer_of["ls-recip-attn"]
             LS.bake_recip_sink_cam(qmodel.layers[ls_idx].self_attn, L, arch,
                                    head_idx=1)
             cam_layers["ls-recip-attn"] = ls_idx
