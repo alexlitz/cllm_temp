@@ -1,7 +1,18 @@
 # Canonical llmvm models (decided 2026-11-18)
 
 Rules: everything 32-bit; every number measured end to end; each model gets a vanilla
-implementation (a stock Qwen2 decoder, mostly zeros). All Hugging Face repos are private for now.
+implementation (a stock Qwen2 decoder, mostly zeros); every model runs the full c4 ISA,
+self-hosts (on-machine compile via its system-prompt compiler), self-emulates, uses the
+35-byte-token step frame, and fits inside named standard LLM hosts (novel configs
+allowed — listed per model below). All Hugging Face repos are private for now.
+*[draft additions 2026-11-19 — AI-written, pending review]*
+
+Zoo fits (model_subsets/host_fit, measured 2026-11-18): **fp64** → ProtGPT3-MSA 21.0M
+(1,268 dims needed), Supra2-Medium-Instruct 25.4M, Viveka-34M, baby-llama-58m, TIPO-100M;
+**fp32** → APT3-275M-Base 275.7M (4,143 dims), YuE-s2-1B-general, Ouro-2.6B; **0.5B** →
+is the Qwen2.5-0.5B config itself at target FFN 4,864 (at today's FFN 17,534 the smallest
+known hosts are ~7.07–7.09B: codium-bd-coder-v2-lora, Step-Audio-2-mini, gte-Qwen2-7B);
+**d3200 gamelogic** → no host in the top-10k zoo (136 layers deep, 11.23B dense).
 
 | # | model | Hugging Face | what it is | status |
 |---|---|---|---|---|

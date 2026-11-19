@@ -3,13 +3,20 @@
 All variants listed are **32-bit** (the release rule). Every number is measured; anything
 not measured or not tested says so. Sources are in the notes under the table.
 
+Release rules for the canonical four (decided 2026-11-19): each model must run the
+**full c4 ISA**, **self-host** (compile C via its own system-prompt compiler, on the
+machine), **self-emulate** (run an interpreter of itself), use the **35-byte-token step
+frame**, and **fit inside named standard LLM hosts** (novel configs allowed — the fit
+row lists them specifically). Cells not yet at a rule say so. *\[draft — AI-written,
+pending review\]*
+
 | | **llmvm-qwen2.5-0.5b** (canonical) | **llmvm-fp64** | **llmvm-fp32** | **llmvm-qwen2-doom-gamelogic** |
 |---|---|---|---|---|
 | Family | LLM-shaped (stock Qwen2) | min-param | min-param | LLM-shaped (stock Qwen2) |
 | Word size | 32-bit | 32-bit | 32-bit | 32-bit |
 | Shape | hidden 896, 24 L, 14q/2kv, head 64; FFN 17,534 today → target 4,864 | 444 unrolled / 217 stored / 21 distinct values | 2,418 unrolled / 332 stored / 26 distinct (31-op core); 2,498 unrolled with the 39-op I/O head | hidden 3,200, 136 L |
 | Parameters: total (dense) | 1,175,743,616 today (vocab 267, FFN 17,534); target at the exact 0.5B config: 494,032,768 | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | 956,992 as a vanilla d64/32L decoder | 11,234,380,672 |
-| Parameters: nonzero | 457,520 (99.961% zero) | 444 unrolled / 217 stored | 2,418 unrolled / 332 stored | 296,309 in the FFN (shipped COO); attention/embedding nonzeros not in that file |
+| **Parameters: non-zero** (separate from dense totals above) | **457,520** (99.961% zero) | **217 stored / 444 unrolled** | **332 stored / 2,418 unrolled** (39-op build: 412 / 2,498) | **296,309** FFN (shipped COO; attention/embedding nnz not in that file) |
 | Number format | float32 | one float64 per value | float32 half-limbs | float32 |
 | Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **not yet** (gate `vanilla05b_conformance`: FFN width, rope_theta, tied embeddings) | n/a — vanilla (float64 Qwen2) build to add | n/a — vanilla build to add | stock Qwen2 class, own geometry |
 | Step format | one forward per VM step; 46 nibble tokens today → **35 byte tokens** | one machine step per instruction | same | 46-token nibble frame |
@@ -21,13 +28,16 @@ not measured or not tested says so. Sources are in the notes under the table.
 | Doom | not tested | not tested | used as a reference for verifying gameplay steps | game logic byte-exact; **fps not measured** |
 | Proofs | byte-exact batteries | exhaustive divide check + Z3/Lean lemmas | fp32-limb proof doc | carry exhaustive over 65,537 values |
 | Measured speed | not measured | **793–810 steps/s** CPU, 1 thread | **43.1–44.5 steps/s** CPU, 1 thread | per-step microbenchmarks only |
+| Max full-ISA throughput (measured, machine held fixed) | not measured (autonomous build in flight) | 793–810 steps/s (CPU, 1 thread, B=1) | 43.1–44.5 steps/s (CPU, 1 thread, B=1). Related min-param compact cell (dense 10-layer, the machine that ran the 30K Doom trace byte-exact): 0.101–0.123 µs/step on random operands | 17.43 µs per emulated step (self-emulation); per-step microbenchmarks only |
+| Step frame (release rule: 35 byte tokens) | 35 byte tokens (defined; 46-nibble build to convert) | n/a today — runtime has no token frame; the vanilla Qwen2 build will adopt 35B | n/a today — same | 46-token nibble frame today → to move to 35B |
+| Fits inside (specific standard models, novel configs allowed) | IS the Qwen2.5-0.5B config (target). At today's FFN 17,534: smallest hosts ganjakha/codium-bd-coder-v2-lora & stepfun-ai/Step-Audio-2-mini (~7.07–7.09B); gte-Qwen2-7B-instruct fits with 26,916 dims to spare | ProtGPT3-MSA (21.0M, needs 1,268 dims); Supra2-Medium-Instruct (25.4M); Viveka-34M; baby-llama-58m; TIPO-100M | APT3-275M-Base (275.7M, needs 4,143 dims); YuE-s2-1B-general; Ouro-2.6B | none in the top-10k zoo (11.23B dense, 136 L deep) — would need a ≥136-layer host |
 | Hugging Face (private) | placeholder | uploaded (self-contained package) | packaged + verified 88/88 on `release/llmvm-fp32`, not yet uploaded | placeholder (held) |
 
 Legacy / not canonical (for reference): the #923 token pipeline (a per-token fit, not a runnable
 model), the 8-bit builds, the retired purpose-built Qwen2 Doom model, the nibble VM (measured
 Doom title 57.8 fps), the 1096 compiler-DSL model.
 
-## How the min-param runtimes execute (2026-11-18 audit)
+## How the min-param runtimes execute (2026-11-18 audit) *\[draft — AI-written, pending review\]*
 
 The min-param machines are *defined* by designed weight cells (attention + softmax1, SiLU/SwiGLU
 MLPs, softmax memory) — those are what the census counts and the proofs cover. The runtimes
