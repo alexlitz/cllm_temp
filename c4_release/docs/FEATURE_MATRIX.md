@@ -23,7 +23,7 @@ pending review\]*
 | Program enters via | emitted-token state loop (combined model still uses a host-built embedding + host Rq → to fix) | host loader, or **compiler as system prompt** | host loader | emitted-token loop |
 | Whole ISA incl. in-model DIV/MOD | yes (18-layer divide; Rq self-built, host-stored today) | yes (softmax1 log-sink divide) | yes (long division) | yes |
 | How the step executes | Qwen2 forward as a per-step oracle; host interpreter owns state (see CANONICAL_MODELS) | designed cells; runtime partly exact-arithmetic shortcuts (divide + bitwise run neural units) | runtime is exact-arithmetic shortcuts | Qwen2 forward with overlays; host keeps store log, 8-bit addresses |
-| Self-hosts | not tested | **yes**: 20.93M steps, byte-exact 4 ways | not tested | not tested |
+| Self-hosts | not tested (autonomous build in flight) | **yes**: 20.93M steps, byte-exact 4 ways | **yes** (2026-11-19): on-machine cc 19,815 steps / 463 s CPU, bytecode identical to host compiler, compiled program runs correct (gate `tests/test_selfhost.py`) | not tested |
 | Runs itself (self-emulation) | not tested | not tested | not tested | **yes**: 17.43 µs per emulated step |
 | Doom | not tested | not tested | used as a reference for verifying gameplay steps | game logic byte-exact; **fps not measured** |
 | Proofs | byte-exact batteries | exhaustive divide check + Z3/Lean lemmas | fp32-limb proof doc | carry exhaustive over 65,537 values |
