@@ -15,7 +15,7 @@ not measured or not tested says so. Sources are in the notes under the table.
 | Step format | one forward per VM step; 46 nibble tokens today → **35 byte tokens** | one machine step per instruction | same | 46-token nibble frame |
 | Program enters via | emitted-token state loop (combined model still uses a host-built embedding + host Rq → to fix) | host loader, or **compiler as system prompt** | host loader | emitted-token loop |
 | Whole ISA incl. in-model DIV/MOD | yes (18-layer divide; Rq self-built, host-stored today) | yes (softmax1 log-sink divide) | yes (long division) | yes |
-| How the step executes | genuine Qwen2 forward | designed cells; runtime partly exact-arithmetic shortcuts (divide + bitwise run neural units) | runtime is exact-arithmetic shortcuts | genuine Qwen2 forward |
+| How the step executes | Qwen2 forward as a per-step oracle; host interpreter owns state (see CANONICAL_MODELS) | designed cells; runtime partly exact-arithmetic shortcuts (divide + bitwise run neural units) | runtime is exact-arithmetic shortcuts | Qwen2 forward with overlays; host keeps store log, 8-bit addresses |
 | Self-hosts | not tested | **yes**: 20.93M steps, byte-exact 4 ways | not tested | not tested |
 | Runs itself (self-emulation) | not tested | not tested | not tested | **yes**: 17.43 µs per emulated step |
 | Doom | not tested | not tested | used as a reference for verifying gameplay steps | game logic byte-exact; **fps not measured** |
