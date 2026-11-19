@@ -11,6 +11,7 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 | local folder | Hugging Face repo | family | state |
 |---|---|---|---|
 | `c4-vm-minflop` | `alexlitz/llmvm-fp64` | min-param | uploaded (renamed from llmvm-minflop) |
+| `c4-vm-minflop-fp32` | `alexlitz/llmvm-fp32` | min-param (fp32) | prepared (not yet uploaded) |
 | `c4-vm-minimal` | `alexlitz/llmvm-minimal` | hand-built teaching VM (8-bit) | uploaded |
 | `c4-vm-minparam-runtime` | `alexlitz/llmvm-minparam-runtime` | min-param (8-bit) | uploaded |
 | `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | LLM-shaped (Qwen2, 8-bit) | deleted from HF 2026-11-18 |
@@ -30,6 +31,7 @@ source downloaded at build time).
 | [`c4-vm-doom-realtime`](./c4-vm-doom-realtime) | **d3200 / 131L** full-ISA vanilla Qwen (`Qwen2ForCausalLM` geometry) | **HELD (not pushed) until measured end to end.** Byte-exact Doom **gameplay** (host-driven per step — see caveat above; earlier projection: 36.28 fps 2-GPU, 42.09 with delta-emit) via **weight-guarded** render superinstructions + fp32-exact hier-split emit — a **model change**, self-validating. Weights ship **sparse COO** (~3.84 MB). |
 | [`c4-vm-gamelogic-realtime`](./c4-vm-gamelogic-realtime) | **d3200 / 136L** native-efficient vanilla Qwen (`Qwen2ForCausalLM` geometry) | **HELD (not pushed) until measured end to end.** Byte-exact Doom **game-logic** (driver-assisted per step — overlays + host store log; see caveat above; earlier projection: 66.74 fps 2-GPU, 77.45 with delta-emit) via **conditional-only weight-agnostic** optimizations (op-gather / activation-sparse / COO-input-gather) — **no render fold, no gated flag**; render offloaded. Weights ship **sparse COO** (~3.63 MB). |
 | [`c4-vm-minflop`](./c4-vm-minflop) | hand-built **min-flop** machine (fp64-whole, the canonical one) | Self-contained (~9.6K lines). The **system prompt is a C compiler** that runs on the machine; chat interface + byte tokenizer. 88/88 corpus sample byte-exact. CPU, ~1.9 ms/step. |
+| [`c4-vm-minflop-fp32`](./c4-vm-minflop-fp32) | hand-built **min-flop** machine, **fp32 half-limb** datapath (every value < 2¹⁷, no fp64 anywhere) | Same machine/compiler as the fp64 repo on a pure-fp32 datapath. Self-contained; chat + byte tokenizer. 88/88 corpus sample byte-exact. CPU, ~30–60 steps/s. Census (measured): 2,418 unrolled / 332 stored nnz (31-op), 2,498/412 with the I/O head. |
 | [`c4-vm-minimal`](./c4-vm-minimal) | hand-built **hidden-256** pure-forward transformer | The pedagogical VM: one VM step = one `model.forward`, ~800 nonzero weights. Runs tiny C programs byte-exact vs the `./c4` golden. |
 | [`c4-vm-minparam-runtime`](./c4-vm-minparam-runtime) | **d64** tensor-VM | The min-param CleverVM — a **reference RUNTIME, NOT a `transformers` model** (no `Qwen2ForCausalLM`, no `AutoModel`): registers are fp32 tensors, dispatch is a one-hot commit, memory is a softmax1-CAM. Byte-exact per-step machine state vs `./c4`. |
 
