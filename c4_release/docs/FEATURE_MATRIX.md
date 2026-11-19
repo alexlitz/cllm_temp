@@ -8,7 +8,7 @@ not measured or not tested says so. Sources are in the notes under the table.
 | Family | LLM-shaped (stock Qwen2) | min-param | min-param | LLM-shaped (stock Qwen2) |
 | Word size | 32-bit | 32-bit | 32-bit | 32-bit |
 | Shape | hidden 896, 24 L, 14q/2kv, head 64; FFN 17,534 today → target 4,864 | 444 unrolled / 217 stored / 21 distinct values | 2,418 unrolled / 332 stored / 26 distinct (31-op core); 2,498 unrolled with the 39-op I/O head | hidden 3,200, 136 L |
-| Parameters: total (dense) | 1,175,743,616 today (vocab 267, FFN 17,534); target at the exact 0.5B config: 494,032,768 | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | not computed | 11,234,380,672 |
+| Parameters: total (dense) | 1,175,743,616 today (vocab 267, FFN 17,534); target at the exact 0.5B config: 494,032,768 | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | 956,992 as a vanilla d64/32L decoder | 11,234,380,672 |
 | Parameters: nonzero | 457,520 (99.961% zero) | 444 unrolled / 217 stored | 2,418 unrolled / 332 stored | 296,309 in the FFN (shipped COO); attention/embedding nonzeros not in that file |
 | Number format | float32 | one float64 per value | float32 half-limbs | float32 |
 | Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **not yet** (gate `vanilla05b_conformance`: FFN width, rope_theta, tied embeddings) | n/a — vanilla (float64 Qwen2) build to add | n/a — vanilla build to add | stock Qwen2 class, own geometry |
@@ -20,8 +20,8 @@ not measured or not tested says so. Sources are in the notes under the table.
 | Runs itself (self-emulation) | not tested | not tested | not tested | **yes**: 17.43 µs per emulated step |
 | Doom | not tested | not tested | used as a reference for verifying gameplay steps | game logic byte-exact; **fps not measured** |
 | Proofs | byte-exact batteries | exhaustive divide check + Z3/Lean lemmas | fp32-limb proof doc | carry exhaustive over 65,537 values |
-| Measured speed | not measured | **~800 steps/s** CPU, 1 thread | **~43 steps/s** CPU, 1 thread | per-step microbenchmarks only |
-| Hugging Face (private) | placeholder | uploaded (self-contained package) | placeholder | placeholder (held) |
+| Measured speed | not measured | **793–810 steps/s** CPU, 1 thread | **43.1–44.5 steps/s** CPU, 1 thread | per-step microbenchmarks only |
+| Hugging Face (private) | placeholder | uploaded (self-contained package) | packaged + verified 88/88 on `release/llmvm-fp32`, not yet uploaded | placeholder (held) |
 
 Legacy / not canonical (for reference): the #923 token pipeline (a per-token fit, not a runnable
 model), the 8-bit builds, the retired purpose-built Qwen2 Doom model, the nibble VM (measured
