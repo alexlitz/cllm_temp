@@ -26,9 +26,9 @@ source downloaded at build time).
 
 | repo | substrate | one-line honest descriptor |
 |---|---|---|
-| [`c4-vm-qwen2.5-0.5b`](./c4-vm-qwen2.5-0.5b) | stock **Qwen2.5-0.5B** (d896 / 24L, genuine `Qwen2ForCausalLM`) | The **base ISA** baked into the *exact* released 0.5B geometry: runs C **byte-exact in `model.forward`**, compile-and-run-in-one-forward. Golden `069cc32f`. |
-| [`c4-vm-doom-realtime`](./c4-vm-doom-realtime) | **d3200 / 131L** full-ISA vanilla Qwen (`Qwen2ForCausalLM` geometry) | **HELD (not pushed) until measured end to end.** Byte-exact Doom **gameplay** (earlier projection: 36.28 fps 2-GPU, 42.09 with delta-emit) via **weight-guarded** render superinstructions + fp32-exact hier-split emit — a **model change**, self-validating. Weights ship **sparse COO** (~3.84 MB). |
-| [`c4-vm-gamelogic-realtime`](./c4-vm-gamelogic-realtime) | **d3200 / 136L** native-efficient vanilla Qwen (`Qwen2ForCausalLM` geometry) | **HELD (not pushed) until measured end to end.** Byte-exact Doom **game-logic** (earlier projection: 66.74 fps 2-GPU, 77.45 with delta-emit) via **conditional-only weight-agnostic** optimizations (op-gather / activation-sparse / COO-input-gather) — **no render fold, no gated flag**; render offloaded. Weights ship **sparse COO** (~3.63 MB). |
+| [`c4-vm-qwen2.5-0.5b`](./c4-vm-qwen2.5-0.5b) | stock **Qwen2.5-0.5B** (d896 / 24L, genuine `Qwen2ForCausalLM`) | Base ISA in the *exact* released 0.5B **geometry** (8-bit machine, `inputs_embeds` driver — host-driven per step, see caveat above): per-step arithmetic byte-exact in `model.forward`. Golden `069cc32f`. Not released (8-bit). |
+| [`c4-vm-doom-realtime`](./c4-vm-doom-realtime) | **d3200 / 131L** full-ISA vanilla Qwen (`Qwen2ForCausalLM` geometry) | **HELD (not pushed) until measured end to end.** Byte-exact Doom **gameplay** (host-driven per step — see caveat above; earlier projection: 36.28 fps 2-GPU, 42.09 with delta-emit) via **weight-guarded** render superinstructions + fp32-exact hier-split emit — a **model change**, self-validating. Weights ship **sparse COO** (~3.84 MB). |
+| [`c4-vm-gamelogic-realtime`](./c4-vm-gamelogic-realtime) | **d3200 / 136L** native-efficient vanilla Qwen (`Qwen2ForCausalLM` geometry) | **HELD (not pushed) until measured end to end.** Byte-exact Doom **game-logic** (driver-assisted per step — overlays + host store log; see caveat above; earlier projection: 66.74 fps 2-GPU, 77.45 with delta-emit) via **conditional-only weight-agnostic** optimizations (op-gather / activation-sparse / COO-input-gather) — **no render fold, no gated flag**; render offloaded. Weights ship **sparse COO** (~3.63 MB). |
 | [`c4-vm-minflop`](./c4-vm-minflop) | hand-built **min-flop** machine (fp64-whole, the canonical one) | Self-contained (~9.6K lines). The **system prompt is a C compiler** that runs on the machine; chat interface + byte tokenizer. 88/88 corpus sample byte-exact. CPU, ~1.9 ms/step. |
 | [`c4-vm-minimal`](./c4-vm-minimal) | hand-built **hidden-256** pure-forward transformer | The pedagogical VM: one VM step = one `model.forward`, ~800 nonzero weights. Runs tiny C programs byte-exact vs the `./c4` golden. |
 | [`c4-vm-minparam-runtime`](./c4-vm-minparam-runtime) | **d64** tensor-VM | The min-param CleverVM — a **reference RUNTIME, NOT a `transformers` model** (no `Qwen2ForCausalLM`, no `AutoModel`): registers are fp32 tensors, dispatch is a one-hot commit, memory is a softmax1-CAM. Byte-exact per-step machine state vs `./c4`. |
@@ -52,6 +52,15 @@ source downloaded at build time).
 
 These apply across the release (CONVENTIONS §4–5):
 
+- **No shipped Qwen2 build is autonomous (audited 2026-11-18).** In every
+  Qwen2-shaped repo here, a Python **driver** owns part of the VM state per step: it
+  re-seeds register frames, injects code/IMM/memory/reciprocal values via
+  `inputs_embeds` overlays or role-tagged residuals, keeps the store log / call stack,
+  and/or applies the state transition itself (often at 8-bit width). The transformer
+  computes the per-step ALU/fetch arithmetic byte-exactly; **state carriage across steps
+  is host-side**. A genuinely autonomous (causal, token-input, in-model reciprocal,
+  32-bit) build is in progress (`autonomous/qwen05b-base`); until it lands, do **not**
+  claim any shipped build "runs C by itself".
 - **Weight-guarded, not "gated".** The doom / gamelogic fast paths **inspect the actual
   weights/activations, PROVE byte-exactness, and take the fast path only if the proof
   holds** — else the correct dense/unfolded fallback runs. Inference is **valid on ANY

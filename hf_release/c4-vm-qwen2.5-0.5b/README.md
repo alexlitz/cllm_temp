@@ -22,6 +22,14 @@ fused C4 virtual-machine step**. No training: every non-zero weight is placed by
 hand (lowered from the c4_min declarative compiler), and a C program runs by the
 ordinary autoregressive forward loop — **one VM step = one `Qwen2Model.forward`**.
 
+> > **Status (2026-11-18 audit): host-driven, not autonomous.** A Python driver
+> (`qwen_full_vm.run_program`) owns the per-step state: it injects inputs via
+> `inputs_embeds`, decodes outputs from residual bands, advances PC and services
+> calls; the machine is 8-bit (`isa.interpret` oracle). The transformer supplies the
+> per-step arithmetic byte-exactly, but state carriage across steps is host-side, so
+> "a C program runs by the ordinary autoregressive forward loop" below overstates it.
+> Not released; superseded by the in-progress autonomous build (`autonomous/qwen05b-base`).
+
 > This is the **flagship "vanillaness"** repo: the c4-VM living inside a stock
 > 0.5B checkpoint geometry, running C **byte-exact in `model.forward`** and
 > **compiling-and-running code in one forward** (the in-transformer JIT). The
