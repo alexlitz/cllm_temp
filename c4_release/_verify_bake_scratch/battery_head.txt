@@ -1,0 +1,50 @@
+"""#916 END-TO-END BATTERY — run real programs through the assembled sparse
+full-ISA inline+FF model (base + inline fp64 log-sink divmod) BYTE-EXACT vs
+``isa.interpret``.  Reports program N/N, step N/N, and the divmod-boundary cases.
+
+Run:  PYTHONPATH=<c4_release> OMP_NUM_THREADS=2 C4_LOGSINK_DIV=1 \
+      python -m c4_min._e2e_battery_916
+"""
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("C4_LOGSINK_DIV", "1")
+
+from . import _e2e_inline_bake_916 as E
+from . import isa
+
+
+def _div(a, b):
+    return [("IMM", a), ("PSH", 0), ("IMM", b), ("DIV", 0)]
+
+
+def _mod(a, b):
+    return [("IMM", a), ("PSH", 0), ("IMM", b), ("MOD", 0)]
+
+
+def divmod_programs():
+    """DIV/MOD boundary cases the task requires, within the 8-bit reference range
+    (isa.interpret masks values to 0xFF): b=1, b=2^k, b≈256, large quotient."""
+    progs = {}
+    # b = 1 (divide by one — quotient == dividend, rem 0).
+    progs["div_b1"] = _div(200, 1)
+    progs["mod_b1"] = _mod(200, 1)
+    # b = 2^k (power-of-two divisors).
+    for k, b in [(1, 2), (2, 4), (3, 8), (4, 16), (5, 32), (6, 64), (7, 128)]:
+        progs[f"div_b2^{k}"] = _div(201, b)
+        progs[f"mod_b2^{k}"] = _mod(201, b)
+    # b close to 256.
+    for b in (200, 250, 255):
+        progs[f"div_bnear256_{b}"] = _div(255, b)
+        progs[f"mod_bnear256_{b}"] = _mod(255, b)
+    # large quotient (small divisor, big dividend -> q near 255).
+    progs["div_bigq_255_1"] = _div(255, 1)     # q=255
+    progs["div_bigq_254_2"] = _div(254, 2)     # q=127
+    progs["div_bigq_255_3"] = _div(255, 3)     # q=85
+    # rem non-zero + exact-divide mix.
+    progs["div_100_7"] = _div(100, 7)
+    progs["mod_100_7"] = _mod(100, 7)
+    progs["div_144_12"] = _div(144, 12)
+    progs["mod_143_12"] = _mod(143, 12)
+    # b==0 guard (isa: b==0 -> (0,0)).

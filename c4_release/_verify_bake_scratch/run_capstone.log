@@ -1,0 +1,17 @@
+Building the compiler-in-weights transformer (compiler = 135 baked instrs) ...
+  model: D=676, 19 blocks, compiler baked in weights (GEN_SIZE=135).
+
+  C source  model result  produced bytecode
+------------------------------------------------------------------------
+     2+3*4            14  IMM 2; PSH; IMM 3; PSH; IMM 4; MUL; ADD; HALT
+     2*3+4            10  IMM 2; PSH; IMM 3; MUL; PSH; IMM 4; ADD; HALT
+     1+2+3             6  IMM 1; PSH; IMM 2; ADD; PSH; IMM 3; ADD; HALT
+     2*3*4            24  IMM 2; PSH; IMM 3; MUL; PSH; IMM 4; MUL; HALT
+     4+5*6            34  IMM 4; PSH; IMM 5; PSH; IMM 6; MUL; ADD; HALT
+     3*4+5            17  IMM 3; PSH; IMM 4; MUL; PSH; IMM 5; ADD; HALT
+     9+8+7            24  IMM 9; PSH; IMM 8; ADD; PSH; IMM 7; ADD; HALT
+     5*6*7           210  IMM 5; PSH; IMM 6; MUL; PSH; IMM 7; MUL; HALT
+
+The model read each C expression as data, compiled it to the c4 op|imm<<8
+bytecode with correct */+ precedence, and ran it — compiler in the weights.
+exit=0

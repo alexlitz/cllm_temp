@@ -1,0 +1,40 @@
+"""c4_min UNIVERSAL interpreter: the C4 INTERPRETER compiled to a transformer.
+
+THE ENDGAME. Where ``recurrent.py`` bakes each *program's* code table into the
+dispatch weights (``control.dispatch_rules`` gates every op's effect on the baked
+PC one-hot ``PC_IS[i]`` and hard-codes that instruction's opcode + immediate), so
+one transformer == one program, THIS module moves the program **out of the
+weights and into DATA MEMORY**. The result is ONE fixed-weight model — the
+interpreter itself — that runs ANY program loaded into it as data.
+
+The move (program: WEIGHTS -> DATA)
+-----------------------------------
+1. LOAD.   The program is a list of ``[opcode, imm]`` cells (DESIGN.md §(a): each
+   instruction is a fixed WIDTH=2 slot). We write those cells into two data-memory
+   band arrays ``CODE_OP[i]`` / ``CODE_IMM[i]`` via the *initial state* (the
+   embedding row) — as INPUT, not baked into any FFN rule. The dispatch weights
+   never see the program.
+
+2. FETCH.  Read the instruction cell at the current PC from data memory. PC is a
+   scalar band; the fetch materialises the exact-integer PC one-hot ``PC_IS[i]``
+   (the triangular-pulse gadget from ``control.compile_pc_fetch``) and then does a
+   content/addr-match *select*: ``OP_VAL = sum_i PC_IS[i] * CODE_OP[i]`` and
+   ``IMM = sum_i PC_IS[i] * CODE_IMM[i]``. This is a bilinear read — the SwiGLU
+   ``silu(up)*gate`` computes the product ``PC_IS[i] * CODE_x[i]`` per slot and
+   the down-projection sums them. The weights are program-INDEPENDENT: they only
+   know "multiply the PC one-hot by whatever data sits in the CODE bands".
+
+3. DECODE. Turn the fetched scalar ``OP_VAL`` into an opcode one-hot
+   ``OP_IS[op] == (OP_VAL == op)`` — the SAME exact-integer triangular-pulse
+   gadget used for the PC one-hot, applied to ``OP_VAL`` instead of ``PC``. Now
+   the current opcode is a dynamic one-hot decoded from the fetched value.
+   (``IMM`` is already the fetched scalar immediate.)
+
+4. DISPATCH. Execute the transition for the DECODED opcode. There is ONE fixed
+   ``FFNRule`` per opcode *value* (not per program position), gated on
+   ``OP_IS[op]``, reading its immediate from the fetched ``IMM`` band. These are
+   the same exact-integer AX/STACK0/PC gadgets as ``recurrent.py`` — only the
+   guard changed from a baked ``PC_IS[i]`` (which knew the instruction) to the
+   dynamically-decoded ``OP_IS[op]`` (which does not).
+
+The transformer WEIGHTS = the interpreter (fetch-select + decode + the op

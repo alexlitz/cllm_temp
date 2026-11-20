@@ -1,0 +1,19 @@
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/_e2e_inline_bake_916.py:277:                Q._bake_register_cam(stub, QL, arch, comp, K)
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/_e2e_inline_bake_916.py:279:                Q._bake_code_cam(stub, QL, arch, comp, K)
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/_e2e_inline_bake_916.py:281:                Q._bake_memory_cam(stub, QL, arch, comp, K, mem_addr_bits=None)
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/_e2e_inline_bake_916.py:284:                LS.bake_recip_sink_cam(stub, L, arch, head_idx=1)
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:149:    SAME KV §Memory the fetch@PC CAM (``_bake_code_cam``) reads: the produced
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:239:    """Number of §Memory address bits ``_bake_memory_cam`` KEYS onto RoPE lanes.
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:248:    physical band width (``ADDR_BITS``=32) and the lane budget in ``_bake_memory_cam``."""
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:384:# 069cc32f; mirrors ``C4_MEM_ADDR_BITS`` / wall #1).  ``_bake_code_cam`` places the
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:400:# ``_bake_memory_cam`` KEYS only ``MEM_ADDR_BITS`` of the 32 physically-carried
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:414:# is a pure ``_bake_memory_cam`` change — no D/param cost (the bands exist either way).
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:787:        _bake_register_cam(qmodel.layers[0].self_attn, QL, arch, comp, K)
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:792:            _bake_code_cam(qmodel.layers[code_idx].self_attn, QL, arch, comp, K)
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:796:            _bake_memory_cam(qmodel.layers[mem_idx].self_attn, QL, arch, comp, K,
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:804:            LS.bake_recip_sink_cam(qmodel.layers[ls_idx].self_attn, L, arch,
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:1299:def _bake_register_cam(attn, QL, arch, comp, K):
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:1351:def _bake_memory_cam(attn, QL, arch, comp, K, mem_addr_bits=None):
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:1472:# The SAME address-keyed CAM as _bake_memory_cam, applied to the CODE frames (one
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:1479:def _bake_code_cam(attn, QL, arch, comp, K):
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/qwen_full_vm.py:1482:    Structurally identical to ``_bake_memory_cam`` (per-bit agreement on slow RoPE

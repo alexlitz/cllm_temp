@@ -1,0 +1,7 @@
+FRAME 0: sha=615cc11bdc18194c (batches=32, journal=48,466,051 writes, regs-exact=32/32, shadow-sample-ok=32/32)
+FRAME 1: sha=794e79745c8b9dab (batches=34, journal=51,241,956 writes, regs-exact=34/34, shadow-sample-ok=34/34)
+
+DRAFT API: K=5,000,000 x 34 batches; 51,241,956 journaled writes;
+  register-exact batches: 34/34; shadow-sample batches: 34/34; FULL shadow-vs-real diff bytes: 0
+DRAFT JOURNAL VERIFIED (replay == real execution)
+EXIT=124

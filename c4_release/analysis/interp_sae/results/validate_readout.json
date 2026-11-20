@@ -1,0 +1,92 @@
+{
+ "ADD": {
+  "n_random": 20000,
+  "n_edge": 4265,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "SUB": {
+  "n_random": 20000,
+  "n_edge": 12457,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "MUL": {
+  "n_random": 20000,
+  "n_edge": 4265,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "DIV": {
+  "n_random": 20000,
+  "n_edge": 5289,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "MOD": {
+  "n_random": 20000,
+  "n_edge": 5289,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "AND": {
+  "n_random": 20000,
+  "n_edge": 169,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "OR": {
+  "n_random": 20000,
+  "n_edge": 169,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "XOR": {
+  "n_random": 20000,
+  "n_edge": 8361,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "SHL": {
+  "n_random": 20000,
+  "n_edge": 5289,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "SHR": {
+  "n_random": 20000,
+  "n_edge": 7337,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "EQ": {
+  "n_random": 20000,
+  "n_edge": 8361,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "LT": {
+  "n_random": 20000,
+  "n_edge": 8361,
+  "linf_random": 0,
+  "linf_edge": 0,
+  "ok": true
+ },
+ "MIXED_DISPATCH": {
+  "n": 20000,
+  "linf": 0,
+  "ok": true
+ },
+ "ALL_OK": true
+}
