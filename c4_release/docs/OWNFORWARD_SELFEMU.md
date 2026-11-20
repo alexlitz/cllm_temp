@@ -121,3 +121,27 @@ of the machine itself. Until either exists, OR/AND/XOR are the one
 family whose own-forward emulation is resolution-degenerate, and the
 honest statement is "cell-equal at machine resolution, soft-form not
 distinguishable in 32-bit c4".
+
+## fp32 port — code-grounded plan (session 2 close; read from the package, not assumed)
+
+Read from `c4vm_minflop_fp32/vm_fullisa.py:715`: the fp32-limb machine's
+candidate table has the SAME structure as fp64's — Phase-1 base +
+pop-ops extension (OR/AND/XOR/SHL/SHR/MUL/DIV/MOD all SP+=4), LI/SI
+word-width at mask 32, shift count = unmasked AX. The limb arithmetic
+lives inside the cell helpers (`_divmod_candidates`, `_mul_candidate`,
+`_bitwise_candidates`) whose FUNCTIONS are the same integer functions
+(the fp32-limb proof doc establishes value-equality of the limb paths).
+The `_halves`/`_join_*` adapters in its api.py are DRIVER-side state
+seeding — not part of the step function the emulator reproduces.
+
+Port steps (next session): (1) point `run_real` at
+`Fp32LimbFullISAVM` (same write-log wrapper; its memory is the same
+SortedWholeCAM contract); (2) the emulator C is UNCHANGED in candidates
+(re-derived equal), so the port is: package path → c4vm_minflop_fp32,
+re-run the battery (straightline → branch → cmpmix → array → loopsum →
+divide-bearing) through ITS run_c; (3) report the measured slowdown vs
+native 43.1–44.5 steps/s (expect ≈5,000–6,500× by the same per-step
+machinery, i.e. ~0.007–0.009 emulated steps/s — MEASURE, don't quote
+this); (4) any candidate that differs in the fp32 cells beyond the
+proven-equal limb paths must be re-derived from ITS cells before the
+gate passes — the gate decides, per the no-claims rule.
