@@ -52,7 +52,8 @@ STACK_INIT = STACK_TOP
 OPS = [("IMM", isa.IMM), ("LEA", isa.LEA), ("JMP", isa.JMP), ("JSR", isa.JSR),
        ("BZ", isa.BZ), ("BNZ", isa.BNZ), ("ENT", isa.ENT), ("ADJ", isa.ADJ),
        ("LEV", isa.LEV), ("LI", isa.LI), ("LC", isa.LC), ("SI", isa.SI),
-       ("SC", isa.SC), ("PSH", isa.PSH), ("EQ", isa.EQ), ("NE", isa.NE),
+       ("SC", isa.SC), ("PSH", isa.PSH), ("SHL", isa.SHL), ("SHR", isa.SHR),
+       ("MUL", isa.MUL), ("EQ", isa.EQ), ("NE", isa.NE),
        ("LT", isa.LT), ("GT", isa.GT), ("LE", isa.LE), ("GE", isa.GE),
        ("ADD", isa.ADD), ("SUB", isa.SUB), ("NOP", isa.NOP), ("HALT", isa.HALT)]
 
@@ -134,6 +135,9 @@ def _cands(op_name, k, V):
         "GE":   ("pc1", "sp + 4", "bp", "ger", None, None, None),
         "ADD":  ("pc1", "sp + 4", "bp", "stk + ax", None, None, None),
         "SUB":  ("pc1", "sp + 4", "bp", "stk - ax", None, None, None),
+        "SHL":  ("pc1", "sp + 4", "bp", "shl(stk, ax)", None, None, None),
+        "SHR":  ("pc1", "sp + 4", "bp", "shr(stk, ax)", None, None, None),
+        "MUL":  ("pc1", "sp + 4", "bp", "stk * ax", None, None, None),
         "NOP":  None,
         "HALT": None,
     }
@@ -166,6 +170,25 @@ int *cop; int *cimm;
 int *la; int *lv; int *lk;
 int nlog;
 int ncode;
+
+int shl(int v, int n) {{
+    int i; int r;
+    if (n >= 32) {{ return 0; }}
+    r = v; i = 0;
+    while (i < n) {{ r = r * 2; i = i + 1; }}
+    return r;
+}}
+
+int shr(int v, int n) {{
+    int i; int p; int q; int r;
+    if (n >= 32) {{ if (v < 0) {{ return 0 - 1; }} return 0; }}
+    p = 1; i = 0;
+    while (i < n) {{ p = p * 2; i = i + 1; }}
+    q = v / p;
+    r = v - q * p;
+    if (v < 0) {{ if (r != 0) {{ q = q - 1; }} }}
+    return q;
+}}
 
 int camread(int q) {{
     int i; int s; int best; int bi;
