@@ -51,3 +51,12 @@ instruction count.
 - Assets (NOT committed, by path): bytecode
   `c4_release/c4_min/doom_nameeq_work/_doom_bytecode.pkl`; WAD extracted from
   `variants/browser-e2e-checkpoint-pipeline:c4_release/web/programs/doom1.wad`.
+
+## Extension (2026-11-20): 500,000 steps, still byte-exact
+
+After fixing a driver bug (a double-`decode` on `rd_str` — `read_cstring` already
+returns `str` — which had killed the first long run at ~240K steps at its first
+PRTF-format), the shipped fp64 machine ran **500,000 translated steps (~318K doom
+steps) with (pc, AX, SP, BP) identical to the replica at every step**: wall 774.4 s,
+**646 machine-steps/s** (vs 857 on the shorter run — same machine, colder host).
+Nothing else changed: same gated ABI translation, same oracle.

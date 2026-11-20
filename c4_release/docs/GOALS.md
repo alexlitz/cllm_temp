@@ -86,7 +86,7 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - fp32 self-host: on-machine cc, bytecode identical to host (19,815 steps).
 - fp64 + fp32 self-emulation (depth 2): 20,489-step loop program, byte-exact 3 ways.
 - fp64 self-emulation extended to the 21-opcode ALU battery (incl. two's-complement).
-- fp64 Doom: 30K steps byte-exact on the shipped machine (857 steps/s).
+- fp64 Doom: 30K steps byte-exact at 857 steps/s, extended to **500K translated steps (~318K doom steps) byte-exact at 646 steps/s** (774 s wall, 2026-11-20).
 - llmvm-fp32 package: 88/88 corpus, census re-verified, self-host + self-emu gates.
 - Honesty sweep: docs `2aa95816`, HF cards `702132d3`, blog passages tagged.
 - Autonomous VM: first byte-exact step (imm_halt 2/2), JMP 3/3, PSH 3-of-4 bytes.
