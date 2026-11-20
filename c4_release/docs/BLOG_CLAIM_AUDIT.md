@@ -113,3 +113,13 @@ claim-bearing lines group into ~107 distinct claims).
 ## Out-of-scope note
 `/tmp/mach_500k.log` (500K-step fp64 Doom extension) was still mid-run at audit time
 (~200K steps, ~610 steps/s, no crash) — NOT cited, per the rules.
+
+## Addendum (2026-11-20, post-merge)
+
+The E1M5 tic claim was revised after the DEMO1 lineage merge into c4_doom byod-build
+(branch `byod-demo1-merge`, merge commit `ac96f9f`): the lineage's committed verification
+log (`id_port/_EXTEND_LOG.md`) carries **whole-DEMO1 E1M5, lt=1..5027, byte-exact modulo
+5 gcc-UB pixels** (fix-by-fix history 60 → 77 → … → 5027; commits `d7e0269`+`3b6ef2b`),
+superseding the audit's earlier 30-tic figure (and the original 81, which had no carrier).
+Cited as lineage evidence, not a fresh run — a re-run of the merged branch's verification
+on a full BYOD build is queued behind the heavy transpile.
