@@ -132,3 +132,6 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - No claim without a run; harness bugs get called out as harness bugs (the frame-slicer
   and the probe-rule lessons).
 - RSS ≤ 8GB, never dense; PYTHONHASHSEED=0; no gh CLI; never bare `git stash`.
+
+- (2026-11-21) fp64 Doom 1M translated steps byte-exact (423/s contended; stdout equal).
+- (2026-11-21) vanilla-minparam 35B build: forward-guard PASS, 9/11 byte-exact + 10/11 lockstep vs the shipped fp64 machine (func/loop open).
