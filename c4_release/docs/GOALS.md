@@ -88,8 +88,10 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - Evidence and remaining scope: `docs/VANILLA_MINPARAM_PROTOTYPE.md`.
 
 ### G4 — d3200 gamelogic completion
-- fps end-to-end (OWED: GPU-0 reboot — GPU0 DRM nodes wedged), self-host on the
-  autonomous substrate, 46-nibble → 35-byte frame conversion.
+- **fps MEASURED 2026-11-21 on GPU 1** (no reboot needed): ≈2.9 fps 1-GPU contended /
+  4.1 uncontended prior (10.5 floor), folded-gameplay throughput, decode-exact
+  (`docs/D3200_GLOGIC_FPS_2026_11_21.md`). Remaining: self-host on the autonomous
+  substrate, 46-nibble → 35-byte frame conversion.
 
 ### G5 — Blog finalization (draft in the Obsidian vault)
 - **Done:** host-driven disclosure (4 passages + models-section para); Doom
