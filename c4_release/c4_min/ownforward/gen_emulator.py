@@ -186,7 +186,7 @@ int main() {{
     int op; int imm; int running; int oh; int k;
     int cpc; int csp; int cbp; int cax; int cwa; int cwv; int cwk;
     int stk; int liv; int lbp; int lpc; int pc1; int bzsel; int bnzsel; int lcsel;
-    int eqr; int ner; int ltr; int gtr; int ler; int ger; int t; int i;
+    int eqr; int ner; int ltr; int gtr; int ler; int ger; int t; int i; int nstep;
     cop = malloc({4 * ncode + 64});
     cimm = malloc({4 * ncode + 64});
     la = malloc(4096);
@@ -196,7 +196,7 @@ int main() {{
     ncode = {ncode};
 {load}
     pc = 0; sp = {STACK_INIT}; bp = {STACK_INIT}; ax = 0;
-    running = 1;
+    running = 1; nstep = 0;
     while (running == 1) {{
         if (pc < 0) {{ running = 0; }}
         else {{ if (pc >= ncode) {{ running = 0; }}
@@ -223,6 +223,8 @@ int main() {{
 {accumulate}
             pc = cpc; sp = csp; bp = cbp; ax = cax;
             la[nlog] = cwa; lv[nlog] = cwv; lk[nlog] = cwk; nlog = nlog + 1;
+            nstep = nstep + 1;
+            if (nstep > 400) {{ running = 0; printf("CAP %d\n", pc); }}
             if (op == {isa.HALT}) {{ running = 0; }}
             printf("%d %d %d %d\\n", pc, sp, bp, ax);
         }} }}
