@@ -97,3 +97,45 @@ compact-cell ABI bridge or a fused step kernel — both scoped above.
 - Serial baseline: 1,794,966 steps, 3,667.5 s, measured 2026-11-20 (this branch).
 - Earlier one-round measurements (same harness, pre-steady-state loop): B=32/K=2000
   66,336 accepted / 4,496 accepted-steps/s / 0 divergences.
+
+## Tier-2 (2026-11-21, `analysis/specdecode/graph_verify.py`, branch perf/specdecode-tier2)
+
+**Sync-free verify core** — the machine's datapath unchanged (`_step_candidates` +
+one-hot commit), driven with static in-place register buffers, a DEVICE-RESIDENT
+bounded write-log memory ((K,B) addr/val/act rows + device write-counter; read =
+one batched compare + flipped argmax; seeded per-segment base table), on-device
+state accumulation, ONE readback per segment, vectorized acceptance compare:
+
+| device | B | K | accepted-steps/s | divergences |
+|---|---|---|---|---|
+| cpu | 256 | 1000 | 7,703–7,767 | 0 |
+| cuda:0 | 256 | 1000 | 30,348–32,854 | 0 |
+| cuda:0 | 512 | 500 | **64,816** | 0 |
+| cuda:0 | 1024 | 500 | **123,050** | 0 |
+| cuda:0 | 2048 | 500 | **170,396** | 0 (5,000,000 steps verified in 29 s) |
+| cuda:0 | 4096 | 250 | **196,329** | 0 (5,000,000 steps verified in 25 s) |
+
+**196,329 accepted-steps/s = 14.2× the stock-CPU tier (13,777), ~400× the serial
+baseline** — the stock harness's B=2048 FELL to 4,240/s; the sync-free core rises
+monotonically. The new binding wall is the harness Python (per-round per-lane
+seeding + the draft), not the tensor work.
+
+**CUDA-graph capture: blocked, specifically.** Per-family capture bisect (all
+capture_error_modes tried): `_bitwise_candidates` and `_mul_candidate` capture
+cleanly; **`_shift_candidates` and `_divmod_candidates` invalidate stream
+capture**. The shift family's `torch.pow(torch.tensor(2.0, device=cuda), n)` is a
+host-scalar H2D construction (illegal under capture); the divmod family's illegal
+op is not yet pinpointed. Fix = hoist those constructions to pre-allocated device
+buffers (a small machine-runtime change) — owed, not built here.
+
+**Compact-cell tier: extracted + specified, integration owed.** `CleverDoomVM`
+(the 6b6be7ca byte-exact 30K-Doom-step runner) is now vendored at
+`c4_min/compact_cell/` with its deps. The compiler-ABI→c4vm32 bridge is NOT the
+doom direction's inverse; the precise spec: (1) PC becomes BYTE-encoded
+(instruction i ↔ byte-PC i·8, STRIDE=8) and every branch/call immediate retargets
+to t·8; (2) LEA/ENT/ADJ immediates halve (4-byte units → 8-byte units) — exact
+only for even frame offsets, so odd-local frames need slot splitting; (3) the
+stack is one-value-per-slot in both dialects (single PSH stays single); (4) the
+compiler's data segment + argv must be preloaded at their absolute compiler
+addresses (the cell's `mem.preload_data` path) with its 0x10000000 STACK_TOP
+reconciled against the compiler's. Not built; no tier claimed.
