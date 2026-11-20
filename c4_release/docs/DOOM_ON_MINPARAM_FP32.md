@@ -94,3 +94,17 @@ not record source hashes at launch. The test source was uncommitted in the
 The prior [fp64 Doom report](DOOM_ON_MINPARAM_SHIPPED.md) documents the separate
 byte-write/word-read issue at WAD parsing. No title frame or FPS result follows
 from either this prefix measurement or the self-emulation return values.
+
+
+## 100,000-step extension (2026-11-20)
+
+Run under the same harness and checkpoint-report path
+(`results/fp32_doom_100000.json`; runner/fp32_limb/pkl hashes recorded inside):
+
+- **100,000 / 100,000 translated steps verified — 0 divergence** (63,358 doom
+  source steps + 36,642 inserted ABI steps; `(pc, AX, SP, BP)` identical to the
+  replica at every step, stdout equal, halt states equal).
+- 3,497.6 s wall → **28.59 verified steps/s** sustained; peak RSS 686.9 MiB.
+- Same honest scope as the 50K pass: init prefix of the real translated Doom
+  stream on the REAL shipped fp32 limb machine (neural fetch/decode/dispatch,
+  HalfLimbCAMMemory); no completed frame, no full-memory audit, no fps claim.
