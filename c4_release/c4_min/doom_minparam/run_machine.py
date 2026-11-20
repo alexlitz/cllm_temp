@@ -115,7 +115,7 @@ class DoomIO(CompilerABINeuralIO):
             mem_shim.store_int(stbuf, size, 4)
             return 0
         if op == PRTF:
-            fmt = rd_str(arg(0))
+            fmt = rd_str(arg(0)).encode("latin-1")
             args = [arg(i) for i in range(1, argc)]
             out = _format(fmt, args, rd_str)
             self.stdout.extend(out)
