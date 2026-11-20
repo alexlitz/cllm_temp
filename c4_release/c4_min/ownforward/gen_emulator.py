@@ -53,7 +53,8 @@ OPS = [("IMM", isa.IMM), ("LEA", isa.LEA), ("JMP", isa.JMP), ("JSR", isa.JSR),
        ("BZ", isa.BZ), ("BNZ", isa.BNZ), ("ENT", isa.ENT), ("ADJ", isa.ADJ),
        ("LEV", isa.LEV), ("LI", isa.LI), ("LC", isa.LC), ("SI", isa.SI),
        ("SC", isa.SC), ("PSH", isa.PSH), ("SHL", isa.SHL), ("SHR", isa.SHR),
-       ("MUL", isa.MUL), ("EQ", isa.EQ), ("NE", isa.NE),
+       ("MUL", isa.MUL), ("DIV", isa.DIV), ("MOD", isa.MOD),
+       ("EQ", isa.EQ), ("NE", isa.NE),
        ("LT", isa.LT), ("GT", isa.GT), ("LE", isa.LE), ("GE", isa.GE),
        ("ADD", isa.ADD), ("SUB", isa.SUB), ("NOP", isa.NOP), ("HALT", isa.HALT)]
 
@@ -138,6 +139,8 @@ def _cands(op_name, k, V):
         "SHL":  ("pc1", "sp + 4", "bp", "shl(stk, ax)", None, None, None),
         "SHR":  ("pc1", "sp + 4", "bp", "shr(stk, ax)", None, None, None),
         "MUL":  ("pc1", "sp + 4", "bp", "stk * ax", None, None, None),
+        "DIV":  ("pc1", "sp + 4", "bp", "gq", None, None, None),
+        "MOD":  ("pc1", "sp + 4", "bp", "gr", None, None, None),
         "NOP":  None,
         "HALT": None,
     }
@@ -190,6 +193,37 @@ int shr(int v, int n) {{
     return q;
 }}
 
+int gq; int gr;
+int divmod(int v, int d) {{
+    int i; int b; int rhi; int rlo; int qhi; int qlo; int dhi; int dlo; int p; int ge; int t;
+    gq = 0; gr = 0;
+    if (d == 0) {{ return; }}
+    dhi = d / 65536; dlo = d % 65536;
+    rhi = 0; rlo = 0; qhi = 0; qlo = 0;
+    i = 31;
+    while (i >= 0) {{
+        p = 1; b = 0;
+        while (b < i) {{ p = p * 2; b = b + 1; }}
+        t = v / p; t = t % 2;                       /* bit i of v */
+        rlo = rlo * 2 + t; rhi = rhi * 2;           /* rem = rem<<1 | bit */
+        if (rlo >= 65536) {{ rlo = rlo - 65536; rhi = rhi + 1; }}
+        qlo = qlo * 2; qhi = qhi * 2;
+        if (qlo >= 65536) {{ qlo = qlo - 65536; qhi = qhi + 1; }}
+        ge = 0;
+        if (rhi > dhi) {{ ge = 1; }}
+        if (rhi == dhi) {{ if (rlo >= dlo) {{ ge = 1; }} }}
+        if (ge == 1) {{
+            t = rlo - dlo; rlo = t % 65536; t = t / 65536;
+            rhi = rhi - dhi - t;
+            qlo = qlo + 1;
+        }}
+        i = i - 1;
+    }}
+    gq = qhi * 65536 + qlo;
+    gr = rhi * 65536 + rlo;
+    return 0;
+}}
+
 int camread(int q) {{
     int i; int s; int best; int bi;
     best = 0; bi = 0 - 1;
@@ -240,6 +274,8 @@ int main() {{
             gtr = 0; if (stk > ax) {{ gtr = 1; }}
             ler = 0; if (stk <= ax) {{ ler = 1; }}
             ger = 0; if (stk >= ax) {{ ger = 1; }}
+            if (op == {isa.DIV}) {{ divmod(stk, ax); }}
+            if (op == {isa.MOD}) {{ divmod(stk, ax); }}
             cpc = 0; csp = 0; cbp = 0; cax = 0; cwa = 0; cwv = 0; cwk = 0;
             oh = 0;
             /* the one-hot mul-add commit over the op set */
