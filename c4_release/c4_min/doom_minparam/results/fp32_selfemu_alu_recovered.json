@@ -1,0 +1,62 @@
+{
+  "evidence_kind": "recovered completed log; not a fresh execution",
+  "original_log_path": "/tmp/fp32_selfemu_alu.log",
+  "original_log_mtime_utc": "2026-11-20T04:55:07.884187+00:00",
+  "log_sha256": "c60fb19bcbf8733b1aeb7cdf610d24fdebf1041f3aa7292229697c718783eba1",
+  "observed_command": "python tests/test_selfemu.py --machine",
+  "package_head_at_recovery": "a520ec2fbcf83052210013679d80eae7a3da70ed",
+  "source_uncommitted_at_recovery": true,
+  "source_sha256_at_recovery": "fca4ab0273b9e7aba0af2169fc7dc85aeb6e3f7e12d07bed1fa8d399126bcaad",
+  "fp32_limb_sha256_at_recovery": "cff4d9c3f77cfd8b9e68c705d58ba0c19ddcdf06d77c5ff46499f9abf6563d1d",
+  "source_provenance": "Hashes collected at recovery, not recorded by original process at launch.",
+  "gate": "Final emulated return values and halt status; not full state equality at every step.",
+  "loop": {
+    "exit_code": 15,
+    "machine_steps": 29341,
+    "halted": true
+  },
+  "alu_programs": [
+    {
+      "name": "div",
+      "exit_code": 14,
+      "expected_exit_code": 14,
+      "machine_steps": 4655,
+      "passed": true
+    },
+    {
+      "name": "mod",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "machine_steps": 4655,
+      "passed": true
+    },
+    {
+      "name": "subneg",
+      "exit_code": 4294967294,
+      "expected_exit_code": 4294967294,
+      "machine_steps": 4649,
+      "passed": true
+    },
+    {
+      "name": "mul",
+      "exit_code": 83810205,
+      "expected_exit_code": 83810205,
+      "machine_steps": 4649,
+      "passed": true
+    },
+    {
+      "name": "cmp",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "machine_steps": 8437,
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "wall_seconds": null,
+  "peak_rss_mib": null,
+  "limitations": [
+    "Original log has no timings or memory measurements.",
+    "Five ALU programs are not complete ISA conformance."
+  ]
+}

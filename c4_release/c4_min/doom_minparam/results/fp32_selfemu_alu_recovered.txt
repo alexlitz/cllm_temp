@@ -1,0 +1,10 @@
+A reference-emulator: PASS (15)
+C machine-direct:    PASS (15)
+B machine-selfemu:   exit=15 steps=29341 halted=True
+SELF-EMULATION PASS (loop program)
+D machine-selfemu div    : exit=14 want=14 steps=4655 PASS
+D machine-selfemu mod    : exit=2 want=2 steps=4655 PASS
+D machine-selfemu subneg : exit=4294967294 want=4294967294 steps=4649 PASS
+D machine-selfemu mul    : exit=83810205 want=83810205 steps=4649 PASS
+D machine-selfemu cmp    : exit=2 want=2 steps=8437 PASS
+SELF-EMULATION PASS (ALU battery)
