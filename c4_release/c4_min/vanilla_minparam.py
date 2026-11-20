@@ -153,8 +153,10 @@ class Bands:
         self.BCONST = self._a("BCONST", 8)
         self.IMM2 = self._a("IMM2", 32)     # imm << 2
         self.IMM2P = self._a("IMM2P", 32)   # (imm + 1) << 2
-        self.IMM1 = self._a("IMM1", 32)     # imm + 1
-        self.TB = self._a("TB", 32)         # trailing-ones of imm
+        self.IMM2Q = self._a("IMM2Q", 32)   # 4*imm + 3 (= IMM2 | 3): the ENT
+        #   B-operand constant, PURE WIRING from IMMB (the TB->IMM1->IMM2P
+        #   increment chain was same-layer dead: every unit read a band the
+        #   same layer's FFN writes).  inv01(IMM2Q) + CIN=1 == -(4*imm+4).
         self.FZERO = self._a("FZERO", 1)    # cmp lookahead flags (on late rows)
         self.FLT = self._a("FLT", 1)
         self.NFLG = self._a("NFLG", 1)
@@ -1142,9 +1144,10 @@ def _wire(model, B: Bands, ffn: FFN):
         route8(3, cs, t, B.IMM2[0] + 8 * r, B.B_BITS[0], "plain")
         cs, t = rcond(2, [(op_dim(isa.ENT), 1.0)], r)
         route8(3, cs, t, B.PREVB[0], B.A_BITS[0], "pat")
-        route8(3, cs, t, B.IMM2P[0] + 8 * r, B.B_BITS[0], "inv01")
-    cs0, t0 = rcond(2, [(op_dim(isa.ENT), 1.0)], 0)
-    unit(3, cs0, [(ONE, 1.0)], [(B.CIN[0], 1.0)], t0)
+        route8(3, cs, t, B.IMM2Q[0] + 8 * r, B.B_BITS[0], "inv01")
+    # ENT: NO carry-in unit — with X = 4*imm+3 the complement alone gives
+    # -(4*imm+4); the old CIN unit made SP' exactly +1 (observed 65529 vs
+    # 65528) and is deliberately absent.
     for r in range(4):                     # SP LEV: A=QBPB, B=+8
         cs, t = rcond(2, [(op_dim(isa.LEV), 1.0)], r)
         route8(3, cs, t, B.QBPB[0] + 8 * r if r < 3 else None, B.A_BITS[0], "pat")
@@ -1222,17 +1225,12 @@ def _wire(model, B: Bands, ffn: FFN):
     for j in range(2, 32):
         unit(2, [], [(B.IMMB[0] + j - 2, 1.0 / 3.0), (ONE, 0.5)],
              [(B.IMM2[0] + j, 1.0)], -0.5)
-    for j in range(1, 32):                 # TB_j = all imm bits < j are 1
-        thr = min(j - 0.5, 1.5 * j - 1.5)
-        unit(2, [(B.IMMB[0] + i, 1.0) for i in range(j)], [(0, 1.0)],
-             [(B.TB[0] + j, 1.0)], thr)
-    # IMM1_j = imm_j XOR TB_j  (two cases)
-    unit(2, [(B.TB[0], 1.0), (B.IMMB[0], -1.0)], [(0, 1.0)],
-         [(B.IMM1[0], 1.0)], 2.0)
-    unit(2, [(B.TB[0], -1.0), (B.IMMB[0], 1.0)], [(0, 1.0)],
-         [(B.IMM1[0], 1.0)], 1.0)
+    # IMM2Q = 4*imm + 3 (pure wiring; replaces the dead IMM2P chain for ENT):
     for j in range(2, 32):
-        unit(2, [], [(B.IMM1[0] + j - 2, 1.0)], [(B.IMM2P[0] + j, 1.0)], -0.5)
+        unit(2, [], [(B.IMMB[0] + j - 2, 1.0 / 3.0), (ONE, 0.5)],
+             [(B.IMM2Q[0] + j, 1.0)], -0.5)
+    for j in (0, 1):
+        unit(2, [], [(ONE, 1.0)], [(B.IMM2Q[0] + j, 1.0)], -0.5)
 
     # marker rows (byte 0): clear the stale carry read from the previous
     # section's byte-3 row; SUB/complement units then set CIN=1 (byte 0 only).
