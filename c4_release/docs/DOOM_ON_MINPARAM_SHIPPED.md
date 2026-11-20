@@ -60,3 +60,12 @@ PRTF-format), the shipped fp64 machine ran **500,000 translated steps (~318K doo
 steps) with (pc, AX, SP, BP) identical to the replica at every step**: wall 774.4 s,
 **646 machine-steps/s** (vs 857 on the shorter run — same machine, colder host).
 Nothing else changed: same gated ABI translation, same oracle.
+
+## 1M-step extension (2026-11-21)
+
+After two further driver fixes (format-string encoding; progress-printer index
+past the source map), the shipped fp64 machine completed **1,000,000 translated
+steps** with **(pc, AX, SP, BP) identical to the replica at every step** and
+**stdout equal (98 B both)** — wall 2,363.2 s → **423 machine-steps/s** (rate
+lower than the 500K run's 646/s: CPU contention from sibling agent processes).
+Log: /tmp/mach_1m.log (run of 2026-11-21 ~03:45).
