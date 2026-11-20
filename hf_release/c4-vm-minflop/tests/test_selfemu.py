@@ -43,11 +43,14 @@ def interpreter_source() -> str:
 def _interpreter_source(words) -> str:
     load = "\n".join(f"    code[{i}] = {w};" for i, w in enumerate(words))
     n = len(words)
+    ncode = max(96, 2 * n + 64)
+    nstack = max(256, 4 * n)
+    nmem = max(2048, 8 * n)
     return f"""
 int main() {{
     int *code; int *stack; int *mem;
     int pc; int sp; int bp; int ax; int running; int w; int op; int imm; int t; int r;
-    code = malloc(80); stack = malloc(128); mem = malloc(1024);
+    code = malloc({ncode}); stack = malloc({nstack}); mem = malloc({nmem});
 {load}
     pc = 0; sp = 128; bp = 128; ax = 0; running = 1;
     while (running == 1) {{
