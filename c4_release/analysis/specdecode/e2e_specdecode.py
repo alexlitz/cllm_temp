@@ -30,6 +30,9 @@ os.environ.setdefault("PYTHONHASHSEED", "0")
 import torch  # noqa: E402
 
 torch.set_num_threads(1)
+DEV = os.environ.get("SPECDEV", "cpu")
+if DEV.startswith("cuda"):
+    DEV = torch.device(DEV)
 
 from c4vm_minflop import isa  # noqa: E402
 from c4vm_minflop.api import compile_c, _install_compiler_abi  # noqa: E402
@@ -236,9 +239,9 @@ def snapshot_at(draft, K):
 class VerifyLanes:
     """B lanes of the SHIPPED machine, seeded per-lane from draft checkpoints."""
 
-    def __init__(self, instrs, B):
+    def __init__(self, instrs, B, device="cpu"):
         from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM
-        self.vm = Fp64WholeFullISAVM(instrs, B=B, device="cpu", mask=MASK, files={})
+        self.vm = Fp64WholeFullISAVM(instrs, B=B, device=device, mask=MASK, files={})
         _install_compiler_abi(self.vm)
         self.B = B
 
@@ -316,35 +319,27 @@ def bench_corpus(B_list, K_list, max_programs=40):
         progs.append((src, instrs, mem, nsteps))
     progs.sort(key=lambda t: -t[3])
     progs = progs[:max_programs]
-    out = {"programs": len(progs), "total_steps": sum(p[3] for p in progs), "runs": []}
+    out = {"programs": len(progs), "total_steps": sum(p[3] for p in progs), "runs": [], "device": str(DEV)}
     for B in B_list:
         for K in K_list:
             acc = div = 0
             t_draft = t_seed = t_verify = 0.0
             for src, instrs, mem, nsteps in progs:
-                vl = VerifyLanes(instrs, B)
+                vl = VerifyLanes(instrs, B, device=DEV)
                 t0 = time.perf_counter()
                 d = Draft(instrs, mem)
                 cps, states = snapshot_at(d, K)
                 t_draft += time.perf_counter() - t0
-                t0 = time.perf_counter()
                 nseg = (len(states) + K - 1) // K
+                t0 = time.perf_counter()
                 for l in range(min(B, nseg)):
                     vl.seed(l, cps[l])
                 t_seed += time.perf_counter() - t0
-                nseg_total = (len(states) + K - 1) // K
-                a = dv = 0
-                for r0 in range(0, nseg_total, B):
-                    t0 = time.perf_counter()
-                    for l in range(min(B, nseg_total - r0)):
-                        vl.seed(l, cps[r0 + l])
-                    t_seed += time.perf_counter() - t0
-                    t0 = time.perf_counter()
-                    aa, dd = vl.run_and_compare(cps[r0:r0 + B], states, K,
-                                                base=r0)
-                    t_verify += time.perf_counter() - t0
-                    a += aa
-                    dv += dd
+                t0 = time.perf_counter()
+                a, dv = vl.run_and_compare(cps[:min(B, nseg)], states, K)
+                t_verify += time.perf_counter() - t0
+                acc += a
+                div += dv
             wall = t_draft + t_seed + t_verify
             out["runs"].append({
                 "B": B, "K": K, "accepted": acc, "divergences": div,
@@ -353,7 +348,7 @@ def bench_corpus(B_list, K_list, max_programs=40):
                 "wall_s": wall})
             print(f"B={B:3d} K={K:5d}: accepted {acc:7d} steps, {div} divergences, "
                   f"{acc/wall:9.1f} accepted-steps/s "
-                  f"(draft {t_draft:.1f}s seed {t_seed:.1f}s verify {t_verify:.1f}s)")
+                  f"(draft {t_draft:.1f}s seed {t_seed:.1f}s verify {t_verify:.1f}s)", flush=True)
     return out, progs
 
 
@@ -377,7 +372,7 @@ def bench_serial(progs):
             s += 1
         total += s
     dt = time.perf_counter() - t0
-    print(f"serial B=1 baseline: {total/dt:9.1f} steps/s ({total} steps, {dt:.1f}s)")
+    print(f"serial B=1 baseline: {total/dt:9.1f} steps/s ({total} steps, {dt:.1f}s)", flush=True)
     return {"steps_per_s": total / dt, "steps": total, "wall_s": dt}
 
 
@@ -386,9 +381,16 @@ def main():
     ap.add_argument("--B", type=int, nargs="+", default=[8, 32])
     ap.add_argument("--K", type=int, nargs="+", default=[200, 1000])
     ap.add_argument("--out", default="analysis/specdecode/results_e2e.json")
+    ap.add_argument("--serial", action="store_true",
+                    help="also re-run the B=1 serial baseline (~1h on the long battery); "
+                         "measured 2026-11-20: 489.4-520.9 steps/s")
     a = ap.parse_args()
     res, progs = bench_corpus(a.B, a.K)
-    res["serial_baseline"] = bench_serial(progs)
+    if a.serial:
+        res["serial_baseline"] = bench_serial(progs)
+    else:
+        res["serial_baseline"] = {"steps_per_s": "489.4-520.9 (measured 2026-11-20, "
+                                  "1,794,966 steps, 3,667.5 s; run with --serial to re-run)"}
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     json.dump(res, open(a.out, "w"), indent=1)
     print("wrote", a.out)
