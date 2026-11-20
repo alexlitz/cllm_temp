@@ -72,7 +72,7 @@ class DoomIO(CompilerABINeuralIO):
 
         if op == OPEN:
             try:
-                f = open(rd_str(arg(0)).decode("latin-1"), "rb")
+                f = open(rd_str(arg(0)), "rb")
             except OSError:
                 return MASK
             fd = self._next_fd if hasattr(self, "_next_fd") else 3
@@ -177,7 +177,7 @@ def _format(fmt, args, rd_str):
         elif conv == 0x70:
             out += ("0x%x" % (a & MASK)).encode("latin-1")
         elif conv == 0x73:
-            out += ((s + "s") % rd_str(a).decode("latin-1")).encode("latin-1")
+            out += ((s + "s") % rd_str(a)).encode("latin-1")
         else:
             out.append(0x25)
             out.append(conv)
