@@ -46,14 +46,21 @@ after every step plus the ordered write log; run the EMULATOR on the machine
 
 | program | real steps | emulator machine-steps | verdict |
 |---|---|---|---|
-| straightline | 21 | 97,856 | **PASS** — trace == (21/21 rows), writelog == (9/9) |
-| branch | 21 | 97,347 | **PASS** — trace == (21/21), writelog == (8/8) |
-| cmpmix | 35 | 215,474 | **PASS** — trace == (35/35), writelog == (11/11) |
-| array (SI/LI loop) | — | — | see gate output |
-| callchain (JSR/ENT/LEV) | — | — | see gate output |
+| straightline | 21 | 105,566 (164 s) | **PASS** — trace == (21/21 rows), writelog == (9/9) |
+| branch | 21 | 105,222 (156 s) | **PASS** — trace == (21/21), writelog == (8/8) |
+| cmpmix | 35 | 229,154 (336 s) | **PASS** — trace == (35/35), writelog == (11/11) |
+| array (SI/LI + pointer scaling) | 199 | run in flight | exact-semantics simulation **equal (199/199 rows, 63/63 writes)**; machine-run log `/tmp/ownforward3.log` |
+| callchain (JSR/ENT/LEV) | — | — | machine run queued behind array (same log) |
+| loopsum (BZ loop) | 143 | — | exact-semantics simulation **equal (143/143 rows, 44/44 writes)**; machine run opt-in (`--loop`) |
+
+The array entry exposed that pointer scaling needs SHL/SHR/MUL — now wired
+(shifts saturated at the value width like the machine's datapath; SHR arithmetic
+with the floor fix; MUL the integer product — the limb/bit cell constructions'
+documented-equivalent functions). A runaway step-cap (400 emulated steps →
+`CAP` marker) turns any future non-halting divergence into minutes, not hours.
 
 **Slowdown (contention-free, machine-steps per emulated step):**
-straightline 4,660×; branch 4,636×; cmpmix 6,156× — i.e. ≈ **4,600–6,200×**,
+straightline 5,027×; branch 5,010×; cmpmix 6,547× — i.e. ≈ **5,000–6,500×**,
 versus ~214× for the ISA-depth-2 interpreter: the own-forward form pays ~25×
 more because every step computes all four CAM score scans plus the full
 candidate-set mul-add commit. At the machine's 793–810 steps/s that is
