@@ -21,45 +21,71 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 
 | model | self-host | self-emu | Doom | throughput | in-model Rq | 35B frame | fits |
 |---|---|---|---|---|---|---|---|
-| llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | yes (standalone 18L) | ✓ defined | is the 0.5B config |
-| llmvm-fp64 | **yes** (20.93M steps, 4-way) | **yes** (21-op depth-2 battery) | **30K steps byte-exact** (857/s) | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
-| llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | **yes** (loop program) | not run (~10× slower + adapter) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
+| llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | partial Newton prototype (88L) | measured short token gates | is the 0.5B config |
+| llmvm-fp64 | **yes** (20.93M steps, 4-way) | **yes** (21-op depth-2 battery) | **500K translated steps byte-exact** (646/s) | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
+| llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | **yes** (loop + recovered six-program ALU battery) | **10K transitions exact on audited registers/halt/stdout** (31.76/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
 | llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | **yes** (step-fn level) | logic byte-exact; **fps unmeasured** (GPU-0 reboot owed) | 17.43 µs/emu-step | yes | 46-nibble → 35B owed | none (136 L deep) |
 
 ## Goal list (ordered)
 
-### G1 — Autonomous 0.5B VM (THE critical path; everything 0.5B-shaped waits on it)
-- Branch `autonomous/qwen05b-base-wip`, worktree `.claude/worktrees/agent-a7c54ce40b737324d`.
-- **Done:** substrate in stock `Qwen2ForCausalLM` (real 0.5B config, tied embeddings,
-  494M/412K-nnz); literal generate() loop; forward-guard test; fetch CAM from prompt
-  tokens; memory CAM over emitted MEM rows; gates green: `imm_halt` 2/2, `imm3` 4/4,
-  `imm_edge` 4/4, `jmp` 3/3; PSH STK exact, SP 3/4 bytes; wraparound-CIN algebra proven
-  (131,072/131,072) with pieces b–c committed inert; 24-layer dependency map closed.
-- **Next:** finish piece d/e (NADD suppress; WIP `1478a2cb`) → PSH milestone → BZ →
-  ADD → SUB → LI → SI → ENT → LEV → JSR → multi-op programs (sum-1..5; call chain).
-- **Then (stage 2):** compose the divide unit (G2); 8-bit→32-bit widening (fetch index,
-  memcam address, MEM absorb — mapped in the doc); MUL/DIV/MOD; the 88-program corpus
-  sample through the genuine loop; conformance gate (`vanilla05b_conformance`) passes;
-  measured steps/s; then fill the whole 0.5B matrix column.
+### G1 — Autonomous 0.5B VM
+- Branch `autonomous/qwen05b-base-wip`, checkpoint **8c568870**; implementation,
+  validator, tests and source-hashed result imported into canonical.
+- **Measured now:** **27/27 programs, 172 complete frames, 6,047 forwards**, every
+  emitted token exact, including markers, all memory fields and clean halt.
+  Stock unchanged 0.5B config: 494,032,768 dense / 423,018 nonzero parameters,
+  889 bands; at most 3,332 FFN units per layer. Peak RSS 3,273.65 MiB.
+- **Repairs:** 32-bit address phases and full-word LI/SI; stack zero fill and
+  recency/sink balance; ENT/ADJ/JSR/LEV and nested calls; explicit seed-to-PC
+  transition so program data cannot cause a premature initial HALT.
+- **Corrected sum15:** push 1–4, load 5, add four times, halt: **14 frames**,
+  AX=15. The older five-push description computes 19 and is superseded.
+- **Validation:** 19 fast tests passed; the optional GPU pytest was skipped
+  because the separate complete CLI GPU gate supplied the measured evidence.
+- **Limits:** measured traces total at most 640 prompt+output tokens. The CAM
+  still has a finite RoPE horizon; instruction fetch still matches eight index
+  bits. The word-at-address oracle does not certify byte-coherent overlap.
+- **Next:** finite-history/fetch design; LC/SC byte-coherent memory;
+  comparison/bitwise/remaining ISA gates; compose corrected divide; the
+  88-program corpus through the genuine loop; full-ISA throughput, self-host,
+  self-emulation and Doom. No completed full-ISA claim.
+- Evidence: `docs/AUTONOMOUS_QWEN05B_RESUME.md` and
+  `analysis/autonomous_qwen05b/cam32_word_gate.json`.
 
 ### G2 — Causal in-model divide (feeds G1)
-- Branch `autonomous/divide-05b`, worktree `.claude/worktrees/autonomous-divide`.
-- **Done:** substrate (token-only, causal, 0.5B shape); borrow chain 74/74; log-sink 1/b
-  to 4.6e-6; exact integer multiply 72/72 through the AR loop; Newton **seed 73/73**
-  (worst ±2.0); 0 preamble tokens.
-- **Next:** finish NIBV-lane fix (WIP `af7225ae`) → Newton steps 1–2 (gate each against
-  its convergence bound) → finals (q·b, rem, ±1 snap, emission) → edge set → ≥200k
-  random-pair battery → 54→≤24-layer phase-sharing consolidation (battery re-run) →
-  interface doc for G1 composition.
+- Branch `autonomous/divide-05b`, checkpoint `188697a1`; selected standalone files
+  integrated into canonical at `5906ff3d`.
+- **Measured now:** 16/16 exact 70-token Newton arithmetic traces, but only **11/16**
+  reciprocals within one. Actual model: **88 layers, 1,448,425,344 parameters**;
+  38.57 seconds including build; 6.73 GiB peak RSS. CPU guards: 13 passed.
+- **Next:** repair fractional seed-byte decoding; additional reciprocal refinement;
+  quotient/remainder and zero-divisor behavior; 24-layer composition and VM token
+  integration. No completed DIV/MOD or 200k-pair battery claim.
+- Evidence: `docs/AUTONOMOUS_DIVIDE_05B.md` and its JSON report.
 
-### G3 — Doom on the shipped machines (extends today's fp64 result)
-- **Done:** fp64 30K real Doom steps, pc/AX/SP/BP identical every step, 857 steps/s
-  (`docs/DOOM_ON_MINPARAM_SHIPPED.md`, commits `d4c4deb8`+`197fe278` on canonical).
-- **Next:** fix the driver crash (`str.decode` on `str` in rd_str — harness bug, killed
-  the 11M-step continuation at 16:48 Nov 19; NOTHING claimed from that run) → extend the
-  byte-exact run (300K steps ≈ 6 min at 857/s) → fp32 Doom smoke (register-halves
-  adapter) → optionally the byte-coherent CAM shim (designed) if the title frame is
-  ever wanted on this machine.
+### G3 — Doom and self-emulation on the shipped machines
+- **fp64:** 500K translated steps, pc/AX/SP/BP identical every step, 646 steps/s,
+  774 seconds wall (`docs/DOOM_ON_MINPARAM_SHIPPED.md`).
+- **fp32:** 10,000 translated transitions (6,557 source + 3,443 inserted),
+  pc/AX/SP/BP/halt/stdout exact at each transition; 314.907 seconds,
+  31.755 steps/s, 804.02 MiB peak RSS. Four runner regression tests passed.
+  This is an init prefix, not a completed frame or full-memory equivalence result.
+- **fp32 self-emulation:** recovered six-program ALU log has all six expected exits
+  and halts (4,649–29,341 steps). No timing inferred. The matching source is
+  preserved at `275eaafe` on `release/llmvm-fp32`; its recovery-time hash matches
+  the evidence. The original process did not record a launch-time hash.
+- Evidence: `docs/DOOM_ON_MINPARAM_FP32.md` and `c4_min/doom_minparam/results/`.
+- **Next:** byte-coherent memory for the later WAD parse and a complete frame;
+  neither is established by the prefix check.
+
+### G3b — Vanilla min-param carrier experiment
+- Checkpoint `0ba60101`, integrated as `ec3231b9`.
+- Stock Qwen2 reduced-vocabulary prototype: 264,771,456 dense parameters,
+  116,492 nonzero. Eight programs / 43 frames / 1,513 forwards pass in each
+  tested parameter dtype. The 4-vs-0x10004 alias is reproduced in both.
+- This is not a translation of the canonical 217/332-parameter cells; the
+  float64-parameter run still uses stock float32 RMSNorm arithmetic.
+- Evidence and remaining scope: `docs/VANILLA_MINPARAM_PROTOTYPE.md`.
 
 ### G4 — d3200 gamelogic completion
 - fps end-to-end (OWED: GPU-0 reboot — GPU0 DRM nodes wedged), self-host on the
@@ -86,11 +112,14 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - fp32 self-host: on-machine cc, bytecode identical to host (19,815 steps).
 - fp64 + fp32 self-emulation (depth 2): 20,489-step loop program, byte-exact 3 ways.
 - fp64 self-emulation extended to the 21-opcode ALU battery (incl. two's-complement).
+- fp32 Doom: 10,000 translated transitions checked; six-program self-emulation ALU log recovered and source preserved.
 - fp64 Doom: 30K steps byte-exact at 857 steps/s, extended to **500K translated steps (~318K doom steps) byte-exact at 646 steps/s** (774 s wall, 2026-11-20).
 - llmvm-fp32 package: 88/88 corpus, census re-verified, self-host + self-emu gates.
 - Honesty sweep: docs `2aa95816`, HF cards `702132d3`, blog passages tagged.
-- Autonomous VM: first byte-exact step (imm_halt 2/2), JMP 3/3, PSH 3-of-4 bytes.
-- Divide: multiply 72/72, seed 73/73.
+- Autonomous VM: 27/27 short programs / 172 full frames / 6,047 forwards exact,
+  including full-word high-address memory and nested calls (8c568870).
+- Divide: current 16/16 exact Newton traces, reciprocal accuracy 11/16; prior
+  multiply/seed milestone counts are historical and not a completed-divider gate.
 
 ## Working agreements that are load-bearing
 

@@ -1,4 +1,4 @@
-# llmvm feature matrix — canonical models (2026-11-18)
+# llmvm feature matrix — canonical models (2026-11-20)
 
 All variants listed are **32-bit** (the release rule). Every number is measured; anything
 not measured or not tested says so. Sources are in the notes under the table.
@@ -14,26 +14,26 @@ pending review\]*
 |---|---|---|---|---|
 | Family | LLM-shaped (stock Qwen2) | min-param | min-param | LLM-shaped (stock Qwen2) |
 | Word size | 32-bit | 32-bit | 32-bit | 32-bit |
-| Shape | hidden 896, 24 L, 14q/2kv, head 64 — all already the real Qwen2.5-0.5B values. **FFN intermediate width 17,534 today vs the real 0.5B's 4,864** (3.6×): the divide's two LUT-multiply stages (stages 0 and 5, ~240 units per nibble-pair) live in the FFN; target = move them onto the sequence axis so every layer is 4,864 wide and the model loads into the stock config (total 1.18B → 494M) | 444 unrolled / 217 stored / 21 distinct values | 2,418 unrolled / 332 stored / 26 distinct (31-op core); 2,498 unrolled with the 39-op I/O head | hidden 3,200, 136 L |
-| Parameters: total (dense) | 1,175,743,616 today (vocab 267, FFN 17,534); target at the exact 0.5B config: 494,032,768 | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | 956,992 as a vanilla d64/32L decoder | 11,234,380,672 |
-| **Parameters: non-zero** (separate from dense totals above) | **457,520** (99.961% zero) | **217 stored / 444 unrolled** | **332 stored / 2,418 unrolled** (39-op build: 412 / 2,498) | **296,309** FFN (shipped COO; attention/embedding nnz not in that file) |
+| Shape | Stock Qwen2.5-0.5B: hidden 896, 24 L, 14q/2kv, head 64, FFN 4,864, vocabulary 151,936, tied embeddings | 444 unrolled / 217 stored / 21 distinct values | 2,418 unrolled / 332 stored / 26 distinct (31-op core); 2,498 unrolled with the 39-op I/O head | hidden 3,200, 136 L |
+| Parameters: total (dense) | **494,032,768** in the autonomous carrier | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | 956,992 as a vanilla d64/32L decoder | 11,234,380,672 |
+| **Parameters: non-zero** (separate from dense totals above) | **423,018** in the autonomous word-memory checkpoint (`cam32_word_gate.json`) | **217 stored / 444 unrolled** | **332 stored / 2,418 unrolled** (39-op build: 412 / 2,498) | **296,309** FFN (shipped COO; attention/embedding nnz not in that file) |
 | Number format | float32 | one float64 per value | float32 half-limbs | float32 |
-| Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **not yet** (gate `vanilla05b_conformance`: FFN width, rope_theta, tied embeddings) | n/a — vanilla (float64 Qwen2) build to add | n/a — vanilla build to add | stock Qwen2 class, own geometry |
-| Step format | one forward per VM step; 46 nibble tokens today → **35 byte tokens** | one machine step per instruction | same | 46-token nibble frame |
-| Program enters via | emitted-token state loop (combined model still uses a host-built embedding + host Rq → to fix) | host loader, or **compiler as system prompt** | host loader | emitted-token loop |
-| Whole ISA incl. in-model DIV/MOD | yes (18-layer divide; Rq self-built, host-stored today) | yes (softmax1 log-sink divide) | yes (long division) | yes |
-| How the step executes | Qwen2 forward as a per-step oracle; host interpreter owns state (see CANONICAL_MODELS) | designed cells; runtime partly exact-arithmetic shortcuts (divide + bitwise run neural units) | runtime is exact-arithmetic shortcuts | Qwen2 forward with overlays; host keeps store log, 8-bit addresses |
-| Self-hosts | blocked on the autonomous build (any test through today's overlay driver would violate the causal+token rule) | **yes**: 20.93M steps, byte-exact 4 ways | **yes** (2026-11-19): on-machine cc 19,815 steps / 463 s CPU, bytecode identical to host compiler, compiled program runs correct (gate `tests/test_selfhost.py`) | same blocker as the 0.5B: today's d3200 driver is overlay-based; retest on the autonomous substrate |
-| **Self-emulation** — defined: the model, executing as the c4 VM, runs a c4 program that interprets a VM. Two measured depths: **step-function level** (the interpreted program emulates the min-param VM's own forward; one *emulated step* = one interpreted instruction) and **ISA level, depth 2** (the interpreted program is a C interpreter of the machine's own compiled bytecode) | not tested (autonomous build in flight) | **yes (depth 2, 21 opcodes)**: the machine ran a C interpreter of its own compiled bytecode — loop program 20,489 steps + full-ALU battery (DIV/MOD/SUB/MUL/cmp incl. two's-complement negatives) each 4.6–8.4K steps, all == reference == direct (gate `tests/test_selfemu.py`) | **yes (depth 2)**: same gate, 20,489 steps ≈ 8 min CPU | **yes (step-function level)**: 17.43 µs per emulated instruction (1,982 host c4-steps each, 57,367 c4-steps/s; 28.9 emulated-steps/s) |
-| **Doom** | not tested | **500K translated steps (~318K real doom steps) byte-exact on the shipped machine** — (pc, AX, SP, BP) identical at every step, 646 steps/s sustained, 774 s wall, via a gated ABI translation (`docs/DOOM_ON_MINPARAM_SHIPPED.md`); title frame BLOCKED: 114.9M-step init (~57 h at that rate) + the WAD parse needs byte-write→word-read, which the value-per-slot CAM cannot compose (byte-coherent CAM shim designed, not built) | not run (same translation + driver pattern; est. ~10× slower) | game logic byte-exact; **fps not measured** |
-| Proofs | byte-exact batteries | exhaustive divide check + Z3/Lean lemmas | fp32-limb proof doc | carry exhaustive over 65,537 values |
+| Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **yes, for the measured short-program subset**; config and tied weights asserted by the token validator. Full-ISA conformance remains unfinished | n/a — vanilla (float64 Qwen2) build to add | n/a — vanilla build to add | stock Qwen2 class, own geometry |
+| Step format | **35 byte tokens per VM step**, one stock forward per emitted token | one machine step per instruction | same | 46-token nibble frame |
+| Program enters via | Program and seed as prompt tokens; thereafter only the model's own emitted tokens | host loader, or **compiler as system prompt** | host loader | emitted-token loop |
+| Whole ISA incl. in-model DIV/MOD | **not yet** in the autonomous carrier; word-memory/arithmetic/control-flow subset tested. Separate Newton prototype is 88 layers with incomplete reciprocal accuracy | yes (softmax1 log-sink divide) | yes (long division) | yes |
+| How the step executes | Literal causal autoregressive loop with `input_ids` and KV cache; reference runs only after generation | designed cells; runtime partly exact-arithmetic shortcuts (divide + bitwise run neural units) | runtime is exact-arithmetic shortcuts | Qwen2 forward with overlays; host keeps store log, 8-bit addresses |
+| Self-hosts | not yet; pending complete autonomous ISA and corpus gates | **yes**: 20.93M steps, byte-exact 4 ways | **yes** (2026-11-19): on-machine cc 19,815 steps / 463 s CPU, bytecode identical to host compiler, compiled program runs correct (gate `tests/test_selfhost.py`) | same blocker as the 0.5B: today's d3200 driver is overlay-based; retest on the autonomous substrate |
+| **Self-emulation** — defined: the model, executing as the c4 VM, runs a c4 program that interprets a VM. Two measured depths: **step-function level** (the interpreted program emulates the min-param VM's own forward; one *emulated step* = one interpreted instruction) and **ISA level, depth 2** (the interpreted program is a C interpreter of the machine's own compiled bytecode) | not tested (autonomous build in flight) | **yes (depth 2, 21 opcodes)**: the machine ran a C interpreter of its own compiled bytecode — loop program 20,489 steps + full-ALU battery (DIV/MOD/SUB/MUL/cmp incl. two's-complement negatives) each 4.6–8.4K steps, all == reference == direct (gate `tests/test_selfemu.py`) | **yes (depth 2)**: original 20,489-step loop; recovered six-program ALU battery also passes (4,649–29,341 steps; no recovered timings) | **yes (step-function level)**: 17.43 µs per emulated instruction (1,982 host c4-steps each, 57,367 c4-steps/s; 28.9 emulated-steps/s) |
+| **Doom** | not tested | **500K translated steps (~318K real doom steps) byte-exact on the shipped machine** — (pc, AX, SP, BP) identical at every step, 646 steps/s sustained, 774 s wall, via a gated ABI translation (`docs/DOOM_ON_MINPARAM_SHIPPED.md`); title frame BLOCKED: 114.9M-step init (~57 h at that rate) + the WAD parse needs byte-write→word-read, which the value-per-slot CAM cannot compose (byte-coherent CAM shim designed, not built) | **10,000 translated transitions**, audited pc/AX/SP/BP/halt/stdout exact; **31.755 steps/s**, 314.907 s, 804 MiB RSS. Init prefix only; no completed frame or full-memory claim (`DOOM_ON_MINPARAM_FP32.md`) | game logic byte-exact; **fps not measured** |
+| Proofs | Full-token short-program regressions; not full ISA or unbounded-memory certification | exhaustive divide check + Z3/Lean lemmas | fp32-limb proof doc | carry exhaustive over 65,537 values |
 | Max full-ISA throughput (measured, machine held fixed) | not measured (autonomous build in flight) | **793–810 steps/s** (CPU, 1 thread, B=1) | **43.1–44.5 steps/s** (CPU, 1 thread, B=1). Separately, a related min-param compact cell (dense 10-layer — the machine that actually ran the 30K Doom trace byte-exact): **0.101–0.123 µs/step** on random operands | **17.43 µs per emulated step** (self-emulation); per-step microbenchmarks only |
-| Step frame (release rule: 35 byte tokens) | 35 byte tokens (defined; 46-nibble build to convert) | n/a today — runtime has no token frame; the vanilla Qwen2 build will adopt 35B | n/a today — same | 46-token nibble frame today → to move to 35B |
-| Fits inside (specific standard models, novel configs allowed) | IS the Qwen2.5-0.5B config (target). At today's FFN 17,534: smallest hosts ganjakha/codium-bd-coder-v2-lora & stepfun-ai/Step-Audio-2-mini (~7.07–7.09B); gte-Qwen2-7B-instruct fits with 26,916 dims to spare | ProtGPT3-MSA (21.0M, needs 1,268 dims); Supra2-Medium-Instruct (25.4M); Viveka-34M; baby-llama-58m; TIPO-100M | APT3-275M-Base (275.7M, needs 4,143 dims); YuE-s2-1B-general; Ouro-2.6B | none in the top-10k zoo (11.23B dense, 136 L deep) — would need a ≥136-layer host |
+| Step frame (release rule: 35 byte tokens) | **35 byte tokens**, measured in the autonomous loop | n/a today — runtime has no token frame; the vanilla Qwen2 build will adopt 35B | n/a today — same | 46-token nibble frame today → to move to 35B |
+| Fits inside (specific standard models, novel configs allowed) | The autonomous subset uses the **exact Qwen2.5-0.5B config**; full-ISA composition is still required | ProtGPT3-MSA (21.0M, needs 1,268 dims); Supra2-Medium-Instruct (25.4M); Viveka-34M; baby-llama-58m; TIPO-100M | APT3-275M-Base (275.7M, needs 4,143 dims); YuE-s2-1B-general; Ouro-2.6B | none in the top-10k zoo (11.23B dense, 136 L deep) — would need a ≥136-layer host |
 | Hugging Face (private) | placeholder | uploaded (self-contained package) | packaged + verified 88/88 on `release/llmvm-fp32`, not yet uploaded | placeholder (held) |
 | **Doom fps (measured end to end)** *\[draft — AI-written, pending review\]* | none — no frame completed; title blocked on the build | none — 500K-step run covers init only; a title frame needs 114.9M steps (~57 h at 646/s) | none | **not measured** (needs the GPU-0 reboot). For reference, legacy/adjacent measured numbers: nibble VM title **57.8 fps**; browser WASM E1M1 draft **23 fps**; browser checkpoint pipeline **18–20 fps** dev CPU (all non-canonical carriers — see `docs/DOOM_REALTIME_ACHIEVED.md`, `BROWSER_C4_PLAYGROUND.md`) |
 | **Self-host speed** *\[draft — AI-written, pending review\]* | blocked on the build | full chain **20.93M steps**, 4-way byte-exact; one-liner on-machine cc **19,815 steps / 45.4 s** measured | one-liner on-machine cc **19,815 steps / 463 s** measured (43 steps/s class); scales linearly with source size |
-| **Step anatomy** *\[draft — AI-written, pending review\]* | **35 tokens per VM step**, 1 forward per token (literal AR loop); forwards-per-step witness lands with the build | no token stream (runtime); the vanilla Qwen2 build will carry 35 tokens/step | same | 46 tokens per VM step today → 35 owed |
+| **Step anatomy** *\[draft — AI-written, pending review\]* | **35 tokens per VM step**, one forward per token; complete output including final HALT checked by `validate_autonomous_qwen05b.py` | no token stream (runtime); the vanilla Qwen2 build will carry 35 tokens/step | same | 46 tokens per VM step today → 35 owed |
 | **Speculation (draft→verify)** *\[draft — AI-written, pending review\]* | planned consumer (stage 2); nothing measured | usable as the **verifier**: min-param compact-cell batched verify **0.101–0.123 µs/step** (the machine that ran the Doom trace) | same family verify role; not separately timed | measured on the nibble-VM stack (non-canonical): **10–14× wall, 63.6× fewer forwards**; drafts: Rust **665M steps/s**, WASM **~105M steps/s**; browser checkpoint+segment-verify e2e **18–20 fps** dev CPU, byte-exact L∞=0 (`docs/PERF_LADDER_FINAL.md`, `BROWSER_C4_PLAYGROUND.md`) |
 
 Legacy / not canonical (for reference): the #923 token pipeline (a per-token fit, not a runnable
@@ -62,7 +62,8 @@ in progress; the 0.5B-config one is to be canonical.
   fp64 holds each 32-bit value in one float64 (smallest, simplest units); fp32 splits it
   into half-limbs so it runs in pure float32.
 - **The Qwen2 builds express the machine as a standard LLM** (stock attention + MLP
-  blocks). The 0.5B-hidden build is the full ISA at the 0.5B's width and depth; the d3200
+  blocks). The current autonomous carrier uses the exact 0.5B config for a tested
+  subset. The older full-ISA overlay build is a separate implementation; the d3200
   builds are wider so Doom's full ISA fits with room for speed work.
 - **Doom vs game logic:** both d3200. The Doom build adds render superinstructions
   (opcodes 50–54, a model change); the game-logic build has no folding and uses only
@@ -84,3 +85,20 @@ in progress; the 0.5B-config one is to be canonical.
     recursive fib(15), bubble sort of 20), 25–35,523 steps each, run to HALT, all byte-identical to
     the Python c4 interpreter (which runs the same programs at ~2.2M steps/s). fp64 793–810 steps/s;
     fp32 43.1–44.5 steps/s. CPU, torch 2.10, 1 thread, B=1 (no batching).
+
+## Resumed prototype evidence (2026-11-20)
+
+The reduced-vocabulary vanilla carrier passes eight short programs in each of its
+float32 and float64-parameter builds (43 frames / 1,513 forwards per build). It has
+264,771,456 dense / 116,492 nonzero parameters and retains the 8-bit address alias.
+It does not fill the canonical min-param vanilla-build cells; stock RMSNorm still
+uses float32 arithmetic. See `VANILLA_MINPARAM_PROTOTYPE.md`.
+
+The causal Newton prototype now emits 16/16 exact arithmetic traces, but only
+11/16 reciprocals meet its accuracy target. It uses 88 layers / 1,448,425,344
+parameters. Full DIV/MOD and 24-layer integration remain unfinished; see
+`AUTONOMOUS_DIVIDE_05B.md`.
+
+The autonomous stock-config word-memory checkpoint is documented in
+`AUTONOMOUS_QWEN05B_RESUME.md`; its finite positional horizon, eight-bit instruction
+fetch and missing byte-coherent memory prevent a full-ISA or corpus claim.
