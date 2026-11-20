@@ -1,0 +1,21 @@
+{
+ "programs": 40,
+ "total_steps": 1794966,
+ "runs": [
+  {
+   "B": 256,
+   "K": 4000,
+   "accepted": 1588943,
+   "divergences": 0,
+   "accepted_steps_per_s": 9880.532488548639,
+   "t_draft_s": 1.156608841381967,
+   "t_seed_s": 0.007370593026280403,
+   "t_verify_s": 159.6515435995534,
+   "wall_s": 160.81552303396165
+  }
+ ],
+ "device": "cpu",
+ "serial_baseline": {
+  "steps_per_s": "489.4-520.9 (measured 2026-11-20, 1,794,966 steps, 3,667.5 s; run with --serial to re-run)"
+ }
+}

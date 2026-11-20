@@ -56,6 +56,29 @@ mulmod-chain ≈ 800K) + the 88-program corpus sample — every program gated vs
   stage comparisons on-device) is the identified fix — not built here; recorded as the
   binding GPU limitation.
 
+## Follow-up measurements (2026-11-20, same session)
+
+- **GPU with deferred readback** (states accumulated on-device, ONE sync per segment —
+  ): B=32/K=1000 = 1,883 accepted-steps/s; B=256/K=1000 = 2,539 —
+  statistically the same as sync-per-step (1,536/2,373). **Readback was NOT the GPU
+  penalty**: the shipped machine's per-step cost is Python-dispatch + small-kernel
+  launch overhead (~0.9 ms/step at B=256 regardless of transfers). The GPU fix would
+  be a fused/batched step or CUDA-graph capture — identified, not built.
+- **K sweep at peak B**: K=4000 → 9,881 accepted-steps/s (1,588,943 steps, 0
+  divergences) vs K=1000's 13,777 — at B=256 the shorter checkpoint interval wins;
+  K amortization helps only at small B (B=8: 1,835→2,586; B=32: 4,883→9,104).
+- **Compact-cell verifier: blocked, concretely.** The compact cell (CleverDoomVM,
+  commit 6b6be7ca) speaks the c4vm32 8-slot ABI and ran on doom.c4img + its 300K-step
+  trace — neither asset is in the tree today (only the nameeq 4-slot bytecode the
+  SHIPPED machines already verified at 500K steps). Adapting the corpus battery to it
+  needs a compiler-ABI→c4vm32 translation (the reverse of doom_minparam/translate.py).
+  The 0.101–0.123 µs/step figure therefore remains the DISPATCH MICROBENCH on random
+  operands, not a full-step e2e — unchanged from the audit's caveat.
+
+**Ceiling attribution (final):** the shipped-machine tier is verify-bound at ~13.8K
+accepted-steps/s (CPU B=256/K=1000, ~27×); the next tier requires either the
+compact-cell ABI bridge or a fused step kernel — both scoped above.
+
 ## Honest scope
 
 - Verified per-step state = (pc, AX, SP, BP) — the same criterion as the Doom runs.
