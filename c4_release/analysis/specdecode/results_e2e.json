@@ -1,0 +1,53 @@
+{
+ "programs": 40,
+ "total_steps": 1794966,
+ "runs": [
+  {
+   "B": 8,
+   "K": 1000,
+   "accepted": 26325,
+   "divergences": 0,
+   "accepted_steps_per_s": 1835.3870547160943,
+   "t_draft_s": 1.5496231149882078,
+   "t_seed_s": 0.0038140760734677315,
+   "t_verify_s": 12.789586495608091,
+   "wall_s": 14.343023686669767
+  },
+  {
+   "B": 8,
+   "K": 4000,
+   "accepted": 98325,
+   "divergences": 0,
+   "accepted_steps_per_s": 2585.975028092365,
+   "t_draft_s": 1.906066290102899,
+   "t_seed_s": 0.002880385145545006,
+   "t_verify_s": 36.11346225440502,
+   "wall_s": 38.022408929653466
+  },
+  {
+   "B": 32,
+   "K": 1000,
+   "accepted": 98325,
+   "divergences": 0,
+   "accepted_steps_per_s": 4882.659486809828,
+   "t_draft_s": 1.7080460153520107,
+   "t_seed_s": 0.003737635910511017,
+   "t_verify_s": 18.425807402469218,
+   "wall_s": 20.13759105373174
+  },
+  {
+   "B": 32,
+   "K": 4000,
+   "accepted": 340944,
+   "divergences": 0,
+   "accepted_steps_per_s": 9104.493819508685,
+   "t_draft_s": 1.295214912854135,
+   "t_seed_s": 0.0030233338475227356,
+   "t_verify_s": 36.14964263048023,
+   "wall_s": 37.44788087718189
+  }
+ ],
+ "serial_baseline": {
+  "steps_per_s": "489.4-520.9 (measured 2026-11-20, 1,794,966 steps, 3,667.5 s; run with --serial to re-run)"
+ }
+}
