@@ -88,3 +88,60 @@ divergences with exact step numbers.
   build's actual mechanisms (RoPE distance-select fetch, MEM-row CAM over
   emitted tokens, the wraparound-CIN adder), gated per-step against
   `validate_autonomous_qwen05b.py`'s reference, at the 35-byte frame.
+
+## Addendum (session 2): DIV/MOD wired; the SiLU-resolution wall, precisely
+
+**DIV/MOD candidates (wired, design-verified):** the machine's own
+half-limb restoring division as c4 (quotient/remainder via 16-bit half
+pairs, div-by-zero → 0). Verified: 84/84 reference-engine self-checks
+(40-value sweep + 32-bit edge 4294967290/1000 + divide-by-zero), and the
+exact-semantics simulation of a divide-bearing program is **equal
+(59/59 rows, 19/19 writes)**. Machine-run gate queued. Documented
+deviation: the divmod candidates evaluate lazily (only on DIV/MOD steps)
+— values identical to the always-evaluated tensor datapath, timing not;
+the machine itself clamps/saturates its shift exponents for the same
+non-winning-op hygiene.
+
+**The SiLU-resolution wall (the designed-cell boundary of THIS emulator
+form):** the §593 bit product is `(SiLU(S·a)+SiLU(−S·a))·b/S` with
+S=4096. For bits a∈{0,1} the gate's nonlinearity is `tanh(S·a/2)`; at
+S=4096, `e^{−S} < 2^{−4096}` — the deviation of the gate's output from
+the exact product `a·b` is smaller than 2^{−32} by ~4,000 bits. A c4
+emulation of the gate would therefore need >32 fractional bits of
+fixed-point SiLU precision to be distinguishable from the identity —
+which 32-bit integer c4 cannot carry. So for THIS emulator form the
+faithful realization of the §593 cell IS the integer product, and that
+is not an approximation of the cell: it is the cell's value at the
+machine's own resolution (that is precisely why S was chosen
+"fp32-safe"). What would change it: (a) a cell with SMALL S (e.g. S≈8,
+where the gate's rounding is representable) — then the emulator would
+compute the soft value and the gate's rounding becomes observable and
+must be reproduced bit-for-bit; or (b) an integer-form bitwise redesign
+of the machine itself. Until either exists, OR/AND/XOR are the one
+family whose own-forward emulation is resolution-degenerate, and the
+honest statement is "cell-equal at machine resolution, soft-form not
+distinguishable in 32-bit c4".
+
+## fp32 port — code-grounded plan (session 2 close; read from the package, not assumed)
+
+Read from `c4vm_minflop_fp32/vm_fullisa.py:715`: the fp32-limb machine's
+candidate table has the SAME structure as fp64's — Phase-1 base +
+pop-ops extension (OR/AND/XOR/SHL/SHR/MUL/DIV/MOD all SP+=4), LI/SI
+word-width at mask 32, shift count = unmasked AX. The limb arithmetic
+lives inside the cell helpers (`_divmod_candidates`, `_mul_candidate`,
+`_bitwise_candidates`) whose FUNCTIONS are the same integer functions
+(the fp32-limb proof doc establishes value-equality of the limb paths).
+The `_halves`/`_join_*` adapters in its api.py are DRIVER-side state
+seeding — not part of the step function the emulator reproduces.
+
+Port steps (next session): (1) point `run_real` at
+`Fp32LimbFullISAVM` (same write-log wrapper; its memory is the same
+SortedWholeCAM contract); (2) the emulator C is UNCHANGED in candidates
+(re-derived equal), so the port is: package path → c4vm_minflop_fp32,
+re-run the battery (straightline → branch → cmpmix → array → loopsum →
+divide-bearing) through ITS run_c; (3) report the measured slowdown vs
+native 43.1–44.5 steps/s (expect ≈5,000–6,500× by the same per-step
+machinery, i.e. ~0.007–0.009 emulated steps/s — MEASURE, don't quote
+this); (4) any candidate that differs in the fp32 cells beyond the
+proven-equal limb paths must be re-derived from ITS cells before the
+gate passes — the gate decides, per the no-claims rule.
