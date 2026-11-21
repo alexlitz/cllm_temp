@@ -31,13 +31,17 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 ## Goal list (ordered)
 
 ### G1 — Autonomous 0.5B VM
-- **Measured combined checkpoint:** **128/128 programs, 1,495 complete frames,
-  52,453 emitted sequence tokens and 23,302 physical forwards**. Every byte,
+- **Measured normalized checkpoint:** **135/135 programs, 1,574 complete frames,
+  55,225 emitted sequence tokens and 24,530 completed physical forwards**. Every byte,
   marker, zero non-store field and final stop token matches the reference.
-  This includes 44 comparison/bitwise/LEA, 23 MUL/shift, 20 byte-memory,
+  This includes 44 comparison/bitwise/LEA, 23 MUL/shift, 27 byte-memory,
   eight history, 27 original B1, and six cross-page fetch programs.
-- Stock unchanged geometry: **494,032,768 dense / 506,297 nonzero parameters**,
-  889/896 residual dimensions, maximum 3,688/4,864 FFN units. Peak RSS 3,323.79 MiB.
+- Stock unchanged geometry: **494,032,768 dense / 810,178 nonzero parameters**,
+  891/896 residual dimensions, maximum 3,688/4,864 FFN units. Peak recorded RSS
+  3,326.35 MiB. Exact normalization fixes same-address overwrite score drift.
+  The source-identical coverage manifest combines a 131-pass invocation,
+  interrupted by CUDA OOM, with four passing fetch continuations; the original
+  partial report and allocation failure are preserved.
 - Byte memory now covers unaligned LI, byte-preserving SC, signed LC, overlapping
   stores, independent missing-byte zeros, address wrap, same-step SI/SC-to-STK
   forwarding, and ENT allocation wrap. A small recency quadrature repairs
@@ -50,14 +54,19 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - Validation: 43 fast VM/fetch/byte-oracle tests passed, one optional GPU pytest
   skipped because the separate full CLI GPU gate supplies that evidence. The
   compiled arithmetic CPU gate passes 2,419 cases; corpus executor tests pass 8/8.
-- The exact 88-source corpus is prepared with an explicit no-argument, empty-data
-  compiler adapter. All 88 host-reference exits agree with the shipped answers;
-  77 sources are eligible and 11 require DIV/MOD. Model corpus execution follows
-  this combined gate; CPU readiness is not a model pass.
+- The first full corpus attempt on the earlier unanchored source records
+  **71 pass / 4 mismatch / 2 timeout / 11 unsupported**. One timeout has an
+  exact observed prefix; the other already contains a wrong return PC. See
+  `AUTONOMOUS_CORPUS88_BASELINE.md`. The normalized model and other repairs
+  require separate corpus reruns; readiness alone remains zero model passes.
+- Isolated phase correction passes nine programs, including all 296 frames /
+  10,361 tokens of corpus 750. Centered BOS parking repairs the long-loop
+  first-divergence probe. Their combined generated-token checks are in progress.
 - **Next:** measure corpus/history limits; strict-frame DIV/MOD and remaining
   full-ISA interfaces; self-host, own-forward self-emulation and Doom. No
   completed full-ISA or corpus claim.
-- Evidence: `analysis/autonomous_qwen05b/integrated_byte_isa_history.json`,
+- Evidence: `analysis/autonomous_qwen05b/integrated_normanchor_coverage.json`,
+  the retained `integrated_byte_isa_history.json`,
   `corpus88_integrated_readiness.json`, `docs/AUTONOMOUS_BYTE_MEMORY_PLAN.md`,
   `AUTONOMOUS_ARITHMETIC_CHECKPOINT.md`, `AUTONOMOUS_FETCH16.md` and
   `AUTONOMOUS_CORPUS88_READINESS.md`. Earlier 79-program evidence remains preserved.
@@ -68,8 +77,9 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   sequence tokens and 985 physical forwards. It uses the normal 35-token
   frame, unchanged stock 494,032,768-parameter geometry, 893 residual channels
   and at most 4,000 FFN units. Divisor zero, full-width quotients and chained
-  DIV are covered. The 128-case retained-opcode regression is still running;
-  canonical builder promotion and MOD remain pending.
+  DIV are covered. Its **128/128 retained-opcode regression also passes**:
+  52,453 sequence tokens and 23,302 physical forwards. Canonical builder
+  promotion and MOD remain pending.
 - A newer CPU component splits divisors at 256 to leave layers for MOD byte
   decoding: **797/797** quotient/remainder cases, followed by **3,241/3,241**
   independent boundary cases. This is synthetic-residual evidence, not tokens.
