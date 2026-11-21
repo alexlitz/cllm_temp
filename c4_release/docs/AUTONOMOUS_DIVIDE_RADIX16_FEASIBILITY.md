@@ -1,5 +1,9 @@
 # Strict-frame radix-16 division: CPU feasibility checkpoint
 
+A later [normalization experiment](AUTONOMOUS_DIVIDE_NORMALIZATION.md) repairs
+the component with three exact anchors. The measurements below retain the
+original single-anchor failures; they are not overwritten by that follow-up.
+
 The candidate is **not ready for integration or GPU validation**. Its fp32
 arithmetic control passes 52/52 cases when RMSNorm is removed, but actual
 stock RMSNorm causes scalar-state drift. The best tested local compensation

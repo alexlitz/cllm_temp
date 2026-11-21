@@ -164,13 +164,16 @@ def cases(extra=24):
 
 @torch.inference_mode()
 def probe(pairs, norm_k=3000., background_channels=0, start_digit=1, normalize=True,
-          compensate_linear=False):
+          compensate_linear=False, norm_anchors=None, norm_gain=None, device="cpu"):
     """start_digit1 skips a provably-zero leading quotient nibble for b>=16."""
     assert start_digit in (0, 1)
     assert all(b >= 16 for _, b in pairs), "Small divisors require a separate circuit."
-    x = torch.zeros(len(pairs), HIDDEN, dtype=torch.float32)
+    x = torch.zeros(len(pairs), HIDDEN, dtype=torch.float32, device=device)
     x[:, L.ONE] = 1.
-    x[:, L.COMP] = norm_k
+    anchors=[norm_k] if norm_anchors is None else list(norm_anchors)
+    x[:, L.COMP] = anchors[0]
+    for index,value in enumerate(anchors[1:]):
+        x[:, HIDDEN-1-index] = value
     x[:, L.BACKGROUND:L.BACKGROUND+background_channels] = 1.5
     for row, (a, b) in enumerate(pairs):
         x[row, L.BL] = (b & 65535)*SCALE
@@ -178,9 +181,9 @@ def probe(pairs, norm_k=3000., background_channels=0, start_digit=1, normalize=T
         x[row, L.UL] = (a >> (28-4*start_digit))*SCALE
         for j in range(8):
             x[row, L.A+j] = ((a >> (28-4*j)) & 15)*SCALE
-    norm = Qwen2RMSNorm(HIDDEN, eps=1e-6) if normalize else torch.nn.Identity()
+    norm = Qwen2RMSNorm(HIDDEN, eps=1e-6).to(device) if normalize else torch.nn.Identity()
     if normalize:
-        norm.weight.fill_(norm_k/math.sqrt(HIDDEN))
+        norm.weight.fill_(norm_k/math.sqrt(HIDDEN) if norm_gain is None else norm_gain)
     initial_norm_one = float(norm(x)[0, L.ONE])
     first = [None]*len(pairs)
     traces = [[] for _ in pairs]
@@ -189,7 +192,7 @@ def probe(pairs, norm_k=3000., background_channels=0, start_digit=1, normalize=T
     for digit in range(start_digit, 8):
         for compiler in (stage1(), stage2(digit, compensate_linear), stage3(digit, compensate_linear)):
             units.append(len(compiler.units))
-            mlp = compiler.compile()
+            mlp = compiler.compile().to(device)
             x = x+mlp(norm(x))
         for row, (a, b) in enumerate(pairs):
             u = 16*reference_r[row]+((a >> (28-4*digit)) & 15)
@@ -215,7 +218,8 @@ def probe(pairs, norm_k=3000., background_channels=0, start_digit=1, normalize=T
                         "rounded_remainder_for_audit_only":r,"expected_remainder":a%b,
                         "quotient_exact":q==a//b,"rounded_remainder_exact":r==a%b,
                         "first_failure":first[row],"digit_trace":traces[row]})
-    return {"norm_k":norm_k,"background_channels":background_channels,
+    return {"norm_k":anchors[0],"norm_anchors":anchors,"norm_gain":norm_gain,"device":device,
+            "background_channels":background_channels,
             "background_value":1.5,"rmsnorm_enabled":normalize,
             "linear_first_order_compensation":compensate_linear,
             "initial_normalized_one":initial_norm_one,"hidden":HIDDEN,"intermediate":INTERMEDIATE,
@@ -233,20 +237,31 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--report",required=True)
     p.add_argument("--extra",type=int,default=24)
+    p.add_argument("--three-anchor",action="store_true")
+    p.add_argument("--gain-exponent",type=int,default=20)
+    p.add_argument("--device",default="cpu")
     args=p.parse_args()
     torch.set_num_threads(2)
+    torch.backends.cuda.matmul.allow_tf32=False
     pairs=cases(args.extra)
     import resource
     import time
     started=time.monotonic()
     reports=[]
-    for norm_k, background, normalize in ((3000.,0,False),(3000.,0,True),(3000.,64,True),(1e12,64,True)):
-        report=probe(pairs,norm_k=norm_k,background_channels=background,normalize=normalize)
+    if args.three_anchor:
+        gain=2**args.gain_exponent
+        reports.append(probe(pairs,norm_anchors=[24*gain,16*gain,8*gain],
+                             norm_gain=gain,background_channels=256,device=args.device))
+    else:
+        for norm_k, background, normalize in ((3000.,0,False),(3000.,0,True),(3000.,64,True),(1e12,64,True)):
+            report=probe(pairs,norm_k=norm_k,background_channels=background,normalize=normalize)
+            reports.append(report)
+            print(json.dumps({k:v for k,v in report.items() if k!='cases'}),flush=True)
+        report=probe(pairs,norm_k=3000.,background_channels=64,compensate_linear=True)
         reports.append(report)
         print(json.dumps({k:v for k,v in report.items() if k!='cases'}),flush=True)
-    report=probe(pairs,norm_k=3000.,background_channels=64,compensate_linear=True)
-    reports.append(report)
-    print(json.dumps({k:v for k,v in report.items() if k!='cases'}),flush=True)
+    if args.three_anchor:
+        print(json.dumps({k:v for k,v in reports[0].items() if k!='cases'}),flush=True)
     resources={"elapsed_seconds":time.monotonic()-started,
                "peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
     print(json.dumps(resources),flush=True)

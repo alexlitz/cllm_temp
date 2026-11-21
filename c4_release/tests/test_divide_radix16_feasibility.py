@@ -61,3 +61,33 @@ def test_compensated_linear_primitive_reduces_first_order_scale_error():
     assert corrected_error.max() < 3e-6
     assert corrected_error[0] < raw_error[0]/100
     assert corrected_error[1] < raw_error[1]/8
+
+
+def test_three_anchors_restore_actual_rmsnorm_radix_control(cases):
+    report=d.probe(cases,norm_anchors=[24*2**20,16*2**20,8*2**20],
+                   norm_gain=2**20,background_channels=256)
+    assert report["quotient_exact"] == len(cases)
+    assert report["rounded_remainder_exact"] == len(cases)
+    assert report["all_intermediate_limbs_within_half_unit"] == len(cases)
+
+
+@torch.inference_mode()
+def test_three_anchors_cancel_before_tied_head():
+    from transformers.models.qwen2.modeling_qwen2 import Qwen2RMSNorm
+    gain=2**20
+    x=torch.zeros(4,d.HIDDEN)
+    x[:,d.L.ONE]=1
+    anchors=[24.*gain,16.*gain,8.*gain]
+    for j,value in enumerate(anchors):
+        x[:,1+j]=value
+    x[:,128:384]=1.5
+    x[:,16:116]=torch.arange(100)/2**20
+    norm=Qwen2RMSNorm(d.HIDDEN,eps=1e-6)
+    norm.weight.fill_(gain)
+    assert torch.equal(norm(x),x)
+    c=d.Compiler()
+    for channel in range(1,4):
+        c.linear({channel:1.},{channel:-1.})
+    result=x+c.compile()(norm(x))
+    assert torch.count_nonzero(result[:,1:4]) == 0
+    assert torch.equal(result[:,16:],x[:,16:])

@@ -1,0 +1,109 @@
+{
+  "device": "cpu",
+  "results": {
+    "halt_only": {
+      "ok": true,
+      "frames": 1,
+      "expected_frames": 1,
+      "halted": true,
+      "forwards": 36,
+      "wall_seconds": 6.7173885982483625,
+      "prompt_tokens": 45,
+      "emitted_tokens": 36,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "checks": {
+    "max_anchor_after_cancellation": 0.0,
+    "max_last_mlp_norm_change": 2.9846536251347144e-40,
+    "max_last_mlp_payload_squared_norm": 179053.0,
+    "model_forward_calls": 36
+  },
+  "output_categories": {
+    "marker": {
+      "count": 7,
+      "min_top2_margin": 7916395.0,
+      "min_unused_row_margin": 12666222.0
+    },
+    "other": {
+      "count": 3,
+      "min_top2_margin": 9777104.0,
+      "min_unused_row_margin": 71905568.0
+    },
+    "zero_byte": {
+      "count": 25,
+      "min_top2_margin": 9777104.0,
+      "min_unused_row_margin": 59881548.0
+    },
+    "stop": {
+      "count": 1,
+      "min_top2_margin": 12706202.0,
+      "min_unused_row_margin": 16336544.0
+    }
+  },
+  "unstripped_prefill": {
+    "top_token": 0,
+    "expected_token": 100258,
+    "top2_margin": 0.0
+  },
+  "all_cases_exact": true,
+  "layers": 24,
+  "hidden": 896,
+  "intermediate": 4864,
+  "parameters": 494032768,
+  "tied_embedding_storage": true,
+  "model_class": "Qwen2ForCausalLM",
+  "allocated_channels": 891,
+  "anchor_channels": [
+    1,
+    889,
+    890
+  ],
+  "anchors": [
+    25165824.0,
+    16777216.0,
+    8388608.0
+  ],
+  "norm_gain": 1048576,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 175,
+    "3": 3688,
+    "4": 1261,
+    "5": 136,
+    "6": 42,
+    "7": 1108,
+    "8": 2083,
+    "9": 530,
+    "10": 541,
+    "11": 1651,
+    "12": 224,
+    "13": 352,
+    "14": 480,
+    "15": 608,
+    "16": 736,
+    "17": 864,
+    "18": 992,
+    "20": 326,
+    "21": 66,
+    "22": 512,
+    "23": 856
+  },
+  "canonical_unchanged": true,
+  "divider_composed": false,
+  "source_sha256": {
+    "autonomous_qwen05b_normanchor.py": "e68be39e654554ef547d4d763b0a31db7f9ef010078c51ad3d9fb12a602efd30",
+    "autonomous_qwen05b_anchor_base.py": "bc611212c61723bc637b312e3ef82ad7fd1baa791ac8f90b34f2d5819ffaf8d1",
+    "validate_normanchor_base.py": "588458086cb21240001b2da9d945434bc7efda7492f85157289c64efc8a4c1f6",
+    "validate_normanchor.py": "4dd4cbac97c61ea95922e456890523db0f6e911f022d10741b3b42d08e80ab19"
+  },
+  "seconds": 18.473929611966014,
+  "peak_rss_kib": 3376796
+}
