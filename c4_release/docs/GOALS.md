@@ -31,6 +31,14 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 ## Goal list (ordered)
 
 ### G1 — Autonomous 0.5B VM
+- **1,096-program full corpus (2026-11-21): 1,070/1,096 byte-exact (97.6%)**
+  through the genuine AR loop on the phasecomp build — the same seeded
+  generator as the fp64 (1,096/1,096, 175 s) and fp32 runs; 655,634 physical
+  forwards, 22,208.6 s GPU. All 1,096 runnable (zero unsupported). **All 26
+  non-passes fail at steps 357-360 (~12.5k positions) — one positional wall,
+  two families**: loop_sum ×10, loop_countdown ×3 (step 359), rec_fib ×13
+  (timeouts diverging at the wall). Zero scattered or logic failures.
+  Report: `analysis/autonomous_qwen05b/corpus1096_phasecomp.json`.
 - **88-program C corpus with the full ISA (2026-11-21, @ 85ce9aec): 86/88
   byte-exact** through the genuine AR loop (input_ids only, default causal
   mask). Plain divmod build 85/88 (69,397 forwards / 134,522 tokens); the
