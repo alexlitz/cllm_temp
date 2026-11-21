@@ -2234,7 +2234,7 @@ def _rem_clear_ab_spec(dim):
     u = 0
     for src in (L.AV, L.BV):
         for j in range(4):
-            u = _mul_gate(spec, u, src + j, L.GEIND, src + j, -1.0 / 60.0)
+            u = _mul_sat_gate(spec, u, src + j, L.GEIND, src + j, -1.0)
     return _truncate(spec, u)
 
 
@@ -2244,7 +2244,7 @@ def _rem_clear_cc_spec(dim):
     u = 0
     for src in (L.CVAL, L.CVALX):
         for j in range(8):
-            u = _mul_gate(spec, u, src + j, L.GEIND, src + j, -1.0 / 60.0)
+            u = _mul_sat_gate(spec, u, src + j, L.GEIND, src + j, -1.0)
     return _truncate(spec, u)
 
 

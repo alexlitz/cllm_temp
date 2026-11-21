@@ -533,3 +533,33 @@ Fix options (settled next window):
 State: c6eedc93 = pcarry 16/16, RN 15/16 (this one nibble), finalsq 32/33,
 newton 16/16.  A qround attempt (round CVAL into NL at L18, GTCA to L19)
 regressed via a same-layer dead dep on the M1C tots and was reverted.
+
+### REM CHAIN CLOSED (afa54dbc): pcarrier 16/16, RN 16/16
+
+The k=7 residue fell to the cheapest-first probe: CVAL measured exact
+(≤5e-4) — the residue entered BEFORE the gathers.  The L17 CVAL/CVALX
+clear units used _mul_gate with silu on the DATA side, where silu is soft
+at small values: 0.012 of unmatched-gather garbage → only 67% cleared,
+0.0039 left; the q-nib gather ADDS onto it → GTCA7 = 7.0275 → the comp
+clamp skirt leaked +1.  The exact trap _mul_sat_gate's docstring names
+("SiLU(1) is not 1").  Fix = the sat-gate orientation in both clear specs
+(silu on the binary IND side): two lines.
+
+### ±1 snap + QB/RB design (settled, next to implement)
+
+Emission stream after RN8 (e[173]): SN0-8 (e[174..182]) = the nibble+16·
+borrow chain of r0 − b (the RN machinery cloned: operands = r0's nibbles
+gathered from the RN tokens via byte-value gathers on the free L19
+attention heads 2-10, dst lanes free at SN positions; b via BNIB), whose
+final borrow B2 = [r0 < b].  q_err ∈ {−1, 0} in practice (q never over-
+shoots by more than the measured bound; the +1 case needs frac(a/b) >
+1−2⁻⁸ AND δ=+1 — the battery will measure whether it occurs at all; if it
+does, add the AD chain r0+b).  Then:
+- r = r0 when B2=0 AND RN8-borrow=0; r = SN-nibbles when B2=1 (r0−b);
+  q' = q + B2·(1−RN8borrow) − RN8borrow.
+- QB0-3/RB0-3 byte tokens (e[183..190]): value = nib_k + 16·nib_{k+1},
+  units reading the gathered selected nibbles; the standard byte-requat
+  windows emit them.  n_new = 191.
+- b = 0 gate: q = r = 0 (golden: INT_MIN/−1 = 0x80000000/0xFFFFFFFF = 0
+  in unsigned-32 — match exactly and say so here).
+Then the edge set, the ≥200k battery with the exact count, COMPLETE.
