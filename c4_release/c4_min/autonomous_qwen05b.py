@@ -166,6 +166,15 @@ class Bands:
         self.CMP_STK = self.IMM1
         self.CMP_LT = (self.TB[0], 4)
         self.CMP_GT = (self.TB[0] + 4, 4)
+        self.ARITH_ROWS = (self.TB[0] + 8, 4)
+        self.MUL_EN = (self.TB[0] + 12, 1)
+        self.SHIFT_SMALL = (self.TB[0] + 13, 1)
+        self.MUL_COL = (self.TB[0] + 16, 8)
+        self.MUL_CARRY = (self.TB[0] + 24, 8)
+        # Next-op comparison lookahead was removed; retain its shared K wiring
+        # but reclaim the now-unwritten OPB2 result storage. CPAXB is free on AX.
+        self.ARITH_BITS = (self.OPB2[0], 32)
+        self.ARITH_BYTE = self.CPAXB
         self.FZERO = self._a("FZERO", 1)    # cmp lookahead flags (on late rows)
         self.FLT = self._a("FLT", 1)
         self.NFLG = self._a("NFLG", 1)
@@ -220,9 +229,10 @@ STORE_OPS = {isa.PSH, isa.SI, isa.SC, isa.JSR, isa.ENT}
 ALU2_OPS = {isa.ADD, isa.SUB}
 CMP_OPS = {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
 BW_OPS = {isa.OR, isa.XOR, isa.AND}
+ARITH_OPS = {isa.MUL, isa.SHL, isa.SHR}
 OPS_WIRED = sorted([isa.LEA, isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.JMP, isa.BZ, isa.BNZ,
                     isa.LI, isa.SI, isa.SC, isa.JSR, isa.ENT, isa.ADJ, isa.LEV,
-                    isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS))
+                    isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS))
 EVAL_SCALE = 8.0     # emission one-hot write magnitude
 
 # ----------------------------------------------------------- frame codec ----
@@ -290,6 +300,17 @@ def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
             v = mem.get(sp, 0) & M
             sp = (sp + 4) & M
             ax = (v + ax) & M if op == isa.ADD else (v - ax) & M
+        elif op in ARITH_OPS:
+            v = mem.get(sp, 0) & M
+            sp = (sp + 4) & M
+            count = ax & M
+            if op == isa.MUL:
+                ax = (v * ax) & M
+            elif op == isa.SHL:
+                ax = 0 if count >= 32 else (v << count) & M
+            else:
+                signed = v - (1 << 32) if v & 0x80000000 else v
+                ax = (signed >> min(count, 32)) & M
         elif op in (isa.OR, isa.XOR, isa.AND):
             v = mem.get(sp, 0) & M
             sp = (sp + 4) & M
@@ -656,6 +677,79 @@ class Head:
 
 
 # ====================================================================== wiring
+def _wire_arithmetic_ffn(B: Bands, unit):
+    """Low-word MUL and full-count SHL/arithmetic SHR, with bounded scratch.
+
+    The helper is shared with a CPU gate over the actual FFN compiler. Inputs
+    are full STK/AX patterns at the AX marker; only residual bands carry state.
+    """
+    one = B.ONE[0]
+    root = B.ARITH_ROWS[0]
+    for op in sorted(ARITH_OPS):
+        for byte in range(4):
+            unit(8, [(B.MSEL[0] + 5 + byte, 1.0), (B.OPB[0] + op, 1.0)],
+                 [(one, 1.0)], [(root + byte, 1.0)], 1.5)
+    unit(8, [(B.MSEL[0] + 5, 1.0), (B.OPB[0] + isa.MUL, 1.0)],
+         [(one, 1.0)], [(B.MUL_EN[0], 1.0)], 1.5)
+    for op in (isa.SHL, isa.SHR):
+        unit(9, [(root, 1.0), (B.OPB[0] + op, 1.0)] +
+             [(B.AZB[0] + bit, -2.0 / 3.0) for bit in range(5, 32)],
+             [(one, 1.0)], [(B.SHIFT_SMALL[0], 1.0)], 28.5)
+
+    # 528 products contribute only to the low 32 bits. Scale the columns and
+    # carries by 1/128: even the worst column remains below four, preserving
+    # the near-identity RMSNorm assumption of the surrounding construction.
+    for left in range(32):
+        for right in range(32 - left):
+            degree = left + right
+            unit(10, [(B.MUL_EN[0], 1.0),
+                      (B.CMP_STK[0] + left, 2.0 / 3.0),
+                      (B.AZB[0] + right, 2.0 / 3.0)], [(one, 1.0)],
+                 [(B.MUL_COL[0] + degree // 4, (1 << (degree % 4)) / 128.0)], 2.5)
+    previous_max = 0
+    for column in range(8):
+        raw_max = sum((degree + 1) * (1 << (degree % 4))
+                      for degree in range(4 * column, 4 * column + 4))
+        maximum = raw_max + previous_max // 16
+        previous_max = maximum
+        conditions = [(B.MUL_EN[0], 4.0), (B.MUL_COL[0] + column, 128.0)]
+        if column:
+            conditions.append((B.MUL_CARRY[0] + column - 1, 128.0))
+        # H(s>=n) uses a saturated difference of two SiLUs. Its threshold lies
+        # halfway between integers. Sharing each transition gives both digit
+        # bits and carry, without storing a large unscaled partial product.
+        for n in range(1, maximum + 1):
+            writes = []
+            for bit in range(4):
+                change = ((n >> bit) & 1) - (((n - 1) >> bit) & 1)
+                if change:
+                    writes.append((B.ARITH_BITS[0] + 4 * column + bit, float(change)))
+            if n % 16 == 0:
+                writes.append((B.MUL_CARRY[0] + column, 1.0 / 128.0))
+            unit(11 + column, conditions, [(one, 1.0)], writes, 4 + n - 0.75)
+            unit(11 + column, conditions, [(one, 1.0)],
+                 [(dim, -value) for dim, value in writes], 4 + n - 0.25)
+
+    # The count is the complete unsigned AX word; it is NOT masked to five
+    # bits. SHR sign-fills, matching the canonical fp32/fp64 runtimes.
+    for op in (isa.SHL, isa.SHR):
+        for count in range(32):
+            conditions = [(root, 1.0), (B.OPB[0] + op, 1.0),
+                          (B.SHIFT_SMALL[0], 1.0)] + [
+                (B.AZB[0] + bit, (2.0 / 3.0) * (1 if count & (1 << bit) else -1))
+                for bit in range(5)]
+            for bit in range(32):
+                source = bit - count if op == isa.SHL else min(bit + count, 31)
+                if source >= 0:
+                    unit(11, conditions, [(B.CMP_STK[0] + source, 1.0 / 3.0),
+                                         (one, 0.5)],
+                         [(B.ARITH_BITS[0] + bit, 1.0)], 7.5)
+    unit(11, [(root, 1.0), (B.OPB[0] + isa.SHR, 1.0),
+              (B.SHIFT_SMALL[0], -1.0)],
+         [(B.CMP_STK[0] + 31, 1.0 / 3.0), (one, 0.5)],
+         [(B.ARITH_BITS[0] + bit, 1.0) for bit in range(32)], 1.5)
+
+
 def _wire(model, B: Bands, ffn: FFN):
     layers = model.model.layers
     heads: Dict[str, Tuple[int, int]] = {}
@@ -897,7 +991,7 @@ def _wire(model, B: Bands, ffn: FFN):
     cam_qk(h, B.PCB2[0], B.IDXB[0], n_pc, B.G_INSTRE[0])
     for o in range(40):
         h.vw[h.kb + VL_OPB + o, B.OPB[0] + o] = 1.0
-        h.ow[B.OPB2[0] + o, h.qb + VL_OPB + o] = 1.0
+        # No output: OPB2 is arithmetic scratch; shared fetch Q/K/V stay intact.
     for o in sorted(STORE_OPS):                 # L2 FFN: LST, ZAX
         unit(2, [(op_dim(o), 1.0)], [(0, 1.0)], [(B.LST[0], 1.0)])
     # AZB is +-1.5 pattern: coef 2/3 normalizes to +-1 (all-clear sums to 32)
@@ -932,7 +1026,7 @@ def _wire(model, B: Bands, ffn: FFN):
             cs.append((B.BITB[0] + j, 2.0 / 3.0 if (v >> j) & 1 else -2.0 / 3.0))
         unit(20, cs, [(0, 1.0)], [(B.EQ[0], 1.0)], 10.5)
     # NADD: rows whose VBIT comes from a non-adder source (LMV/cmp/bitwise)
-    for o in tuple(CMP_OPS) + tuple(BW_OPS) + (isa.LI, isa.LC):
+    for o in tuple(CMP_OPS) + tuple(BW_OPS) + tuple(ARITH_OPS) + (isa.LI, isa.LC):
         for m in range(5, 9):
             unit(20, [(msel(m), 1.0), (op_dim(o), 1.0)], [(0, 1.0)],
                  [(B.NADD[0], 1.0)], 1.5)
@@ -1116,7 +1210,7 @@ def _wire(model, B: Bands, ffn: FFN):
 
     # ---- A/B operand routing (L3 FFN) --------------------------------------
     PC_DEF = [isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.LI, isa.LC, isa.SI, isa.SC,
-              isa.ENT, isa.ADJ, isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS) + [isa.LEA]
+              isa.ENT, isa.ADJ, isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS) + [isa.LEA]
     for oi, o in enumerate(PC_DEF):        # PC: A=PREVB, B=+1 (split L3/L4)
         Lr = 3 if oi < 8 else 4
         for r in range(4):
@@ -1170,7 +1264,7 @@ def _wire(model, B: Bands, ffn: FFN):
         if inv:
             cs0, t0 = rcond(1, [(op_dim(o), 1.0)], 0)
             unit(3, cs0, [(ONE, 1.0)], [(B.CIN[0], 1.0)], t0)
-    SP_POP = [isa.ADD, isa.SUB, isa.SI, isa.SC] + list(CMP_OPS) + list(BW_OPS)
+    SP_POP = [isa.ADD, isa.SUB, isa.SI, isa.SC] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS)
     for o in SP_POP:                       # SP pops: A=PREVB, B=+4
         for r in range(4):
             cs, t = rcond(2, [(op_dim(o), 1.0)], r)
@@ -1214,7 +1308,7 @@ def _wire(model, B: Bands, ffn: FFN):
     route8(3, cs, t, B.BCONST[0], B.B_BITS[0], "plain")
     BP_DEF = [isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.LI, isa.LC, isa.SI, isa.SC,
               isa.JMP, isa.JSR, isa.BZ, isa.BNZ, isa.ADJ, isa.NOP,
-              isa.HALT, isa.LEA] + list(CMP_OPS) + list(BW_OPS)
+              isa.HALT, isa.LEA] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS)
     for o in BP_DEF:                       # BP default: A=PREVB
         for r in range(4):
             cs, t = rcond(3, [(op_dim(o), 1.0)], r)
@@ -1454,6 +1548,26 @@ def _wire(model, B: Bands, ffn: FFN):
                   for j in range(byte + 1, 4)]
         unit(10, [(B.NFLG[0], 1.0), (B.CMP_LT[0] + byte, 1.0)] + higher,
              [(ONE, 1.0)], [(B.FLr[0], 1.0)], 1.5)
+
+    _wire_arithmetic_ffn(B, unit)
+    # All result bits exist at L18. The source is the AX marker itself, so
+    # allow marker keys and explicitly support distance zero for the low byte.
+    for byte in range(4):
+        h = H(20, byte, f"arith_byte{byte}")
+        enable = B.ARITH_ROWS[0] + byte
+        h.sel_dim(B, enable, float(byte)).sel_k()
+        h.Q[21, ONE] += 100.0
+        h.Q[21, enable] -= 100.0
+        h.K[21, B.MID[0] + MID_NAMES.index("BOS")] += 100.0
+        for bit in range(32):
+            h.vw[h.kb + bit, B.ARITH_BITS[0] + bit] = 1.0
+        for bit in range(8):
+            h.ow[B.ARITH_BYTE[0] + bit, h.qb + 8 * byte + bit] = 1.0
+    for byte in range(4):
+        for bit in range(8):
+            unit(23, [(B.ARITH_ROWS[0] + byte, 1.0)],
+                 [(B.ARITH_BYTE[0] + bit, 8.0), (ONE, -4.0)],
+                 [(B.VBIT[0] + bit, 1.0)], 0.5)
 
     # ---- VBIT routing (L8 FFN: SUMBITS; L9 FFN: LMV/sign/flags/bitwise) -----
     # (VBIT=SUMBITS emit01 route removed: LUTs write VBIT directly)

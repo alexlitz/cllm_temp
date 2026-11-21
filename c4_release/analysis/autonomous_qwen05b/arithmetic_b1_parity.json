@@ -1,0 +1,433 @@
+{
+  "cpu": {
+    "ok": true,
+    "cases": 2419,
+    "failures": [],
+    "min_bit_margin": 0.484375,
+    "max_scaled_scratch": 3.663883924484253,
+    "arithmetic_ffn_units": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      13,
+      2,
+      528,
+      1651,
+      224,
+      352,
+      480,
+      608,
+      736,
+      864,
+      992,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "seconds": 1.0609889859333634,
+    "scope": "actual FFN compiler with synthetic operands; no attention tested"
+  },
+  "results": {
+    "mul_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        141
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 13.598274062387645,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 0,
+        "11": 4294967294
+      },
+      "final_ax": 4294967294,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "MUL",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2
+        },
+        {
+          "op": "MUL",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2
+        },
+        {
+          "op": "MUL",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "shl_5": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        141
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.594645171426237,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65536
+        },
+        {
+          "op": "SHL",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "SHL",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 256
+        },
+        {
+          "op": "SHL",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "shr_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        141
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.310076243244112,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 3221225472,
+        "7": 1073741823,
+        "11": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "SHR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "SHR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "SHR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "baseline": {},
+  "physical_instruction_forward_calls": 1368,
+  "source_sha256": {
+    "autonomous_qwen05b.py": "e4dc0419c00a7cfbbc353d1351acc524b8ec178a871b3703c39cf92e2e7a8450",
+    "validate_autonomous_isa.py": "bee043e6d041cbc5de4a8241bc009bddca566d1851ef8ca4853ac8e4f71fe0ec",
+    "validate_autonomous_qwen05b.py": "c0bf0373051b45f07c18a5a5bf2d9deba9303d72ae18d7e8825bb6915033eb8a",
+    "validate_autonomous_arithmetic.py": "7d3832ef467192f12e8bace210e67877022e10df784c33be31bbfb6464909c7e"
+  },
+  "peak_rss_mib": 3273.5625,
+  "parameters": 494032768,
+  "nonzero_parameters": 478416,
+  "band_dimensions": 889,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 175,
+    "3": 3670,
+    "4": 984,
+    "5": 136,
+    "7": 64,
+    "8": 275,
+    "9": 530,
+    "10": 541,
+    "11": 1651,
+    "12": 224,
+    "13": 352,
+    "14": 480,
+    "15": 608,
+    "16": 736,
+    "17": 864,
+    "18": 992,
+    "20": 326,
+    "21": 646,
+    "22": 512,
+    "23": 875
+  },
+  "config": {
+    "vocab_size": 151936,
+    "max_position_embeddings": 32768,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_hidden_layers": 24,
+    "num_attention_heads": 14,
+    "use_sliding_window": false,
+    "sliding_window": null,
+    "max_window_layers": 24,
+    "num_key_value_heads": 2,
+    "hidden_act": "silu",
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-06,
+    "use_cache": true,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "attention_dropout": 0.0,
+    "layer_types": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+    ],
+    "return_dict": true,
+    "output_hidden_states": false,
+    "torchscript": false,
+    "dtype": "bfloat16",
+    "pruned_heads": {},
+    "tie_word_embeddings": true,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "is_decoder": false,
+    "cross_attention_hidden_size": null,
+    "add_cross_attention": false,
+    "tie_encoder_decoder": false,
+    "architectures": [
+      "Qwen2ForCausalLM"
+    ],
+    "finetuning_task": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "task_specific_params": null,
+    "problem_type": null,
+    "tokenizer_class": null,
+    "prefix": null,
+    "bos_token_id": 151643,
+    "pad_token_id": null,
+    "eos_token_id": 151643,
+    "sep_token_id": null,
+    "decoder_start_token_id": null,
+    "max_length": 20,
+    "min_length": 0,
+    "do_sample": false,
+    "early_stopping": false,
+    "num_beams": 1,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 1.0,
+    "typical_p": 1.0,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "encoder_no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "num_return_sequences": 1,
+    "output_scores": false,
+    "return_dict_in_generate": false,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "num_beam_groups": 1,
+    "diversity_penalty": 0.0,
+    "_name_or_path": "",
+    "transformers_version": "4.57.6",
+    "model_type": "qwen2",
+    "use_mrope": false,
+    "tf_legacy_loss": false,
+    "use_bfloat16": false,
+    "output_attentions": false
+  },
+  "torch_version": "2.10.0+cu128",
+  "build_seconds": 12.112091609276831
+}
