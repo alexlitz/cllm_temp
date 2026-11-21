@@ -341,3 +341,142 @@ independent, purely mathematical one-Newton-iteration limitation.
 No full DIV/MOD pass, 200k-pair battery, or original-config composition is
 claimed by this handoff. The older standalone multiply stage has not been
 revalidated in this revision; it is not evidence for the completed divider.
+
+## FINALS-q landed (b42281c7, 2026-11-21): 32/33 q exact, 33/33 within ±1
+
+The 2-iteration ladder + finals multiply, measured on the consolidated
+24-layer build through the genuine input_ids-only AR loop (`--stage finalsq`):
+
+- Emission schedule (157 tokens): EXT/RECIP0-3/SINKC (6) + SD0-3 + iteration 1
+  (AC0-17, CN0-10, BC0-19, X2N0-10) + iteration 2 (AC0-17, CN0-10, BC0-19,
+  X2N0-9, ZEND) + CW0-17 + Z10-17 + ZEND-end.
+- **ZEND terminator** (the key structural change): iteration 2's last X2
+  nibble (the X2N10 slot) emits as the ZEND family instead of X2N10, so the
+  finals gate on plain tag(ZEND) — no iteration counting needed. The X2N9
+  emitter splits via T9Z = tag(X2N9)·ITER2 / T9X = tag(X2N9)·(1−ITER2)
+  (correct under the SELF-INCLUSIVE phase: ITER2 = 1 AT and after the first
+  X2N10 — measured; a tag(X2N10)·ITER2 discriminator fires at BOTH
+  boundaries and was reverted). T9Z/T9X ride the PH lanes of the
+  never-emitted QHI0/QHI1 families; `_mul_gate` needs scale 1/60 (scale 1.0
+  fires 60× at the boundary — measured and fixed).
+- **2 iterations suffice for q**: X4 = floor(2^40/b) ± 1 in 33/33 cases
+  (measured, x4-outside-±1 0/33); q = (a·X4)>>40 is then exact or ±1
+  because |a·δ|/2^40 < 2^-8. The ±1 snap is therefore only ever a ±1
+  correction — implemented next (see below).
+- **The finals multiply reuses the X2 gather heads**: L6's CVALX heads 0-8
+  match tag(CW_{j+9}) in addition to tag(BC_{j+9}); past the BC tokens the
+  recency-latest match is the finals' own carry, so Z_k reads
+  CVALX[k−10] = carry_{k−1} with zero new heads or bands. (Off-by-one to
+  k−9 was measured: SNTOT = NTCA10 + carry10 instead of carry9.)
+- **NTCA products are single-write** (column k = Σ_{i+j=k} a_i·X4_j): the
+  legacy `tgt in (0,1)` double-write was byte-column semantics and produced
+  carries 2-too-large at k=1 (measured). NTCA is consumed only by the
+  finals chain, so the change is isolated.
+- RNIB head 11 matches ZEND too (X4's nibble 10 lives in the terminator;
+  its rows carry NIBV).
+- Regressions on the same build: newton step-1 16/16 arithmetic (13/16
+  within-one), substrate 74/74/74 (worst |r−1/b| 1.86e-05, the documented
+  fp32 scalar wall), seed 74/77 (b=1/2/3 specials unchanged).
+
+### Remaining finals work (design settled, implementation next)
+
+1. **rem = a − q·b + the ±1 snap**: a third multiply chain (products
+   GTCA[k] = Σ q_i·b_j with q's nibbles gathered from the Z10-17 tokens)
+   + a pcarry token chain (the M1C0-8 families are free in the consolidated
+   build) + a CN-complement-style borrow chain emitting RN0-8 with
+   value+16·borrow. Head budget: q-nibble gathers on the GQ+12/13 slots of
+   L0/L3/L5/L6/L7 (8 heads, dst CVALX — clean at rem positions since the
+   BC gathers are GQ+0..10-gated off); pcarry gathers as a new L8-attention
+   bake whose 9 heads all query GQ+12 (per-layer independence from the
+   L5-L7 slots), dst CVAL (clean at rem positions likewise).
+2. **Snap**: q_err ∈ {−1,0,+1} (q = (a·X4)>>40 never overshoots by more
+   than the measured ±1). r0 = a − q·b lands in (−b, 2b): the top borrow
+   bit (RN8's +16 encode) and one more subtract chain (r0 − b, borrow
+   chain over gathered RN nibbles) select r = r0 / r0 − b / r0 + b and
+   q' = q / q+1 / q−1.
+3. **QB0-3/RB0-3 byte emission** (nibble pairs from Z/RN tokens; the
+   byte-emission requat pattern from the RECIP chain applies).
+4. **b = 0 gate**: q = r = 0 (match the golden 32-bit VM reference exactly;
+   in unsigned-32 semantics INT_MIN/−1 = 0x80000000/0xFFFFFFFF = 0 — verify
+   against the reference before the edge-set gate).
+5. **Edge set** (0, ±1, INT_MIN, INT_MAX, INT_MIN/−1, powers of two incl.
+   b=0x100, b>a, sign × sign) then the ≥200k random-pair battery with
+   log-uniform magnitudes — exact count reported.
+
+### rem/snap implementation notes (refined after the finals-q landing)
+
+- **Free attention layers**: the consolidated build's L8+ blocks carry NO
+  attention bakes — L8/L9 attention can host the rem chain's gathers
+  (products at L8-FFN read bands written by L8-attention in the same block).
+- **GQ restriction**: give M1C0-8 / RN0-8 embeddings GQ+12 ONLY. At their
+  positions every L0-L7 gather is then off, so CVAL/CVALX are clean there.
+  Z/CW/ZEND keep full GQ (their own positions need the L6 carry gather and
+  the L3 RNIB gather firing locally).
+- **q-nibble gathers**: L8 attention, 8 heads, all querying GQ+12 (several
+  heads may share one GQ lane), K = Z10..Z17 tags, V reads NIBV,
+  dst = CVAL[0..7]. Safe at Z/CW positions (CVAL is unread there).
+- **pcarry gathers**: L9 attention, K = M1C_k tags, V reads BYTE,
+  dst = seed-scratch lanes Z01/Z23/EQBV1/EQBV2/IND1/IND2 (+2 more — NOT
+  SV/ST1/SB/SVG: an unmatched gather at seed positions writes
+  uniform-average garbage into the dst before the seed's own L9 read).
+- **M1C chain**: tots at L9 (GTCA[k] + CIN, own = M1C_{k-1}), carries at
+  L10-12 (staircase, k = 0..8, k=0 gated tag(ZEND)... boundary is Z17),
+  requat triples in the b1/b2 batches; emissions M1C0..M1C8 after Z17.
+- **RN chain**: CN-complement-style d = ANIB[k] - GTCA[k] - pcarry_{k-1} -
+  borrow_in, borrow_in from the own token's BYTE one-hots 16..31, emission
+  value+16*borrow_out; RN0's emitter = M1C8's position.
+- **Width check**: GTCA is 15 wide (columns 0..8 needed); GEIND
+  ([rem0 >= b]) already exists in the layout for the snap.
+
+### rem chain status (partial, arithmetic wired)
+
+Landed: the Z17 end-marker is VRY (a second ZEND would re-fire the CW0
+triple); REMB0-4/QHIB0-3 repurposed as the 9 pcarry token families (adding
+new families would overflow the 896-wide layout; the final q/r BYTES will
+emit as QB0-3/RB0-3 from gathered nibbles instead); REM_CARRY_FAMS/RN*
+embeddings carry GQ+12 only; GTCA products, M1C tots (VRY boundary), the
+carry staircases rebalanced onto L12 (k 0-5) and L19 (k 6-8) — L10/L11 are
+within ~400 units of the 4864 FFN budget; the pcarry requat triples ride
+b2.  finalsq re-gated after all of it: 32/33 exact, 33/33 within ±1
+(unchanged).
+
+**Open blocker (measured)**: the L8 q-nibble gather bake regressed the
+finals to 11/14 q-exact — unmatched content gathers write NIBV-average
+garbage into their dst at every non-matching position, and CVAL is read by
+the CN tots during the Newton iterations.  Every candidate dst band has a
+reader somewhere (seed lanes -> seed specs, XV -> iteration-1 SDN, CVALX ->
+X2/Z tots).  The clean design for the next window: a REM-phase locator
+(REMP = [VRY strictly before], a phase head on the free L3 head-12 writing
+PH(QHI2)) gating BOTH the gather queries AND their consumers, plus
+_with_reset pre-clears — or dst lanes whose only readers are themselves
+REMP-gated.  Reverted the bake; the arithmetic is in place and harmless.
+
+### rem chain: current state (3052136f + the IND-clear pass)
+
+Landed and building within the 24-layer/4864-unit budget: the full rem
+pipeline (L17 operand re-gathers + hi re-decompose, L18/L19 q-nib and
+pcarrier gathers with the post-L17 dst trick, GTCA byte/hi expansion, M1C
+pcarrier chain, RN borrow chain with the CMPS value+16*borrow encode, seed
+residue split across L18/L19/L20, RN floors split L20/L21, comp+s1 at L22,
+s2 at L23 — the comp/s1 same-layer dead dependency was found and fixed).
+
+Gates on this state: finalsq UNCHANGED 32/33 exact, 33/33 within ±1; the
+rem gate: pcarry 11/16, RN 1/16 (RN0 correct in the last case; RN1+ off).
+
+**Measured failure mechanics so far** (the next window's starting point):
+1. Unmatched gathers write average-value garbage even when their queries
+   are off — this is the L0/L7 garbage landing in AV/BV/CVAL/CVALX at rem
+   positions, and it must be explicitly cleared, not assumed absent.  The
+   IND = 1−[GQ0] lane (on GEIND) with AV/BV clears at L16 and CVAL/CVALX
+   clears at L17 landed; pcarry moved 10→11.
+2. VRY must be in the GQ+12-only set (its position otherwise double-writes
+   AV/BV via L0 + L17 both firing) — fixed.
+3. Remaining: probe CVAL[q-nib]/CVALX[pcarry]/GTCA/CMPS per-position on a
+   failing case (b=3, a=0xffffffff is representative: M1C carries read
+   ~2-5x oversized while RN1+ reads wrong values with RN0 right).  Check
+   the M1C tots' CIN (the own-token byte-value read at VRY — VRY is a
+   NIBBLE fam with no BYTE lanes, so CIN@VRY is garbage: give VRY byte
+   rows or gate the k=0 CIN term off), and the RN comp's borrow_in one-hot
+   read at the REM_CARRY[7] position (QHIB3 carries a pcarry value whose
+   bit-4 is DATA, not borrow — RN0's borrow_in must be suppressed; the
+   current `if k:` guard does this, verify the k=0 clamp terms).
