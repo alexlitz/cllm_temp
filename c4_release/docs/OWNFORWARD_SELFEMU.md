@@ -167,3 +167,19 @@ machinery, i.e. ~0.007–0.009 emulated steps/s — MEASURE, don't quote
 this); (4) any candidate that differs in the fp32 cells beyond the
 proven-equal limb paths must be re-derived from ITS cells before the
 gate passes — the gate decides, per the no-claims rule.
+
+
+## Final gate verdicts (2026-11-21, all from the detached machine logs)
+
+**fp64 — FULL battery PASS, byte-exact on the machine:**
+straightline 21/21+9/9 · branch 21/21+8/8 · cmpmix 35/35+11/11 ·
+**array 199/199 rows + 63/63 writes (4,828,744 machine-steps, 8,817 s)** ·
+**callchain 39/39 + 16/16 (277,980 steps)** · **divide-gate 59/59 (616,810 steps)**.
+
+**fp32 port — early gates PASS:** straightline 21/21+9/9 (108,548 steps, 4,182 s) ·
+branch 21/21+8/8 (108,204 steps, 3,183 s); battery continues.
+
+**fp32 self-host at scale — honest partial:** the machine compiled the loop program
+on itself (76,657 steps, halted) and the compiled program RUNS CORRECTLY (exit 15),
+but its bytecode DIFFERS from the host compiler's on this larger program (the 6*7
+one-liner matched exactly). Correct-semantics, different-codegen — investigation owed.
