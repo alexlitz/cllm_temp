@@ -2,8 +2,9 @@
 
 *[draft — AI-written, pending review; 2026-11-20]*
 
-This checkpoint freezes CPU feasibility evidence before token-model integration.
-It does not establish a genuine-loop pass or unlimited memory retention.
+The isolated phase-compensated carrier passes nine genuine-loop token gates,
+including all 296 frames of corpus case 750. The CPU evidence below separately
+measures the positional approximation; neither establishes unlimited memory retention.
 The experiment retains stock Qwen2 modules, 896 hidden dimensions, 24 layers,
 4864 FFN units per layer, tied embeddings and ordinary RoPE.
 
@@ -70,3 +71,29 @@ and present/missing history. It runs corpus 750 only if every preceding gate
 passes. The driver records complete emitted IDs, independent expected hashes,
 physical forward calls, shapes, source hashes, and resources. It performs no
 teacher-forced diagnostic forwards.
+
+The [GPU report](../analysis/autonomous_qwen05b/phasecomp_token_gate.json) records
+9/9 complete-token passes in float32 with TF32 disabled: 406 frames and 14,219
+physical B1 generation forwards. All calls use token IDs, the ordinary KV cache,
+and `use_cache=True`; decode inputs are `[1, 1]` with no supplied attention mask.
+The eight smoke cases account for 110 frames and 3858 tokens. Corpus 750
+accounts for 296 frames and 10,361 tokens, including its emitted stop token,
+and ends at AX = 105. Its prefill shape is `[1, 285]`, so prompt plus emitted
+trace contains 10,646 tokens. This case completed in 832.26 seconds within a
+900-second watchdog. The entire run took 1087.26 seconds including construction.
+Peak RSS was 3408.10 MiB; peak allocated GPU memory was 2255.07 MiB.
+
+The [post-run CPU audit](../analysis/autonomous_qwen05b/phasecomp_token_gate_audit.json)
+reconstructs the fixtures and recompiles case 750, reproduces every full-token comparison,
+verifies all 33 recorded source hashes, and freezes the corpus source, sample
+hash, and per-program hashes. There were zero teacher-forced diagnostic forwards.
+The config's inherited `dtype: bfloat16` metadata is not the execution dtype;
+the driver asserted float32 for every parameter and records it explicitly.
+
+This is the first completed genuine-loop result for case 750 in this track.
+The earlier uncompensated B4 corpus run timed out after 8447 correct-prefix
+tokens, before the ideal-score prediction's first bad step. That timeout did
+not demonstrate an actual wrong token. The new result therefore establishes
+successful execution with compensation, without an observed failing baseline
+for this fixture. The separate centered-parking change and DIV composition are
+absent from this isolated checkpoint and require coupled validation.
