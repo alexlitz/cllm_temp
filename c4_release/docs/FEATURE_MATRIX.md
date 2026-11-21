@@ -19,7 +19,7 @@ pending review\]*
 | Parameters: total (dense) | **494,032,768** in the autonomous carrier | 182,784 as a vanilla d64 decoder unrolled to its 6-layer deepest chain (42,240 weight-tied) | 956,992 as a vanilla d64/32L decoder | 11,234,380,672 |
 | **Parameters: non-zero** (separate from dense totals above) | **506,297** in the combined instruction/byte-memory/history/fetch checkpoint (`integrated_byte_isa_history.json`) | **217 stored / 444 unrolled** | **332 stored / 2,418 unrolled** (39-op build: 412 / 2,498) | **296,309** FFN (shipped COO; attention/embedding nnz not in that file) |
 | Number format | float32 | one float64 per value | float32 half-limbs | float32 |
-| Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **yes, for the measured 128-program subset**; config and tied weights asserted by the token validator. Full-ISA conformance remains unfinished | **fp64 BUILT (novel config: vocab 2,048 / hidden 896 / FFN 3,392 / 24L / 14q-2kv / rope 1e6 / tied): 264,771,456 dense / 116,492 nnz (628 distinct)** — stock Qwen2ForCausalLM, forward-guard PASS, 35B frames, program-as-prompt; 9/9 wired programs byte-exact vs the 32-bit ref, **11/11 lockstep vs the shipped fp64 machine**, 14/14 wired-op corpus; ~0.074 steps/s CPU (open: func BP byte-2, loop STK row; MUL/DIV await the divide unit; fp32 variant + host-embed next) | n/a — vanilla build to add | stock Qwen2 class, own geometry |
+| Runs in vanilla `transformers` code with the REAL Qwen2.5-0.5B config | **yes, for the measured 128-program subset**; config and tied weights asserted by the token validator. Full-ISA conformance remains unfinished | Minimal-cell translation pending. Separate reduced-vocabulary Qwen2 prototype: **25/25 complete-token programs** with float64 parameters; 170 frames / 5,975 B1 forwards. Novel geometry, 264,771,456 dense / 122,435 nonzero; stock RMSNorm computes in float32. See `VANILLA_MINPARAM_QWEN2.md` | Minimal-cell translation pending. The same separate prototype passes **25/25** with float32 parameters and identical emitted-token hashes | stock Qwen2 class, own geometry |
 | Step format | **35 byte tokens per VM step**, one stock forward per emitted token | one machine step per instruction | same | 46-token nibble frame |
 | Program enters via | Program and seed as prompt tokens; thereafter only the model's own emitted tokens | host loader, or **compiler as system prompt** | host loader | emitted-token loop |
 | Whole ISA incl. in-model DIV/MOD | **not yet** in the autonomous carrier; byte-coherent memory, arithmetic/shifts, control flow and comparison/bitwise/LEA subset tested. Separate stock 24-layer DIV/MOD prototype passes 61/61 exact 250-token traces and quotient/remainder pairs; strict 35-token VM composition pending | yes (softmax1 log-sink divide) | yes (long division) | yes |
@@ -101,13 +101,17 @@ entry combines component measurements from different runs.
     the Python c4 interpreter (which runs the same programs at ~2.2M steps/s). fp64 793–810 steps/s;
     fp32 43.1–44.5 steps/s. CPU, torch 2.10, 1 thread, B=1 (no batching).
 
-## Resumed prototype evidence (2026-11-20)
+## Resumed prototype evidence (2026-11-21)
 
-The reduced-vocabulary vanilla carrier passes eight short programs in each of its
-float32 and float64-parameter builds (43 frames / 1,513 forwards per build). It has
-264,771,456 dense / 116,492 nonzero parameters and retains the 8-bit address alias.
-It does not fill the canonical min-param vanilla-build cells; stock RMSNorm still
-uses float32 arithmetic. See `VANILLA_MINPARAM_PROTOTYPE.md`.
+The repaired reduced-vocabulary vanilla carrier passes **25/25 programs in each
+of its float32 and float64-parameter builds**, with identical emitted-token hashes
+(170 frames / 5,975 B1 forwards per build). It has 264,771,456 dense / 122,435
+nonzero parameters, 866 residual dimensions and at most 3,331 FFN units. ENT,
+nested-call storage and full-address word-memory fixes replace the earlier failing
+baseline. The maximum measured total context is 640 positions; byte coherence,
+long history and full ISA remain open. This prototype does not fill the canonical
+minimal-cell translation cells; stock RMSNorm still uses float32 arithmetic.
+See `VANILLA_MINPARAM_QWEN2.md` and the two `controlflow_word_*.json` reports.
 
 The current causal Newton prototype emits 51/51 exact 191-token arithmetic
 traces and all 51 reciprocals meet the within-one target. It uses the actual

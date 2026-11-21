@@ -116,13 +116,19 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   fp64 runner also needs actual stdout and halt comparisons before claiming them.
 
 ### G3b — Vanilla min-param carrier experiment
-- Checkpoint `0ba60101`, integrated as `ec3231b9`.
-- Stock Qwen2 reduced-vocabulary prototype: 264,771,456 dense parameters,
-  116,492 nonzero. Eight programs / 43 frames / 1,513 forwards pass in each
-  tested parameter dtype. The 4-vs-0x10004 alias is reproduced in both.
+- Repaired checkpoint `7fed329d`, integrated as `e32bdbf1`.
+- Stock Qwen2 reduced-vocabulary prototype: **25/25 complete-token programs
+  pass in both float32 and float64**, with identical emitted-token hashes.
+  Each dtype covers 170 frames / 5,975 B1 forwards, at most 640 total positions.
+- The repair fixes ENT, nested-call return storage, seed startup, full-address
+  matching and full-word LI/SI. Geometry is unchanged: 264,771,456 dense /
+  122,435 nonzero parameters, 866/896 dimensions, at most 3,331/3,392 FFN units.
 - This is not a translation of the canonical 217/332-parameter cells; the
   float64-parameter run still uses stock float32 RMSNorm arithmetic.
-- Evidence and remaining scope: `docs/VANILLA_MINPARAM_PROTOTYPE.md`.
+- Byte-coherent memory, long history, full ISA and corpus conformance remain open.
+- Evidence: `docs/VANILLA_MINPARAM_QWEN2.md` and
+  `analysis/vanilla_minparam/controlflow_word_{fp32,fp64}.json`. The original
+  failed baseline and earlier eight-program results remain preserved.
 
 ### G4 — d3200 gamelogic completion
 - **GPU 1 components measured; integrated frame throughput remains unmeasured.**
@@ -178,4 +184,6 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   and the probe-rule lessons).
 - RSS ≤ 8GB, never dense; PYTHONHASHSEED=0; no gh CLI; never bare `git stash`.
 
-- (2026-11-21) vanilla-minparam 35B build: forward-guard PASS, 9/11 byte-exact + 10/11 lockstep vs the shipped fp64 machine (func/loop open).
+- (2026-11-21) reduced-vocabulary carrier repair: 25/25 complete-token programs
+  in each dtype. This supersedes the earlier incomplete control-flow gate;
+  it does not establish equivalence to the minimal-cell implementations.
