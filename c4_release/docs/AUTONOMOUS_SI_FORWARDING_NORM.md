@@ -14,12 +14,12 @@ The two original compiled cases and their corpus evidence are preserved in
 `si_forwarding_original_cases.json`. The baseline model source is from
 `e7269850`, SHA-256 159bda64…; its routes and addresses are correct.
 
-At step 13,row 20 (absolute query position 664), L22 memory attention chooses:
+At step 13, row 20 (absolute query position 664), L22 memory attention chooses:
 
 | Key | Position | Address | Score |
 |---|---:|---|---:|
-| Old SI, step 5,row 30 | 394 | 0xfff4 | 4,917,046 |
-| Current SI early AX byte, step 13,row 6 | 650 | 0xfff4 | 4,917,017 |
+| Old SI, step 5, row 30 | 394 | 0xfff4 | 4,917,046 |
+| Current SI early AX byte, step 13, row 6 | 650 | 0xfff4 | 4,917,017 |
 
 The 29-point wrong-key advantage follows the per-row RMS/amplitude difference:
 old address-phase amplitudes are about 0.999689, current ones about 0.999607–
@@ -65,6 +65,27 @@ hash in `si_forwarding_normanchor_gate.json` matches the frozen tested files.
 Counts include every byte, memory field, marker and HALT; they are not physical
 forward-call counts summed across repeated batch members.
 
+The full coupled fixture coverage now passes **135/135 cases** on frozen
+checkpoint `70cbfaab`: 94 instruction/byte-memory cases, eight history cases,
+27 baseline programs and six widened-fetch cases. This covers **1,574 complete
+frames, 55,225 per-sequence emitted tokens and 24,530 completed physical forward
+calls**. The longest prompt plus output is 6,295 tokens; peak recorded CPU RSS
+was 3,326.35 MiB. Every recorded source hash matches the tested files, including
+model SHA-256 `52a5a66da40cf7bec10d2266bb92835b89a7d890740c3bd3c019c180bf1f9f58`.
+
+This coverage comes from two invocations. The original combined run passed
+131 cases before CUDA ran out of memory during the `jump_767` prefill. Its
+`integrated_normanchor_gate.json` remains unchanged with `complete=false`, and
+the traceback is retained in `integrated_normanchor_gate_interruption.json`.
+After GPU memory became available, the unchanged fetch validator passed only
+the four remaining cases: `jump_767`, `cross_255`, `call_256`, and
+`back_branch_256`. Their results are in
+`integrated_normanchor_fetch_remaining.json`. The failed forward attempt is
+excluded from completed-call counts; its partial kernel work was not measured.
+`integrated_normanchor_coverage.json` records the exact union, report hashes,
+source equality and invocation commands. No aggregate wall time or throughput
+is inferred across the interruption.
+
 This normalization repair does not remove the CAM's positional horizon. It
-also does not establish full-ISA/corpus conformance. The remaining combined
-instruction gate and older live-frame loads are separate tests.
+also does not establish full-ISA/corpus conformance. Long-context BOS parking
+and older live-frame loads beyond these finite fixtures require separate tests.
