@@ -164,12 +164,27 @@ def main():
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--baseline', action='store_true')
     ap.add_argument('--history', action='store_true',help='Also validate the longer memory-history fixtures')
+    ap.add_argument('--arithmetic',action='store_true',help='Include MUL/SHL/SHR and their compiled CPU circuit gate')
+    ap.add_argument('--fetch',action='store_true',help='Include cross-page instruction-fetch fixtures at batch size one')
     ap.add_argument('--batch-size',type=int,default=4)
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
     assert 1 <= args.batch_size <= 4
     torch.set_num_threads(2)
     cases = programs()
+    extra_sources=[]
+    arithmetic_cpu=None
+    fetch_cases={}
+    if args.arithmetic:
+        from c4_min import validate_autonomous_arithmetic as R
+        cases.update(R.programs())
+        arithmetic_cpu=R.cpu_gate()
+        assert arithmetic_cpu['ok'],arithmetic_cpu
+        extra_sources.append(R.__file__)
+    if args.fetch:
+        from c4_min import validate_autonomous_fetch as F
+        fetch_cases=F.programs()
+        extra_sources.append(F.__file__)
     if args.only:
         assert not set(args.only) - set(cases)
         cases = {k:v for k,v in cases.items() if k in args.only}
@@ -180,11 +195,12 @@ def main():
                   band_dimensions=vm.B.D, ffn_units=vm.ffn_units,
                   config=vm.model.config.to_dict(), torch_version=torch.__version__,
                   source_sha256={Path(p).name:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-                                 for p in (A.__file__, G.__file__, __file__)},
-                  build_seconds=time.monotonic()-started, results={}, baseline={},
+                                 for p in (A.__file__, G.__file__, __file__, *extra_sources)},
+                  build_seconds=time.monotonic()-started, results={}, baseline={},fetch={},
                   history={},complete=False,selected_instruction_cases=list(cases),
                   selected_baseline_cases=list(G.programs()) if args.baseline else [],
                   selected_history_cases=list(G.memory_history_programs()) if args.history else [],
+                  selected_fetch_cases=list(fetch_cases),arithmetic_cpu=arithmetic_cpu,
                   baseline_max_steps=20,device=args.device,batch_size_limit=args.batch_size,
                   physical_instruction_forward_calls=0,physical_history_forward_calls=0)
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -224,12 +240,18 @@ def main():
             report['baseline'][name] = result
             save()
             print('baseline',name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
-    results = list(report['results'].values()) + list(report['baseline'].values()) + list(report['history'].values())
+    for name,(code,answer) in fetch_cases.items():
+        result=G.run_case(vm,code,max_steps=8,expected_ax=answer)
+        report['fetch'][name]=result
+        save()
+        print('fetch',name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
+    results = [r for group in ('results','baseline','history','fetch') for r in report[group].values()]
     passed = sum(r['ok'] for r in results)
     report['complete']=True
     report['passed']=passed
     report['total_physical_forward_calls']=(report['physical_instruction_forward_calls']+
-        report['physical_history_forward_calls']+sum(r['forwards'] for r in report['baseline'].values()))
+        report['physical_history_forward_calls']+
+        sum(r['forwards'] for group in ('baseline','fetch') for r in report[group].values()))
     save()
     print(f'{passed}/{len(results)} programs token-exact',flush=True)
     return int(passed != len(results))

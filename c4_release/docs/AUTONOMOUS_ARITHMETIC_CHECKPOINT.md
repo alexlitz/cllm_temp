@@ -107,3 +107,17 @@ long-history memory/role fixes and instruction-fetch widening. LC/SC byte
 coherence, DIV/MOD composition, longer histories, and the 88-program corpus
 remain separate gates. This checkpoint makes no 217/332-parameter minimal
 machine equivalence claim.
+
+## Coupled integration smoke
+
+After merging the refreshed sink, role/operand selector repairs and 16-bit
+instruction fetch, **12/12 programs** pass: six comparison/bitwise/arithmetic
+fixtures plus all six cross-page fetch programs. This covers 101 frames,
+3,547 emitted sequence tokens and 1,723 physical forwards. The compiled CPU
+circuit gate still passes 2,419 cases. The merged model has 478,500 nonzero
+parameters and 889 used dimensions. Source hashes match the completed report
+`analysis/autonomous_qwen05b/integrated_arithmetic_fetch_smoke.json`.
+
+This smoke is distinct from the earlier 79-program integrated gate and the
+isolated 50-program arithmetic gate. Full coupled coverage, including byte
+memory once repaired, remains the next integration gate.
