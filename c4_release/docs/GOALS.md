@@ -23,7 +23,7 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 
 | model | self-host | self-emu | Doom | throughput | in-model Rq | 35B frame | fits |
 |---|---|---|---|---|---|---|---|
-| llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | 24L reciprocal prototype: 51/51 within one; DIV/MOD pending | measured token gates | is the 0.5B config |
+| llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | standalone 24L DIV/MOD: 61/61; strict-frame composition pending | measured token gates | is the 0.5B config |
 | llmvm-fp64 | **yes** (20.93M steps, 4-way) | ISA depth 2; **5/5 default own-forward programs passed** | **1M translated steps, PC/AX/SP/BP exact** (423/s); stdout lengths only | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
 | llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | loop + **5 ALU programs**; **1 own-forward program passed**, battery still active | **100K transitions exact on audited registers/halt/stdout** (28.59/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
 | llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | step-function microbenchmark evidence | logic decode-exact; **2.85 fps component-based estimate**, integrated frame unmeasured | 17.43 µs/host c4-step | yes | 46-nibble → 35B owed | none (136 L deep) |
@@ -45,15 +45,22 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - **New repairs:** recent emitted-zero memory sinks, stronger role-query
   positional selection and marker-safe previous-operand copies. Both formerly
   failing 71-frame memory-history cases now pass in the combined build.
+- **Later integrated milestones:** MUL/SHL/SHR passed 50/50 isolated programs
+  (23 arithmetic plus 27 B1 regressions); 16-bit fetch passed six programs
+  reaching index 767. Their combined smoke passes 12/12 programs, 101 frames,
+  with the earlier memory/history repairs retained. This later smoke is not a
+  rerun of all 79 programs. Evidence: `integrated_arithmetic_fetch_smoke.json`.
 - **Corrected sum15:** push 1–4, load 5, add four times, halt: **14 frames**,
   AX=15. The older five-push description computes 19 and is superseded.
 - **Validation:** 28 fast VM tests passed; the optional GPU pytest was skipped
   because the separate complete CLI GPU gate supplied the measured evidence.
 - **Limits:** measured traces total at most 3,091 prompt+output tokens. The CAM
-  still has a finite RoPE horizon; instruction fetch still matches eight index
-  bits. The word-at-address oracle does not certify byte-coherent overlap.
+  still has a finite RoPE horizon. The later fetch patch matches 16 encoded
+  index bits and passes a 6,295-token prompt+output case with only three
+  executed frames; that does not establish an equally long state history.
+  The word-at-address oracle does not certify byte-coherent overlap.
 - **Next:** finite-history/fetch design; LC/SC byte-coherent memory;
-  multiplication and shift gates; compose corrected divide; the
+  full coupled regression; compose corrected divide; the
   88-program corpus through the genuine loop; full-ISA throughput, self-host,
   self-emulation and Doom. No completed full-ISA claim.
 - Evidence: `docs/AUTONOMOUS_MEMORY_HISTORY.md`,
@@ -61,21 +68,22 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   `analysis/autonomous_qwen05b/integrated_isa_history.json`.
 
 ### G2 — Causal in-model divide (feeds G1)
-- Branch `codex/divide-next`, checkpoint `a9d22b31`; immutable standalone files
-  integrated into canonical at `d554f005`.
-- **Measured now:** **51/51 exact 191-token traces and 51/51 reciprocals within
-  one** of floor(2^40/b), after three Newton iterations. Actual stock model:
-  **24 layers, 494,032,768 parameters**, 896/896 residual channels and at most
-  4,690/4,864 FFN units. One batch of 51 divisors uses 191 physical forwards
-  (9,741 emitted sequence tokens). Build plus run: 38.86 s; peak RSS 3.19 GiB.
-  CPU arithmetic/trace guards: 22 passed.
+- Branch `codex/divide-next`, checkpoint `08b68083`, integrated as `80470a8a`.
+- **Measured now:** **61/61 complete 250-token traces and quotient/remainder
+  pairs exact**, including zero divisors, exact-multiple neighbors and seeded
+  cases. Actual stock model: **24 layers, 494,032,768 parameters**,
+  896/896 residual channels and at most 4,526/4,864 FFN units. One batch of 61
+  uses 250 physical forwards (15,250 emitted sequence tokens). Build plus run:
+  27.77 s; peak RSS 3.20 GiB. CPU arithmetic/trace guards: 25 passed.
+- The retained reciprocal-only checkpoint passes 51/51 exact 191-token traces
+  with reciprocals within one, after three Newton iterations.
 - The preceding two-iteration report retains its measured failures: 48/48
   arithmetic traces exact, 44/48 reciprocals within one, worst error five.
-- **Next:** quotient/remainder, final correction and zero-divisor behavior;
-  composition with the VM's 35-token frame. No completed DIV/MOD or 200k-pair
-  battery claim.
+- **Next:** composition with the VM's strict 35-token frame; the 250-token
+  standalone extension cannot simply be inserted into that contract. No
+  integrated VM DIV/MOD or 200k-pair battery claim.
 - Evidence: `docs/AUTONOMOUS_DIVIDE_05B.md` and
-  `docs/results/autonomous_divide05b_newton3.json`.
+  `docs/results/autonomous_divide05b_divmod.json`.
 
 ### G3 — Doom and self-emulation on the shipped machines
 - **fp64:** 1,000,000 translated steps, PC/AX/SP/BP identical every step,
@@ -162,8 +170,8 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - Autonomous VM: 79/79 programs / 1,020 full frames / 35,779 sequence tokens
   exact in the combined instruction/history gate, including high-address
   word memory, nested calls, signed comparisons, bitwise operations and LEA.
-- Divide: 51/51 exact three-iteration Newton traces and within-one reciprocals
-  on the actual 24-layer stock model; full quotient/remainder remains pending.
+- Divide: 61/61 exact standalone quotient/remainder traces on the actual
+  24-layer stock model; strict 35-token VM composition remains pending.
 
 ## Working agreements that are load-bearing
 
