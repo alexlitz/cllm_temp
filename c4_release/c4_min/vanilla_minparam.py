@@ -118,9 +118,12 @@ class Bands:
         self.IMM_ENT = self._a("IMM_ENT", 32)
         self.PCB = self._a("PCB", 16)
         self.PCB2 = self._a("PCB2", 16)
-        self.MQB = self._a("MQB", 8)
+        self.MQB8 = self._a("MQB8", 8)      # legacy 8-bit query (LEV)
+        self.MQB = self._a("MQB", 16)        # phase pairs: 8 nibbles (cos,sin)
         self.IDXB = self._a("IDXB", 16)
-        self.ADRB = self._a("ADRB", 8)
+        self.ADRB8 = self._a("ADRB8", 8)    # legacy low-byte key (LEV head)
+        self.ADRB = self._a("ADRB", 16)      # phase pairs: 8 nibbles (cos,sin)
+        self.ADRAW = self._a("ADRAW", 24)    # store-row raw address bits (24-bit regime)
         self.VALB = self._a("VALB", 32)
         self.MID = self._a("MID", len(MID_NAMES))
         self.ROLE = self._a("ROLE", 7)
@@ -152,7 +155,6 @@ class Bands:
         self.SPPB2 = self._a("SPPB2", 8)    # prev-frame SP register byte
         self.BCONST = self._a("BCONST", 8)
         self.IMM2 = self._a("IMM2", 32)     # imm << 2
-        self.IMM2P = self._a("IMM2P", 32)   # (imm + 1) << 2
         self.IMM2Q = self._a("IMM2Q", 32)   # 4*imm + 3 (= IMM2 | 3): the ENT
         #   B-operand constant, PURE WIRING from IMMB (the TB->IMM1->IMM2P
         #   increment chain was same-layer dead: every unit read a band the
@@ -178,7 +180,6 @@ class Bands:
         self.THI = self._a("THI", 16)
         self.CA = self._a("CA", 1)
         self.EQ = self._a("EQ", 1)
-        self.MATCH = self._a("MATCH", 1)
         self.BYTEPOS = self._a("BYTEPOS", 1)
         self.NADD = self._a("NADD", 1)          # suppress adder on non-adder rows
         self.LMATCH = self._a("LMATCH", 1)    # memcam hit a real G_MEME key
@@ -481,7 +482,7 @@ def build(device: Optional[str] = None, verbose: bool = False,
     # Novel geometry: 885 used residual dimensions, maximum 3,364 FFN units.
     # The lower vocabulary reduces dense storage; it does not reproduce the
     # canonical min-parameter cells or their parameter census.
-    cfg = Qwen2Config(vocab_size=VBASE + 1024, hidden_size=896,
+    cfg = Qwen2Config(vocab_size=VBASE + 1024, hidden_size=960,
                       intermediate_size=3392, num_hidden_layers=24,
                       num_attention_heads=14, num_key_value_heads=2,
                       head_dim=64, rope_theta=1_000_000.0,
@@ -956,10 +957,12 @@ def _wire(model, B: Bands, ffn: FFN):
     for j in range(4):                          # SPPB2: prev SP byte j
         bytecopy(5, 6 + j, f"sppb2_{j}",
                  {25 + j: 35 + (25 + j) - (11 + j)}, iSP, B.SPPB2[0])
-    for j in range(1):                          # MEM addr absorb (low byte)
+    for j in range(3):                          # MEM addr absorb: bytes 0-2
         h = H(5, 10 + j, f"madrb{j}")
         h.sel_dim(B, B.G_MEME[0], float(7 - j)).sel_k().qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISBYTE[0]).v_bits(B)
-        h.o_bits(B, B.ADRB[0] + 8 * j)
+        h.o_bits(B, B.ADRAW[0] + 8 * j)
+        if j == 0:
+            h.o_bits(B, B.ADRB8[0])            # legacy low byte (LEV head)
 
     # ------------------------------------------------------------------ L6
     vmap(6, 0, "bits")
@@ -977,28 +980,47 @@ def _wire(model, B: Bands, ffn: FFN):
 
     # ------------------------------------------------------------------ L9
     vmap(22, 1, "valb")
-    n_mem = 8
     Gm = G_MEM
-    h = H(22, 7, "memcam")
-    for b in range(n_mem):
+    # legacy 8-bit head (LEV ONLY; raw lanes MQB8/ADRB8)
+    h = H(22, 6, "memcam8")
+    for b in range(8):
         p = MATCH_PAIR0 + b
-        h.Q[p, B.MQB[0] + b] += Gm        # symmetric +-1.5 pattern match
-        h.K[p, B.ADRB[0] + b] += Gm
-    Pg = 2000.0                            # load-enable: +4e6; 1-bit
-    # mismatch costs 4.5*G_MEM^2 = 2.2e7 -> sink wins (ZFOD exact)
-    h.Q[GATE_PAIR, B.LMQ[0]] += 2 * Pg
-    h.Q[GATE_PAIR, 0] += -Pg
-    h.K[GATE_PAIR, B.G_MEME[0]] += 2 * Pg
+        h.Q[p, B.MQB8[0] + b] += Gm
+        h.K[p, B.ADRB8[0] + b] += Gm
+    Pg = 2000.0
+    h.Q[GATE_PAIR, op_dim(isa.LEV)] += 2 * Pg   # LEV-only (match lanes are
+    h.Q[GATE_PAIR, 0] += -Pg                      # LEV-filled; else it reads
+    h.K[GATE_PAIR, B.G_MEME[0]] += 2 * Pg         # stale stores on LI/STK
     h.K[GATE_PAIR, 0] += -Pg
-    # recency lane doubles as the load-enable gate: -R^2 keeps every store key
-    # below the sink on non-load rows; +R^2 cos(theta Delta) breaks ties toward
-    # the latest store among exact matches (theta_23 monotone over ~64k tokens).
+    h.Q[REC_PAIR, op_dim(isa.LEV)] += 2 * R_REC
+    h.Q[REC_PAIR, 0] += -R_REC
+    h.K[REC_PAIR, B.G_MEME[0]] += 2 * R_REC
+    h.K[REC_PAIR, 0] += -R_REC
+    h.K[REC_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += 2 * R_REC
+    h.vw[h.kb + 63, B.G_MEME[0]] = 1.0
+    h.ow[B.LMATCH[0], h.qb + 63] = 1.0
+    for j in range(32):
+        h.vw[h.kb + j, B.VALB[0] + j] = 1.0
+        h.ow[B.LMV[0] + j, h.qb + j] = 1.0
+    # NEW phase head: 32-bit address identity — 8 rope pairs x one base-16
+    # digit as (cos, sin) at Q-rows (p, p+HALFH); the VM fork's recipe.
+    import math as _m
+    h = H(22, 7, "memcam")
+    for nib in range(8):
+        p = MATCH_PAIR0 + nib
+        for component in range(2):
+            h.Q[p + component * HALFH, B.MQB[0] + 2 * nib + component] += Gm
+            h.K[p + component * HALFH, B.ADRB[0] + 2 * nib + component] += Gm
+    sink_gain = _m.sqrt(7.96) * Gm
+    h.Q[GATE_PAIR, 0] += sink_gain
+    h.K[GATE_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += sink_gain
     h.Q[REC_PAIR, B.LMQ[0]] += 2 * R_REC
     h.Q[REC_PAIR, 0] += -R_REC
     h.K[REC_PAIR, B.G_MEME[0]] += 2 * R_REC
     h.K[REC_PAIR, 0] += -R_REC
-    h.vw[h.kb + 63, B.G_MEME[0]] = 1.0     # winner's key-ness: 1 for a
-    h.ow[B.LMATCH[0], h.qb + 63] = 1.0     # real store, 0 for the BOS sink
+    h.K[REC_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += 2 * R_REC
+    h.vw[h.kb + 63, B.G_MEME[0]] = 1.0
+    h.ow[B.LMATCH[0], h.qb + 63] = 1.0
     for j in range(32):
         h.vw[h.kb + j, B.VALB[0] + j] = 1.0
         h.ow[B.LMV[0] + j, h.qb + j] = 1.0
@@ -1321,19 +1343,59 @@ def _wire(model, B: Bands, ffn: FFN):
     # (SUMBITS OR units + ZB removed: bands reclaimed; cmp/LEV rewire when gated)
 
     # ---- MQB routing + LMQ (L7 FFN; bp+4 route at L8) ----------------------
+    import math as _m2
+    def _phase_luts(rows_conds, src0, nib_hi, tag):
+        """Phase-encode +-1.5 pattern address bits (src0) into MQB (cos, sin)
+        per nibble, 2/3-signed conds ((2/3)*(+-1.5) = +-1 symmetric)."""
+        for conds, _t in rows_conds:
+            npos = sum(1.0 for _, c in conds if c > 0)
+            for nib in range(0, nib_hi):
+                for value in range(16):
+                    cs = list(conds)
+                    for bit in range(4):
+                        cs.append((src0 + 4 * nib + bit,
+                                   2.0 / 3.0 if (value >> bit) & 1
+                                   else -2.0 / 3.0))
+                    ang = 2 * _m2.pi * value / 16
+                    unit(21, cs, [(ONE, 1.0)],
+                         [(B.MQB[0] + 2 * nib, _m2.cos(ang)),
+                          (B.MQB[0] + 2 * nib + 1, _m2.sin(ang))],
+                         npos + 4 - 0.5)
+            for nib in range(nib_hi, 8):   # 24-bit sources: digit 0 = (1, 0)
+                unit(21, conds, [(ONE, 1.0)],
+                     [(B.MQB[0] + 2 * nib, 1.0)], npos - 0.5)
+
+    _li_rows = []
     for m in range(5, 9):
         for o in (isa.LI, isa.LC):
-            copy_units(21, [(msel(m), 1.0), (op_dim(o), 1.0)], 1.5,
-                       B.QAXB[0], B.MQB[0])
+            _li_rows.append(([(msel(m), 1.0), (op_dim(o), 1.0)], 1.5))
             unit(21, [(msel(m), 1.0), (op_dim(o), 1.0)], [(0, 1.0)],
                  [(B.LMQ[0], 1.0)], 1.5)
+    _phase_luts(_li_rows, B.QAXB[0], 6, "li")
+    _stk_rows = []
     for m in range(20, 24):
         cs = [(msel(m), 1.0), (op_dim(isa.PSH), -1.0), (op_dim(isa.JSR), -1.0)]
-        copy_units(21, cs, 0.5, B.QSPB[0], B.MQB[0])
+        _stk_rows.append((cs, 0.5))
         unit(21, cs, [(0, 1.0)], [(B.LMQ[0], 1.0)], 0.5)
+    _phase_luts(_stk_rows, B.QSPB[0], 6, "stk")
+    # store-row keys: phase-encode ADRAW (24 pattern bits; nibbles 6-7 = 0
+    # constants, matching the 24-bit query regime) into ADRB
+    for nib in range(6):
+        for value in range(16):
+            cs = [(B.G_MEME[0], 1.0)]
+            for bit in range(4):
+                cs.append((B.ADRAW[0] + 4 * nib + bit,
+                           2.0 / 3.0 if (value >> bit) & 1 else -2.0 / 3.0))
+            ang = 2 * _m2.pi * value / 16
+            unit(21, cs, [(ONE, 1.0)],
+                 [(B.ADRB[0] + 2 * nib, _m2.cos(ang)),
+                  (B.ADRB[0] + 2 * nib + 1, _m2.sin(ang))], 4.5)
+    for nib in range(6, 8):
+        unit(21, [(B.G_MEME[0], 1.0)], [(ONE, 1.0)],
+             [(B.ADRB[0] + 2 * nib, 1.0)], 0.5)
     for m in range(15, 19):
         copy_units(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
-                   B.QBPB[0], B.MQB[0])
+                   B.QBPB[0], B.MQB8[0])
         unit(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], [(0, 1.0)],
              [(B.LMQ[0], 1.0)], 1.5)
     # PC rows LEV: MQB query = (bp + 4) & 255, byte 0 only (8-bit CAM).
@@ -1356,7 +1418,7 @@ def _wire(model, B: Bands, ffn: FFN):
         unit(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], [(0, 1.0)],
              [(B.LMQ[0], 1.0)], 1.5)
         copy_units(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
-                   B.MQB4[0], B.MQB[0])    # PC rows query bp+4; BP rows
+                   B.MQB4[0], B.MQB8[0])   # PC rows query bp+4; BP rows
                                           # (m 15-18) keep MQB = QBPB = bp
 
     # ---- cmp flags at row 33 (L8 attn reads, L9 FFN) ------------------------

@@ -85,3 +85,46 @@ Remains: JSR/ENT/LEV BP byte (one B/CIN leak), loop STK row, MUL/DIV/MOD
 (awaiting the divide unit), fp32 variant, host-embedding into the named zoo
 hosts (coordinate with `docs/ZOO_HOST_EMBED_VALIDATION.md` recipes), GPU
 timing.
+
+
+## Phase-CAM widening attempt (2026-11-21, WIP preserved)
+
+Ported the VM fork's nibble-pair recipe (32-bit address identity; 8 rope pairs
+x one base-16 digit as (cos, sin) at Q-rows (p, p+HALFH); sink at sqrt(7.96)xGm
+with the BOS recency baseline; LUT units with 2/3-coefficients on the +-1.5
+pattern bands). Preserved at `c4_min/_widen/vanilla_minparam_phasecam_wip.py`
+(reverted from live; the tree is back to the 10/10-machine-lockstep state,
+re-verified). Measured during the attempt: **store-side key phases decode
+EXACTLY** (the PSH store at 65532 read back as 0xfffc from the residual
+bands), and **si_li's loads passed 7/7 in machine lockstep** (AX=65 read from
+mem[0x30]) — the phase CAM finds exact stores. Remaining defect, precisely
+scoped: the QUERY-side LUT units mis-encode (probe: STK-row MQB decodes
+0x111111 where 65536 = digit-3-at-nibble-2 expected; zero-digits decode as 1;
+junk on non-query rows) — and both heads needed LEV-only gating on the legacy
+8-bit head's GATE and REC lanes (it otherwise attends stale stores recency-only
+and poisons LMV). Next session: fix the query LUTs (suspect the silu-gain
+scaling of the (cos, sin) write coefficients vs the decode), re-gate loop
+(its STK case is the adjudicated one), then corpus/fp32/host-embed.
+
+
+## 2026-11-21 (2): PHASE CAM COMPLETE + corpus blocker named
+
+- **The phase CAM landed clean** (5072409e): 32-bit address identity via 8
+  rope pairs x base-16 digit (cos, sin); legacy 8-bit head kept for LEV
+  (LEV-gated on GATE and REC). Full battery **10/11 vs ref, 11/11 machine
+  lockstep** — loop 10/10 BOTH gates (the adjudicated STK case CLOSED),
+  si_li 7/7. Config: hidden 960 (band headroom), FFN 3,392, vocab 2,048.
+  Root cause of the first attempt's failure: the original port left the OLD
+  raw copy_units filling MQB alongside the LUTs (double-fill) — the rebuild
+  replaced every fill.
+- **Corpus blocker, precisely named (bd2964e0 state, 0/24)**: compiled
+  programs push a WIDE value in the prologue (the argv pointer 98312) and
+  the STK row emits only its low nibble (8) — the multi-byte push dies at
+  byte 1. My carrier forked the parent engine at 4ef70481, BEFORE the
+  parent completed the wraparound-carry machinery (their pieces d/e, sum15
+  milestone, 86/88 corpus). **Next session's first task is mechanical:
+  port the parent's post-4ef70481 wraparound completion** (their commits
+  2b347acc..89696d78) into this carrier, then the corpus gate.
+- PB4S (STK-ENT old-BP row) reverted twice with an identical corruption
+  signature — L6-head interplay; needs its own probe session. func remains
+  4/4 machine-lockstep with only that STK value row open.
