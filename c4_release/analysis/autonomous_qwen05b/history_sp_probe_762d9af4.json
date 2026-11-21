@@ -1,0 +1,579 @@
+{
+  "status": "frozen diagnostic observation of old source; not AR validation or a current-source benchmark",
+  "source_commit": "762d9af4982e0a88fd1c3b9a37df3ee246d78b9f",
+  "source_sha256": {
+    "autonomous_qwen05b.py": "e6503859f8de386165395e70301612296a301f1d36d350e7377ff469404fa9cf",
+    "validate_autonomous_qwen05b.py": "382970350b1c239f07ca555f43c261cee972885276b4bc8a08bbe1cd732dae93",
+    "probe_history_sp.py": "0f196d2d10162d6a2ba176fb8b1546602bc3d5605f3ba9e273528ed8f07ba555"
+  },
+  "teacher_forced": true,
+  "method": "One full-prefix stock-model forward, use_cache=False, logits_to_keep=1; hooks capture selected residual rows and reconstruct only selected causal attention queries.",
+  "prompt_tokens": 605,
+  "prefix_tokens": 2614,
+  "target_output_index": 2009,
+  "physical_gpu": 1,
+  "attention_implementation": "sdpa",
+  "original_measurement": {
+    "last_token": 100001,
+    "expected_last_token": 100000,
+    "wall_seconds": 27.521578610874712,
+    "peak_rss_mib": 3280.375,
+    "gpu_peak_allocated_mib": 2083.4755859375
+  },
+  "sparse_band_threshold": 0.0001,
+  "observations": {
+    "step56_row13": {
+      "position": 2578,
+      "prediction": {
+        "next_token": 100000,
+        "expected_token": 100000,
+        "top_tokens": [
+          100000,
+          100001,
+          100002,
+          100004
+        ],
+        "top_logits": [
+          8999742.0,
+          8999734.0,
+          8999726.0,
+          8999726.0
+        ]
+      },
+      "role_after_L0": {
+        "2": 1.0
+      },
+      "bidx_after_L0": {
+        "2": 1.0
+      },
+      "msel_after_L0": {
+        "13": 0.9999973
+      },
+      "fetched_op_after_L2": {
+        "39": 0.9999876
+      },
+      "operands_after_L3": {
+        "PREVB": [
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809
+        ],
+        "A_BITS": [
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06
+        ],
+        "B_BITS": [
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0
+        ]
+      },
+      "copied_operands_after_L6": {
+        "A2B": [
+          0.9999158,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06
+        ],
+        "B2B": [
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0
+        ]
+      },
+      "wrap_after_L9": {
+        "TLO": {
+          "1": 0.9993866
+        },
+        "THI": {
+          "0": 0.9996981
+        },
+        "CA": {}
+      },
+      "controls_after_L21": {
+        "BYTEPOS": 0.9999747,
+        "EMITSB": 0.9999799,
+        "NADD": -0.0,
+        "CIN": -0.0,
+        "EQ": 0.9980763,
+        "CA": -0.0
+      }
+    },
+    "step57_row13": {
+      "position": 2613,
+      "prediction": {
+        "next_token": 100001,
+        "expected_token": 100000,
+        "top_tokens": [
+          100001,
+          100017,
+          100000,
+          100003
+        ],
+        "top_logits": [
+          192261.125,
+          192261.03125,
+          192261.03125,
+          192261.015625
+        ]
+      },
+      "role_after_L0": {
+        "0": 1.0,
+        "2": 1.0
+      },
+      "bidx_after_L0": {
+        "0": 1.0,
+        "2": 1.0
+      },
+      "msel_after_L0": {
+        "1": 0.999997,
+        "3": 0.999997,
+        "11": 0.999997,
+        "13": 0.999997
+      },
+      "fetched_op_after_L2": {
+        "1": 0.9999869
+      },
+      "operands_after_L3": {
+        "PREVB": [
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809,
+          -1.4999809
+        ],
+        "A_BITS": [
+          2.53e-05,
+          2.53e-05,
+          2.53e-05,
+          2.53e-05,
+          2.53e-05,
+          2.53e-05,
+          2.53e-05,
+          2.53e-05
+        ],
+        "B_BITS": [
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0
+        ]
+      },
+      "copied_operands_after_L6": {
+        "A2B": [
+          0.9999158,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06,
+          6.3e-06
+        ],
+        "B2B": [
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0,
+          -0.0
+        ]
+      },
+      "wrap_after_L9": {
+        "TLO": {
+          "1": 0.9993713
+        },
+        "THI": {
+          "0": 0.9996829
+        },
+        "CA": {}
+      },
+      "controls_after_L21": {
+        "BYTEPOS": 1.9999449,
+        "EMITSB": 3.999913,
+        "NADD": -0.0,
+        "CIN": 0.9998453,
+        "EQ": 2.9978657,
+        "CA": -0.0
+      }
+    }
+  },
+  "attention": {
+    "L0_role1": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 2577,
+            "frame": 56,
+            "offset": 12,
+            "token": 100000,
+            "score": 19757.955078125,
+            "probability": 1.0
+          },
+          {
+            "position": 535,
+            "region": "prompt",
+            "token": 100000,
+            "score": 19319.728515625,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 570,
+            "region": "prompt",
+            "token": 100258,
+            "score": 19798.154296875,
+            "probability": 1.0
+          },
+          {
+            "position": 2612,
+            "frame": 57,
+            "offset": 12,
+            "token": 100000,
+            "score": 19757.955078125,
+            "probability": 3.4809766089216846e-18
+          }
+        ],
+        "intended": null
+      }
+    },
+    "L0_role2": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 2576,
+            "frame": 56,
+            "offset": 11,
+            "token": 100000,
+            "score": 19757.955078125,
+            "probability": 1.0
+          },
+          {
+            "position": 534,
+            "region": "prompt",
+            "token": 100000,
+            "score": 19319.734375,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 569,
+            "region": "prompt",
+            "token": 100306,
+            "score": 19798.1328125,
+            "probability": 1.0
+          },
+          {
+            "position": 2611,
+            "frame": 57,
+            "offset": 11,
+            "token": 100000,
+            "score": 19757.955078125,
+            "probability": 3.556572645102906e-18
+          }
+        ],
+        "intended": null
+      }
+    },
+    "L0_role3": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 2575,
+            "frame": 56,
+            "offset": 10,
+            "token": 100260,
+            "score": 20241.974609375,
+            "probability": 1.0
+          },
+          {
+            "position": 533,
+            "region": "prompt",
+            "token": 100000,
+            "score": 19319.71484375,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 2610,
+            "frame": 57,
+            "offset": 10,
+            "token": 100260,
+            "score": 20241.9765625,
+            "probability": 1.0
+          },
+          {
+            "position": 568,
+            "region": "prompt",
+            "token": 100000,
+            "score": 19319.794921875,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      }
+    },
+    "L1_pcb0": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 2531,
+            "frame": 55,
+            "offset": 1,
+            "token": 100056,
+            "score": 30442.16796875,
+            "probability": 1.0
+          },
+          {
+            "position": 489,
+            "region": "prompt",
+            "token": 100265,
+            "score": 29074.603515625,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 806,
+            "frame": 5,
+            "offset": 26,
+            "token": 100000,
+            "score": 47599.79296875,
+            "probability": 1.0
+          },
+          {
+            "position": 2296,
+            "frame": 48,
+            "offset": 11,
+            "token": 100000,
+            "score": 47439.65234375,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      }
+    },
+    "L2_fetch_op": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 456,
+            "region": "prompt",
+            "token": 100000,
+            "score": 4168.2919921875,
+            "probability": 1.0
+          },
+          {
+            "position": 464,
+            "region": "prompt",
+            "token": 100000,
+            "score": 3158.095458984375,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 8,
+            "region": "prompt",
+            "token": 100000,
+            "score": 4166.96044921875,
+            "probability": 1.0
+          },
+          {
+            "position": 16,
+            "region": "prompt",
+            "token": 100000,
+            "score": 3157.9208984375,
+            "probability": 0.0
+          }
+        ],
+        "intended": null
+      }
+    },
+    "L3_prevb": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 2544,
+            "frame": 55,
+            "offset": 14,
+            "token": 100000,
+            "score": 35422.59765625,
+            "probability": 1.0
+          },
+          {
+            "position": 502,
+            "region": "prompt",
+            "token": 100000,
+            "score": 34645.7109375,
+            "probability": 0.0
+          }
+        ],
+        "intended": {
+          "position": 2544,
+          "frame": 55,
+          "offset": 14,
+          "token": 100000,
+          "score": 35422.59765625,
+          "probability": 1.0
+        }
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 2579,
+            "frame": 56,
+            "offset": 14,
+            "token": 100000,
+            "score": 35422.546875,
+            "probability": 1.0
+          },
+          {
+            "position": 537,
+            "region": "prompt",
+            "token": 100265,
+            "score": 33809.09765625,
+            "probability": 0.0
+          }
+        ],
+        "intended": {
+          "position": 2579,
+          "frame": 56,
+          "offset": 14,
+          "token": 100000,
+          "score": 35422.546875,
+          "probability": 1.0
+        }
+      }
+    },
+    "L6_wacopy": {
+      "step56_row13": {
+        "top": [
+          {
+            "position": 2577,
+            "frame": 56,
+            "offset": 12,
+            "token": 100000,
+            "score": 5060.3212890625,
+            "probability": 1.0
+          },
+          {
+            "position": 535,
+            "region": "prompt",
+            "token": 100000,
+            "score": 4949.3818359375,
+            "probability": 0.0
+          }
+        ],
+        "intended": {
+          "position": 2577,
+          "frame": 56,
+          "offset": 12,
+          "token": 100000,
+          "score": 5060.3212890625,
+          "probability": 1.0
+        }
+      },
+      "step57_row13": {
+        "top": [
+          {
+            "position": 2612,
+            "frame": 57,
+            "offset": 12,
+            "token": 100000,
+            "score": 5060.31298828125,
+            "probability": 1.0
+          },
+          {
+            "position": 570,
+            "region": "prompt",
+            "token": 100258,
+            "score": 4829.80224609375,
+            "probability": 0.0
+          }
+        ],
+        "intended": {
+          "position": 2612,
+          "frame": 57,
+          "offset": 12,
+          "token": 100000,
+          "score": 5060.31298828125,
+          "probability": 1.0
+        }
+      }
+    }
+  },
+  "diagnosis": "L0 role1 selects distant seed PC marker570 instead of nearby byte2612 at query2613; spurious PC role makes row selectors multihot, corrupts fetch and carry gating. PREVB and wacopy select their intended positions.",
+  "selector_sidelobe": {
+    "displacement_error": 2042,
+    "fraction_of_peak": 0.9779504975510357,
+    "original_margin_scan_range": [
+      -96,
+      96
+    ]
+  },
+  "provenance": {
+    "original_script_path": "c4_release/analysis/autonomous_qwen05b/probes/frozen/probe_history_sp_762d9af4.py",
+    "original_script_sha256": "0f196d2d10162d6a2ba176fb8b1546602bc3d5605f3ba9e273528ed8f07ba555",
+    "original_full_report_path_at_capture": "/tmp/probe_history_sp.json",
+    "original_full_report_sha256": "7b747bb94873315060d164736e74e70b71650f610b06ef229874e9a8db1baa52",
+    "original_full_report_in_repository": false,
+    "portable_probe_path": "c4_release/analysis/autonomous_qwen05b/probes/probe_history_sp.py",
+    "portable_probe_sha256": "8c0047a5dd6db2e517bb414224b9c08f6fd10cfde4a2d7cefc367366c5a9b93e",
+    "portable_probe_has_been_executed_on_gpu": false,
+    "transformation": "Original script preserved byte-for-byte. Portable version wraps execution in main; accepts source root/device/output; resolves device-aware CUDA accounting and optional CPU operation; records actual source/device metadata. Teacher-forced fixture, hooks, attention reconstruction and logits_to_keep=1 remain unchanged. Bytecode-cache writes to the source checkout are disabled.",
+    "limits": "Frozen source hashes match commit762d9af4. The original timing includes model construction and diagnostic hooks. No GPU run of the portable script or newer role-query fix is claimed."
+  }
+}
