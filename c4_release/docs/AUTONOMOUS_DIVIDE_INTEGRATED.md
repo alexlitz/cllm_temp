@@ -91,8 +91,10 @@ python -u c4_release/c4_min/validate_divide_integrated_regression.py --device cu
 
 The frozen128-program regression fixture includes44 comparison/bitwise/LEA,
 23 MUL/shift,20 byte-memory,27 baseline,8 history, and6 fetch programs. It is
-running separately at this checkpoint; no pass claim is made before its
-report is complete. Its fixture JSON pins concrete instructions and source
+complete: **128/128 programs passed**, with no token mismatch. The report
+records 23302 physical forward calls and 52453 emitted sequence tokens.
+Peak RSS was 3.22GiB; CUDA peak allocated was 6.78GiB, including
+the large cross-page fetch prefill. Wall time was 1340.78s on the shared GPU. Its fixture JSON pins concrete instructions and source
 hashes without importing a mutable canonical builder.
 
 The three-anchor normalization has its own documented finite background
