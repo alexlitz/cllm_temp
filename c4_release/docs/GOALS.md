@@ -31,6 +31,17 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 ## Goal list (ordered)
 
 ### G1 — Autonomous 0.5B VM
+- **88-program C corpus with the full ISA (2026-11-21, @ 85ce9aec): 86/88
+  byte-exact** through the genuine AR loop (input_ids only, default causal
+  mask). Plain divmod build 85/88 (69,397 forwards / 134,522 tokens); the
+  phasecomp wrapper (channel 894) 86/88 (64,013 / 131,556 / 1,819 s), also
+  passing the divmod CUDA gate 34/34. The two loop_sum failures (450/451)
+  share one root: the step-357 memory read at identical index 12,516
+  (~12.9k positions) reads 0x00 post-compensation vs 0xF4 aliased garbage
+  pre-compensation — the CAM's positional address/recency machinery at ~13k
+  positions, which the phase-compensation checkpoint explicitly scopes out
+  (recency-lane redesign = remaining work). Reports:
+  `analysis/autonomous_qwen05b/corpus88_divmod_{plain,phasecomp}.json`.
 - **Measured normalized checkpoint:** **135/135 programs, 1,574 complete frames,
   55,225 emitted sequence tokens and 24,530 completed physical forwards**. Every byte,
   marker, zero non-store field and final stop token matches the reference.
