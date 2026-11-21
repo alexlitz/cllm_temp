@@ -44,3 +44,19 @@ def test_overlapping_word_stores_compose_bytes():
     rows=trace(store(0x10004,0x11223344)+store(0x10006,0xaabbccdd)+
                [('IMM',0x10004),('LI',0),('HALT',0)])
     assert rows[9]['ax']==0xccdd3344
+
+
+def test_ent_allocation_wraps_before_stack_read():
+    rows=trace([('ENT',0x40000000),('HALT',0)])
+    assert rows[0]['sp']==rows[0]['bp']==0xfffc
+    assert rows[0]['stk']==0x10000
+
+
+def test_model_gate_fixtures_have_literal_answers():
+    from c4_min.validate_autonomous_byte_memory import programs
+    for name,(code,answers,fields) in programs().items():
+        rows=byte_ref_steps(code)
+        assert rows[-1]['halt'], name
+        assert {step:rows[step]['ax'] for step in answers}==answers, name
+        for step,want in fields.items():
+            assert {k:rows[step][k] for k in want}==want, name

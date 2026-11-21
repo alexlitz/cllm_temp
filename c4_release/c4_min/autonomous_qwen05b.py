@@ -6,7 +6,7 @@ parameters). Execution uses only input_ids and the default causal KV cache:
 prefill the program/seed tokens, then one forward and argmax per emitted token.
 Each instruction emits a 35-token frame, followed by a stop token on HALT.
 
-The implemented word-memory path uses all 32 address and value bits. Eight
+The experimental byte-memory path uses all 32 address and value bits. Eight
 nibble phase pairs encode addresses; slow RoPE and recency select emitted
 stores, with a BOS zero sink for absent words. This has a finite positional
 horizon, not unrestricted 32-bit memory conformance. Instruction fetch still
@@ -140,7 +140,11 @@ class Bands:
         self.ZAX = self._a("ZAX", 1)
         self.LST = self._a("LST", 1)
         self.LMQ = self._a("LMQ", 1)
-        self.LMV = self._a("LMV", 32)
+        self.LMV = self._a("LMV", 32)  # preserve downstream residual offsets
+        self.MBYTE = (self.LMV[0] + 8, 8)  # actual emitted key/sink byte
+        self.KCARRY = (self.LMV[0] + 16, 7)
+        self.QOFF = (self.LMV[0] + 24, 8)
+        self.LMV = (self.LMV[0], 8)
         self.A_BITS = self._a("A_BITS", 8)
         self.B_BITS = self._a("B_BITS", 8)
         self.ANIB = self._a("ANIB", 32)    # 16 lo + 16 hi nibble slots
@@ -148,9 +152,9 @@ class Bands:
         self.PREVB = self._a("PREVB", 8)
         self.STKB = self._a("STKB", 8)
         self.AXB2 = self._a("AXB2", 8)
-        self.QAXB = self._a("QAXB", 16)     # phases of all four previous AX bytes
+        self.QAXB = self._a("QAXB", 32)     # phases of all four previous AX bytes
         self.QBPB = self._a("QBPB", 32)     # previous BP, full-width bit pattern
-        self.QSPB = self._a("QSPB", 16)     # phases of all four emitted SP bytes
+        self.QSPB = self.QAXB     # phases of all four emitted SP bytes
         self.CPAXB = self._a("CPAXB", 8)    # this-frame AX' byte (per-row)
         self.CPSPB = self._a("CPSPB", 8)    # this-frame SP' byte (per-row)
         self.CPSTKB = self._a("CPSTKB", 8)   # prev-frame STK register byte
@@ -232,8 +236,13 @@ CMP_OPS = {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
 BW_OPS = {isa.OR, isa.XOR, isa.AND}
 ARITH_OPS = {isa.MUL, isa.SHL, isa.SHR}
 OPS_WIRED = sorted([isa.LEA, isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.JMP, isa.BZ, isa.BNZ,
+<<<<<<< HEAD
                     isa.LI, isa.SI, isa.SC, isa.JSR, isa.ENT, isa.ADJ, isa.LEV,
                     isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS))
+=======
+                    isa.LI, isa.LC, isa.SI, isa.SC, isa.JSR, isa.ENT, isa.ADJ, isa.LEV,
+                    isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS))
+>>>>>>> b94d76e2 (Implement byte-memory candidate; freeze 15-of-16 gate and overlap failure)
 EVAL_SCALE = 8.0     # emission one-hot write magnitude
 
 # ----------------------------------------------------------- frame codec ----
@@ -274,6 +283,7 @@ def decode_frame_ids(f: List[int]) -> Dict[str, int]:
 
 # ------------------------------------------------- per-step reference -------
 def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
+<<<<<<< HEAD
     """Independent 32-bit word-state oracle, evaluated after model execution.
 
     LI/SI load/store full words; the older nibble interpreter's byte truncation
@@ -370,6 +380,11 @@ def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
         steps.append(dict(pc=pc & M, ax=ax & M, sp=sp & M, bp=bp & M,
                           stk=mem.get(sp, 0) & M, mrow=mrow, op=op, halt=0))
     return steps
+=======
+    """Independent byte-memory reference; never supplied to the model."""
+    from .byte_memory_oracle import byte_ref_steps
+    return byte_ref_steps(code, max_steps)
+>>>>>>> b94d76e2 (Implement byte-memory candidate; freeze 15-of-16 gate and overlap failure)
 
 
 # ============================================================== attention ===
@@ -1050,14 +1065,14 @@ def _wire(model, B: Bands, ffn: FFN):
     unit(21, [(B.BYTEPOS[0], 1.0), (B.TLO[0] + 15, 1.0), (B.THI[0] + 15, 1.0),
               (B.EQ[0], -1.0)], [(0, 1.0)], [(B.CIN[0], 1.0)], 2.5)
     for j in range(4):
-        phasecopy(3, (4, 5, 6, 13)[j], f"qaxb{j}",
-                  {o: 35 + o - (6 + j) for o in range(5, 9)}, iAX, B.QAXB[0] + 4 * j)
+        bytecopy(3, (4, 5, 6, 13)[j], f"qaxb{j}",
+                  {o: 35 + o - (6 + j) for o in range(5, 9)}, iAX, B.QAXB[0] + 8 * j)
     for j in range(3):
-        phasecopy(3, 7 + j, f"qspb{j}",
+        bytecopy(3, 7 + j, f"qspb{j}",
                  {20 + r: (20 + r) - (11 + j) for r in range(4)}, iSP,
-                 B.QSPB[0] + 4 * j)
-    phasecopy(6, 4, "qspb3", {20 + r: 20 + r - 14 for r in range(4)},
-              iSP, B.QSPB[0] + 12)
+                 B.QSPB[0] + 8 * j)
+    bytecopy(6, 4, "qspb3", {20 + r: 20 + r - 14 for r in range(4)},
+              iSP, B.QSPB[0] + 24)
     for j in range(4):
         bytecopy(3, (10, 11, 12, 3)[j], f"qbpb{j}",
                  {**{15 + r: 35 + (15 + r) - (16 + j) for r in range(4)},
@@ -1066,11 +1081,23 @@ def _wire(model, B: Bands, ffn: FFN):
                   **{r: 35 + r - (16 + j) for r in range(5)}},
                  iBP,                          # SP rows too: LEV's sp' = bp+8
                  B.QBPB[0] + 8 * j)
-    for o in sorted(STORE_OPS):                 # G_MEME (L3 FFN)
-        unit(3, [(op_dim(o), 1.0), (msel(33), 1.0)], [(0, 1.0)],
-             [(B.G_MEME[0], 1.0)])
+    # Byte keys: four real emitted MEM values, and early SI/SC AX values.
+    # The early keys forward the current store to STK before MEM emits.
+    for o in sorted(STORE_OPS):
+        for offset in ((30,) if o == isa.SC else range(30, 34)):
+            unit(3, [(op_dim(o), 1.0), (msel(offset), 1.0)], [(0, 1.0)],
+                 [(B.G_MEME[0], 1.0)], 1.5)
+    for o in (isa.SI, isa.SC):
+        for offset in ((6,) if o == isa.SC else range(6, 10)):
+            unit(3, [(op_dim(o), 1.0), (msel(offset), 1.0)], [(0, 1.0)],
+                 [(B.G_MEME[0], 1.0)], 1.5)
     unit(3, [(msel(33), 1.0), (B.LST[0], -1.0)], [(0, 1.0)],
          [(B.G_MNPE[0], 1.0)], 0.5)
+    # Preserve the actual token's value before marker-emission echo clearing.
+    # An MNP sink gets its emitted zero byte, never an address-content phase.
+    for bit in range(8):
+        unit(4, [(B.G_MEME[0], 1.0), (B.G_MNPE[0], 1.0)],
+             [(B.BITB[0] + bit, 1.0)], [(B.MBYTE[0] + bit, 1.0)], 0.5)
 
     # ------------------------------------------------------------------ L4
     vmap(4, 0, "bits")
@@ -1102,29 +1129,12 @@ def _wire(model, B: Bands, ffn: FFN):
     for j in range(4):                          # SPPB2: prev SP byte j
         bytecopy(5, 6 + j, f"sppb2_{j}",
                  {25 + j: 35 + (25 + j) - (11 + j)}, iSP, B.SPPB2[0])
-    for j in range(4):                          # all 32 address bits, as phases
-        h = H(5, 10 + j, f"madrb{j}")
-        h.sel_dim(B, B.G_MEME[0], float(7 - j)).sel_k().qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISBYTE[0]).v_bits(B)
-        bos_park(h, B.G_MEME[0])
-        for k in range(4):
-            h.vw[h.kb + 8 + k, B.PHASE[0] + k] = 1.0
-            h.ow[B.ADRB[0] + 4 * j + k, h.qb + 8 + k] = 1.0
-
-    # ------------------------------------------------------------------ L6
-    vmap(6, 0, "bits")
-    for j in range(4):                          # MEM val absorb
-        h = H(6, j, f"mvalb{j}")
-        # Both real stores and zero-valued MNP rows absorb their emitted value.
-        # Only real stores absorb address phases above: a zero sink must not
-        # acquire an address-content score in addition to its sink score.
-        h.sel_dim(B, B.G_MEME[0], float(3 - j))
-        h.sel_dim(B, B.G_MNPE[0], float(3 - j)).sel_k().qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISBYTE[0]).v_bits(B)
-        bos_park(h, B.G_MEME[0])
-        h.Q[21, B.G_MNPE[0]] -= G_GATE
-        h.o_bits(B, B.VALB[0] + 8 * j)
+    for j in range(4):  # raw base address of each emitted/forwarded byte key
+        targets = {30 + k: 30 + k - (26 + j) for k in range(4)}
+        targets.update({6 + k: 35 + 6 + k - (21 + j) for k in range(4)})
+        bytecopy(5, 10 + j, f"madrb{j}", targets, iSTK, B.VALB[0] + 8*j)
 
     # ------------------------------------------------------------------ L9
-    vmap(22, 1, "valb")
     Gm = G_MEM
     h = H(22, 7, "memcam")
     for nib in range(8):
@@ -1153,8 +1163,8 @@ def _wire(model, B: Bands, ffn: FFN):
     h.K[REC_PAIR, B.G_MNPE[0]] += 2 * R_REC
     h.vw[h.kb + 63, B.G_MEME[0]] = 1.0     # winner's key-ness: 1 for a
     h.ow[B.LMATCH[0], h.qb + 63] = 1.0     # real store, 0 for the BOS sink
-    for j in range(32):
-        h.vw[h.kb + j, B.VALB[0] + j] = 1.0
+    for j in range(8):
+        h.vw[h.kb + j, B.MBYTE[0] + j] = 1.0
         h.vw[h.kb + j, B.MID[0] + MID_NAMES.index("BOS")] = -1.5
         h.ow[B.LMV[0] + j, h.qb + j] = 1.0
 
@@ -1389,8 +1399,8 @@ def _wire(model, B: Bands, ffn: FFN):
         for sign in (-1, 1):
             unit(2, lower + [(B.IMMB[0] + bit, sign * 2.0 / 3.0)],
                  [(ONE, 1.0)], [(dst, -sign)], bit + 0.5)
-    unit(2, [(op_dim(isa.ENT), 1.0)] + [(B.IMMB[0] + j, -2.0 / 3.0) for j in range(32)],
-         [(ONE, 1.0)], [(B.ENT_ZERO[0], 1.0)], 32.5)
+    unit(2, [(op_dim(isa.ENT), 1.0)] + [(B.IMMB[0] + j, -2.0 / 3.0) for j in range(30)],
+         [(ONE, 1.0)], [(B.ENT_ZERO[0], 1.0)], 30.5)
 
     # marker rows (byte 0): clear the stale carry read from the previous
     # section's byte-3 row; SUB/complement units then set CIN=1 (byte 0 only).
@@ -1477,48 +1487,58 @@ def _wire(model, B: Bands, ffn: FFN):
 
     # (SUMBITS OR units + ZB removed: bands reclaimed; cmp/LEV rewire when gated)
 
-    # ---- MQB routing + LMQ (L7 FFN; bp+4 route at L8) ----------------------
+    # ---- Byte-address queries and keys, modulo 2**32 ---------------------
+    # QAXB/QSPB share raw32 storage on disjoint AX/STK rows. LEV uses that
+    # same storage on PC/BP rows. QOFF marks +0..7; each byte queries separately.
     for m in range(5, 9):
-        for o in (isa.LI, isa.LC):
-            copy_units(21, [(msel(m), 1.0), (op_dim(o), 1.0)], 1.5,
-                       B.QAXB[0], B.MQB[0])
-            copy_units(21, [(msel(m), 1.0), (op_dim(o), 1.0)], 1.5,
-                       B.QAXB[0] + 8, B.MQB[0] + 8)
-            unit(21, [(msel(m), 1.0), (op_dim(o), 1.0)], [(0, 1.0)],
-                 [(B.LMQ[0], 1.0)], 1.5)
+        for op, offset in ((isa.LI, m-5), (isa.LC, 0)):
+            unit(4, [(msel(m), 1.0), (op_dim(op), 1.0)], [(ONE, 1.0)],
+                 [(B.QOFF[0]+offset, 1.0), (B.LMQ[0], 1.0)], 1.5)
     for m in range(20, 24):
-        cs = [(msel(m), 1.0), (op_dim(isa.PSH), -1.0), (op_dim(isa.JSR), -1.0)]
-        copy_units(21, cs, 0.5, B.QSPB[0], B.MQB[0])
-        copy_units(21, cs, 0.5, B.QSPB[0] + 8, B.MQB[0] + 8)
-        unit(21, cs, [(0, 1.0)], [(B.LMQ[0], 1.0)], 0.5)
-    # LEV queries bp (saved BP) and bp+4 (return PC), including carry across
-    # every byte. The query is constructed before the first result byte emits.
-    for nib in range(1, 8):
-        cs = [(op_dim(isa.LEV), 1.0)] + [
-            (B.QBPB[0] + bit, 2.0 / 3.0) for bit in range(2, 4 * nib)]
-        unit(4, cs, [(ONE, 1.0)], [(B.MQB4[0] + nib, 1.0)], len(cs) - 0.5)
-    for pc_query, rows in ((False, range(15, 19)), (True, range(4))):
-        base = [(op_dim(isa.LEV), 1.0)] + [(msel(m), 1.0) for m in rows]
-        for m in rows:
-            unit(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)],
-                 [(ONE, 1.0)], [(B.LMQ[0], 1.0)], 1.5)
+        unit(4, [(msel(m), 1.0), (op_dim(isa.PSH), -1.0),
+                 (op_dim(isa.JSR), -1.0)], [(ONE, 1.0)],
+             [(B.QOFF[0]+m-20, 1.0), (B.LMQ[0], 1.0)], 0.5)
+    for m, offset in [(m, m+4) for m in range(4)] + [(m, m-15) for m in range(15,19)]:
+        cs = [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)]
+        copy_units(4, cs, 1.5, B.QBPB[0], B.QAXB[0], n=32)
+        unit(4, cs, [(ONE, 1.0)],
+             [(B.QOFF[0]+offset, 1.0), (B.LMQ[0], 1.0)], 1.5)
+
+    def phase_address(raw, destination, carries, offset, conditions, threshold,
+                      carry_layer, phase_layer):
+        # +offset<8: a carry into nibble n requires upper low bits all one
+        # and the low three-bit value >=8-offset. Each pattern is disjoint.
+        if offset:
+            for nib in range(1, 8):
+                for low in range(8-offset, 8):
+                    cs = conditions + [(raw+bit, 2.0/3.0) for bit in range(3,4*nib)]
+                    cs += [(raw+bit, (2*((low>>bit)&1)-1)*2.0/3.0) for bit in range(3)]
+                    unit(carry_layer, cs, [(ONE,1.0)],
+                         [(carries+nib-1,1.0)], threshold+4*nib)
         for nib in range(8):
             for value in range(16):
-                conds = base + [(B.QBPB[0] + 4 * nib + bit,
-                                 2.0 / 3.0 if (value >> bit) & 1 else -2.0 / 3.0)
-                                for bit in range(4)]
-                carries = (0, 1) if pc_query and nib else (0,)
-                for carry in carries:
-                    cs = list(conds)
-                    threshold = 5.5  # opcode + one selected row + four bits
-                    if pc_query and nib:
-                        cs.append((B.MQB4[0] + nib, 1.0 if carry else -1.0))
-                        threshold += carry
-                    digit = (value + (4 if pc_query and nib == 0 else carry)) & 15
-                    angle = 2 * math.pi * digit / 16
-                    unit(21, cs, [(ONE, 1.0)],
-                         [(B.MQB[0] + 2 * nib, math.cos(angle)),
-                          (B.MQB[0] + 2 * nib + 1, math.sin(angle))], threshold)
+                base = conditions + [(raw+4*nib+bit,
+                         (2*((value>>bit)&1)-1)*2.0/3.0) for bit in range(4)]
+                for carry in ((0,1) if nib and offset else (0,)):
+                    cs = list(base)
+                    thr = threshold+4
+                    if nib and offset:
+                        cs.append((carries+nib-1, 1.0 if carry else -1.0))
+                        thr += carry
+                    digit = (value + (offset if nib==0 else carry)) & 15
+                    angle = 2*math.pi*digit/16
+                    unit(phase_layer, cs, [(ONE,1.0)],
+                         [(destination+2*nib,math.cos(angle)),
+                          (destination+2*nib+1,math.sin(angle))], thr)
+
+    for offset in range(4):
+        # Only G_MEME rows can acquire address phases. No sink does.
+        cs = [(B.G_MEME[0],1.0),(msel(30+offset),1.0),(msel(6+offset),1.0)]
+        phase_address(B.VALB[0], B.ADRB[0], B.KCARRY[0], offset,
+                      cs, 1.5, 6, 7)
+    for offset in range(8):
+        phase_address(B.QAXB[0], B.MQB[0], B.MQB4[0], offset,
+                      [(B.QOFF[0]+offset,1.0)], 0.5, 7, 8)
 
     # ---- signed comparison, entirely inside the AX-byte0 forward ----------
     # AZB already holds all four previous AX bytes. Gather previous STK while
@@ -1579,31 +1599,26 @@ def _wire(model, B: Bands, ffn: FFN):
     # (VBIT=SUMBITS emit01 route removed: LUTs write VBIT directly)
     for m in range(0, 4):                   # PC LEV: VBIT = LMV
         copy_units(23, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
-                   B.LMV[0] + 8 * m, B.VBIT[0], mode="patx4")
+                   B.LMV[0], B.VBIT[0], mode="patx4")
     for m in range(15, 19):                 # BP LEV: VBIT = LMV
         copy_units(23, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
-                   B.LMV[0] + 8 * (m - 15), B.VBIT[0], mode="patx4")
+                   B.LMV[0], B.VBIT[0], mode="patx4")
     for m in range(20, 24):                 # STK default: VBIT = LMV
         cs = [(msel(m), 1.0), (op_dim(isa.PSH), -1.0), (op_dim(isa.JSR), -1.0),
               (B.ENT_ZERO[0], -1.0)]
-        copy_units(23, cs, 0.5, B.LMV[0] + 8 * (m - 20), B.VBIT[0], mode="patx4")
+        copy_units(23, cs, 0.5, B.LMV[0], B.VBIT[0], mode="patx4")
         copy_units(23, [(msel(m), 1.0), (B.ENT_ZERO[0], 1.0)], 1.5,
                    B.CPBPPB[0], B.VBIT[0], mode="patx4")
-    # ZFOD: LMQ=1 with empty/zero LMV -> VBIT = pattern(0) at -4 (else the
-    # markers beat the byte logits when no LMV ever fired)
-    unit(23, [(msel(5), 1.0), (B.LMQ[0], 1.0), (B.LMATCH[0], -1.0)],
-         [(0, 1.0)], [(B.VBIT[0] + k, -4.0) for k in range(8)], 1.5)
     for o in (isa.LI, isa.LC):              # AX LI/LC byte0: VBIT = LMV b0
         copy_units(23, [(msel(5), 1.0), (op_dim(o), 1.0)], 1.5,
                    B.LMV[0], B.VBIT[0], mode="patx4")
     for m in range(6, 9):
         copy_units(23, [(msel(m), 1.0), (op_dim(isa.LI), 1.0)], 1.5,
-                   B.LMV[0] + 8 * (m - 5), B.VBIT[0], mode="patx4")
-    for m in range(6, 9):                   # LC bytes 1-3: sign-fill
-        for k in range(8):
-            unit(23, [(msel(m), 1.0), (op_dim(isa.LC), 1.0),
-                      (B.LMV[0] + 7, 2.0 / 3.0)],
-                 [(0, 1.0)], [(B.VBIT[0] + k, 4.0)], 2.5)
+                   B.LMV[0], B.VBIT[0], mode="patx4")
+    for m in range(6, 9):  # LC sign-fill from the same addressed byte
+        unit(23, [(msel(m),1.0),(op_dim(isa.LC),1.0)],
+             [(B.LMV[0]+7,8.0/3.0)],
+             [(B.VBIT[0]+bit,1.0) for bit in range(8)], 1.5)
     # Boolean result: zero all four bytes, then set bit0 when the relation holds.
     for op in CMP_OPS:
         for m in range(5, 9):
