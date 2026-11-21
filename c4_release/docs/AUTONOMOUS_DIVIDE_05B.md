@@ -145,6 +145,64 @@ be one below the target floor; the emitted final correction handles that
 case. The attention construction is checked for this bounded three-iteration
 stream; no unbounded-history attention claim is made.
 
+## Strict 35-token VM composition audit
+
+The standalone checkpoint is `08b68083`. A read-only CPU build of canonical
+VM commit `80470a8a` measured its current resources; source SHA-256 was
+`105e6859d2a2c39592de3da1cca5ee90fffce15955271a8b08bc095264c574ed`
+both before and after the build. The complete band and layer inventory is
+[`results/autonomous_divide05b_composition_audit.json`](results/autonomous_divide05b_composition_audit.json).
+This snapshot includes the current MUL/shift circuits and memory machinery;
+subsequent byte-memory changes require a fresh inventory. No canonical file
+was changed by this audit.
+
+**This divider cannot be directly composed while retaining the VM's strict
+35-token per-instruction frame.** This identifies a blocker in the measured
+construction, not an impossibility theorem for a different 24-layer divider.
+
+| Constraint | Standalone divider | Canonical VM snapshot |
+|---|---|---|
+| Token result schedule, zero-based | `QB0..3` at 241..244, `RB0..3` at 245..248; `DIVEND` at 249 | AX bytes at frame offsets 6..9, END at 34 |
+| Persistent arithmetic state | Emitted carry, borrow, seed, and reciprocal tokens | Fixed architectural frame bytes and ordinary layer KV cache |
+| Residual allocation | 896/896 channels | 889/896 channels, seven unallocated |
+| FFN units at L11 | 4,469 | 1,651; direct sum 6,120 exceeds 4,864 by 1,256 |
+| FFN units at L13 | 4,526 | 352; direct sum 4,878 exceeds 4,864 by 14 |
+| Early operand attention | Divider rewires L4/L5/L6 gathers | All 14 query heads at L4 and L5 already active; L6 uses six |
+| RMSNorm compensation | `NORM_K=1e12` | `NORM_K=3000` |
+
+The causal dependency is specific: reciprocal digits are completed by the
+late FFNs (including L22), emitted as `X2N` tokens, then gathered into
+`RNIB` at L4 and `SDN` for the next Newton iteration. Likewise, carry and
+borrow chains use their own previous emitted token as the next arithmetic
+input. Emission reintroduces these computed values at embedding depth on
+the next call. Removing the arithmetic tokens removes that path. A standard
+KV cache at L4 contains keys and values projected from the input to L4;
+it cannot contain a result first computed at L22/L23 of an earlier position.
+Additional fixed frame positions therefore do not provide the same late-to-
+early feedback. The first required architectural AX byte is also due before
+any of the standalone quotient/remainder bytes exist.
+
+There are concrete storage and scheduling collisions as well. The VM already
+aliases `IMM1` as `CMP_STK[680:712]`, `OPB2` as `ARITH_BITS[54:86]`,
+`CPAXB` as `ARITH_BYTE[560:568]`, and `TB` as MUL columns/carries at
+`[728:736]`/`[736:744]`. Its operands arrive in `CMP_STK`/`AZB`; MUL writes
+all result bits by L18, L20 gathers the correct result byte at each AX row,
+and L23 emits the byte. Those bands and the active memory heads cannot be
+treated as free without phase and liveness analysis. Concatenating existing
+FFNs exceeds width even before routing, and the different normalization
+scales prevent unmodified matrix superposition.
+
+A strict-frame implementation needs a new arithmetic construction that
+produces the chosen 32-bit DIV or MOD result in the AX marker's residual
+path (or another proven causal schedule), with a gate and output route into
+the existing AX-byte emission. That work needs a scaled arithmetic layout,
+a bounded seed-error argument, parallel carry/correction circuits whose
+layer dependencies fit, and measured per-layer resource/liveness checks.
+There is currently no implemented or validated schedule satisfying those
+requirements. Emitting the 250 scratch tokens, hiding a host reciprocal,
+or changing the frame stride would change the contract and is not counted
+as integration.
+
 ## Historical notes (superseded by the checkpoint above)
 
 The following sections preserve earlier diagnoses and results. Their
