@@ -31,41 +31,36 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 ## Goal list (ordered)
 
 ### G1 — Autonomous 0.5B VM
-- The latest combined checkpoint is on canonical `minflop-canonical`; the
-  earlier 27-program checkpoint `8c568870` remains preserved.
-- **Measured now:** **79/79 programs, 1,020 complete frames, 35,779 emitted
-  sequence tokens and 18,244 physical forwards**, every token exact, including
-  markers, all memory fields and clean halt. This combines 44 comparison,
-  bitwise and LEA programs, eight history fixtures and the original 27 B1 cases.
-  Stock unchanged 0.5B config: 494,032,768 dense / 423,392 nonzero parameters,
-  889 bands; at most 3,455 FFN units per layer. Peak RSS 3,271.56 MiB.
-- **Repairs:** 32-bit address phases and full-word LI/SI; stack zero fill and
-  recency/sink balance; ENT/ADJ/JSR/LEV and nested calls; explicit seed-to-PC
-  transition so program data cannot cause a premature initial HALT.
-- **New repairs:** recent emitted-zero memory sinks, stronger role-query
-  positional selection and marker-safe previous-operand copies. Both formerly
-  failing 71-frame memory-history cases now pass in the combined build.
-- **Later integrated milestones:** MUL/SHL/SHR passed 50/50 isolated programs
-  (23 arithmetic plus 27 B1 regressions); 16-bit fetch passed six programs
-  reaching index 767. Their combined smoke passes 12/12 programs, 101 frames,
-  with the earlier memory/history repairs retained. This later smoke is not a
-  rerun of all 79 programs. Evidence: `integrated_arithmetic_fetch_smoke.json`.
-- **Corrected sum15:** push 1–4, load 5, add four times, halt: **14 frames**,
-  AX=15. The older five-push description computes 19 and is superseded.
-- **Validation:** 28 fast VM tests passed; the optional GPU pytest was skipped
-  because the separate complete CLI GPU gate supplied the measured evidence.
-- **Limits:** measured traces total at most 3,091 prompt+output tokens. The CAM
-  still has a finite RoPE horizon. The later fetch patch matches 16 encoded
-  index bits and passes a 6,295-token prompt+output case with only three
-  executed frames; that does not establish an equally long state history.
-  The word-at-address oracle does not certify byte-coherent overlap.
-- **Next:** finite-history/fetch design; LC/SC byte-coherent memory;
-  full coupled regression; compose corrected divide; the
-  88-program corpus through the genuine loop; full-ISA throughput, self-host,
-  self-emulation and Doom. No completed full-ISA claim.
-- Evidence: `docs/AUTONOMOUS_MEMORY_HISTORY.md`,
-  `docs/AUTONOMOUS_ISA_EDGE_CHECKPOINT.md` and
-  `analysis/autonomous_qwen05b/integrated_isa_history.json`.
+- **Measured combined checkpoint:** **128/128 programs, 1,495 complete frames,
+  52,453 emitted sequence tokens and 23,302 physical forwards**. Every byte,
+  marker, zero non-store field and final stop token matches the reference.
+  This includes 44 comparison/bitwise/LEA, 23 MUL/shift, 20 byte-memory,
+  eight history, 27 original B1, and six cross-page fetch programs.
+- Stock unchanged geometry: **494,032,768 dense / 506,297 nonzero parameters**,
+  889/896 residual dimensions, maximum 3,688/4,864 FFN units. Peak RSS 3,323.79 MiB.
+- Byte memory now covers unaligned LI, byte-preserving SC, signed LC, overlapping
+  stores, independent missing-byte zeros, address wrap, same-step SI/SC-to-STK
+  forwarding, and ENT allocation wrap. A small recency quadrature repairs
+  equal-address overwrite selection; the failed phase-only repair is preserved.
+- Sixteen encoded fetch-index bits replace the old low-byte match. Measured
+  programs reach index 767. The longest fetch fixture has 6,295 total positions
+  but executes only three frames; the longest history fixtures have 71 frames
+  and 3,091 positions. Neither number is a universal history-capacity guarantee.
+- Corrected sum15 remains 14 frames, AX=15 (push 1–4, load 5, add four times).
+- Validation: 43 fast VM/fetch/byte-oracle tests passed, one optional GPU pytest
+  skipped because the separate full CLI GPU gate supplies that evidence. The
+  compiled arithmetic CPU gate passes 2,419 cases; corpus executor tests pass 8/8.
+- The exact 88-source corpus is prepared with an explicit no-argument, empty-data
+  compiler adapter. All 88 host-reference exits agree with the shipped answers;
+  77 sources are eligible and 11 require DIV/MOD. Model corpus execution follows
+  this combined gate; CPU readiness is not a model pass.
+- **Next:** measure corpus/history limits; strict-frame DIV/MOD and remaining
+  full-ISA interfaces; self-host, own-forward self-emulation and Doom. No
+  completed full-ISA or corpus claim.
+- Evidence: `analysis/autonomous_qwen05b/integrated_byte_isa_history.json`,
+  `corpus88_integrated_readiness.json`, `docs/AUTONOMOUS_BYTE_MEMORY_PLAN.md`,
+  `AUTONOMOUS_ARITHMETIC_CHECKPOINT.md`, `AUTONOMOUS_FETCH16.md` and
+  `AUTONOMOUS_CORPUS88_READINESS.md`. Earlier 79-program evidence remains preserved.
 
 ### G2 — Causal in-model divide (feeds G1)
 - Branch `codex/divide-next`, checkpoint `08b68083`, integrated as `80470a8a`.
@@ -167,9 +162,9 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   (`hf_release/c4-vm-minflop/tests/corpus_full_1096_run.log`).
 - llmvm-fp32 package: 88/88 corpus, census re-verified, self-host + self-emu gates.
 - Honesty sweep: docs `2aa95816`, HF cards `702132d3`, blog passages tagged.
-- Autonomous VM: 79/79 programs / 1,020 full frames / 35,779 sequence tokens
-  exact in the combined instruction/history gate, including high-address
-  word memory, nested calls, signed comparisons, bitwise operations and LEA.
+- Autonomous VM: 128/128 programs / 1,495 full frames / 52,453 sequence tokens
+  exact in the combined instruction/byte-memory/history/fetch gate; unchanged
+  stock geometry and 35-token frames.
 - Divide: 61/61 exact standalone quotient/remainder traces on the actual
   24-layer stock model; strict 35-token VM composition remains pending.
 

@@ -6,15 +6,15 @@ parameters). Execution uses only input_ids and the default causal KV cache:
 prefill the program/seed tokens, then one forward and argmax per emitted token.
 Each instruction emits a 35-token frame, followed by a stop token on HALT.
 
-The experimental byte-memory path uses all 32 address and value bits. Eight
+The byte-coherent memory path uses all 32 address and value bits. Eight
 nibble phase pairs encode addresses; slow RoPE and recency select emitted
-stores, with a BOS zero sink for absent words. This has a finite positional
+store bytes, with BOS and emitted-zero sinks for absent bytes. This has a finite positional
 horizon, not unrestricted 32-bit memory conformance. Instruction fetch still
 matches 16 index bits; finite RoPE reach still limits program/history length.
 Measured program gates and limitations are in
 analysis/autonomous_qwen05b/cam32_word_gate.json and
-docs/AUTONOMOUS_QWEN05B_RESUME.md. LC/SC byte-coherent memory, comparisons,
-bitwise, remaining ISA and divide composition are not certified by those gates.
+docs/AUTONOMOUS_QWEN05B_RESUME.md. Later instruction and byte-memory gates are
+recorded separately; strict-frame DIV/MOD composition remains unfinished.
 
 RMSNorm uses a 3000 compensator and gamma=3000/sqrt(896), a near identity.
 Distance copies use RoPE pairs 0..3; memory address phases use 24..31, with
@@ -152,9 +152,9 @@ class Bands:
         self.PREVB = self._a("PREVB", 8)
         self.STKB = self._a("STKB", 8)
         self.AXB2 = self._a("AXB2", 8)
-        self.QAXB = self._a("QAXB", 32)     # phases of all four previous AX bytes
+        self.QAXB = self._a("QAXB", 32)     # raw query address bits on AX rows
         self.QBPB = self._a("QBPB", 32)     # previous BP, full-width bit pattern
-        self.QSPB = self.QAXB     # phases of all four emitted SP bytes
+        self.QSPB = self.QAXB     # same buffer, emitted SP bits on STK rows
         self.CPAXB = self._a("CPAXB", 8)    # this-frame AX' byte (per-row)
         self.CPSPB = self._a("CPSPB", 8)    # this-frame SP' byte (per-row)
         self.CPSTKB = self._a("CPSTKB", 8)   # prev-frame STK register byte
@@ -301,9 +301,10 @@ def rope_theta_j(j: int) -> float:
 # window; <= 0.15 at Delta <= 3000 = the fetch horizon).  Documented capacity
 # limits that follow: 16-bit fetch indices (not a 65,536-instruction capacity
 # guarantee), memory
-# addresses encoded by all eight nibbles. The current BOS sink loses its
-# mismatch margin near 1,044 total positions in a nominal score scan; only
-# the shorter measured traces are certified.  Role-matching gates are dropped: fixed-distance
+# addresses encoded by all eight nibbles. The historical BOS-only sink lost
+# its nominal mismatch margin near 1,044 positions. Emitted-zero sinks and a
+# recency quadrature repair now have separate bounded regression evidence.
+# Role-matching gates are dropped: fixed-distance
 # selectors uniquely identify their key within frame rows, and generated frames
 # never reach back into the instruction area.
 SEL_PAIRS = (0, 1, 2, 3)

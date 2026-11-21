@@ -166,6 +166,7 @@ def main():
     ap.add_argument('--history', action='store_true',help='Also validate the longer memory-history fixtures')
     ap.add_argument('--arithmetic',action='store_true',help='Include MUL/SHL/SHR and their compiled CPU circuit gate')
     ap.add_argument('--fetch',action='store_true',help='Include cross-page instruction-fetch fixtures at batch size one')
+    ap.add_argument('--byte-memory',action='store_true',help='Include byte-coherence and same-step forwarding fixtures')
     ap.add_argument('--batch-size',type=int,default=4)
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
@@ -173,8 +174,12 @@ def main():
     torch.set_num_threads(2)
     cases = programs()
     extra_sources=[]
+    oracle_source=Path(__file__).with_name('byte_memory_oracle.py')
+    if oracle_source.exists():
+        extra_sources.append(str(oracle_source))
     arithmetic_cpu=None
     fetch_cases={}
+    literal_fields={}
     if args.arithmetic:
         from c4_min import validate_autonomous_arithmetic as R
         cases.update(R.programs())
@@ -185,6 +190,13 @@ def main():
         from c4_min import validate_autonomous_fetch as F
         fetch_cases=F.programs()
         extra_sources.append(F.__file__)
+    if args.byte_memory:
+        from c4_min import validate_autonomous_byte_memory as M
+        for name,(code,answers,fields) in M.programs().items():
+            assert name not in cases,name
+            cases[name]=(code,answers)
+            literal_fields[name]=fields
+        extra_sources.append(M.__file__)
     if args.only:
         assert not set(args.only) - set(cases)
         cases = {k:v for k,v in cases.items() if k in args.only}
@@ -218,6 +230,11 @@ def main():
             report['physical_instruction_forward_calls'] += calls
             for name,result in results.items():
                 assert result['prompt_tokens'] + result['emitted_tokens'] < 800
+                if name in literal_fields:
+                    trace=A.ref_steps(cases[name][0])
+                    for step,expected in literal_fields[name].items():
+                        assert {k:trace[step][k] for k in expected}==expected
+                    result['literal_state_answers']=literal_fields[name]
                 report['results'][name] = result
                 print(name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
             save()

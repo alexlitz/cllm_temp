@@ -170,11 +170,15 @@ def main():
     assert (cfg.hidden_size,cfg.num_hidden_layers,cfg.num_attention_heads,cfg.num_key_value_heads,
             cfg.intermediate_size,cfg.vocab_size,cfg.rope_theta)==(896,24,14,2,4864,151936,1000000)
     assert vm.model.lm_head.weight.data_ptr()==vm.model.model.embed_tokens.weight.data_ptr()
+    sources=[A.__file__,__file__]
+    oracle_source=Path(__file__).with_name('byte_memory_oracle.py')
+    if oracle_source.exists():
+        sources.append(str(oracle_source))
     report={'config':cfg.to_dict(),'band_dimensions':vm.B.D,'ffn_units':vm.ffn_units,
             'parameters':sum(p.numel() for p in vm.model.parameters()),
             'nonzero_parameters':sum(torch.count_nonzero(p).item() for p in vm.model.parameters()),
             'source_sha256':{Path(p).name:hashlib.sha256(Path(p).read_bytes()).hexdigest()
-                             for p in (A.__file__,__file__)},
+                             for p in sources},
             'torch_version':torch.__version__,
             'scope':'Token-only word-memory programs; not full ISA or unbounded-history conformance.',
             'suite':args.suite,'device':args.device,

@@ -75,3 +75,14 @@ Same-step SI/SC forwarding passes both exact and partial stack overlap.
 SC→LI, word→LC, independently missing bytes, modulo32 address wrap, signed LC,
 ENT imm0x40000000, whole-word0xffffffff↔0 overwrites, and byte overwrites within
 words are all covered by literal fixture answers and full emitted-token checks.
+
+## Canonical coupled gate
+
+After integration with MUL/shifts, comparisons, bitwise operations, LEA and
+16-bit fetch, the combined build passes **128/128 programs**, covering 1,495
+frames and 52,453 sequence tokens with 23,302 physical forwards. The full
+byte-memory fixtures and eight history cases all pass, including both 71-frame
+aged live/missing reads. Peak RSS is 3,323.79 MiB, band usage 889 and maximum
+FFN occupancy 3,688. All measured source hashes, including the independent byte
+oracle, match the finished artifact:
+`analysis/autonomous_qwen05b/integrated_byte_isa_history.json`.
