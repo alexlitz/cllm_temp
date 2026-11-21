@@ -10,7 +10,8 @@ The implemented word-memory path uses all 32 address and value bits. Eight
 nibble phase pairs encode addresses; slow RoPE and recency select emitted
 stores, with a BOS zero sink for absent words. This has a finite positional
 horizon, not unrestricted 32-bit memory conformance. Instruction fetch still
-matches only 8 index bits. Measured short-program gates and limitations are in
+matches 16 index bits; finite RoPE reach still limits program/history length.
+Measured program gates and limitations are in
 analysis/autonomous_qwen05b/cam32_word_gate.json and
 docs/AUTONOMOUS_QWEN05B_RESUME.md. LC/SC byte-coherent memory, comparisons,
 bitwise, remaining ISA and divide composition are not certified by those gates.
@@ -250,6 +251,8 @@ def seed_frame_ids() -> List[int]:
 
 
 def build_prompt(code: List[isa.Instr]) -> List[int]:
+    if len(code) > 65536:
+        raise ValueError("The prompt encodes only 16 instruction-index bits")
     ids = [T_BOS]
     for i, ins in enumerate(code):
         ids += [T_MIN, T_BYTE(i & 0xFF), T_BYTE((i >> 8) & 0xFF), T_OP(ins.op)]
@@ -385,7 +388,8 @@ def rope_theta_j(j: int) -> float:
 # within Delta <= 70).  ALL content/gate lanes live on SLOW pairs 23..31
 # (theta <= 4.9e-5: phase <= 0.11 rad at Delta <= 2240 = the 64-frame load
 # window; <= 0.15 at Delta <= 3000 = the fetch horizon).  Documented capacity
-# limits that follow: programs <= 256 instructions (8-bit fetch match), memory
+# limits that follow: 16-bit fetch indices (not a 65,536-instruction capacity
+# guarantee), memory
 # addresses encoded by all eight nibbles. The current BOS sink loses its
 # mismatch margin near 1,044 total positions in a nominal score scan; only
 # the shorter measured traces are certified.  Role-matching gates are dropped: fixed-distance
@@ -960,13 +964,15 @@ def _wire(model, B: Bands, ffn: FFN):
     # ------------------------------------------------------------------ L2
     vmap(2, 0, "bits+opb")
     vmap(2, 1, "imment")
-    n_pc = 8
+    n_pc = 16
     Gf = G_MATCH
 
     def cam_qk(h: Head, qband, kband, n: int, kflag_dim):
         # symmetric +-pattern match: q = G*PCB, k = G*IDXB (both +-1.5 domains)
         for b in range(n):
-            p = MATCH_PAIR0 + b
+            # Use both coordinates of each slow RoPE pair. The old eight
+            # real coordinates discarded PC/index byte1 and aliased 0/256.
+            p = MATCH_PAIR0 + (b % 8) + HALFH * (b // 8)
             h.Q[p, qband + b] += Gf
             h.K[p, kband + b] += Gf
         h.Q[GATE2_PAIR, 0] += G_GATE
