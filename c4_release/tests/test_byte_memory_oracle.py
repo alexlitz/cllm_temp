@@ -1,0 +1,46 @@
+"""Literal-answer regressions for the independent byte-memory oracle."""
+from c4_min import isa
+from c4_min.byte_memory_oracle import byte_ref_steps
+
+
+def trace(instructions):
+    return byte_ref_steps(isa.assemble(instructions))
+
+
+def store(address, value, op='SI'):
+    return [('IMM',address),('PSH',0),('IMM',value),(op,0)]
+
+
+def test_unaligned_word_and_independent_zero_fill():
+    rows=trace(store(0x10003,0x11223344)+[('IMM',0x10002),('LI',0),
+               ('IMM',0x10004),('LI',0),('HALT',0)])
+    assert rows[5]['ax']==0x22334400
+    assert rows[7]['ax']==0x00112233
+
+
+def test_sc_preserves_neighbor_bytes_and_lc_sign_extends():
+    rows=trace(store(0x10004,0x11223344)+store(0x10005,0xffffff80,'SC')+
+               [('IMM',0x10004),('LI',0),('IMM',0x10005),('LC',0),('HALT',0)])
+    assert rows[7]['mrow']==(0x10005,0x80)
+    assert rows[9]['ax']==0x11228044
+    assert rows[11]['ax']==0xffffff80
+
+
+def test_word_wraparound_is_per_byte():
+    rows=trace(store(0xffffffff,0x44332211)+[('IMM',0),('LI',0),('HALT',0)])
+    assert rows[5]['ax']==0x00443322
+
+
+def test_same_step_store_forwarding_to_stack():
+    for address,value,op,want in ((0x10000,0x11223344,'SI',0x11223344),
+                                  (0xffff,0x11223344,'SI',0x00112233),
+                                  (0x10001,0x80,'SC',0x00008000)):
+        rows=trace(store(address,value,op)+[('HALT',0)])
+        assert rows[3]['sp']==0x10000
+        assert rows[3]['stk']==want
+
+
+def test_overlapping_word_stores_compose_bytes():
+    rows=trace(store(0x10004,0x11223344)+store(0x10006,0xaabbccdd)+
+               [('IMM',0x10004),('LI',0),('HALT',0)])
+    assert rows[9]['ax']==0xccdd3344
