@@ -1,0 +1,53 @@
+{
+  "scope": "CPU parameter equality, not model execution. Frozen wrapper at e7269850, with no SI routing change.",
+  "exact": true,
+  "different_tensors": [],
+  "tensors": 291,
+  "state_dict_elements_checked": 630167424,
+  "parameters": 494032768,
+  "band_dimensions": 891,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 175,
+    "3": 3688,
+    "4": 1261,
+    "5": 136,
+    "6": 42,
+    "7": 1108,
+    "8": 2083,
+    "9": 530,
+    "10": 541,
+    "11": 1651,
+    "12": 224,
+    "13": 352,
+    "14": 480,
+    "15": 608,
+    "16": 736,
+    "17": 864,
+    "18": 992,
+    "20": 326,
+    "21": 66,
+    "22": 512,
+    "23": 856
+  },
+  "anchor_channels": [
+    1,
+    889,
+    890
+  ],
+  "anchor_values": [
+    25165824.0,
+    16777216.0,
+    8388608.0
+  ],
+  "anchor_gain": 1048576,
+  "wall_seconds": 16.69595739711076,
+  "peak_rss_mib": 5181.92578125,
+  "source_sha256": {
+    "autonomous_qwen05b.py": "52a5a66da40cf7bec10d2266bb92835b89a7d890740c3bd3c019c180bf1f9f58",
+    "autonomous_qwen05b_normanchor.py": "e68be39e654554ef547d4d763b0a31db7f9ef010078c51ad3d9fb12a602efd30",
+    "autonomous_qwen05b_anchor_base.py": "bc611212c61723bc637b312e3ef82ad7fd1baa791ac8f90b34f2d5819ffaf8d1",
+    "check_si_anchor_weight_parity.py": "a308f2b12cbe24d3dc2783747322a7c8b1b10a7f514711d554effa78aef3a8cf"
+  }
+}

@@ -16,7 +16,8 @@ analysis/autonomous_qwen05b/cam32_word_gate.json and
 docs/AUTONOMOUS_QWEN05B_RESUME.md. Later instruction and byte-memory gates are
 recorded separately; strict-frame DIV/MOD composition remains unfinished.
 
-RMSNorm uses a 3000 compensator and gamma=3000/sqrt(896), a near identity.
+RMSNorm uses three exact-power anchors and gamma=2**20. The anchors are
+cancelled by three ordinary final-layer FFN units before tied-logit readout.
 Distance copies use RoPE pairs 0..3; memory address phases use 24..31, with
 sink 22 and recency 23. The standalone validator checks every emitted token,
 including zero memory fields, markers and HALT, against an independent oracle.
@@ -214,6 +215,7 @@ class Bands:
         self.ISMARK = self._a("ISMARK", 1)
         self.EMITSB = self._a("EMITSB", 1)
         self.ENT_ZERO = self._a("ENT_ZERO", 1)
+        self.NORM_AUX = self._a("NORM_AUX", 2)
         self.D = self._off
 
     def _a(self, name: str, n: int) -> Tuple[int, int]:
@@ -225,11 +227,14 @@ class Bands:
         return band[0] + i
 
 
-# K must satisfy BOTH: (a) K^2 >> sum of other lanes^2 so the norm is a
-# stable near-identity (wobble ~1e-4 relative -- unit thresholds are 0.5), and
-# (b) the lm_head baseline K*K must leave fp32 room for the emission signals:
-# ulp(K^2) << signal margins (~12 logits).  K=3000: ulp(9e6)=0.5, margins 12.
-NORM_K = 3000.0
+# 896 =24**2+16**2+8**2. The three exact-power anchors make the
+# float32 RMS normalization identity while the bounded VM payload does not
+# change rounded variance. They are cancelled before final tied-logit readout.
+# This is the same ordinary-weight construction as the measured frozen
+# autonomous_qwen05b_normanchor wrapper, now compiled directly into this VM.
+NORM_GAIN = 2**20
+NORM_ANCHORS = (24.0*NORM_GAIN, 16.0*NORM_GAIN, 8.0*NORM_GAIN)
+NORM_K = NORM_ANCHORS[0]
 STORE_OPS = {isa.PSH, isa.SI, isa.SC, isa.JSR, isa.ENT}
 ALU2_OPS = {isa.ADD, isa.SUB}
 CMP_OPS = {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
@@ -454,18 +459,26 @@ def build(device: Optional[str] = None, verbose: bool = False) -> AqVM:
         B = Bands()
         assert B.D <= cfg.hidden_size, (B.D, cfg.hidden_size)
         _embed(model, B)
-        gamma = torch.full((cfg.hidden_size,), NORM_K / math.sqrt(cfg.hidden_size))
+        gamma = torch.full((cfg.hidden_size,), float(NORM_GAIN))
         model.model.norm.weight.copy_(gamma)
         for L in model.model.layers:
             L.input_layernorm.weight.copy_(gamma)
             L.post_attention_layernorm.weight.copy_(gamma)
         ffn = FFN(model, B)
         _wire(model, B, ffn)
+        # SiLU(32)=32 in float32; power-of-two factors cancel each anchor
+        # exactly in one stock SwiGLU operation, with no forward override.
+        for channel in (B.COMP[0], B.NORM_AUX[0], B.NORM_AUX[0]+1):
+            ffn.unit(23, [], [(channel,1.0)], [(channel,-1.0)], thr=-0.5, A=64.0)
     # Wire on CPU: thousands of scalar parameter assignments otherwise each
     # launch a CUDA kernel. This changes placement only, not the stock forward.
     if device:
         model = model.to(device)
-    return AqVM(model=model, B=B, ffn_units={i: n for i, n in enumerate(ffn.count) if n})
+    vm = AqVM(model=model, B=B, ffn_units={i: n for i, n in enumerate(ffn.count) if n})
+    vm.norm_anchor_channels=(B.COMP[0], B.NORM_AUX[0], B.NORM_AUX[0]+1)
+    vm.norm_anchor_values=NORM_ANCHORS
+    vm.norm_anchor_gain=NORM_GAIN
+    return vm
 
 
 def _embed(model, B: Bands):
@@ -498,6 +511,8 @@ def _embed(model, B: Bands):
         E[T_OP(o), B.MID[0] + MID_NAMES.index("OP")] = 1.0
         E[T_OP(o), B.ISMARK[0]] = 1.0
     E[:, B.COMP[0]] = NORM_K
+    E[:, B.NORM_AUX[0]] = NORM_ANCHORS[1]
+    E[:, B.NORM_AUX[0]+1] = NORM_ANCHORS[2]
 
 
 # ------------------------------------------------------------- head spec ---

@@ -92,6 +92,7 @@ def main():
     ap.add_argument('--only',nargs='*')
     ap.add_argument('--batch-size',type=int,default=4)
     ap.add_argument('--baseline',action='store_true')
+    ap.add_argument('--history',action='store_true',help='Also run all eight finite-memory history fixtures')
     ap.add_argument('--output',type=Path,required=True)
     args=ap.parse_args()
     assert 1<=args.batch_size<=4
@@ -100,6 +101,13 @@ def main():
     if args.only:
         assert not set(args.only)-set(cases)
         cases={k:v for k,v in cases.items() if k in args.only}
+    selected_byte_cases=list(cases)
+    history_cases=[]
+    if args.history:
+        for name,code in G.memory_history_programs().items():
+            answer=0 if name.startswith('history_missing_') else 0xdeadbeef
+            cases[name]=(code,{len(code)-1:answer},{})
+            history_cases.append(name)
     started=time.monotonic()
     vm=A.build(device=args.device)
     cfg=vm.model.config
@@ -112,7 +120,8 @@ def main():
                 device=args.device,torch_version=torch.__version__,config=cfg.to_dict(),
                 parameters=sum(p.numel() for p in vm.model.parameters()),band_dimensions=vm.B.D,
                 ffn_units=vm.ffn_units,build_seconds=time.monotonic()-started,
-                selected_cases=list(cases),results={},baseline={},complete=False)
+                selected_cases=list(cases),selected_byte_cases=selected_byte_cases,
+                selected_history_cases=history_cases,results={},baseline={},complete=False)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     def save():
         report['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
