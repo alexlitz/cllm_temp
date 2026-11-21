@@ -1,0 +1,312 @@
+{
+  "scope": "Ideal CAM score replay on CPU reference traces using phase coefficients from the actual stock FFN CPU component; no model token run. Full-model numerical interactions and later FFN multiplication/QK rounding remain untested.",
+  "report_sha256": "064d245c7218217c0aafad81b26149e4f392c03a0712e9cafd2eb32e610fb411",
+  "script_sha256": "a60e909f3d2407d7bab093e4308de7da02a411505bde8f9c13cac1b4f9d7077f",
+  "phase_component_sha256": "e425c52a1669087286a1e89b6f91e02d9ea33b1487c097d237efb948cd4d6718",
+  "age_source_sha256": "7a8f640181347fd9780d43dcf846ff9090afbe8fce6e2e1caa7b7b604f0c35ec",
+  "rows": [
+    {
+      "id": 500,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 908,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 151648.91753035784,
+          "minimum_distinct_value_same_address_margin": 1110.8361828103662
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 908,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153938.1124226302,
+          "minimum_distinct_value_same_address_margin": 277.60231283307076
+        }
+      }
+    },
+    {
+      "id": 501,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 740,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 151648.91753035784,
+          "minimum_distinct_value_same_address_margin": 1110.8361828103662
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 740,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153938.1124226302,
+          "minimum_distinct_value_same_address_margin": 277.60231283307076
+        }
+      }
+    },
+    {
+      "id": 525,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 236,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 151648.91753035784,
+          "minimum_distinct_value_same_address_margin": 1110.8361828103662
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 236,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153938.1124226302,
+          "minimum_distinct_value_same_address_margin": 277.60231283307076
+        }
+      }
+    },
+    {
+      "id": 526,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 740,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 151648.91753035784,
+          "minimum_distinct_value_same_address_margin": 1110.8361828103662
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 740,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153938.1124226302,
+          "minimum_distinct_value_same_address_margin": 277.60231283307076
+        }
+      }
+    },
+    {
+      "id": 450,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 1724,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 150828.83699046075,
+          "minimum_distinct_value_same_address_margin": 1111.207489900291
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 1724,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153168.73112297803,
+          "minimum_distinct_value_same_address_margin": 277.97361992299557
+        }
+      }
+    },
+    {
+      "id": 451,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 1632,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 150828.83699046075,
+          "minimum_distinct_value_same_address_margin": 1111.207489900291
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 1632,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153168.73112297803,
+          "minimum_distinct_value_same_address_margin": 277.97361992299557
+        }
+      }
+    },
+    {
+      "id": 725,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 196,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 177621.50389758497,
+          "minimum_distinct_value_same_address_margin": 844.3357664942741
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 196,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 189644.1643314734,
+          "minimum_distinct_value_same_address_margin": 210.75887129455805
+        }
+      }
+    },
+    {
+      "id": 726,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 332,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 163286.02787268907,
+          "minimum_distinct_value_same_address_margin": 844.3342473804951
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 332,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 186060.90044248104,
+          "minimum_distinct_value_same_address_margin": 210.75735218077898
+        }
+      }
+    },
+    {
+      "id": 775,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 408,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 153859.90444642305,
+          "minimum_distinct_value_same_address_margin": 844.3971239104867
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 408,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 183704.225834094,
+          "minimum_distinct_value_same_address_margin": 210.8202287107706
+        }
+      }
+    },
+    {
+      "id": 776,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 584,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 130544.84594227374,
+          "minimum_distinct_value_same_address_margin": 843.998820386827
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 584,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 177875.32867190242,
+          "minimum_distinct_value_same_address_margin": 210.4219251871109
+        }
+      }
+    },
+    {
+      "id": 750,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 1116,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 38498.30487179011,
+          "minimum_distinct_value_same_address_margin": 843.70197635144
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 1116,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 154863.1089154333,
+          "minimum_distinct_value_same_address_margin": 210.12508115172386
+        }
+      }
+    },
+    {
+      "id": 751,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 432,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 151024.66440746188,
+          "minimum_distinct_value_same_address_margin": 844.1746945381165
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 432,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 182995.1226976961,
+          "minimum_distinct_value_same_address_margin": 210.59779933840036
+        }
+      }
+    },
+    {
+      "id": 325,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 60,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 164170.41439205408,
+          "minimum_distinct_value_same_address_margin": 2049.160644598305
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 60,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 165699.45222676545,
+          "minimum_distinct_value_same_address_margin": 511.8644524663687
+        }
+      }
+    },
+    {
+      "id": 326,
+      "variants": {
+        "800": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 60,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 164170.41439205408,
+          "minimum_distinct_value_same_address_margin": 2049.160644598305
+        },
+        "400": {
+          "wrong_bytes": 0,
+          "wrong_address_bytes": 0,
+          "queries": 60,
+          "first_wrong": null,
+          "minimum_correct_address_margin": 165699.45222676545,
+          "minimum_distinct_value_same_address_margin": 511.8644524663687
+        }
+      }
+    }
+  ],
+  "total_queries": 9168,
+  "recency_limit": {
+    "age": 20000,
+    "content_margin": 193600.0,
+    "loss_factor": 0.644726754779364,
+    "loss_R800": 412625.12305879296,
+    "loss_R400": 103156.28076469824,
+    "max_R_for_positive_old_store_fresh_sink_margin": 547.980153957129
+  }
+}
