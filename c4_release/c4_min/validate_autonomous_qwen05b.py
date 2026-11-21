@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -69,6 +70,22 @@ EXPECTED_AX = {'halt_only':0, 'sum15':15, 'func':0, 'func_locals':7, 'nested_cal
                                    (0x104,0x10004,0x1000004,0x80000004)}}
 
 
+def memory_history_programs():
+    """Age a stored word and its adjacent absent address without host state."""
+    cases = {}
+    for age in (16, 32, 64):
+        prefix = [('IMM',0x10004),('PSH',0),('IMM',0xdeadbeef),('SI',0)]
+        prefix += [('NOP',0)] * age
+        for kind,address in [('present',0x10004),('missing',0x10014)]:
+            cases[f'history_{kind}_{age}'] = A.isa.assemble(
+                prefix + [('IMM',address),('LI',0),('HALT',0)])
+    cases['history_latest_32'] = A.isa.assemble(
+        [('IMM',0x10004),('PSH',0),('IMM',17),('SI',0)] + [('NOP',0)]*32 +
+        [('IMM',0x10004),('PSH',0),('IMM',0xdeadbeef),('SI',0),
+         ('IMM',0x10004),('LI',0),('HALT',0)])
+    return cases
+
+
 def frame_tokens(state):
     out=[]
     for name,key in [('PC','pc'),('AX','ax'),('SP','sp'),('BP','bp'),('STK','stk')]:
@@ -122,13 +139,24 @@ def run_case(vm, code, max_steps, expected_ax=None):
 
 
 def main():
+    global A
     ap=argparse.ArgumentParser()
     ap.add_argument('--device',default='cuda:1')
     ap.add_argument('--only',nargs='*')
     ap.add_argument('--max-steps',type=int,default=32)
     ap.add_argument('--output',type=Path,required=True)
+    ap.add_argument('--suite',choices=['short','history','all'],default='short')
+    ap.add_argument('--model-source',type=Path,
+                    help='Load a local historical builder for a source-hashed baseline comparison')
     args=ap.parse_args()
-    all_cases=programs()
+    if args.model_source:
+        spec=importlib.util.spec_from_file_location('c4_min.autonomous_qwen05b_baseline',args.model_source)
+        A=importlib.util.module_from_spec(spec)
+        sys.modules[spec.name]=A
+        spec.loader.exec_module(A)
+    all_cases=programs() if args.suite in ('short','all') else {}
+    if args.suite in ('history','all'):
+        all_cases.update(memory_history_programs())
     if args.only:
         assert not set(args.only)-set(all_cases),set(args.only)-set(all_cases)
     started=time.monotonic()
@@ -143,14 +171,18 @@ def main():
             'source_sha256':{Path(p).name:hashlib.sha256(Path(p).read_bytes()).hexdigest()
                              for p in (A.__file__,__file__)},
             'torch_version':torch.__version__,
-            'scope':'Short token-only word-memory programs; not full ISA or corpus conformance.',
+            'scope':'Token-only word-memory programs; not full ISA or unbounded-history conformance.',
+            'suite':args.suite,'device':args.device,
             'build_seconds':time.monotonic()-started,'results':{}}
     print('Built',report['parameters'],'parameters;',vm.B.D,'bands; max FFN',max(vm.ffn_units.values()),flush=True)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     for name,code in all_cases.items():
         if args.only and name not in args.only:
             continue
-        result=run_case(vm,code,args.max_steps,EXPECTED_AX.get(name))
+        expected_ax=EXPECTED_AX.get(name)
+        if name.startswith('history_'):
+            expected_ax=0 if name.startswith('history_missing_') else 0xdeadbeef
+        result=run_case(vm,code,args.max_steps,expected_ax)
         report['results'][name]=result
         report['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
         args.output.write_text(json.dumps(report,indent=2)+'\n')

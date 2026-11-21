@@ -129,6 +129,9 @@ class Bands:
         self.ROLE = self._a("ROLE", 7)
         self.BIDX = self._a("BIDX", 4)
         self.MSEL = self._a("MSEL", 36)     # one-hot row offset 0..34 (+1 END id)
+        # Offset35 is not a frame row. Reuse its spare lane for a non-store
+        # memory-end flag, preserving the model's fixed residual width.
+        self.G_MNPE = (self.MSEL[0] + 35, 1)
         self.CARRY = self._a("CARRY", 1)
         self.CIN = self._a("CIN", 1)            # 0/1 carry flag (constant writes only)
         self.CARRY_LO = self._a("CARRY_LO", 1)
@@ -942,6 +945,8 @@ def _wire(model, B: Bands, ffn: FFN):
     for o in sorted(STORE_OPS):                 # G_MEME (L3 FFN)
         unit(3, [(op_dim(o), 1.0), (msel(33), 1.0)], [(0, 1.0)],
              [(B.G_MEME[0], 1.0)])
+    unit(3, [(msel(33), 1.0), (B.LST[0], -1.0)], [(0, 1.0)],
+         [(B.G_MNPE[0], 1.0)], 0.5)
 
     # ------------------------------------------------------------------ L4
     vmap(4, 0, "bits")
@@ -985,7 +990,13 @@ def _wire(model, B: Bands, ffn: FFN):
     vmap(6, 0, "bits")
     for j in range(4):                          # MEM val absorb
         h = H(6, j, f"mvalb{j}")
-        h.sel_dim(B, B.G_MEME[0], float(3 - j)).sel_k().qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISBYTE[0]).v_bits(B)
+        # Both real stores and zero-valued MNP rows absorb their emitted value.
+        # Only real stores absorb address phases above: a zero sink must not
+        # acquire an address-content score in addition to its sink score.
+        h.sel_dim(B, B.G_MEME[0], float(3 - j))
+        h.sel_dim(B, B.G_MNPE[0], float(3 - j)).sel_k().qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISBYTE[0]).v_bits(B)
+        bos_park(h, B.G_MEME[0])
+        h.Q[21, B.G_MNPE[0]] -= G_GATE
         h.o_bits(B, B.VALB[0] + 8 * j)
 
     # ------------------------------------------------------------------ L7
@@ -1011,6 +1022,7 @@ def _wire(model, B: Bands, ffn: FFN):
     sink_gain = math.sqrt(7.96) * Gm
     h.Q[GATE_PAIR, 0] += sink_gain
     h.K[GATE_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += sink_gain
+    h.K[GATE_PAIR, B.G_MNPE[0]] += sink_gain
     # recency lane doubles as the load-enable gate: -R^2 keeps every store key
     # below the sink on non-load rows; +R^2 cos(theta Delta) breaks ties toward
     # the latest store among exact matches (theta_23 monotone over ~64k tokens).
@@ -1021,6 +1033,7 @@ def _wire(model, B: Bands, ffn: FFN):
     # Give BOS the same recency baseline as store keys. Otherwise the 2R^2
     # store bonus can overwhelm a one-nibble mismatch and break zero-fill.
     h.K[REC_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += 2 * R_REC
+    h.K[REC_PAIR, B.G_MNPE[0]] += 2 * R_REC
     h.vw[h.kb + 63, B.G_MEME[0]] = 1.0     # winner's key-ness: 1 for a
     h.ow[B.LMATCH[0], h.qb + 63] = 1.0     # real store, 0 for the BOS sink
     for j in range(32):
