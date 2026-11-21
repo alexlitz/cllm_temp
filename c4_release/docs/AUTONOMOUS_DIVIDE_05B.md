@@ -480,3 +480,56 @@ rem gate: pcarry 11/16, RN 1/16 (RN0 correct in the last case; RN1+ off).
    read at the REM_CARRY[7] position (QHIB3 carries a pcarry value whose
    bit-4 is DATA, not borrow — RN0's borrow_in must be suppressed; the
    current `if k:` guard does this, verify the k=0 clamp terms).
+
+### rem chain CLOSED on the probe case (c6eedc93): pcarry 16/16, RN 15/16
+
+The probe-iterate loop on b=3/a=0xffffffff (then the q-small failures)
+found and fixed, all by measurement: the GQ restriction ran before the
+WORK_FAMS precharge (re-enabling every lane for VRY/RN*); the GTCA −16·hi
+correction belongs in the SAME column (a raw integer the carry chain
+absorbs — measured GTCA0=162 vs 18); _m1c_tot_spec was baked at L9 AND L19
+(double-counted CIN: SNTOT=34 vs 31); L18's kv1 slow-lane collisions
+(pcarrier heads now own lanes 1-6, head 7 owns lane 7); the RN comp/s1
+same-layer dead dependency (CMPS landed one layer after s1 read it —
+floors all at L20, comp at L21, s1 at L22, s2 at L23); and k=8's
+out-of-band AV[4]/ANIB[9] reads (nib(a,8) hardwired 0; note the k==8 guard
+leaves `cond` bound to k=7's value — harmless today, worth a look when
+touching the comp again).
+
+OPEN (1 nibble in 1 of 16 cases): b=7/a=0x7fffffff, k=7 — every input
+measured exact at the emitter (SNTOT=7.0, SNFT=0, nib(a,7)=ANIB7 path,
+borrow_in=0, GTCA/CVALX exact) yet CMPS=1.0 vs 0.  Single comp unit;
+probe ANIB7 directly (unprinted so far) and the k=7 clamp terms before
+the battery.
+
+Remaining queue (in order): the ±1 snap, QB0-3/RB0-3 byte emission
+(nibble pairs gathered from Z/RN tokens; byte-requat machinery), the b=0
+gate (q=r=0), the edge set (INT_MIN/−1 = 0x80000000/0xFFFFFFFF = 0 in
+unsigned-32 per the golden reference — match exactly), then the ≥200k
+random-pair battery with log-uniform magnitudes and the exact count, then
+the COMPLETE marker citing 9f4b5873 + the 86/88 corpus.
+
+### The k=7 residual: root cause fully characterized (not yet fixed)
+
+Probe: at RN7's emitter everything is integer-except-GTCA7 = 7.03 (the
+q-nib gather's fp residue, amplified x7 by the product).  The comp's
+borrow clamp is `_clamp_ge(src, 0.5)` = relu(d+0.5) − relu(d−0.5) at
+RELU_S=200 — a SATURATING step whose skirt spans |src − thr| < 0.5.  With
+src = residue = 0.06 the skirt leaks 32·relu(200·(−0.44)+100)/200 ≈ 1.9
+(measured CMPS = 0.97) — the residue eats the entire half-integer margin
+(false max 0.06 vs true min 0.94 leaves no valid thr).
+
+Fix options (settled next window):
+1. One-hot-expand the q-nib products: q*b = Σ_v v·ind(CVAL_i = v)·b with
+   ind = _ind_eq pairs (exact at ±0.06 with ±0.5 thresholds).  Costs ~1440
+   units at L18-FFN (over budget there) OR a two-layer variant writing the
+   one-hot into NIBV (dead at REM positions) at L17-FFN, feeding GTCA at
+   L18 — but NIBV is one shared 16-lane band (per-j one-hots collide).
+2. Round SNTOT at L20 into per-k scratch lanes (none free) — same wall.
+3. Sharpen the gathers so the residue < 1/32 (scale AW on the q-nib heads;
+   the residue may be rope/silu tails rather than softmax leak — measure
+   CVAL7's exact deviation first: probe showed 1.00 at 2dp).
+
+State: c6eedc93 = pcarry 16/16, RN 15/16 (this one nibble), finalsq 32/33,
+newton 16/16.  A qround attempt (round CVAL into NL at L18, GTCA to L19)
+regressed via a same-layer dead dep on the M1C tots and was reverted.

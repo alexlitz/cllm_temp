@@ -195,6 +195,11 @@ def build_embeddings(hidden: int) -> torch.Tensor:
         E[tid, L.ONE] = 1.0
         E[tid, L.COMP] = NORM_K
     E[MARK_ID["SINKC"], L.SINKQ] = 1.0
+    for t in [MARK_ID["EXT"], MARK_ID["SINKC"]] + [FAM_BASE[f] + v for f in WORK_FAMS
+                                                   for v in range(256)]:
+        for h in range(14):
+            E[t, L.GQ + h] = 1.0                     # enable all gather heads
+
     # rem-phase families fire ONLY GQ+12: at their positions every L0-L7
     # gather is off, keeping CVAL/CVALX clean for the L8/L9 rem gathers
     for fam in REM_GQ_FAMS:
@@ -203,10 +208,6 @@ def build_embeddings(hidden: int) -> torch.Tensor:
             for h in range(14):
                 E[t, L.GQ + h] = 0.0
             E[t, L.GQ + 12] = 1.0
-    for t in [MARK_ID["EXT"], MARK_ID["SINKC"]] + [FAM_BASE[f] + v for f in WORK_FAMS
-                                                   for v in range(256)]:
-        for h in range(14):
-            E[t, L.GQ + h] = 1.0                     # enable all gather heads
     # phase-head query ON everywhere: the halt is gone and SELF-INCLUSION is
     # required -- iteration-1's X2N10 position computes iteration-2's weight-0
     # A-tot and needs the override's X2 operands (self-attention provides its
@@ -2106,12 +2107,11 @@ def _g_products_spec(dim):
             if c < 15:
                 u = _mul_gate(spec, u, L.CVAL + i, L.BV + m,
                               L.GTCA + c, 1.0 / 60.0)
+                u = _mul_gate(spec, u, L.CVAL + i, L.BNIB + 2 * m + 1,
+                              L.GTCA + c, -16.0 / 60.0)
                 if c + 1 < 15:
                     u = _mul_gate(spec, u, L.CVAL + i, L.BNIB + 2 * m + 1,
                                   L.GTCA + c + 1, 1.0 / 60.0)
-                if c + 2 < 15:
-                    u = _mul_gate(spec, u, L.CVAL + i, L.BNIB + 2 * m + 1,
-                                  L.GTCA + c + 2, -16.0 / 60.0)
     return _truncate(spec, u)
 
 REM_CARRY_FAMS = ["REMB0", "REMB1", "REMB2", "REMB3", "REMB4",
@@ -2189,7 +2189,9 @@ def _rn_comp_spec(dim):
     for k in range(9):
         tagk = _tag_lane(_rn_pos(k))
         m = k // 2
-        if k % 2 == 0:
+        if k == 8:
+            pass  # nib(a,8) = 0: a is 32-bit
+        elif k % 2 == 0:
             u = _mul_gate(spec, u, tagk, L.AV + m, L.CMPS, 1.0 / 60.0)
             u = _mul_gate(spec, u, tagk, L.ANIB + 2 * m + 1, L.CMPS,
                           -16.0 / 60.0)
@@ -2370,22 +2372,27 @@ def build_model_consolidated(n_layers: int = 24, seed: int = 0):
         # REM_CARRY tags, V reads BYTE).  Every other reader of CVAL/CVALX
         # sits at L17, BEFORE these writes land, so unmatched-gather garbage
         # at iteration positions is read by nobody.
-        def _rem_gather(attn, head, k_lane, dst, v_lane):
+        def _rem_gather(attn, head, k_lane, dst, v_lane, lane_idx=None):
             wq, wk, wo = (attn.q_proj.weight, attn.k_proj.weight,
                           attn.o_proj.weight)
-            lane = SLOW_LANES[head % 8]
+            lane = SLOW_LANES[head % 8 if lane_idx is None else lane_idx]
             wq[head * HD + lane, L.GQ + 12] = AW
             wk[_kv_lane(head // 7, lane), k_lane] = AW
             wo[dst, head * HD + v_lane] = 1.0
         for j in range(8):
             _rem_gather(A[18].self_attn, j, _tag_lane(f"Z{10 + j}"),
                         L.CVAL + j, 33)
+        # pcarrier heads 8-13 share kv1 with head 7: use lanes 1-6 so no
+        # two heads on the same kv write the same slow lane (K rows would
+        # sum two tags and the gathers would cross-match)
         for j in range(6):
             _rem_gather(A[18].self_attn, 8 + j,
-                        _tag_lane(REM_CARRY_FAMS[j]), L.CVALX + j, 32)
+                        _tag_lane(REM_CARRY_FAMS[j]), L.CVALX + j, 32,
+                        lane_idx=1 + j)
         for j in range(2):
             _rem_gather(A[19].self_attn, j,
-                        _tag_lane(REM_CARRY_FAMS[6 + j]), L.CVALX + 6 + j, 32)
+                        _tag_lane(REM_CARRY_FAMS[6 + j]), L.CVALX + 6 + j, 32,
+                        lane_idx=1 + j)
         # L18 FFN: cn/z floors + the rem products (q-nibs @L18-attn,
         # BV/BV-hi @L17) + seed residue s2 [:1]
         _bake_ffn(A[18].mlp, _merge_specs([
@@ -2398,14 +2405,14 @@ def build_model_consolidated(n_layers: int = 24, seed: int = 0):
             _z_floor_spec(hidden, range(14, 18)),
             _x2_floor_spec(hidden),
             _m1c_tot_spec(hidden), _rn_tot_spec(hidden),
-            _requant_s2_spec(hidden, _seed_requant_triples()[1:2],
+            _requant_s2_spec(hidden, _seed_requant_triples()[3:],
                              SEED_RESIDUE_SRCS)]))
         # L9: seed scaled (all j) + tots + bp_b
         _bake_ffn(A[9].mlp, _merge_specs([
             _seed_scaled_spec(hidden, 0), _seed_scaled_spec(hidden, 1),
             _seed_scaled_spec(hidden, 2), _seed_scaled_spec(hidden, 3),
             _a_tot_spec(hidden), _b_tot_spec(hidden), _cw_tot_spec(hidden),
-            _m1c_tot_spec(hidden), _bp_b_spec(hidden)]))
+            _bp_b_spec(hidden)]))
         # L10-12: carries (3 width-fitting splits) + bp_c at L10
         for li, (ka, kb) in enumerate(((0, 7), (7, 14), (14, 20))):
             specs = [_a_carry_spec(hidden, range(ka, min(kb, 18))),
@@ -2445,21 +2452,23 @@ def build_model_consolidated(n_layers: int = 24, seed: int = 0):
             _cn_nib_spec(hidden), _z_nib_spec(hidden), _x2_nib_spec(hidden),
             _requant_s2_spec(hidden, _seed_requant_triples()[2:],
                              SEED_RESIDUE_SRCS),
-            _rn_floor_spec(hidden, range(0, 4))]))
+            _rn_floor_spec(hidden, range(0, 9))]))
         # L21: CN complement (reads SNIB@L20-OUTPUT) + X2/Z requant s1
         _bake_ffn(A[21].mlp, _merge_specs([
             _cn_comp_spec(hidden),
             _requant_s1_spec(hidden, _x2_requant_triples()),
             _requant_s1_spec(hidden, _z_requant_triples()),
             _m1c_carry_spec(hidden, range(0, 8)),
-            _rn_floor_spec(hidden, range(4, 9))]))
+            _rn_comp_spec(hidden),
+            _requant_s2_spec(hidden, _seed_requant_triples()[1:2],
+                             SEED_RESIDUE_SRCS)]))
         # L22: CN requant s1 + X2/Z requant s2
         _bake_ffn(A[22].mlp, _merge_specs([
             _requant_s1_spec(hidden, _cn_requant_triples()),
             _requant_s2_spec(hidden, _x2_requant_triples()),
             _requant_s2_spec(hidden, _z_requant_triples()),
             _requant_s1_spec(hidden, _m1c_requant_triples()),
-            _rn_comp_spec(hidden),
+
             _requant_s1_spec(hidden, _rn_requant_triples())]))
         # L23: CN requant s2
         _bake_ffn(A[23].mlp, _merge_specs([
