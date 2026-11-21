@@ -63,6 +63,26 @@ def programs():
         add(name,store(0x10004,old)+store(0x10005,byte,'SC')+
             [('IMM',0x10004),('LI',0)],{9:want})
 
+    # Compiled var_update sources325/326: SI pops into the existing local
+    # slot it overwrites. The original failure affected only that frame's STK.
+    for increment in (7,28):
+        code=[('JSR',3),('HALT',0),('NOP',0),('ENT',1),('LEA',-1),('PSH',0),
+              ('IMM',50),('SI',0),('LEA',-1),('PSH',0),('LEA',-1),('LI',0),
+              ('PSH',0),('IMM',increment),('ADD',0),('SI',0),('LEA',-1),
+              ('LI',0),('HALT',0)]
+        cases[f'compiled_slot_update_{increment}']=(A.isa.assemble(code),
+            {13:50+increment,16:50+increment},
+            {13:{'sp':0xfff4,'stk':50+increment,'mrow':(0xfff4,50+increment)}})
+    for name,old,new in (('forward_existing_zero_to_ones',0,0xffffffff),
+                         ('forward_existing_ones_to_zero',0xffffffff,0)):
+        add(name,store(0x10000,old)+store(0x10000,new),{7:new},
+            {7:{'sp':0x10000,'stk':new}})
+    for name,address,value,op,want in (
+        ('forward_existing_si_left',0xffff,0x11223344,'SI',0x88112233),
+        ('forward_existing_si_right',0x10001,0x11223344,'SI',0x22334455),
+        ('forward_existing_sc_middle',0x10001,0xaa,'SC',0x8877aa55)):
+        add(name,store(0x10000,0x88776655)+store(address,value,op),{7:value},
+            {7:{'sp':0x10000,'stk':want}})
     return cases
 
 
