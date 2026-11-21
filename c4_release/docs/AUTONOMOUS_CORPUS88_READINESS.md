@@ -109,12 +109,17 @@ field, marker, and stop token is checked.
 
 At B4 the expected checked prefixes still total 120,512 tokens; including
 post-HALT tails yields 174,482 lane outputs. These counts are planning
-estimates, not measured model throughput. The report keeps batch physical
-calls separate from each sequence's checked prefix and post-termination calls.
+estimates, not measured model throughput. The report keeps completed batch physical calls separate from attempted calls,
+each sequence's checked prefix, and post-termination calls. If a forward raises,
+already produced prefixes and completed-member verdicts remain in the report;
+unfinished members receive `execution_error`. Later batches are not started.
 
 The proposed full run declares a **20,000-position per-case context budget**,
 **512 executed-step budget** (17,921 output tokens), **900-second per-batch/
 active-case wall watchdog**, and **130,000 checked-token total budget**.
+The wall watchdog is checked between forwards. One in-flight call may finish
+past the deadline; observed batch and prefix overruns are reported separately
+from token correctness. No process-killing deadline enforcement is claimed.
 Timeout, model error, budget exclusion, unsupported opcode, and token mismatch
 remain distinct verdicts. All 88 rows remain in the report. Even if all 77
 eligible programs pass, the result is **77/88 passed, 11 unsupported**.
@@ -143,10 +148,10 @@ an explicit context budget; it cannot silently inherit the conservative
 800-position readiness default. A partial/unsupported execution returns a
 nonzero exit code because the full denominator has not passed.
 
-Six CPU fake-model tests passed: first-HALT truncation with continued own-token
+Eight CPU fake-model tests cover: first-HALT truncation with continued own-token
 feedback, isolation of a wrong-token member, non-halting token exhaustion,
-global checked-token exhaustion, wall timeout, and rejection of unequal prompt
-lengths. An unsupported-only CLI smoke (`--only 150 --device cpu`) also kept
+global checked-token exhaustion, wall timeout, rejection of unequal prompt
+lengths, preserved mid-batch error accounting, and observed deadline overrun. An unsupported-only CLI smoke (`--only 150 --device cpu`) also kept
 88 rows: one unsupported, 87 not selected, zero model calls, and exit status 1.
 
 ```sh

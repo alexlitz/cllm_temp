@@ -307,6 +307,9 @@ def run_token_batch(A,model,prompts,token_limits,max_seconds,total_token_budget,
     Finished members continue feeding their OWN argmax outputs until the last
     member terminates. Their later outputs are not part of the checked prefix.
     No padding, masks, oracle lengths, or reference state enter the forward.
+    The wall watchdog is checked between forwards; one in-flight forward can
+    finish after its deadline. That observed overrun is recorded separately
+    from token correctness, without discarding an otherwise complete HALT.
     """
     import torch
     from transformers import DynamicCache
@@ -321,15 +324,20 @@ def run_token_batch(A,model,prompts,token_limits,max_seconds,total_token_budget,
     termination=[None]*batch
     finished_seconds=[None]*batch
     shapes=[]
+    attempted_shapes=[]
+    produced_steps=0
+    execution_error=None
     started=clock()
     original=model.forward
     def guarded(*args,**kwargs):
         assert not args and set(kwargs)=={'input_ids','past_key_values','use_cache'}
         assert kwargs['input_ids'].dtype==torch.long and kwargs['use_cache'] is True
         shape=list(kwargs['input_ids'].shape)
-        assert shape==[batch,len(prompts[0]) if not shapes else 1]
+        assert shape==[batch,len(prompts[0]) if not attempted_shapes else 1]
+        attempted_shapes.append(shape)
+        result=original(**kwargs)
         shapes.append(shape)
-        return original(**kwargs)
+        return result
     model.forward=guarded
     checked_tokens=0
     try:
@@ -355,6 +363,7 @@ def run_token_batch(A,model,prompts,token_limits,max_seconds,total_token_budget,
                 out=model(input_ids=ids,past_key_values=cache,use_cache=True)
                 ids=out.logits[:,-1].argmax(dim=-1,keepdim=True)
                 values=ids[:,0].tolist()
+                produced_steps+=1
                 observed_at=clock()-started
                 for index in active:
                     streams[index].append(values[index])
@@ -362,23 +371,59 @@ def run_token_batch(A,model,prompts,token_limits,max_seconds,total_token_budget,
                     if values[index]==A.T_HALT:
                         termination[index]='halt'
                         finished_seconds[index]=observed_at
+    except Exception as exc:
+        # Keep already checked prefixes, including members that finished
+        # successfully before another member's batch forward failed.
+        execution_error=f'{type(exc).__name__}: {exc}'
+        elapsed=clock()-started
+        for index in range(batch):
+            if termination[index] is None:
+                termination[index]='execution_error'
+                finished_seconds[index]=elapsed
     finally:
         model.forward=original
-    shared=dict(physical_forward_calls=len(shapes),batch_size=batch,
+    shared=dict(physical_forward_calls=len(shapes),
+        attempted_physical_forward_calls=len(attempted_shapes),
+        failed_physical_forward_calls=len(attempted_shapes)-len(shapes),batch_size=batch,
         prefill_input_shape=shapes[0] if shapes else None,decode_input_shape=[batch,1],
         decode_forward_calls=max(0,len(shapes)-1),forward_guard_passed=True,
         wall_seconds=clock()-started,checked_prefix_tokens=checked_tokens,
-        total_lane_outputs=len(shapes)*batch)
+        total_lane_outputs=produced_steps*batch,wall_watchdog='between_forwards')
+    shared['wall_budget_overrun_seconds']=max(0.0,shared['wall_seconds']-max_seconds)
+    if execution_error is not None:
+        shared['execution_error']=execution_error
     results=[]
     for index,stream in enumerate(streams):
         results.append(dict(termination=termination[index],emitted_prefix_tokens=len(stream),
             prefix_forward_calls=len(stream),shared_batch_forward_calls=len(shapes),
             post_termination_forward_calls=len(shapes)-len(stream),
             token_limit=token_limits[index],max_seconds=max_seconds,
-            prefix_wall_seconds=finished_seconds[index],batch_wall_seconds=shared['wall_seconds'],**{
+            prefix_wall_seconds=finished_seconds[index],
+            prefix_wall_budget_overrun_seconds=max(0.0,finished_seconds[index]-max_seconds),
+            batch_wall_seconds=shared['wall_seconds'],**{
                 key:shared[key] for key in ('batch_size','prefill_input_shape','decode_input_shape',
                                            'forward_guard_passed')}))
+        if termination[index]=='execution_error':
+            results[-1]['error']=execution_error
     return streams,results,shared
+
+
+def finish_case(A,code,max_steps,expected_exit,emitted,execution):
+    """Compare only after generation; a completed member survives peer errors."""
+    ref=reference(code,max_steps,A.SP_INIT)
+    expected=[token for state in ref['trace'] for token in frame_tokens(A,state)]
+    if ref['status']=='halted':
+        expected.append(A.T_HALT)
+    comparison=compare_tokens(emitted,expected)
+    verdict=('pass' if execution['termination']=='halt' and comparison['exact']
+             and ref['status']=='halted' and ref['exit']==expected_exit else
+             'execution_error' if execution['termination']=='execution_error' else
+             'timeout' if execution['termination'] in ('token_budget','wall_timeout','total_token_budget')
+             else 'token_mismatch')
+    result=dict(execution=execution,token_comparison=comparison,emitted_ids=emitted,verdict=verdict)
+    if execution.get('error'):
+        result['error']=execution['error']
+    return result
 
 
 def summarize(report):
@@ -400,7 +445,9 @@ def summarize(report):
         context_eligible_counts={str(limit):sum(t<=limit for t in totals)
                                 for limit in (800,2048,3072,4096,8192,16384,32768)},
         checked_model_prefix_tokens=sum(r.get('execution',{}).get('emitted_prefix_tokens',0) for r in rows),
-        physical_model_forward_calls=sum(b['physical_forward_calls'] for b in report.get('batches',[])))
+        physical_model_forward_calls=sum(b['physical_forward_calls'] for b in report.get('batches',[])),
+        attempted_physical_model_forward_calls=sum(b.get('attempted_physical_forward_calls',b['physical_forward_calls'])
+                                                   for b in report.get('batches',[])))
 
 
 def main():
@@ -539,15 +586,16 @@ def main():
             spent+=shared['checked_prefix_tokens']
             for row,emitted,execution in zip(entries,streams,executions):
                 # Independent reference executes only AFTER batch generation.
-                ref=reference(compiled[row['id']],args.max_steps,A.SP_INIT)
-                expected=[token for state in ref['trace'] for token in frame_tokens(A,state)]+([A.T_HALT] if ref['status']=='halted' else [])
-                comparison=compare_tokens(emitted,expected)
-                row['execution']=dict(batch_index=batch_index,**execution)
-                row['token_comparison']=comparison
-                row['emitted_ids']=emitted
-                row['verdict']=('pass' if comparison['exact'] and ref['status']=='halted' and ref['exit']==row['expected_exit'] else
-                    'timeout' if execution['termination'] in ('token_budget','wall_timeout','total_token_budget') else 'token_mismatch')
+                execution=dict(batch_index=batch_index,**execution)
+                row.update(finish_case(A,compiled[row['id']],args.max_steps,
+                                       row['expected_exit'],emitted,execution))
                 print(row['id'],row['desc'],row['verdict'],flush=True)
+            if shared.get('execution_error'):
+                for remaining in eligible:
+                    if remaining['verdict']=='pending':
+                        remaining['verdict']='not_run_after_execution_error'
+                save()
+                break
             save()
     save()
     print(json.dumps(report['summary'],indent=2),flush=True)
