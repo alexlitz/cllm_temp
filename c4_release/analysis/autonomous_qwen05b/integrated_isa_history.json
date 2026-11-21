@@ -1,0 +1,6273 @@
+{
+  "parameters": 494032768,
+  "nonzero_parameters": 423392,
+  "band_dimensions": 889,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 169,
+    "3": 3455,
+    "4": 864,
+    "5": 136,
+    "7": 64,
+    "8": 262,
+    "9": 528,
+    "10": 13,
+    "20": 314,
+    "21": 646,
+    "22": 512,
+    "23": 843
+  },
+  "config": {
+    "vocab_size": 151936,
+    "max_position_embeddings": 32768,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_hidden_layers": 24,
+    "num_attention_heads": 14,
+    "use_sliding_window": false,
+    "sliding_window": null,
+    "max_window_layers": 24,
+    "num_key_value_heads": 2,
+    "hidden_act": "silu",
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-06,
+    "use_cache": true,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "attention_dropout": 0.0,
+    "layer_types": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+    ],
+    "return_dict": true,
+    "output_hidden_states": false,
+    "torchscript": false,
+    "dtype": "bfloat16",
+    "pruned_heads": {},
+    "tie_word_embeddings": true,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "is_decoder": false,
+    "cross_attention_hidden_size": null,
+    "add_cross_attention": false,
+    "tie_encoder_decoder": false,
+    "architectures": [
+      "Qwen2ForCausalLM"
+    ],
+    "finetuning_task": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "task_specific_params": null,
+    "problem_type": null,
+    "tokenizer_class": null,
+    "prefix": null,
+    "bos_token_id": 151643,
+    "pad_token_id": null,
+    "eos_token_id": 151643,
+    "sep_token_id": null,
+    "decoder_start_token_id": null,
+    "max_length": 20,
+    "min_length": 0,
+    "do_sample": false,
+    "early_stopping": false,
+    "num_beams": 1,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 1.0,
+    "typical_p": 1.0,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "encoder_no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "num_return_sequences": 1,
+    "output_scores": false,
+    "return_dict_in_generate": false,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "num_beam_groups": 1,
+    "diversity_penalty": 0.0,
+    "_name_or_path": "",
+    "transformers_version": "4.57.6",
+    "model_type": "qwen2",
+    "use_mrope": false,
+    "tf_legacy_loss": false,
+    "use_bfloat16": false,
+    "output_attentions": false
+  },
+  "torch_version": "2.10.0+cu128",
+  "source_sha256": {
+    "autonomous_qwen05b.py": "f4f06108979b3e43f766451760ea1b4e78a7bf01198692437edebf5798c405d5",
+    "validate_autonomous_qwen05b.py": "4a653a4283df15c40d4584bb7d3463084214c1cf49a5327adfe746f6bfe5b709",
+    "validate_autonomous_isa.py": "5b88d9756a3779ed6171c77e7c76124aa3763d8b5bf7c2625efbf7fbf0856ae0"
+  },
+  "build_seconds": 13.70396628510207,
+  "results": {
+    "cmp_eq_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.724819757044315,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_eq_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.724819757044315,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_eq_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.724819757044315,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_eq_3": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.724819757044315,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 322197112
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419897
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_eq_4": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.526715522632003,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305420152
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305485432
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ne_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.526715522632003,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ne_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.526715522632003,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ne_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.526715522632003,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ne_3": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.333201726898551,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 322197112
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419897
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ne_4": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.333201726898551,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305420152
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305485432
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "NE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_lt_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.333201726898551,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_lt_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.333201726898551,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_lt_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.63347339630127,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_lt_3": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.63347339630127,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 322197112
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419897
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_lt_4": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.63347339630127,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305420152
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305485432
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_gt_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.63347339630127,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_gt_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.469850240275264,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_gt_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.469850240275264,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_gt_3": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.469850240275264,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 322197112
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419897
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_gt_4": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.469850240275264,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305420152
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305485432
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "GT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_le_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.411277201958,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_le_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.411277201958,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_le_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.411277201958,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_le_3": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.411277201958,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 322197112
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419897
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_le_4": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53085027448833,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305420152
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305485432
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "LE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ge_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53085027448833,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 0,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ge_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53085027448833,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ge_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53085027448833,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ge_3": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53326891362667,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 322197112
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419897
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_ge_4": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53326891362667,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305420152
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305485432
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "GE",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_or_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53326891362667,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 4294967295,
+        "11": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2863311530
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1431655765
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_or_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.53326891362667,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 4294967295,
+        "7": 4194041343,
+        "11": 4281663352
+      },
+      "final_ax": 4281663352,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483646
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4042322160
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4278255360
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_and_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.854157293215394,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 4294967295,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2863311530
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1431655765
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_and_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.854157293215394,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 2158018784,
+        "11": 302011904
+      },
+      "final_ax": 302011904,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483646
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4042322160
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4278255360
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_xor_0": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.854157293215394,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 0,
+        "11": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2863311530
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1431655765
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_xor_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        141
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 11.854157293215394,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 4294967295,
+        "7": 2036022559,
+        "11": 3979651448
+      },
+      "final_ax": 3979651448,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483646
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4042322160
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4278255360
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_or_2": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        77
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 13.379007319919765,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "3": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_and_2": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        77
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 13.379007319919765,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "3": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "AND",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_xor_2": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        77
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 13.379007319919765,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "3": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "XOR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "lea_zero": {
+      "ok": true,
+      "frames": 2,
+      "expected_frames": 2,
+      "halted": true,
+      "forwards_per_sequence": 71,
+      "shared_batch_forward_calls": 71,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        53
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 70,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 1.7282250979915261,
+      "prompt_tokens": 53,
+      "emitted_tokens": 71,
+      "expected_operator_answers": {
+        "0": 65536
+      },
+      "final_ax": 65536,
+      "program": [
+        {
+          "op": "LEA",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "lea_negative": {
+      "ok": true,
+      "frames": 2,
+      "expected_frames": 2,
+      "halted": true,
+      "forwards_per_sequence": 71,
+      "shared_batch_forward_calls": 71,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        53
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 70,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 1.7282250979915261,
+      "prompt_tokens": 53,
+      "emitted_tokens": 71,
+      "expected_operator_answers": {
+        "0": 65532
+      },
+      "final_ax": 65532,
+      "program": [
+        {
+          "op": "LEA",
+          "imm": 4294967295
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "lea_wrap": {
+      "ok": true,
+      "frames": 2,
+      "expected_frames": 2,
+      "halted": true,
+      "forwards_per_sequence": 71,
+      "shared_batch_forward_calls": 71,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        53
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 70,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 1.7282250979915261,
+      "prompt_tokens": 53,
+      "emitted_tokens": 71,
+      "expected_operator_answers": {
+        "0": 65532
+      },
+      "final_ax": 65532,
+      "program": [
+        {
+          "op": "LEA",
+          "imm": 1073741823
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "lea_high": {
+      "ok": true,
+      "frames": 2,
+      "expected_frames": 2,
+      "halted": true,
+      "forwards_per_sequence": 71,
+      "shared_batch_forward_calls": 71,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        53
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 70,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 1.7282250979915261,
+      "prompt_tokens": 53,
+      "emitted_tokens": 71,
+      "expected_operator_answers": {
+        "0": 2147549184
+      },
+      "final_ax": 2147549184,
+      "program": [
+        {
+          "op": "LEA",
+          "imm": 536870912
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "lea_locals": {
+      "ok": true,
+      "frames": 3,
+      "expected_frames": 3,
+      "halted": true,
+      "forwards_per_sequence": 106,
+      "shared_batch_forward_calls": 106,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        61
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 105,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 2.436165121383965,
+      "prompt_tokens": 61,
+      "emitted_tokens": 106,
+      "expected_operator_answers": {
+        "1": 65540
+      },
+      "final_ax": 65540,
+      "program": [
+        {
+          "op": "ENT",
+          "imm": 2
+        },
+        {
+          "op": "LEA",
+          "imm": 2
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "baseline": {
+    "imm": {
+      "ok": true,
+      "frames": 4,
+      "expected_frames": 4,
+      "halted": true,
+      "forwards": 141,
+      "wall_seconds": 3.7345063323155046,
+      "prompt_tokens": 69,
+      "emitted_tokens": 141,
+      "final_ax": 305419896,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "IMM",
+          "imm": 7
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "imm_halt": {
+      "ok": true,
+      "frames": 2,
+      "expected_frames": 2,
+      "halted": true,
+      "forwards": 71,
+      "wall_seconds": 1.929299066774547,
+      "prompt_tokens": 53,
+      "emitted_tokens": 71,
+      "final_ax": 42,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 42
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "psh_add": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 4.594932593405247,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "final_ax": 12,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 7
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "add32": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 4.622446310706437,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "final_ax": 2147483648,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "sub32": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 5.519243420101702,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "final_ax": 4294967289,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 3
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 10
+        },
+        {
+          "op": "SUB",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "jmp": {
+      "ok": true,
+      "frames": 3,
+      "expected_frames": 3,
+      "halted": true,
+      "forwards": 106,
+      "wall_seconds": 3.487056936137378,
+      "prompt_tokens": 85,
+      "emitted_tokens": 106,
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "JMP",
+          "imm": 3
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 9
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bz_taken": {
+      "ok": true,
+      "frames": 3,
+      "expected_frames": 3,
+      "halted": true,
+      "forwards": 106,
+      "wall_seconds": 3.5153372697532177,
+      "prompt_tokens": 85,
+      "emitted_tokens": 106,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "BZ",
+          "imm": 3
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 9
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bz_not": {
+      "ok": true,
+      "frames": 4,
+      "expected_frames": 4,
+      "halted": true,
+      "forwards": 141,
+      "wall_seconds": 4.428873520344496,
+      "prompt_tokens": 85,
+      "emitted_tokens": 141,
+      "final_ax": 6,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "BZ",
+          "imm": 4
+        },
+        {
+          "op": "IMM",
+          "imm": 6
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 9
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "si_li": {
+      "ok": true,
+      "frames": 7,
+      "expected_frames": 7,
+      "halted": true,
+      "forwards": 246,
+      "wall_seconds": 6.495554014109075,
+      "prompt_tokens": 93,
+      "emitted_tokens": 246,
+      "final_ax": 65,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 48
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 48
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "func": {
+      "ok": true,
+      "frames": 4,
+      "expected_frames": 4,
+      "halted": true,
+      "forwards": 141,
+      "wall_seconds": 3.7016582442447543,
+      "prompt_tokens": 85,
+      "emitted_tokens": 141,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "JSR",
+          "imm": 4
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 77
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "imm": 0
+        },
+        {
+          "op": "LEV",
+          "imm": 0
+        }
+      ]
+    },
+    "halt_only": {
+      "ok": true,
+      "frames": 1,
+      "expected_frames": 1,
+      "halted": true,
+      "forwards": 36,
+      "wall_seconds": 0.985156481154263,
+      "prompt_tokens": 45,
+      "emitted_tokens": 36,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "imm_edge": {
+      "ok": true,
+      "frames": 4,
+      "expected_frames": 4,
+      "halted": true,
+      "forwards": 141,
+      "wall_seconds": 3.68648081459105,
+      "prompt_tokens": 69,
+      "emitted_tokens": 141,
+      "final_ax": 2147483648,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "IMM",
+          "imm": 255
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "sum15": {
+      "ok": true,
+      "frames": 14,
+      "expected_frames": 14,
+      "halted": true,
+      "forwards": 491,
+      "wall_seconds": 13.024349187500775,
+      "prompt_tokens": 149,
+      "emitted_tokens": 491,
+      "final_ax": 15,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "stack_two": {
+      "ok": true,
+      "frames": 6,
+      "expected_frames": 6,
+      "halted": true,
+      "forwards": 211,
+      "wall_seconds": 6.086553285829723,
+      "prompt_tokens": 85,
+      "emitted_tokens": 211,
+      "final_ax": 14,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 7
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "ent_adj": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 6.029288733378053,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "final_ax": 9,
+      "program": [
+        {
+          "op": "ENT",
+          "imm": 2
+        },
+        {
+          "op": "IMM",
+          "imm": 9
+        },
+        {
+          "op": "ADJ",
+          "imm": 2
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bnz_taken": {
+      "ok": true,
+      "frames": 3,
+      "expected_frames": 3,
+      "halted": true,
+      "forwards": 106,
+      "wall_seconds": 3.4957081144675612,
+      "prompt_tokens": 69,
+      "emitted_tokens": 106,
+      "final_ax": 5,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "BNZ",
+          "imm": 3
+        },
+        {
+          "op": "IMM",
+          "imm": 99
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bnz_not": {
+      "ok": true,
+      "frames": 4,
+      "expected_frames": 4,
+      "halted": true,
+      "forwards": 141,
+      "wall_seconds": 4.8466121181845665,
+      "prompt_tokens": 85,
+      "emitted_tokens": 141,
+      "final_ax": 6,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "BNZ",
+          "imm": 4
+        },
+        {
+          "op": "IMM",
+          "imm": 6
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 9
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "li_zfod": {
+      "ok": true,
+      "frames": 3,
+      "expected_frames": 3,
+      "halted": true,
+      "forwards": 106,
+      "wall_seconds": 3.3902929332107306,
+      "prompt_tokens": 61,
+      "emitted_tokens": 106,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "func_locals": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 6.005527548491955,
+      "prompt_tokens": 93,
+      "emitted_tokens": 176,
+      "final_ax": 7,
+      "program": [
+        {
+          "op": "JSR",
+          "imm": 4
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "imm": 2
+        },
+        {
+          "op": "IMM",
+          "imm": 7
+        },
+        {
+          "op": "LEV",
+          "imm": 0
+        }
+      ]
+    },
+    "nested_calls": {
+      "ok": true,
+      "frames": 8,
+      "expected_frames": 8,
+      "halted": true,
+      "forwards": 281,
+      "wall_seconds": 9.6025136904791,
+      "prompt_tokens": 133,
+      "emitted_tokens": 281,
+      "final_ax": 42,
+      "program": [
+        {
+          "op": "JSR",
+          "imm": 4
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "imm": 1
+        },
+        {
+          "op": "JSR",
+          "imm": 9
+        },
+        {
+          "op": "LEV",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "imm": 2
+        },
+        {
+          "op": "IMM",
+          "imm": 42
+        },
+        {
+          "op": "LEV",
+          "imm": 0
+        }
+      ]
+    },
+    "near_miss_zfod": {
+      "ok": true,
+      "frames": 7,
+      "expected_frames": 7,
+      "halted": true,
+      "forwards": 246,
+      "wall_seconds": 8.28903619106859,
+      "prompt_tokens": 93,
+      "emitted_tokens": 246,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "address_00000104": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards": 456,
+      "wall_seconds": 15.394636066630483,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "final_ax": 93,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 260
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 93
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 260
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "address_00010004": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards": 456,
+      "wall_seconds": 15.580199834890664,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "final_ax": 93,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 93
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "address_01000004": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards": 456,
+      "wall_seconds": 15.174508633092046,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "final_ax": 93,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777220
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 93
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777220
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "address_80000004": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards": 456,
+      "wall_seconds": 21.52144836448133,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "final_ax": 93,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483652
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 93
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483652
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "latest_write": {
+      "ok": true,
+      "frames": 11,
+      "expected_frames": 11,
+      "halted": true,
+      "forwards": 386,
+      "wall_seconds": 15.346252747811377,
+      "prompt_tokens": 125,
+      "emitted_tokens": 386,
+      "final_ax": 93,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 93
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "wide_word": {
+      "ok": true,
+      "frames": 7,
+      "expected_frames": 7,
+      "halted": true,
+      "forwards": 246,
+      "wall_seconds": 10.063333364203572,
+      "prompt_tokens": 93,
+      "emitted_tokens": 246,
+      "final_ax": 2309737967,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "history": {
+    "history_present_16": {
+      "ok": true,
+      "frames": 23,
+      "expected_frames": 23,
+      "halted": true,
+      "forwards_per_sequence": 806,
+      "shared_batch_forward_calls": 806,
+      "batch_size": 2,
+      "prefill_input_shape": [
+        2,
+        221
+      ],
+      "decode_input_shape": [
+        2,
+        1
+      ],
+      "decode_forward_calls": 805,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 20.138006137683988,
+      "prompt_tokens": 221,
+      "emitted_tokens": 806,
+      "expected_operator_answers": {
+        "22": 3735928559
+      },
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_missing_16": {
+      "ok": true,
+      "frames": 23,
+      "expected_frames": 23,
+      "halted": true,
+      "forwards_per_sequence": 806,
+      "shared_batch_forward_calls": 806,
+      "batch_size": 2,
+      "prefill_input_shape": [
+        2,
+        221
+      ],
+      "decode_input_shape": [
+        2,
+        1
+      ],
+      "decode_forward_calls": 805,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 20.138006137683988,
+      "prompt_tokens": 221,
+      "emitted_tokens": 806,
+      "expected_operator_answers": {
+        "22": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_present_32": {
+      "ok": true,
+      "frames": 39,
+      "expected_frames": 39,
+      "halted": true,
+      "forwards_per_sequence": 1366,
+      "shared_batch_forward_calls": 1366,
+      "batch_size": 2,
+      "prefill_input_shape": [
+        2,
+        349
+      ],
+      "decode_input_shape": [
+        2,
+        1
+      ],
+      "decode_forward_calls": 1365,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 36.816688819788396,
+      "prompt_tokens": 349,
+      "emitted_tokens": 1366,
+      "expected_operator_answers": {
+        "38": 3735928559
+      },
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_missing_32": {
+      "ok": true,
+      "frames": 39,
+      "expected_frames": 39,
+      "halted": true,
+      "forwards_per_sequence": 1366,
+      "shared_batch_forward_calls": 1366,
+      "batch_size": 2,
+      "prefill_input_shape": [
+        2,
+        349
+      ],
+      "decode_input_shape": [
+        2,
+        1
+      ],
+      "decode_forward_calls": 1365,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 36.816688819788396,
+      "prompt_tokens": 349,
+      "emitted_tokens": 1366,
+      "expected_operator_answers": {
+        "38": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_present_64": {
+      "ok": true,
+      "frames": 71,
+      "expected_frames": 71,
+      "halted": true,
+      "forwards_per_sequence": 2486,
+      "shared_batch_forward_calls": 2486,
+      "batch_size": 2,
+      "prefill_input_shape": [
+        2,
+        605
+      ],
+      "decode_input_shape": [
+        2,
+        1
+      ],
+      "decode_forward_calls": 2485,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 72.79794263932854,
+      "prompt_tokens": 605,
+      "emitted_tokens": 2486,
+      "expected_operator_answers": {
+        "70": 3735928559
+      },
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_missing_64": {
+      "ok": true,
+      "frames": 71,
+      "expected_frames": 71,
+      "halted": true,
+      "forwards_per_sequence": 2486,
+      "shared_batch_forward_calls": 2486,
+      "batch_size": 2,
+      "prefill_input_shape": [
+        2,
+        605
+      ],
+      "decode_input_shape": [
+        2,
+        1
+      ],
+      "decode_forward_calls": 2485,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 72.79794263932854,
+      "prompt_tokens": 605,
+      "emitted_tokens": 2486,
+      "expected_operator_answers": {
+        "70": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_latest_32": {
+      "ok": true,
+      "frames": 43,
+      "expected_frames": 43,
+      "halted": true,
+      "forwards_per_sequence": 1506,
+      "shared_batch_forward_calls": 1506,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        381
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 1505,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 38.49772625323385,
+      "prompt_tokens": 381,
+      "emitted_tokens": 1506,
+      "expected_operator_answers": {
+        "42": 3735928559
+      },
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_neighbors_32": {
+      "ok": true,
+      "frames": 45,
+      "expected_frames": 45,
+      "halted": true,
+      "forwards_per_sequence": 1576,
+      "shared_batch_forward_calls": 1576,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        397
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 1575,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 40.4550210935995,
+      "prompt_tokens": 397,
+      "emitted_tokens": 1576,
+      "expected_operator_answers": {
+        "44": 3735928559
+      },
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65539
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65541
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "complete": true,
+  "selected_instruction_cases": [
+    "cmp_eq_0",
+    "cmp_eq_1",
+    "cmp_eq_2",
+    "cmp_eq_3",
+    "cmp_eq_4",
+    "cmp_ne_0",
+    "cmp_ne_1",
+    "cmp_ne_2",
+    "cmp_ne_3",
+    "cmp_ne_4",
+    "cmp_lt_0",
+    "cmp_lt_1",
+    "cmp_lt_2",
+    "cmp_lt_3",
+    "cmp_lt_4",
+    "cmp_gt_0",
+    "cmp_gt_1",
+    "cmp_gt_2",
+    "cmp_gt_3",
+    "cmp_gt_4",
+    "cmp_le_0",
+    "cmp_le_1",
+    "cmp_le_2",
+    "cmp_le_3",
+    "cmp_le_4",
+    "cmp_ge_0",
+    "cmp_ge_1",
+    "cmp_ge_2",
+    "cmp_ge_3",
+    "cmp_ge_4",
+    "bit_or_0",
+    "bit_or_1",
+    "bit_or_2",
+    "bit_and_0",
+    "bit_and_1",
+    "bit_and_2",
+    "bit_xor_0",
+    "bit_xor_1",
+    "bit_xor_2",
+    "lea_zero",
+    "lea_negative",
+    "lea_wrap",
+    "lea_high",
+    "lea_locals"
+  ],
+  "selected_baseline_cases": [
+    "imm",
+    "imm_halt",
+    "psh_add",
+    "add32",
+    "sub32",
+    "jmp",
+    "bz_taken",
+    "bz_not",
+    "si_li",
+    "func",
+    "halt_only",
+    "imm_edge",
+    "sum15",
+    "stack_two",
+    "ent_adj",
+    "bnz_taken",
+    "bnz_not",
+    "li_zfod",
+    "func_locals",
+    "nested_calls",
+    "near_miss_zfod",
+    "address_00000104",
+    "address_00010004",
+    "address_01000004",
+    "address_80000004",
+    "latest_write",
+    "wide_word"
+  ],
+  "selected_history_cases": [
+    "history_present_16",
+    "history_missing_16",
+    "history_present_32",
+    "history_missing_32",
+    "history_present_64",
+    "history_missing_64",
+    "history_latest_32",
+    "history_neighbors_32"
+  ],
+  "baseline_max_steps": 20,
+  "device": "cuda:1",
+  "batch_size_limit": 4,
+  "physical_instruction_forward_calls": 4457,
+  "physical_history_forward_calls": 7740,
+  "peak_rss_mib": 3271.55859375,
+  "passed": 79,
+  "total_physical_forward_calls": 18244
+}

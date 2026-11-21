@@ -23,7 +23,7 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 
 | model | self-host | self-emu | Doom | throughput | in-model Rq | 35B frame | fits |
 |---|---|---|---|---|---|---|---|
-| llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | partial Newton prototype (88L) | measured short token gates | is the 0.5B config |
+| llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | 24L reciprocal prototype: 51/51 within one; DIV/MOD pending | measured token gates | is the 0.5B config |
 | llmvm-fp64 | **yes** (20.93M steps, 4-way) | ISA depth 2; **3 own-forward programs passed**, battery still active | **1M translated steps, PC/AX/SP/BP exact** (423/s); stdout lengths only | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
 | llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | loop + **5 ALU programs**; **1 own-forward program passed**, battery still active | **100K transitions exact on audited registers/halt/stdout** (28.59/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
 | llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | step-function microbenchmark evidence | logic decode-exact; **2.85 fps component-based estimate**, integrated frame unmeasured | 17.43 µs/host c4-step | yes | 46-nibble → 35B owed | none (136 L deep) |
@@ -31,39 +31,51 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 ## Goal list (ordered)
 
 ### G1 — Autonomous 0.5B VM
-- Branch `autonomous/qwen05b-base-wip`, checkpoint **8c568870**; implementation,
-  validator, tests and source-hashed result imported into canonical.
-- **Measured now:** **27/27 programs, 172 complete frames, 6,047 forwards**, every
-  emitted token exact, including markers, all memory fields and clean halt.
-  Stock unchanged 0.5B config: 494,032,768 dense / 423,018 nonzero parameters,
-  889 bands; at most 3,332 FFN units per layer. Peak RSS 3,273.65 MiB.
+- The latest combined checkpoint is on canonical `minflop-canonical`; the
+  earlier 27-program checkpoint `8c568870` remains preserved.
+- **Measured now:** **79/79 programs, 1,020 complete frames, 35,779 emitted
+  sequence tokens and 18,244 physical forwards**, every token exact, including
+  markers, all memory fields and clean halt. This combines 44 comparison,
+  bitwise and LEA programs, eight history fixtures and the original 27 B1 cases.
+  Stock unchanged 0.5B config: 494,032,768 dense / 423,392 nonzero parameters,
+  889 bands; at most 3,455 FFN units per layer. Peak RSS 3,271.56 MiB.
 - **Repairs:** 32-bit address phases and full-word LI/SI; stack zero fill and
   recency/sink balance; ENT/ADJ/JSR/LEV and nested calls; explicit seed-to-PC
   transition so program data cannot cause a premature initial HALT.
+- **New repairs:** recent emitted-zero memory sinks, stronger role-query
+  positional selection and marker-safe previous-operand copies. Both formerly
+  failing 71-frame memory-history cases now pass in the combined build.
 - **Corrected sum15:** push 1–4, load 5, add four times, halt: **14 frames**,
   AX=15. The older five-push description computes 19 and is superseded.
-- **Validation:** 19 fast tests passed; the optional GPU pytest was skipped
+- **Validation:** 28 fast VM tests passed; the optional GPU pytest was skipped
   because the separate complete CLI GPU gate supplied the measured evidence.
-- **Limits:** measured traces total at most 640 prompt+output tokens. The CAM
+- **Limits:** measured traces total at most 3,091 prompt+output tokens. The CAM
   still has a finite RoPE horizon; instruction fetch still matches eight index
   bits. The word-at-address oracle does not certify byte-coherent overlap.
 - **Next:** finite-history/fetch design; LC/SC byte-coherent memory;
-  comparison/bitwise/remaining ISA gates; compose corrected divide; the
+  multiplication and shift gates; compose corrected divide; the
   88-program corpus through the genuine loop; full-ISA throughput, self-host,
   self-emulation and Doom. No completed full-ISA claim.
-- Evidence: `docs/AUTONOMOUS_QWEN05B_RESUME.md` and
-  `analysis/autonomous_qwen05b/cam32_word_gate.json`.
+- Evidence: `docs/AUTONOMOUS_MEMORY_HISTORY.md`,
+  `docs/AUTONOMOUS_ISA_EDGE_CHECKPOINT.md` and
+  `analysis/autonomous_qwen05b/integrated_isa_history.json`.
 
 ### G2 — Causal in-model divide (feeds G1)
-- Branch `autonomous/divide-05b`, checkpoint `188697a1`; selected standalone files
-  integrated into canonical at `5906ff3d`.
-- **Measured now:** 16/16 exact 70-token Newton arithmetic traces, but only **11/16**
-  reciprocals within one. Actual model: **88 layers, 1,448,425,344 parameters**;
-  38.57 seconds including build; 6.73 GiB peak RSS. CPU guards: 13 passed.
-- **Next:** repair fractional seed-byte decoding; additional reciprocal refinement;
-  quotient/remainder and zero-divisor behavior; 24-layer composition and VM token
-  integration. No completed DIV/MOD or 200k-pair battery claim.
-- Evidence: `docs/AUTONOMOUS_DIVIDE_05B.md` and its JSON report.
+- Branch `codex/divide-next`, checkpoint `a9d22b31`; immutable standalone files
+  integrated into canonical at `d554f005`.
+- **Measured now:** **51/51 exact 191-token traces and 51/51 reciprocals within
+  one** of floor(2^40/b), after three Newton iterations. Actual stock model:
+  **24 layers, 494,032,768 parameters**, 896/896 residual channels and at most
+  4,690/4,864 FFN units. One batch of 51 divisors uses 191 physical forwards
+  (9,741 emitted sequence tokens). Build plus run: 38.86 s; peak RSS 3.19 GiB.
+  CPU arithmetic/trace guards: 22 passed.
+- The preceding two-iteration report retains its measured failures: 48/48
+  arithmetic traces exact, 44/48 reciprocals within one, worst error five.
+- **Next:** quotient/remainder, final correction and zero-divisor behavior;
+  composition with the VM's 35-token frame. No completed DIV/MOD or 200k-pair
+  battery claim.
+- Evidence: `docs/AUTONOMOUS_DIVIDE_05B.md` and
+  `docs/results/autonomous_divide05b_newton3.json`.
 
 ### G3 — Doom and self-emulation on the shipped machines
 - **fp64:** 1,000,000 translated steps, PC/AX/SP/BP identical every step,
@@ -145,10 +157,11 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   (`hf_release/c4-vm-minflop/tests/corpus_full_1096_run.log`).
 - llmvm-fp32 package: 88/88 corpus, census re-verified, self-host + self-emu gates.
 - Honesty sweep: docs `2aa95816`, HF cards `702132d3`, blog passages tagged.
-- Autonomous VM: 27/27 short programs / 172 full frames / 6,047 forwards exact,
-  including full-word high-address memory and nested calls (8c568870).
-- Divide: current 16/16 exact Newton traces, reciprocal accuracy 11/16; prior
-  multiply/seed milestone counts are historical and not a completed-divider gate.
+- Autonomous VM: 79/79 programs / 1,020 full frames / 35,779 sequence tokens
+  exact in the combined instruction/history gate, including high-address
+  word memory, nested calls, signed comparisons, bitwise operations and LEA.
+- Divide: 51/51 exact three-iteration Newton traces and within-one reciprocals
+  on the actual 24-layer stock model; full quotient/remainder remains pending.
 
 ## Working agreements that are load-bearing
 

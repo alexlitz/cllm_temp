@@ -163,6 +163,7 @@ def main():
     ap.add_argument('--device', default='cuda:1')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--baseline', action='store_true')
+    ap.add_argument('--history', action='store_true',help='Also validate the longer memory-history fixtures')
     ap.add_argument('--batch-size',type=int,default=4)
     ap.add_argument('--output', type=Path, required=True)
     args = ap.parse_args()
@@ -181,12 +182,17 @@ def main():
                   source_sha256={Path(p).name:hashlib.sha256(Path(p).read_bytes()).hexdigest()
                                  for p in (A.__file__, G.__file__, __file__)},
                   build_seconds=time.monotonic()-started, results={}, baseline={},
-                  physical_instruction_forward_calls=0)
+                  history={},complete=False,selected_instruction_cases=list(cases),
+                  selected_baseline_cases=list(G.programs()) if args.baseline else [],
+                  selected_history_cases=list(G.memory_history_programs()) if args.history else [],
+                  baseline_max_steps=20,device=args.device,batch_size_limit=args.batch_size,
+                  physical_instruction_forward_calls=0,physical_history_forward_calls=0)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     def save():
         report['peak_rss_mib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
         args.output.write_text(json.dumps(report, indent=2)+'\n')
     print('build',report['parameters'],report['band_dimensions'],flush=True)
+    save()
     grouped = defaultdict(list)
     for name, data in cases.items():
         grouped[len(data[0])].append((name,data))
@@ -197,16 +203,34 @@ def main():
             for name,result in results.items():
                 assert result['prompt_tokens'] + result['emitted_tokens'] < 800
                 report['results'][name] = result
-                print(name,json.dumps(result),flush=True)
+                print(name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
             save()
+    if args.history:
+        history_groups=defaultdict(list)
+        for name,code in G.memory_history_programs().items():
+            answer=0 if name.startswith('history_missing_') else 0xdeadbeef
+            history_groups[len(code)].append((name,(code,{len(code)-1:answer})))
+        for entries in history_groups.values():
+            for start in range(0,len(entries),args.batch_size):
+                results,calls=run_batch(vm,entries[start:start+args.batch_size])
+                report['physical_history_forward_calls']+=calls
+                report['history'].update(results)
+                for name,result in results.items():
+                    print(name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
+                save()
     if args.baseline:
         for name, code in G.programs().items():
             result = G.run_case(vm, code, max_steps=20, expected_ax=G.EXPECTED_AX.get(name))
             report['baseline'][name] = result
             save()
-            print('baseline',name,json.dumps(result),flush=True)
-    results = list(report['results'].values()) + list(report['baseline'].values())
+            print('baseline',name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
+    results = list(report['results'].values()) + list(report['baseline'].values()) + list(report['history'].values())
     passed = sum(r['ok'] for r in results)
+    report['complete']=True
+    report['passed']=passed
+    report['total_physical_forward_calls']=(report['physical_instruction_forward_calls']+
+        report['physical_history_forward_calls']+sum(r['forwards'] for r in report['baseline'].values()))
+    save()
     print(f'{passed}/{len(results)} programs token-exact',flush=True)
     return int(passed != len(results))
 

@@ -103,3 +103,11 @@ Raw artifact: [single-sequence parity](../analysis/autonomous_qwen05b/isa_b1_par
 
 This checkpoint does not include the separate refreshed-memory-sink or longer
 history selector changes. Those need a coupled regression after integration.
+
+The later combined checkpoint completes that regression: **79/79 programs,
+1,020 frames, 35,779 emitted sequence tokens and 18,244 physical forwards**,
+including these 44 instruction programs, all 27 original B1 programs, and eight
+longer history fixtures. All tokens and stop markers match. Its 423,392 nonzero
+parameters and 3,455-unit maximum FFN include the refreshed sink and both
+long-trace selector repairs. See `AUTONOMOUS_MEMORY_HISTORY.md` and
+[`integrated_isa_history.json`](../analysis/autonomous_qwen05b/integrated_isa_history.json).

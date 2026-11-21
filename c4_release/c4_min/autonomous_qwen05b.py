@@ -1305,9 +1305,10 @@ def _wire(model, B: Bands, ffn: FFN):
             unit(L, bits, [(0, 1.0)], [(dst0 + x, 1.0)])
     # wraparound pieces b-c: prev-row operand copy + t-LUT (inert until d)
     h = H(6, 11, "wacopy")            # g1 h11 (g0 h0-3 = mvalb absorb)
-    h.sel(1.0)
-    h.qconst(GATE_PAIR)
-    h.kflag(B, GATE_PAIR, B.ISBYTE[0])
+    # The previous operand row can be a section marker (byte0's computation)
+    # or a byte. A byte-only key bonus lets a distant byte beat that legitimate
+    # marker at selector sidelobes. Select by position without a type gate.
+    h.sel_dim(B, B.BYTEPOS[0], 1.0).sel_k()
     h.Q[21, 0] += 100.0                    # non-BYTEPOS rows park on BOS
     h.Q[21, B.BYTEPOS[0]] -= 100.0
     h.K[21, B.MID[0] + MID_NAMES.index("BOS")] += 100.0

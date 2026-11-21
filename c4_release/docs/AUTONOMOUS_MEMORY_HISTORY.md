@@ -2,6 +2,13 @@
 
 [draft — pending review]
 
+The final combined checkpoint passes **79/79 programs**, including all eight
+history fixtures and both previously failing 71-frame cases. It checks **1,020
+frames / 35,779 emitted sequence tokens** with **18,244 physical forwards**.
+The source-hashed completed report is
+[`integrated_isa_history.json`](../analysis/autonomous_qwen05b/integrated_isa_history.json).
+Earlier failures below are preserved to distinguish the three separate repairs.
+
 The old BOS-only zero sink returns an unrelated word in a measured longer
 program. The new path reuses the emitted zero-valued MNP memory row as a recent
 fallback key, without adding residual dimensions or host state.
@@ -98,3 +105,31 @@ read of the live word (1,973 total tokens), in `history_neighbors.json`, using
 the preceding sink-only builder. These reports intentionally pin different
 builder hashes. The validator now records selected cases, maximum steps and
 completion, so a partially written report cannot masquerade as a final result.
+
+## Marker-to-byte carry repair and combined gate
+
+The next divergence came from L6 head 11 (`wacopy`). At step 59, its previous-row
+operand is computed on an MNP marker, but its key gate rewarded byte tokens.
+A distant byte at position 653 beat the intended marker at 2695, corrupting the
+operand and carry into the second MADDR byte. The repaired query selects the
+previous position without that incorrect type bonus. It is enabled only on
+BYTEPOS rows, so inactive rows also park on BOS correctly.
+
+The completed combined run passes all **44 instruction programs, eight history
+programs and 27 original B1 programs**. Both 64-NOP history fixtures now emit
+all 71 frames exactly, including zero non-store fields and the final stop token;
+each has 3,091 prompt+output tokens. This is coverage of those concrete traces,
+not a universal history bound. Overlapping byte-memory semantics remain a
+separate work item.
+
+The combined model has 423,392 nonzero parameters, 889 used dimensions and a
+maximum 3,455 FFN units. Peak RSS is 3,271.56 MiB. The report distinguishes
+35,779 per-sequence emitted tokens from 18,244 physical forwards: new instruction
+and history fixtures use batches of at most four, while the original 27 fixtures
+run at batch size one. All three recorded source hashes match the committed
+builder and validators.
+
+```sh
+python -u c4_release/c4_min/validate_autonomous_isa.py --baseline --history \
+  --output c4_release/analysis/autonomous_qwen05b/integrated_isa_history.json
+```
