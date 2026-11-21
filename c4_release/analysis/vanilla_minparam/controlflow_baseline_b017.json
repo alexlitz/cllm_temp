@@ -1,0 +1,104 @@
+{
+  "source_sha256": "5ec4ea178ed437518f8da6220cd0d00095cecb186bcca9608b02cd4249cda122",
+  "parameters": 264771456,
+  "bands": 853,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 111,
+    "3": 3363,
+    "4": 1247,
+    "5": 112,
+    "7": 64,
+    "8": 256,
+    "9": 512,
+    "10": 8,
+    "20": 281,
+    "21": 255,
+    "22": 522,
+    "23": 706
+  },
+  "build_seconds": 2.9527501268312335,
+  "results": {
+    "func": {
+      "ok": false,
+      "frames": 4,
+      "expected_frames": 4,
+      "halted": true,
+      "forwards": 141,
+      "tokens": 141,
+      "wall_seconds": 12.634065343998373,
+      "final_ax": 0,
+      "expected_final_ax": 0,
+      "forward_guard_passed": true,
+      "first_bad": {
+        "step": 1,
+        "offset": 18,
+        "got": 1025,
+        "expected": 1024,
+        "decoded_frame": {
+          "PC": 5,
+          "AX": 0,
+          "SP": 65528,
+          "BP": 131064,
+          "STK": 1,
+          "MEM": 1,
+          "MADDR": 4177066232,
+          "MVAL": 65536
+        },
+        "reference": {
+          "pc": 5,
+          "ax": 0,
+          "sp": 65528,
+          "bp": 65528,
+          "stk": 65536,
+          "mrow": [
+            65528,
+            65536
+          ],
+          "op": 6,
+          "halt": 0
+        }
+      }
+    },
+    "loop": {
+      "ok": false,
+      "frames": 10,
+      "expected_frames": 10,
+      "halted": true,
+      "forwards": 351,
+      "tokens": 351,
+      "wall_seconds": 30.952612694352865,
+      "final_ax": 6,
+      "expected_final_ax": 6,
+      "forward_guard_passed": true,
+      "first_bad": {
+        "step": 9,
+        "offset": 21,
+        "got": 1030,
+        "expected": 1024,
+        "decoded_frame": {
+          "PC": 13,
+          "AX": 6,
+          "SP": 65536,
+          "BP": 65536,
+          "STK": 6,
+          "MEM": 0,
+          "MADDR": 0,
+          "MVAL": 0
+        },
+        "reference": {
+          "pc": 13,
+          "ax": 6,
+          "sp": 65536,
+          "bp": 65536,
+          "stk": 0,
+          "mrow": null,
+          "op": 38,
+          "halt": 1
+        }
+      }
+    }
+  },
+  "peak_rss_mib": 1940.03515625
+}

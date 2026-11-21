@@ -2,6 +2,11 @@
 
 *[draft — AI-written, pending review; 2026-11-20]*
 
+This document preserves the historical `0ba60101` checkpoint and its two
+source-hashed artifacts. For the current control-flow and full-word address
+repair, see [VANILLA_MINPARAM_QWEN2.md](VANILLA_MINPARAM_QWEN2.md). The counts
+and low-byte limitations below describe that earlier source.
+
 `c4_min/vanilla_minparam.py` preserves and resumes the interrupted agent's
 reduced-vocabulary copy of the stage-1 autonomous Qwen2 VM. It is a working
 carrier scaffold for selected instructions, **not a weight translation of the

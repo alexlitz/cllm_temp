@@ -14,11 +14,12 @@ seed frame are the only host-provided state. No host reciprocal or memory value
 is injected. Float32 and float64 carriers are separately validated by
 ``validate_vanilla_minparam.py``; dtype alone is not canonical-model equivalence.
 
-Known stage-1 limits: instruction fetch and memory CAM keys match only 8 bits;
-the reference's LI/SI semantics still truncate to a byte; LC/SC, comparisons,
-bitwise and call/return require explicit gates; MUL/DIV/MOD are not implemented.
+Memory addresses now use all eight nibble-phase pairs, and LI/SI transfer
+full words. This is a bounded short-history construction, not byte-coherent
+memory or unlimited-history conformance. Instruction fetch still matches eight
+bits; LC/SC, comparisons and bitwise remain uncertified; MUL/DIV/MOD are absent.
 The actual compensator is NORM_K=3000 and the selector pairs are {0,1,2,3}.
-See docs/VANILLA_MINPARAM_PROTOTYPE.md for measured results and remaining work.
+See docs/VANILLA_MINPARAM_QWEN2.md for current measured results and limitations.
 """
 from __future__ import annotations
 
@@ -107,6 +108,7 @@ class Bands:
         self.ONE = self._a("ONE", 1)
         self.COMP = self._a("COMP", 1)
         self.BITB = self._a("BITB", 8)
+        self.PHASE = self._a("PHASE", 4)  # two unit-circle pairs per byte
         # VBIT (the computed emission value) IS the BITB pattern band: the
         # byte tokens' embedding rows carry their +/-1.5 pattern there, so the
         # tied lm_head reads the computed byte directly; the computed +/-4
@@ -118,9 +120,9 @@ class Bands:
         self.IMM_ENT = self._a("IMM_ENT", 32)
         self.PCB = self._a("PCB", 16)
         self.PCB2 = self._a("PCB2", 16)
-        self.MQB = self._a("MQB", 8)
+        self.MQB = self._a("MQB", 16)
         self.IDXB = self._a("IDXB", 16)
-        self.ADRB = self._a("ADRB", 8)
+        self.ADRB = self._a("ADRB", 16)
         self.VALB = self._a("VALB", 32)
         self.MID = self._a("MID", len(MID_NAMES))
         self.ROLE = self._a("ROLE", 7)
@@ -141,9 +143,9 @@ class Bands:
         self.PREVB = self._a("PREVB", 8)
         self.STKB = self._a("STKB", 8)
         self.AXB2 = self._a("AXB2", 8)
-        self.QAXB = self._a("QAXB", 24)     # prev-frame AX bytes 0..2 (LI query)
-        self.QBPB = self._a("QBPB", 24)     # prev-frame BP bytes 0..2 (LEV query)
-        self.QSPB = self._a("QSPB", 24)     # this-frame SP' bytes 0..2 (STK query)
+        self.QAXB = self._a("QAXB", 16)     # phases of all previous AX bytes
+        self.QBPB = self._a("QBPB", 32)     # all previous BP bits (LEV query)
+        self.QSPB = self._a("QSPB", 16)     # phases of all emitted SP bytes
         self.CPAXB = self._a("CPAXB", 8)    # this-frame AX' byte (per-row)
         self.CPSPB = self._a("CPSPB", 8)    # this-frame SP' byte (per-row)
         self.CPSTKB = self._a("CPSTKB", 8)   # prev-frame STK register byte
@@ -191,6 +193,7 @@ class Bands:
         self.ISBYTE = self._a("ISBYTE", 1)
         self.ISMARK = self._a("ISMARK", 1)
         self.EMITSB = self._a("EMITSB", 1)
+        self.ENT_ZERO = self._a("ENT_ZERO", 1)
         self.D = self._off
 
     def _a(self, name: str, n: int) -> Tuple[int, int]:
@@ -223,7 +226,7 @@ def seed_frame_ids() -> List[int]:
     for r in REGS:
         ids.append(M_IDS[r])
         ids += [T_BYTE((regv[r] >> (8 * j)) & 0xFF) for j in range(4)]
-    ids += [T_MNP] + [T_BYTE(0)] * 8 + [T_END]
+    ids += [T_MNP] + [T_BYTE(0)] * 8 + [T_SEED]
     assert len(ids) == FRAME
     return ids
 
@@ -250,8 +253,11 @@ def decode_frame_ids(f: List[int]) -> Dict[str, int]:
 
 # ------------------------------------------------- per-step reference -------
 def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
-    """Per-step post-state trace with ref_interpret(mask=2**32-1) semantics.
-    The tests cross-check its AX trace against ref_interpret itself."""
+    """Independent 32-bit word-state oracle, evaluated after model execution.
+
+    LI/SI load/store full words; the older nibble interpreter's byte truncation
+    is not the full-width ISA. Partial-byte memory operations remain separate.
+    """
     M = 0xFFFFFFFF
     mem: Dict[int, int] = {}
     sp = bp = SP_INIT
@@ -269,20 +275,20 @@ def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
         elif op == isa.LEA:
             ax = (bp + 4 * imm) & M
         elif op == isa.PSH:
-            sp -= 4
+            sp = (sp - 4) & M
             mem[sp] = ax & M
             mrow = (sp, ax & M)
         elif op in (isa.ADD, isa.SUB):
             v = mem.get(sp, 0) & M
-            sp += 4
+            sp = (sp + 4) & M
             ax = (v + ax) & M if op == isa.ADD else (v - ax) & M
         elif op in (isa.OR, isa.XOR, isa.AND):
             v = mem.get(sp, 0) & M
-            sp += 4
+            sp = (sp + 4) & M
             ax = {isa.OR: v | ax, isa.XOR: v ^ ax, isa.AND: v & ax}[op] & M
         elif op in CMP_OPS:
             v = mem.get(sp, 0) & M
-            sp += 4
+            sp = (sp + 4) & M
             av = ax & M
             sv = v - (1 << 32) if v & 0x80000000 else v
             sax = av - (1 << 32) if av & 0x80000000 else av
@@ -290,12 +296,13 @@ def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
                  isa.GT: sv > sax, isa.LE: sv <= sax, isa.GE: sv >= sax}[op]
             ax = 1 if r else 0
         elif op == isa.LI:
-            ax = mem.get(ax, 0) & 0xFF
+            ax = mem.get(ax, 0) & M
         elif op in (isa.SI, isa.SC):
-            addr = mem.get(sp, 0)
-            sp += 4
-            mem[addr] = ax & 0xFF
-            mrow = (addr, ax & 0xFF)
+            addr = mem.get(sp, 0) & M
+            sp = (sp + 4) & M
+            value = ax & (M if op == isa.SI else 0xFF)
+            mem[addr] = value
+            mrow = (addr, value)
         elif op == isa.JMP:
             pc = imm
         elif op == isa.BZ:
@@ -303,23 +310,23 @@ def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
         elif op == isa.BNZ:
             pc = imm if ax != 0 else pc
         elif op == isa.JSR:
-            sp -= 4
+            sp = (sp - 4) & M
             mem[sp] = (i + 1) & M
             pc = imm
             mrow = (sp, (i + 1) & M)
         elif op == isa.ENT:
-            mem[sp - 4] = bp & M
-            mrow = (sp - 4, bp & M)
-            sp -= 4
+            sp = (sp - 4) & M
+            mem[sp] = bp & M
+            mrow = (sp, bp & M)
             bp = sp
-            sp -= 4 * imm
+            sp = (sp - 4 * imm) & M
         elif op == isa.ADJ:
-            sp += 4 * imm
+            sp = (sp + 4 * imm) & M
         elif op == isa.LEV:
             sp = bp
             bp = mem.get(sp, 0) & M
-            pc = mem.get(sp + 4, 0) & M
-            sp += 8
+            pc = mem.get((sp + 4) & M, 0) & M
+            sp = (sp + 8) & M
         elif op == isa.NOP:
             pass
         elif op == isa.HALT:
@@ -349,9 +356,10 @@ def rope_theta_j(j: int) -> float:
 # within Delta <= 70).  ALL content/gate lanes live on SLOW pairs 23..31
 # (theta <= 4.9e-5: phase <= 0.11 rad at Delta <= 2240 = the 64-frame load
 # window; <= 0.15 at Delta <= 3000 = the fetch horizon).  Documented capacity
-# limits that follow: programs <= 256 instructions (8-bit fetch match), memory
-# addresses distinct in the low byte (8-bit CAM match), loads hitting a store
-# no older than 64 frames.  Role-matching gates are dropped: fixed-distance
+# limits: instruction fetch matches eight index bits; memory addresses use all
+# eight nibbles. The BOS-sink score has a finite positional margin; only the
+# measured short traces are certified, not a 64-frame history claim.
+# Role-matching gates are dropped: fixed-distance
 # selectors uniquely identify their key within frame rows, and generated frames
 # never reach back into the instruction area.
 SEL_PAIRS = (0, 1, 2, 3)
@@ -363,8 +371,8 @@ MATCH_PAIR0 = 24        # pairs 24..31: 8 content-CAM lanes
 # class-gate swing (2*G_GATE^2) so a marker at a sidelobe can never beat the
 # correct byte key: 0.162*1e4 = 1620 > 968.
 G_SEL, G_GATE, G_MATCH = 100.0, 22.0, 30.0
-# G_MEM sized so ONE mismatched address bit (cost 4.5*G^2 = 2.2e7) dominates
-# the load-enable gate (+Pg^2): mismatched rows must sink below BOS (ZFOD).
+# A one-nibble mismatch costs (1-cos(pi/8))*G_MEM^2 at zero phase.
+# BOS and stores share the recency baseline; RoPE still limits history age.
 G_MEM, R_REC = 2200.0, 800.0
 
 
@@ -478,7 +486,8 @@ def build(device: Optional[str] = None, verbose: bool = False,
     torch.manual_seed(0)
     if dtype not in (torch.float32, torch.float64):
         raise ValueError("The prototype is validated only in float32/float64")
-    # Novel geometry: 885 used residual dimensions, maximum 3,364 FFN units.
+    # Novel geometry remains fixed at 896 hidden / 3392 FFN / 2048 tokens.
+    # Build-time checks enforce the measured wiring capacity, without widening.
     # The lower vocabulary reduces dense storage; it does not reproduce the
     # canonical min-parameter cells or their parameter census.
     cfg = Qwen2Config(vocab_size=VBASE + 1024, hidden_size=896,
@@ -521,6 +530,10 @@ def _embed(model, B: Bands):
             else:
                 E[T_BYTE(v), B.BITB[0] + j] = -1.5
         E[T_BYTE(v), B.ISBYTE[0]] = 1.0
+        for nib in range(2):
+            angle = 2 * math.pi * ((v >> (4 * nib)) & 15) / 16
+            E[T_BYTE(v), B.PHASE[0] + 2 * nib] = math.cos(angle)
+            E[T_BYTE(v), B.PHASE[0] + 2 * nib + 1] = math.sin(angle)
     for r, t in M_IDS.items():
         E[t, B.MID[0] + MID_NAMES.index(r)] = 1.0
         E[t, B.ISMARK[0]] = 1.0
@@ -777,6 +790,15 @@ def _wire(model, B: Bands, ffn: FFN):
         h.o_bits(B, dst0, nbits)
         return h
 
+    def phasecopy(L, hnum, note, targets, role_idx, dst0):
+        # Retain bytecopy's distance selection and BOS parking, but copy the
+        # embedding's two nibble phases instead of its eight binary lanes.
+        h = bytecopy(L, hnum, note, targets, role_idx, dst0, nbits=0)
+        for j in range(4):
+            h.vw[h.kb + 8 + j, B.PHASE[0] + j] = 1.0
+            h.ow[dst0 + j, h.qb + 8 + j] = 1.0
+        return h
+
     for j in range(2):                          # PCB: prev PC bytes 0,1
         h = H(1, j, f"pcb{j}")                   # k-side REGISTER-role gate:
         for o in range(35):                      # program idx/imm tokens are
@@ -892,9 +914,13 @@ def _wire(model, B: Bands, ffn: FFN):
             cs.append((B.BITB[0] + j, 2.0 / 3.0 if (v >> j) & 1 else -2.0 / 3.0))
         unit(20, cs, [(0, 1.0)], [(B.EQ[0], 1.0)], 10.5)
     # NADD: rows whose VBIT comes from a non-adder source (LMV/cmp/bitwise)
-    for o in (isa.LI, isa.LC) + tuple(CMP_OPS) + tuple(BW_OPS):
+    for o in tuple(CMP_OPS) + tuple(BW_OPS):
         unit(20, [(msel(5), 1.0), (op_dim(o), 1.0)], [(0, 1.0)],
              [(B.NADD[0], 1.0)], 1.5)
+    for o in (isa.LI, isa.LC):
+        for m in range(5, 9):
+            unit(20, [(msel(m), 1.0), (op_dim(o), 1.0)], [(0, 1.0)],
+                 [(B.NADD[0], 1.0)], 1.5)
     for m in range(20, 24):                # STK default = not PSH/JSR
         unit(20, [(msel(m), 1.0), (op_dim(isa.PSH), -1.0),
                  (op_dim(isa.JSR), -1.0)], [(0, 1.0)], [(B.NADD[0], 1.0)], 0.5)
@@ -908,15 +934,17 @@ def _wire(model, B: Bands, ffn: FFN):
          [(B.CIN[0], 1.0)], 1.5)           # c_out |= CA
     unit(21, [(B.BYTEPOS[0], 1.0), (B.TLO[0] + 15, 1.0), (B.THI[0] + 15, 1.0),
               (B.EQ[0], -1.0)], [(0, 1.0)], [(B.CIN[0], 1.0)], 2.5)
+    for j in range(4):
+        phasecopy(3, (4, 5, 6, 13)[j], f"qaxb{j}",
+                  {o: 35 + o - (6 + j) for o in range(5, 9)}, iAX, B.QAXB[0] + 4 * j)
     for j in range(3):
-        bytecopy(3, 4 + j, f"qaxb{j}",
-                 {o: 35 + o - (6 + j) for o in range(5, 9)}, iAX, B.QAXB[0] + 8 * j)
-    for j in range(3):
-        bytecopy(3, 7 + j, f"qspb{j}",
+        phasecopy(3, 7 + j, f"qspb{j}",
                  {20 + r: (20 + r) - (11 + j) for r in range(4)}, iSP,
-                 B.QSPB[0] + 8 * j)
-    for j in range(3):
-        bytecopy(3, 10 + j, f"qbpb{j}",
+                 B.QSPB[0] + 4 * j)
+    phasecopy(6, 4, "qspb3", {20 + r: 20 + r - 14 for r in range(4)},
+              iSP, B.QSPB[0] + 12)
+    for j in range(4):
+        bytecopy(3, (10, 11, 12, 3)[j], f"qbpb{j}",
                  {**{15 + r: 35 + (15 + r) - (16 + j) for r in range(4)},
                   **{10 + r: 35 + (10 + r) - (16 + j) for r in range(4)},
                   **{r: 35 + r - (16 + j) for r in range(5)}},
@@ -941,14 +969,14 @@ def _wire(model, B: Bands, ffn: FFN):
                  {25 + j: 35 + (25 + j) - (21 + j)}, iSTK, B.CPSTKB[0])
     for j in range(2):                          # CPBPPB: prev BP bytes
         bytecopy(4, 12 + j, f"cpbppb{j}",
-                 {29 + j: 35 + (29 + j) - (16 + j)}, iBP, B.CPBPPB[0])
+                 {29 + j: 35 + (29 + j) - (16 + j), 20 + j: 39}, iBP, B.CPBPPB[0])
 
     # ------------------------------------------------------------------ L5
     vmap(5, 0, "bits")
     vmap(5, 1, "bits")
     for j in range(2, 4):
         bytecopy(5, j - 2, f"cpbppb{j}",
-                 {29 + j: 35 + (29 + j) - (16 + j)}, iBP, B.CPBPPB[0])
+                 {29 + j: 35 + (29 + j) - (16 + j), 20 + j: 39}, iBP, B.CPBPPB[0])
     for j in range(4):                          # PCPB2: prev PC byte j
         bytecopy(5, 2 + j, f"pcpb2_{j}",
                  {20 + j: 35 + (20 + j) - (1 + j), 29 + j: 35 + (29 + j) - (1 + j)},
@@ -956,10 +984,13 @@ def _wire(model, B: Bands, ffn: FFN):
     for j in range(4):                          # SPPB2: prev SP byte j
         bytecopy(5, 6 + j, f"sppb2_{j}",
                  {25 + j: 35 + (25 + j) - (11 + j)}, iSP, B.SPPB2[0])
-    for j in range(1):                          # MEM addr absorb (low byte)
+    for j in range(4):                          # all 32 address bits, as phases
         h = H(5, 10 + j, f"madrb{j}")
         h.sel_dim(B, B.G_MEME[0], float(7 - j)).sel_k().qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISBYTE[0]).v_bits(B)
-        h.o_bits(B, B.ADRB[0] + 8 * j)
+        bos_park(h, B.G_MEME[0])
+        for k in range(4):
+            h.vw[h.kb + 8 + k, B.PHASE[0] + k] = 1.0
+            h.ow[B.ADRB[0] + 4 * j + k, h.qb + 8 + k] = 1.0
 
     # ------------------------------------------------------------------ L6
     vmap(6, 0, "bits")
@@ -977,19 +1008,20 @@ def _wire(model, B: Bands, ffn: FFN):
 
     # ------------------------------------------------------------------ L9
     vmap(22, 1, "valb")
-    n_mem = 8
     Gm = G_MEM
     h = H(22, 7, "memcam")
-    for b in range(n_mem):
-        p = MATCH_PAIR0 + b
-        h.Q[p, B.MQB[0] + b] += Gm        # symmetric +-1.5 pattern match
-        h.K[p, B.ADRB[0] + b] += Gm
-    Pg = 2000.0                            # load-enable: +4e6; 1-bit
-    # mismatch costs 4.5*G_MEM^2 = 2.2e7 -> sink wins (ZFOD exact)
-    h.Q[GATE_PAIR, B.LMQ[0]] += 2 * Pg
-    h.Q[GATE_PAIR, 0] += -Pg
-    h.K[GATE_PAIR, B.G_MEME[0]] += 2 * Pg
-    h.K[GATE_PAIR, 0] += -Pg
+    for nib in range(8):
+        p = MATCH_PAIR0 + nib
+        for component in range(2):
+            h.Q[p + component * HALFH, B.MQB[0] + 2 * nib + component] += Gm
+            h.K[p + component * HALFH, B.ADRB[0] + 2 * nib + component] += Gm
+    # The BOS key has zero value and a score between an exact match (8)
+    # and a one-nibble mismatch (7 + cos(pi/8)). Thus absent words read zero.
+    # RoPE gives a finite history horizon; this is measured, not an unbounded
+    # address/history claim. Address identity itself includes all 32 bits.
+    sink_gain = math.sqrt(7.96) * Gm
+    h.Q[GATE_PAIR, 0] += sink_gain
+    h.K[GATE_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += sink_gain
     # recency lane doubles as the load-enable gate: -R^2 keeps every store key
     # below the sink on non-load rows; +R^2 cos(theta Delta) breaks ties toward
     # the latest store among exact matches (theta_23 monotone over ~64k tokens).
@@ -997,10 +1029,14 @@ def _wire(model, B: Bands, ffn: FFN):
     h.Q[REC_PAIR, 0] += -R_REC
     h.K[REC_PAIR, B.G_MEME[0]] += 2 * R_REC
     h.K[REC_PAIR, 0] += -R_REC
+    # Give BOS the same recency baseline as store keys. Otherwise the 2R^2
+    # store bonus can overwhelm a one-nibble mismatch and break zero-fill.
+    h.K[REC_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += 2 * R_REC
     h.vw[h.kb + 63, B.G_MEME[0]] = 1.0     # winner's key-ness: 1 for a
     h.ow[B.LMATCH[0], h.qb + 63] = 1.0     # real store, 0 for the BOS sink
     for j in range(32):
         h.vw[h.kb + j, B.VALB[0] + j] = 1.0
+        h.vw[h.kb + j, B.MID[0] + MID_NAMES.index("BOS")] = -1.5
         h.ow[B.LMV[0] + j, h.qb + j] = 1.0
 
     # ================= FFN tables ============================================
@@ -1090,7 +1126,7 @@ def _wire(model, B: Bands, ffn: FFN):
         route8(3, cs, t, B.BCONST[0], B.B_BITS[0])
     for r in range(4):                     # PC LEV: A=QBPB, B=+4 (bp+4 query)
         cs, t = rcond(0, [(op_dim(isa.LEV), 1.0)], r)
-        route8(3, cs, t, B.QBPB[0] + 8 * r if r < 3 else None, B.A_BITS[0], "pat")
+        route8(3, cs, t, B.QBPB[0] + 8 * r, B.A_BITS[0], "pat")
         unit(3, cs, [(ONE, 1.0)], [(B.BCONST[0] + 2, 1.0)], t)
         route8(3, cs, t, B.BCONST[0], B.B_BITS[0], "plain")
     AX_COPY = [isa.PSH, isa.JMP, isa.JSR, isa.BZ, isa.BNZ, isa.LI, isa.LC, isa.SI,
@@ -1150,12 +1186,12 @@ def _wire(model, B: Bands, ffn: FFN):
     # 65528) and is deliberately absent.
     for r in range(4):                     # SP LEV: A=QBPB, B=+8
         cs, t = rcond(2, [(op_dim(isa.LEV), 1.0)], r)
-        route8(3, cs, t, B.QBPB[0] + 8 * r if r < 3 else None, B.A_BITS[0], "pat")
+        route8(3, cs, t, B.QBPB[0] + 8 * r, B.A_BITS[0], "pat")
     cs, t = rcond(2, [(op_dim(isa.LEV), 1.0)], 0)
     unit(2, cs, [(ONE, 1.0)], [(B.BCONST[0] + 3, 1.0)], t)
     route8(3, cs, t, B.BCONST[0], B.B_BITS[0], "plain")
     BP_DEF = [isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.LI, isa.LC, isa.SI, isa.SC,
-              isa.JMP, isa.JSR, isa.BZ, isa.BNZ, isa.ENT, isa.ADJ, isa.NOP,
+              isa.JMP, isa.JSR, isa.BZ, isa.BNZ, isa.ADJ, isa.NOP,
               isa.HALT] + list(CMP_OPS) + list(BW_OPS)
     for o in BP_DEF:                       # BP default: A=PREVB
         for r in range(4):
@@ -1164,6 +1200,7 @@ def _wire(model, B: Bands, ffn: FFN):
     for r in range(4):                     # BP ENT: A=CPSPB (L4: CPSPB is L4-attn)
         cs, t = rcond(3, [(op_dim(isa.ENT), 1.0)], r)
         route8(4, cs, t, B.CPSPB[0], B.A_BITS[0], "pat")
+        route8(4, cs, t, B.IMM2[0] + 8 * r, B.B_BITS[0], "plain")
     for r in range(4):                     # STK PSH: A=CPAXB (L4: CPAXB is an
         cs, t = rcond(4, [(op_dim(isa.PSH), 1.0)], r)      # L4-attn band)
         route8(4, cs, t, B.CPAXB[0], B.A_BITS[0], "pat")
@@ -1186,7 +1223,7 @@ def _wire(model, B: Bands, ffn: FFN):
     route8(3, cs, t, B.BCONST[0], B.B_BITS[0], "inv01")
     for r in range(1, 4):                 # MADDR ENT high bytes: ~0 = ones
         cs, t = rcond(5, [(op_dim(isa.ENT), 1.0)], r)
-        route8(4, cs, t, B.SPPB2[0], B.A_BITS[0], "pat")
+        route8(5, cs, t, B.SPPB2[0], B.A_BITS[0], "pat")
         unit(3, cs, [(ONE, 1.0)], [(B.B_BITS[0] + j, 1.0) for j in range(8)], t)
     cs0, t0 = rcond(5, [(op_dim(isa.ENT), 1.0)], 0)
     unit(3, cs0, [(ONE, 1.0)], [(B.CIN[0], 1.0)], t0)
@@ -1195,11 +1232,16 @@ def _wire(model, B: Bands, ffn: FFN):
             cs, t = (rcond(5, [(op_dim(o), 1.0)], 4) if r == 0 else
                      rcond(6, [(op_dim(o), 1.0)], r))   # MVAL b0 lives on
             route8(4, cs, t, B.CPAXB[0], B.A_BITS[0], "pat")  # row 29 = MADDR b4
-    for o in (isa.SI, isa.SC):             # MVAL b0: AX (L4)
-        cs, t = rcond(5, [(op_dim(o), 1.0)], 4)
+    for r in range(4):                     # SI stores every word byte
+        cs, t = (rcond(5, [(op_dim(isa.SI), 1.0)], 4) if r == 0 else
+                 rcond(6, [(op_dim(isa.SI), 1.0)], r))
         route8(4, cs, t, B.CPAXB[0], B.A_BITS[0], "pat")
-    for r in range(4):                     # MVAL JSR: A=PCPB2,+1 ; ENT: CPBPPB (L5)
-        cs, t = rcond(6, [(op_dim(isa.JSR), 1.0)], r)
+    cs, t = rcond(5, [(op_dim(isa.SC), 1.0)], 4)
+    route8(4, cs, t, B.CPAXB[0], B.A_BITS[0], "pat")
+    for r in range(4):                     # MVAL JSR: A=PCPB2,+1
+        # Byte zero is computed at MADDR row29, before the MVAL role begins.
+        cs, t = (rcond(5, [(op_dim(isa.JSR), 1.0)], 4) if r == 0 else
+                 rcond(6, [(op_dim(isa.JSR), 1.0)], r))
         route8(5, cs, t, B.PCPB2[0], B.A_BITS[0], "pat")
     cs, t = rcond(5, [(op_dim(isa.JSR), 1.0)], 4)
     unit(4, cs, [(ONE, 1.0)], [(B.BCONST[0], 1.0)], t)
@@ -1316,44 +1358,53 @@ def _wire(model, B: Bands, ffn: FFN):
 
     # (SUMBITS OR units + ZB removed: bands reclaimed; cmp/LEV rewire when gated)
 
+    # ENT0 exposes saved BP before the frame's own store row exists.
+    unit(2, [(op_dim(isa.ENT), 1.0)] +
+         [(B.IMMB[0] + bit, -2.0 / 3.0) for bit in range(32)],
+         [(ONE, 1.0)], [(B.ENT_ZERO[0], 1.0)], 32.5)
+
     # ---- MQB routing + LMQ (L7 FFN; bp+4 route at L8) ----------------------
     for m in range(5, 9):
         for o in (isa.LI, isa.LC):
             copy_units(21, [(msel(m), 1.0), (op_dim(o), 1.0)], 1.5,
                        B.QAXB[0], B.MQB[0])
+            copy_units(21, [(msel(m), 1.0), (op_dim(o), 1.0)], 1.5,
+                       B.QAXB[0] + 8, B.MQB[0] + 8)
             unit(21, [(msel(m), 1.0), (op_dim(o), 1.0)], [(0, 1.0)],
                  [(B.LMQ[0], 1.0)], 1.5)
     for m in range(20, 24):
         cs = [(msel(m), 1.0), (op_dim(isa.PSH), -1.0), (op_dim(isa.JSR), -1.0)]
         copy_units(21, cs, 0.5, B.QSPB[0], B.MQB[0])
+        copy_units(21, cs, 0.5, B.QSPB[0] + 8, B.MQB[0] + 8)
         unit(21, cs, [(0, 1.0)], [(B.LMQ[0], 1.0)], 0.5)
-    for m in range(15, 19):
-        copy_units(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
-                   B.QBPB[0], B.MQB[0])
-        unit(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], [(0, 1.0)],
-             [(B.LMQ[0], 1.0)], 1.5)
-    # PC rows LEV: MQB query = (bp + 4) & 255, byte 0 only (8-bit CAM).
-    # QBPB is a +-1.5 pattern: a 16-entry nibble LUT keyed on its lo-nibble
-    # bit pattern (2/3-signed conds) writes the summed lo nibble; the hi
-    # nibble passes through.  QBPB lands at L3-attn -> units at L4-FFN.
-    for n in range(16):
-        v = (n + 4) % 16
-        cs = [(B.QBPB[0] + k, 2.0 / 3.0 if (n >> k) & 1 else -2.0 / 3.0)
-              for k in range(4)] + [(op_dim(isa.LEV), 1.0)]
-        for k in range(4):
-            unit(4, cs, [(0, 1.0)],
-                 [(B.MQB4[0] + k, 4.0 if (v >> k) & 1 else -4.0)], 4.5)
-    for k in range(4):
-        unit(4, [(op_dim(isa.LEV), 1.0), (B.QBPB[0] + 4 + k, 2.0 / 3.0)],
-             [(0, 1.0)], [(B.MQB4[0] + 4 + k, 4.0)], 1.5)
-        unit(4, [(op_dim(isa.LEV), 1.0), (B.QBPB[0] + 4 + k, -2.0 / 3.0)],
-             [(0, 1.0)], [(B.MQB4[0] + 4 + k, -4.0)], 1.5)
-    for m in range(0, 5):
-        unit(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], [(0, 1.0)],
-             [(B.LMQ[0], 1.0)], 1.5)
-        copy_units(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
-                   B.MQB4[0], B.MQB[0])    # PC rows query bp+4; BP rows
-                                          # (m 15-18) keep MQB = QBPB = bp
+    # LEV queries bp (saved BP) and bp+4 (return PC), including carry across
+    # every byte. The query is constructed before the first result byte emits.
+    for nib in range(1, 8):
+        cs = [(op_dim(isa.LEV), 1.0)] + [
+            (B.QBPB[0] + bit, 2.0 / 3.0) for bit in range(2, 4 * nib)]
+        unit(4, cs, [(ONE, 1.0)], [(B.MQB4[0] + nib, 1.0)], len(cs) - 0.5)
+    for pc_query, rows in ((False, range(15, 19)), (True, range(4))):
+        base = [(op_dim(isa.LEV), 1.0)] + [(msel(m), 1.0) for m in rows]
+        for m in rows:
+            unit(21, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)],
+                 [(ONE, 1.0)], [(B.LMQ[0], 1.0)], 1.5)
+        for nib in range(8):
+            for value in range(16):
+                conds = base + [(B.QBPB[0] + 4 * nib + bit,
+                                 2.0 / 3.0 if (value >> bit) & 1 else -2.0 / 3.0)
+                                for bit in range(4)]
+                carries = (0, 1) if pc_query and nib else (0,)
+                for carry in carries:
+                    cs = list(conds)
+                    threshold = 5.5  # opcode + one selected row + four bits
+                    if pc_query and nib:
+                        cs.append((B.MQB4[0] + nib, 1.0 if carry else -1.0))
+                        threshold += carry
+                    digit = (value + (4 if pc_query and nib == 0 else carry)) & 15
+                    angle = 2 * math.pi * digit / 16
+                    unit(21, cs, [(ONE, 1.0)],
+                         [(B.MQB[0] + 2 * nib, math.cos(angle)),
+                          (B.MQB[0] + 2 * nib + 1, math.sin(angle))], threshold)
 
     # ---- cmp flags at row 33 (L8 attn reads, L9 FFN) ------------------------
     for j, d in ((0, 3), (1, 2), (2, 1)):
@@ -1377,15 +1428,18 @@ def _wire(model, B: Bands, ffn: FFN):
 
     # ---- VBIT routing (L8 FFN: SUMBITS; L9 FFN: LMV/sign/flags/bitwise) -----
     # (VBIT=SUMBITS emit01 route removed: LUTs write VBIT directly)
-    for m in range(0, 5):                   # PC LEV: VBIT = LMV
+    for m in range(0, 4):                   # PC LEV: VBIT = LMV
         copy_units(23, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
                    B.LMV[0] + 8 * m, B.VBIT[0], mode="patx4")
     for m in range(15, 19):                 # BP LEV: VBIT = LMV
         copy_units(23, [(msel(m), 1.0), (op_dim(isa.LEV), 1.0)], 1.5,
                    B.LMV[0] + 8 * (m - 15), B.VBIT[0], mode="patx4")
     for m in range(20, 24):                 # STK default: VBIT = LMV
-        cs = [(msel(m), 1.0), (op_dim(isa.PSH), -1.0), (op_dim(isa.JSR), -1.0)]
+        cs = [(msel(m), 1.0), (op_dim(isa.PSH), -1.0), (op_dim(isa.JSR), -1.0),
+              (B.ENT_ZERO[0], -1.0)]
         copy_units(23, cs, 0.5, B.LMV[0] + 8 * (m - 20), B.VBIT[0], mode="patx4")
+        copy_units(23, [(msel(m), 1.0), (B.ENT_ZERO[0], 1.0)], 1.5,
+                   B.CPBPPB[0], B.VBIT[0], mode="patx4")
     # ZFOD: LMQ=1 with empty/zero LMV -> VBIT = pattern(0) at -4 (else the
     # markers beat the byte logits when no LMV ever fired)
     unit(23, [(msel(5), 1.0), (B.LMQ[0], 1.0), (B.LMATCH[0], -1.0)],
@@ -1393,6 +1447,9 @@ def _wire(model, B: Bands, ffn: FFN):
     for o in (isa.LI, isa.LC):              # AX LI/LC byte0: VBIT = LMV b0
         copy_units(23, [(msel(5), 1.0), (op_dim(o), 1.0)], 1.5,
                    B.LMV[0], B.VBIT[0], mode="patx4")
+    for m in range(6, 9):
+        copy_units(23, [(msel(m), 1.0), (op_dim(isa.LI), 1.0)], 1.5,
+                   B.LMV[0] + 8 * (m - 5), B.VBIT[0], mode="patx4")
     for m in range(6, 9):                   # LC bytes 1-3: sign-fill
         for k in range(8):
             unit(23, [(msel(m), 1.0), (op_dim(isa.LC), 1.0),
@@ -1434,6 +1491,8 @@ def _wire(model, B: Bands, ffn: FFN):
              [(B.BITB[0] + j, 1.0)], -0.5)
 
     # ---- emission (L10 FFN): marker writers (byte logits read VBIT) ------
+    unit(23, [(B.MID[0] + MID_NAMES.index("SEED"), 1.0)], [(0, 1.0)],
+         [(B.MID[0] + MID_NAMES.index("PC"), EVAL_SCALE)], 0.5)
     for mo, mid in ((4, "AX"), (9, "SP"), (14, "BP"), (19, "STK")):
         unit(23, [(msel(mo), 1.0)], [(0, 1.0)],
              [(B.MID[0] + MID_NAMES.index(mid), EVAL_SCALE)])
@@ -1548,12 +1607,14 @@ def _programs():
                     ("IMM", 0x30), ("LI", 0), ("HALT", 0)]),
         "func": P([("JSR", 4), ("HALT", 0), ("IMM", 77), ("HALT", 0),
                    ("ENT", 0), ("LEV", 0)]),
+        # Historical name: this is a straight-line address-alias probe, not
+        # a loop. It stores at 0 and later reads stack top at 0x10000.
         "loop": P([("IMM", 0), ("PSH", 0),                # i at mem[sp]
                    ("IMM", 5), ("PSH", 0),                # n
                    ("JMP", 8),
                    ("IMM", 0), ("HALT", 0),               # 6,7 exit
                    ("IMM", 0x20), ("LI", 0),              # 8: t=mem[0x20]
-                   ("IMM", 1), ("ADD", 0), ("SI", 0),     # hmm placeholder
+                   ("IMM", 1), ("ADD", 0), ("SI", 0),     # store 6 at address 0
                    ("HALT", 0)]),
     }
     return prog
