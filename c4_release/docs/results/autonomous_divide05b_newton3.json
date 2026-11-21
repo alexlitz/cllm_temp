@@ -1,0 +1,1663 @@
+{
+  "layers": 24,
+  "shape": {
+    "num_hidden_layers": 24,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_attention_heads": 14,
+    "num_key_value_heads": 2,
+    "head_dim": 64,
+    "vocab_size": 151936,
+    "rope_theta": 1000000.0,
+    "tie_word_embeddings": true
+  },
+  "original_24_layer_config": true,
+  "parameters": 494032768,
+  "model_class": "Qwen2ForCausalLM",
+  "dtype": "torch.float32",
+  "tied_embedding_storage": true,
+  "compiled_ffn_units": [
+    1,
+    360,
+    24,
+    1,
+    21,
+    1,
+    1,
+    1,
+    375,
+    142,
+    3292,
+    4690,
+    1566,
+    3671,
+    2274,
+    2632,
+    1820,
+    78,
+    3802,
+    3442,
+    4180,
+    196,
+    3116,
+    715
+  ],
+  "residual_channels_used": 896,
+  "input_ids_only": true,
+  "tokens_generated": 191,
+  "newton_iterations": 3,
+  "input_contract": {
+    "forward_calls": 191,
+    "prefill_tokens": 36,
+    "token_only": true,
+    "custom_mask": false,
+    "host_reciprocal": false
+  },
+  "cases": [
+    {
+      "b": 1,
+      "seed": 4294926648,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 1099511627677,
+          "expected_value": 1099511627677
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 1099511627775,
+          "expected_value": 1099511627775
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 1099511627775,
+          "expected_value": 1099511627775
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 1099511627775,
+      "floor_2pow40_over_b": 1099511627776,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 2,
+      "seed": 2147478352,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 549755813884,
+          "expected_value": 549755813884
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 549755813887,
+          "expected_value": 549755813887
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 549755813887,
+          "expected_value": 549755813887
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 549755813887,
+      "floor_2pow40_over_b": 549755813888,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 3,
+      "seed": 1431654157,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 366503875924,
+          "expected_value": 366503875924
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 366503875925,
+          "expected_value": 366503875925
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 366503875925,
+          "expected_value": 366503875925
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 366503875925,
+      "floor_2pow40_over_b": 366503875925,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 5,
+      "seed": 858993155,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 219902325555,
+          "expected_value": 219902325555
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 219902325555,
+          "expected_value": 219902325555
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 219902325555,
+          "expected_value": 219902325555
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 219902325555,
+      "floor_2pow40_over_b": 219902325555,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 7,
+      "seed": 613566535,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 157073089682,
+          "expected_value": 157073089682
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 157073089682,
+          "expected_value": 157073089682
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 157073089682,
+          "expected_value": 157073089682
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 157073089682,
+      "floor_2pow40_over_b": 157073089682,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 11,
+      "seed": 390451586,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 99955602525,
+          "expected_value": 99955602525
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 99955602525,
+          "expected_value": 99955602525
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 99955602525,
+          "expected_value": 99955602525
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 99955602525,
+      "floor_2pow40_over_b": 99955602525,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 13,
+      "seed": 330382117,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 84577817521,
+          "expected_value": 84577817521
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 84577817521,
+          "expected_value": 84577817521
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 84577817521,
+          "expected_value": 84577817521
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 84577817521,
+      "floor_2pow40_over_b": 84577817521,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 256,
+      "seed": 16777222,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 4294967295,
+          "expected_value": 4294967295
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 4294967295,
+          "expected_value": 4294967295
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 4294967295,
+          "expected_value": 4294967295
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 4294967295,
+      "floor_2pow40_over_b": 4294967296,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 257,
+      "seed": 16711941,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 4278255360,
+          "expected_value": 4278255360
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 4278255360,
+          "expected_value": 4278255360
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 4278255360,
+          "expected_value": 4278255360
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 4278255360,
+      "floor_2pow40_over_b": 4278255360,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 65535,
+      "seed": 65535,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 16777471,
+          "expected_value": 16777471
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 16777472,
+          "expected_value": 16777472
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 16777472,
+          "expected_value": 16777472
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 16777472,
+      "floor_2pow40_over_b": 16777472,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 65536,
+      "seed": 65535,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 16777215,
+          "expected_value": 16777215
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 16777215,
+          "expected_value": 16777215
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 16777215,
+          "expected_value": 16777215
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 16777215,
+      "floor_2pow40_over_b": 16777216,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 16711680,
+      "seed": 257,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 65793,
+          "expected_value": 65793
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 65793,
+          "expected_value": 65793
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 65793,
+          "expected_value": 65793
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 65793,
+      "floor_2pow40_over_b": 65793,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 154976598,
+      "seed": 28,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 7093,
+          "expected_value": 7093
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 7094,
+          "expected_value": 7094
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 7094,
+          "expected_value": 7094
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 7094,
+      "floor_2pow40_over_b": 7094,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 252645135,
+      "seed": 17,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 4352,
+          "expected_value": 4352
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 4352,
+          "expected_value": 4352
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 4352,
+          "expected_value": 4352
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 4352,
+      "floor_2pow40_over_b": 4352,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 283069875,
+      "seed": 15,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 3883,
+          "expected_value": 3883
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 3884,
+          "expected_value": 3884
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 3884,
+          "expected_value": 3884
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 3884,
+      "floor_2pow40_over_b": 3884,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 541040237,
+      "seed": 8,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 2032,
+          "expected_value": 2032
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 2032,
+          "expected_value": 2032
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 2032,
+          "expected_value": 2032
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 2032,
+      "floor_2pow40_over_b": 2032,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 757859434,
+      "seed": 6,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 1445,
+          "expected_value": 1445
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 1450,
+          "expected_value": 1450
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 1450,
+          "expected_value": 1450
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 1450,
+      "floor_2pow40_over_b": 1450,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 944370967,
+      "seed": 5,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 1152,
+          "expected_value": 1152
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 1164,
+          "expected_value": 1164
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 1164,
+          "expected_value": 1164
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 1164,
+      "floor_2pow40_over_b": 1164,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1091723295,
+      "seed": 4,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 1006,
+          "expected_value": 1006
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 1007,
+          "expected_value": 1007
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 1007,
+          "expected_value": 1007
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 1007,
+      "floor_2pow40_over_b": 1007,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1434070420,
+      "seed": 3,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 766,
+          "expected_value": 766
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 766,
+          "expected_value": 766
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 766,
+          "expected_value": 766
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 766,
+      "floor_2pow40_over_b": 766,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1442468962,
+      "seed": 3,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 762,
+          "expected_value": 762
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 762,
+          "expected_value": 762
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 762,
+          "expected_value": 762
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 762,
+      "floor_2pow40_over_b": 762,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1450944720,
+      "seed": 3,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 757,
+          "expected_value": 757
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 757,
+          "expected_value": 757
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 757,
+          "expected_value": 757
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 757,
+      "floor_2pow40_over_b": 757,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1455289166,
+      "seed": 3,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 755,
+          "expected_value": 755
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 755,
+          "expected_value": 755
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 755,
+          "expected_value": 755
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 755,
+      "floor_2pow40_over_b": 755,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1502305844,
+      "seed": 3,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 730,
+          "expected_value": 730
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 731,
+          "expected_value": 731
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 731,
+          "expected_value": 731
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 731,
+      "floor_2pow40_over_b": 731,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1811912793,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 592,
+          "expected_value": 592
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 606,
+          "expected_value": 606
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 606,
+          "expected_value": 606
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 606,
+      "floor_2pow40_over_b": 606,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 1843783266,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 584,
+          "expected_value": 584
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 596,
+          "expected_value": 596
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 596,
+          "expected_value": 596
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 596,
+      "floor_2pow40_over_b": 596,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2147483648,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 512,
+          "expected_value": 512
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 512,
+          "expected_value": 512
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 512,
+          "expected_value": 512
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 512,
+      "floor_2pow40_over_b": 512,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2149839203,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 511,
+          "expected_value": 511
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 511,
+          "expected_value": 511
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 511,
+          "expected_value": 511
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 511,
+      "floor_2pow40_over_b": 511,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2196485937,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 500,
+          "expected_value": 500
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 500,
+          "expected_value": 500
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 500,
+          "expected_value": 500
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 500,
+      "floor_2pow40_over_b": 500,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2551989428,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 415,
+          "expected_value": 415
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 430,
+          "expected_value": 430
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 430,
+          "expected_value": 430
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 430,
+      "floor_2pow40_over_b": 430,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2587717402,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 407,
+          "expected_value": 407
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 424,
+          "expected_value": 424
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 424,
+          "expected_value": 424
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 424,
+      "floor_2pow40_over_b": 424,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2670638156,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 387,
+          "expected_value": 387
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 410,
+          "expected_value": 410
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 411,
+          "expected_value": 411
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 411,
+      "floor_2pow40_over_b": 411,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2684354560,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 384,
+          "expected_value": 384
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 408,
+          "expected_value": 408
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 409,
+          "expected_value": 409
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 409,
+      "floor_2pow40_over_b": 409,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2852454327,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 343,
+          "expected_value": 343
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 380,
+          "expected_value": 380
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 385,
+          "expected_value": 385
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 385,
+      "floor_2pow40_over_b": 385,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2863311529,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 341,
+          "expected_value": 341
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 379,
+          "expected_value": 379
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 383,
+          "expected_value": 383
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 383,
+      "floor_2pow40_over_b": 384,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 2863311530,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 341,
+          "expected_value": 341
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 379,
+          "expected_value": 379
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 383,
+          "expected_value": 383
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 383,
+      "floor_2pow40_over_b": 384,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 2863311531,
+      "seed": 2,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 341,
+          "expected_value": 341
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 379,
+          "expected_value": 379
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 383,
+          "expected_value": 383
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 383,
+      "floor_2pow40_over_b": 383,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 2870527712,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 340,
+          "expected_value": 340
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 378,
+          "expected_value": 378
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 382,
+          "expected_value": 382
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 382,
+      "floor_2pow40_over_b": 383,
+      "reciprocal_absolute_error": 1,
+      "within_one": true
+    },
+    {
+      "b": 3040945959,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 330,
+          "expected_value": 330
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 358,
+          "expected_value": 358
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 361,
+          "expected_value": 361
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 361,
+      "floor_2pow40_over_b": 361,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3145997719,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 324,
+          "expected_value": 324
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 347,
+          "expected_value": 347
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 349,
+          "expected_value": 349
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 349,
+      "floor_2pow40_over_b": 349,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3298243214,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 315,
+          "expected_value": 315
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 332,
+          "expected_value": 332
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 333,
+          "expected_value": 333
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 333,
+      "floor_2pow40_over_b": 333,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3551886783,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 300,
+          "expected_value": 300
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 309,
+          "expected_value": 309
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 309,
+          "expected_value": 309
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 309,
+      "floor_2pow40_over_b": 309,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3559698605,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 299,
+          "expected_value": 299
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 308,
+          "expected_value": 308
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 308,
+          "expected_value": 308
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 308,
+      "floor_2pow40_over_b": 308,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3590909808,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 297,
+          "expected_value": 297
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 305,
+          "expected_value": 305
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 306,
+          "expected_value": 306
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 306,
+      "floor_2pow40_over_b": 306,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3646736787,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 294,
+          "expected_value": 294
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 301,
+          "expected_value": 301
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 301,
+          "expected_value": 301
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 301,
+      "floor_2pow40_over_b": 301,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 3698346003,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 291,
+          "expected_value": 291
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 297,
+          "expected_value": 297
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 297,
+          "expected_value": 297
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 297,
+      "floor_2pow40_over_b": 297,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 4098047782,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 267,
+          "expected_value": 267
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 268,
+          "expected_value": 268
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 268,
+          "expected_value": 268
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 268,
+      "floor_2pow40_over_b": 268,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 4188825655,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 262,
+          "expected_value": 262
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 262,
+          "expected_value": 262
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 262,
+          "expected_value": 262
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 262,
+      "floor_2pow40_over_b": 262,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 4190504817,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 262,
+          "expected_value": 262
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 262,
+          "expected_value": 262
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 262,
+          "expected_value": 262
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 262,
+      "floor_2pow40_over_b": 262,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 4236525345,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 259,
+          "expected_value": 259
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 259,
+          "expected_value": 259
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 259,
+          "expected_value": 259
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 259,
+      "floor_2pow40_over_b": 259,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    },
+    {
+      "b": 4294967295,
+      "seed": 1,
+      "iterations": [
+        {
+          "ordinal": 0,
+          "arithmetic_exact": true,
+          "value": 256,
+          "expected_value": 256
+        },
+        {
+          "ordinal": 1,
+          "arithmetic_exact": true,
+          "value": 256,
+          "expected_value": 256
+        },
+        {
+          "ordinal": 2,
+          "arithmetic_exact": true,
+          "value": 256,
+          "expected_value": 256
+        }
+      ],
+      "stop_token_exact": true,
+      "arithmetic_exact": true,
+      "first_error": null,
+      "reciprocal": 256,
+      "floor_2pow40_over_b": 256,
+      "reciprocal_absolute_error": 0,
+      "within_one": true
+    }
+  ],
+  "arithmetic_exact": 51,
+  "reciprocal_within_one": 51,
+  "total": 51,
+  "full_divmod_implemented": false,
+  "validation": {
+    "date": "2026-11-20",
+    "base_commit": "ed2fc4776d8cf5362e6d603e411bcf27ad9597a4",
+    "device": "NVIDIA RTX A5000 (physical GPU1)",
+    "dtype": "float32",
+    "tf32": false,
+    "elapsed_seconds_including_build": 38.86,
+    "peak_rss_kib": 3342844,
+    "rss_limit_bytes": 8589934592,
+    "exit_status": 0,
+    "random_seed": 41,
+    "random_divisors": 32,
+    "command": "CUDA_VISIBLE_DEVICES=1 PYTHONHASHSEED=0 PYTHONPATH=c4_release USE_TF=0 USE_FLAX=0 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 python -u /tmp/run_codex_divide_next.py",
+    "entrypoint": "stage_newton2(ncases=32, device='cuda:0', iterations=3)",
+    "cpu_tests": {
+      "passed": 22,
+      "command": "PYTHONHASHSEED=0 PYTHONPATH=c4_release USE_TF=0 USE_FLAX=0 python -m pytest -q c4_release/tests/test_autonomous_divide_newton.py",
+      "elapsed_seconds": 7.03
+    }
+  }
+}

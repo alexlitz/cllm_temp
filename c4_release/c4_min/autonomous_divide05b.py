@@ -1,18 +1,19 @@
-"""Causal token-only divide research prototype in stock Qwen2 modules.
+"""Causal token-only reciprocal prototype in stock Qwen2 modules.
 
-The active build uses 88 layers at Qwen2.5-0.5B widths, not the original
-24-layer configuration. It emits b-1, an in-model log-sink reciprocal seed,
-and one integer Newton iteration. Full quotient/remainder emission and VM
-composition are not implemented. No host reciprocal/table, inputs_embeds,
-or custom attention mask is used by the generation path.
+The multi-iteration audit uses the consolidated 24-layer Qwen2.5-0.5B shape.
+It emits b-1, an in-model log-sink seed, and two or three integer Newton
+iterations. Reciprocal tokens carry both a nibble and an iteration ordinal.
+Full quotient/remainder emission and composition with the VM are unfinished.
+The separate 88-layer debug builder remains available and is never reported
+as a 24-layer model; reports inspect the actual constructed configuration.
 
-The Newton audit computes reference integers only AFTER token generation.
-Exact Newton arithmetic and reciprocal accuracy are reported separately:
-a 32-bit seed does not guarantee a +/-1 reciprocal after one iteration.
+No host reciprocal/table, inputs_embeds, or custom attention mask is used.
+Reference arithmetic runs only after generation, and exact arithmetic,
+reciprocal accuracy, ordinal encoding, and the stop token are audited.
 
-Run (select a healthy GPU explicitly; no large default random sweep):
-  PYTHONPATH=c4_release python -m c4_min.autonomous_divide05b --stage newton \
-      --device cuda:0 --ncases 0 --report /tmp/divide-newton.json
+Run (select a healthy GPU explicitly):
+  PYTHONPATH=c4_release python -m c4_min.autonomous_divide05b --stage newton3 \
+      --device cuda:0 --ncases 32 --report /tmp/divide-newton3.json
 """
 from __future__ import annotations
 
@@ -135,10 +136,12 @@ class DivLayout:
         band("SNTOT", 1)                # product + carry-in (<= 240)
         band("SNFT", 1)                 # floor(SNTOT/16) = carry-out (<= 15)
         band("SNIB", 1)                 # SNTOT mod 16 = nibble out
-        band("CVAL", 18)                 # gathered carries (Z-assembly needs 18)
+        band("CVAL", 11)                 # gathered carries (CN consumers)
+        band("CVALX", 11)                # gathered carries (X2 consumers)
         band("BNIB", 8)                  # b nibbles (products operand)
         band("CMPS", 1)                  # complement nibble value
-        band("SDN", 10)                  # X0's nibbles (from the seed bytes)
+        band("SDN", 10)                  # X nibbles 2..9, then low nibbles 0..1
+        band("ITER2", 1)                 # phase: a X2N10 token is in the prefix
         band("SV", 1)                   # r * 2^32 (fp32 scalar)
         band("ST1", 1)                  # running remainder / 2^8 after each byte
         band("SB", 1)                   # current seed byte value
@@ -159,6 +162,7 @@ class DivLayout:
         band("PH", len(FAMILIES) + len(MARKS))                 # next-token phase lanes (48 = 33 fam + 15 mk)
         assert off <= hidden, f"layout {off} > hidden {hidden}"
         self.D_used = off
+        self.DONE = self.BO  # Unused b-1 scratch; last completed reciprocal's ordinal.
 
 
 L = DivLayout()
@@ -197,6 +201,8 @@ def build_embeddings(hidden: int) -> torch.Tensor:
                                                    for v in range(256)]:
         for h in range(14):
             E[t, L.GQ + h] = 1.0                     # enable all gather heads
+    # X2N10 starts the next carry chain and therefore also reads the complete
+    # preceding reciprocal. A separate ordinal head decides whether to stop.
     for fam in FAMILIES:
         base = FAM_BASE[fam]
         tag = L.TAG + FAMILIES.index(fam)
@@ -208,9 +214,11 @@ def build_embeddings(hidden: int) -> torch.Tensor:
             E[base + v, L.COMP] = NORM_K
             _nibfam = (fam in NIBBLE_FAMS)
             if _nibfam:
-                if v < 16:                             # nibble-token families
-                    E[base + v, L.NH + v] = 1.0
-                    E[base + v, L.NIBV + v] = 1.0      # clean identity for V reads
+                if v < (48 if fam.startswith("X2N") else 32):
+                    # X2N's high bits carry its iteration ordinal. The clean
+                    # value lane always reads just the data nibble.
+                    E[base + v, L.NH + (v & 15)] = 1.0
+                    E[base + v, L.NIBV + (v & 15)] = 1.0
             else:
                 E[base + v, L.NH + (v >> 4)] = 1.0     # requant nibbles -> logits
                 E[base + v, L.NL + (v & 15)] = 1.0
@@ -308,6 +316,12 @@ def _ind_eq(spec, u, src_band, v, gate_terms, dst, scale=1.0):
     return u
 
 
+def _integer_ge(spec, u, terms, thr, gate_terms, dst, scale=1.0):
+    """Integer threshold with a quarter-unit margin for accumulated fp32 error."""
+    return _clamp_ge(spec, u, {band: 2*value for band, value in terms.items()},
+                     2*thr, gate_terms, dst, scale)
+
+
 def _mul_gate(spec, u, a_band, b_band, dst, scale=1.0):
     """a_band * b_band -> dst += scale * a * b  (steep product of two bands)."""
     _grow(spec, u)
@@ -331,10 +345,22 @@ def _with_reset(spec, bands):
     return _truncate(spec, u)
 
 
+def _merge_specs(specs):
+    """Concatenate unit lists: W_up/W_gate along units, W_down along columns."""
+    specs = [sp for sp in specs if sp is not None]
+    out = {"W_up": torch.cat([sp["W_up"] for sp in specs], 0),
+           "b_up": torch.cat([sp["b_up"] for sp in specs], 0),
+           "W_gate": torch.cat([sp["W_gate"] for sp in specs], 0),
+           "b_gate": torch.cat([sp["b_gate"] for sp in specs], 0),
+           "W_down": torch.cat([sp["W_down"] for sp in specs], 1)}
+    return out
+
+
 def _bake_ffn(mlp, spec):
     """Lower a spec into a stock Qwen2 MLP.  Qwen2 computes
     down(silu(gate(x)) * up(x)) so spec W_up -> gate_proj, W_gate -> up_proj."""
     n = spec["W_up"].shape[0]
+    mlp._compiled_units = n
     assert n <= mlp.gate_proj.weight.shape[0], f"FFN width {n} > inter"
     H = mlp.gate_proj.weight.shape[1]
     inter = mlp.gate_proj.weight.shape[0]
@@ -374,46 +400,81 @@ def _zero_attn(attn):
 
 
 def bake_gather_heads(attn, targets):
-    """One content-CAM read per target (byte VALUE of the matched family's token).
-    ``targets``: list of (dst_band, tag_lane), head h <-> targets[h] (kv = h//7).
-    Query driven by the GQ enable lanes (set in work families' embeddings)."""
+    """One content-CAM read per target (byte VALUE of the matched family's
+    token).  Query driven by the GQ enable lanes (embeddings)."""
     _zero_attn(attn)
+    _add_gather_heads(attn, targets)
+
+
+REC_W = 22.0        # recency weight: 484 swing breaks equal-tag ties, cannot
+                    # override the 3600 content gap
+
+def _add_recency(attn, head0, nheads):
+    """RoPE pair 9 breaks equal-tag ties in favor of the newest carry."""
+    wq, wk = attn.q_proj.weight, attn.k_proj.weight
+    # Qwen2 rope pairs are (i, i+32); pair 9 (dims 9/41) has freq 0.0206
+    # rad/token -- monotone over 0..150 tokens.  dim 18/19 was in near-static
+    # pairs (freq 7.5e-11): cos ~ 1, NO recency (measured 0.5/0.5 tie).
+    for h in range(head0, head0 + nheads):
+        wq[h * HD + 9, L.ONE] += REC_W
+    # GQA shares one key projection among seven queries. Adding once per
+    # query amplified the recency score enough to defeat the family-key gap.
+    for kv in {h // 7 for h in range(head0, head0 + nheads)}:
+        wk[_kv_lane(kv, 9), L.ONE] = REC_W
+
+
+def _add_gather_heads(attn, targets, head0=0, recency=False):
+    """Add byte-value gather heads to an ALREADY-ZEROED attention."""
     wq, wk, wv, wo = attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight, \
         attn.o_proj.weight
     for kv in range(KVH):
         for v in range(256):
             wv[_kv_lane(kv, 32), L.BYTE + v] = float(v)   # V[32] = byte value
-    for h, (dst, tag_lane) in enumerate(targets):
+    for hi, (dst, tag_lane) in enumerate(targets):
+        h = head0 + hi
         kv = h // 7
         lane = SLOW_LANES[h % 8]
         wq[h * HD + lane, L.GQ + h] = AW
         wk[_kv_lane(kv, lane), tag_lane] = AW
         wo[dst, h * HD + 32] = 1.0
+    if recency:
+        _add_recency(attn, head0, len(targets))
 
 
 def bake_nib_gather_heads(attn, targets):
     """Content-CAM read of NIBBLE-token values (V lane 33 reads the NH band)."""
     _zero_attn(attn)
+    _add_nib_gather_heads(attn, targets)
+
+
+def _add_nib_gather_heads(attn, targets, head0=0, recency=False):
     wq, wk, wv, wo = attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight, \
         attn.o_proj.weight
     for kv in range(KVH):
         for v in range(16):
             wv[_kv_lane(kv, 33), L.NIBV + v] = float(v)
-    for h, (dst, tag_lane) in enumerate(targets):
+    for hi, (dst, tag_lane) in enumerate(targets):
+        h = head0 + hi
         kv = h // 7
         lane = SLOW_LANES[h % 8]
         wq[h * HD + lane, L.GQ + h] = AW
         wk[_kv_lane(kv, lane), tag_lane] = AW
         wo[dst, h * HD + 33] = 1.0
+    if recency:
+        _add_recency(attn, head0, len(targets))
 
 
 def bake_val_gather(attn, targets):
-    """Like bake_gather_heads but V reads an arbitrary per-position band.
-    ``targets``: (dst_band, tag_lane, src_band)."""
+    """Like bake_gather_heads but V reads an arbitrary per-position band."""
     _zero_attn(attn)
+    _add_val_gather(attn, targets)
+
+
+def _add_val_gather(attn, targets, head0=0):
     wq, wk, wv, wo = attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight, \
         attn.o_proj.weight
-    for h, (dst, tag_lane, src_band) in enumerate(targets):
+    for hi, (dst, tag_lane, src_band) in enumerate(targets):
+        h = head0 + hi
         kv = h // 7
         lane = SLOW_LANES[h % 8]
         wq[h * HD + lane, L.GQ + h] = AW
@@ -440,14 +501,13 @@ def bake_delta1_copy(attn, dst_bands, src_bands):
         wo[dst, h * HD + 40 + j] = 1.0
 
 
-def bake_sink_head(attn):
-    """Log-sink reciprocal head (query position = SINKC).  ONE content lane (28,
+def _add_sink_head(attn):
+    """Log-sink reciprocal head (assumes zeroed attn) (query position = SINKC).  ONE content lane (28,
     slowest RoPE pair): K[28] at a RECIP_k position = log(b'_k) + k*log256 -- the
     log via the BYTE one-hot column (per-POSITION value), the ladder via that
     family's TAG column.  Lane 27 suppresses non-RECIP tokens to -BIG (BOS stays
     0: it carries no ONE).  V = 1 at BOS only -> the head's output IS the sink
     softmax weight = 1/(1 + (b-1)) = 1/b."""
-    _zero_attn(attn)
     wq, wk, wv, wo = attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight, \
         attn.o_proj.weight
     L256 = math.log(256.0)
@@ -537,21 +597,71 @@ def _requant_s1_spec(dim, triples):
     return _truncate(spec, u)
 
 
-def _requant_s2_spec(dim, triples):
-    """Requat B: LO windows on (src - 16*F16) + the next token's PH lane."""
+def _requant_s2_spec(dim, triples, residue_srcs=()):
+    """Requat B: LO windows + the next token's PH lane.  For families whose src
+    is FRACTIONAL (the seed bytes), use the residue-mod-16 window set instead of
+    the F16-sum subtraction: the F16 staircase is a SUM whose clamp-ramp zone
+    frac(src) in (14.5, 16) poisons lo = src - 16*F16 (measured: b=2 seed byte
+    120 instead of 127).  The residue windows are argmax-safe: a ramp split
+    between adjacent v lanes cannot flip the argmax."""
     spec = _empty(dim, 8)
     u = 0
     for own, src, nxt in triples:
         g = {_tag_lane(own): 1.0}
         nibble = nxt in NIBBLE_FAMS
-        t = {src: 1.0} if nibble else {src: 1.0, L.F16: -16.0}
-        dst = L.NH if nibble else L.NL
-        for v in range(16):
-            u = _clamp_ge(spec, u, t, v - 0.5, g, dst + v, 100.0)
-            u = _clamp_ge(spec, u, t, v + 0.5, g, dst + v, -100.0)
+        if nibble:
+            t, dst = {src: 1.0}, L.NH
+            for v in range(16):
+                u = _clamp_ge(spec, u, t, v - 0.5, g, dst + v, 100.0)
+                u = _clamp_ge(spec, u, t, v + 0.5, g, dst + v, -100.0)
+            if nxt.startswith("X2N"):
+                u = _iteration_output_flags(spec, u, g)
+        elif own in residue_srcs:
+            # scale 1000: near-tie margins (worst ~0.8 at 100) must dominate the
+            # input token's own embedding one-hot (+1.0 on its value's lane)
+            for v in range(16):
+                for j in range(16):
+                    u = _clamp_ge(spec, u, {src: 1.0}, 16 * j + v - 0.5,
+                                  g, L.NL + v, 1000.0)
+                    u = _clamp_ge(spec, u, {src: 1.0}, 16 * j + v + 0.5,
+                                  g, L.NL + v, -1000.0)
+        else:
+            t = {src: 1.0, L.F16: -16.0}
+            for v in range(16):
+                u = _clamp_ge(spec, u, t, v - 0.5, g, L.NL + v, 100.0)
+                u = _clamp_ge(spec, u, t, v + 0.5, g, L.NL + v, -100.0)
         if nxt is not None:
             u = _ident(spec, u, g, L.PH + _ph_index(nxt), 1000.0)
     return _truncate(spec, u)
+
+
+def _iteration_output_flags(spec, u, gate):
+    """Emit ordinal bits above each reciprocal nibble, without new token families."""
+    terms = {L.ITER2: 1.0, L.DONE: 1.0}
+    for ordinal in range(3):
+        begin = u
+        dst = L.BYTE + 16*ordinal
+        u = _integer_ge(spec, u, terms, ordinal-.5, gate, dst, 10.0)
+        u = _integer_ge(spec, u, terms, ordinal+.5, gate, dst, -10.0)
+        # A shared predicate boosts all 16 data nibbles in this ordinal range.
+        spec["W_down"][dst+1:dst+16, begin:u] = spec["W_down"][dst:dst+1, begin:u]
+    return u
+
+
+def _step2_gate_spec(dim, iterations=2):
+    """Continue at X2N10 or emit A0M after the statically compiled iteration count."""
+    spec = _empty(dim, 8)
+    u = 0
+    t10 = _tag_lane("X2N10")
+    u = _ident(spec, u, {t10: 1.0}, L.PH + _ph_index("AC0"), 1000.0)
+    u = _integer_ge(spec, u, {L.DONE: 1.0}, iterations-1.5, {t10: 1.0},
+                    L.PH + _ph_index("AC0"), -1000.0)
+    u = _integer_ge(spec, u, {L.DONE: 1.0}, iterations-1.5, {t10: 1.0},
+                    L.PH + _ph_index("A0M"), 2000.0)
+    return _truncate(spec, u)
+
+
+SEED_RESIDUE_SRCS = ("SINKC", "SD3", "SD2", "SD1")
 
 
 def _bp_requant_triples():
@@ -634,6 +744,8 @@ def build_model(n_layers: int = 88, seed: int = 0):
 
     This is not the original 24-layer Qwen2.5-0.5B configuration.
     """
+    if os.environ.get("C4_CONSOLIDATED"):
+        return build_model_consolidated()
     if n_layers < 87:
         raise ValueError("The current stage schedule requires at least 87 layers")
     import torch
@@ -719,18 +831,18 @@ def build_model(n_layers: int = 88, seed: int = 0):
         _bake_ffn(qm.layers[43].mlp, _seed_scaled_spec(hidden, 0))
         sd_trip = _seed_requant_triples()
         _bake_ffn(qm.layers[44].mlp, _requant_s1_spec(hidden, sd_trip[:1]))
-        _bake_ffn(qm.layers[45].mlp, _requant_s2_spec(hidden, sd_trip[:1]))
+        _bake_ffn(qm.layers[45].mlp, _requant_s2_spec(hidden, sd_trip[:1], SEED_RESIDUE_SRCS))
         bake_val_gather(qm.layers[46].self_attn,
                         [(L.SVG, _tag_lane("SINKC"), L.SV)])
         _bake_ffn(qm.layers[48].mlp, _seed_scaled_spec(hidden, 1))
         _bake_ffn(qm.layers[49].mlp, _requant_s1_spec(hidden, sd_trip[1:2]))
-        _bake_ffn(qm.layers[50].mlp, _requant_s2_spec(hidden, sd_trip[1:2]))
+        _bake_ffn(qm.layers[50].mlp, _requant_s2_spec(hidden, sd_trip[1:2], SEED_RESIDUE_SRCS))
         _bake_ffn(qm.layers[51].mlp, _seed_scaled_spec(hidden, 2))
         _bake_ffn(qm.layers[52].mlp, _requant_s1_spec(hidden, sd_trip[2:3]))
-        _bake_ffn(qm.layers[53].mlp, _requant_s2_spec(hidden, sd_trip[2:3]))
+        _bake_ffn(qm.layers[53].mlp, _requant_s2_spec(hidden, sd_trip[2:3], SEED_RESIDUE_SRCS))
         _bake_ffn(qm.layers[54].mlp, _seed_scaled_spec(hidden, 3))
         _bake_ffn(qm.layers[55].mlp, _requant_s1_spec(hidden, sd_trip[3:]))
-        _bake_ffn(qm.layers[56].mlp, _requant_s2_spec(hidden, sd_trip[3:]))
+        _bake_ffn(qm.layers[56].mlp, _requant_s2_spec(hidden, sd_trip[3:], SEED_RESIDUE_SRCS))
         # Newton A (b*X0): L57 products | L58 tot | L59/60 carry | L61/62 req
         _bake_ffn(qm.layers[57].mlp, _a_products_spec(hidden))
         _bake_ffn(qm.layers[58].mlp, _a_tot_spec(hidden))
@@ -980,18 +1092,8 @@ def stage_seed(ncases=64, verbose=True):
     return ok == n
 
 
-def audit_newton_trace(emitted, b):
-    """Read-only integer oracle AFTER generation, never fed back to the model."""
-    e = list(emitted)
-    expected = [MARK_ID["EXT"]] + [fam_token(f"RECIP{k}", ((b - 1) >> (8*k)) & 255)
-                                              for k in range(4)] + [MARK_ID["SINKC"]]
-    seed_values = [e[6+j] - FAM_BASE[f"SD{3-j}"] for j in range(4)]
-    if any(not 0 <= value < 256 for value in seed_values):
-        return {"b": b, "arithmetic_exact": False, "first_error": "seed token family"}
-    expected += e[6:10]  # Audit arithmetic from the seed actually emitted.
-    seed = sum(value << (8*(3-j)) for j, value in enumerate(seed_values))
-    x0 = seed << 8
-
+def _reference_newton_tokens(b, x0, ordinal=0):
+    """Read-only post-generation oracle for the sixty tokens of one iteration."""
     def product_carries(left, right, nleft, nright, count):
         carry = 0
         for k in range(count):
@@ -1000,8 +1102,8 @@ def audit_newton_trace(emitted, b):
             carry = (column + carry) >> 4
             yield carry
 
-    expected += [fam_token(f"AC{k}", carry)
-                 for k, carry in enumerate(product_carries(b, x0, 8, 10, 18))]
+    expected = [fam_token(f"AC{k}", carry)
+                for k, carry in enumerate(product_carries(b, x0, 8, 10, 18))]
     product = b * x0
     borrow = 0
     for k in range(11):
@@ -1012,7 +1114,25 @@ def audit_newton_trace(emitted, b):
     expected += [fam_token(f"BC{k}", carry)
                  for k, carry in enumerate(product_carries(x0, complement, 10, 11, 20))]
     expected_x2 = (x0 * complement) >> 40
-    expected += [fam_token(f"X2N{k}", (expected_x2 >> (4*k)) & 15) for k in range(11)]
+    expected += [fam_token(f"X2N{k}", ((expected_x2 >> (4*k)) & 15) + 16*ordinal)
+                 for k in range(11)]
+    return expected, expected_x2
+
+
+def audit_newton_trace(emitted, b):
+    """Read-only integer oracle AFTER generation, never fed back to the model."""
+    e = list(emitted)
+    if len(e) != 70:
+        return {"b": b, "arithmetic_exact": False, "first_error": "expected 70 tokens"}
+    expected = [MARK_ID["EXT"]] + [fam_token(f"RECIP{k}", ((b - 1) >> (8*k)) & 255)
+                                              for k in range(4)] + [MARK_ID["SINKC"]]
+    seed_values = [e[6+j] - FAM_BASE[f"SD{3-j}"] for j in range(4)]
+    if any(not 0 <= value < 256 for value in seed_values):
+        return {"b": b, "arithmetic_exact": False, "first_error": "seed token family"}
+    expected += e[6:10]  # Audit arithmetic from the seed actually emitted.
+    seed = sum(value << (8*(3-j)) for j, value in enumerate(seed_values))
+    iteration, expected_x2 = _reference_newton_tokens(b, seed << 8)
+    expected += iteration
     mismatch = next((j for j, (got, want) in enumerate(zip(e, expected)) if got != want), None)
     x2_values = [e[59+j] - FAM_BASE[f"X2N{j}"] for j in range(11)]
     x2 = sum(value << (4*j) for j, value in enumerate(x2_values)) \
@@ -1025,6 +1145,23 @@ def audit_newton_trace(emitted, b):
             "expected_newton_x2": expected_x2, "x2": x2, "floor_2pow40_over_b": want,
             "reciprocal_absolute_error": None if x2 is None else abs(x2-want),
             "within_one": x2 is not None and abs(x2-want) <= 1}
+
+
+def _model_shape(model):
+    cfg = model.config
+    shape = {key: getattr(cfg, key) for key in
+             ("num_hidden_layers", "hidden_size", "intermediate_size", "num_attention_heads",
+              "num_key_value_heads", "head_dim", "vocab_size", "rope_theta", "tie_word_embeddings")}
+    expected = {"num_hidden_layers": 24, "hidden_size": 896, "intermediate_size": 4864,
+                "num_attention_heads": 14, "num_key_value_heads": 2, "head_dim": 64, "vocab_size": 151936,
+                "rope_theta": 1e6, "tie_word_embeddings": True}
+    return {"layers": cfg.num_hidden_layers, "shape": shape,
+            "original_24_layer_config": shape == expected,
+            "parameters": sum(p.numel() for p in model.parameters()),
+            "model_class": type(model).__name__, "dtype": str(next(model.parameters()).dtype),
+            "tied_embedding_storage": model.lm_head.weight.data_ptr() == model.model.embed_tokens.weight.data_ptr(),
+            "compiled_ffn_units": [layer.mlp._compiled_units for layer in model.model.layers],
+            "residual_channels_used": L.D_used}
 
 
 def stage_newton(ncases=0, verbose=True, device="cpu", report_path=None):
@@ -1047,8 +1184,7 @@ def stage_newton(ncases=0, verbose=True, device="cpu", report_path=None):
     n = len(bs)
     exact = sum(case["arithmetic_exact"] for case in cases)
     accurate = sum(case.get("within_one", False) for case in cases)
-    report = {"layers": 88, "original_24_layer_config": False,
-              "parameters": sum(p.numel() for p in model.parameters()),
+    report = {**_model_shape(model),
               "input_ids_only": True, "tokens_generated": 70, "cases": cases,
               "arithmetic_exact": exact, "reciprocal_within_one": accurate, "total": n,
               "full_divmod_implemented": False}
@@ -1063,13 +1199,108 @@ def stage_newton(ncases=0, verbose=True, device="cpu", report_path=None):
     return exact == accurate == n
 
 
+def audit_newton_iterations(emitted, b, iterations):
+    """Audit every arithmetic token, ordinal, and the emitted stop token."""
+    e = list(emitted)
+    first = audit_newton_trace(e[:70], b)
+    size = 11 + 60*iterations
+    if len(e) != size or first.get("x2") is None:
+        return {"b": b, "arithmetic_exact": False, "within_one": False,
+                "first_error": first["first_error"] or f"expected {size} tokens"}
+    error = first["first_error"]
+    checks = [{"ordinal": 0, "arithmetic_exact": first["arithmetic_exact"],
+               "value": first["x2"], "expected_value": first["expected_newton_x2"]}]
+    value = first["x2"]
+    for ordinal in range(1, iterations):
+        offset = 10 + 60*ordinal
+        if value is None:
+            break
+        expected, want_value = _reference_newton_tokens(b, value, ordinal)
+        mismatch = next((j for j, (got, want) in enumerate(zip(e[offset:offset+60], expected))
+                         if got != want), None)
+        if error is None and mismatch is not None:
+            error = {"offset": offset+mismatch, "got_token": e[offset+mismatch],
+                     "expected_token": expected[mismatch]}
+        values = [e[offset+49+j] - FAM_BASE[f"X2N{j}"] - 16*ordinal for j in range(11)]
+        value = sum(nibble << (4*j) for j, nibble in enumerate(values)) \
+            if all(0 <= nibble < 16 for nibble in values) else None
+        checks.append({"ordinal": ordinal, "arithmetic_exact": mismatch is None,
+                       "value": value, "expected_value": want_value})
+    stopped = e[-1] == fam_token("A0M", 0)
+    if error is None and not stopped:
+        error = {"offset": size-1, "got_token": e[-1], "expected_token": fam_token("A0M", 0)}
+    want = (1 << 40) // b
+    return {"b": b, "seed": first["seed"], "iterations": checks,
+            "stop_token_exact": stopped,
+            "arithmetic_exact": error is None and len(checks) == iterations,
+            "first_error": error, "reciprocal": value,
+            "floor_2pow40_over_b": want,
+            "reciprocal_absolute_error": None if value is None else abs(value-want),
+            "within_one": value is not None and abs(value-want) <= 1}
+
+
+def stage_newton2(ncases=0, verbose=True, device="cpu", report_path=None, iterations=2):
+    """Bounded multi-iteration token audit, with actual shape and stop validation."""
+    torch.manual_seed(0)
+    model = build_model_consolidated(iterations=iterations).to(device)
+    rng = np.random.default_rng(41)
+    bs = [1, 2, 3, 5, 7, 11, 13, 0x100, 0x101, 0xFFFF, 0x10000, 0xFFFFFFFF,
+          0x80000000, 0xA0000000, 0x00FF0000, 0x0F0F0F0F] + \
+        [int(rng.integers(1, 2 ** 32)) for _ in range(ncases)]
+    boundary = (1 << 33) // 3  # 2^32/b is near 1.5: the worst rounded-seed basin.
+    bs = sorted(set(bs + [boundary-1, boundary, boundary+1]))
+    prompts = torch.tensor([[T_BOS] + frame_tokens(0, b) for b in bs], device=device)
+    size = 11 + 60*iterations
+    contract = {"forward_calls": 0, "prefill_tokens": prompts.shape[1],
+                "token_only": True, "custom_mask": False, "host_reciprocal": False}
+
+    def check_input_contract(module, positional, kwargs):
+        assert not positional
+        assert set(kwargs) <= {"input_ids", "past_key_values", "use_cache", "logits_to_keep"}
+        ids = kwargs["input_ids"]
+        assert ids.dtype == torch.int64 and ids.ndim == 2
+        assert ids.shape[1] == (contract["prefill_tokens"] if contract["forward_calls"] == 0 else 1)
+        assert kwargs["use_cache"] is True
+        contract["forward_calls"] += 1
+
+    hook = model.register_forward_pre_hook(check_input_contract, with_kwargs=True)
+    try:
+        emitted, _ = run_ar(model, prompts, n_new=size)
+    finally:
+        hook.remove()
+    assert contract["forward_calls"] == size
+    cases = [audit_newton_iterations(e, b, iterations) for e, b in zip(emitted.tolist(), bs)]
+    n = len(bs)
+    exact = sum(case["arithmetic_exact"] for case in cases)
+    accurate = sum(case["within_one"] for case in cases)
+    report = {**_model_shape(model), "input_ids_only": True, "tokens_generated": size,
+              "newton_iterations": iterations, "input_contract": contract,
+              "cases": cases, "arithmetic_exact": exact, "reciprocal_within_one": accurate,
+              "total": n, "full_divmod_implemented": False}
+    print(f"newton{iterations}: arithmetic exact {exact}/{n}; reciprocal within one {accurate}/{n}", flush=True)
+    for case in cases:
+        if not case["arithmetic_exact"] or not case["within_one"]:
+            print(json.dumps(case, sort_keys=True), flush=True)
+    if report_path:
+        with open(report_path, "w") as handle:
+            json.dump(report, handle, indent=2)
+            handle.write("\n")
+    return exact == accurate == n
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["substrate", "seed", "multiply", "newton"], default="substrate")
-    ap.add_argument("--ncases", type=int, default=0, help="Extra random Newton divisors beyond 16 edge cases")
+    ap.add_argument("--stage", choices=["substrate", "seed", "multiply", "newton",
+                                        "newton2", "newton3"], default="substrate")
+    ap.add_argument("--ncases", type=int, default=0, help="Extra random divisors beyond the fixed edge cases")
     ap.add_argument("--device", default="cpu", help="Newton stage device; select a healthy GPU explicitly")
     ap.add_argument("--report", help="Write the Newton audit JSON")
     args = ap.parse_args()
+    if args.stage in ("newton2", "newton3"):
+        ok = stage_newton2(ncases=args.ncases, device=args.device, report_path=args.report,
+                           iterations=int(args.stage[-1]))
+        print(args.stage.upper(), "PASS" if ok else "FAIL")
+        sys.exit(0 if ok else 1)
     if args.stage == "newton":
         ok = stage_newton(ncases=args.ncases, device=args.device, report_path=args.report)
         print("NEWTON", "PASS" if ok else "FAIL")
@@ -1419,12 +1650,12 @@ def _z_tot_spec(dim):
     return _truncate(spec, u)
 
 
-def _z_floor_spec(dim):
+def _z_floor_spec(dim, ks=range(18)):
     """SNFT = floor(SNTOT/16) at the nibble-k emitter (SNTOT from the prior
     layer)."""
     spec = _empty(dim, 8)
     u = 0
-    for k in range(18):
+    for k in ks:
         g = {_tag_lane(_z_emit_pos(k)): 1.0}
         for m in range(1, 115):
             u = _clamp_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
@@ -1484,6 +1715,14 @@ def _seed_scaled_spec(dim, j):
     # 2^32 cannot fit in four bytes. For b=1 emit the saturated seed 0xffffffff,
     # which produces 2^40-1 after one Newton step (one unit below the target).
     u = _mul_gate(spec, u, tagk, L.IND1, L.SB, 255.0 / 60.0)
+    # FLOOR the three remainder-steering bytes (round(x-0.5) == floor(x);
+    # with the residue-mod-16 NL path the shift is ramp-safe).  The LOW byte
+    # keeps ROUND semantics: its <=0.5 error is invisible to Newton, and
+    # rounding rescues the tiny-seed cases (b = 0xFFFFFFFF: floor(1.0000) = 1
+    # -- a zero seed is multiplicatively fatal to the iteration).
+    if j < 3:
+        u = _ident(spec, u, {tagk: 1.0}, L.SB, -0.5)
+        u = _mul_gate(spec, u, tagk, L.IND1, L.SB, 0.5 / 60.0)
     return _truncate(spec, u)
 
 
@@ -1495,6 +1734,54 @@ def _seed_requant_triples():
 
 
 # ------------------------------------------------ delta-distance head ----
+def _add_phase_head(attn, head=13):
+    """ITER2 ~ 1 iff X2N10 exists at or before this position."""
+    wq, wk, wv, wo = attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight, \
+        attn.o_proj.weight
+    lane = SLOW_LANES[head % 8]
+    tag = _tag_lane("X2N10")
+    wq[head * HD + lane, L.GQ + head] = AW
+    wk[_kv_lane(head // 7, lane), tag] = AW
+    wv[_kv_lane(head // 7, 34), tag] = 1.0          # V = 1 only at X2N10 rows
+    wo[L.ITER2, head * HD + 34] = 1.0
+
+
+def _add_done_head(attn, head=12):
+    """Read the ordinal of the latest completed reciprocal; BOS supplies zero."""
+    wq, wk, wv, wo = (attn.q_proj.weight, attn.k_proj.weight,
+                       attn.v_proj.weight, attn.o_proj.weight)
+    kv = head // 7
+    lane = SLOW_LANES[head % 8]
+    tag = _tag_lane("X2N10")
+    wq[head * HD + lane, L.GQ + head] = AW
+    wk[_kv_lane(kv, lane), tag] = AW
+    wk[_kv_lane(kv, lane), L.BOSLANE] = 40.0
+    wq[head * HD + 10, L.GQ + head] = 40.0
+    wk[_kv_lane(kv, 10), tag] = 40.0
+    for value in range(48):
+        wv[_kv_lane(kv, 35), L.BYTE+value] = value // 16
+    wo[L.DONE, head * HD + 35] = 1.0
+
+
+def _add_operand_gathers(attn):
+    """Match family AND completed-iteration ordinal, excluding partial new output.
+
+    Head 12 of layer 3 has already read DONE from the emitted X2N10 tokens.
+    The two extra RoPE pairs implement 2*q*k-k*k for ordinal matching;
+    their frequencies are slow enough for this bounded three-iteration stream.
+    """
+    _add_nib_gather_heads(attn, [(L.RNIB+j, _tag_lane(f"X2N{j}")) for j in range(11)])
+    wq, wk = attn.q_proj.weight, attn.k_proj.weight
+    for head in range(11):
+        wq[head*HD+15, L.DONE] = 2*AW
+        wq[head*HD+16, L.ONE] = AW
+    for kv in range(2):
+        for value in range(48):
+            ordinal = value // 16
+            wk[_kv_lane(kv, 15), L.BYTE+value] = AW * ordinal
+            wk[_kv_lane(kv, 16), L.BYTE+value] = -AW * ordinal**2
+
+
 def bake_delta_copy(attn, dst_bands, src_bands, delta):
     """Copy bands from the position at relative distance -delta (2-freq fast-
     lane pattern: joint score peaks at Delta=-delta, rivals >= e^15 away for
@@ -1536,14 +1823,16 @@ def _a_products_spec(dim):
     for i in range(8):
         for j in range(10):
             k = i + j
-            if k < 18 and j >= 2:
-                u = _mul_gate(spec, u, L.BNIB + i, L.SDN + j - 2, L.ATCA + k,
+            if k < 18:
+                src = L.SDN + (j - 2 if j >= 2 else j + 8)
+                u = _mul_gate(spec, u, L.BNIB + i, src, L.ATCA + k,
                               1.0 / 60.0)
     return _truncate(spec, u)
 
 
 def _a_tot_spec(dim):
-    """SNTOT = ATCA[k] + CIN at the weight-k position (own token = carry)."""
+    """SNTOT = ATCA[k] + CIN at the weight-k position (own token = carry).
+    Weight 0 also fires at step 2's start (the X2N10 position, carry-in 0)."""
     spec = _empty(dim, 8)
     u = 0
     for k in range(18):
@@ -1551,17 +1840,36 @@ def _a_tot_spec(dim):
         u = _mul_gate(spec, u, tagk, L.ATCA + k, L.SNTOT, 1.0 / 60.0)
         if k >= 1:
             u = _mul_gate(spec, u, tagk, L.CIN, L.SNTOT, 1.0 / 60.0)
+    u = _mul_gate(spec, u, _tag_lane("X2N10"), L.ATCA, L.SNTOT, 1.0 / 60.0)
     return _truncate(spec, u)
 
 
+def _product_carry_bounds(nleft, nright, count, right_top=15):
+    """Exact worst-case column carries for nonnegative radix-16 digits."""
+    carry = 0
+    bounds = []
+    for k in range(count):
+        total = sum(15 * (right_top if k-i == nright-1 else 15)
+                    for i in range(nleft) if 0 <= k-i < nright)
+        carry = (total + carry) // 16
+        bounds.append(carry)
+    return bounds
+
+
 def _a_carry_spec(dim, ks):
-    """SNFT = floor(SNTOT/16) (the carry, <= 113)."""
+    """SNFT = floor(SNTOT/16), including the second iteration's first carry."""
     spec = _empty(dim, 8)
     u = 0
+    ks = list(ks)
+    bounds = _product_carry_bounds(8, 10, 18)
     for k in ks:
         g = {_tag_lane(_acw_pos(k)): 1.0}
-        for m in range(1, 115):
-            u = _clamp_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+        for m in range(1, bounds[k] + 1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+    if 0 in ks:
+        for m in range(1, bounds[0] + 1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16*m - .5,
+                          {_tag_lane("X2N10"): 1.0}, L.SNFT, 1.0)
     return _truncate(spec, u)
 
 
@@ -1586,10 +1894,11 @@ def _cn_floor_spec(dim):
     """SNFT = floor(SNTOT/16) at the CN_k emitter (scratch for the nibble)."""
     spec = _empty(dim, 8)
     u = 0
+    bounds = _product_carry_bounds(8, 10, 18)
     for k in range(11):
         g = {_tag_lane(f"AC{17}" if k == 0 else f"CN{k-1}"): 1.0}
-        for m in range(1, 115):
-            u = _clamp_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+        for m in range(1, bounds[k] + 1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
     return _truncate(spec, u)
 
 
@@ -1625,7 +1934,7 @@ def _cn_comp_spec(dim):
         bit = 2 if k == 10 else 0
         if k == 10:
             u = _ident(spec, u, {tagk: 1.0}, L.CMPS, 2.0)
-        u = _clamp_ge(spec, u, terms, bit + 0.5, {tagk: 1.0}, L.CMPS, 32.0)
+        u = _integer_ge(spec, u, terms, bit + 0.5, {tagk: 1.0}, L.CMPS, 32.0)
     return _truncate(spec, u)
 
 
@@ -1651,6 +1960,22 @@ def _mul_sat_gate(spec, u, a_band, b_band, dst, scale, exclude=None):
     return u + 1
 
 
+def _sdn_override_spec(dim):
+    """At ITER2 positions retain all ten low X2 nibbles, including bits 0..7.
+
+    SDN[0:8] keeps the original seed-byte layout (X nibbles 2..9), and
+    SDN[8:10] holds X nibbles 0..1. No new residual channels are needed.
+    """
+    spec = _empty(dim, 8)
+    u = 0
+    for j in range(8):
+        u = _mul_gate(spec, u, L.ITER2, L.SDN + j, L.SDN + j, -1.0 / 60.0)
+        u = _mul_gate(spec, u, L.ITER2, L.RNIB + j + 2, L.SDN + j, 1.0 / 60.0)
+    for j in range(2):
+        u = _mul_gate(spec, u, L.ITER2, L.RNIB + j, L.SDN + 8 + j, 1.0 / 60.0)
+    return _truncate(spec, u)
+
+
 def _cn_requant_triples():
     return [(f"AC{17}" if k == 0 else f"CN{k-1}", L.CMPS, f"CN{k}")
             for k in range(11)]
@@ -1663,8 +1988,9 @@ def _b_products_spec(dim):
     for i in range(10):
         for j in range(11):
             k = i + j
-            if k < 20 and i >= 2:
-                u = _mul_gate(spec, u, L.SDN + i - 2, L.CNV + j, L.BTCA + k,
+            if k < 20:
+                src = L.SDN + (i - 2 if i >= 2 else i + 8)
+                u = _mul_gate(spec, u, src, L.CNV + j, L.BTCA + k,
                               1.0 / 60.0)
     return _truncate(spec, u)
 
@@ -1687,10 +2013,11 @@ def _b_tot_spec(dim):
 def _b_carry_spec(dim, ks):
     spec = _empty(dim, 8)
     u = 0
+    bounds = _product_carry_bounds(10, 11, 20, right_top=2)
     for k in ks:
         g = {_tag_lane(_bcw_pos(k)): 1.0}
-        for m in range(1, 115):
-            u = _clamp_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+        for m in range(1, bounds[k] + 1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
     return _truncate(spec, u)
 
 
@@ -1707,17 +2034,18 @@ def _x2_tot_spec(dim):
         tagk = _tag_lane(f"BC{19}" if j == 0 else f"X2N{j-1}")
         if j + 10 < 20:
             u = _mul_gate(spec, u, tagk, L.BTCA + j + 10, L.SNTOT, 1.0 / 60.0)
-        u = _mul_gate(spec, u, tagk, L.CVAL + j, L.SNTOT, 1.0 / 60.0)
+        u = _mul_gate(spec, u, tagk, L.CVALX + j, L.SNTOT, 1.0 / 60.0)
     return _truncate(spec, u)
 
 
 def _x2_floor_spec(dim):
     spec = _empty(dim, 8)
     u = 0
+    bounds = _product_carry_bounds(10, 11, 21, right_top=2)
     for j in range(11):
         g = {_tag_lane(f"BC{19}" if j == 0 else f"X2N{j-1}"): 1.0}
-        for m in range(1, 115):
-            u = _clamp_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+        for m in range(1, bounds[j+10] + 1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
     return _truncate(spec, u)
 
 
@@ -1734,6 +2062,144 @@ def _x2_nib_spec(dim):
 def _x2_requant_triples():
     return [(f"BC{19}" if j == 0 else f"X2N{j-1}", L.SNIB, f"X2N{j}")
             for j in range(11)]
+
+
+
+
+# ==================== CONSOLIDATED 24-LAYER BUILD (phase-sharing) ============ #
+# Every segment's stages coexist in ONE skeleton: bands are per-position state,
+# FFN units are tag-gated, products write segment-distinct bands.  A position
+# only ever reads bands its own segment wrote -- garbage written by other
+# segments' units at the same layer is never read downstream.
+def build_model_consolidated(n_layers: int = 24, seed: int = 0, iterations: int = 3):
+    """Stock Qwen2.5-0.5B shape (24 layers) with the phase-shared schedule."""
+    import torch
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+    hidden = 896
+    if iterations not in (2, 3):
+        raise ValueError("The compiled ordinal encoding supports two or three iterations")
+    cfg = Qwen2Config(
+        hidden_size=hidden, intermediate_size=4864, num_hidden_layers=n_layers,
+        num_attention_heads=14, num_key_value_heads=2, head_dim=64,
+        vocab_size=151936, rope_theta=1.0e6, tie_word_embeddings=True,
+        rms_norm_eps=1e-6, hidden_act="silu", max_position_embeddings=32768,
+        attention_dropout=0.0, use_cache=False, use_sliding_window=False,
+        attn_implementation="eager")
+    torch.manual_seed(seed)
+    model = Qwen2ForCausalLM(cfg).to(DT).eval()
+    model.config._attn_implementation = "eager"
+    gamma = torch.full((hidden,), NORM_K / math.sqrt(hidden), dtype=DT)
+    with torch.no_grad():
+        model.model.norm.weight.copy_(gamma)
+        model.model.norm.weight[L.COMP] = 0.0
+        qm = model.model
+        qm.embed_tokens.weight.zero_()
+        qm.embed_tokens.weight[:NEXT_ID].copy_(build_embeddings(hidden))
+        assert model.lm_head.weight.data_ptr() == qm.embed_tokens.weight.data_ptr()
+        for layer in qm.layers:
+            layer.input_layernorm.weight.copy_(gamma)
+            layer.post_attention_layernorm.weight.copy_(gamma)
+            _zero_attn(layer.self_attn)
+            _bake_ffn(layer.mlp, _noop_spec(hidden))
+
+        A = qm.layers
+        # ---- attn layers -------------------------------------------------
+        # L0: operand gathers (a/b bytes + seed bytes)
+        _add_gather_heads(A[0].self_attn,
+                          [(L.AV + j, _tag_lane(f"STKB{j}")) for j in range(4)] +
+                          [(L.BV + j, _tag_lane(f"AXB{j}")) for j in range(4)] +
+                          [(L.XV + 3 - i, _tag_lane(f"SD{3-i}")) for i in range(4)])
+        # L1/L2: nibble decompose (hi then lo)
+        _bake_ffn(A[1].mlp, _nib_decompose(hidden))
+        _bake_ffn(A[2].mlp, _nib_decompose_lo(hidden))
+        # L3: sink, reciprocal-exists flag, and last completed iteration ordinal.
+        _add_sink_head(A[3].self_attn)
+        _add_phase_head(A[3].self_attn)
+        _add_done_head(A[3].self_attn)
+        # L4: operand gather uses the ordinal read at L3, before the SDN override.
+        _add_operand_gathers(A[4].self_attn)
+        _bake_ffn(A[4].mlp, _merge_specs([_seed_sv_spec(hidden),
+                                          _sdn_override_spec(hidden)]))
+        # L5: CNV (C nibbles) + SVG (seed scalar, SV@L4 ✓)
+        _add_nib_gather_heads(A[5].self_attn,
+                              [(L.CNV + k, _tag_lane(f"CN{k}")) for k in range(11)],
+                              recency=True)
+        _add_val_gather(A[5].self_attn, [(L.SVG, _tag_lane("SINKC"), L.SV)],
+                        head0=11)
+        # L6: X2's carry gathers write CVALX (distinct band: their BC targets
+        # do not exist at CN positions, and an unmatched gather writes uniform-
+        # average garbage -- it must not touch CN's CVAL).
+        _add_gather_heads(A[6].self_attn,
+                          [(L.CVALX + j, _tag_lane(f"BC{j+9}"))
+                           for j in range(11)], recency=True)
+        # L7: CVAL for the CN consumers (AC0-9 carry tokens)
+        _add_gather_heads(A[7].self_attn,
+                          [(L.CVAL + k, _tag_lane(f"AC{k-1}")) for k in range(1, 11)],
+                          recency=True)
+
+        # ---- FFN layers ---------------------------------------------------
+        # L8: all products + bp_a
+        _bake_ffn(A[8].mlp, _merge_specs([
+            _a_products_spec(hidden), _b_products_spec(hidden),
+            _nib_products_spec(hidden), _bp_a_spec(hidden)]))
+        # L9: seed scaled (all j) + tots + bp_b
+        _bake_ffn(A[9].mlp, _merge_specs([
+            _seed_scaled_spec(hidden, 0), _seed_scaled_spec(hidden, 1),
+            _seed_scaled_spec(hidden, 2), _seed_scaled_spec(hidden, 3),
+            _a_tot_spec(hidden), _b_tot_spec(hidden), _cw_tot_spec(hidden),
+            _bp_b_spec(hidden)]))
+        # L10-12: carries (3 width-fitting splits) + bp_c at L10
+        for li, (ka, kb) in enumerate(((0, 7), (7, 14), (14, 20))):
+            specs = [_a_carry_spec(hidden, range(ka, min(kb, 18))),
+                     _b_carry_spec(hidden, range(ka, kb)),
+                     _cw_carry_spec(hidden, range(ka, min(kb, 18)))]
+            if li == 0:
+                specs.append(_bp_c_spec(hidden))
+            _bake_ffn(A[10 + li].mlp, _merge_specs(specs))
+        # L13/14 + L15/16: requat batches (seed+bp in batch 1)
+        b1 = (_bp_requant_triples() + _seed_requant_triples()
+              + _a_requant_triples()[:9] + _b_requant_triples()[:10]
+              + _cw_requant_triples()[:9]
+              + [("X2N10", L.SNFT, "AC0")])
+        b2 = (_a_requant_triples()[9:] + _b_requant_triples()[10:]
+              + _cw_requant_triples()[9:])
+        # the X2N10->AC0 PH is owned by _step2_gate_spec (cancel-on-ITER2);
+        # its s2 ident here would land AFTER the cancel and resurrect it
+        b1_no_seed = [t for t in b1
+                      if t[0] not in SEED_RESIDUE_SRCS and t[0] != "X2N10"]
+        b1_no_seed.append(("X2N10", L.SNFT, None))  # Carry LO, phase owned by the gate.
+        _bake_ffn(A[13].mlp, _merge_specs([
+            _requant_s1_spec(hidden, b1), _step2_gate_spec(hidden, iterations)]))
+        _bake_ffn(A[14].mlp, _requant_s2_spec(hidden, b1_no_seed))
+        _bake_ffn(A[15].mlp, _requant_s1_spec(hidden, b2))
+        _bake_ffn(A[16].mlp, _requant_s2_spec(hidden, b2))
+        # L17: CN/Z/X2 totals
+        _bake_ffn(A[17].mlp, _merge_specs([
+            _cn_tot_spec(hidden), _z_tot_spec(hidden), _x2_tot_spec(hidden)]))
+        # L18/19: floors (split for width)
+        _bake_ffn(A[18].mlp, _merge_specs([
+            _cn_floor_spec(hidden), _z_floor_spec(hidden, range(0, 9))]))
+        _bake_ffn(A[19].mlp, _merge_specs([
+            _z_floor_spec(hidden, range(9, 18)), _x2_floor_spec(hidden)]))
+        # L20: nibbles + the seed's residue-NL requat s2.  The z/x2 nib units
+        # are tag-gated -- they cannot clobber CN's SNIB at CN positions.
+        _bake_ffn(A[20].mlp, _merge_specs([
+            _cn_nib_spec(hidden), _z_nib_spec(hidden), _x2_nib_spec(hidden),
+            _requant_s2_spec(hidden, _seed_requant_triples(),
+                             SEED_RESIDUE_SRCS)]))
+        # L21: CN complement (reads SNIB@L20-OUTPUT) + X2/Z requat s1
+        _bake_ffn(A[21].mlp, _merge_specs([
+            _cn_comp_spec(hidden),
+            _requant_s1_spec(hidden, _x2_requant_triples()),
+            _requant_s1_spec(hidden, _z_requant_triples())]))
+        # L22: CN requat s1 + X2/Z requat s2
+        _bake_ffn(A[22].mlp, _merge_specs([
+            _requant_s1_spec(hidden, _cn_requant_triples()),
+            _requant_s2_spec(hidden, _x2_requant_triples()),
+            _requant_s2_spec(hidden, _z_requant_triples())]))
+        # L23: CN requat s2
+        _bake_ffn(A[23].mlp, _requant_s2_spec(hidden, _cn_requant_triples()))
+    return model.requires_grad_(False)
 
 
 if __name__ == "__main__":

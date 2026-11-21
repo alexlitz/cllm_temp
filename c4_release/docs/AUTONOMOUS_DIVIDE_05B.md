@@ -1,33 +1,205 @@
-# Causal divide prototype: measured status
+# Causal divide prototype: current measured checkpoint
 
-The active implementation is `c4_min/autonomous_divide05b.py`. It uses stock
-Hugging Face `Qwen2ForCausalLM` modules, causal `input_ids` plus KV cache,
-greedy token emission, and tied embeddings. Its current schedule uses **88
-layers**, hidden size 896, FFN width 4,864, 14 query / 2 KV heads, head size
-64, vocabulary 151,936, and RoPE theta 1e6. **This does not satisfy the
-original 24-layer Qwen2.5-0.5B configuration.** Phase sharing and integration
-with the autonomous VM remain unimplemented.
+The current multi-iteration audit uses the **actual 24-layer
+Qwen2.5-0.5B shape**, with **494,032,768 parameters** and tied embedding
+storage. It runs stock `Qwen2ForCausalLM`, hidden size 896, intermediate
+width 4,864, 14 query / 2 KV heads, head size 64, vocabulary 151,936, and
+RoPE theta 1e6. The compiled schedule uses at most **4,690 FFN units** in
+one layer and **896/896 residual channels**. The older 88-layer debug
+builder still exists; its historical reports are not evidence for the new
+24-layer result. Reports now inspect the model actually constructed.
 
-The implemented stream is:
+The isolated continuation branch starts from `ed2fc477`. That base had a
+second iteration which discarded the reciprocal's low byte. Retaining all
+ten reciprocal nibbles removed that truncation, but a two-iteration audit
+still measured **48/48 exact arithmetic traces and 44/48 reciprocals within
+one**, with worst reciprocal error 5. Those failures are retained in
+[`results/autonomous_divide05b_newton2_baseline.json`](results/autonomous_divide05b_newton2_baseline.json).
+This was measured after the low-byte/first-carry repairs and before the
+iteration-ordinal encoding was added.
 
-1. A 35-token input frame, with divisor AX and dividend STACK0.
-2. `EXT`, four `RECIP` bytes containing `b-1`, and `SINKC`.
-3. Four `SD` bytes containing the in-model reciprocal seed.
-4. Eighteen `AC` carry bytes for `b * (seed << 8)`.
-5. Eleven `CN` tokens encoding `2^41 - b * (seed << 8)`.
-6. Twenty `BC` carry bytes for the second Newton product.
-7. Eleven `X2N` nibbles encoding the product shifted right by 40.
+Three iterations measured **51/51 complete traces exact and 51/51
+reciprocals within one** of `floor(2^40/b)`. The set contains 16 original
+edge divisors, the three explicit half-integer-seed boundary values
+`0xaaaaaaa9`, `0xaaaaaaaa`, `0xaaaaaaab`, and 32 seeded random divisors.
+The boundary outputs are 383, 383, and 383, with errors 1, 1, and 0.
+The report is
+[`results/autonomous_divide05b_newton3.json`](results/autonomous_divide05b_newton3.json).
+This bounded result is not an exhaustive 32-bit proof or the full divider.
 
-There are 70 generated tokens through the first Newton step. The log-sink
-attention head computes the reciprocal seed in the model. The audit's Python
-big integers are computed **after generation**, solely to compare emitted
-tokens. No oracle reciprocal, host table, embedding overlay, or custom
-attention mask is passed to the model.
+## Token contract and implementation changes
 
-Full quotient/remainder emission, division-by-zero handling, further Newton
-refinement, and composition into the VM have **not** been implemented or
-validated. Historical notes claiming full divide, an original 24-layer build,
-or a guaranteed one-step reciprocal accuracy do not describe this revision.
+The only prompt is BOS plus a 35-token input frame. Every subsequent model
+call receives one previously emitted token and the KV cache. A runtime
+forward hook checks that no embedding overlay, explicit mask, or other
+model input is supplied. The host computes reference integers only after
+generation. Every arithmetic token, iteration ordinal, and final stop token
+is compared against that reference.
+
+The generated stream has **191 tokens**: `EXT`, four `RECIP` bytes and
+`SINKC` (6), four seed bytes, three 60-token Newton chains, and `A0M[0]`.
+Each chain contains 18 `AC` carry bytes, 11 `CN` complement/borrow bytes,
+20 `BC` carry bytes, and 11 `X2N` reciprocal nibbles. An `X2N` token's value
+is `nibble + 16*ordinal`, with ordinals 0, 1, 2. Its clean attention-value
+lane reads only the low nibble. The final token is emitted by the model.
+
+- Two unused slots in the existing ten-lane `SDN` band now hold reciprocal
+  nibbles 0 and 1, preserving the low byte in later Newton steps.
+- The first carry of a later iteration is computed at `X2N10` and emitted
+  with a real low-nibble requantizer. It was previously always zero.
+- A causal attention head reads the last completed iteration's ordinal
+  from `X2N10`, using BOS as the initial zero value. The operand gather in
+  the next layer matches both family and ordinal. Partially emitted new
+  digits therefore cannot overwrite the previous reciprocal operand.
+- The stop predicate compares that emitted ordinal with the iteration
+  count compiled into the weights. There is no host iteration-state input.
+- Recency keys are written once per shared KV head. Adding them once per
+  query had multiplied their strength under GQA and could defeat a family
+  match. Carry gathers still select the latest matching carry tokens.
+- Exact per-column carry bounds replace wasteful uniform thresholds. This
+  covers the full ten-nibble product while staying below FFN width 4,864.
+- Integer arithmetic predicates use a quarter-unit margin to prevent small
+  fp32 rounding errors from being amplified by the borrow correction.
+
+## Reproduction and limits
+
+Run from the worktree root:
+
+```sh
+PYTHONHASHSEED=0 PYTHONPATH=c4_release USE_TF=0 USE_FLAX=0 \
+  python -m pytest -q c4_release/tests/test_autonomous_divide_newton.py
+
+CUDA_VISIBLE_DEVICES=1 PYTHONHASHSEED=0 PYTHONPATH=c4_release \
+  USE_TF=0 USE_FLAX=0 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
+  python -m c4_min.autonomous_divide05b --stage newton3 --device cuda:0 \
+  --ncases 32 --report /tmp/divide-newton3.json
+```
+
+The CPU suite passed 22 tests in 7.03 seconds, including the actual FFN arithmetic for all
+three iterations, GQA score bounds, nonzero iteration-start carries, ordinal
+emission, and strict trace auditing. GPU validation uses physical GPU1,
+fp32 with TF32 disabled, and an external watchdog enforcing an 8 GiB RSS
+ceiling. The guarded final run took **38.86 seconds including model wiring**
+and reached **3,342,844 KiB peak RSS (3.19 GiB)**. It verified all 191
+forward calls, with one 36-token prefill and subsequent one-token inputs.
+
+Full quotient/remainder output, division-by-zero semantics, bounded final
+correction, and integration with the VM's byte-token encoding remain
+unimplemented. The final reciprocal may be one below the target floor;
+this is not a claim that quotient/remainder bytes already exist. The
+ordinal score construction is checked for this bounded three-iteration
+stream; no unbounded-history attention claim is made.
+
+## Historical notes (superseded by the checkpoint above)
+
+The following sections preserve earlier diagnoses and results. Their
+status claims describe those earlier revisions, including the 88-layer
+prototype; they should not be read as the current implementation status.
+
+## STEP-2 UPDATE (443fc53b): recency rope-pair fix — worst error 5e11 -> 1e7 (rel 1e-5)
+
+Qwen2's rope rotates pairs **(i, i+32)**, not (2i, 2i+1): the dim-18/19
+recency writes sat in near-static pairs (freq 7.5e-11 rad/token, cos ~ 1 at
+any distance) so equal-tag matches tied 0.5/0.5 (measured: scores
+873.5/873.5 at distances 78 vs 18).  Pair 9 (dims 9/41, freq 0.0206,
+monotone over 0..150 tokens) fixes it.
+
+`--stage newton2`: 9/43 within +-1, worst relative error 1e-5 (b=1:
+1.03e7 abs, b=2: 1.4e6, b=7: 5.7e4).  Residual scales ~b — consistent with
+the iter-2 input X2' dropping its low 2 nibbles and/or the comp's
+value+16*borrow tokens feeding iteration 2's nib gathers (NIBV lanes are
+only defined for v < 16 — a v+16 token sets NO NIBV lane, so a gathered
+C-nibble that carried a borrow reads as 0!).  That last one is the prime
+suspect: make the nib-gather V also read the borrow-encoded ids (add
+W_v[lane33, TAG+CN{k}] style reads or emit plain nibbles on a second
+family).  One probe to confirm, then step 2 closes.
+
+Step-1 gates unchanged (16/16 arithmetic, 13/16 within-one).  All
+consolidated: 24 layers, D_used 896/896.
+
+## STEP-2 STATE (8faf6840): assembled, machinery verified piecewise, one arithmetic bug left
+
+`--stage newton2`: **9/43 within +-1** (b=7 within 6538).  Every mechanism
+verified by probe: strict-before ITER2 phase (X2N tokens clear GQ+13 -> the
+phase head's query is off at their own positions; V reads the TAG lane),
+SDN override (SDN[j] <- RNIB[j+2] gated ITER2 at L4 -- measured applying
+X2's nibbles exactly), recency lane on the four gathers (dim-18 rope pair,
+w=22: 484 swing vs 3600 content gap), nib gather heads attend the correct
+X2N tokens with weight 1.0, and the X2N10->AC0 / halt gate.
+
+CRITICAL FIX en route: `_add_recency` used one-index `wq[h*HD+18] += W`
+which BROADCAST across the whole weight row -- reading COMP=1e12 gave
+q=2.2e13 and a softmax overflow (every recency gather returned 0).
+
+Remaining: the iter-2 complement diverges from nibble ~3 up (model C2 for
+b=11 = [0,0,4,1,14,7,7,7,7,7,1] vs true [0,0,4,0,0,...,1]) -- one probe
+owed on the iter-2 CN tot's ATCA+carry at k=3 (suspect the CN tot's CVAL
+carry gather landing on iter-1's AC tokens despite recency, or a borrow
+interplay in the comp's value+16*borrow encoding meeting the second
+iteration's inputs).  Step-1 gates unchanged: 16/16 arithmetic, 13/16
+within-one.
+
+## MILESTONE (f6437511): CONSOLIDATED 16/16 — the 24-layer build matches the oracle
+
+The carry-split bug (weights 18/19 uncomputed) fixed: **newton arithmetic
+exact 16/16 on the REAL 24-layer Qwen2.5-0.5B shape**, within-one 13/16
+(stragglers b=1 err 97 / b=2 err 4 / b=0xA0000000 err 25, all inside the
+step-2 basin eps^2*X* < 1).  Substrate 74/74/74 (sink 1.86e-5), seed 74/77.
+Widths L10/L11/L12 = 4804/4788/3192 <= 4864 ✓, D_used 895/896.
+
+Also documented: the CN complement encodes nibble+16*borrow in token ids
+16..31 (the parallel session's 188697a1 design) -- the "+31" emissions are
+correct, not defects.
+
+## MILESTONE (59d0b2af): PHASE-SHARING CONSOLIDATION — 24 layers
+
+`C4_CONSOLIDATED=1 python -m c4_min.autonomous_divide05b --stage newton`:
+**arithmetic exact 14/16, within-one 11/16 on the REAL Qwen2.5-0.5B
+24-layer shape** (D_used 895/896, FFN <= 4,864/layer verified per layer).
+Substrate 74/74/74, sink 1.86e-5; seed 74/77 within 1024.
+
+`build_model_consolidated()` bakes the same specs into a 24-layer skeleton:
+all segments (b-1 chain, sink, seed, Newton A/B, complement, X2, the
+a*Rq multiply) coexist via tag-gated FFN units + segment-distinct product
+bands (ATCA/BTCA/NTCA) + per-position band state.  Attention layers host
+multiple head-sets with explicit head offsets (the sink head + gathers).
+
+Consolidation fixes (all measured): missing decompose bake; gather-head
+collision with the sink head; double PH from overlapping requat batches;
+**band-split for cross-segment gathers** (an unmatched gather writes
+uniform-average garbage into its band -- segments whose targets are later
+in the stream must use distinct bands: CVAL vs CVALX); CVALX off-by-one
+overflow into BNIB; the X2 carry-in index (column j+10 needs carry_{j+9},
+including the j=0 nibble and the 11th final-carry lane); SV must be
+written before the layer that gathers it.
+
+Remaining on the consolidated build: 2 off-by-one carry divergences at
+BC19 (b=11 class; probe owed), then step 2 + finals behind the family-reuse
++ recency-bias design (step 2 reuses the AC/CN/BC/X2N names with
+recency-preferred gathers -- zero new families).
+
+## MILESTONE (41b4bcf8): NEWTON STEP 1 AT ITS DOCUMENTED BOUND
+
+`--stage newton`: **arithmetic exact 16/16; reciprocal within +-1 of
+floor(2^40/b) 14/16 after ONE step** -- the two stragglers (b=2 error 4,
+b=0xA0000000 error 25) sit inside the step-2 correction basin
+(eps_1^2 * X* < 1), per the documented 2-step ladder. Verified end-to-end
+for b=3 through the genuine AR loop: X2 = 0x5555555555 exactly.
+
+Seed-extraction fixes this session: (1) CVAL band overlap (11 -> 18 lanes:
+the Z-assembly gathers were clobbering BNIB); (2) residue-mod-16 low-nibble
+windows replacing the F16-sum subtraction (the staircase SUM's clamp-ramp
+zone frac(SB) in (14.5, 16) poisoned lo = SB - 16*F16); (3) floor semantics
+(-0.5 shift) on the three remainder-steering bytes with ROUND kept on the
+low byte (<= 0.5 invisible to Newton; rescues tiny seeds from
+floor-to-zero, which is multiplicatively fatal); (4) residue window scale
+1000 (near-tie margins ~0.8 were losing to the input token's own +1.0
+embedding one-hot).
+
+Remaining to the battery: step 2 + finals (blocked on the width
+restructure: 60 more families than the free lanes -- the phase-sharing/TAG
+consolidation), then the edge set (incl. the b=0x100 sink case) and the
+>=200k random-pair battery.
 
 ## Resumed arithmetic repairs
 
