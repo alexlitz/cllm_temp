@@ -563,3 +563,33 @@ does, add the AD chain r0+b).  Then:
 - b = 0 gate: q = r = 0 (golden: INT_MIN/−1 = 0x80000000/0xFFFFFFFF = 0
   in unsigned-32 — match exactly and say so here).
 Then the edge set, the ≥200k battery with the exact count, COMPLETE.
+
+### Snap-direction measured (40-case AR sweep, rng 77)
+
+q exact 39/40, q−1 1/40 (r0 ∈ [b, 2b) → q+1/r−b branch), q+1 0/40,
+r0 < 0 0/40.  The rare overshoot NEVER fired in this sample — the snap
+needs only the B2 = [r0 ≥ b] branch; implement the q−1 side (r0 < 0) as
+dead code unless the ≥200k battery shows it firing.
+
+Construction plan finalized for the closing window (all pieces placed):
+- SN chain on Z0-8 (free nibble fams; Z10-17's gates untouched, Z9 stays
+  the finals' boundary): comp-style d = r0_nib − nib(b,k) − borrow_in at
+  L19-FFN (r0-nibbles byte-gathered from RN tokens at L19-attn heads
+  2-10, dst CVAL[0..8] — clean at GQ+12-only SN positions; the +16
+  borrow bit folded as a +16-weight src term, no strip layer needed).
+- B2 = clamp(CMPS8 ≥ 15.5) at L20-FFN on the RN8-emitter, scratch lane.
+- q+1 ripple: eq_m = clamp(nib_lo + 16·nib_hi ≥ 254.5) at L20 (q-nibs
+  NIB-gathered from Z10-17 at L20-attn); products p01 = eq0·eq1,
+  p1B = eq1·B2, p2B = eq2·B2 at L21; carries carry1 = eq0·B2,
+  carry2 = eq0·p1B, carry3 = p01·p2B at L22 — all ≤ L22 so every QB_m
+  src (nib_lo + 16·nib_hi + carry_m) is complete one layer before its
+  s2 window at L23.
+- Scratch lanes: the never-emitted PH lanes (QNY, A0M, M2C, REMK, QFIN,
+  RFIN, DIVEND) plus prompt-only families' PH lanes (STKB0-3, AXB0-3 —
+  their 1.0 logit contribution is dominated by the 1000-scale PH writes).
+- RB bytes: r-nibbles = r0_nib·(1−B2) + SN_nib·B2 selected at L21
+  (SN-nibs gathered at L20-attn; NIBV carries v&15 per the nibble-fam
+  row encoding), pair-summed, s1 at L22 / s2 at L23.
+- Emissions: Z0-8 (e[174..182]), QB0-3 (e[183..186]), RB0-3
+  (e[187..190]); n_new = 191.
+- b=0 gate per the doc's unsigned-32 statement.
