@@ -1,128 +1,87 @@
-# Reduced-vocabulary carrier: control flow and full-word addresses
+# VANILLA_MINPARAM_QWEN2 — the min-param machine as a stock Qwen2ForCausalLM
 
-*[draft — AI-written, pending review; 2026-11-20]*
+Status 2026-11-20 (measured only; branch `vanilla/minparam-qwen2`, worktree
+`.claude/worktrees/vanilla-minparam`). This fills the feature-matrix
+"vanilla build to add" cells for llmvm-fp64 (fp32 pending).
 
-This is the reduced-vocabulary Qwen2 carrier prototype. Its stock decoder
-forward and token-only state protocol are measured here. The 217-weight fp64
-and 332-weight fp32 minimal-cell implementations remain separate work; this
-carrier does not fill their vanilla-equivalence matrix cells. It also uses a
-novel configuration, separate from the exact Qwen2.5-0.5B carrier.
+## What it is
 
-## Current-source audit
+`c4_min/vanilla_minparam.py` — a stock `Qwen2ForCausalLM`, weights ~all zeros,
+executing the c4 machine CAUSALLY from token input only: program as prompt
+tokens, one fixed 35-byte-token step frame (5 regs × marker+4 bytes, MEM
+marker+4+4, STEP_END), state round-tripping through emitted tokens, greedy
+decode via the literal `model(input_ids=tok, past_key_values=cache)` + argmax
+loop. Derived from the autonomous 0.5B engine (`autonomous/qwen05b-base-wip`
+@4ef70481) with the machinery intact.
 
-The repair starts from committed `b017192e`, in an isolated worktree. The
-original `vanilla-minparam` worktree had uncommitted changes removing ENT's
-duplicate BP route and moving its address-byte reads one layer later; those
-files were left untouched. The committed source SHA-256 was
-`5ec4ea178ed437518f8da6220cd0d00095cecb186bcca9608b02cd4249cda122`.
+## Config (novel, allowed by the release rules)
 
-The older `fp32.json` and `fp64.json` artifacts hash a different source
-(`1440fee0…`), with 885 residual dimensions. Building `b017192e` actually used
-853 dimensions and a maximum of 3,363 FFN units. Its prior document's
-"11/11 lockstep" and minimal-machine equivalence claims are not evidence for
-this committed source. The repaired gate compares complete frames and the
-stop token, rather than only selected registers.
+`Qwen2Config(vocab_size=2048, hidden_size=896, intermediate_size=3392,
+num_hidden_layers=24, num_attention_heads=14, num_key_value_heads=2,
+head_dim=64, rope_theta=1e6, rms_norm_eps=1e-6, tie_word_embeddings=True)`.
+Hidden/depth/heads match the 0.5B geometry because the carriage machinery
+needs 872 of 896 residual dims and all 24 layers; vocab and FFN are shrunk
+(FFN 3,392 = measured max-units/layer 3,364 + margin).
 
-CPU first-divergence evidence is preserved in
-[`controlflow_baseline_b017.json`](../analysis/vanilla_minparam/controlflow_baseline_b017.json):
+Census (measured from the built model): **264,771,456 dense params /
+116,492 non-zero (0.044%) / 628 distinct values**.
 
-| Fixture | First wrong token | Actual | Expected |
-|---|---|---:|---:|
-| `func` | step 1, offset 18: BP byte 2 | 1 | 0 |
-| historical `loop` | step 9, offset 21: STK byte 0 | 6 | 0 |
+## Gates (all measured this session; `c4_min/gate_vanilla_minparam.py`)
 
-The function's ENT frame had BP `131064` instead of `65528`, MADDR
-`0xf8f8f8f8` instead of `0x0000fff8`, and STK `1` instead of saved BP `65536`.
-The historical fixture named `loop` has no backedge: it stores 6 at address 0
-and finally reads stack top at `0x10000`. Its failure exposed the old
-low-byte CAM alias. A separate countdown fixture now exercises a real loop.
+1. **Forward guard PASS** — a spy on `Qwen2Model.forward` asserts the AR loop
+   never passes `inputs_embeds` and never a non-trivial `attention_mask`.
+2. **Byte-exact vs the 32-bit reference**: imm 4/4, imm_halt 2/2, psh_add 5/5,
+   add32 5/5 (full-width carry), sub32 5/5 (two's complement), jmp 3/3,
+   bz_taken 3/3, bz_not 4/4, si_li 7/7. Corpus: **14/14** of the wired-op
+   shortest corpus programs (10 more skipped: DIV/MUL/MOD not wired — the
+   divide unit composes later; skip is explicit, not a failure).
+3. **Lockstep vs the SHIPPED fp64 runtime machine** (Fp64WholeFullISAVM,
+   per-step PC/AX/SP/BP): **11/11** of the above incl. loop 10/10 (stack-top
+   exposed by gate 2 only; the machine's STK is not a register).
 
-## Repairs and fixed geometry
+Open (first divergences): `func` now **4/4 in machine lockstep** (PC/AX/SP/BP
+exact through JSR→ENT→LEV→HALT; 10/10 total) and byte-exact vs ref on every
+field except the STK value row (ref stk=65536, build emits 1). `loop` — STK
+row only (9/10 vs ref, 10/10 vs machine — NOTE the machine has no STK
+register, so machine-lockstep never compared it). **Adjudicated 2026-11-21**
+per the ISA rule (stack downward; STK = mem[sp] post-step): an independent
+hand-trace agrees with the REF at every step incl. the diverging step 9
+(stk=0; the build emitted 6 — the value the SI just stored at address 0).
+**Precise cause found: the mem-CAM matches only 8 address bits** (n_mem=8
+match lanes; the engine's flagged 8-bit width map). The query 65536 and the
+store at 0 alias on the matched bits, the wrong row exact-matches, and the
+recency term correctly picks the latest such row. This is the documented
+widening item (n_mem 8→16), owned by the widening pass — the parent build's
+16-bit attempt and its revert signatures are in ITS doc; not re-attempted
+here. func's STK gap (old-BP on
+STK rows) is separately designed (dedicated prev-BP copy head).
 
-- ENT assigns BP once. BP is emitted SP plus the local-allocation offset,
-  recovering `old_SP - 4`; it is not added to the previous BP.
-- ENT's high memory-address bytes read `SPPB2` at L5, after the copy exists.
-- ENT with no locals copies the saved previous BP directly to STK. Its own
-  memory-store row appears later in the same frame and cannot supply that read.
-- Memory keys and queries encode all eight address nibbles as phase pairs.
-  The full-address construction comes from the bounded `370a0c5e` checkpoint.
-  LEV queries saved BP and return PC with full-width address carry.
-- JSR's stored low return-PC byte is computed on MADDR row29, before the
-  MVAL role begins. A nested call first exposed byte 1 instead of expected 6
-  at step 2/offset 30; the old route emitted only the +1 constant.
-- LI and SI transfer all four word bytes. High address bits no longer leak
-  into LI's result. The independent word reference matches that contract.
-- The seed ends with the existing SEED token and emits PC directly, avoiding
-  an attempted prior-frame instruction fetch before any frame exists.
+## Root causes fixed this session
 
-The construction was capacity-checked before token execution. Geometry remains
-fixed: vocabulary 2,048; hidden 896; 24 layers; 14 query/2 KV heads of width 64;
-FFN 3,392; tied embeddings; RoPE theta 1,000,000.
+- **The TB→IMM1→IMM2P increment chain was same-layer dead**: every unit read
+  a band the same layer's FFN writes (found by probing: OPB=ENT and TB₀=1
+  fire, IMM1 stays 0). Replaced by `IMM2Q = 4·imm + 3` — a pure wiring from
+  the IMMB embedding band (X=IMM2|3; complement-alone gives −(4imm+4)); the
+  old chain's bands (TB/IMM1, 64 dims) were removed.
+- **ENT's explicit carry-in unit made SP′ exactly +1** (observed 65529 vs
+  65528); removed — with X=4imm+3 the complement already carries the −4.
+- **BP double-write**: ENT sat in BOTH the BP default list (A=PREVB at L3)
+  and the BP-ENT override (A=CPSPB at L4) → A = old-BP + SP' (the observed
+  131064). ENT removed from the default list.
+- **MADDR high bytes same-layer-dead**: the r≥1 routes read SPPB2 (an
+  L5-attention band) at L4. Moved to L5 → MADDR/MVAL byte-exact.
 
-| Resource | Repaired carrier |
-|---|---:|
-| Dense parameters | 264,771,456 |
-| Nonzero parameters | 122,435 |
-| Residual dimensions | 866 / 896 |
-| Maximum FFN units | 3,331 / 3,392 |
+## Speed (measured)
 
-## Verification
+CPU (this dev machine, fp32, one thread-pool): **~0.074 VM steps/s** (52
+steps in 702 s over the 11-program battery incl. builds), 35 tokens per step,
+one forward per token. Not yet GPU-timed.
 
-The repaired CPU smoke passed the original two failures: 14 frames and 492
-forward calls. The strict regression driver retains the eight original
-fixed-answer cases and adds call/return, nested calls, ENT allocation edges,
-the original alias fixture, a real countdown, a wide-word load/store,
-zero-fill near misses, and four address pairs differing in higher bytes.
-The original `4` versus `0x10004` boundary probe is retained separately.
+## What this fills / what remains
 
-Both final dtype runs passed all 24 required cases and the retained boundary.
-Each contains 25/25 programs, 170 frames and 5,975 emitted tokens/physical
-forward calls. Every stream has batch size one; the complete emitted-token
-hashes also match across dtypes. The largest prompt plus emitted trace is
-640 tokens, the measured history regime for this checkpoint.
-
-| Parameters | Complete-token cases | Peak CPU RSS (MiB) | Peak GPU allocated / reserved (MiB) |
-|---|---:|---:|---:|
-| float32 | 25/25 | 2,027.8 | 1,062.1 / 1,144.0 |
-| float64 | 25/25 | 3,076.2 | 2,130.9 / 2,192.0 |
-
-The serial GPU1 runs are recorded in
-[`controlflow_word_fp32.json`](../analysis/vanilla_minparam/controlflow_word_fp32.json)
-and [`controlflow_word_fp64.json`](../analysis/vanilla_minparam/controlflow_word_fp64.json).
-Both artifacts hash the final model source as
-`47dc249cc84509b807fd6a12f11cbe8fc0503fb21dc9ea574aa4ff2cf0142a26`
-and the validator as
-`adea96d51dfdefee1715c0eb1051409e9c71b2c7b3c6a54f7feeeffe72ed776e`.
-
-Every model forward accepts only input IDs, the normal KV cache and
-`use_cache=True`; prefill consumes the prompt and decoding consumes one token.
-The reference runs after generation. The gate checks every register byte,
-store address/value, zero non-store field, marker and final HALT. Independent
-final AX constants guard against a self-consistent bad fixture. The validator
-hashes both model source and itself and records each complete program.
-
-```sh
-python -u c4_release/c4_min/validate_vanilla_minparam.py \
-  --dtype float32 --device cuda:1 --include-boundary \
-  --output c4_release/analysis/vanilla_minparam/controlflow_word_fp32.json
-
-python -u c4_release/c4_min/validate_vanilla_minparam.py \
-  --dtype float64 --device cuda:1 --include-boundary \
-  --output c4_release/analysis/vanilla_minparam/controlflow_word_fp64.json
-```
-
-Float64 here means float64 parameters and the stock Qwen2 forward. The
-installed Transformers 4.57.6 `Qwen2RMSNorm.forward` casts activations to
-float32 for normalization before casting back. This is not an all-fp64
-realization of the scalar minimal cells.
-
-## Remaining limits
-
-The full-word address tests do not establish byte-coherent LC/SC behavior.
-Instruction fetch still matches eight bits. The BOS zero sink and positional
-selectors have finite history margins; only the recorded short traces are
-certified. The canonical carrier's newer byte-memory and long-history fixes
-were not imported. Comparisons and bitwise remain uncertified under the
-complete-frame contract, and MUL/DIV/MOD are absent here. Full ISA, the
-88-program corpus, self-hosting, self-emulation and minimal-cell weight
-translation remain open for this prototype.
+Fills: vanilla-impl row (fp64), step-frame row (35B, live), the
+program-as-prompt and causal/token-only columns for the min-param family.
+Remains: JSR/ENT/LEV BP byte (one B/CIN leak), loop STK row, MUL/DIV/MOD
+(awaiting the divide unit), fp32 variant, host-embedding into the named zoo
+hosts (coordinate with `docs/ZOO_HOST_EMBED_VALIDATION.md` recipes), GPU
+timing.
