@@ -158,3 +158,35 @@ lengths, preserved mid-batch error accounting, and observed deadline overrun. An
 PYTHONHASHSEED=0 PYTHONPATH=c4_release OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \
   python -m pytest -q c4_release/c4_min/test_autonomous_corpus88.py
 ```
+
+## CPU memory-age inventory
+
+The independent inventory covers all **77 eligible programs / 3,441 frames**.
+Its word and byte-memory reference traces agree exactly, and its compiled
+programs and prompt lengths match the execution manifest. This measures
+which old stores the model will need to retrieve; it supplies no model passes.
+
+Five programs exceed the 2,285-token live-read distance exercised by the
+71-frame history fixture:
+
+| Corpus ID | Program | Maximum STK key distance | Maximum return-PC key distance |
+|---|---|---:|---:|
+| 750 | recursive sum(14) | 10,280 | 10,085 |
+| 776 | recursive 5^6 | 5,380 | 5,115 |
+| 751 | recursive sum(5) | 3,980 | 3,785 |
+| 775 | recursive 2^4 | 3,770 | 3,505 |
+| 726 | Fibonacci(3) | 3,035 | 2,840 |
+
+The longest LI read distance is 2,250 tokens. Conversely, the long loop
+programs 450/451 reach about 16K total positions while their live memory reads
+are at most 780 tokens old. Total context and live-read age therefore need
+separate checks. These are exposure measurements, not observed failures.
+
+Byte-level store provenance, zero-based query coordinates and source hashes
+are retained in
+[`corpus88_memory_ages_summary.json`](../analysis/autonomous_qwen05b/corpus88_memory_ages_summary.json).
+The unchanged audit script is preserved beside it as
+[`audit_corpus_memory_ages_snapshot.py`](../analysis/autonomous_qwen05b/audit_corpus_memory_ages_snapshot.py).
+This historical script uses the workstation's absolute repository path and
+writes its full inventory to `/tmp/corpus88_memory_ages.json`; it runs only
+CPU references and does not build a model.
