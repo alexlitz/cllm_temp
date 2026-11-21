@@ -557,8 +557,14 @@ def main():
             save()
             print(json.dumps(report['summary'],indent=2),flush=True)
             return 1
+        dtype_counts=Counter()
+        for parameter in vm.model.parameters():
+            dtype_counts[str(parameter.dtype)]+=parameter.numel()
         report['model']=dict(config=vm.model.config.to_dict(),
-            parameters=sum(p.numel() for p in vm.model.parameters()),band_dimensions=vm.B.D,ffn_units=vm.ffn_units)
+            parameters=sum(dtype_counts.values()),
+            parameter_dtype_counts=dict(dtype_counts),
+            parameter_devices=sorted({str(p.device) for p in vm.model.parameters()}),
+            band_dimensions=vm.B.D,ffn_units=vm.ffn_units)
         spent=0
         for batch_index,entries in enumerate(planned):
             if spent>=args.total_token_budget:
