@@ -97,3 +97,51 @@ not demonstrate an actual wrong token. The new result therefore establishes
 successful execution with compensation, without an observed failing baseline
 for this fixture. The separate centered-parking change and DIV composition are
 absent from this isolated checkpoint and require coupled validation.
+
+## Composition with centered parking
+
+A separate worktree based on `a9f13f28` combines the anchored carrier and
+centered-parking weights from `7205fce8` with this phase compiler. The
+[combined smoke report](../analysis/autonomous_qwen05b/phase_parking_smoke.json)
+passes all eight short cases: 110 frames and 3858 physical B1 forwards. Every
+emitted trace is identical to its phase-only counterpart. This run took
+126.12 seconds and peaked at 3443.54 MiB RSS.
+
+The subsequent [selected corpus report](../analysis/autonomous_qwen05b/phase_parking_corpus_token_gate.json)
+passes all three selected sources. The separate
+[CPU readiness report](../analysis/autonomous_qwen05b/phase_parking_corpus_readiness.json)
+retains the 88-source denominator and validates all reference exits before
+model generation.
+
+| Corpus ID | Batch size | Complete frames | Checked emitted tokens | Final AX |
+|---|---:|---:|---:|---:|
+| 450 | 2 | 451 | 15786 | 171 |
+| 451 | 2 | 427 | 14946 | 153 |
+| 776 | 1 | 156 | 5461 | 15625 |
+
+The paired run used 15,786 physical calls over 880.67 seconds. Case 451 halted
+after 14,946 tokens; its subsequent 840 lane outputs were excluded from its
+checked trace while case 450 finished. Case 776 used 5461 physical calls over
+167.58 seconds. Together they produced 36,193 checked tokens with 21,247
+physical forwards. Maximum prompt-plus-trace length was 16,135 positions.
+Prefill shapes were `[2, 349]` and `[1, 325]`; decode shapes were `[2, 1]` and
+`[1, 1]`, with no supplied masks or padding. Actual parameters were float32,
+TF32 was disabled, and the original 494,032,768 parameters and 892 used
+residual dimensions were retained. Peak RSS was 3335.80 MiB; peak allocated
+GPU memory was 2985.35 MiB.
+
+The declared limits were 512 steps, 20,000 total positions, 50,000 checked
+tokens, and 1800 seconds per case. All streams stopped on emitted HALT before
+their budgets. The report lists three passes and 85 not-selected rows; the
+CLI returns one because its existing success criterion requires 88 model
+passes. This subset result does not certify the unselected programs.
+
+The [post-run audit](../analysis/autonomous_qwen05b/phase_parking_postrun_audit.json)
+rechecks the frozen source hashes and full emitted traces against both the
+independent word-state reference and the byte-memory oracle. It also verifies
+batch accounting and the corrected tokens at the archived baseline's first
+divergences: zero-based step 357/STK byte 0 for cases 450 and 451, and step
+153/PC byte 0 for case 776. The baseline 776 run had a wrong token before its timeout.
+These are results for the combined anchored, phase-compensated, centered
+carrier; they do not isolate each change's contribution. DIV/MOD composition
+and the complete corpus remain separate gates.
