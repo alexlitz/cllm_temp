@@ -63,6 +63,18 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   `AUTONOMOUS_CORPUS88_READINESS.md`. Earlier 79-program evidence remains preserved.
 
 ### G2 — Causal in-model divide (feeds G1)
+- **Isolated strict-frame DIV checkpoint:** `522a63e1`, integrated as
+  `074fb448`, passes **16/16 genuine-token programs**, 83 frames, 2,921
+  sequence tokens and 985 physical forwards. It uses the normal 35-token
+  frame, unchanged stock 494,032,768-parameter geometry, 893 residual channels
+  and at most 4,000 FFN units. Divisor zero, full-width quotients and chained
+  DIV are covered. The 128-case retained-opcode regression is still running;
+  canonical builder promotion and MOD remain pending.
+- A newer CPU component splits divisors at 256 to leave layers for MOD byte
+  decoding: **797/797** quotient/remainder cases, followed by **3,241/3,241**
+  independent boundary cases. This is synthetic-residual evidence, not tokens.
+  See `AUTONOMOUS_DIVIDE_INTEGRATED.md` and
+  `AUTONOMOUS_DIVMOD_BYTE_SCHEDULE.md`.
 - Branch `codex/divide-next`, checkpoint `08b68083`, integrated as `80470a8a`.
 - **Measured now:** **61/61 complete 250-token traces and quotient/remainder
   pairs exact**, including zero divisors, exact-multiple neighbors and seeded
@@ -74,9 +86,9 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   with reciprocals within one, after three Newton iterations.
 - The preceding two-iteration report retains its measured failures: 48/48
   arithmetic traces exact, 44/48 reciprocals within one, worst error five.
-- **Next:** composition with the VM's strict 35-token frame; the 250-token
-  standalone extension cannot simply be inserted into that contract. No
-  integrated VM DIV/MOD or 200k-pair battery claim.
+- **Next:** complete the strict-frame retained-opcode regression and MOD
+  integration; the 250-token standalone extension cannot be inserted into
+  that contract. No full DIV/MOD VM or 200k-pair battery claim.
 - Evidence: `docs/AUTONOMOUS_DIVIDE_05B.md` and
   `docs/results/autonomous_divide05b_divmod.json`.
 

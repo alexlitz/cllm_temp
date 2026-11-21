@@ -47,6 +47,16 @@ The snapshot records its own hash and the existing radix compiler's hash; it
 uses this workstation's absolute repository path and writes its report under
 `/tmp`.
 
+An independent reviewer then checked **2,546 small-divisor and 695
+large-divisor boundary pairs**, including zero numerators and limb boundaries.
+All decoded quotient/remainder bits pass. Maximum individual limb error is
+9.54e-7 / 1.87e-6 respectively; maximum combined large-state error is 0.000244.
+These separate metrics avoid hiding opposing limb errors in the combined value.
+The review took 14.34 seconds and 1,199.15 MiB peak RSS. Its
+[report](../analysis/autonomous_qwen05b/divmod_byte_schedule_review.json) and
+[source snapshot](../analysis/autonomous_qwen05b/probes/frozen/review_divmod_schedule_cpu.py)
+remain component evidence, with the integration limits below unchanged.
+
 ## Integration still required
 
 The component excludes divisor zero; the VM needs its explicit zero-result
