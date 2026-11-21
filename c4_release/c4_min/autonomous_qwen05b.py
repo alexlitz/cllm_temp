@@ -236,13 +236,8 @@ CMP_OPS = {isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
 BW_OPS = {isa.OR, isa.XOR, isa.AND}
 ARITH_OPS = {isa.MUL, isa.SHL, isa.SHR}
 OPS_WIRED = sorted([isa.LEA, isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.JMP, isa.BZ, isa.BNZ,
-<<<<<<< HEAD
-                    isa.LI, isa.SI, isa.SC, isa.JSR, isa.ENT, isa.ADJ, isa.LEV,
-                    isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS))
-=======
                     isa.LI, isa.LC, isa.SI, isa.SC, isa.JSR, isa.ENT, isa.ADJ, isa.LEV,
-                    isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS))
->>>>>>> b94d76e2 (Implement byte-memory candidate; freeze 15-of-16 gate and overlap failure)
+                    isa.NOP, isa.HALT] + list(CMP_OPS) + list(BW_OPS) + list(ARITH_OPS))
 EVAL_SCALE = 8.0     # emission one-hot write magnitude
 
 # ----------------------------------------------------------- frame codec ----
@@ -283,108 +278,9 @@ def decode_frame_ids(f: List[int]) -> Dict[str, int]:
 
 # ------------------------------------------------- per-step reference -------
 def ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
-<<<<<<< HEAD
-    """Independent 32-bit word-state oracle, evaluated after model execution.
-
-    LI/SI load/store full words; the older nibble interpreter's byte truncation
-    is not the full-width ISA. Partial-byte memory operations remain separate.
-    """
-    M = 0xFFFFFFFF
-    mem: Dict[int, int] = {}
-    sp = bp = SP_INIT
-    ax = pc = 0
-    steps: List[dict] = []
-    n = 0
-    while 0 <= pc < len(code) and n < max_steps:
-        n += 1
-        ins = code[pc]
-        op, imm, i = ins.op, ins.imm, pc
-        pc = i + 1
-        mrow = None
-        if op == isa.IMM:
-            ax = imm & M
-        elif op == isa.LEA:
-            ax = (bp + 4 * imm) & M
-        elif op == isa.PSH:
-            sp = (sp - 4) & M
-            mem[sp] = ax & M
-            mrow = (sp, ax & M)
-        elif op in (isa.ADD, isa.SUB):
-            v = mem.get(sp, 0) & M
-            sp = (sp + 4) & M
-            ax = (v + ax) & M if op == isa.ADD else (v - ax) & M
-        elif op in ARITH_OPS:
-            v = mem.get(sp, 0) & M
-            sp = (sp + 4) & M
-            count = ax & M
-            if op == isa.MUL:
-                ax = (v * ax) & M
-            elif op == isa.SHL:
-                ax = 0 if count >= 32 else (v << count) & M
-            else:
-                signed = v - (1 << 32) if v & 0x80000000 else v
-                ax = (signed >> min(count, 32)) & M
-        elif op in (isa.OR, isa.XOR, isa.AND):
-            v = mem.get(sp, 0) & M
-            sp = (sp + 4) & M
-            ax = {isa.OR: v | ax, isa.XOR: v ^ ax, isa.AND: v & ax}[op] & M
-        elif op in CMP_OPS:
-            v = mem.get(sp, 0) & M
-            sp = (sp + 4) & M
-            av = ax & M
-            sv = v - (1 << 32) if v & 0x80000000 else v
-            sax = av - (1 << 32) if av & 0x80000000 else av
-            r = {isa.EQ: v == av, isa.NE: v != av, isa.LT: sv < sax,
-                 isa.GT: sv > sax, isa.LE: sv <= sax, isa.GE: sv >= sax}[op]
-            ax = 1 if r else 0
-        elif op == isa.LI:
-            ax = mem.get(ax, 0) & M
-        elif op in (isa.SI, isa.SC):
-            addr = mem.get(sp, 0) & M
-            sp = (sp + 4) & M
-            value = ax & (M if op == isa.SI else 0xFF)
-            mem[addr] = value
-            mrow = (addr, value)
-        elif op == isa.JMP:
-            pc = imm
-        elif op == isa.BZ:
-            pc = imm if ax == 0 else pc
-        elif op == isa.BNZ:
-            pc = imm if ax != 0 else pc
-        elif op == isa.JSR:
-            sp = (sp - 4) & M
-            mem[sp] = (i + 1) & M
-            pc = imm
-            mrow = (sp, (i + 1) & M)
-        elif op == isa.ENT:
-            sp = (sp - 4) & M
-            mem[sp] = bp & M
-            mrow = (sp, bp & M)
-            bp = sp
-            sp = (sp - 4 * imm) & M
-        elif op == isa.ADJ:
-            sp = (sp + 4 * imm) & M
-        elif op == isa.LEV:
-            sp = bp
-            bp = mem.get(sp, 0) & M
-            pc = mem.get((sp + 4) & M, 0) & M
-            sp = (sp + 8) & M
-        elif op == isa.NOP:
-            pass
-        elif op == isa.HALT:
-            steps.append(dict(pc=pc & M, ax=ax & M, sp=sp & M, bp=bp & M,
-                              stk=mem.get(sp, 0) & M, mrow=mrow, op=op, halt=1))
-            return steps
-        else:
-            raise NotImplementedError(f"op {isa.NAMES.get(op, op)} not wired")
-        steps.append(dict(pc=pc & M, ax=ax & M, sp=sp & M, bp=bp & M,
-                          stk=mem.get(sp, 0) & M, mrow=mrow, op=op, halt=0))
-    return steps
-=======
     """Independent byte-memory reference; never supplied to the model."""
     from .byte_memory_oracle import byte_ref_steps
     return byte_ref_steps(code, max_steps)
->>>>>>> b94d76e2 (Implement byte-memory candidate; freeze 15-of-16 gate and overlap failure)
 
 
 # ============================================================== attention ===
