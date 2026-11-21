@@ -1,0 +1,374 @@
+{
+  "scope": "Finite short-program byte-memory gate; no full ISA or unbounded-history claim.",
+  "source_sha256": {
+    "autonomous_qwen05b.py": "e897e0935a15ae32a3bd611000e9933084fe3be698d3adb3f4d5ebe6a79f5587",
+    "byte_memory_oracle.py": "6f07227452674fd7e068561a571e4cff87ede77419f4945c3a29e299a6ae334e",
+    "validate_autonomous_isa.py": "bee043e6d041cbc5de4a8241bc009bddca566d1851ef8ca4853ac8e4f71fe0ec",
+    "validate_autonomous_qwen05b.py": "4a653a4283df15c40d4584bb7d3463084214c1cf49a5327adfe746f6bfe5b709",
+    "validate_autonomous_byte_memory.py": "da485a008be3f5b2f8666e62e5b451456dba673f543583d15feca129b9f6dc5e"
+  },
+  "device": "cuda:1",
+  "torch_version": "2.10.0+cu128",
+  "config": {
+    "vocab_size": 151936,
+    "max_position_embeddings": 32768,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_hidden_layers": 24,
+    "num_attention_heads": 14,
+    "use_sliding_window": false,
+    "sliding_window": null,
+    "max_window_layers": 24,
+    "num_key_value_heads": 2,
+    "hidden_act": "silu",
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-06,
+    "use_cache": true,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "attention_dropout": 0.0,
+    "layer_types": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+    ],
+    "return_dict": true,
+    "output_hidden_states": false,
+    "torchscript": false,
+    "dtype": "bfloat16",
+    "pruned_heads": {},
+    "tie_word_embeddings": true,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "is_decoder": false,
+    "cross_attention_hidden_size": null,
+    "add_cross_attention": false,
+    "tie_encoder_decoder": false,
+    "architectures": [
+      "Qwen2ForCausalLM"
+    ],
+    "finetuning_task": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "task_specific_params": null,
+    "problem_type": null,
+    "tokenizer_class": null,
+    "prefix": null,
+    "bos_token_id": 151643,
+    "pad_token_id": null,
+    "eos_token_id": 151643,
+    "sep_token_id": null,
+    "decoder_start_token_id": null,
+    "max_length": 20,
+    "min_length": 0,
+    "do_sample": false,
+    "early_stopping": false,
+    "num_beams": 1,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 1.0,
+    "typical_p": 1.0,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "encoder_no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "num_return_sequences": 1,
+    "output_scores": false,
+    "return_dict_in_generate": false,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "num_beam_groups": 1,
+    "diversity_penalty": 0.0,
+    "_name_or_path": "",
+    "transformers_version": "4.57.6",
+    "model_type": "qwen2",
+    "use_mrope": false,
+    "tf_legacy_loss": false,
+    "use_bfloat16": false,
+    "output_attentions": false
+  },
+  "parameters": 494032768,
+  "band_dimensions": 889,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 169,
+    "3": 3472,
+    "4": 1141,
+    "5": 136,
+    "6": 42,
+    "7": 1108,
+    "8": 2070,
+    "9": 528,
+    "10": 13,
+    "20": 314,
+    "21": 66,
+    "22": 512,
+    "23": 821
+  },
+  "build_seconds": 12.758119813166559,
+  "selected_cases": [
+    "sc_patch_word",
+    "overlap_words",
+    "wrap_patch"
+  ],
+  "results": {
+    "sc_patch_word": {
+      "ok": true,
+      "frames": 11,
+      "expected_frames": 11,
+      "halted": true,
+      "forwards_per_sequence": 386,
+      "shared_batch_forward_calls": 386,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        125
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 385,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 15.369945952668786,
+      "prompt_tokens": 125,
+      "emitted_tokens": 386,
+      "expected_operator_answers": {
+        "9": 287473732
+      },
+      "final_ax": 287473732,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 287454020
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65541
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967168
+        },
+        {
+          "op": "SC",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ],
+      "literal_state_answers": {}
+    },
+    "overlap_words": {
+      "ok": true,
+      "frames": 11,
+      "expected_frames": 11,
+      "halted": true,
+      "forwards_per_sequence": 386,
+      "shared_batch_forward_calls": 386,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        125
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 385,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 15.369945952668786,
+      "prompt_tokens": 125,
+      "emitted_tokens": 386,
+      "expected_operator_answers": {
+        "9": 3437048644
+      },
+      "final_ax": 3437048644,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 287454020
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65542
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2864434397
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ],
+      "literal_state_answers": {}
+    },
+    "wrap_patch": {
+      "ok": true,
+      "frames": 11,
+      "expected_frames": 11,
+      "halted": true,
+      "forwards_per_sequence": 386,
+      "shared_batch_forward_calls": 386,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        125
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 385,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 15.369945952668786,
+      "prompt_tokens": 125,
+      "emitted_tokens": 386,
+      "expected_operator_answers": {
+        "9": 1144236561
+      },
+      "final_ax": 1144236561,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1144201745
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 170
+        },
+        {
+          "op": "SC",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ],
+      "literal_state_answers": {}
+    }
+  },
+  "baseline": {},
+  "complete": true,
+  "peak_rss_mib": 3284.40234375,
+  "passed": 3,
+  "total": 3,
+  "wall_seconds": 28.130430265329778
+}

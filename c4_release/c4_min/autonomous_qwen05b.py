@@ -1161,6 +1161,10 @@ def _wire(model, B: Bands, ffn: FFN):
     # store bonus can overwhelm a one-nibble mismatch and break zero-fill.
     h.K[REC_PAIR, B.MID[0] + MID_NAMES.index("BOS")] += 2 * R_REC
     h.K[REC_PAIR, B.G_MNPE[0]] += 2 * R_REC
+    # Preserve the signed cosine parking gate while adding a near-age slope.
+    # Equal-address keys otherwise differ more through RMSNorm/phase amplitude
+    # than through the cosine's quadratic preference for a newer store.
+    h.K[REC_PAIR + HALFH] -= 0.25 * h.K[REC_PAIR]
     h.vw[h.kb + 63, B.G_MEME[0]] = 1.0     # winner's key-ness: 1 for a
     h.ow[B.LMATCH[0], h.qb + 63] = 1.0     # real store, 0 for the BOS sink
     for j in range(8):
