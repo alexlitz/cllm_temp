@@ -1,0 +1,7 @@
+straightline: PASS (real 21 steps; emulator 105566 machine-steps, 164s wall; trace == (21 vs 21 rows), writelog == (9 vs 9))
+branch: PASS (real 21 steps; emulator 105222 machine-steps, 156s wall; trace == (21 vs 21 rows), writelog == (8 vs 8))
+cmpmix: PASS (real 35 steps; emulator 229154 machine-steps, 336s wall; trace == (35 vs 35 rows), writelog == (11 vs 11))
+array: PASS (real 199 steps; emulator 4828744 machine-steps, 8817s wall; trace == (199 vs 199 rows), writelog == (63 vs 63))
+callchain: PASS (real 39 steps; emulator 277980 machine-steps, 444s wall; trace == (39 vs 39 rows), writelog == (16 vs 16))
+loopsum: SKIPPED (slow; --loop to include)
+OWN-FORWARD GATES: 5/5

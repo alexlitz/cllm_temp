@@ -24,7 +24,7 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 | model | self-host | self-emu | Doom | throughput | in-model Rq | 35B frame | fits |
 |---|---|---|---|---|---|---|---|
 | llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | 24L reciprocal prototype: 51/51 within one; DIV/MOD pending | measured token gates | is the 0.5B config |
-| llmvm-fp64 | **yes** (20.93M steps, 4-way) | ISA depth 2; **3 own-forward programs passed**, battery still active | **1M translated steps, PC/AX/SP/BP exact** (423/s); stdout lengths only | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
+| llmvm-fp64 | **yes** (20.93M steps, 4-way) | ISA depth 2; **5/5 default own-forward programs passed** | **1M translated steps, PC/AX/SP/BP exact** (423/s); stdout lengths only | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
 | llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | loop + **5 ALU programs**; **1 own-forward program passed**, battery still active | **100K transitions exact on audited registers/halt/stdout** (28.59/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
 | llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | step-function microbenchmark evidence | logic decode-exact; **2.85 fps component-based estimate**, integrated frame unmeasured | 17.43 µs/host c4-step | yes | 46-nibble → 35B owed | none (136 L deep) |
 
@@ -95,18 +95,20 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   No timing inferred. The matching source is
   preserved at `275eaafe` on `release/llmvm-fp32`; its recovery-time hash matches
   the evidence. The original process did not record a launch-time hash.
-- **Own-forward, partial at 2026-11-21 UTC audit:** fp64 has three logged passes
-  (straightline, branch, cmpmix); fp32 has one (straightline: 21 trace rows,
-  9 writes, 108,548 emulator steps, 4,182 s rounded gate wall time). Both
-  detached jobs remain active; neither log has a final battery summary.
-  The current source requires trace/write-log equality and emulator halt.
+- **Own-forward, completion audit at 2026-11-21 01:35 UTC:** fp64 completed
+  **5/5 default programs**, 315 trace rows and 107 ordered writes exact;
+  5,546,666 emulator steps, 9,917 s summed rounded gate wall time. `loopsum`
+  was skipped. The fp32 job remains active with one pass (straightline:
+  21 trace rows, 9 writes, 108,548 emulator steps, 4,182 s rounded wall time).
+  PASS requires trace/write-log equality and emulator halt. Final fp64 evidence:
+  `analysis/campaign_audit/results/ownforward_fp64_complete_20261121.json`.
 - **fp64 full corpus:** 1,096/1,096 expected exit/reference stdout checks passed
   in 175 s, as recorded by the committed package log. This is not a per-step
   full-state corpus trace; the full-run launch script was not preserved.
 - Evidence: `docs/DOOM_ON_MINPARAM_FP32.md` and `c4_min/doom_minparam/results/`.
   Audited source hashes and recovered/partial logs:
   `analysis/campaign_audit/results/campaign_audit_20261121.json`.
-- **Next:** collect the active own-forward battery verdicts; add byte-coherent
+- **Next:** collect the active fp32 own-forward verdict; add byte-coherent
   memory for the later WAD parse and demonstrate a complete frame. The legacy
   fp64 runner also needs actual stdout and halt comparisons before claiming them.
 
