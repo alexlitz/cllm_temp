@@ -60,3 +60,14 @@ def test_model_gate_fixtures_have_literal_answers():
         assert {step:rows[step]['ax'] for step in answers}==answers, name
         for step,want in fields.items():
             assert {k:rows[step][k] for k in want}==want, name
+
+
+def test_byte_oracle_supports_canonical_arithmetic_semantics():
+    for op,left,right,want in [('MUL',0x80000001,3,0x80000003),
+                              ('SHL',1,31,0x80000000),('SHL',1,32,0),
+                              ('SHL',1,0x100,0),('SHR',0x80000000,31,0xffffffff),
+                              ('SHR',0x80000000,32,0xffffffff),
+                              ('SHR',0x7fffffff,0xffffffff,0)]:
+        rows=trace([('IMM',left),('PSH',0),('IMM',right),(op,0),('HALT',0)])
+        assert rows[3]['ax']==want
+        assert rows[3]['sp']==0x10000

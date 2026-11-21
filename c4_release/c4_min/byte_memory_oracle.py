@@ -43,6 +43,17 @@ def byte_ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
             v = read_word(sp)
             sp = (sp + 4) & M
             ax = (v + ax) & M if op == isa.ADD else (v - ax) & M
+        elif op in (isa.MUL, isa.SHL, isa.SHR):
+            value = read_word(sp)
+            sp = (sp + 4) & M
+            count = ax & M
+            if op == isa.MUL:
+                ax = (value * ax) & M
+            elif op == isa.SHL:
+                ax = 0 if count >= 32 else (value << count) & M
+            else:
+                signed = value - (1 << 32) if value & 0x80000000 else value
+                ax = (signed >> min(count,32)) & M
         elif op in (isa.OR, isa.XOR, isa.AND):
             v = read_word(sp)
             sp = (sp + 4) & M

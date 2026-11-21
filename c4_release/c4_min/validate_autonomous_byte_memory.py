@@ -55,6 +55,14 @@ def programs():
         add(f'lc_{value:02x}',store(0x10004,value,'SC')+[('IMM',0x10004),('LC',0)],{5:want})
     add('lc_absent',[('IMM',0x10004),('LC',0)],{1:0})
     add('ent_wrap_zero',[('ENT',0x40000000)],{0:0},{0:{'sp':0xfffc,'bp':0xfffc,'stk':0x10000}})
+    for name,old,new in (('word_ones_to_zero',0xffffffff,0),('word_zero_to_ones',0,0xffffffff)):
+        add(name,store(0x10004,old)+store(0x10004,new)+
+            [('IMM',0x10004),('LI',0)],{9:new})
+    for name,old,byte,want in (('byte_ones_to_zero',0xffffffff,0,0xffff00ff),
+                              ('byte_zero_to_ones',0,0xff,0x0000ff00)):
+        add(name,store(0x10004,old)+store(0x10005,byte,'SC')+
+            [('IMM',0x10004),('LI',0)],{9:want})
+
     return cases
 
 

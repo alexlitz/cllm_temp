@@ -1527,15 +1527,9 @@ def _wire(model, B: Bands, ffn: FFN):
                         thr += carry
                     digit = (value + (offset if nib==0 else carry)) & 15
                     angle = 2*math.pi*digit/16
-                    # A single ramp lets tiny RMS/operand-amplitude drift
-                    # change equal-address key norms enough to beat recency.
-                    # Two ramps produce a saturated unit phase for every
-                    # selected nibble, with no division or host normalization.
-                    writes = [(destination+2*nib,math.cos(angle)),
-                              (destination+2*nib+1,math.sin(angle))]
-                    ffn.unit(phase_layer, cs, [(ONE,1.0)], writes, thr-0.25, A=80.0)
-                    ffn.unit(phase_layer, cs, [(ONE,1.0)],
-                             [(dim,-value) for dim,value in writes], thr+0.25, A=80.0)
+                    unit(phase_layer, cs, [(ONE,1.0)],
+                         [(destination+2*nib,math.cos(angle)),
+                          (destination+2*nib+1,math.sin(angle))], thr)
 
     for offset in range(4):
         # Only G_MEME rows can acquire address phases. No sink does.
