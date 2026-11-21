@@ -1,0 +1,167 @@
+{
+  "results": {
+    "zero": {
+      "ok": false,
+      "frames": 10,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 352,
+      "wall_seconds": 12.21146446466446,
+      "prompt_tokens": 77,
+      "emitted_tokens": 352,
+      "final_ax": 259,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ],
+      "first_bad": {
+        "step": 3,
+        "offset": 1,
+        "got_token": 100013,
+        "expected_token": 100004,
+        "got_frame": {
+          "PC": -25599987,
+          "AX": 0,
+          "SP": 65536,
+          "BP": 65536,
+          "STK": 0,
+          "MEM": 0,
+          "MADDR": 0,
+          "MVAL": 0
+        },
+        "expected_state": {
+          "pc": 4,
+          "ax": 0,
+          "sp": 65536,
+          "bp": 65536,
+          "stk": 0,
+          "mrow": null,
+          "op": 28,
+          "halt": 0
+        }
+      }
+    }
+  },
+  "passed": 0,
+  "selected": 4,
+  "all_exact": false,
+  "first_bad": {
+    "case": "zero",
+    "step": 3,
+    "offset": 1,
+    "got_token": 100013,
+    "expected_token": 100004,
+    "got_frame": {
+      "PC": -25599987,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STK": 0,
+      "MEM": 0,
+      "MADDR": 0,
+      "MVAL": 0
+    },
+    "expected_state": {
+      "pc": 4,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536,
+      "stk": 0,
+      "mrow": null,
+      "op": 28,
+      "halt": 0
+    }
+  },
+  "shape": {
+    "layers": 24,
+    "hidden": 896,
+    "intermediate": 4864,
+    "allocated_channels": 893,
+    "parameters": 494032768,
+    "model_class": "Qwen2ForCausalLM",
+    "tied_embeddings": true
+  },
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 238,
+    "3": 4000,
+    "4": 1867,
+    "5": 235,
+    "6": 282,
+    "7": 1634,
+    "8": 2185,
+    "9": 770,
+    "10": 1067,
+    "11": 1750,
+    "12": 464,
+    "13": 2798,
+    "14": 2499,
+    "15": 2768,
+    "16": 3182,
+    "17": 2883,
+    "18": 3152,
+    "19": 2446,
+    "20": 2349,
+    "21": 306,
+    "22": 558,
+    "23": 963
+  },
+  "div_layout": {
+    "BL": 616,
+    "BH": 617,
+    "UL": 618,
+    "UH": 619,
+    "A": 620,
+    "BORROW": 126,
+    "NEXT_LOW": 142,
+    "NEXT_HIGH": 94,
+    "VALID": 110,
+    "QBIT": 54
+  },
+  "input_contract": {
+    "token_only": true,
+    "custom_mask": false,
+    "batch_size": 1,
+    "frame_tokens": 35,
+    "extension_tokens": 0,
+    "per_sequence_emitted_tokens": {
+      "zero": 352
+    },
+    "physical_forward_calls": 352
+  },
+  "device": "cuda:1",
+  "seconds": 25.420972642488778,
+  "source_sha256": {
+    "validate_divide_integrated.py": "4f5f79b7932dd2114a4e9618bc62921c3f72b37118e621de08436bd7ee54d4c5",
+    "autonomous_qwen05b_divide.py": "6313c098691b5e8031d6528d3ceffb4d5453e20a7532ac0280b9775c3eebefbb",
+    "autonomous_qwen05b_divide_base.py": "cb86616d0d7878c73eb5cc6321e282513f896df5f01f2e953539d0ade5e487dd",
+    "validate_normanchor_base.py": "588458086cb21240001b2da9d945434bc7efda7492f85157289c64efc8a4c1f6",
+    "byte_memory_oracle_divide.py": "171e5b5466aefcb179d5f9392339120593f07cbad6de7ae6589255ad82109a23"
+  },
+  "peak_rss_kib": 3391024,
+  "cuda_peak_allocated_bytes": 2035998208,
+  "limitations": [
+    "isolated builder; canonical unchanged",
+    "MOD unsupported",
+    "bounded finite program/history coverage"
+  ]
+}

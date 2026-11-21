@@ -1,0 +1,877 @@
+{
+  "results": {
+    "zero": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.414734622463584,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "one": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.414734622463584,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "small3": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.414734622463584,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 960800000
+      },
+      "final_ax": 960800000,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2882400001
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "small15": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.414734622463584,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 286331153
+      },
+      "final_ax": 286331153,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 15
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "sixteen": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.36487030889839,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 268435455
+      },
+      "final_ax": 268435455,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "seventeen": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.36487030889839,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 252645135
+      },
+      "final_ax": 252645135,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "carry": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.36487030889839,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 65537
+      },
+      "final_ax": 65537,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65535
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "high": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 10.36487030889839,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "below": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.143376993946731,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967294
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "equal": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.143376993946731,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "mixed": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.143376993946731,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 14536687
+      },
+      "final_ax": 14536687,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 257
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "near_third": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 4,
+      "prefill_input_shape": [
+        4,
+        77
+      ],
+      "decode_input_shape": [
+        4,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.143376993946731,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2863311530
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "mul_wrap": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        77
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.186770809814334,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "MUL",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "shr_sign": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        77
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.186770809814334,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 4294967295
+      },
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 31
+        },
+        {
+          "op": "SHR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_signed": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards_per_sequence": 176,
+      "shared_batch_forward_calls": 176,
+      "batch_size": 3,
+      "prefill_input_shape": [
+        3,
+        77
+      ],
+      "decode_input_shape": [
+        3,
+        1
+      ],
+      "decode_forward_calls": 175,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 8.186770809814334,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "expected_operator_answers": {
+        "4": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "chained": {
+      "ok": true,
+      "frames": 8,
+      "expected_frames": 8,
+      "halted": true,
+      "forwards_per_sequence": 281,
+      "shared_batch_forward_calls": 281,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        101
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 280,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 12.37807311117649,
+      "prompt_tokens": 101,
+      "emitted_tokens": 281,
+      "expected_operator_answers": {
+        "7": 84215045
+      },
+      "final_ax": 84215045,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 17
+        },
+        {
+          "op": "DIV",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "passed": 16,
+  "selected": 16,
+  "all_exact": true,
+  "first_bad": null,
+  "shape": {
+    "layers": 24,
+    "hidden": 896,
+    "intermediate": 4864,
+    "allocated_channels": 893,
+    "parameters": 494032768,
+    "model_class": "Qwen2ForCausalLM",
+    "tied_embeddings": true
+  },
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 237,
+    "3": 4000,
+    "4": 1827,
+    "5": 235,
+    "6": 282,
+    "7": 1634,
+    "8": 2185,
+    "9": 770,
+    "10": 1067,
+    "11": 1750,
+    "12": 464,
+    "13": 2798,
+    "14": 2499,
+    "15": 2768,
+    "16": 3182,
+    "17": 2883,
+    "18": 3152,
+    "19": 2446,
+    "20": 2349,
+    "21": 306,
+    "22": 558,
+    "23": 963
+  },
+  "div_layout": {
+    "BL": 616,
+    "BH": 617,
+    "UL": 618,
+    "UH": 619,
+    "A": 620,
+    "BORROW": 126,
+    "NEXT_LOW": 142,
+    "NEXT_HIGH": 94,
+    "VALID": 110,
+    "QBIT": 54
+  },
+  "input_contract": {
+    "token_only": true,
+    "custom_mask": false,
+    "batch_size_limit": 4,
+    "frame_tokens": 35,
+    "extension_tokens": 0,
+    "per_sequence_emitted_tokens": {
+      "zero": 176,
+      "one": 176,
+      "small3": 176,
+      "small15": 176,
+      "sixteen": 176,
+      "seventeen": 176,
+      "carry": 176,
+      "high": 176,
+      "below": 176,
+      "equal": 176,
+      "mixed": 176,
+      "near_third": 176,
+      "mul_wrap": 176,
+      "shr_sign": 176,
+      "cmp_signed": 176,
+      "chained": 281
+    },
+    "physical_forward_calls": 985
+  },
+  "device": "cuda:1",
+  "seconds": 63.81730161141604,
+  "source_sha256": {
+    "validate_divide_integrated.py": "96d991ba95002492b99c0a8a9b597a2c4a1b3a99adec8e6a073f763393ea5328",
+    "autonomous_qwen05b_divide.py": "6313c098691b5e8031d6528d3ceffb4d5453e20a7532ac0280b9775c3eebefbb",
+    "autonomous_qwen05b_divide_base.py": "4288800d5782196fc0b0e71dad4fbd81875b92d6cfd904d8835ca278e2ebf833",
+    "validate_normanchor_base.py": "588458086cb21240001b2da9d945434bc7efda7492f85157289c64efc8a4c1f6",
+    "byte_memory_oracle_divide.py": "171e5b5466aefcb179d5f9392339120593f07cbad6de7ae6589255ad82109a23"
+  },
+  "peak_rss_kib": 3376328,
+  "cuda_peak_allocated_bytes": 2185690624,
+  "limitations": [
+    "isolated builder; canonical unchanged",
+    "MOD unsupported",
+    "bounded finite program/history coverage"
+  ]
+}

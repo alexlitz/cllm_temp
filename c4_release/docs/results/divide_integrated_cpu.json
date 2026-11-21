@@ -1,0 +1,1251 @@
+{
+  "fixture": "synthetic residual operands; actual stock fp32 MLP/RMSNorm; no attention/token claim",
+  "count": 130,
+  "passed": 130,
+  "results": [
+    {
+      "a": 0,
+      "b": 0,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 17,
+      "b": 0,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 2882400001,
+      "b": 0,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 0,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 0,
+      "b": 1,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 17,
+      "b": 1,
+      "q": 17,
+      "expected": 17,
+      "byte0": 17,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 2882400001,
+      "b": 1,
+      "q": 2882400001,
+      "expected": 2882400001,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.771296401581405e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 1,
+      "q": 4294967295,
+      "expected": 4294967295,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 0,
+      "b": 2,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 1.6038108185805577e-28
+    },
+    {
+      "a": 17,
+      "b": 2,
+      "q": 8,
+      "expected": 8,
+      "byte0": 8,
+      "exact": true,
+      "max_q_bit_error": 1.4434296043148182e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 2,
+      "q": 1441200000,
+      "expected": 1441200000,
+      "byte0": 128,
+      "exact": true,
+      "max_q_bit_error": 2.771296401581405e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 2,
+      "q": 2147483647,
+      "expected": 2147483647,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 2.659029476965602e-26
+    },
+    {
+      "a": 0,
+      "b": 3,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 1.6038108185805577e-28
+    },
+    {
+      "a": 17,
+      "b": 3,
+      "q": 5,
+      "expected": 5,
+      "byte0": 5,
+      "exact": true,
+      "max_q_bit_error": 8.01905421327341e-28
+    },
+    {
+      "a": 2882400001,
+      "b": 3,
+      "q": 960800000,
+      "expected": 960800000,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.803372533693581e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 3,
+      "q": 1431655765,
+      "expected": 1431655765,
+      "byte0": 85,
+      "exact": true,
+      "max_q_bit_error": 2.755258181450921e-26
+    },
+    {
+      "a": 0,
+      "b": 4,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 3.2076216371611154e-28
+    },
+    {
+      "a": 17,
+      "b": 4,
+      "q": 4,
+      "expected": 4,
+      "byte0": 4,
+      "exact": true,
+      "max_q_bit_error": 1.4434296043148182e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 4,
+      "q": 720600000,
+      "expected": 720600000,
+      "byte0": 192,
+      "exact": true,
+      "max_q_bit_error": 2.771296401581405e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 4,
+      "q": 1073741823,
+      "expected": 1073741823,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 2.7071438292082615e-26
+    },
+    {
+      "a": 0,
+      "b": 5,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 3.2076216371611154e-28
+    },
+    {
+      "a": 17,
+      "b": 5,
+      "q": 3,
+      "expected": 3,
+      "byte0": 3,
+      "exact": true,
+      "max_q_bit_error": 6.415243274322231e-28
+    },
+    {
+      "a": 2882400001,
+      "b": 5,
+      "q": 576480000,
+      "expected": 576480000,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.8194107538240644e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 5,
+      "q": 858993459,
+      "expected": 858993459,
+      "byte0": 51,
+      "exact": true,
+      "max_q_bit_error": 2.723182049338745e-26
+    },
+    {
+      "a": 0,
+      "b": 6,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 4.8114323353710515e-28
+    },
+    {
+      "a": 17,
+      "b": 6,
+      "q": 2,
+      "expected": 2,
+      "byte0": 2,
+      "exact": true,
+      "max_q_bit_error": 1.7641918884015513e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 6,
+      "q": 480400000,
+      "expected": 480400000,
+      "byte0": 128,
+      "exact": true,
+      "max_q_bit_error": 2.8996012381789e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 6,
+      "q": 715827882,
+      "expected": 715827882,
+      "byte0": 170,
+      "exact": true,
+      "max_q_bit_error": 2.8996012381789e-26
+    },
+    {
+      "a": 0,
+      "b": 7,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 4.8114323353710515e-28
+    },
+    {
+      "a": 17,
+      "b": 7,
+      "q": 2,
+      "expected": 2,
+      "byte0": 2,
+      "exact": true,
+      "max_q_bit_error": 2.08495397989529e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 7,
+      "q": 411771428,
+      "expected": 411771428,
+      "byte0": 36,
+      "exact": true,
+      "max_q_bit_error": 2.8996012381789e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 7,
+      "q": 613566756,
+      "expected": 613566756,
+      "byte0": 36,
+      "exact": true,
+      "max_q_bit_error": 2.8996012381789e-26
+    },
+    {
+      "a": 0,
+      "b": 8,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.415243274322231e-28
+    },
+    {
+      "a": 17,
+      "b": 8,
+      "q": 2,
+      "expected": 2,
+      "byte0": 2,
+      "exact": true,
+      "max_q_bit_error": 1.4434296043148182e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 8,
+      "q": 360300000,
+      "expected": 360300000,
+      "byte0": 224,
+      "exact": true,
+      "max_q_bit_error": 2.835448665805757e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 8,
+      "q": 536870911,
+      "expected": 536870911,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 2.787334313563097e-26
+    },
+    {
+      "a": 0,
+      "b": 9,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.415243274322231e-28
+    },
+    {
+      "a": 17,
+      "b": 9,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.2830486548644461e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 9,
+      "q": 320266666,
+      "expected": 320266666,
+      "byte0": 170,
+      "exact": true,
+      "max_q_bit_error": 2.803372533693581e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 9,
+      "q": 477218588,
+      "expected": 477218588,
+      "byte0": 28,
+      "exact": true,
+      "max_q_bit_error": 2.803372533693581e-26
+    },
+    {
+      "a": 0,
+      "b": 10,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 8.01905421327341e-28
+    },
+    {
+      "a": 17,
+      "b": 10,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.2830486548644461e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 10,
+      "q": 288240000,
+      "expected": 288240000,
+      "byte0": 128,
+      "exact": true,
+      "max_q_bit_error": 2.8194107538240644e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 10,
+      "q": 429496729,
+      "expected": 429496729,
+      "byte0": 153,
+      "exact": true,
+      "max_q_bit_error": 2.835448665805757e-26
+    },
+    {
+      "a": 0,
+      "b": 11,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 8.01905421327341e-28
+    },
+    {
+      "a": 17,
+      "b": 11,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.4434297969078127e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 11,
+      "q": 262036363,
+      "expected": 262036363,
+      "byte0": 139,
+      "exact": true,
+      "max_q_bit_error": 2.8194107538240644e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 11,
+      "q": 390451572,
+      "expected": 390451572,
+      "byte0": 116,
+      "exact": true,
+      "max_q_bit_error": 2.8835630180484166e-26
+    },
+    {
+      "a": 0,
+      "b": 12,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 9.622864670742103e-28
+    },
+    {
+      "a": 17,
+      "b": 12,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.2830486548644461e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 12,
+      "q": 240200000,
+      "expected": 240200000,
+      "byte0": 64,
+      "exact": true,
+      "max_q_bit_error": 2.8514868859362405e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 12,
+      "q": 357913941,
+      "expected": 357913941,
+      "byte0": 85,
+      "exact": true,
+      "max_q_bit_error": 2.8514868859362405e-26
+    },
+    {
+      "a": 0,
+      "b": 13,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 9.622864670742103e-28
+    },
+    {
+      "a": 17,
+      "b": 13,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.603810842654682e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 13,
+      "q": 221723077,
+      "expected": 221723077,
+      "byte0": 197,
+      "exact": true,
+      "max_q_bit_error": 2.8514868859362405e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 13,
+      "q": 330382099,
+      "expected": 330382099,
+      "byte0": 19,
+      "exact": true,
+      "max_q_bit_error": 2.8514868859362405e-26
+    },
+    {
+      "a": 0,
+      "b": 14,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 1.1226676091175768e-27
+    },
+    {
+      "a": 17,
+      "b": 14,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.603810842654682e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 14,
+      "q": 205885714,
+      "expected": 205885714,
+      "byte0": 18,
+      "exact": true,
+      "max_q_bit_error": 2.867524797917933e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 14,
+      "q": 306783378,
+      "expected": 306783378,
+      "byte0": 146,
+      "exact": true,
+      "max_q_bit_error": 2.8514868859362405e-26
+    },
+    {
+      "a": 0,
+      "b": 15,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 1.1226676091175768e-27
+    },
+    {
+      "a": 17,
+      "b": 15,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 1.7641918884015513e-27
+    },
+    {
+      "a": 2882400001,
+      "b": 15,
+      "q": 192160000,
+      "expected": 192160000,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.867524797917933e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 15,
+      "q": 286331153,
+      "expected": 286331153,
+      "byte0": 17,
+      "exact": true,
+      "max_q_bit_error": 2.8514868859362405e-26
+    },
+    {
+      "a": 0,
+      "b": 16,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 1,
+      "b": 16,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 15,
+      "b": 16,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16,
+      "b": 16,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 17,
+      "b": 16,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 16,
+      "q": 268435455,
+      "expected": 268435455,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 17,
+      "q": 252645135,
+      "expected": 252645135,
+      "byte0": 15,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 255,
+      "q": 16843009,
+      "expected": 16843009,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332164627305447e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 256,
+      "q": 16777215,
+      "expected": 16777215,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 257,
+      "q": 16711935,
+      "expected": 16711935,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 65535,
+      "q": 65537,
+      "expected": 65537,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 65536,
+      "q": 65535,
+      "expected": 65535,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 2147483648,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 2147483648,
+      "b": 2147483648,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 2147483647,
+      "b": 2147483648,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4294967295,
+      "b": 4294967295,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 4294967294,
+      "b": 4294967295,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 305419896,
+      "b": 65793,
+      "q": 4642,
+      "expected": 4642,
+      "byte0": 34,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 3735928559,
+      "b": 257,
+      "q": 14536687,
+      "expected": 14536687,
+      "byte0": 239,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4334,
+      "b": 17,
+      "q": 254,
+      "expected": 254,
+      "byte0": 254,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4335,
+      "b": 17,
+      "q": 255,
+      "expected": 255,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 4336,
+      "b": 17,
+      "q": 255,
+      "expected": 255,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16842494,
+      "b": 257,
+      "q": 65534,
+      "expected": 65534,
+      "byte0": 254,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16842495,
+      "b": 257,
+      "q": 65535,
+      "expected": 65535,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16842496,
+      "b": 257,
+      "q": 65535,
+      "expected": 65535,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16711424,
+      "b": 65535,
+      "q": 254,
+      "expected": 254,
+      "byte0": 254,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16711425,
+      "b": 65535,
+      "q": 255,
+      "expected": 255,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 16711426,
+      "b": 65535,
+      "q": 255,
+      "expected": 255,
+      "byte0": 255,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 2412881504,
+      "b": 58091,
+      "q": 41536,
+      "expected": 41536,
+      "byte0": 64,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 3890652294,
+      "b": 104501403,
+      "q": 37,
+      "expected": 37,
+      "byte0": 37,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 1339599297,
+      "b": 60574,
+      "q": 22115,
+      "expected": 22115,
+      "byte0": 99,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 2578542394,
+      "b": 4025741314,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 3625142237,
+      "b": 32996,
+      "q": 109866,
+      "expected": 109866,
+      "byte0": 42,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 2394838056,
+      "b": 2823955316,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 3128696878,
+      "b": 17031,
+      "q": 183705,
+      "expected": 183705,
+      "byte0": 153,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 3056073906,
+      "b": 1215438180,
+      "q": 2,
+      "expected": 2,
+      "byte0": 2,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 2791389103,
+      "b": 61370,
+      "q": 45484,
+      "expected": 45484,
+      "byte0": 172,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 3069172526,
+      "b": 2164279668,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 1427418870,
+      "b": 55250,
+      "q": 25835,
+      "expected": 25835,
+      "byte0": 235,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 908679331,
+      "b": 2637618782,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 3630880388,
+      "b": 18499,
+      "q": 196274,
+      "expected": 196274,
+      "byte0": 178,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 3876551911,
+      "b": 3900069754,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 3661172441,
+      "b": 9327,
+      "q": 392534,
+      "expected": 392534,
+      "byte0": 86,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 2055644484,
+      "b": 3689293268,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 3845117685,
+      "b": 9754,
+      "q": 394209,
+      "expected": 394209,
+      "byte0": 225,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 95062691,
+      "b": 3090196014,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 2514479789,
+      "b": 49402,
+      "q": 50898,
+      "expected": 50898,
+      "byte0": 210,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 940258217,
+      "b": 687343334,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 2403546283,
+      "b": 44531,
+      "q": 53974,
+      "expected": 53974,
+      "byte0": 214,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 539961098,
+      "b": 2122153257,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 2607339347,
+      "b": 44622,
+      "q": 58431,
+      "expected": 58431,
+      "byte0": 63,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 3318933042,
+      "b": 3025853843,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 0,
+      "b": 0,
+      "q": 0,
+      "expected": 0,
+      "byte0": 0,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 1,
+      "b": 1,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 15,
+      "b": 15,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.2453350256421592e-27
+    },
+    {
+      "a": 16,
+      "b": 16,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 17,
+      "b": 17,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 255,
+      "b": 255,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 256,
+      "b": 256,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 257,
+      "b": 257,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 65535,
+      "b": 65535,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 65536,
+      "b": 65536,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 6.332082888626037e-15
+    },
+    {
+      "a": 2147483647,
+      "b": 2147483647,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 0.0
+    },
+    {
+      "a": 2147483648,
+      "b": 2147483648,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 2882400001,
+      "b": 2882400001,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    },
+    {
+      "a": 4294967295,
+      "b": 4294967295,
+      "q": 1,
+      "expected": 1,
+      "byte0": 1,
+      "exact": true,
+      "max_q_bit_error": 2.6269533448534257e-26
+    }
+  ],
+  "first_bad": null,
+  "shape": {
+    "layers": 24,
+    "hidden": 896,
+    "intermediate": 4864,
+    "allocated_channels": 893
+  },
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 237,
+    "3": 4000,
+    "4": 1827,
+    "5": 235,
+    "6": 282,
+    "7": 1634,
+    "8": 2185,
+    "9": 770,
+    "10": 1067,
+    "11": 1750,
+    "12": 464,
+    "13": 2798,
+    "14": 2499,
+    "15": 2768,
+    "16": 3182,
+    "17": 2883,
+    "18": 3152,
+    "19": 2446,
+    "20": 2349,
+    "21": 306,
+    "22": 558,
+    "23": 963
+  },
+  "added_units": {
+    "0": 0,
+    "1": 0,
+    "2": 60,
+    "3": 240,
+    "4": 526,
+    "5": 99,
+    "6": 240,
+    "7": 526,
+    "8": 102,
+    "9": 240,
+    "10": 526,
+    "11": 99,
+    "12": 240,
+    "13": 2446,
+    "14": 2019,
+    "15": 2160,
+    "16": 2446,
+    "17": 2019,
+    "18": 2160,
+    "19": 2446,
+    "20": 2019,
+    "21": 240,
+    "22": 46,
+    "23": 107
+  },
+  "layout": {
+    "BL": 616,
+    "BH": 617,
+    "UL": 618,
+    "UH": 619,
+    "A": 620,
+    "BORROW": 126,
+    "NEXT_LOW": 142,
+    "NEXT_HIGH": 94,
+    "VALID": 110,
+    "QBIT": 54
+  },
+  "max_norm_change": 0.0,
+  "seconds": 9.015439993701875,
+  "peak_rss_kib": 3372160
+}
