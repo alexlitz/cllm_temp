@@ -66,6 +66,13 @@ Nothing else changed: same gated ABI translation, same oracle.
 After two further driver fixes (format-string encoding; progress-printer index
 past the source map), the shipped fp64 machine completed **1,000,000 translated
 steps** with **(pc, AX, SP, BP) identical to the replica at every step** and
-**stdout equal (98 B both)** — wall 2,363.2 s → **423 machine-steps/s** (rate
+**stdout lengths of 98 B each** — wall 2,363.2 s → **423 machine-steps/s** (rate
 lower than the 500K run's 646/s: CPU contention from sibling agent processes).
-Log: /tmp/mach_1m.log (run of 2026-11-21 ~03:45).
+Recovered log: `/tmp/mach_1m.log` (committed audit snapshot below).
+
+*[draft — pending review; source audit 2026-11-21 UTC]* The legacy runner compares
+only PC/AX/SP/BP at each transition. Its final stdout diagnostic compares neither
+the bytes nor halt status; equal lengths do not establish equal output. The
+saved log has no early-halt message and reaches its million-step success line.
+A committed copy and the runner's audit-time hash are under
+`analysis/campaign_audit/results/`. Those hashes were not captured at launch.

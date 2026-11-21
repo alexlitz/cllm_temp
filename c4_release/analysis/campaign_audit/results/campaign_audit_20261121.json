@@ -1,0 +1,166 @@
+{
+  "audited_at_utc": "2026-11-21T00:55:12.721702+00:00",
+  "base_commit": "370a0c5e1d3882cce5211eaefed44e27e3aa4ece",
+  "scope": "Read-only reconciliation of existing measurements; no long jobs restarted or stopped.",
+  "ownforward_jobs": [
+    {
+      "format": "fp64",
+      "pid_observed_alive": 1851629,
+      "status_at_observation": "running; no final battery verdict",
+      "expected_default_programs": [
+        "straightline",
+        "branch",
+        "cmpmix",
+        "array",
+        "callchain"
+      ],
+      "loopsum_opt_in": false,
+      "log_path": "/tmp/ownforward3.log",
+      "snapshot_path": "c4_release/analysis/campaign_audit/results/ownforward_fp64_partial_20261121.txt",
+      "snapshot_sha256": "4c13f733127f6d0c2f4805a359411196a6aa704981168587dff42d7c890138ab",
+      "log_mtime_utc": "2026-11-20T22:38:12.590738+00:00",
+      "source_path": "c4_release/c4_min/ownforward/gen_emulator.py",
+      "source_sha256_at_audit": "def6029447ca755927f8007172389e1992efd29ac248b04e8eeeca3dd5d467a7",
+      "source_matches_running_checkout": true,
+      "observed_results": [
+        {
+          "program": "straightline",
+          "verdict": "PASS",
+          "real_steps": 21,
+          "emulator_machine_steps": 105566,
+          "gate_wall_seconds_rounded": 164,
+          "trace_equal": true,
+          "trace_rows": [
+            21,
+            21
+          ],
+          "writelog_equal": true,
+          "write_rows": [
+            9,
+            9
+          ]
+        },
+        {
+          "program": "branch",
+          "verdict": "PASS",
+          "real_steps": 21,
+          "emulator_machine_steps": 105222,
+          "gate_wall_seconds_rounded": 156,
+          "trace_equal": true,
+          "trace_rows": [
+            21,
+            21
+          ],
+          "writelog_equal": true,
+          "write_rows": [
+            8,
+            8
+          ]
+        },
+        {
+          "program": "cmpmix",
+          "verdict": "PASS",
+          "real_steps": 35,
+          "emulator_machine_steps": 229154,
+          "gate_wall_seconds_rounded": 336,
+          "trace_equal": true,
+          "trace_rows": [
+            35,
+            35
+          ],
+          "writelog_equal": true,
+          "write_rows": [
+            11,
+            11
+          ]
+        }
+      ],
+      "battery_summary_present": false
+    },
+    {
+      "format": "fp32",
+      "pid_observed_alive": 3165884,
+      "status_at_observation": "running; no final battery verdict",
+      "expected_default_programs": [
+        "straightline",
+        "branch",
+        "cmpmix",
+        "array",
+        "callchain"
+      ],
+      "loopsum_opt_in": false,
+      "log_path": "/tmp/ownforward_fp32.log",
+      "snapshot_path": "c4_release/analysis/campaign_audit/results/ownforward_fp32_partial_20261121.txt",
+      "snapshot_sha256": "f4534125b41a89012142020d92455efdfccf650ffd44bfe7e1d40cbf58326993",
+      "log_mtime_utc": "2026-11-21T00:44:42.245431+00:00",
+      "source_path": "c4_release/c4_min/ownforward/gen_emulator_fp32.py",
+      "source_sha256_at_audit": "d54945dbfe6664f02f9b9123411b9a9b9b0714b52312aec7fc435926958ff661",
+      "source_matches_running_checkout": true,
+      "observed_results": [
+        {
+          "program": "straightline",
+          "verdict": "PASS",
+          "real_steps": 21,
+          "emulator_machine_steps": 108548,
+          "gate_wall_seconds_rounded": 4182,
+          "trace_equal": true,
+          "trace_rows": [
+            21,
+            21
+          ],
+          "writelog_equal": true,
+          "write_rows": [
+            9,
+            9
+          ]
+        }
+      ],
+      "battery_summary_present": false
+    }
+  ],
+  "source_provenance": "Source hashes collected at audit, not at the detached jobs launch. Live cwd and stdout descriptors resolved to selfemu-ownforward/c4_release and the listed logs.",
+  "fp64_doom": {
+    "snapshot_path": "c4_release/analysis/campaign_audit/results/fp64_doom_1000000_recovered.txt",
+    "snapshot_sha256": "af0bb01089d05bd3ea4800ac81ac4119931bce791b99b81a251ee72a7884b8ea",
+    "reported_steps": 1000000,
+    "wall_seconds": 2363.2,
+    "reported_steps_per_second": 423,
+    "registers_compared": [
+      "PC",
+      "AX",
+      "SP",
+      "BP"
+    ],
+    "stdout_lengths": [
+      98,
+      98
+    ],
+    "stdout_contents_compared": false,
+    "halt_equality_compared": false,
+    "early_halt_line_present": false,
+    "source_path": "c4_release/c4_min/doom_minparam/run_machine.py",
+    "source_sha256_at_audit": "d88762289c03bdd79429351e667f6f032fe215ef12c4f06fe13194dd96978a0c"
+  },
+  "fp64_corpus": {
+    "log_path": "hf_release/c4-vm-minflop/tests/corpus_full_1096_run.log",
+    "log_sha256": "0375537a817074bcc5aae5504821a1f3671d5a5d332aec7cd002d3d94ba89f81",
+    "passed": 1096,
+    "total": 1096,
+    "wall_seconds_rounded": 175,
+    "scope": "Expected exit value and reference exit/stdout, per commit3ee723b5; not every-step state equality.",
+    "provenance_limit": "The standalone full-corpus launch script and launch-time source hashes were not preserved in that commit; packaged test_corpus.py still runs the sample."
+  },
+  "fp32_doom": {
+    "report_path": "c4_release/c4_min/doom_minparam/results/fp32_doom_100000.json",
+    "report_sha256": "3e26700e8905727310e236a0e9a7b9f6e42eeb010a4ee3fba53c377ecaad56a6",
+    "source_hash_matches": true,
+    "verified_steps": 100000,
+    "torch_threads": 32,
+    "no_io_opcodes_in_report": true
+  },
+  "fast_regression": {
+    "command": "PYTHONPATH=c4_release PYTHONHASHSEED=0 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q c4_release/c4_min/doom_minparam/test_run_machine_fp32.py",
+    "passed": 4,
+    "seconds": 2.24
+  }
+}

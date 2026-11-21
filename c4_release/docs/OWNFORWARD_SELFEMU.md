@@ -1,5 +1,28 @@
 # Own-forward self-emulation — the shipped fp64 machine (2026-11-20)
 
+*[draft — pending review; live-job audit 2026-11-21 UTC]*
+
+The fp32 port now has a measured first-program pass, but neither detached
+default battery has completed at the audit snapshot. The fp64 process
+(PID 1851629) writes `/tmp/ownforward3.log`; the fp32 process (PID 3165884)
+writes `/tmp/ownforward_fp32.log`. Both run from the `selfemu-ownforward`
+worktree. Their source files match the versions in this checkout at audit.
+
+| Snapshot | Completed results | Still unreported in the default battery |
+|---|---|---|
+| fp64 | straightline: 105,566 steps / 164 s; branch: 105,222 / 156 s; cmpmix: 229,154 / 336 s | array, callchain |
+| fp32 | straightline: **108,548 steps / 4,182 s**, 21/21 PC/SP/BP/AX rows and 9/9 ordered writes equal | branch, cmpmix, array, callchain |
+
+Times are rounded gate wall times printed by the existing runners. Each PASS
+requires the two traces and ordered write logs to match, plus emulator halt.
+`loopsum` requires `--loop` and is not selected by either observed command.
+Neither log contains `OWN-FORWARD GATES:` yet, so these are **partial results**,
+not full-battery verdicts. Both processes were left running. The log snapshots,
+audit timestamp, process IDs and source hashes are preserved in
+`analysis/campaign_audit/results/campaign_audit_20261121.json`; no launch-time
+source hash was recorded by the original jobs. The fp32 plan below is historical;
+the current port is executing, with only the stated first result established.
+
 **Definition (the user's priority):** a program, running ON the machine, that
 computes the NETWORK's own step function — so the emulator, executed by the
 machine, reproduces what the machine computes. This is distinct from ISA-level

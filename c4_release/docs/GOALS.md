@@ -1,4 +1,6 @@
-# llmvm campaign — goals, status, and the single source of truth (2026-11-20)
+# llmvm campaign — goals, status, and the single source of truth (audited 2026-11-21 UTC)
+
+*[draft — pending review: shipped-runtime ledger corrections]*
 
 Everything measured; nothing projected. Cells/claims move only with a run behind them.
 Related docs: `FEATURE_MATRIX.md` (per-model matrix), `CANONICAL_MODELS.md` (the four +
@@ -22,9 +24,9 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 | model | self-host | self-emu | Doom | throughput | in-model Rq | 35B frame | fits |
 |---|---|---|---|---|---|---|---|
 | llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | partial Newton prototype (88L) | measured short token gates | is the 0.5B config |
-| llmvm-fp64 | **yes** (20.93M steps, 4-way) | **yes** (21-op depth-2 battery) | **500K translated steps byte-exact** (646/s) | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
-| llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | **yes** (loop + recovered six-program ALU battery) | **10K transitions exact on audited registers/halt/stdout** (31.76/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
-| llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | **yes** (step-fn level) | logic byte-exact; **fps unmeasured** (GPU-0 reboot owed) | 17.43 µs/emu-step | yes | 46-nibble → 35B owed | none (136 L deep) |
+| llmvm-fp64 | **yes** (20.93M steps, 4-way) | ISA depth 2; **3 own-forward programs passed**, battery still active | **1M translated steps, PC/AX/SP/BP exact** (423/s); stdout lengths only | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
+| llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | loop + **5 ALU programs**; **1 own-forward program passed**, battery still active | **100K transitions exact on audited registers/halt/stdout** (28.59/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
+| llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | step-function microbenchmark evidence | logic decode-exact; **2.85 fps component-based estimate**, integrated frame unmeasured | 17.43 µs/host c4-step | yes | 46-nibble → 35B owed | none (136 L deep) |
 
 ## Goal list (ordered)
 
@@ -64,19 +66,37 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - Evidence: `docs/AUTONOMOUS_DIVIDE_05B.md` and its JSON report.
 
 ### G3 — Doom and self-emulation on the shipped machines
-- **fp64:** 500K translated steps, pc/AX/SP/BP identical every step, 646 steps/s,
-  774 seconds wall (`docs/DOOM_ON_MINPARAM_SHIPPED.md`).
-- **fp32:** 10,000 translated transitions (6,557 source + 3,443 inserted),
-  pc/AX/SP/BP/halt/stdout exact at each transition; 314.907 seconds,
-  31.755 steps/s, 804.02 MiB peak RSS. Four runner regression tests passed.
-  This is an init prefix, not a completed frame or full-memory equivalence result.
-- **fp32 self-emulation:** recovered six-program ALU log has all six expected exits
-  and halts (4,649–29,341 steps). No timing inferred. The matching source is
+- **fp64:** 1,000,000 translated steps, PC/AX/SP/BP identical every step,
+  2,363.2 seconds / 423 steps/s. The legacy runner reports stdout lengths of
+  98 B each but does not compare their contents or halt-state equality.
+  The completed log has no early-halt line. The prior 500K run remains a separate
+  774.4-second / 646-steps/s measurement (`docs/DOOM_ON_MINPARAM_SHIPPED.md`).
+- **fp32:** 100,000 translated transitions (63,358 source + 36,642 inserted),
+  PC/AX/SP/BP/halt/stdout exact at each transition; 3,497.580 seconds,
+  28.591 steps/s, 686.875 MiB peak RSS. Its JSON records **32 configured Torch
+  threads**, unlike the one-thread 10K run. No I/O opcode executed; stdout is
+  empty and the machine remains unhalted at the limit. Four runner regression
+  tests passed again during this audit. This remains an init prefix, with no
+  completed frame or full-memory equivalence result.
+- **fp32 ISA self-emulation:** recovered log covers the loop plus five ALU
+  programs, with six expected exits and halts (4,649–29,341 outer steps).
+  No timing inferred. The matching source is
   preserved at `275eaafe` on `release/llmvm-fp32`; its recovery-time hash matches
   the evidence. The original process did not record a launch-time hash.
+- **Own-forward, partial at 2026-11-21 UTC audit:** fp64 has three logged passes
+  (straightline, branch, cmpmix); fp32 has one (straightline: 21 trace rows,
+  9 writes, 108,548 emulator steps, 4,182 s rounded gate wall time). Both
+  detached jobs remain active; neither log has a final battery summary.
+  The current source requires trace/write-log equality and emulator halt.
+- **fp64 full corpus:** 1,096/1,096 expected exit/reference stdout checks passed
+  in 175 s, as recorded by the committed package log. This is not a per-step
+  full-state corpus trace; the full-run launch script was not preserved.
 - Evidence: `docs/DOOM_ON_MINPARAM_FP32.md` and `c4_min/doom_minparam/results/`.
-- **Next:** byte-coherent memory for the later WAD parse and a complete frame;
-  neither is established by the prefix check.
+  Audited source hashes and recovered/partial logs:
+  `analysis/campaign_audit/results/campaign_audit_20261121.json`.
+- **Next:** collect the active own-forward battery verdicts; add byte-coherent
+  memory for the later WAD parse and demonstrate a complete frame. The legacy
+  fp64 runner also needs actual stdout and halt comparisons before claiming them.
 
 ### G3b — Vanilla min-param carrier experiment
 - Checkpoint `0ba60101`, integrated as `ec3231b9`.
@@ -88,10 +108,12 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - Evidence and remaining scope: `docs/VANILLA_MINPARAM_PROTOTYPE.md`.
 
 ### G4 — d3200 gamelogic completion
-- **fps MEASURED 2026-11-21 on GPU 1** (no reboot needed): ≈2.9 fps 1-GPU contended /
-  4.1 uncontended prior (10.5 floor), folded-gameplay throughput, decode-exact
-  (`docs/D3200_GLOGIC_FPS_2026_11_21.md`). Remaining: self-host on the autonomous
-  substrate, 46-nibble → 35-byte frame conversion.
+- **GPU 1 components measured; integrated frame throughput remains unmeasured.**
+  The 2.85-fps folded-gameplay estimate combines current contended FFN/lm_head
+  timings with September fused-SDPA attention, multiplied by 3,668 folded emits
+  (`docs/D3200_GLOGIC_FPS_2026_11_21.md`). It is not one measured end-to-end run.
+  Remaining: integrated frame timing, self-host on the autonomous substrate,
+  and 46-nibble → 35-byte frame conversion. GPU 1 avoids the GPU-0 reboot dependency.
 
 ### G5 — Blog finalization (draft in the Obsidian vault)
 - **Done:** host-driven disclosure (4 passages + models-section para); Doom
@@ -107,15 +129,20 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   recommended).
 - Decide: delete 8-bit `llmvm-minimal` / `llmvm-minparam-runtime` HF repos (user call).
 - GitHub `alexlitz/llmvm` public repo (user call).
-- GPU-0 reboot for G4.
+- GPU-0 reboot is not required for the GPU-1 G4 path.
 
-## Completed milestones (2026-11-19/20, all with runs)
+## Completed milestones (audited through 2026-11-21 UTC)
 
 - fp32 self-host: on-machine cc, bytecode identical to host (19,815 steps).
-- fp64 + fp32 self-emulation (depth 2): 20,489-step loop program, byte-exact 3 ways.
+- fp64 + fp32 ISA self-emulation: earlier 20,489-step loop; the extended interpreter's
+  loop uses 29,341 outer steps. These are different interpreter revisions.
 - fp64 self-emulation extended to the 21-opcode ALU battery (incl. two's-complement).
-- fp32 Doom: 10,000 translated transitions checked; six-program self-emulation ALU log recovered and source preserved.
-- fp64 Doom: 30K steps byte-exact at 857 steps/s, extended to **500K translated steps (~318K doom steps) byte-exact at 646 steps/s** (774 s wall, 2026-11-20).
+- fp32 Doom: **100,000 translated transitions** checked at 28.591/s; loop plus
+  five-program ISA ALU log recovered and source preserved.
+- fp64 Doom: **1,000,000 translated steps**, PC/AX/SP/BP exact at 423/s
+  (2,363.2 s); stdout lengths both 98 B, content equality not checked.
+- fp64 corpus: **1,096/1,096**, expected exits and reference stdout, 175 s
+  (`hf_release/c4-vm-minflop/tests/corpus_full_1096_run.log`).
 - llmvm-fp32 package: 88/88 corpus, census re-verified, self-host + self-emu gates.
 - Honesty sweep: docs `2aa95816`, HF cards `702132d3`, blog passages tagged.
 - Autonomous VM: 27/27 short programs / 172 full frames / 6,047 forwards exact,
@@ -133,5 +160,4 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
   and the probe-rule lessons).
 - RSS ≤ 8GB, never dense; PYTHONHASHSEED=0; no gh CLI; never bare `git stash`.
 
-- (2026-11-21) fp64 Doom 1M translated steps byte-exact (423/s contended; stdout equal).
 - (2026-11-21) vanilla-minparam 35B build: forward-guard PASS, 9/11 byte-exact + 10/11 lockstep vs the shipped fp64 machine (func/loop open).
