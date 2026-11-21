@@ -3,7 +3,9 @@
 The multi-iteration audit uses the consolidated 24-layer Qwen2.5-0.5B shape.
 It emits b-1, an in-model log-sink seed, and two or three integer Newton
 iterations. Reciprocal tokens carry both a nibble and an iteration ordinal.
-Full quotient/remainder emission and composition with the VM are unfinished.
+The divmod audit extends this with an exact quotient estimate, remainder,
+one bounded correction, and final quotient/remainder bytes. VM composition
+remains unfinished.
 The separate 88-layer debug builder remains available and is never reported
 as a 24-layer model; reports inspect the actual constructed configuration.
 
@@ -163,15 +165,24 @@ class DivLayout:
         assert off <= hidden, f"layout {off} > hidden {hidden}"
         self.D_used = off
         self.DONE = self.BO  # Unused b-1 scratch; last completed reciprocal's ordinal.
+        self.ORD = self.BO + 1
+        self.ORD2 = self.BO + 2
+        self.QUERY_ORD2 = self.BRN
+        self.QNIB = self.GTCA
+        self.GCOLS = self.GTCA + 8  # Eight columns: final one reuses GEIND.
+        self.ZERO = self.NTOT
+        self.GE = self.NFT
+        self.FINAL = self.NLIMB
+        self.RDELTA = self.ST1
 
 
 L = DivLayout()
 
 
 # ------------------------------------------------------------ embeddings ----
-NIBBLE_FAMS = ({f"Z{k}" for k in range(18)} |
+NIBBLE_FAMS = (
                {f"X2N{j}" for j in range(11)} | {f"QHI{j}" for j in range(8)} |
-               {f"RN{k}" for k in range(9)} | {"QNY", "VRY", "ZEND", "A0M"})
+               {"QNY", "VRY", "ZEND", "A0M"})
 # SOURCE byte families (prompt: AXB*, STKB*, FILL*) carry the BYTE one-hot band;
 # EMITTED families (RECIP*, QHIB*, REMB*, QB*, RB*) carry the EMIT band instead
 # (both are read by different attention layers, so a position never conflicts).
@@ -184,7 +195,8 @@ WORK_FAMS = (["RECIP0", "RECIP1", "RECIP2", "RECIP3"] +
              [f"CN{k}" for k in range(11)] + [f"BC{k}" for k in range(20)] +
              [f"X2N{j}" for j in range(11)] + [f"QHI{j}" for j in range(8)] +
              [f"GC{k}" for k in range(15)] + [f"RN{k}" for k in range(9)] +
-             ["QNY", "VRY", "GEI"])
+             ["QNY", "VRY", "GEI", "A0M"] +
+             [f"QB{k}" for k in range(4)] + [f"RB{k}" for k in range(4)])
 
 
 def build_embeddings(hidden: int) -> torch.Tensor:
@@ -212,6 +224,9 @@ def build_embeddings(hidden: int) -> torch.Tensor:
             E[base + v, tag] = 1.0
             E[base + v, L.ONE] = 1.0
             E[base + v, L.COMP] = NORM_K
+            if fam.startswith("X2N") and v < 48:
+                E[base + v, L.ORD] = v // 16
+                E[base + v, L.ORD2] = (v // 16) ** 2
             _nibfam = (fam in NIBBLE_FAMS)
             if _nibfam:
                 if v < (48 if fam.startswith("X2N") else 32):
@@ -222,7 +237,7 @@ def build_embeddings(hidden: int) -> torch.Tensor:
             else:
                 E[base + v, L.NH + (v >> 4)] = 1.0     # requant nibbles -> logits
                 E[base + v, L.NL + (v & 15)] = 1.0
-                if fam.startswith("CN") and v < 32:
+                if fam.startswith(("CN", "RN", "Z")) and v < 32:
                     # Complement tokens retain the subtraction borrow in bit 4.
                     # Multiplication reads only the low nibble through clean V.
                     E[base + v, L.NIBV + (v & 15)] = 1.0
@@ -927,6 +942,33 @@ def run_ar(model, prompt: torch.Tensor, n_new: int, guard=None):
     return torch.stack(emitted, 1), cache
 
 
+def run_ar_checked(model, prompt, n_new):
+    """Check the real model input contract and distinguish calls from sequence tokens."""
+    contract = {"physical_forward_calls": 0, "batch_size": prompt.shape[0],
+                "prefill_tokens_per_sequence": prompt.shape[1],
+                "emitted_tokens_per_sequence": n_new,
+                "total_emitted_sequence_tokens": prompt.shape[0]*n_new,
+                "token_only": True, "custom_mask": False, "host_reciprocal": False}
+
+    def check(module, positional, kwargs):
+        assert not positional
+        assert set(kwargs) <= {"input_ids", "past_key_values", "use_cache", "logits_to_keep"}
+        ids = kwargs["input_ids"]
+        assert ids.dtype == torch.int64 and ids.ndim == 2
+        expected = prompt.shape[1] if contract["physical_forward_calls"] == 0 else 1
+        assert ids.shape == (prompt.shape[0], expected)
+        assert kwargs["use_cache"] is True
+        contract["physical_forward_calls"] += 1
+
+    hook = model.register_forward_pre_hook(check, with_kwargs=True)
+    try:
+        emitted, _ = run_ar(model, prompt, n_new=n_new)
+    finally:
+        hook.remove()
+    assert contract["physical_forward_calls"] == n_new
+    return emitted, contract
+
+
 # ---------------------------------------------------------- substrate ----
 def stage_substrate(ncases=64, verbose=True):
     import torch
@@ -1137,14 +1179,14 @@ def audit_newton_trace(emitted, b):
     x2_values = [e[59+j] - FAM_BASE[f"X2N{j}"] for j in range(11)]
     x2 = sum(value << (4*j) for j, value in enumerate(x2_values)) \
         if all(0 <= value < 16 for value in x2_values) else None
-    want = (1 << 40) // b
-    return {"b": b, "seed": seed, "seed_absolute_error": seed - (1 << 32) / b,
+    want = (1 << 40) // b if b else None
+    return {"b": b, "seed": seed, "seed_absolute_error": seed - (1 << 32) / b if b else None,
             "arithmetic_exact": mismatch is None and len(e) == 70,
             "first_error": None if mismatch is None else
                 {"offset": mismatch, "got_token": e[mismatch], "expected_token": expected[mismatch]},
             "expected_newton_x2": expected_x2, "x2": x2, "floor_2pow40_over_b": want,
-            "reciprocal_absolute_error": None if x2 is None else abs(x2-want),
-            "within_one": x2 is not None and abs(x2-want) <= 1}
+            "reciprocal_absolute_error": None if x2 is None or want is None else abs(x2-want),
+            "within_one": x2 is not None and want is not None and abs(x2-want) <= 1}
 
 
 def _model_shape(model):
@@ -1229,14 +1271,14 @@ def audit_newton_iterations(emitted, b, iterations):
     stopped = e[-1] == fam_token("A0M", 0)
     if error is None and not stopped:
         error = {"offset": size-1, "got_token": e[-1], "expected_token": fam_token("A0M", 0)}
-    want = (1 << 40) // b
+    want = (1 << 40) // b if b else None
     return {"b": b, "seed": first["seed"], "iterations": checks,
             "stop_token_exact": stopped,
             "arithmetic_exact": error is None and len(checks) == iterations,
             "first_error": error, "reciprocal": value,
             "floor_2pow40_over_b": want,
-            "reciprocal_absolute_error": None if value is None else abs(value-want),
-            "within_one": value is not None and abs(value-want) <= 1}
+            "reciprocal_absolute_error": None if value is None or want is None else abs(value-want),
+            "within_one": value is not None and want is not None and abs(value-want) <= 1}
 
 
 def stage_newton2(ncases=0, verbose=True, device="cpu", report_path=None, iterations=2):
@@ -1251,24 +1293,7 @@ def stage_newton2(ncases=0, verbose=True, device="cpu", report_path=None, iterat
     bs = sorted(set(bs + [boundary-1, boundary, boundary+1]))
     prompts = torch.tensor([[T_BOS] + frame_tokens(0, b) for b in bs], device=device)
     size = 11 + 60*iterations
-    contract = {"forward_calls": 0, "prefill_tokens": prompts.shape[1],
-                "token_only": True, "custom_mask": False, "host_reciprocal": False}
-
-    def check_input_contract(module, positional, kwargs):
-        assert not positional
-        assert set(kwargs) <= {"input_ids", "past_key_values", "use_cache", "logits_to_keep"}
-        ids = kwargs["input_ids"]
-        assert ids.dtype == torch.int64 and ids.ndim == 2
-        assert ids.shape[1] == (contract["prefill_tokens"] if contract["forward_calls"] == 0 else 1)
-        assert kwargs["use_cache"] is True
-        contract["forward_calls"] += 1
-
-    hook = model.register_forward_pre_hook(check_input_contract, with_kwargs=True)
-    try:
-        emitted, _ = run_ar(model, prompts, n_new=size)
-    finally:
-        hook.remove()
-    assert contract["forward_calls"] == size
+    emitted, contract = run_ar_checked(model, prompts, size)
     cases = [audit_newton_iterations(e, b, iterations) for e, b in zip(emitted.tolist(), bs)]
     n = len(bs)
     exact = sum(case["arithmetic_exact"] for case in cases)
@@ -1288,14 +1313,134 @@ def stage_newton2(ncases=0, verbose=True, device="cpu", report_path=None, iterat
     return exact == accurate == n
 
 
+def _reference_divmod_extension(a, b, reciprocal):
+    """Post-generation integer oracle; never supplied to the causal model."""
+    def carries(left, right, nleft, nright, count):
+        carry = 0
+        for k in range(count):
+            total = sum(((left >> (4*i)) & 15) * ((right >> (4*(k-i))) & 15)
+                        for i in range(nleft) if 0 <= k-i < nright)
+            carry = (total+carry) >> 4
+            yield carry
+
+    expected = [fam_token(f"CW{k}", carry)
+                for k, carry in enumerate(carries(a, reciprocal, 8, 11, 18))]
+    qhi = (a*reciprocal) >> 40
+    expected += [fam_token(f"QHI{k}", (qhi >> (4*k)) & 15) for k in range(8)]
+    product = qhi*b
+    expected += [fam_token(f"GC{k}", carry)
+                 for k, carry in enumerate(carries(qhi, b, 8, 8, 8))]
+    borrow = 0
+    for k in range(8):
+        delta = ((a >> (4*k)) & 15) - ((product >> (4*k)) & 15) - borrow
+        borrow = int(delta < 0)
+        expected.append(fam_token(f"RN{k}", (delta & 15)+16*borrow))
+    raw = (a-product) & MASK32
+    borrow = 0
+    for k in range(8):
+        delta = ((raw >> (4*k)) & 15) - ((b >> (4*k)) & 15) - borrow
+        borrow = int(delta < 0)
+        expected.append(fam_token(f"Z{k}", (delta & 15)+16*borrow))
+    correction = int(borrow == 0)
+    quotient = (qhi+correction) & MASK32 if b else 0
+    remainder = (raw-correction*b) & MASK32 if b else 0
+    expected += [fam_token(f"QB{k}", (quotient >> (8*k)) & 255) for k in range(4)]
+    expected += [fam_token(f"RB{k}", (remainder >> (8*k)) & 255) for k in range(4)]
+    expected.append(MARK_ID["DIVEND"])
+    return expected, {"quotient_estimate": qhi, "raw_remainder": raw, "correction": correction,
+                      "correction_bound_holds": b == 0 or qhi <= a//b <= qhi+1}
+
+
+def audit_divmod_trace(emitted, a, b):
+    e = list(emitted)
+    prefix = audit_newton_iterations(e[:191], b, 3)
+    if len(e) != 250 or prefix.get("reciprocal") is None:
+        return {"a": a, "b": b, "arithmetic_exact": False, "divmod_exact": False,
+                "first_error": prefix["first_error"] or "expected 250 tokens"}
+    expected, bounds = _reference_divmod_extension(a, b, prefix["reciprocal"])
+    mismatch = next((j for j, (got, want) in enumerate(zip(e[191:], expected)) if got != want), None)
+    error = prefix["first_error"]
+    if error is None and mismatch is not None:
+        error = {"offset": 191+mismatch, "got_token": e[191+mismatch],
+                 "expected_token": expected[mismatch]}
+    qs = [e[241+k]-FAM_BASE[f"QB{k}"] for k in range(4)]
+    rs = [e[245+k]-FAM_BASE[f"RB{k}"] for k in range(4)]
+    quotient = sum(value << (8*k) for k, value in enumerate(qs)) if all(0 <= v < 256 for v in qs) else None
+    remainder = sum(value << (8*k) for k, value in enumerate(rs)) if all(0 <= v < 256 for v in rs) else None
+    wantq, wantr = (a//b, a % b) if b else (0, 0)
+    return {"a": a, "b": b, **bounds, "reciprocal": prefix["reciprocal"],
+            "reciprocal_trace_exact": prefix["arithmetic_exact"],
+            "reciprocal_within_one": prefix["within_one"] if b else None,
+            "arithmetic_exact": error is None, "first_error": error,
+            "quotient": quotient, "remainder": remainder,
+            "expected_quotient": wantq, "expected_remainder": wantr,
+            "divmod_exact": quotient == wantq and remainder == wantr,
+            "stop_token_exact": e[-1] == MARK_ID["DIVEND"]}
+
+
+def stage_divmod(ncases=0, device="cpu", report_path=None):
+    """Bounded full unsigned DIV/MOD, including canonical zero-divisor behavior."""
+    import resource
+    import time
+    started = time.monotonic()
+    model = build_model_consolidated(full_divmod=True).to(device)
+    pairs = [(0, 0), (1, 0), (MASK32, 0), (0, 1), (1, 1), (255, 1), (65535, 1),
+             (0xFFFFFF, 1), (MASK32, 1), (0, 2), (1, 2), (2, 2), (3, 2),
+             (MASK32, 2), (MASK32, 3), (MASK32, 7), (MASK32, 11), (MASK32, 13),
+             (MASK32, 255), (MASK32, 256), (MASK32, 257), (MASK32, 65535),
+             (MASK32, 65536), (MASK32, 0x80000000), (0x80000000, 0x80000000),
+             (0x7FFFFFFF, 0x80000000), (MASK32, MASK32), (MASK32-1, MASK32),
+             (0x12345678, 0x10101), (0xDEADBEEF, 257)]
+    boundary = (1 << 33)//3
+    pairs += [(MASK32, boundary+offset) for offset in (-1, 0, 1)]
+    # Exact multiples and adjacent values exercise correction and byte carries.
+    pairs += [(b*q+delta, b) for b, q in ((3, 255), (7, 65535), (257, 65535), (65535, 255))
+              for delta in (-1, 0, 1)]
+    rng = np.random.default_rng(93)
+    pairs += [(int(rng.integers(0, 1 << 32)),
+               int(rng.integers(1, (1 << 32) if j % 2 == 0 else (1 << 16))))
+              for j in range(ncases)]
+    prompts = torch.tensor([[T_BOS]+frame_tokens(a, b) for a, b in pairs], device=device)
+    emitted, contract = run_ar_checked(model, prompts, 250)
+    elapsed = time.monotonic()-started
+    traces = emitted.tolist()
+    cases = [{**audit_divmod_trace(e, a, b), "emitted_tokens": e}
+             for e, (a, b) in zip(traces, pairs)]
+    exact = sum(case["arithmetic_exact"] for case in cases)
+    divmod_exact = sum(case["divmod_exact"] for case in cases)
+    n = len(cases)
+    report = {**_model_shape(model), "input_contract": contract, "cases": cases,
+              "arithmetic_exact": exact, "divmod_exact": divmod_exact, "total": n,
+              "full_divmod_implemented": True, "vm_composition": False,
+              "resources": {"build_and_generation_seconds": elapsed,
+                            "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                            "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated(device)
+                            if str(device).startswith("cuda") else None},
+              "zero_divisor_semantics": "quotient=0, remainder=0 (c4_min/isa.py DIV and MOD)"}
+    print(f"divmod: arithmetic exact {exact}/{n}; quotient/remainder byte-exact {divmod_exact}/{n}", flush=True)
+    for case in cases:
+        if not case["arithmetic_exact"] or not case["divmod_exact"]:
+            print(json.dumps({key: value for key, value in case.items()
+                              if key != "emitted_tokens"}, sort_keys=True), flush=True)
+    if report_path:
+        with open(report_path, "w") as handle:
+            json.dump(report, handle, indent=2)
+            handle.write("\n")
+    return exact == divmod_exact == n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=["substrate", "seed", "multiply", "newton",
-                                        "newton2", "newton3"], default="substrate")
-    ap.add_argument("--ncases", type=int, default=0, help="Extra random divisors beyond the fixed edge cases")
-    ap.add_argument("--device", default="cpu", help="Newton stage device; select a healthy GPU explicitly")
-    ap.add_argument("--report", help="Write the Newton audit JSON")
+                                        "newton2", "newton3", "divmod"], default="substrate")
+    ap.add_argument("--ncases", type=int, default=0, help="Extra random cases beyond the fixed edge cases")
+    ap.add_argument("--device", default="cpu", help="Audit device; select a healthy GPU explicitly")
+    ap.add_argument("--report", help="Write the arithmetic audit JSON")
     args = ap.parse_args()
+    if args.stage == "divmod":
+        ok = stage_divmod(ncases=args.ncases, device=args.device, report_path=args.report)
+        print("DIVMOD", "PASS" if ok else "FAIL")
+        sys.exit(0 if ok else 1)
     if args.stage in ("newton2", "newton3"):
         ok = stage_newton2(ncases=args.ncases, device=args.device, report_path=args.report,
                            iterations=int(args.stage[-1]))
@@ -1427,7 +1572,7 @@ def _nib_decompose_lo(dim):
 
 
 def _nib_products_spec(dim):
-    """NTCA[2c] = sum_{i+j=c} a_i*Rq_j (+ CIN: the own token's byte value,
+    """NTCA[c] = sum_{i+j=c} a_i*Rq_j (+ CIN: the own token's byte value,
     a linear one-hot read, for the NEXT layer's carry term)."""
     spec = _empty(dim, 8)
     u = 0
@@ -1435,11 +1580,9 @@ def _nib_products_spec(dim):
     u = _ident(spec, u, val_gate, L.CIN, 1.0)
     for i in range(8):
         for j in range(11):
-            for tgt in (0, 1):
-                c = i + j + tgt
-                if c < 19:
-                    u = _mul_gate(spec, u, L.ANIB + i, L.RNIB + j,
-                                  L.NTCA + c, 1.0 / 60.0)
+            c = i + j
+            u = _mul_gate(spec, u, L.ANIB + i, L.RNIB + j,
+                          L.NTCA + c, 1.0 / 60.0)
     return _truncate(spec, u)
 
 
@@ -1612,6 +1755,7 @@ def _cw_tot_spec(dim):
         u = _mul_gate(spec, u, tagk, L.NTCA + k, L.SNTOT, 1.0 / 60.0)
         if k >= 1:
             u = _mul_gate(spec, u, tagk, L.CIN, L.SNTOT, 1.0 / 60.0)
+    u = _mul_gate(spec, u, _tag_lane("A0M"), L.NTCA, L.SNTOT, 1.0 / 60.0)
     return _truncate(spec, u)
 
 
@@ -1620,10 +1764,16 @@ def _cw_carry_spec(dim, ks):
     on the integer SNTOT <= 1815: exact)."""
     spec = _empty(dim, 8)
     u = 0
+    ks = list(ks)
+    bounds = _product_carry_bounds(8, 10, 18)
     for k in ks:
         g = {_tag_lane(_cw_pos(k)): 1.0}
-        for m in range(1, 115):
-            u = _clamp_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+        for m in range(1, bounds[k]+1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16 * m - 0.5, g, L.SNFT, 1.0)
+    if 0 in ks:
+        for m in range(1, bounds[0]+1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1.0}, 16*m-.5,
+                            {_tag_lane("A0M"): 1.0}, L.SNFT, 1.0)
     return _truncate(spec, u)
 
 
@@ -1760,7 +1910,9 @@ def _add_done_head(attn, head=12):
     wk[_kv_lane(kv, 10), tag] = 40.0
     for value in range(48):
         wv[_kv_lane(kv, 35), L.BYTE+value] = value // 16
+        wv[_kv_lane(kv, 36), L.BYTE+value] = (value // 16) ** 2
     wo[L.DONE, head * HD + 35] = 1.0
+    wo[L.QUERY_ORD2, head * HD + 36] = 1.0
 
 
 def _add_operand_gathers(attn):
@@ -2066,18 +2218,296 @@ def _x2_requant_triples():
 
 
 
+def _qhi_positions():
+    return ["CW17"] + [f"QHI{k}" for k in range(7)]
+
+
+def _rem_positions():
+    return ["GC7"] + [f"RN{k}" for k in range(7)]
+
+
+def _compare_positions():
+    return ["RN7"] + [f"Z{k}" for k in range(7)]
+
+
+def _final_positions():
+    return ["Z7"] + [f"QB{k}" for k in range(3)], ["QB3"] + [f"RB{k}" for k in range(3)]
+
+
+def _add_mux_gathers(attn, destinations, primary, alternate, alternate_owners,
+                     nibble=False, recency=False):
+    """Select one of two family sets by the current token's phase tag."""
+    wq, wk, wv, wo = (attn.q_proj.weight, attn.k_proj.weight,
+                       attn.v_proj.weight, attn.o_proj.weight)
+    value_lane = 33 if nibble else 32
+    source_band, count = (L.NIBV, 16) if nibble else (L.BYTE, 256)
+    for kv in range(2):
+        for value in range(count):
+            wv[_kv_lane(kv, value_lane), source_band+value] = value
+        for family in set(filter(None, primary)):
+            wk[_kv_lane(kv, 18), _tag_lane(family)] = -AW
+        for family in set(filter(None, alternate)):
+            wk[_kv_lane(kv, 18), _tag_lane(family)] = AW
+    for head, (dst, first, second) in enumerate(zip(destinations, primary, alternate)):
+        lane, kv = SLOW_LANES[head % 8], head // 7
+        wq[head*HD+lane, L.GQ+head] = AW
+        for family in (first, second):
+            if family is not None:
+                wk[_kv_lane(kv, lane), _tag_lane(family)] = AW
+        wq[head*HD+18, L.GQ+head] = -AW
+        for own in alternate_owners:
+            wq[head*HD+18, _tag_lane(own)] += 2*AW
+        wo[dst, head*HD+value_lane] = 1
+    if recency:
+        _add_recency(attn, 0, len(destinations))
+
+
+def _add_full_operand_gathers(attn):
+    """Reciprocal operands, or corrected remainder digits in the final byte phase."""
+    _, rpos = _final_positions()
+    _add_mux_gathers(attn, [L.RNIB+j for j in range(11)],
+                     [f"X2N{j}" for j in range(11)],
+                     [f"Z{j}" if j < 8 else None for j in range(11)], rpos, nibble=True)
+    wq, wk = attn.q_proj.weight, attn.k_proj.weight
+    # A negative squared ordinal distance has zero matching baseline. Non-X2
+    # sources carry no ordinal features, so the phase mux can select Z digits.
+    for head in range(11):
+        wq[head*HD+15, L.DONE] = 2*AW
+        wq[head*HD+16, L.ONE] = AW
+        wq[head*HD+17, L.QUERY_ORD2] = -AW
+    for kv in range(2):
+        wk[_kv_lane(kv, 15), L.ORD] = AW
+        wk[_kv_lane(kv, 16), L.ORD2] = -AW
+        for family in [f"X2N{j}" for j in range(11)]:
+            wk[_kv_lane(kv, 17), _tag_lane(family)] = AW
+
+
+def _add_correction_gather(attn):
+    """GE is one iff the final r0-b digit has no borrow."""
+    lane = SLOW_LANES[0]
+    attn.q_proj.weight[lane, L.GQ] = AW
+    attn.k_proj.weight[lane, _tag_lane("Z7")] = AW
+    for value in range(16):
+        attn.v_proj.weight[32, L.BYTE+value] = 1
+    attn.o_proj.weight[L.GE, 32] = 1
+
+
+def _full_products_spec(dim):
+    spec, u = _empty(dim, 8), 0
+    for i in range(8):
+        for j in range(8-i):
+            u = _mul_gate(spec, u, L.QNIB+i, L.BNIB+j, L.GCOLS+i+j, 1/60)
+    return _truncate(spec, u)
+
+
+def _full_gc_tot_spec(dim):
+    spec, u = _empty(dim, 8), 0
+    for k in range(8):
+        tag = _tag_lane("QHI7" if k == 0 else f"GC{k-1}")
+        u = _mul_gate(spec, u, tag, L.GCOLS+k, L.SNTOT, 1/60)
+        if k:
+            u = _mul_gate(spec, u, tag, L.CIN, L.SNTOT, 1/60)
+    return _truncate(spec, u)
+
+
+def _full_floor_spec(dim, owners, bounds):
+    spec, u = _empty(dim, 8), 0
+    for own, maximum in zip(owners, bounds):
+        for carry in range(1, maximum+1):
+            u = _integer_ge(spec, u, {L.SNTOT: 1}, 16*carry-.5,
+                            {_tag_lane(own): 1}, L.SNFT)
+    return _truncate(spec, u)
+
+
+def _full_tot_spec(dim, owners, columns, carries, offset=0):
+    spec, u = _empty(dim, 8), 0
+    for k, own in enumerate(owners):
+        tag = _tag_lane(own)
+        u = _mul_gate(spec, u, tag, columns+offset+k, L.SNTOT, 1/60)
+        if offset or k:
+            u = _mul_gate(spec, u, tag, carries+k, L.SNTOT, 1/60)
+    return _truncate(spec, u)
+
+
+def _full_nib_spec(dim, owners):
+    spec, u = _empty(dim, 8), 0
+    for own in owners:
+        tag = _tag_lane(own)
+        u = _mul_gate(spec, u, tag, L.SNTOT, L.SNIB, 1/60)
+        u = _mul_gate(spec, u, tag, L.SNFT, L.SNIB, -16/60)
+    return _truncate(spec, u)
+
+
+def _full_subtract_spec(dim, owners, left, right, scalar_right=False):
+    """Digit subtraction emits nibble+16*borrow, using only prior-layer lanes."""
+    spec, u = _empty(dim, 8), 0
+    for k, own in enumerate(owners):
+        tag = _tag_lane(own)
+        rhs = right if scalar_right else right+k
+        terms = {rhs: 1, left+k: -1}
+        u = _mul_gate(spec, u, tag, left+k, L.CMPS, 1/60)
+        u = _mul_gate(spec, u, tag, rhs, L.CMPS, -1/60)
+        if k:
+            for value in range(16, 32):
+                terms[L.BYTE+value] = 1
+                u = _mul_gate(spec, u, tag, L.BYTE+value, L.CMPS, -1/60)
+        u = _integer_ge(spec, u, terms, .5, {tag: 1}, L.CMPS, 32)
+    return _truncate(spec, u)
+
+
+def _full_zero_spec(dim):
+    spec = _empty(dim)
+    u = _mul_gate(spec, 0, L.ZV, L.Z01, L.ZERO, 1/60)
+    return _truncate(spec, u)
+
+
+def _full_final_prepare_spec(dim):
+    spec, u = _empty(dim, 8), 0
+    qpos, rpos = _final_positions()
+    for k, own in enumerate(qpos):
+        tag = _tag_lane(own)
+        u = _mul_gate(spec, u, tag, L.QNIB+2*k, L.FINAL, 1/60)
+        u = _mul_gate(spec, u, tag, L.QNIB+2*k+1, L.FINAL, 16/60)
+        if k == 0:
+            u = _mul_gate(spec, u, tag, L.GE, L.FINAL, 1/60)
+        else:
+            # Increment carried iff the previous original byte was 255 and
+            # its emitted byte is zero. Ordinary zero bytes cannot false-fire.
+            u = _integer_ge(spec, u, {L.QNIB+2*k-2: 1, L.QNIB+2*k-1: 1,
+                                       L.BYTE: 1}, 30.5, {tag: 1}, L.FINAL)
+    for k, own in enumerate(rpos):
+        tag = _tag_lane(own)
+        for part, weight in ((0, 1), (1, 16)):
+            u = _mul_gate(spec, u, tag, L.CNV+2*k+part, L.FINAL, weight/60)
+            u = _mul_gate(spec, u, tag, L.RNIB+2*k+part, L.RDELTA, weight/60)
+            u = _mul_gate(spec, u, tag, L.CNV+2*k+part, L.RDELTA, -weight/60)
+    return _truncate(spec, u)
+
+
+def _full_final_adjust_spec(dim):
+    spec, u = _empty(dim, 8), 0
+    u = _mul_gate(spec, u, L.GE, L.RDELTA, L.FINAL, 1/60)
+    qpos, _ = _final_positions()
+    for own in qpos:
+        u = _integer_ge(spec, u, {L.FINAL: 1}, 255.5,
+                        {_tag_lane(own): 1}, L.FINAL, -256)
+    return _truncate(spec, u)
+
+
+def _full_final_zero_spec(dim):
+    spec = _empty(dim)
+    u = _mul_gate(spec, 0, L.ZERO, L.FINAL, L.FINAL, -1/60)
+    return _truncate(spec, u)
+
+
+def _full_end_spec(dim):
+    spec = _empty(dim)
+    u = _ident(spec, 0, {_tag_lane("RB3"): 1}, L.PH+_ph_index("DIVEND"), 1000)
+    return _truncate(spec, u)
+
+
+def _install_full_divmod(qm, iterations):
+    """Install the final phases without adding layers, channels, or FFN width."""
+    A, hidden = qm.layers, 896
+    for layer in (4, 5, 6, 7, 8, 12):
+        _zero_attn(A[layer].self_attn)
+    _add_full_operand_gathers(A[4].self_attn)
+    _, rpos = _final_positions()
+    _add_mux_gathers(A[5].self_attn, [L.CNV+j for j in range(11)],
+                     [f"CN{j}" for j in range(11)],
+                     [f"RN{j}" if j < 8 else None for j in range(11)],
+                     _compare_positions()+rpos, nibble=True, recency=True)
+    _add_val_gather(A[5].self_attn, [(L.SVG, _tag_lane("SINKC"), L.SV)], head0=11)
+    _add_mux_gathers(A[6].self_attn, [L.CVALX+j for j in range(11)],
+                     [f"BC{j+9}" for j in range(11)],
+                     [f"GC{j-1}" if 1 <= j < 8 else None for j in range(11)],
+                     _rem_positions(), recency=True)
+    _add_mux_gathers(A[7].self_attn, [L.CVAL+j for j in range(11)],
+                     [None]+[f"AC{j-1}" for j in range(1, 11)],
+                     [f"CW{j+9}" if j < 8 else None for j in range(11)],
+                     _qhi_positions(), recency=True)
+    _add_nib_gather_heads(A[8].self_attn,
+                         [(L.QNIB+j, _tag_lane(f"QHI{j}")) for j in range(8)])
+    _add_correction_gather(A[12].self_attn)
+
+    def bake(layer, *specs):
+        _bake_ffn(A[layer].mlp, _merge_specs(list(specs)))
+
+    bake(8, _a_products_spec(hidden), _b_products_spec(hidden),
+         _nib_products_spec(hidden), _bp_a_spec(hidden), _full_products_spec(hidden))
+    bake(9, *[_seed_scaled_spec(hidden, j) for j in range(4)],
+         _a_tot_spec(hidden), _b_tot_spec(hidden), _cw_tot_spec(hidden),
+         _bp_b_spec(hidden), _full_gc_tot_spec(hidden),
+         _full_subtract_spec(hidden, _compare_positions(), L.CNV, L.BNIB))
+    gcpos = ["QHI7"] + [f"GC{k}" for k in range(7)]
+    gcbounds = _product_carry_bounds(8, 8, 8)
+    for li, (ka, kb) in enumerate(((0, 7), (7, 14), (14, 20))):
+        specs = [_a_carry_spec(hidden, range(ka, min(kb, 18))),
+                 _b_carry_spec(hidden, range(ka, kb)),
+                 _cw_carry_spec(hidden, range(ka, min(kb, 18)))]
+        if li == 0:
+            specs += [_bp_c_spec(hidden), _full_floor_spec(hidden, gcpos[:4], gcbounds[:4])]
+        elif li == 1:
+            specs += [_full_zero_spec(hidden)]
+        else:
+            specs += [_full_floor_spec(hidden, gcpos[4:], gcbounds[4:]),
+                      _full_final_prepare_spec(hidden)]
+        bake(10+li, *specs)
+
+    qpos, rpos = _final_positions()
+    gc_triples = [(own, L.SNFT, f"GC{k}") for k, own in enumerate(gcpos)]
+    compare_triples = [(own, L.CMPS, f"Z{k}") for k, own in enumerate(_compare_positions())]
+    final_triples = [(own, L.FINAL, f"QB{k}") for k, own in enumerate(qpos)] + \
+                    [(own, L.FINAL, f"RB{k}") for k, own in enumerate(rpos)]
+    b1 = (_bp_requant_triples()+_seed_requant_triples()+_a_requant_triples()[:9]
+          +_b_requant_triples()[:10]+_cw_requant_triples()[:9]+gc_triples
+          +[("A0M", L.SNFT, "CW0"), ("X2N10", L.SNFT, "AC0")])
+    b2 = (_a_requant_triples()[9:]+_b_requant_triples()[10:]
+          +_cw_requant_triples()[9:]+compare_triples+final_triples)
+    b1_no_seed = [t for t in b1 if t[0] not in SEED_RESIDUE_SRCS and t[0] != "X2N10"]
+    b1_no_seed.append(("X2N10", L.SNFT, None))
+    bake(13, _requant_s1_spec(hidden, b1), _step2_gate_spec(hidden, iterations),
+         _full_final_adjust_spec(hidden))
+    bake(14, _requant_s2_spec(hidden, b1_no_seed), _full_final_zero_spec(hidden))
+    bake(15, _requant_s1_spec(hidden, b2))
+    bake(16, _requant_s2_spec(hidden, b2), _full_end_spec(hidden))
+
+    qhi_triples = [(own, L.SNIB, f"QHI{k}") for k, own in enumerate(_qhi_positions())]
+    rem_triples = [(own, L.CMPS, f"RN{k}") for k, own in enumerate(_rem_positions())]
+    bake(17, _cn_tot_spec(hidden), _x2_tot_spec(hidden),
+         _full_tot_spec(hidden, _qhi_positions(), L.NTCA, L.CVAL, offset=10),
+         _full_tot_spec(hidden, _rem_positions(), L.GCOLS, L.CVALX))
+    bake(18, _cn_floor_spec(hidden),
+         _full_floor_spec(hidden, _qhi_positions(), _product_carry_bounds(8, 10, 18)[10:18]),
+         _full_floor_spec(hidden, _rem_positions(), gcbounds))
+    bake(19, _x2_floor_spec(hidden))
+    bake(20, _cn_nib_spec(hidden), _x2_nib_spec(hidden),
+         _full_nib_spec(hidden, _qhi_positions()+_rem_positions()),
+         _requant_s2_spec(hidden, _seed_requant_triples(), SEED_RESIDUE_SRCS))
+    bake(21, _cn_comp_spec(hidden),
+         _full_subtract_spec(hidden, _rem_positions(), L.ANIB, L.SNIB, scalar_right=True),
+         _requant_s1_spec(hidden, _x2_requant_triples()), _requant_s1_spec(hidden, qhi_triples))
+    bake(22, _requant_s1_spec(hidden, _cn_requant_triples()),
+         _requant_s2_spec(hidden, _x2_requant_triples()), _requant_s2_spec(hidden, qhi_triples),
+         _requant_s1_spec(hidden, rem_triples))
+    bake(23, _requant_s2_spec(hidden, _cn_requant_triples()), _requant_s2_spec(hidden, rem_triples))
+
+
 # ==================== CONSOLIDATED 24-LAYER BUILD (phase-sharing) ============ #
 # Every segment's stages coexist in ONE skeleton: bands are per-position state,
 # FFN units are tag-gated, products write segment-distinct bands.  A position
 # only ever reads bands its own segment wrote -- garbage written by other
 # segments' units at the same layer is never read downstream.
-def build_model_consolidated(n_layers: int = 24, seed: int = 0, iterations: int = 3):
+def build_model_consolidated(n_layers: int = 24, seed: int = 0, iterations: int = 3,
+                             full_divmod: bool = False):
     """Stock Qwen2.5-0.5B shape (24 layers) with the phase-shared schedule."""
     import torch
     from transformers import Qwen2Config, Qwen2ForCausalLM
     hidden = 896
     if iterations not in (2, 3):
         raise ValueError("The compiled ordinal encoding supports two or three iterations")
+    if full_divmod and iterations != 3:
+        raise ValueError("Full DIV/MOD uses the three-iteration reciprocal")
     cfg = Qwen2Config(
         hidden_size=hidden, intermediate_size=4864, num_hidden_layers=n_layers,
         num_attention_heads=14, num_key_value_heads=2, head_dim=64,
@@ -2199,6 +2629,8 @@ def build_model_consolidated(n_layers: int = 24, seed: int = 0, iterations: int 
             _requant_s2_spec(hidden, _z_requant_triples())]))
         # L23: CN requat s2
         _bake_ffn(A[23].mlp, _requant_s2_spec(hidden, _cn_requant_triples()))
+        if full_divmod:
+            _install_full_divmod(qm, iterations)
     return model.requires_grad_(False)
 
 

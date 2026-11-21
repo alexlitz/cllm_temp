@@ -1,11 +1,12 @@
 # Causal divide prototype: current measured checkpoint
 
-The current multi-iteration audit uses the **actual 24-layer
+The current standalone reciprocal and DIV/MOD audits use the **actual 24-layer
 Qwen2.5-0.5B shape**, with **494,032,768 parameters** and tied embedding
 storage. It runs stock `Qwen2ForCausalLM`, hidden size 896, intermediate
 width 4,864, 14 query / 2 KV heads, head size 64, vocabulary 151,936, and
-RoPE theta 1e6. The compiled schedule uses at most **4,690 FFN units** in
-one layer and **896/896 residual channels**. The older 88-layer debug
+RoPE theta 1e6. The full DIV/MOD schedule uses at most **4,526 FFN units** in
+one layer (the reciprocal baseline used 4,690) and **896/896 residual
+channels**. The older 88-layer debug
 builder still exists; its historical reports are not evidence for the new
 24-layer result. Reports now inspect the model actually constructed.
 
@@ -25,7 +26,52 @@ edge divisors, the three explicit half-integer-seed boundary values
 The boundary outputs are 383, 383, and 383, with errors 1, 1, and 0.
 The report is
 [`results/autonomous_divide05b_newton3.json`](results/autonomous_divide05b_newton3.json).
-This bounded result is not an exhaustive 32-bit proof or the full divider.
+That reciprocal baseline is unchanged. It used one batch of 51 streams:
+**191 physical forward calls**, **191 emitted tokens per sequence**, and
+**9,741 emitted sequence tokens** in aggregate.
+
+## Standalone quotient/remainder milestone
+
+The full 24-layer model now measures **61/61 complete 250-token traces exact**
+and **61/61 quotient/remainder byte pairs exact**. This includes three
+zero-divisor cases (`q=r=0`, as specified by `c4_min/isa.py`), maximal dividends,
+quotient byte carry chains, the explicit `0xaaaaaaaa` seed boundary, twelve
+exact-multiple neighbors, and sixteen seeded cases split between full-width
+and small divisors. The report includes every generated token:
+[`results/autonomous_divide05b_divmod.json`](results/autonomous_divide05b_divmod.json).
+This is a bounded standalone result, not an exhaustive 32-bit proof or VM
+composition.
+
+The 191-token reciprocal prefix is followed by 18 `CW` carry bytes for
+`a*Rq`, eight `QHI` nibbles for `floor(a*Rq/2^40)`, eight `GC` carry bytes
+for the low columns of `qhi*b`, eight `RN` digits for `a-qhi*b`, eight `Z`
+digits for `r0-b`, four `QB` quotient bytes, four `RB` remainder bytes,
+and `DIVEND`. `RN` and `Z` encode `nibble + 16*borrow`. The model chooses
+one correction from the final subtraction borrow; the quotient increment
+propagates through emitted bytes. Division by zero forces both byte words
+to zero. Reference arithmetic is evaluated only after token generation.
+
+The correction contract is `qhi <= floor(a/b) <= qhi+1`. The reported
+reciprocals satisfy it for every nonzero-divisor case. There are 42 cases
+without correction and 19 with correction (including the three zero-divisor
+cases, whose final outputs are forced to zero). A reciprocal quality failure
+could invalidate this bound; the report keeps arithmetic trace exactness,
+reciprocal quality, correction bounds, and final integer correctness separate.
+
+This uses one batch of 61 streams: **250 physical model calls**, a 36-token
+prefill per sequence, then 249 one-token calls; **250 emitted tokens per
+sequence**, **15,250 emitted sequence tokens** in aggregate. The runtime
+input hook rejects overlays and explicit masks. Build plus generation took
+**27.77 s**, peak RSS was **3,359,372 KiB (3.20 GiB)**, and peak allocated
+CUDA memory was **2,580,338,176 bytes (2.40 GiB)**. A watchdog enforced an
+8 GiB RSS ceiling. Computation was fp32 with TF32 disabled on GPU1.
+
+All residual channels are already allocated. The final phases reuse
+`GTCA`/`GEIND` for quotient digits and product columns, and earlier scratch
+lanes for zero/correction/final-byte values. Phase-selected attention reuses
+the existing reciprocal, complement, and carry gather destinations; its
+ordinal term has zero score at the matching reciprocal ordinal so it cannot
+override the final remainder source. No layers or FFN width were added.
 
 ## Token contract and implementation changes
 
@@ -36,7 +82,7 @@ model input is supplied. The host computes reference integers only after
 generation. Every arithmetic token, iteration ordinal, and final stop token
 is compared against that reference.
 
-The generated stream has **191 tokens**: `EXT`, four `RECIP` bytes and
+The reciprocal-only generated stream has **191 tokens**: `EXT`, four `RECIP` bytes and
 `SINKC` (6), four seed bytes, three 60-token Newton chains, and `A0M[0]`.
 Each chain contains 18 `AC` carry bytes, 11 `CN` complement/borrow bytes,
 20 `BC` carry bytes, and 11 `X2N` reciprocal nibbles. An `X2N` token's value
@@ -67,15 +113,21 @@ Run from the worktree root:
 
 ```sh
 PYTHONHASHSEED=0 PYTHONPATH=c4_release USE_TF=0 USE_FLAX=0 \
-  python -m pytest -q c4_release/tests/test_autonomous_divide_newton.py
+  python -m pytest -q c4_release/tests/test_autonomous_divide_newton.py \
+  c4_release/tests/test_autonomous_divmod.py
 
 CUDA_VISIBLE_DEVICES=1 PYTHONHASHSEED=0 PYTHONPATH=c4_release \
   USE_TF=0 USE_FLAX=0 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
   python -m c4_min.autonomous_divide05b --stage newton3 --device cuda:0 \
   --ncases 32 --report /tmp/divide-newton3.json
+
+CUDA_VISIBLE_DEVICES=1 PYTHONHASHSEED=0 PYTHONPATH=c4_release \
+  USE_TF=0 USE_FLAX=0 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 \
+  python -m c4_min.autonomous_divide05b --stage divmod --device cuda:0 \
+  --ncases 16 --report /tmp/divide-divmod.json
 ```
 
-The CPU suite passed 22 tests in 7.03 seconds, including the actual FFN arithmetic for all
+The reciprocal checkpoint passed 22 CPU tests, including the actual FFN arithmetic for all
 three iterations, GQA score bounds, nonzero iteration-start carries, ordinal
 emission, and strict trace auditing. GPU validation uses physical GPU1,
 fp32 with TF32 disabled, and an external watchdog enforcing an 8 GiB RSS
@@ -83,11 +135,14 @@ ceiling. The guarded final run took **38.86 seconds including model wiring**
 and reached **3,342,844 KiB peak RSS (3.19 GiB)**. It verified all 191
 forward calls, with one 36-token prefill and subsequent one-token inputs.
 
-Full quotient/remainder output, division-by-zero semantics, bounded final
-correction, and integration with the VM's byte-token encoding remain
-unimplemented. The final reciprocal may be one below the target floor;
-this is not a claim that quotient/remainder bytes already exist. The
-ordinal score construction is checked for this bounded three-iteration
+The combined CPU suite passed **25 tests in 5.88 seconds**. It also covers
+exact quotient/remainder arithmetic, quotient
+carry chains, remainder borrows, division by zero, all recorded full traces,
+and rejection of corrupted intermediate, final-byte, and stop tokens.
+Integration with the VM remains unfinished: its strict 35-token frame cannot
+simply contain this 250-token arithmetic extension. The final reciprocal may
+be one below the target floor; the emitted final correction handles that
+case. The attention construction is checked for this bounded three-iteration
 stream; no unbounded-history attention claim is made.
 
 ## Historical notes (superseded by the checkpoint above)
@@ -242,7 +297,8 @@ Run from the worktree root:
 
 ```sh
 PYTHONHASHSEED=0 PYTHONPATH=c4_release USE_TF=0 USE_FLAX=0 \
-  python -m pytest -q c4_release/tests/test_autonomous_divide_newton.py
+  python -m pytest -q c4_release/tests/test_autonomous_divide_newton.py \
+  c4_release/tests/test_autonomous_divmod.py
 ```
 
 Measured result: **13 tests passed**. These checks cover all
