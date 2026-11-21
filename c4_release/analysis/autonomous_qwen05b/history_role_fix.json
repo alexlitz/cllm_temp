@@ -1,0 +1,472 @@
+{
+  "config": {
+    "vocab_size": 151936,
+    "max_position_embeddings": 32768,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_hidden_layers": 24,
+    "num_attention_heads": 14,
+    "use_sliding_window": false,
+    "sliding_window": null,
+    "max_window_layers": 24,
+    "num_key_value_heads": 2,
+    "hidden_act": "silu",
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-06,
+    "use_cache": true,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "attention_dropout": 0.0,
+    "layer_types": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+    ],
+    "return_dict": true,
+    "output_hidden_states": false,
+    "torchscript": false,
+    "dtype": "bfloat16",
+    "pruned_heads": {},
+    "tie_word_embeddings": true,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "is_decoder": false,
+    "cross_attention_hidden_size": null,
+    "add_cross_attention": false,
+    "tie_encoder_decoder": false,
+    "architectures": [
+      "Qwen2ForCausalLM"
+    ],
+    "finetuning_task": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "task_specific_params": null,
+    "problem_type": null,
+    "tokenizer_class": null,
+    "prefix": null,
+    "bos_token_id": 151643,
+    "pad_token_id": null,
+    "eos_token_id": 151643,
+    "sep_token_id": null,
+    "decoder_start_token_id": null,
+    "max_length": 20,
+    "min_length": 0,
+    "do_sample": false,
+    "early_stopping": false,
+    "num_beams": 1,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 1.0,
+    "typical_p": 1.0,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "encoder_no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "num_return_sequences": 1,
+    "output_scores": false,
+    "return_dict_in_generate": false,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "num_beam_groups": 1,
+    "diversity_penalty": 0.0,
+    "_name_or_path": "",
+    "transformers_version": "4.57.6",
+    "model_type": "qwen2",
+    "use_mrope": false,
+    "tf_legacy_loss": false,
+    "use_bfloat16": false,
+    "output_attentions": false
+  },
+  "band_dimensions": 889,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 168,
+    "3": 3333,
+    "4": 1214,
+    "5": 136,
+    "7": 64,
+    "8": 256,
+    "9": 512,
+    "10": 8,
+    "20": 287,
+    "21": 646,
+    "22": 522,
+    "23": 755
+  },
+  "parameters": 494032768,
+  "nonzero_parameters": 423065,
+  "source_sha256": {
+    "autonomous_qwen05b.py": "7138a533888be61751a0a26ee4c8d448138bf36e1eebcabc95d3782f99505cc2",
+    "validate_autonomous_qwen05b.py": "4a653a4283df15c40d4584bb7d3463084214c1cf49a5327adfe746f6bfe5b709"
+  },
+  "torch_version": "2.10.0+cu128",
+  "scope": "Token-only word-memory programs; not full ISA or unbounded-history conformance.",
+  "suite": "history",
+  "device": "cuda:1",
+  "complete": true,
+  "selected_cases": [
+    "history_present_64"
+  ],
+  "max_steps": 80,
+  "build_seconds": 14.025245013646781,
+  "results": {
+    "history_present_64": {
+      "ok": false,
+      "frames": 71,
+      "expected_frames": 71,
+      "halted": true,
+      "forwards": 2486,
+      "wall_seconds": 95.52611427940428,
+      "prompt_tokens": 605,
+      "emitted_tokens": 2486,
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ],
+      "first_bad": {
+        "step": 59,
+        "offset": 27,
+        "got_token": 100001,
+        "expected_token": 100000,
+        "got_frame": {
+          "PC": 60,
+          "AX": 3735928559,
+          "SP": 65536,
+          "BP": 65536,
+          "STK": 0,
+          "MEM": 0,
+          "MADDR": 256,
+          "MVAL": 0
+        },
+        "expected_state": {
+          "pc": 60,
+          "ax": 3735928559,
+          "sp": 65536,
+          "bp": 65536,
+          "stk": 0,
+          "mrow": null,
+          "op": 39,
+          "halt": 0
+        }
+      }
+    }
+  },
+  "peak_rss_mib": 3272.22265625,
+  "passed": 0
+}

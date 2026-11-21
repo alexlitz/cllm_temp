@@ -83,6 +83,10 @@ def memory_history_programs():
         [('IMM',0x10004),('PSH',0),('IMM',17),('SI',0)] + [('NOP',0)]*32 +
         [('IMM',0x10004),('PSH',0),('IMM',0xdeadbeef),('SI',0),
          ('IMM',0x10004),('LI',0),('HALT',0)])
+    cases['history_neighbors_32'] = A.isa.assemble(
+        [('IMM',0x10004),('PSH',0),('IMM',0xdeadbeef),('SI',0)] + [('NOP',0)]*32 +
+        sum(([('IMM',address),('LI',0)] for address in
+             (0x10003,0x10005,0x10014,0x10004)),[]) + [('HALT',0)])
     return cases
 
 
@@ -159,6 +163,7 @@ def main():
         all_cases.update(memory_history_programs())
     if args.only:
         assert not set(args.only)-set(all_cases),set(args.only)-set(all_cases)
+    selected={name:code for name,code in all_cases.items() if not args.only or name in args.only}
     started=time.monotonic()
     vm=A.build(device=args.device)
     cfg=vm.model.config
@@ -173,12 +178,12 @@ def main():
             'torch_version':torch.__version__,
             'scope':'Token-only word-memory programs; not full ISA or unbounded-history conformance.',
             'suite':args.suite,'device':args.device,
+            'complete':False,'selected_cases':list(selected),'max_steps':args.max_steps,
             'build_seconds':time.monotonic()-started,'results':{}}
     print('Built',report['parameters'],'parameters;',vm.B.D,'bands; max FFN',max(vm.ffn_units.values()),flush=True)
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    for name,code in all_cases.items():
-        if args.only and name not in args.only:
-            continue
+    args.output.write_text(json.dumps(report,indent=2)+'\n')
+    for name,code in selected.items():
         expected_ax=EXPECTED_AX.get(name)
         if name.startswith('history_'):
             expected_ax=0 if name.startswith('history_missing_') else 0xdeadbeef
@@ -186,8 +191,11 @@ def main():
         report['results'][name]=result
         report['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
         args.output.write_text(json.dumps(report,indent=2)+'\n')
-        print(name,json.dumps(result),flush=True)
+        print(name,json.dumps({k:v for k,v in result.items() if k!='program'}),flush=True)
     passed=sum(r['ok'] for r in report['results'].values())
+    report['complete']=True
+    report['passed']=passed
+    args.output.write_text(json.dumps(report,indent=2)+'\n')
     print(f'{passed}/{len(report["results"])} token-exact; peak RSS {report["peak_rss_mib"]:.0f} MiB',flush=True)
     return int(passed != len(report['results']))
 

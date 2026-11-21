@@ -374,6 +374,7 @@ MATCH_PAIR0 = 24        # pairs 24..31: 8 content-CAM lanes
 # class-gate swing (2*G_GATE^2) so a marker at a sidelobe can never beat the
 # correct byte key: 0.162*1e4 = 1620 > 968.
 G_SEL, G_GATE, G_MATCH = 100.0, 22.0, 30.0
+ROLE_SELECTOR_GAIN = 4.0
 # One adjacent-nibble mismatch costs (1-cos(pi/8))*G_MEM^2 at zero phase.
 # BOS and stores share the same recency baseline; positional drift still limits
 # the window. See the measured report and finite-horizon discussion.
@@ -389,6 +390,20 @@ def _selbank_margin() -> float:
         s = sum(math.cos(rope_theta_j(j) * dd) for j in SEL_PAIRS)
         worst = max(worst, s)
     return worst / len(SEL_PAIRS)
+
+
+def role_selector_margin(window: int = 32768, query_gain: float = ROLE_SELECTOR_GAIN):
+    """Nominal L0 positional margin against a wrongly typed distant marker.
+
+    Four role heads share the key bank and signed marker gate. This calculation
+    isolates their RoPE geometry; it is not a capacity proof for the whole VM.
+    """
+    peak, displacement = max(
+        (sum(math.cos(rope_theta_j(j) * delta) for j in SEL_PAIRS), delta)
+        for delta in range(1, window + 1))
+    positional_gap = query_gain * G_SEL * (4 * G_SEL) * (len(SEL_PAIRS) - peak)
+    marker_bonus = 2 * 4 * G_GATE ** 2
+    return positional_gap - marker_bonus, displacement
 
 
 SIDEBLOBE = _selbank_margin()
@@ -704,6 +719,12 @@ def _wire(model, B: Bands, ffn: FFN):
     for j in range(1, 5):                       # role resolvers Delta=1..4
         h = H(0, j - 1, f"role{j}")
         h.sel(float(j)).qconst(GATE_PAIR).kflag(B, GATE_PAIR, B.ISMARK[0]).v_mid(B)
+        # At displacement2042 the four-frequency sidelobe is0.97795 of its
+        # peak, so the old marker bonus beat the exact nearby byte. Strengthen
+        # only these positional queries; shared keys and class gates stay fixed.
+        for pair in SEL_PAIRS:
+            h.Q[pair, 0] *= ROLE_SELECTOR_GAIN
+            h.Q[pair + HALFH, 0] *= ROLE_SELECTOR_GAIN
         h.o_mid_role(B).o_bidx(B, j)
     for d, nm2 in ((5, "gidx5"), (6, "gidx6")):  # entry conjuncts: idx BYTES
         h = H(0, 12 if d == 5 else 13, nm2)

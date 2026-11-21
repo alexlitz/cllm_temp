@@ -39,6 +39,13 @@ def test_reference_addresses_wrap_as_unsigned_words():
     assert trace[-1]['ax'] == 0x12345678
 
 
+def test_role_margin_covers_the_distant_marker_counterexample():
+    old_margin, old_peak = A.role_selector_margin(2048, query_gain=1)
+    assert old_peak == 2042 and old_margin < 0
+    repaired_margin, _ = A.role_selector_margin(32768)
+    assert repaired_margin > 0
+
+
 @pytest.mark.parametrize('name', sorted(V.memory_history_programs()))
 def test_history_fixtures_keep_live_and_missing_words_distinct(name):
     code = V.memory_history_programs()[name]

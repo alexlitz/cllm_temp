@@ -72,3 +72,29 @@ This also needs same-step forwarding: STK is emitted before MEM. For example,
 `IMM SP_INIT; PSH; IMM 0x12345678; SI` must already emit STK=0x12345678 after SI.
 The existing prior-store CAM cannot see that future MEM emission. This is a
 pre-existing static design gap, not a measured regression in this patch.
+
+## Distant marker diagnosis and first repair
+
+A diagnostic on the failing prefix found L0 role1 selecting a PC marker 2,043
+tokens back. The four-frequency sidelobe at displacement 2,042 is 0.9779505 of
+the peak, so the marker-type bonus outweighed the positional difference. This
+created simultaneous PC/SP roles and a wrong instruction fetch. Copy/carry
+heads still selected their intended keys at that first divergence.
+
+The four L0 role queries now have four times the positional gain; shared keys
+and class gates are unchanged. A nominal isolated-head margin check scans all
+displacements through 32,768 (the previous import-time scan covered only ±96).
+It does not establish whole-model capacity. The fast suite now has 28 passed
+and 1 optional GPU test skipped.
+
+The genuine 71-frame retest gets past the original SP divergence, reaches the
+correct final AX and halts, but **still fails full-token equality**: its next
+first mismatch is step 59, offset 27, a non-store MADDR byte. That failure is
+retained in `history_role_fix.json`; it must be diagnosed before calling the
+longer gate green. The report has `complete:true` and `passed:0`.
+
+A separate 45-frame neighbor test passes both low-nibble directions and a later
+read of the live word (1,973 total tokens), in `history_neighbors.json`, using
+the preceding sink-only builder. These reports intentionally pin different
+builder hashes. The validator now records selected cases, maximum steps and
+completion, so a partially written report cannot masquerade as a final result.
