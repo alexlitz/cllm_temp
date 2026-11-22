@@ -479,6 +479,9 @@ def main():
     A,model_source=load_model_source(args.model_source)
     import torch
     torch.set_num_threads(2)
+    torch.backends.cuda.matmul.allow_tf32=False
+    torch.backends.cudnn.allow_tf32=False
+    torch.set_float32_matmul_precision('highest')
     report=dict(phase=args.phase,adapter=ADAPTER,source_sha256=hashes,model_source=model_source,
         provenance=dict(fp32_release_commit=FP32_RELEASE,
             fp32_sample_path='hf_release/c4-vm-minflop-fp32/tests/corpus_sample.json',
@@ -504,6 +507,10 @@ def main():
     def save():
         report['summary']=summarize(report)
         report['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
+        assert report['peak_rss_mib']<8192
+        if 'model' in report and str(args.device).startswith('cuda'):
+            report['peak_gpu_allocated_mib']=torch.cuda.max_memory_allocated(args.device)/2**20
+            report['peak_gpu_reserved_mib']=torch.cuda.max_memory_reserved(args.device)/2**20
         args.output.write_text(json.dumps(report,indent=2)+'\n')
     compiled={}
     for sample in samples:
@@ -564,7 +571,11 @@ def main():
             parameters=sum(dtype_counts.values()),
             parameter_dtype_counts=dict(dtype_counts),
             parameter_devices=sorted({str(p.device) for p in vm.model.parameters()}),
-            band_dimensions=vm.B.D,ffn_units=vm.ffn_units)
+            band_dimensions=vm.B.D,ffn_units=vm.ffn_units,
+            actual_parameter_dtypes=sorted(dtype_counts),tf32=False,
+            composition=getattr(vm,'composition',None),
+            phase_compensation=getattr(vm,'phase_compensation',None),
+            parking_phase=getattr(vm,'parking_phase',None))
         spent=0
         for batch_index,entries in enumerate(planned):
             if spent>=args.total_token_budget:
