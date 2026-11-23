@@ -183,7 +183,7 @@ reference and the machine side; a chained hash keeps the whole stream comparable
 | runtime memory table | one row per address ever written, at most 2^32; in practice host RAM (Python dict / lists) | measured growth above |
 | the looping Doom program | heap top rises ≥ 2,144 B per frame toward the stack at `0x10000000`; about 240 MB of room at frame 11, so on the order of 10^5 frames before heap meets stack | *derived* from the measured rate; not run to exhaustion |
 | unsigned DIV/MOD | first wrong result at the 886th instruction of the looping image without the bridge | measured |
-| word-per-address memory | first wrong byte→word load without shim / byte cell (title image: doom step 22,052,517; looping image: not located) | title measured earlier; looping image not run unshimmed |
+| word-per-address memory | first wrong byte→word load without shim / byte cell: looping image doom instruction count 58,145,414 (translated step 83,957,939), an LI that should load `0x4f4f5254` ("TROO") and gets `0x54`; title image: 22,052,517 | looping image: measured on the pure-python value-per-slot model (`slot_hazard.py`), not on the machine; title: measured on the machine earlier |
 | browser page, as committed | 4,000,000,000 VM instructions: frames stop after 657 | measured |
 | browser render-fold path | traps "memory access out of bounds": frame 628 with idle input, frame 3,335 with a key pattern | measured, cause not diagnosed |
 | browser hex-frame path, unmodified copy used by the WebGPU page | VM stdout buffer grows 128,335 B per frame (42.35 MB after 330 frames); wasm32 memory is capped at 4 GiB | growth measured; exhaustion not run |
@@ -288,7 +288,9 @@ RSS and JS heap were flat. The same WASM and JS ran to completion in node.
    instead of freezing silently.
 
 `analysis/browser_webgpu/web/` (the directory the site appears to serve) was **not**
-changed: its page could not be verified here without a WebGPU adapter.
+changed: its page could not be verified here without a WebGPU adapter. Also unchanged:
+`web/aot.js` (the AOT engine `fly.html` can select) still has the 4,000,000,000 default
+cap, and `fly.html` still uses the fold path otherwise; neither was soaked.
 
 **A replacement page that runs a canonical machine was not built.** At the measured
 RESULT_FP64_RATE steps/s a frame is hours on the fp64 package, so a page that honestly

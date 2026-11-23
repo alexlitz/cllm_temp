@@ -31,6 +31,9 @@ def main():
     ap.add_argument("--ckpt-dir", default=os.path.expanduser("~/c4_runs/doom_indef"))
     ap.add_argument("--out", default=os.path.expanduser("~/c4_runs/doom_indef/straddle"))
     ap.add_argument("--only", default="fp64,fp32,bytecell")
+    ap.add_argument("--offsets", default=None,
+                    help="fp64 chain bounds as doom-step offsets from the frame "
+                         "newline, comma list (overrides --seg/--before/--after)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     rows = {r["frame"]: r for r in json.load(open(a.ref_json))["frames"]}
@@ -52,7 +55,10 @@ def main():
 
     only = a.only.split(",")
     if "fp64" in only:
-        bounds = [D + a.seg * i for i in range(-a.before, a.after + 1)]
+        if a.offsets:
+            bounds = [D + int(x) for x in a.offsets.split(",")]
+        else:
+            bounds = [D + a.seg * i for i in range(-a.before, a.after + 1)]
         for lo, hi in zip(bounds, bounds[1:]):
             # a segment starting exactly at the frame newline seeds from the
             # checkpoint written at that step (no prefix); others advance from ck
