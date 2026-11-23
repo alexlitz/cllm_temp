@@ -28,6 +28,7 @@ prints exactly one `PROOF_RESULT:` line; the job ids below are the queue ids.
 | `gaps-stale-deployed-fp64pkg` | EXH+Z3 | `proof_deployed.py --full` on the SHIPPED `hf_release/c4-vm-minflop` reproduces `deployed_proof_full.json` | as INTERP_DEPLOYED_PROOF `--full` | see §6 |
 | `gaps-stale-limbs-fp32pkg` | EXH | `proof_limbs.py` (full) on the SHIPPED fp32 package reproduces `proof_limbs.json` | all 12 ops ∀ 2^64 pairs (as INTERP_FP32LIMB_PROOF) | see §6 |
 | `gaps-stale-optpasses-fp64pkg` | EXH+Z3 | `proof_passes.py --full` on the shipped fp64 package reproduces `opt_proof_results.json` (MO4 bake not re-run) | as INTERP_OPT_PROOF `--full` minus MO4 | see §6 |
+| `gaps-lean4-nibble-local` / `gaps-lean4-nibble-axle` | LEAN / LEAN-AXLE | `analysis/interp_lean4_nibble.lean` (self-contained): radix-16 8-column carry chain, SUB carry-in, increment carry iff low nibbles all 0xF — compiled clean locally in this session | symbolic | see §6 |
 | `gaps-host-placement` | Z3 (+ host runs) | placement identities H1–H4 + executions on cached ProtGPT3-MSA / APT3-275M | all finite float32 / reals | see §6 |
 
 Rerun any of them with the `cmd` recorded in `~/c4_runs/proof_queue/done/<id>.json` from the
@@ -51,7 +52,7 @@ worktree's `c4_release/` directory.
 
 | cell | was | now | evidence |
 |---|---|---|---|
-| AND/OR/XOR · LEAN | ❌ | QUEUED | `interp_lean3.lean`: `andRec_spec`/`orRec_spec`/`xorRec_spec` (∀ n, a,b < 2^n) → `bitwise_and`/`_or`/`_xor` for a,b < 2^32 (the §593 per-bit products + place-value recombine == Nat `&&&`/`|||`/`^^^`), `or_add_and`. Job `gaps-lean3-core`. The GLM `glm/proof-lean_gaps` worker had produced no commits at time of writing; if it lands independent lemmas they are a second check, not a replacement. |
+| AND/OR/XOR · LEAN | ❌ | QUEUED | `interp_lean3.lean`: `andRec_spec`/`orRec_spec`/`xorRec_spec` (∀ n, a,b < 2^n) → `bitwise_and`/`_or`/`_xor` for a,b < 2^32 (the §593 per-bit products + place-value recombine == Nat `&&&`/`|||`/`^^^`), `or_add_and`. Job `gaps-lean3-core`. The GLM `glm/proof-lean_gaps` worker stopped (Z.ai balance) with a 13-line stub; its lemmas were reassigned to this target. |
 | SHL/SHR · Z3 (k ≤ 16 timeouts) | 🟡 | already closed 11-13 by W-Z3R (`82d1e33a`, pure-BV wrap form, the coverage doc was not updated) + QUEUED: the ORIGINAL Int↔BV statement itself by decomposition | `gaps-z3-shr-decomp` |
 | SHL/SHR · LEAN | ❌ | QUEUED | `shl_place_value` (a·2^k mod 2^32 == (a <<< k) mod 2^32), `shr_arith` (floor-of-signed/2^k + 2^32 wrap == sign-fill form, all k < 32), `shr_arith_bitvec` (== `BitVec.sshiftRight`) |
 | EQ · LEAN | ❌ | QUEUED (skeleton) | `hat_zero_detect` / `eq_via_signed_diff` / `eq_exact`: the piecewise-linear second-difference hat is the indicator of d = 0 and a = b ⇔ signed-image difference = 0. The SiLU instance equals the skeleton only where interp_proof L1/L8 exhausted it (|arg| ≥ 36 or the (+E,0,−E) triple) — transcendental boundary unchanged. |
