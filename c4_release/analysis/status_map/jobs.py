@@ -34,13 +34,13 @@ def job(jid, target, claim, cwd, cmd, timeout_s, threads=2, mem_gb=4, gpu=False)
 JOBS = [
     # ---- llmvm-fp64
     job("fp64-corpus88", "llmvm-fp64", "fp64 package tests/test_corpus.py: 88-program sample exit+stdout == reference",
-        FP64, f"{WRAP} fp64-corpus88 {PY} -m pytest -q -p no:cacheprovider tests/test_corpus.py", 1200),
+        FP64, f"{WRAP} fp64-corpus88 {PY} -m pytest -q -p no:cacheprovider tests/test_corpus.py", 600),
     job("fp64-corpus1096", "llmvm-fp64", "fp64 package: full 1,096 corpus exit+stdout == reference (package log claim)",
-        R, f"{PY} analysis/status_map/corpus_pkg.py --pkg {FP64} --module c4vm_minflop", 2400),
+        R, f"{PY} analysis/status_map/corpus_pkg.py --pkg {FP64} --module c4vm_minflop", 1200),
     job("fp64-selfhost-ifelse", "llmvm-fp64", "fp64 on-machine cc of an if/else program: bytecode == host, runs to 10",
-        R, f"{PY} analysis/status_map/selfhost_pkg.py --pkg {FP64} --module c4vm_minflop --src ifelse", 2400),
+        R, f"{PY} analysis/status_map/selfhost_pkg.py --pkg {FP64} --module c4vm_minflop --src ifelse", 900),
     job("fp64-selfhost-loop", "llmvm-fp64", "fp64 on-machine cc of a while-loop program: bytecode == host, runs to 45",
-        R, f"{PY} analysis/status_map/selfhost_pkg.py --pkg {FP64} --module c4vm_minflop --src loop", 2400),
+        R, f"{PY} analysis/status_map/selfhost_pkg.py --pkg {FP64} --module c4vm_minflop --src loop", 1200),
     job("fp64-selfemu-depth2", "llmvm-fp64", "fp64 package tests/test_selfemu.py stages A-E (depth-2 machine, ALU battery, depth-3 reference)",
         FP64, f"{WRAP} fp64-selfemu-depth2 {PY} -m pytest -q -p no:cacheprovider tests/test_selfemu.py", 7200),
     job("fp64-selfemu-depth3-machine", "llmvm-fp64", "fp64 depth-3 self-emulation ON the machine exits 15 (1,437,850 steps)",

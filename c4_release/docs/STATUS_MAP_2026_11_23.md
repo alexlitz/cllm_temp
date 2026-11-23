@@ -1,7 +1,7 @@
 # Status map — tests and proofs for every claim (2026-11-23)
 *[draft — AI-written, pending review]*
 
-Snapshot **v1, 2026-11-23 18:30 local.** Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
+Snapshot **v2, 2026-11-23 19:00 local** (v1 18:30). Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
 items, one table per canonical model. Packages tested ("current"):
 
 | model | package | build id |
@@ -20,7 +20,7 @@ TEST) · UNTESTED. **Proof:** PROVEN (method, domain) · QUEUED · BATTERY-only 
 | | rows | PASS | FAIL | STALE | RUNNING | UNTESTED / n.a. | re-run QUEUED today |
 |---|---|---|---|---|---|---|---|
 | llmvm-qwen2.5-0.5b | 23 | 12 | 2 | 4 | 0 (+1 rerun of a STALE row) | 5 | 3 |
-| llmvm-fp64 | 25 | 22 | 1 | 1 | 1 | 0 | 6 |
+| llmvm-fp64 | 25 | 22 (3 re-confirmed today) | 1 | 1 | 1 | 0 | 4 |
 | llmvm-fp32 | 20 | 15 | 0 | 0 | 1 | 4 | 6 |
 | cross-cutting | 4 | 1 | 0 | 0 | 1 | 2 | 0 |
 
@@ -97,7 +97,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | F1 | 21 distinct / 217 stored / 444 unrolled; 182,784 dense d64 | PASS today (census script, research cells; vendor identity 15/15 [^p-gap]) | n/a | `clever_fp64_machine_census.py` broken (FAIL 8) |
 | F2 | Full ISA incl. softmax1 log-sink divide | PASS via corpus (below) | own-forward emulator ≡ step PROVEN Z3 TV, 25 ops (DIV/MOD b≤32,768) [^p-fast]; composed step QUEUED [^p-step]; exhaustive divide (11-13) STALE re-run QUEUED [^p-gap] | — |
 | F3 | Vanilla carrier: 86/88 on 3 gates (0.5B engine retargeted) | PASS 11-23 a28384f7 (`loop_sum_0/1` fail at step 377) | NONE | re-vendor END-park engine |
-| F4 | Self-hosts: 20.93M steps 4-way; one-liner 19,815 steps | one-liner **PASS today** (19,815 steps, bytecode == host, exit 42, 59 s) [^f4]; 20.93M chain not re-run (~7 h) | NONE | if/else + loop QUEUED |
+| F4 | Self-hosts: 20.93M steps 4-way; one-liner 19,815 steps | **PASS today** ×3: one-liner 19,815 steps; if/else 67,092 steps; while-loop 76,478 steps — bytecode == host mod 2^32, programs exit 42/10/45 [^f4]; 20.93M chain not re-run (~7 h) | NONE | — |
 | F5 | Emulation A own-forward 6/6 (loop gate) | PASS 11-23 9b9c9469; re-run QUEUED ×7 incl. never-run `divide` [^f5] | emulator ≡ machine PROVEN Z3 except 3 op corners (item 7) | add corner programs |
 | F6 | Emulation B depth 2 (14,716 steps, new emulator) | PASS 11-23 32931275; QUEUED `test-fp64-selfemu-depth2` | NONE | — |
 | F7 | Emulation C depth 3 (1,437,850 steps, exit 15) | PASS 11-23 32931275 (55 min); QUEUED | NONE | depth-3 ALU programs on machine UNTESTED |
@@ -109,7 +109,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | F13 | Proofs row: exhaustive divide + Z3/Lean lemmas | Nov-13 artifacts **STALE** (predate G3/G4/G5 fixes) | re-runs QUEUED (`gaps-stale-*`) [^p-gap] | — |
 | F14 | Step horizon (unstated in matrix) | **FAIL** at 4,194,305 steps on `ADJ -1; JMP 0` (item 5) | PROVEN bound 524,285 steps, all programs [^p-step] | state limit in matrix |
 | F15 | Throughput 793–810 steps/s CPU B=1 | PASS 11-18 dfdef6b2; not re-measurable under load ~200 | n/a | re-bench on idle host |
-| F16 | Corpus 1096/1096 exit+stdout (175 s) | PASS 11-20 3ee723b5; re-run QUEUED (full) + RUNNING (88) | NONE | — |
+| F16 | Corpus 1096/1096 exit+stdout (175 s) | **re-PASS today** 1096/1096 (217 s, queue job) and 88/88; first PASS 11-20 3ee723b5 | NONE | — |
 | F17 | Per-step state 84,908/84,908 + memory every K=64 | PASS 11-23 06c1a8f8 (tier-2 core **and** stock `step()` B=1) | the tier-2 accept rule UNSOUND (item 6); the stock-step comparison is unaffected | re-run with `sound_verify` |
 | F18 | HF uploaded | PASS (uploaded; not re-checked — no HF actions) | n/a | — |
 | F19 | Self-host speed 19,815 steps / 45.4 s | PASS today 59 s under load ~200 (consistent) | n/a | — |
@@ -117,7 +117,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | F21 | Byte-addressed cell variant (217→228) passes corpus + Doom window, no shim | PASS 11-23 d537a63c (variant, not shipped); corpus-wide audited run 700/1,096 in flight (doom-indef) | PROVEN Lean (refinement) + EXH (built gate, lists ≤5); sweeps QUEUED [^p-byte] | apply to package |
 | F22 | Lane batching does not scale on CPU (496→81) | PASS 11-20 (negative) | n/a | — |
 | F23 | Draft→verify: 13,777 CPU; tier-2 224–501K; CUDA graphs 1.44M verify | PASS 11-23 06c1a8f8 (shared GPU) | **UNSOUND** accept rule (item 6); control-flow C0–C3 PROVEN Z3 (abstract); `_recip` bit-identity RUNNING (16 shards) [^p-fast] | re-measure with `sound_verify` |
-| F24 | Checklist B: compact-cell verifier bridge (negative: 56.7K/s) | PASS 11-23 | NONE | signed DIV/MOD untested |
+| F24 | Checklist B: compact-cell verifier bridge (negative: 56.7K/s) | PASS 11-23 | NONE | signed DIV/MOD: doom-indef WIP gate 300 pairs (237 negative) ok on fp64, 60 on fp32 — unverified branch 805769b7 |
 | F25 | Checklist B: early Doom segments vs fixed translator | PASS (opcode-34 audit) | n/a | — |
 
 ## llmvm-fp32
@@ -173,8 +173,8 @@ All CPU at 2 threads unless marked; timeouts are measured-rate × items with ×2
 
 | job | timeout | cost basis |
 |---|---|---|
-| fp64-corpus88 / fp64-corpus1096 | 1,200 s / 2,400 s | 175 s full corpus (package log) |
-| fp64-selfhost-ifelse / -loop | 2,400 s each | 45,219 / 76,657 steps at ~330 steps/s (today's one-liner) |
+| ~~fp64-corpus88 / fp64-corpus1096~~ DONE PASS | 600 / 1,200 s | 175 s full corpus (package log) |
+| ~~fp64-selfhost-ifelse / -loop~~ DONE PASS | 900 / 1,200 s | 244 s / 199 s actual |
 | fp64-selfemu-depth2 | 7,200 s | stages A–E, depth-2 14,716 steps |
 | fp64-selfemu-depth3-machine | 14,400 s | 1,437,850 steps, 55 min unloaded |
 | fp64-ownforward straightline/branch/cmpmix/callchain | 3,600–7,200 s | 160–588 s each unloaded |
@@ -183,7 +183,7 @@ All CPU at 2 threads unless marked; timeouts are measured-rate × items with ×2
 | fp32-selfhost-oneliner / -ifelse | 3,600 / 10,800 s | 463 s / 45,219 steps at ~20 steps/s |
 | fp32-selfemu-depth2 | 21,600 s | 29,341 machine steps + ALU battery at 13–43 steps/s |
 | fp32-doom-100k | 21,600 s | 12.7 steps/s at 2 threads (smoke) → 7,900 s |
-| minparam-census | 900 s | 39 s |
+| ~~minparam-census~~ DONE PASS | 900 s | 42 s actual |
 | q05b-smoke | 5,400 s | 0.83 s/token CPU via `api.check` (smoke) |
 | q05b-battery-gpu, q05b-corpus88-gpu (GPU, wait ≥4 GB free) | 7,200 / 21,600 s | 1,831 / 130,218 tokens; CPU via `api.check` would be ~30 h, so GPU |
 
@@ -204,7 +204,7 @@ seen) and `/tmp/corpus1096_compact_long.log` (31 long programs, 39,831 steps, co
 (harness e777ce92, END-park module, token-only batched loop, CUDA): uniform 3,616/4,032, log 3,752/3,800
 programs; stopped 16:47 at 7,832 of 520,000 programs (260K pairs × DIV, MOD). Example: DIV a=0x8577F162,
 b=0xF17C7848, step 2 offset 21 STK token 100000 vs 100098.
-[^f4]: `analysis/status_map/selfhost_pkg.py --src oneliner` on the fp64 package, today 18:05, 2 threads.
+[^f4]: `analysis/status_map/selfhost_pkg.py --src oneliner|ifelse|loop` on the fp64 package, today 18:05 (direct) and queue jobs `test-fp64-selfhost-ifelse/-loop` (logs in `~/c4_runs/proof_queue/logs/`). These if/else and loop sources are this map's own, not the fp32 recheck's (45,219 / 76,657 steps).
 [^f5]: `c4_min/ownforward/gen_emulator.py` (last changed 32931275) `--only <prog>`; the `divide` entry has
 never been run on fp64 (opt-in).
 [^f12]: `~/c4_runs/doom_fp64_continuous/progress.json` 23:16 UTC: no divergence, 0 restarts.
