@@ -1,0 +1,356 @@
+"""Per-opcode UNIT lemmas (conditional exhaustion) on the canonical 0.5B weights.
+
+Each unit fixes a real reference context (p05b_unit_engine.context: NOP + the opcode,
+a teacher-forced previous frame with scrambled registers, the reference step's frame),
+picks one emitting row p, substitutes the unit's operand lanes at the point where the
+model has just gathered them (the output of the gathering attention layer), and runs the
+REAL network for row p from there (p05b_unit_engine: all later layers, attention against
+the reference keys/values of rows < p plus the row's own recomputed key/value; CSR
+order).  Token units require, for EVERY point of the domain, argmax == spec token with
+a positive margin AND the final-norm input inside the decode box BOX_0.25(target, own)
+(so the head's summation order cannot matter: decode lemma).  Lane units require the
+named lanes to equal the spec within 1e-3 at the named layer input.
+
+Statement form:  under H_ROW (the row's non-operand lanes and all other rows equal the
+reference context's) and H_NOM (substituted lanes carry the nominal encoding the
+gathering head writes: exact +-1.5 bit patterns / 0-1 bits), for EVERY value of the
+operand domain the spec holds.  ``--contexts K`` repeats the full exhaustion in K
+independent reference contexts (different registers, own tokens, immediates): H_ROW
+evidence.  Measured: the gathered patterns are exact (+-1.5 bit-for-bit) in every
+reference used (asserted); 0/1 lanes deviate by <= 6e-8.
+
+Units (``--unit``):
+  bw:OP:j         OR/XOR/AND, AX byte j (frame offset 6+j).  L3-attn output STKB=pat(a),
+                  AXB2=pat(b); 65,536 points; token = OP(a, b).
+  alu:OP:j        ADD/SUB, AX byte j.  L3-attn output STKB=pat(a), AXB2=pat(b); for j>0
+                  the carry-in lane CIN at the L22 input := c for every c in the realised
+                  carry value set of ``carry:OP:j`` (j=0: CIN from the model's own L3
+                  constant: ADD 0, SUB 1); 65,536 x |C| points; token = byte of
+                  a + b' + c, b' = b (ADD) / 255-b (SUB).
+  carry:OP:j      carry derivation on AX byte row j>=1: L6-attn output A2B=bits(a'),
+                  B2B=bits(b') (the previous byte's ADDER operands, copied from the row
+                  above) and the own-token bit lanes BITB=pat(r'), r'=(a'+b'+c')&255, all
+                  2^17 (a',b',c'); lane CIN at the L22 input == [a'+b'+c' >= 256].
+  cmpbyte:OP:j    comparison, AX byte0 row (offset 6).  L2-attn output CMP_STK byte j =
+                  pat(a), AZB byte j = pat(b); 65,536 points; at the L10 input
+                  CMP_LT[j] == [a<b], CMP_GT[j] == [a>b] (j=3 signed).
+  cmpcomb:OP      same row; L10 input CMP_LT/CMP_GT := every consistent per-byte outcome
+                  (3^4 = 81); token = [relation] (lexicographic, byte 3 signed).
+  cmpzero:OP:j    rows AX bytes 1..3 of a comparison: token 0 for every (a, b) of byte j
+                  (L3-attn output STKB/AXB2 substituted; 65,536 points).
+"""
+from __future__ import annotations
+import argparse, itertools, json, os, sys, time
+from pathlib import Path
+
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+import torch
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import p05b_unit_engine as U  # noqa: E402
+import p05b_model as PM  # noqa: E402
+import p05b_decode_lemma as DL  # noqa: E402
+from c4_min import isa  # noqa: E402
+
+OPS = {"or": isa.OR, "xor": isa.XOR, "and": isa.AND, "add": isa.ADD, "sub": isa.SUB,
+       "eq": isa.EQ, "ne": isa.NE, "lt": isa.LT, "gt": isa.GT, "le": isa.LE, "ge": isa.GE}
+M32 = 0xFFFFFFFF
+RES = Path(__file__).resolve().parent / "results"
+_DEC = {}
+PA = torch.stack([U.pat(v) for v in range(256)])
+BB = torch.stack([torch.tensor([float((v >> j) & 1) for j in range(8)]) for v in range(256)])
+
+
+def dec():
+    if not _DEC:
+        E, _ = DL.load_E()
+        _DEC["E"], _DEC["sem"] = E, DL.semantics(E)
+    return _DEC["E"], _DEC["sem"]
+
+
+def mix(i, s):
+    x = (i * 0x9E3779B1 + s * 0x85EBCA6B + 0x1234567) & M32
+    x ^= x >> 15
+    x = (x * 0x2C1B3C6D) & M32
+    x ^= x >> 12
+    return x
+
+
+def ref(op, ci):
+    st = dict(ax=mix(ci, 1), sp=(mix(ci, 2) & ~3) | 0x1000, bp=mix(ci, 3), stk=mix(ci, 4))
+    ids, row_of, cur = U.context(op, 0, st)
+    return st, U.Ref(ids), row_of
+
+
+def lane(B, name, off=0, n=8):
+    b = getattr(B, name)
+    return slice(b[0] + off, b[0] + off + n)
+
+
+class Unit:
+    """L0/mid: start point; setter(X, idx); at: {L: fn(x, idx)}; then either
+    wants (token unit) or check(xstop, idx) -> max error with stop layer."""
+    pass
+
+
+def mk_bw(op, j, ci, B):
+    st, R, row_of = ref(op, ci)
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(6 + j), 3, True, 65536
+    a, b = torch.arange(65536) >> 8, torch.arange(65536) & 255
+    u.wants = {isa.OR: a | b, isa.XOR: a ^ b, isa.AND: a & b}[op].long()
+    x = R.taps[("mid", 3)][u.p]
+    assert torch.equal(x[lane(B, "STKB")], U.pat((st["stk"] >> 8 * j) & 255))
+    assert torch.equal(x[lane(B, "AXB2")], U.pat((st["ax"] >> 8 * j) & 255))
+
+    def setter(X, idx):
+        X[:, lane(B, "STKB")] = PA[a[idx]]
+        X[:, lane(B, "AXB2")] = PA[b[idx]]
+    u.setter, u.at = setter, {}
+    return u
+
+
+def carry_values(op, j):
+    f = RES / f"unit_carry_{op}_{j}.json"
+    if f.exists():
+        return sorted(set(json.loads(f.read_text())["cin_values"]))
+    return None
+
+
+def mk_alu(op, j, ci, B, name):
+    st, R, row_of = ref(op, ci)
+    u = Unit()
+    u.R, u.p, u.L0, u.mid = R, row_of(6 + j), 3, True
+    if j == 0:
+        cvals, cint = [None], [0 if op == isa.ADD else 1]
+    else:
+        cvals = carry_values(name, j)
+        assert cvals, f"run carry:{name}:{j} first (realised carry value set)"
+        cint = [round(c) for c in cvals]
+    nc = len(cvals)
+    n = 65536 * nc
+    u.n = n
+    k = torch.arange(n)
+    a, b, ci_ = (k // nc) >> 8, (k // nc) & 255, k % nc
+    bb = b if op == isa.ADD else 255 - b
+    u.wants = ((a + bb + torch.tensor(cint)[ci_]) & 255).long()
+    x = R.taps[("mid", 3)][u.p]
+    assert torch.equal(x[lane(B, "STKB")], U.pat((st["stk"] >> 8 * j) & 255))
+    assert torch.equal(x[lane(B, "AXB2")], U.pat((st["ax"] >> 8 * j) & 255))
+
+    def setter(X, idx):
+        X[:, lane(B, "STKB")] = PA[a[idx]]
+        X[:, lane(B, "AXB2")] = PA[b[idx]]
+    u.setter = setter
+    u.at = {}
+    if j > 0:
+        cv = torch.tensor(cvals, dtype=torch.float32)
+
+        def setc(x, idx):
+            x[:, B.CIN[0]] = cv[ci_[idx]]
+        u.at = {22: setc}
+    u.cvals = cvals
+    return u
+
+
+def mk_carry(op, j, ci, B, E, sem):
+    st, R, row_of = ref(op, ci)
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(6 + j), 6, True, 131072
+    k = torch.arange(u.n)
+    a, b, c = (k // 2) >> 8, (k // 2) & 255, k % 2
+    r = (a + b + c) & 255
+    u.target = ((a + b + c) >= 256).double()
+    bitb = list(sem["bitb"])
+    x = R.taps[("mid", 6)][u.p]
+    assert float(x[B.BYTEPOS[0]]) > 0.5
+    own = R.ids[u.p] - PM.VBASE
+    assert own < 256 and torch.equal(x[bitb], U.pat(own))
+
+    def setter(X, idx):
+        X[:, lane(B, "A2B")] = BB[a[idx]]
+        X[:, lane(B, "B2B")] = BB[b[idx]]
+        X[:, bitb] = PA[r[idx]]
+    u.setter, u.at, u.stop = setter, {}, 22
+
+    def check(xs, idx):
+        return (xs[:, B.CIN[0]].double() - u.target[idx]).abs(), xs[:, B.CIN[0]]
+    u.check = check
+    return u
+
+
+def mk_cmpbyte(op, j, ci, B):
+    st, R, row_of = ref(op, ci)
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(6), 2, True, 65536
+    a, b = torch.arange(65536) >> 8, torch.arange(65536) & 255
+    sa = torch.where(a >= 128, a - 256, a) if j == 3 else a
+    sb = torch.where(b >= 128, b - 256, b) if j == 3 else b
+    lt, gt = (sa < sb).double(), (sa > sb).double()
+    x = R.taps[("mid", 2)][u.p]
+    assert torch.equal(x[lane(B, "CMP_STK", 8 * j)], U.pat((st["stk"] >> 8 * j) & 255))
+    assert torch.equal(x[lane(B, "AZB", 8 * j)], U.pat((st["ax"] >> 8 * j) & 255))
+
+    def setter(X, idx):
+        X[:, lane(B, "CMP_STK", 8 * j)] = PA[a[idx]]
+        X[:, lane(B, "AZB", 8 * j)] = PA[b[idx]]
+    u.setter, u.at, u.stop = setter, {}, 10
+
+    def check(xs, idx):
+        e = torch.maximum((xs[:, B.CMP_LT[0] + j].double() - lt[idx]).abs(),
+                          (xs[:, B.CMP_GT[0] + j].double() - gt[idx]).abs())
+        return e, None
+    u.check = check
+    return u
+
+
+def mk_cmpcomb(op, ci, B):
+    st, R, row_of = ref(op, ci)
+    u = Unit()
+    u.R, u.p, u.L0, u.mid = R, row_of(6), 10, False
+    outs = list(itertools.product((-1, 0, 1), repeat=4))
+    u.n = len(outs)
+    want = []
+    for o in outs:
+        hi = next((o[k] for k in (3, 2, 1, 0) if o[k] != 0), 0)
+        want.append(int({isa.EQ: hi == 0, isa.NE: hi != 0, isa.LT: hi < 0, isa.GT: hi > 0,
+                         isa.LE: hi <= 0, isa.GE: hi >= 0}[op]))
+    u.wants = torch.tensor(want)
+    LT = torch.tensor([[float(o[k] < 0) for k in range(4)] for o in outs])
+    GT = torch.tensor([[float(o[k] > 0) for k in range(4)] for o in outs])
+
+    def setter(X, idx):
+        X[:, lane(B, "CMP_LT", 0, 4)] = LT[idx]
+        X[:, lane(B, "CMP_GT", 0, 4)] = GT[idx]
+    u.setter, u.at = setter, {}
+    return u
+
+
+def mk_cmpzero(op, j, ci, B):
+    st, R, row_of = ref(op, ci)
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(6 + j), 3, True, 65536
+    a, b = torch.arange(65536) >> 8, torch.arange(65536) & 255
+    u.wants = torch.zeros(65536, dtype=torch.long)
+
+    def setter(X, idx):
+        X[:, lane(B, "STKB")] = PA[a[idx]]
+        X[:, lane(B, "AXB2")] = PA[b[idx]]
+    u.setter, u.at = setter, {}
+    return u
+
+
+def run_unit(u, sel=None, batch=2048):
+    R, p = u.R, u.p
+    assert R.selfcheck(p, u.L0, u.mid)[0] == 0.0
+    base = R.taps[("mid" if u.mid else "pre", u.L0)][p]
+    pts = torch.arange(u.n) if sel is None else sel
+    E, sem = dec()
+    cols = torch.as_tensor(sem["cols"])
+    own = R.ids[p] - PM.VBASE
+    out = dict(points=len(pts), row=p, own=own, bad=[], nbad=0)
+    minm, maxe, vals = float("inf"), 0.0, set()
+    for s in range(0, len(pts), batch):
+        idx = pts[s:s + batch]
+        X = base.repeat(len(idx), 1)
+        u.setter(X, idx)
+        at = {L: (lambda x, f=f, idx=idx: f(x, idx)) for L, f in u.at.items()}
+        if hasattr(u, "wants"):
+            lg, xf = R.run_from(u.L0, p, X, want_x=True, mid=u.mid, at=at)
+            w = u.wants[idx]
+            ok, mg = U.margins(lg, w)
+            viol = torch.zeros(len(idx), dtype=torch.float64)
+            for t in torch.unique(w).tolist():
+                m_ = w == t
+                lo, hi = DL.box(E, sem, t, own, 0.25, 1e-3)
+                xc = xf[m_][:, cols].double()
+                viol[m_] = torch.maximum(torch.as_tensor(lo)[cols] - xc,
+                                         xc - torch.as_tensor(hi)[cols]).max(1).values
+            badm = (~ok) | (viol > 0)
+            minm = min(minm, float(mg.min()))
+            out["max_box_violation"] = max(out.get("max_box_violation", -9.0), float(viol.max()))
+            for b_ in torch.nonzero(badm)[:, 0].tolist():
+                if len(out["bad"]) < 20:
+                    out["bad"].append(dict(point=int(idx[b_]), want=int(w[b_]),
+                                           margin=float(mg[b_]), box=float(viol[b_])))
+            out["nbad"] += int(badm.sum())
+        else:
+            xs = R.run_from(u.L0, p, X, mid=u.mid, at=at, stop_at=u.stop)
+            e, v = u.check(xs, idx)
+            maxe = max(maxe, float(e.max()))
+            if v is not None:
+                vals |= set(v.tolist())
+            bad = e > 1e-3
+            out["nbad"] += int(bad.sum())
+            for b_ in torch.nonzero(bad)[:, 0].tolist():
+                if len(out["bad"]) < 20:
+                    out["bad"].append(dict(point=int(idx[b_]), err=float(e[b_])))
+    if hasattr(u, "wants"):
+        out["min_margin"] = minm
+    else:
+        out["max_err"] = maxe
+        if vals:
+            out["values"] = sorted(vals)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--unit", required=True)
+    ap.add_argument("--contexts", type=int, default=2)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--threads", type=int, default=2)
+    a = ap.parse_args()
+    torch.set_num_threads(a.threads)
+    B = U.bands()
+    E, sem = dec()
+    kind, *rest = a.unit.split(":")
+    t0 = time.time()
+    rep = dict(unit=a.unit, contexts=[])
+    for ci in range(a.contexts):
+        if kind == "bw":
+            u = mk_bw(OPS[rest[0]], int(rest[1]), ci, B)
+        elif kind == "alu":
+            u = mk_alu(OPS[rest[0]], int(rest[1]), ci, B, rest[0])
+            rep["carry_values"] = u.cvals
+        elif kind == "carry":
+            u = mk_carry(OPS[rest[0]], int(rest[1]), ci, B, E, sem)
+        elif kind == "cmpbyte":
+            u = mk_cmpbyte(OPS[rest[0]], int(rest[1]), ci, B)
+        elif kind == "cmpcomb":
+            u = mk_cmpcomb(OPS[rest[0]], ci, B)
+        elif kind == "cmpzero":
+            u = mk_cmpzero(OPS[rest[0]], int(rest[1]), ci, B)
+        else:
+            raise SystemExit("unknown unit " + kind)
+        sel = torch.arange(0, u.n, max(1, u.n // 512)) if a.smoke else None
+        r = run_unit(u, sel)
+        r["context"] = ci
+        rep["contexts"].append(r)
+        if kind == "carry":
+            rep["cin_values"] = sorted(set(rep.get("cin_values", [])) | set(r.get("values", [])))
+        print(json.dumps({k: v for k, v in r.items() if k != "values"}, default=float)[:500],
+              flush=True)
+    rep["seconds"] = round(time.time() - t0, 1)
+    RES.mkdir(exist_ok=True)
+    name = a.unit.replace(":", "_")
+    if not a.smoke:
+        (RES / f"unit_{name}.json").write_text(json.dumps(rep, indent=1, default=float))
+    ok = all(c["nbad"] == 0 for c in rep["contexts"])
+    if a.smoke:
+        print("PROOF_RESULT: INCONCLUSIVE smoke slice of unit %s (%s)" % (a.unit, "ok" if ok else "FAIL"))
+        sys.exit(1)
+    if ok:
+        extra = ""
+        if "cin_values" in rep:
+            extra = "; realised CIN values %s" % ["%.9g" % v for v in rep["cin_values"]]
+        print("PROOF_RESULT: PROVEN unit %s: every point of the operand domain (%d) in each of %d "
+              "reference contexts, conditional on H_ROW/H_NOM%s" % (
+                  a.unit, rep["contexts"][0]["points"], a.contexts, extra))
+        sys.exit(0)
+    print("PROOF_RESULT: REFUTED unit %s: %s" % (
+        a.unit, json.dumps([c["bad"][:3] for c in rep["contexts"]], default=float)[:900]))
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
