@@ -90,7 +90,10 @@ plus the halt.
 | This package, CPU, 2026-11-23 | `tests/test_smoke.py` and `example.py` (see below) | this directory |
 
 Run when this package was prepared (CPU only): `example.py` (`return 6*7;` → 5 steps,
-176 forwards, exit 42, every frame equal to the reference) and `tests/test_smoke.py`.
+176 forwards, exit 42, every frame equal to the reference) and `tests/test_smoke.py`
+(5 passed in 212 s: stock shape and state-dict hash, `IMM 42; HALT` under the forward
+guard, the compiled `return 6*7;`, the guard rejecting `inputs_embeds`, and refusal of an
+unsupported program).
 `tests/test_slow.py` (the build's program battery and the 88-program sample through
 this package's own API) was **not** run here; the table above cites the research
 validators' reports instead.
