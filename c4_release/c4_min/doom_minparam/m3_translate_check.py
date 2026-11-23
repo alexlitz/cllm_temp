@@ -47,8 +47,7 @@ class MachineABIReplica:
     def __init__(self, tcode, data, stack_top=0x800000):
         self.code = tcode
         self.mem = {}
-        for i, b in enumerate(bytes(data)):
-            self.mem[0x10000 + i] = b
+        self._load_data(0x10000, bytes(data))
         self.ax = self.pc = 0
         self.sp = self.bp = stack_top
         self.cycle = 0
@@ -62,6 +61,8 @@ class MachineABIReplica:
 
     rw = m2_probe.ReplicaSlotVM.rw
     ww = m2_probe.ReplicaSlotVM.ww
+    wb = m2_probe.ReplicaSlotVM.wb
+    _load_data = m2_probe.ReplicaSlotVM._load_data
     cstr = m2_probe.ReplicaSlotVM.cstr
     printf = m2_probe.ReplicaSlotVM.printf
     syscall = m2_probe.ReplicaSlotVM.syscall
@@ -153,7 +154,7 @@ class MachineABIReplica:
         elif op == SC:
             dst = self.rw(sp)
             sp += 4
-            self.ww(dst, ax & 0xFF)
+            self.wb(dst, ax)
         elif op in SYSCALL_OPS:
             argc = imm                          # the translator folded it in
             argv = [self.rw(sp + 8 * (argc - 1 - k)) for k in range(argc)]

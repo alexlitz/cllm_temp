@@ -54,9 +54,11 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [x] **CUDA-graph capture** — blocked per-family (shift's host-scalar tensor; divmod op
   unpinned); hoisted-buffer fix identified, not built
   - **DONE 2026-11-23:** works — both blockers were per-call host-to-device copies; fixed in a subclass copy (hf_release untouched, bit-identical on 200,169 cases/op). fp64 verify-only 1.44M accepted-steps/s; end-to-end 140–346K, bound by the Python draft. Shared-GPU numbers, lower bounds
-- [ ] **fp32-Doom-style byte-write→word-read (WAD parse)** — the byte-coherent CAM shim is
+- [x] **Byte-write→word-read** (DONE 2026-11-23 as a DRIVER-SIDE shim `bytecam.py`, not a designed cell: small-C gate passes vs native c4vm32, unshimmed control fails 19/25 lines; the WAD parse itself never needed it — first real byte→word load is doom step 22,052,517). Still open: a designed-cell byte-coherent memory; the shim on fp32
+  - original note: **fp32-Doom-style byte-write→word-read (WAD parse)** — the byte-coherent CAM shim is
   designed, not built; blocks the title frame on min-param machines
-- [ ] **Title frame on the fp64 machine** — 114.9M steps ≈ 57 h at 646/s (or less via
+- [x] **Title frame on the fp64 machine** (DONE 2026-11-23 with the driver-side shim: all 97,552,051 translated steps (67.77M doom) to HALT verified as 47 digest-linked segments, 66.8 CPU-hours, title line sha 2e883404, stdout == oracle; NOT one continuous process — longest continuous from step 0 is 3,584,000 steps). Still open: one continuous whole-program run (2.5–4 days)
+  - original note: **Title frame on the fp64 machine** — 114.9M steps ≈ 57 h at 646/s (or less via
   spec-decode — unmeasured)
 
 ## C. llmvm-fp32 — full-data gaps

@@ -1,0 +1,7 @@
+DIVERGENCE at step 22052517: oracle (idx 292826, ax 0x4f4f5254) vs slot-model (idx 292826, ax 0x54)
+   [292823] op=27 imm=0
+   [292824] op=25 imm=0
+   [292825] op=9 imm=0
+   [292826] op=9 imm=0
+   [292827] op=11 imm=0
+   [292828] op=0 imm=-8

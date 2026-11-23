@@ -1,0 +1,115 @@
+{
+ "steps_requested": 130000000,
+ "ok": true,
+ "steps_verified": 67768103,
+ "wall_s": 362.8,
+ "compared_each_step": "(instruction index, AX)",
+ "syscall_census": {
+  "OPEN": 8,
+  "CLOS": 1,
+  "PRTF": 186,
+  "READ": 631,
+  "LSEEK": 630,
+  "PUTCHAR": 128001
+ },
+ "read_bytes_total": 1009722,
+ "read_events": [
+  {
+   "doom_step": 8142793,
+   "op": "READ",
+   "buf": 4265736,
+   "n": 12,
+   "ret": 12
+  },
+  {
+   "doom_step": 8143253,
+   "op": "READ",
+   "buf": 4265752,
+   "n": 20224,
+   "ret": 20224
+  },
+  {
+   "doom_step": 10920714,
+   "op": "READ",
+   "buf": 2168616,
+   "n": 2804,
+   "ret": 2804
+  },
+  {
+   "doom_step": 11639420,
+   "op": "READ",
+   "buf": 2171472,
+   "n": 9234,
+   "ret": 9234
+  },
+  {
+   "doom_step": 12185666,
+   "op": "READ",
+   "buf": 2402584,
+   "n": 8180,
+   "ret": 8180
+  },
+  {
+   "doom_step": 12186254,
+   "op": "READ",
+   "buf": 2410816,
+   "n": 8204,
+   "ret": 8204
+  },
+  {
+   "doom_step": 12186842,
+   "op": "READ",
+   "buf": 2419072,
+   "n": 2684,
+   "ret": 2684
+  },
+  {
+   "doom_step": 12187430,
+   "op": "READ",
+   "buf": 2421808,
+   "n": 2308,
+   "ret": 2308
+  },
+  {
+   "doom_step": 12188018,
+   "op": "READ",
+   "buf": 2424168,
+   "n": 6692,
+   "ret": 6692
+  },
+  {
+   "doom_step": 12188606,
+   "op": "READ",
+   "buf": 2430912,
+   "n": 6692,
+   "ret": 6692
+  },
+  {
+   "doom_step": 12189194,
+   "op": "READ",
+   "buf": 2437656,
+   "n": 7852,
+   "ret": 7852
+  },
+  {
+   "doom_step": 12189782,
+   "op": "READ",
+   "buf": 2445560,
+   "n": 7980,
+   "ret": 7980
+  }
+ ],
+ "stdout_bytes": [
+  135377,
+  135377
+ ],
+ "stdout_equal": true,
+ "stdout_sha256": "f2a03561113d068a",
+ "heap_data_bytes_compared": 251658240,
+ "heap_data_byte_mismatches": 0,
+ "cells": 1373253,
+ "cell_invariant": "holds",
+ "word_stores": 18810333,
+ "byte_stores": 1970548,
+ "cell_refreshes": 136454957
+}
