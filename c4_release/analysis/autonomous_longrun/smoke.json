@@ -1,0 +1,96 @@
+{
+ "mode": "corpus",
+ "model_source": {
+  "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/vm-longrun/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce"
+ },
+ "device": "cuda:0",
+ "compact_every": 6,
+ "compact_tokens": 9000,
+ "cases": [
+  {
+   "verdict": "pass",
+   "termination": "halt",
+   "frames": 24,
+   "reference_steps": 24,
+   "emitted_tokens": 841,
+   "expected_tokens": 841,
+   "first_bad": null,
+   "compactions": 3,
+   "forwards": 841,
+   "prefill_tokens": 2429,
+   "max_context_tokens": 895,
+   "max_kept_frames": 13,
+   "wall_seconds": 37.53,
+   "id": 1046,
+   "desc": "absdiff_0: |16-85|",
+   "instructions": 33
+  },
+  {
+   "verdict": "pass",
+   "termination": "halt",
+   "frames": 5,
+   "reference_steps": 5,
+   "emitted_tokens": 176,
+   "expected_tokens": 176,
+   "first_bad": null,
+   "compactions": 0,
+   "forwards": 176,
+   "prefill_tokens": 77,
+   "max_context_tokens": 252,
+   "max_kept_frames": 0,
+   "wall_seconds": 7.82,
+   "id": 0,
+   "desc": "add_0: 654 + 114",
+   "instructions": 5
+  },
+  {
+   "verdict": "pass",
+   "termination": "halt",
+   "frames": 5,
+   "reference_steps": 5,
+   "emitted_tokens": 176,
+   "expected_tokens": 176,
+   "first_bad": null,
+   "compactions": 0,
+   "forwards": 176,
+   "prefill_tokens": 77,
+   "max_context_tokens": 252,
+   "max_kept_frames": 0,
+   "wall_seconds": 7.54,
+   "id": 1,
+   "desc": "add_1: 25 + 759",
+   "instructions": 5
+  },
+  {
+   "verdict": "pass",
+   "termination": "halt",
+   "frames": 5,
+   "reference_steps": 5,
+   "emitted_tokens": 176,
+   "expected_tokens": 176,
+   "first_bad": null,
+   "compactions": 0,
+   "forwards": 176,
+   "prefill_tokens": 77,
+   "max_context_tokens": 252,
+   "max_kept_frames": 0,
+   "wall_seconds": 7.42,
+   "id": 150,
+   "desc": "div_0: 1162 / 37",
+   "instructions": 5
+  }
+ ],
+ "peak_rss_mib": 3274.08984375,
+ "peak_gpu_allocated_mib": 2374.43310546875,
+ "summary": {
+  "cases": 4,
+  "verdicts": {
+   "pass": 4
+  },
+  "forwards": 1369,
+  "emitted_tokens": 1369,
+  "compactions": 3,
+  "wall_seconds": 60.3
+ }
+}

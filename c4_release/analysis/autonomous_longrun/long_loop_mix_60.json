@@ -1,0 +1,45 @@
+{
+ "mode": "source",
+ "model_source": {
+  "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/vm-longrun/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce"
+ },
+ "device": "cuda:0",
+ "compact_every": null,
+ "compact_tokens": 9000,
+ "cases": [
+  {
+   "verdict": "pass",
+   "termination": "halt",
+   "frames": 2859,
+   "reference_steps": 2859,
+   "emitted_tokens": 100066,
+   "expected_tokens": 100066,
+   "first_bad": null,
+   "compactions": 12,
+   "forwards": 100066,
+   "prefill_tokens": 15075,
+   "max_context_tokens": 8969,
+   "max_kept_frames": 19,
+   "wall_seconds": 6805.06,
+   "name": "loop_mix",
+   "n": 60,
+   "source": "int main() { int s; int i; int a; int b; s = 0; i = 1; a = 3; b = 7; while (i < 60) { a = a * 5 + i; b = b + a % 11; s = s + b; i = i + 1; } return s; }",
+   "instructions": 71,
+   "reference_exit": 10436,
+   "prompt_tokens": 605
+  }
+ ],
+ "peak_rss_mib": 3296.8203125,
+ "peak_gpu_allocated_mib": 2875.41015625,
+ "summary": {
+  "cases": 1,
+  "verdicts": {
+   "pass": 1
+  },
+  "forwards": 100066,
+  "emitted_tokens": 100066,
+  "compactions": 12,
+  "wall_seconds": 6805.1
+ }
+}
