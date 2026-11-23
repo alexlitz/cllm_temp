@@ -619,10 +619,21 @@ def main():
     OUT["meta"] = {"all_ok": allok, "wall_s": round(time.time() - T0, 1),
                    "torch": torch.__version__, "z3": z3.get_version_string(),
                    "packages": {"fp64": PS.FP64_PKG, "fp32": PS.FP32_PKG}}
-    if not only:
+    if True:
+        os.makedirs(os.path.dirname(os.path.abspath(args.json)), exist_ok=True)
         with open(args.json, "w") as f:
             json.dump(OUT, f, indent=1, default=str)
     print(f"\nALL {'PASS' if allok else 'FAIL'}  wall {OUT['meta']['wall_s']}s")
+    names = [n for n, _ in table if not only or n in only]
+    failed = [n for n in names if not OUT.get(n, {}).get("ok")]
+    bounded = [n for n in names if n in ("U-CAM", "U-FETCH")]
+    if failed:
+        print(f"PROOF_RESULT: REFUTED unit lemmas failed: {failed}")
+    elif bounded:
+        print(f"PROOF_RESULT: INCONCLUSIVE all of {names} pass, but {bounded} are bounded-exhaustive/"
+              f"battery checks (not full-domain); the full-domain lemmas among them are proven")
+    else:
+        print(f"PROOF_RESULT: PROVEN unit lemmas {names} against the shipped package code")
     return 0 if allok else 1
 
 

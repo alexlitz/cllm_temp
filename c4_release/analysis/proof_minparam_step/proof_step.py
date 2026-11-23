@@ -736,20 +736,26 @@ def selftest(p64, p32):
     finally:
         VR32._ge_s32_halves = orig
     # M5: the pre-G4 defect (JSR return address masked to a byte) on the fp64 machine
-    src_mask = VR.MASK8
-    import types
-    code = VR.CleverVM._step_candidates
+    import linecache
     orig_fp = VR.fp_mask
-    calls = {"n": 0}
+    hits = {"n": 0}
 
     def jsr_byte(x, m):
-        calls["n"] += 1
-        return orig_fp(x, 0xFF if calls["n"] == 12 else m)   # 12th fp_mask call = wVAL[JSR]
+        # mask to a byte ONLY at the call site whose source line assigns wVAL[isa.JSR]
+        f = sys._getframe(1)
+        if "wVAL[isa.JSR]" in linecache.getline(f.f_code.co_filename, f.f_lineno):
+            hits["n"] += 1
+            return orig_fp(x, 0xFF)
+        return orig_fp(x, m)
     VR.fp_mask = jsr_byte
     try:
         expect_fail("fp64: JSR return address masked to 0xFF (pre-G4)", "fp64", p64, b64, isa.JSR)
     finally:
         VR.fp_mask = orig_fp
+    out[-1]["mutation_site_hits"] = hits["n"]
+    if hits["n"] == 0:
+        out[-1]["rejected"] = False
+        out[-1]["how"] = ["mutation site not reached: selftest itself is broken"]
     return out
 
 
@@ -767,7 +773,10 @@ def main():
         print(json.dumps(r, indent=1))
         with open(os.path.join(HERE, "results", "selftest.json"), "w") as f:
             json.dump(r, f, indent=1)
-        return 0 if all(x["rejected"] for x in r) else 1
+        ok = all(x["rejected"] for x in r)
+        print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") +
+              f"mutation selftest: {sum(x['rejected'] for x in r)}/{len(r)} seeded defects rejected by the step-proof method")
+        return 0 if ok else 1
     out = {"cases": [], "lemmas": LEMMAS,
            "packages": {"fp64": FP64_PKG, "fp32": FP32_PKG},
            "z3": z3.get_version_string()}
@@ -826,6 +835,14 @@ def main():
         json.dump(out, f, indent=1, default=str)
     print(f"\n{out['n_ok']}/{out['n_cases']} cases proven; obligations "
           f"{out['total_exactness_obligations']}; wall {out['wall_s']}s -> {args.json}")
+    scope = f"machine={args.machine} ops={args.ops or 'all 0..39 except 34..37'} io_argc<= {args.max_argc}"
+    if allok:
+        print(f"PROOF_RESULT: PROVEN composed step == reference loop body, {out['n_ok']}/{out['n_cases']} "
+              f"(op x in_range x halted[x argc]) cases, {out['total_exactness_obligations']} fp-exactness "
+              f"obligations discharged; {scope}; modulo unit lemmas {sorted(LEMMAS)}")
+    else:
+        bad = [f"{c['machine']}/{c['name']}" for c in out["cases"] if not c["ok"]][:10]
+        print(f"PROOF_RESULT: REFUTED {out['n_cases']-out['n_ok']} cases failed: {bad}; see {args.json}")
     return 0 if allok else 1
 
 

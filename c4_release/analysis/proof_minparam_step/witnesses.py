@@ -204,7 +204,20 @@ def main():
     with open(args.json, "w") as f:
         json.dump(OUT, f, indent=1, default=str)
     print(json.dumps(OUT, indent=1, default=str))
+    x4 = OUT["X4_fp64_exactness_limit"]
+    e2e = x4.get("end_to_end_from_boot")
+    if e2e is not None:
+        if e2e["first_divergent_step"] == x4["predicted_first_divergent_step"]:
+            print(f"PROOF_RESULT: REFUTED claim 'fp64 machine == reference for every program at every step': "
+                  f"ADJ -1; JMP 0 from boot diverges (SP mod 2^32) first at step {e2e['first_divergent_step']}"
+                  f" exactly as predicted; every earlier step agrees")
+            return 1
+        print(f"PROOF_RESULT: INCONCLUSIVE end-to-end divergence {e2e} != prediction "
+              f"{x4['predicted_first_divergent_step']}")
+        return 2
+    print("PROOF_RESULT: INCONCLUSIVE witnesses only (run --long for the X4 end-to-end counterexample)")
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

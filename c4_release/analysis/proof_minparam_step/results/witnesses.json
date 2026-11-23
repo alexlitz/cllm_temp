@@ -1,0 +1,139 @@
+{
+ "X1_lib_intrinsic_opcode": {
+  "program": "IMM 24; PSH; MALC(34); HALT",
+  "reference": {
+   "pc": 4,
+   "sp": 4194304,
+   "bp": 4194304,
+   "ax": 196616
+  },
+  "fp64": {
+   "pc": 4,
+   "sp": 4194300,
+   "bp": 4194304,
+   "ax": 24,
+   "steps": 4,
+   "halted": true
+  },
+  "fp32": {
+   "pc": 4,
+   "sp": 4194300,
+   "bp": 4194304,
+   "ax": 24,
+   "steps": 4,
+   "halted": true
+  },
+  "note": "reference executes MALC as an intrinsic (AX=heap base, pops); both machines treat ops 34..37 as NOP.  The shipped compile path (compiler32 link_stdlib) never emits them."
+ },
+ "X2_unassigned_opcode": {
+  "program": "IMM 7; op41; HALT",
+  "reference": {
+   "raised": "NotImplementedError: op F_SUB in ref trace"
+  },
+  "fp64_after_2_steps": {
+   "pc": 0,
+   "sp": 0,
+   "bp": 0,
+   "ax": 0,
+   "steps": 2,
+   "halted": false
+  },
+  "fp64_after_50_steps": {
+   "pc": 0,
+   "sp": 0,
+   "bp": 0,
+   "ax": 0,
+   "steps": 50,
+   "halted": false
+  },
+  "fp32_after_2_steps": {
+   "pc": 0,
+   "sp": 0,
+   "bp": 0,
+   "ax": 0,
+   "steps": 2,
+   "halted": false
+  },
+  "note": "an opcode id outside 0..39 has an all-zero one-hot: the commit zeroes PC, SP, BP, AX (the machine restarts at PC 0 and never halts); the reference raises."
+ },
+ "X3_fp64_sp_not_wrapped": {
+  "program": "SP=0: IMM 5; PSH; HALT",
+  "fp64": {
+   "pc": 3,
+   "sp": -4,
+   "bp": 0,
+   "ax": 5,
+   "steps": 3,
+   "halted": true
+  },
+  "reference": {
+   "pc": 3,
+   "sp": 4294967292,
+   "bp": 0,
+   "ax": 5
+  },
+  "fp64_mem_at_0xFFFFFFFC": 5,
+  "reference_mem_at_0xFFFFFFFC": 5,
+  "congruent": true,
+  "note": "raw SP register is -4 on the fp64 machine, 0xFFFFFFFC on the reference; equal mod 2^32 and the memory cell agrees (the CAM masks keys) \u2014 covered by the theorem's alpha."
+ },
+ "X5_wide_mul_G5": {
+  "MUL(0xFFFFFFFF,0xFFFFFFFF)": {
+   "exact": 1,
+   "Fp64WholeFullISAVM._mul_candidate": 1,
+   "FullISACleverVM._mul_candidate (base, unused by the shipped class)": 1
+  },
+  "end_to_end_fp64": 1,
+  "end_to_end_fp32": 1,
+  "reference": 1,
+  "defect_present_in_shipped_package": false
+ },
+ "X6_negative_branch_imm": {
+  "program": "JMP -1 (raw Instr imm, not masked)",
+  "reference": {
+   "pc": -1,
+   "sp": 4194304,
+   "bp": 4194304,
+   "ax": 0
+  },
+  "fp64": {
+   "pc": 4294967295,
+   "sp": 4194304,
+   "bp": 4194304,
+   "ax": 0,
+   "steps": 2,
+   "halted": true
+  },
+  "fp32": {
+   "pc": 4294967295,
+   "sp": 4194304,
+   "bp": 4194304,
+   "ax": 0,
+   "steps": 2,
+   "halted": true
+  },
+  "note": "ill-formed code (the shipped loaders mask branch immediates): both halt out of range; final PC is -1 on the reference and 2^32-1 on the machines."
+ },
+ "X7_sp_growth_per_step": {
+  "program": "ADJ -1; JMP 0",
+  "sp_after_one_iteration": 17184063484,
+  "expected_T_plus_2^34-4": 17184063484,
+  "match": true
+ },
+ "X4_fp64_exactness_limit": {
+  "program": "ADJ -1; JMP 0   (reference: SP -= 4 per iteration, mod 2^32)",
+  "proven_safe_steps_from_boot": 524285,
+  "first_unrepresentable_iteration_k": 2097153,
+  "predicted_first_divergent_step": 4194305,
+  "SP_k_exact": 36028814194638844,
+  "SP_k_as_float64": 36028814194638848,
+  "injected_state_one_step": {
+   "machine_sp": 36028814194638848,
+   "machine_sp_mod_2^32": 4290772992,
+   "reference_sp": 4290772988,
+   "diverged": true,
+   "pre_state_reachable": "SP = T + (k-1)(2^34-4) is the exact machine SP after k-1 iterations (every earlier SP is representable \u2014 checked below)"
+  },
+  "earlier_iterations_representable_spotcheck": true
+ }
+}
