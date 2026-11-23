@@ -1,0 +1,340 @@
+[
+ {
+  "case": "A0_honest",
+  "note": "control: honest draft, both rules accept all",
+  "K": 16,
+  "steps": 323,
+  "tier2_accepted": 323,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [],
+  "draft_equals_serial": true,
+  "first_step_where_draft_differs_from_serial": null,
+  "serial_at_that_step": null,
+  "draft_at_that_step": null,
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 5,
+  "draft_final_ax": 5,
+  "sound_accepted_prefix": 323,
+  "sound_ok": true,
+  "sound_failures": [],
+  "UNSOUND_ACCEPT": false,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A1_wrong_store_across_seam",
+  "note": "H1: SI value wrong in the draft; load is in a later segment",
+  "K": 16,
+  "steps": 323,
+  "tier2_accepted": 323,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [
+   0
+  ],
+  "draft_equals_serial": false,
+  "first_step_where_draft_differs_from_serial": 321,
+  "serial_at_that_step": [
+   33,
+   5,
+   4194284,
+   4194288
+  ],
+  "draft_at_that_step": [
+   33,
+   6,
+   4194284,
+   4194288
+  ],
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 5,
+  "draft_final_ax": 6,
+  "sound_accepted_prefix": 16,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "0",
+    "C3",
+    "next checkpoint memory != lane memory"
+   ]
+  ],
+  "UNSOUND_ACCEPT": true,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A1b_wrong_store_same_segment",
+  "note": "control: in-segment reads are model-computed, so this IS caught",
+  "K": 4096,
+  "steps": 323,
+  "tier2_accepted": 321,
+  "tier2_divergences": 2,
+  "tier2_all_segments_ok": false,
+  "tier2_memcheck_bad_segments": [
+   0
+  ],
+  "draft_equals_serial": false,
+  "first_step_where_draft_differs_from_serial": 321,
+  "serial_at_that_step": [
+   33,
+   5,
+   4194284,
+   4194288
+  ],
+  "draft_at_that_step": [
+   33,
+   6,
+   4194284,
+   4194288
+  ],
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 5,
+  "draft_final_ax": 6,
+  "sound_accepted_prefix": 321,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "0",
+    "C1",
+    "register mismatch at step 321"
+   ]
+  ],
+  "UNSOUND_ACCEPT": false,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A2_register_jump_at_seam",
+  "note": "H2: checkpoint registers are not tied to the previous segment",
+  "K": 8,
+  "steps": 51,
+  "tier2_accepted": 51,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [],
+  "draft_equals_serial": false,
+  "first_step_where_draft_differs_from_serial": 16,
+  "serial_at_that_step": [
+   19,
+   3,
+   4194276,
+   4194288
+  ],
+  "draft_at_that_step": [
+   19,
+   259,
+   4194276,
+   4194288
+  ],
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 3056,
+  "draft_final_ax": 259056,
+  "sound_accepted_prefix": 16,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "1",
+    "C2",
+    "next checkpoint registers != last verified state"
+   ]
+  ],
+  "UNSOUND_ACCEPT": true,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A3_wrong_boot_checkpoint",
+  "note": "H3: cps[0] is never compared with the boot state",
+  "K": 16,
+  "steps": 323,
+  "tier2_accepted": 323,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [],
+  "draft_equals_serial": false,
+  "first_step_where_draft_differs_from_serial": 0,
+  "serial_at_that_step": [
+   1,
+   1,
+   4194304,
+   4194304
+  ],
+  "draft_at_that_step": [
+   1,
+   1,
+   4194240,
+   4194240
+  ],
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 5,
+  "draft_final_ax": 5,
+  "sound_accepted_prefix": 0,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "0",
+    "C0",
+    "first checkpoint is not the boot state"
+   ]
+  ],
+  "UNSOUND_ACCEPT": true,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A4_false_halt_claim",
+  "note": "H4: draft claims the program halted after 2K steps",
+  "K": 16,
+  "steps": 32,
+  "tier2_accepted": 32,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [],
+  "draft_equals_serial": true,
+  "first_step_where_draft_differs_from_serial": null,
+  "serial_at_that_step": null,
+  "draft_at_that_step": null,
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": false,
+  "serial_final_ax": 1,
+  "draft_final_ax": 1,
+  "sound_accepted_prefix": 32,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "1",
+    "C5",
+    "draft claims HALT; fetched op is not HALT"
+   ]
+  ],
+  "UNSOUND_ACCEPT": true,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A5a_noncanonical_sp_honest_draft",
+  "note": "H5 completeness side: honest draft == serial, tier-2 lane disagrees",
+  "K": 8,
+  "steps": 6,
+  "tier2_accepted": 4,
+  "tier2_divergences": 2,
+  "tier2_all_segments_ok": false,
+  "tier2_memcheck_bad_segments": [
+   0
+  ],
+  "draft_equals_serial": true,
+  "first_step_where_draft_differs_from_serial": null,
+  "serial_at_that_step": null,
+  "draft_at_that_step": null,
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 7,
+  "draft_final_ax": 7,
+  "sound_accepted_prefix": 1,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "0",
+    "C1",
+    "register mismatch at step 4"
+   ],
+   [
+    "0",
+    "C6",
+    "lane SP/BP left the canonical range"
+   ],
+   [
+    "0",
+    "C6",
+    "non-canonical write address"
+   ]
+  ],
+  "UNSOUND_ACCEPT": false,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A5b_noncanonical_sp_lane_mimic",
+  "note": "H5 soundness side: draft reproduces the lane's wrong read",
+  "K": 8,
+  "steps": 6,
+  "tier2_accepted": 6,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [
+   0
+  ],
+  "draft_equals_serial": false,
+  "first_step_where_draft_differs_from_serial": 4,
+  "serial_at_that_step": [
+   5,
+   7,
+   4194296,
+   4194304
+  ],
+  "draft_at_that_step": [
+   5,
+   0,
+   4194296,
+   4194304
+  ],
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 7,
+  "draft_final_ax": 0,
+  "sound_accepted_prefix": 1,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "0",
+    "C6",
+    "lane SP/BP left the canonical range"
+   ],
+   [
+    "0",
+    "C6",
+    "non-canonical write address"
+   ]
+  ],
+  "UNSOUND_ACCEPT": true,
+  "sound_prefix_is_serial_prefix": true
+ },
+ {
+  "case": "A6_io_op_as_nop",
+  "note": "H6: the lane datapath has no I/O intercept",
+  "K": 8,
+  "steps": 19,
+  "tier2_accepted": 19,
+  "tier2_divergences": 0,
+  "tier2_all_segments_ok": true,
+  "tier2_memcheck_bad_segments": [],
+  "draft_equals_serial": false,
+  "first_step_where_draft_differs_from_serial": 10,
+  "serial_at_that_step": [
+   13,
+   2,
+   4194276,
+   4194288
+  ],
+  "draft_at_that_step": [
+   13,
+   65536,
+   4194276,
+   4194288
+  ],
+  "draft_claims_halted": true,
+  "serial_halted_after_same_steps": true,
+  "serial_final_ax": 42,
+  "draft_final_ax": 65576,
+  "sound_accepted_prefix": 10,
+  "sound_ok": false,
+  "sound_failures": [
+   [
+    "1",
+    "C4",
+    "op at pc=12 is outside the lane datapath"
+   ]
+  ],
+  "UNSOUND_ACCEPT": true,
+  "sound_prefix_is_serial_prefix": true
+ }
+]
