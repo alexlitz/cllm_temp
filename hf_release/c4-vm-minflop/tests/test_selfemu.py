@@ -19,6 +19,14 @@ arrays (so args read through LEA+LI missed the pushed values), ignored the
 data segment (mem_init), and packed ``op | imm<<8`` words that truncate any
 immediate >= 2^24.
 
+Measured 2026-11-23 on the fp64 machine (CPU, 1 thread, loaded host):
+  depth 2  SRC: exit 15, 14,716 machine steps (= reference step count), 33 s
+  depth 2  ALU battery: div 14 / mod 2 / subneg 4294967294 / mul 83810205 /
+           cmp 2 — all equal, 2,712-4,732 steps each
+  depth 3  SRC: exit 15, 1,437,850 machine steps (= reference step count),
+           about 55 min; log tests/selfemu_depth3_machine_2026_11_23.log
+  depth 3  ALU battery: equal on the REFERENCE engine only (machine not run)
+
     PYTHONHASHSEED=0 python tests/test_selfemu.py                   # A C D E-reference (fast)
     PYTHONHASHSEED=0 python tests/test_selfemu.py --depth3-machine  # + depth 3 on the machine
     PYTHONHASHSEED=0 python tests/test_selfemu.py --machine         # + depth 2 on the machine
