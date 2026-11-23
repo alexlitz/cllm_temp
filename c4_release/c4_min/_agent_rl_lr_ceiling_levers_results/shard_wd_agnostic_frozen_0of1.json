@@ -1,0 +1,965 @@
+{
+ "host": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dev": "cuda:0",
+ "steps": 600,
+ "host_mode": "frozen",
+ "peak_vram_gb": 1.8823676109313965,
+ "runs": [
+  {
+   "lever": {
+    "name": "AGNOSTIC(no reward)/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "wd": 0.0001,
+    "reward_aligned": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.1,
+   "seed": 0,
+   "steps_run": 600,
+   "final": "208/320",
+   "final_ok": 208,
+   "n": 320,
+   "min_ok_over_probes": 208,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -3.8572998046875,
+   "max_grad_into_graft": 0.0,
+   "steps_with_nonzero_graft_grad": 0,
+   "min_reward": 0.635937511920929,
+   "final_reward": 0.640625,
+   "max_drift": 0.018942510659443797,
+   "final_drift": 0.018942510659443797,
+   "genuine": false,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "frozen",
+   "per_param_final_drift": {
+    "out_gain": 0.0,
+    "W_key_operand_lanes": 0.005990147590637207,
+    "W_key_bias_lane": 0.0,
+    "W_key_flag_lanes": 0.005990147590637207
+   },
+   "max_graft_param_step": 1.0013580322265625e-05,
+   "mean_graft_param_step": 9.983579317728679e-06,
+   "mean_global_clip_scale": 1.0,
+   "min_global_clip_scale": 1.0,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0003166572135140227,
+     "reward": 0.9722656607627869
+    },
+    {
+     "step": 20,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0006333144270280454,
+     "reward": 0.9703125357627869
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0009499716704605496,
+     "reward": 0.969921886920929
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0012666288540560907,
+     "reward": 0.9750000238418579
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0015832860675701133,
+     "reward": 0.9710937738418579
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0018999433409210992,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.002216600597175809,
+     "reward": 0.96875
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0025332577081121814,
+     "reward": 0.965624988079071
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0028499147620609623,
+     "reward": 0.967968761920929
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0031665721351402266,
+     "reward": 0.9671875238418579
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.003483229348654249,
+     "reward": 0.9664062857627869
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0037998866818421983,
+     "reward": 0.967968761920929
+    },
+    {
+     "step": 130,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.004116543554745806,
+     "reward": 0.969921886920929
+    },
+    {
+     "step": 140,
+     "ok": 320,
+     "min_margin": 0.999969482421875,
+     "drift": 0.004433201194351618,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 150,
+     "ok": 320,
+     "min_margin": 0.999969482421875,
+     "drift": 0.00474985820271034,
+     "reward": 0.966796875
+    },
+    {
+     "step": 160,
+     "ok": 320,
+     "min_margin": 0.99993896484375,
+     "drift": 0.005066515416224363,
+     "reward": 0.971875011920929
+    },
+    {
+     "step": 170,
+     "ok": 320,
+     "min_margin": 0.999237060546875,
+     "drift": 0.005383172460786955,
+     "reward": 0.9664062857627869
+    },
+    {
+     "step": 180,
+     "ok": 320,
+     "min_margin": 0.984405517578125,
+     "drift": 0.005699829524121925,
+     "reward": 0.9769531488418579
+    },
+    {
+     "step": 190,
+     "ok": 320,
+     "min_margin": 0.7117919921875,
+     "drift": 0.006016486905599362,
+     "reward": 0.9710937738418579
+    },
+    {
+     "step": 200,
+     "ok": 312,
+     "min_margin": -0.566131591796875,
+     "drift": 0.006333144270280453,
+     "reward": 0.949999988079071
+    },
+    {
+     "step": 210,
+     "ok": 298,
+     "min_margin": -0.974456787109375,
+     "drift": 0.006649801620564678,
+     "reward": 0.914843738079071
+    },
+    {
+     "step": 220,
+     "ok": 290,
+     "min_margin": -0.998809814453125,
+     "drift": 0.006966458697308498,
+     "reward": 0.8832031488418579
+    },
+    {
+     "step": 230,
+     "ok": 287,
+     "min_margin": -0.99993896484375,
+     "drift": 0.007283116285453938,
+     "reward": 0.8687500357627869
+    },
+    {
+     "step": 240,
+     "ok": 280,
+     "min_margin": -1.000030517578125,
+     "drift": 0.007599773363684397,
+     "reward": 0.8617187738418579
+    },
+    {
+     "step": 250,
+     "ok": 276,
+     "min_margin": -1.000030517578125,
+     "drift": 0.007916431142059322,
+     "reward": 0.8359375
+    },
+    {
+     "step": 260,
+     "ok": 274,
+     "min_margin": -1.000030517578125,
+     "drift": 0.008233087109491612,
+     "reward": 0.8296875357627869
+    },
+    {
+     "step": 270,
+     "ok": 270,
+     "min_margin": -1.000030517578125,
+     "drift": 0.00854974508400908,
+     "reward": 0.827343761920929
+    },
+    {
+     "step": 280,
+     "ok": 270,
+     "min_margin": -1.000030517578125,
+     "drift": 0.008866402388703235,
+     "reward": 0.823046863079071
+    },
+    {
+     "step": 290,
+     "ok": 268,
+     "min_margin": -1.0,
+     "drift": 0.009183059489028129,
+     "reward": 0.817578136920929
+    },
+    {
+     "step": 300,
+     "ok": 263,
+     "min_margin": -1.000030517578125,
+     "drift": 0.009499340334625435,
+     "reward": 0.805859386920929
+    },
+    {
+     "step": 310,
+     "ok": 257,
+     "min_margin": -1.000030517578125,
+     "drift": 0.009814111474718862,
+     "reward": 0.7890625
+    },
+    {
+     "step": 320,
+     "ok": 256,
+     "min_margin": -1.000030517578125,
+     "drift": 0.01012888471870142,
+     "reward": 0.7855468988418579
+    },
+    {
+     "step": 330,
+     "ok": 251,
+     "min_margin": -1.0,
+     "drift": 0.0104436567412486,
+     "reward": 0.7660156488418579
+    },
+    {
+     "step": 340,
+     "ok": 248,
+     "min_margin": -1.0,
+     "drift": 0.01075842900217738,
+     "reward": 0.7562500238418579
+    },
+    {
+     "step": 350,
+     "ok": 244,
+     "min_margin": -1.0,
+     "drift": 0.011073200824080637,
+     "reward": 0.744140625
+    },
+    {
+     "step": 360,
+     "ok": 242,
+     "min_margin": -1.000030517578125,
+     "drift": 0.011387972882279301,
+     "reward": 0.739062488079071
+    },
+    {
+     "step": 370,
+     "ok": 241,
+     "min_margin": -1.0,
+     "drift": 0.011702746401167878,
+     "reward": 0.7386718988418579
+    },
+    {
+     "step": 380,
+     "ok": 238,
+     "min_margin": -1.0,
+     "drift": 0.012017518238738019,
+     "reward": 0.732421875
+    },
+    {
+     "step": 390,
+     "ok": 236,
+     "min_margin": -1.0,
+     "drift": 0.012332290293710007,
+     "reward": 0.7242187857627869
+    },
+    {
+     "step": 400,
+     "ok": 235,
+     "min_margin": -1.0,
+     "drift": 0.012647062549851132,
+     "reward": 0.723828136920929
+    },
+    {
+     "step": 410,
+     "ok": 233,
+     "min_margin": -1.0,
+     "drift": 0.01296183443116848,
+     "reward": 0.7144531607627869
+    },
+    {
+     "step": 420,
+     "ok": 232,
+     "min_margin": -1.0,
+     "drift": 0.01327660760840708,
+     "reward": 0.708984375
+    },
+    {
+     "step": 430,
+     "ok": 229,
+     "min_margin": -1.0,
+     "drift": 0.013591380920854977,
+     "reward": 0.705078125
+    },
+    {
+     "step": 440,
+     "ok": 226,
+     "min_margin": -1.0,
+     "drift": 0.01390615174323768,
+     "reward": 0.690234363079071
+    },
+    {
+     "step": 450,
+     "ok": 224,
+     "min_margin": -1.0,
+     "drift": 0.014220924334003385,
+     "reward": 0.6859375238418579
+    },
+    {
+     "step": 460,
+     "ok": 224,
+     "min_margin": -1.0,
+     "drift": 0.014535697076594807,
+     "reward": 0.686718761920929
+    },
+    {
+     "step": 470,
+     "ok": 222,
+     "min_margin": -1.0,
+     "drift": 0.014850469471409606,
+     "reward": 0.684765636920929
+    },
+    {
+     "step": 480,
+     "ok": 221,
+     "min_margin": -1.0000152587890625,
+     "drift": 0.015165241540103316,
+     "reward": 0.678515613079071
+    },
+    {
+     "step": 490,
+     "ok": 219,
+     "min_margin": -1.0,
+     "drift": 0.015480013772592761,
+     "reward": 0.6722656488418579
+    },
+    {
+     "step": 500,
+     "ok": 217,
+     "min_margin": -1.0000152587890625,
+     "drift": 0.01579478523777381,
+     "reward": 0.66796875
+    },
+    {
+     "step": 510,
+     "ok": 217,
+     "min_margin": -1.0000152587890625,
+     "drift": 0.016109560045517068,
+     "reward": 0.6675781607627869
+    },
+    {
+     "step": 520,
+     "ok": 216,
+     "min_margin": -1.0000152587890625,
+     "drift": 0.016424332244658554,
+     "reward": 0.663281261920929
+    },
+    {
+     "step": 530,
+     "ok": 215,
+     "min_margin": -1.0000152587890625,
+     "drift": 0.016739103721032707,
+     "reward": 0.658203125
+    },
+    {
+     "step": 540,
+     "ok": 214,
+     "min_margin": -1.000030517578125,
+     "drift": 0.01705387622124254,
+     "reward": 0.6558594107627869
+    },
+    {
+     "step": 550,
+     "ok": 214,
+     "min_margin": -1.000030517578125,
+     "drift": 0.017368648013969937,
+     "reward": 0.6546875238418579
+    },
+    {
+     "step": 560,
+     "ok": 213,
+     "min_margin": -1.000274658203125,
+     "drift": 0.017683419959908263,
+     "reward": 0.653124988079071
+    },
+    {
+     "step": 570,
+     "ok": 213,
+     "min_margin": -1.005828857421875,
+     "drift": 0.01799819285953988,
+     "reward": 0.655468761920929
+    },
+    {
+     "step": 580,
+     "ok": 212,
+     "min_margin": -1.115264892578125,
+     "drift": 0.018312966663687046,
+     "reward": 0.6527343988418579
+    },
+    {
+     "step": 590,
+     "ok": 210,
+     "min_margin": -2.2513427734375,
+     "drift": 0.01862773663931991,
+     "reward": 0.6441406607627869
+    },
+    {
+     "step": 600,
+     "ok": 208,
+     "min_margin": -3.8572998046875,
+     "drift": 0.018942510659443797,
+     "reward": 0.640625
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "AGNOSTIC(no reward)/adamw/wd0",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "wd": 0.0,
+    "reward_aligned": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.1,
+   "seed": 0,
+   "steps_run": 600,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 320,
+   "holds": true,
+   "recovers": false,
+   "final_min_margin": 1.0,
+   "max_grad_into_graft": 0.0,
+   "steps_with_nonzero_graft_grad": 0,
+   "min_reward": 0.9605469107627869,
+   "final_reward": 0.97265625,
+   "max_drift": 0.0,
+   "final_drift": 0.0,
+   "genuine": false,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "frozen",
+   "per_param_final_drift": {
+    "out_gain": 0.0,
+    "W_key_operand_lanes": 0.0,
+    "W_key_bias_lane": 0.0,
+    "W_key_flag_lanes": 0.0
+   },
+   "max_graft_param_step": 0.0,
+   "mean_graft_param_step": 0.0,
+   "mean_global_clip_scale": 1.0,
+   "min_global_clip_scale": 1.0,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.97265625
+    },
+    {
+     "step": 20,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9703125357627869
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.969921886920929
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9750000238418579
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.971484363079071
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.966015636920929
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9683594107627869
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.967968761920929
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9664062857627869
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.967968761920929
+    },
+    {
+     "step": 130,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.969921886920929
+    },
+    {
+     "step": 140,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 150,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.966796875
+    },
+    {
+     "step": 160,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9722656607627869
+    },
+    {
+     "step": 170,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9664062857627869
+    },
+    {
+     "step": 180,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.977343738079071
+    },
+    {
+     "step": 190,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9710937738418579
+    },
+    {
+     "step": 200,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.970703125
+    },
+    {
+     "step": 210,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9730468988418579
+    },
+    {
+     "step": 220,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9671875238418579
+    },
+    {
+     "step": 230,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9730468988418579
+    },
+    {
+     "step": 240,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9800781607627869
+    },
+    {
+     "step": 250,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.963671863079071
+    },
+    {
+     "step": 260,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.967578113079071
+    },
+    {
+     "step": 270,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9730468988418579
+    },
+    {
+     "step": 280,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9703125357627869
+    },
+    {
+     "step": 290,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9683594107627869
+    },
+    {
+     "step": 300,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9730468988418579
+    },
+    {
+     "step": 310,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.969921886920929
+    },
+    {
+     "step": 320,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.975390613079071
+    },
+    {
+     "step": 330,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.967968761920929
+    },
+    {
+     "step": 340,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.963671863079071
+    },
+    {
+     "step": 350,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9703125357627869
+    },
+    {
+     "step": 360,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.969531238079071
+    },
+    {
+     "step": 370,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.967578113079071
+    },
+    {
+     "step": 380,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9683594107627869
+    },
+    {
+     "step": 390,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.969531238079071
+    },
+    {
+     "step": 400,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.975781261920929
+    },
+    {
+     "step": 410,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.971484363079071
+    },
+    {
+     "step": 420,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9769531488418579
+    },
+    {
+     "step": 430,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.969921886920929
+    },
+    {
+     "step": 440,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9664062857627869
+    },
+    {
+     "step": 450,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.96875
+    },
+    {
+     "step": 460,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9710937738418579
+    },
+    {
+     "step": 470,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9742187857627869
+    },
+    {
+     "step": 480,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9742187857627869
+    },
+    {
+     "step": 490,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.971875011920929
+    },
+    {
+     "step": 500,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.973437488079071
+    },
+    {
+     "step": 510,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.973828136920929
+    },
+    {
+     "step": 520,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.971484363079071
+    },
+    {
+     "step": 530,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.971875011920929
+    },
+    {
+     "step": 540,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 550,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.97265625
+    },
+    {
+     "step": 560,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.971484363079071
+    },
+    {
+     "step": 570,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.97265625
+    },
+    {
+     "step": 580,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9683594107627869
+    },
+    {
+     "step": 590,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.9691406488418579
+    },
+    {
+     "step": 600,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": 0.97265625
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,497 @@
+{
+ "summary": {
+  "frozen / 120 steps": {
+   "none/adamw": {
+    "cells": {
+     "0.001": "3H0R0B",
+     "0.003": "3H0R0B",
+     "0.01": "1H1R1B(312)",
+     "0.03": "0H1R2B(200)",
+     "0.1": "0H1R2B(177)",
+     "0.3": "0H0R3B(156)",
+     "1": "0H0R3B(106)sat",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.003,
+    "highest_lr_genuine_final_exact": 0.003
+   },
+   "clip1e-1/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "2H1R0B",
+     "0.03": "0H1R2B(272)",
+     "0.1": "0H1R2B(177)",
+     "0.3": "0H0R3B(156)",
+     "1": "0H0R3B(106)sat",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": 0.01
+   },
+   "clip1e-3/adamw": {
+    "cells": {
+     "0.001": "3H0R0B",
+     "0.003": "3H0R0B",
+     "0.01": "2H1R0B",
+     "0.03": "0H1R2B(272)",
+     "0.1": "0H0R3B(194)",
+     "0.3": "0H0R3B(160)",
+     "1": "0H0R3B(159)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.003,
+    "highest_lr_genuine_final_exact": 0.01
+   },
+   "grouplr0.1/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "0H2R1B(303)",
+     "0.3": "0H3R0B",
+     "1": "0H0R3B(167)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.03,
+    "highest_lr_genuine_final_exact": 0.3
+   },
+   "grouplr0.01/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "3H0R0B",
+     "1": "2H1R0B",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.3,
+    "highest_lr_genuine_final_exact": 1.0
+   },
+   "margin1/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "1H2R0B",
+     "0.03": "0H1R2B(192)",
+     "0.1": "0H0R3B(167)",
+     "0.3": "0H0R3B(153)",
+     "1": "0H0R3B(105)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": 0.01
+   },
+   "margin10-m0.9/adamw": {
+    "cells": {
+     "0.001": "3H0R0B",
+     "0.003": "3H0R0B",
+     "0.01": "2H0R1B(277)",
+     "0.03": "0H1R2B(183)",
+     "0.1": "0H1R2B(173)",
+     "0.3": "0H0R3B(152)",
+     "1": "0H0R3B(105)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.003,
+    "highest_lr_genuine_final_exact": 0.003
+   },
+   "luttemp200/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "1H1R1B(312)",
+     "0.03": "0H1R2B(200)",
+     "0.1": "0H1R2B(177)",
+     "0.3": "0H0R3B(156)",
+     "1": "0H0R3B(106)sat",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "none/sgd": {
+    "cells": {
+     "0.001": "3H0R0B",
+     "0.003": "2H0R1B(315)",
+     "0.01": "0H0R3B(191)",
+     "0.03": "0H0R3B(183)",
+     "0.1": "0H0R3B(166)",
+     "0.3": "0H0R3B(162)",
+     "1": "0H0R3B(104)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.001,
+    "highest_lr_genuine_final_exact": 0.001
+   },
+   "clip1e-1/sgd": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "0H0R3B(233)",
+     "0.3": "0H0R3B(161)",
+     "1": "0H0R3B(156)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.03,
+    "highest_lr_genuine_final_exact": 0.03
+   },
+   "clip1e-3/sgd": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "1H2R0B",
+     "1": "0H0R3B(305)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.1,
+    "highest_lr_genuine_final_exact": 0.3
+   },
+   "grouplr0.01/sgd": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "3H0R0B",
+     "1": "1H0R2B(224)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.3,
+    "highest_lr_genuine_final_exact": 0.3
+   },
+   "margin10-m0.9/sgd": {
+    "cells": {
+     "0.001": "3H0R0B",
+     "0.003": "2H0R1B(315)",
+     "0.01": "0H0R3B(191)",
+     "0.03": "0H0R3B(173)",
+     "0.1": "0H0R3B(166)",
+     "0.3": "0H0R3B(160)",
+     "1": "0H0R3B(153)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.001,
+    "highest_lr_genuine_final_exact": 0.001
+   },
+   "clip1e-3+margin10/sgd": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "3H0R0B",
+     "1": "0H0R3B(317)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.3,
+    "highest_lr_genuine_final_exact": 0.3
+   },
+   "grouplr0.01+margin10/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "3H0R0B",
+     "1": "2H1R0B",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.3,
+    "highest_lr_genuine_final_exact": 1.0
+   },
+   "normlanes/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "1H1R1B(312)",
+     "0.03": "0H1R2B(200)",
+     "0.1": "0H1R2B(177)",
+     "0.3": "0H0R3B(156)",
+     "1": "0H0R3B(106)sat",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "normlanes/sgd": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "0H0R3B(191)",
+     "0.03": "0H0R3B(183)",
+     "0.1": "0H0R3B(166)",
+     "0.3": "0H0R3B(160)",
+     "1": "0H0R3B(155)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "normlanes+margin10/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "2H0R1B(277)",
+     "0.03": "0H1R2B(183)",
+     "0.1": "0H1R2B(174)",
+     "0.3": "0H0R3B(168)",
+     "1": "0H0R3B(162)",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "normgain/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "0H0R3B(240)",
+     "0.3": "0H0R3B(160)",
+     "1": "0H0R3B(161)",
+     "3": "0H0R3B(161)sat"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.03,
+    "highest_lr_genuine_final_exact": 0.03
+   },
+   "normlanes+normgain/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "0H0R3B(161)",
+     "1": "0H0R3B(160)",
+     "3": "0H0R3B(161)sat"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.1,
+    "highest_lr_genuine_final_exact": 0.1
+   },
+   "normlanes+normgain/sgd": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "1H2R0B",
+     "1": "0H0R3B(229)",
+     "3": "0H0R3B(162)"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.1,
+    "highest_lr_genuine_final_exact": 0.3
+   },
+   "normlanes+normgain+margin10/adamw": {
+    "cells": {
+     "0.001": "-",
+     "0.003": "-",
+     "0.01": "3H0R0B",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "0H0R3B(267)",
+     "1": "0H0R3B(191)",
+     "3": "0H0R3B(167)"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.1,
+    "highest_lr_genuine_final_exact": 0.1
+   }
+  },
+  "frozen / 600 steps": {
+   "none/adamw": {
+    "cells": {
+     "0.003": "3H0R0B",
+     "0.01": "0H2R1B(305)",
+     "0.03": "-",
+     "0.1": "-",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.003,
+    "highest_lr_genuine_final_exact": 0.003
+   },
+   "grouplr0.01/adamw": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.1,
+    "highest_lr_genuine_final_exact": 0.1
+   },
+   "normlanes+normgain/adamw/wd0": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "3H0R0B",
+     "0.1": "3H0R0B",
+     "0.3": "3H0R0B",
+     "1": "3H0R0B",
+     "3": "0H0R3B(236)sat"
+    },
+    "highest_lr_genuine_holds_all_probes": 1.0,
+    "highest_lr_genuine_final_exact": 1.0
+   },
+   "AGNOSTIC(no reward)/adamw": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "-",
+     "0.1": "0H0R1B(208)sat",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "AGNOSTIC(no reward)/adamw/wd0": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "-",
+     "0.1": "1H0R0Bsat",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "normgain/adamw": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "0H0R3B(201)",
+     "0.1": "0H0R3B(162)",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "normlanes+normgain/adamw": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "0H2R1B(281)",
+     "0.1": "0H0R3B(165)",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "normlanes+normgain+margin10/adamw": {
+    "cells": {
+     "0.003": "-",
+     "0.01": "-",
+     "0.03": "0H3R0B",
+     "0.1": "0H3R0B",
+     "0.3": "-",
+     "1": "-",
+     "3": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": 0.1
+   }
+  },
+  "fullproto-adamw (pre-cap, early-stop on) / <=120 steps": {
+   "none/adamw": {
+    "cells": {
+     "0.01": "0H1R0B",
+     "0.03": "0H0R1B(167)",
+     "0.1": "0H0R1B(163)",
+     "0.3": "0H0R1B(106)",
+     "1": "0H0R1B(106)sat"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": 0.01
+   },
+   "clip1e-1/adamw": {
+    "cells": {
+     "0.01": "-",
+     "0.03": "0H0R1B(167)",
+     "0.1": "-",
+     "0.3": "0H0R1B(106)",
+     "1": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "clip1e-3/adamw": {
+    "cells": {
+     "0.01": "1H0R0B",
+     "0.03": "-",
+     "0.1": "0H0R1B(175)",
+     "0.3": "-",
+     "1": "0H0R1B(106)sat"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.01,
+    "highest_lr_genuine_final_exact": 0.01
+   },
+   "grouplr0.1/adamw": {
+    "cells": {
+     "0.01": "-",
+     "0.03": "1H0R0B",
+     "0.1": "-",
+     "0.3": "0H0R1B(166)",
+     "1": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.03,
+    "highest_lr_genuine_final_exact": 0.03
+   },
+   "grouplr0.01/adamw": {
+    "cells": {
+     "0.01": "1H0R0B",
+     "0.03": "-",
+     "0.1": "-",
+     "0.3": "-",
+     "1": "-"
+    },
+    "highest_lr_genuine_holds_all_probes": 0.01,
+    "highest_lr_genuine_final_exact": 0.01
+   }
+  },
+  "partial / 120 steps": {
+   "partial-host/shared-clip/adamw": {
+    "cells": {
+     "0.01": "0H2R1B(297)",
+     "0.03": "0H2R1B(289)"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   },
+   "partial-host/split-clip/adamw": {
+    "cells": {
+     "0.01": "1H1R1B(312)",
+     "0.03": "0H1R2B(200)"
+    },
+    "highest_lr_genuine_holds_all_probes": null,
+    "highest_lr_genuine_final_exact": null
+   }
+  }
+ },
+ "n_runs": 431,
+ "n_fullproto": 13
+}

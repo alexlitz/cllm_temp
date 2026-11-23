@@ -1,0 +1,133 @@
+{
+ "host": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dev": "cuda:1",
+ "steps": 120,
+ "runs": [
+  {
+   "lever": {
+    "name": "none/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8
+   },
+   "lr": 0.03,
+   "seed": 0,
+   "steps_run": 30,
+   "final": "167/320",
+   "final_ok": 167,
+   "n": 320,
+   "min_ok_over_probes": 166,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -137.1903076171875,
+   "max_grad_into_graft": 2.493382947482522,
+   "steps_with_nonzero_graft_grad": 30,
+   "min_reward": 0.500781238079071,
+   "final_reward": 0.5160156488418579,
+   "max_drift": 0.09603085425401545,
+   "final_drift": 0.04597934562440339,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": 30,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 166,
+     "min_margin": -595.817138671875,
+     "drift": 0.09603085425401545,
+     "reward": 0.5042968988418579
+    },
+    {
+     "step": 20,
+     "ok": 166,
+     "min_margin": -495.92919921875,
+     "drift": 0.08756098998918387,
+     "reward": 0.508984386920929
+    },
+    {
+     "step": 30,
+     "ok": 167,
+     "min_margin": -137.1903076171875,
+     "drift": 0.04597934562440339,
+     "reward": 0.5160156488418579
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "none/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8
+   },
+   "lr": 0.3,
+   "seed": 0,
+   "steps_run": 30,
+   "final": "106/320",
+   "final_ok": 106,
+   "n": 320,
+   "min_ok_over_probes": 106,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -50859.670417785645,
+   "max_grad_into_graft": 2.493382947482522,
+   "steps_with_nonzero_graft_grad": 30,
+   "min_reward": 0.3316406309604645,
+   "final_reward": 0.33320313692092896,
+   "max_drift": 1.395606552797534,
+   "final_drift": 1.395606552797534,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": 30,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 106,
+     "min_margin": -41932.15003967285,
+     "drift": 1.1070962277192846,
+     "reward": 0.333984375
+    },
+    {
+     "step": 20,
+     "ok": 106,
+     "min_margin": -49164.472091674805,
+     "drift": 1.3311613116484835,
+     "reward": 0.333984375
+    },
+    {
+     "step": 30,
+     "ok": 106,
+     "min_margin": -50859.670417785645,
+     "drift": 1.395606552797534,
+     "reward": 0.33320313692092896
+    }
+   ]
+  }
+ ]
+}

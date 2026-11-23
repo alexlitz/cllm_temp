@@ -1,0 +1,1689 @@
+{
+ "host": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dev": "cuda:0",
+ "steps": 120,
+ "host_mode": "partial",
+ "peak_vram_gb": 2.8720040321350098,
+ "runs": [
+  {
+   "lever": {
+    "name": "partial-host/shared-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.01,
+   "seed": 0,
+   "steps_run": 120,
+   "final": "297/320",
+   "final_ok": 297,
+   "n": 320,
+   "min_ok_over_probes": 271,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -0.0863037109375,
+   "max_grad_into_graft": 101.48610588400759,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5492187738418579,
+   "final_reward": 0.9710937738418579,
+   "max_drift": 0.0027720879542766784,
+   "final_drift": 0.0021726499982029322,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.002138354117050767,
+    "W_key_operand_lanes": 0.00012159347534179688,
+    "W_key_bias_lane": 3.8134328401924493e-20,
+    "W_key_flag_lanes": 0.00012159347534179688
+   },
+   "max_graft_param_step": 0.009999997913837433,
+   "mean_graft_param_step": 0.0014945743101028104,
+   "mean_global_clip_scale": 0.025453040265849273,
+   "min_global_clip_scale": 0.0028613140266821376,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 271,
+     "min_margin": -0.408111572265625,
+     "drift": 0.0027720879542766784,
+     "reward": 0.651171863079071
+    },
+    {
+     "step": 20,
+     "ok": 271,
+     "min_margin": -0.367706298828125,
+     "drift": 0.002682543140451885,
+     "reward": 0.932812511920929
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.537353515625,
+     "drift": 0.0009122087544650505,
+     "reward": 0.860546886920929
+    },
+    {
+     "step": 40,
+     "ok": 287,
+     "min_margin": -0.172943115234375,
+     "drift": 0.0023125793997325486,
+     "reward": 0.946093738079071
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 0.621337890625,
+     "drift": 0.0007624900693942985,
+     "reward": 0.9039062857627869
+    },
+    {
+     "step": 60,
+     "ok": 284,
+     "min_margin": -0.20166015625,
+     "drift": 0.0023640139061523895,
+     "reward": 0.951171875
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.554412841796875,
+     "drift": 0.0009020341106217872,
+     "reward": 0.889453113079071
+    },
+    {
+     "step": 80,
+     "ok": 296,
+     "min_margin": -0.103302001953125,
+     "drift": 0.002186962359200339,
+     "reward": 0.953125
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.640899658203125,
+     "drift": 0.0007634773956289737,
+     "reward": 0.911328136920929
+    },
+    {
+     "step": 100,
+     "ok": 286,
+     "min_margin": -0.181182861328125,
+     "drift": 0.0023381318276453618,
+     "reward": 0.955859363079071
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.572265625,
+     "drift": 0.000909771785241325,
+     "reward": 0.90234375
+    },
+    {
+     "step": 120,
+     "ok": 297,
+     "min_margin": -0.0863037109375,
+     "drift": 0.0021726499982029322,
+     "reward": 0.9710937738418579
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/shared-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.01,
+   "seed": 1,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 217,
+   "holds": false,
+   "recovers": true,
+   "final_min_margin": 0.554107666015625,
+   "max_grad_into_graft": 96.99030939834917,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5777344107627869,
+   "final_reward": 0.9886718988418579,
+   "max_drift": 0.004903928553454979,
+   "final_drift": 0.000958255611970015,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0008777266484685242,
+    "W_key_operand_lanes": 0.00012159347534179688,
+    "W_key_bias_lane": 1.2142621066426898e-19,
+    "W_key_flag_lanes": 0.00012159347534179688
+   },
+   "max_graft_param_step": 0.009999996982514858,
+   "mean_graft_param_step": 0.001330255794042993,
+   "mean_global_clip_scale": 0.08959999780916682,
+   "min_global_clip_scale": 0.002861553903761911,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 320,
+     "min_margin": 0.45770263671875,
+     "drift": 0.0010638428956783396,
+     "reward": 0.799609363079071
+    },
+    {
+     "step": 20,
+     "ok": 251,
+     "min_margin": -0.69171142578125,
+     "drift": 0.0033306841177704266,
+     "reward": 0.973437488079071
+    },
+    {
+     "step": 30,
+     "ok": 217,
+     "min_margin": -1.500518798828125,
+     "drift": 0.004903928553454979,
+     "reward": 0.6363281607627869
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 0.23077392578125,
+     "drift": 0.0015137076740015015,
+     "reward": 0.833203136920929
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 0.52813720703125,
+     "drift": 0.0009390257162622649,
+     "reward": 0.9742187857627869
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.02227783203125,
+     "drift": 0.00192672203698917,
+     "reward": 0.79296875
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.517059326171875,
+     "drift": 0.0009731224947747188,
+     "reward": 0.977734386920929
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.079010009765625,
+     "drift": 0.00182392351170704,
+     "reward": 0.80859375
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.6123046875,
+     "drift": 0.000815861911200431,
+     "reward": 0.8910156488418579
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.830810546875,
+     "drift": 0.00046220336375224307,
+     "reward": 0.978515625
+    },
+    {
+     "step": 110,
+     "ok": 266,
+     "min_margin": -0.498809814453125,
+     "drift": 0.0029599201973246328,
+     "reward": 0.9164062738418579
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.554107666015625,
+     "drift": 0.000958255611970015,
+     "reward": 0.9886718988418579
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/shared-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.01,
+   "seed": 2,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 232,
+   "holds": false,
+   "recovers": true,
+   "final_min_margin": 0.21337890625,
+   "max_grad_into_graft": 105.80821295952173,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5367187857627869,
+   "final_reward": 0.982421875,
+   "max_drift": 0.004201044900266305,
+   "final_drift": 0.0015895975845642886,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0015423912554979324,
+    "W_key_operand_lanes": 0.00012159347534179688,
+    "W_key_bias_lane": 7.076115257615168e-20,
+    "W_key_flag_lanes": 0.00012159347534179688
+   },
+   "max_graft_param_step": 0.009999998845160007,
+   "mean_graft_param_step": 0.0015138585023426762,
+   "mean_global_clip_scale": 0.0277348968810942,
+   "min_global_clip_scale": 0.002861315275937743,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 232,
+     "min_margin": -1.1424560546875,
+     "drift": 0.004201044900266305,
+     "reward": 0.686718761920929
+    },
+    {
+     "step": 20,
+     "ok": 320,
+     "min_margin": 0.1949462890625,
+     "drift": 0.0015860566918822613,
+     "reward": 0.9488281607627869
+    },
+    {
+     "step": 30,
+     "ok": 304,
+     "min_margin": -0.051422119140625,
+     "drift": 0.0020719004509703364,
+     "reward": 0.8648437857627869
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 0.13726806640625,
+     "drift": 0.0016965063975536866,
+     "reward": 0.973437488079071
+    },
+    {
+     "step": 50,
+     "ok": 281,
+     "min_margin": -0.21044921875,
+     "drift": 0.002378868402094098,
+     "reward": 0.8375000357627869
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.437408447265625,
+     "drift": 0.001123983471894592,
+     "reward": 0.959765613079071
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.0838623046875,
+     "drift": 0.0018173317355085097,
+     "reward": 0.895703136920929
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.1888427734375,
+     "drift": 0.0016110435096449841,
+     "reward": 0.9765625
+    },
+    {
+     "step": 90,
+     "ok": 289,
+     "min_margin": -0.148040771484375,
+     "drift": 0.0022694796716679843,
+     "reward": 0.8558593988418579
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.424285888671875,
+     "drift": 0.001177770985163112,
+     "reward": 0.973828136920929
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.083282470703125,
+     "drift": 0.001838663217968558,
+     "reward": 0.907421886920929
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.21337890625,
+     "drift": 0.0015895975845642886,
+     "reward": 0.982421875
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/shared-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.03,
+   "seed": 0,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 186,
+   "holds": false,
+   "recovers": true,
+   "final_min_margin": 0.709991455078125,
+   "max_grad_into_graft": 108.43347885195558,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.505078136920929,
+   "final_reward": 0.835156261920929,
+   "max_drift": 0.012572187402356686,
+   "final_drift": 0.0012668494649497209,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0005709033575840294,
+    "W_key_operand_lanes": 0.00035762786865234375,
+    "W_key_bias_lane": 2.6621669814496323e-17,
+    "W_key_flag_lanes": 0.00035762786865234375
+   },
+   "max_graft_param_step": 0.029999995604157448,
+   "mean_graft_param_step": 0.0033773895110546922,
+   "mean_global_clip_scale": 0.11691352982513843,
+   "min_global_clip_scale": 0.0055176371419420915,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 186,
+     "min_margin": -10.007720947265625,
+     "drift": 0.012572187402356686,
+     "reward": 0.667187511920929
+    },
+    {
+     "step": 20,
+     "ok": 320,
+     "min_margin": 0.95794677734375,
+     "drift": 0.00020572021715702018,
+     "reward": 0.676562488079071
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.669097900390625,
+     "drift": 0.0007100765149252341,
+     "reward": 0.8042969107627869
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 0.23992919921875,
+     "drift": 0.0015429989214913158,
+     "reward": 0.9292969107627869
+    },
+    {
+     "step": 50,
+     "ok": 271,
+     "min_margin": -0.39361572265625,
+     "drift": 0.002783529653784789,
+     "reward": 0.985156238079071
+    },
+    {
+     "step": 60,
+     "ok": 253,
+     "min_margin": -0.66278076171875,
+     "drift": 0.0033090427152448077,
+     "reward": 0.985546886920929
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.46551513671875,
+     "drift": 0.0012418329168588749,
+     "reward": 0.9765625
+    },
+    {
+     "step": 80,
+     "ok": 234,
+     "min_margin": -1.07037353515625,
+     "drift": 0.0041290117825235435,
+     "reward": 0.947265625
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.439727783203125,
+     "drift": 0.001387915193606319,
+     "reward": 0.858593761920929
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.422821044921875,
+     "drift": 0.0014761697636618228,
+     "reward": 0.9097656607627869
+    },
+    {
+     "step": 110,
+     "ok": 270,
+     "min_margin": -0.404998779296875,
+     "drift": 0.0029435373097232696,
+     "reward": 0.9886718988418579
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.709991455078125,
+     "drift": 0.0012668494649497209,
+     "reward": 0.835156261920929
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/shared-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.03,
+   "seed": 1,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 176,
+   "holds": false,
+   "recovers": true,
+   "final_min_margin": 0.4202880859375,
+   "max_grad_into_graft": 107.31330081238765,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5140625238418579,
+   "final_reward": 0.966796875,
+   "max_drift": 0.02003740697112182,
+   "final_drift": 0.0016034207281172292,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0011366534745320678,
+    "W_key_operand_lanes": 0.00035762786865234375,
+    "W_key_bias_lane": 7.566888763212997e-17,
+    "W_key_flag_lanes": 0.00035762786865234375
+   },
+   "max_graft_param_step": 0.029999990016222,
+   "mean_graft_param_step": 0.0034870524728224457,
+   "mean_global_clip_scale": 0.12547446522757252,
+   "min_global_clip_scale": 0.005518032496745518,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 176,
+     "min_margin": -26.08795166015625,
+     "drift": 0.02003740697112182,
+     "reward": 0.5355468988418579
+    },
+    {
+     "step": 20,
+     "ok": 203,
+     "min_margin": -2.45855712890625,
+     "drift": 0.006334781664674965,
+     "reward": 0.5859375
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.76025390625,
+     "drift": 0.00054859315913206,
+     "reward": 0.6937500238418579
+    },
+    {
+     "step": 40,
+     "ok": 215,
+     "min_margin": -1.78887939453125,
+     "drift": 0.005502944755766276,
+     "reward": 0.748046875
+    },
+    {
+     "step": 50,
+     "ok": 297,
+     "min_margin": -0.081329345703125,
+     "drift": 0.002171968003643359,
+     "reward": 0.692578136920929
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.725189208984375,
+     "drift": 0.0007825507772810802,
+     "reward": 0.9878906607627869
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.810577392578125,
+     "drift": 0.0007578124972990445,
+     "reward": 0.987109363079071
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.857635498046875,
+     "drift": 0.0008043579080606731,
+     "reward": 0.990234375
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.8831787109375,
+     "drift": 0.0008788059485156486,
+     "reward": 0.9937500357627869
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.9210205078125,
+     "drift": 0.0009551600370216701,
+     "reward": 0.9898437857627869
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.944854736328125,
+     "drift": 0.001042296708031396,
+     "reward": 0.9937500357627869
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.4202880859375,
+     "drift": 0.0016034207281172292,
+     "reward": 0.966796875
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/shared-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "shared"
+   },
+   "lr": 0.03,
+   "seed": 2,
+   "steps_run": 120,
+   "final": "289/320",
+   "final_ok": 289,
+   "n": 320,
+   "min_ok_over_probes": 187,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -0.1337890625,
+   "max_grad_into_graft": 104.96524257313703,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.506640613079071,
+   "final_reward": 0.91015625,
+   "max_drift": 0.01232830094948978,
+   "final_drift": 0.0024942579186343415,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0022231386974453926,
+    "W_key_operand_lanes": 0.00035762786865234375,
+    "W_key_bias_lane": 6.5796659074877e-17,
+    "W_key_flag_lanes": 0.00035762786865234375
+   },
+   "max_graft_param_step": 0.029999997466802597,
+   "mean_graft_param_step": 0.0043151675616779055,
+   "mean_global_clip_scale": 0.10379399833799074,
+   "min_global_clip_scale": 0.0055169195156566245,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 191,
+     "min_margin": -6.145477294921875,
+     "drift": 0.009899807763414065,
+     "reward": 0.571484386920929
+    },
+    {
+     "step": 20,
+     "ok": 187,
+     "min_margin": -9.859130859375,
+     "drift": 0.01232830094948978,
+     "reward": 0.560546875
+    },
+    {
+     "step": 30,
+     "ok": 270,
+     "min_margin": -0.382232666015625,
+     "drift": 0.0027249688924328727,
+     "reward": 0.844921886920929
+    },
+    {
+     "step": 40,
+     "ok": 226,
+     "min_margin": -1.2713623046875,
+     "drift": 0.004469639454899824,
+     "reward": 0.79296875
+    },
+    {
+     "step": 50,
+     "ok": 192,
+     "min_margin": -5.0244140625,
+     "drift": 0.008860258148245002,
+     "reward": 0.5980468988418579
+    },
+    {
+     "step": 60,
+     "ok": 289,
+     "min_margin": -0.132659912109375,
+     "drift": 0.0022917620286393614,
+     "reward": 0.895703136920929
+    },
+    {
+     "step": 70,
+     "ok": 232,
+     "min_margin": -1.1448974609375,
+     "drift": 0.004257137375961818,
+     "reward": 0.821484386920929
+    },
+    {
+     "step": 80,
+     "ok": 194,
+     "min_margin": -4.70623779296875,
+     "drift": 0.00856895600465663,
+     "reward": 0.5921875238418579
+    },
+    {
+     "step": 90,
+     "ok": 289,
+     "min_margin": -0.13336181640625,
+     "drift": 0.0023786924137735037,
+     "reward": 0.9105468988418579
+    },
+    {
+     "step": 100,
+     "ok": 232,
+     "min_margin": -1.12847900390625,
+     "drift": 0.004278623079811549,
+     "reward": 0.827343761920929
+    },
+    {
+     "step": 110,
+     "ok": 194,
+     "min_margin": -4.60321044921875,
+     "drift": 0.00849821321783114,
+     "reward": 0.591796875
+    },
+    {
+     "step": 120,
+     "ok": 289,
+     "min_margin": -0.1337890625,
+     "drift": 0.0024942579186343415,
+     "reward": 0.91015625
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/split-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "split"
+   },
+   "lr": 0.01,
+   "seed": 0,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 320,
+   "holds": true,
+   "recovers": false,
+   "final_min_margin": 0.94342041015625,
+   "max_grad_into_graft": 92.73981265649883,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.583203136920929,
+   "final_reward": 0.9789062738418579,
+   "max_drift": 0.0015591800763250672,
+   "final_drift": 0.0004001969804528395,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.00011094093497376889,
+    "W_key_operand_lanes": 0.00012159347534179688,
+    "W_key_bias_lane": 2.060262758341918e-19,
+    "W_key_flag_lanes": 0.00012159347534179688
+   },
+   "max_graft_param_step": 0.009999999776482582,
+   "mean_graft_param_step": 0.0010617575842237178,
+   "mean_global_clip_scale": 0.14669637447988088,
+   "min_global_clip_scale": 0.010782855266707268,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 320,
+     "min_margin": 0.989227294921875,
+     "drift": 3.8421952818792165e-05,
+     "reward": 0.9703125357627869
+    },
+    {
+     "step": 20,
+     "ok": 320,
+     "min_margin": 0.469482421875,
+     "drift": 0.0010422042158688939,
+     "reward": 0.9632812738418579
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.77496337890625,
+     "drift": 0.0004533496368072062,
+     "reward": 0.924609363079071
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 0.802978515625,
+     "drift": 0.00040700169378919416,
+     "reward": 0.979296863079071
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 0.824798583984375,
+     "drift": 0.00038021988377893887,
+     "reward": 0.96484375
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.940216064453125,
+     "drift": 0.00022542126580427023,
+     "reward": 0.9468750357627869
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.43359375,
+     "drift": 0.001133048935177362,
+     "reward": 0.8140625357627869
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.21563720703125,
+     "drift": 0.0015591800763250672,
+     "reward": 0.766406238079071
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.63763427734375,
+     "drift": 0.0007694417454598037,
+     "reward": 0.942578136920929
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.873992919921875,
+     "drift": 0.00040524939803294015,
+     "reward": 0.9527344107627869
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.75762939453125,
+     "drift": 0.0005916839334374956,
+     "reward": 0.979296863079071
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.94342041015625,
+     "drift": 0.0004001969804528395,
+     "reward": 0.9789062738418579
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/split-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "split"
+   },
+   "lr": 0.01,
+   "seed": 1,
+   "steps_run": 120,
+   "final": "312/320",
+   "final_ok": 312,
+   "n": 320,
+   "min_ok_over_probes": 267,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -0.022125244140625,
+   "max_grad_into_graft": 99.67838418352045,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5855469107627869,
+   "final_reward": 0.96875,
+   "max_drift": 0.002993988015024433,
+   "final_drift": 0.0020407092847574046,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.002004156820476055,
+    "W_key_operand_lanes": 0.00012159347534179688,
+    "W_key_bias_lane": 2.6378551919889944e-19,
+    "W_key_flag_lanes": 0.00012159347534179688
+   },
+   "max_graft_param_step": 0.009999999776482582,
+   "mean_graft_param_step": 0.0012280244520904186,
+   "mean_global_clip_scale": 0.1259964956522559,
+   "min_global_clip_scale": 0.010032265483968865,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 267,
+     "min_margin": -0.5208740234375,
+     "drift": 0.002993988015024433,
+     "reward": 0.966015636920929
+    },
+    {
+     "step": 20,
+     "ok": 277,
+     "min_margin": -0.28668212890625,
+     "drift": 0.002533676494933784,
+     "reward": 0.821484386920929
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.485565185546875,
+     "drift": 0.001013249354771439,
+     "reward": 0.9105468988418579
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 0.83251953125,
+     "drift": 0.0003525513439343547,
+     "reward": 0.951171875
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 0.5830078125,
+     "drift": 0.0008363918300277737,
+     "reward": 0.927734375
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.917999267578125,
+     "drift": 0.00025101065785992774,
+     "reward": 0.9410156607627869
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.28009033203125,
+     "drift": 0.0014293506700815196,
+     "reward": 0.970703125
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.25640869140625,
+     "drift": 0.0014860507464297375,
+     "reward": 0.9800781607627869
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.01849365234375,
+     "drift": 0.0019459801305301433,
+     "reward": 0.952343761920929
+    },
+    {
+     "step": 100,
+     "ok": 270,
+     "min_margin": -0.44903564453125,
+     "drift": 0.0028703403745558016,
+     "reward": 0.9019531607627869
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.442138671875,
+     "drift": 0.0011533102994727784,
+     "reward": 0.8656250238418579
+    },
+    {
+     "step": 120,
+     "ok": 312,
+     "min_margin": -0.022125244140625,
+     "drift": 0.0020407092847574046,
+     "reward": 0.96875
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/split-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "split"
+   },
+   "lr": 0.01,
+   "seed": 2,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 277,
+   "holds": false,
+   "recovers": true,
+   "final_min_margin": 0.517059326171875,
+   "max_grad_into_graft": 95.60667205894943,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5816406607627869,
+   "final_reward": 0.973828136920929,
+   "max_drift": 0.002490606138240966,
+   "final_drift": 0.0010220129357333665,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0009469217038713396,
+    "W_key_operand_lanes": 0.00012159347534179688,
+    "W_key_bias_lane": 1.7571422936248904e-19,
+    "W_key_flag_lanes": 0.00012159347534179688
+   },
+   "max_graft_param_step": 0.009999999776482582,
+   "mean_graft_param_step": 0.0010247794452880044,
+   "mean_global_clip_scale": 0.1334192534189126,
+   "min_global_clip_scale": 0.010459520827670871,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 320,
+     "min_margin": 0.989410400390625,
+     "drift": 3.8168795378428563e-05,
+     "reward": 0.97265625
+    },
+    {
+     "step": 20,
+     "ok": 320,
+     "min_margin": 0.492095947265625,
+     "drift": 0.0010018653948899391,
+     "reward": 0.9609375
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.74786376953125,
+     "drift": 0.0005036474119296621,
+     "reward": 0.9351562857627869
+    },
+    {
+     "step": 40,
+     "ok": 320,
+     "min_margin": 0.160308837890625,
+     "drift": 0.001651425043840447,
+     "reward": 0.9761719107627869
+    },
+    {
+     "step": 50,
+     "ok": 320,
+     "min_margin": 0.56072998046875,
+     "drift": 0.0008760561648825317,
+     "reward": 0.960156261920929
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.0626220703125,
+     "drift": 0.001848022901342108,
+     "reward": 0.874218761920929
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.710723876953125,
+     "drift": 0.0006120751257713196,
+     "reward": 0.9808593988418579
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.918701171875,
+     "drift": 0.00030186326441144004,
+     "reward": 0.970703125
+    },
+    {
+     "step": 90,
+     "ok": 277,
+     "min_margin": -0.2567138671875,
+     "drift": 0.002490606138240966,
+     "reward": 0.9453125
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.1307373046875,
+     "drift": 0.0017408711120381057,
+     "reward": 0.8042969107627869
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.95343017578125,
+     "drift": 0.0003641043422795747,
+     "reward": 0.975781261920929
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.517059326171875,
+     "drift": 0.0010220129357333665,
+     "reward": 0.973828136920929
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/split-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "split"
+   },
+   "lr": 0.03,
+   "seed": 0,
+   "steps_run": 120,
+   "final": "320/320",
+   "final_ok": 320,
+   "n": 320,
+   "min_ok_over_probes": 188,
+   "holds": false,
+   "recovers": true,
+   "final_min_margin": 0.334442138671875,
+   "max_grad_into_graft": 99.36859747456688,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.522656261920929,
+   "final_reward": 0.984375,
+   "max_drift": 0.012468824833724393,
+   "final_drift": 0.0017268702945283877,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.0013050303095951676,
+    "W_key_operand_lanes": 0.00035762786865234375,
+    "W_key_bias_lane": 1.1782044331339086e-16,
+    "W_key_flag_lanes": 0.00035762786865234375
+   },
+   "max_graft_param_step": 0.029999999329447746,
+   "mean_graft_param_step": 0.0037398918667652954,
+   "mean_global_clip_scale": 0.10607624450692497,
+   "min_global_clip_scale": 0.010063541306686406,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 200,
+     "min_margin": -3.234619140625,
+     "drift": 0.007093507624807226,
+     "reward": 0.7613281607627869
+    },
+    {
+     "step": 20,
+     "ok": 215,
+     "min_margin": -1.688323974609375,
+     "drift": 0.005274628452929679,
+     "reward": 0.595703125
+    },
+    {
+     "step": 30,
+     "ok": 320,
+     "min_margin": 0.611602783203125,
+     "drift": 0.0008123678477746845,
+     "reward": 0.7417969107627869
+    },
+    {
+     "step": 40,
+     "ok": 245,
+     "min_margin": -0.7823486328125,
+     "drift": 0.003528721265852423,
+     "reward": 0.9664062857627869
+    },
+    {
+     "step": 50,
+     "ok": 203,
+     "min_margin": -2.8668212890625,
+     "drift": 0.006801894358865702,
+     "reward": 0.6917968988418579
+    },
+    {
+     "step": 60,
+     "ok": 320,
+     "min_margin": 0.28204345703125,
+     "drift": 0.001517062346057603,
+     "reward": 0.8531250357627869
+    },
+    {
+     "step": 70,
+     "ok": 229,
+     "min_margin": -1.189727783203125,
+     "drift": 0.004360676997994355,
+     "reward": 0.970703125
+    },
+    {
+     "step": 80,
+     "ok": 188,
+     "min_margin": -9.8173828125,
+     "drift": 0.012468824833724393,
+     "reward": 0.6097656488418579
+    },
+    {
+     "step": 90,
+     "ok": 242,
+     "min_margin": -0.873077392578125,
+     "drift": 0.003783448085428684,
+     "reward": 0.6796875
+    },
+    {
+     "step": 100,
+     "ok": 227,
+     "min_margin": -1.24755859375,
+     "drift": 0.00452364900161666,
+     "reward": 0.65234375
+    },
+    {
+     "step": 110,
+     "ok": 189,
+     "min_margin": -7.870147705078125,
+     "drift": 0.011206039610412177,
+     "reward": 0.575390636920929
+    },
+    {
+     "step": 120,
+     "ok": 320,
+     "min_margin": 0.334442138671875,
+     "drift": 0.0017268702945283877,
+     "reward": 0.984375
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/split-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "split"
+   },
+   "lr": 0.03,
+   "seed": 1,
+   "steps_run": 120,
+   "final": "200/320",
+   "final_ok": 200,
+   "n": 320,
+   "min_ok_over_probes": 179,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -3.6043701171875,
+   "max_grad_into_graft": 103.41198703486941,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5347656607627869,
+   "final_reward": 0.6156250238418579,
+   "max_drift": 0.016949820948948768,
+   "final_drift": 0.007540738098575328,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.007455451413989067,
+    "W_key_operand_lanes": 0.00035762786865234375,
+    "W_key_bias_lane": 1.1080708991946406e-16,
+    "W_key_flag_lanes": 0.00035762786865234375
+   },
+   "max_graft_param_step": 0.029999999329447746,
+   "mean_graft_param_step": 0.003647430428585115,
+   "mean_global_clip_scale": 0.1319852578717023,
+   "min_global_clip_scale": 0.0096700588206825,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 179,
+     "min_margin": -18.031494140625,
+     "drift": 0.016949820948948768,
+     "reward": 0.592578113079071
+    },
+    {
+     "step": 20,
+     "ok": 214,
+     "min_margin": -1.816680908203125,
+     "drift": 0.005547911832207627,
+     "reward": 0.626171886920929
+    },
+    {
+     "step": 30,
+     "ok": 266,
+     "min_margin": -0.49853515625,
+     "drift": 0.002951936539421356,
+     "reward": 0.826953113079071
+    },
+    {
+     "step": 40,
+     "ok": 201,
+     "min_margin": -3.24285888671875,
+     "drift": 0.007167000873927572,
+     "reward": 0.9820312857627869
+    },
+    {
+     "step": 50,
+     "ok": 259,
+     "min_margin": -0.56512451171875,
+     "drift": 0.0031168525885293293,
+     "reward": 0.6949219107627869
+    },
+    {
+     "step": 60,
+     "ok": 236,
+     "min_margin": -1.011993408203125,
+     "drift": 0.003985465385433648,
+     "reward": 0.9625000357627869
+    },
+    {
+     "step": 70,
+     "ok": 225,
+     "min_margin": -1.30157470703125,
+     "drift": 0.004578448226146195,
+     "reward": 0.7367187738418579
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.963226318359375,
+     "drift": 0.0007574153542588013,
+     "reward": 0.96875
+    },
+    {
+     "step": 90,
+     "ok": 320,
+     "min_margin": 0.019439697265625,
+     "drift": 0.002108429857355547,
+     "reward": 0.9789062738418579
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.126129150390625,
+     "drift": 0.001961432323654747,
+     "reward": 0.8628906607627869
+    },
+    {
+     "step": 110,
+     "ok": 320,
+     "min_margin": 0.89080810546875,
+     "drift": 0.0010587330358476103,
+     "reward": 0.985546886920929
+    },
+    {
+     "step": 120,
+     "ok": 200,
+     "min_margin": -3.6043701171875,
+     "drift": 0.007540738098575328,
+     "reward": 0.6156250238418579
+    }
+   ]
+  },
+  {
+   "lever": {
+    "name": "partial-host/split-clip/adamw",
+    "opt": "adamw",
+    "graft_clip": 0.0,
+    "graft_lr_scale": 1.0,
+    "margin_lam": 0.0,
+    "margin_m": 0.5,
+    "lut_temp": 60.0,
+    "adv_norm": false,
+    "temp_sample": 1.0,
+    "group_n": 8,
+    "norm_lanes": false,
+    "norm_gain": false,
+    "clip_mode": "split"
+   },
+   "lr": 0.03,
+   "seed": 2,
+   "steps_run": 120,
+   "final": "235/320",
+   "final_ok": 235,
+   "n": 320,
+   "min_ok_over_probes": 176,
+   "holds": false,
+   "recovers": false,
+   "final_min_margin": -1.07647705078125,
+   "max_grad_into_graft": 104.5083168042142,
+   "steps_with_nonzero_graft_grad": 120,
+   "min_reward": 0.5210937857627869,
+   "final_reward": 0.65625,
+   "max_drift": 0.0228355165278483,
+   "final_drift": 0.004241167141543095,
+   "genuine": true,
+   "host_diverged": false,
+   "early_stop_at": null,
+   "host_mode": "partial",
+   "per_param_final_drift": {
+    "out_gain": 0.004087605979293585,
+    "W_key_operand_lanes": 0.00035762786865234375,
+    "W_key_bias_lane": 3.941256545847325e-17,
+    "W_key_flag_lanes": 0.00035762786865234375
+   },
+   "max_graft_param_step": 0.029999999329447746,
+   "mean_graft_param_step": 0.0038042935183815038,
+   "mean_global_clip_scale": 0.1668393874536939,
+   "min_global_clip_scale": 0.009568616526333479,
+   "trajectory": [
+    {
+     "step": 0,
+     "ok": 320,
+     "min_margin": 1.0,
+     "drift": 0.0,
+     "reward": null
+    },
+    {
+     "step": 10,
+     "ok": 176,
+     "min_margin": -33.86407470703125,
+     "drift": 0.0228355165278483,
+     "reward": 0.533203125
+    },
+    {
+     "step": 20,
+     "ok": 191,
+     "min_margin": -6.13916015625,
+     "drift": 0.00989696714513902,
+     "reward": 0.559765636920929
+    },
+    {
+     "step": 30,
+     "ok": 202,
+     "min_margin": -2.61285400390625,
+     "drift": 0.006489445234404138,
+     "reward": 0.592968761920929
+    },
+    {
+     "step": 40,
+     "ok": 214,
+     "min_margin": -1.735809326171875,
+     "drift": 0.005377612438909451,
+     "reward": 0.606249988079071
+    },
+    {
+     "step": 50,
+     "ok": 305,
+     "min_margin": -0.037139892578125,
+     "drift": 0.002087454018033616,
+     "reward": 0.8519531488418579
+    },
+    {
+     "step": 60,
+     "ok": 208,
+     "min_margin": -2.1640625,
+     "drift": 0.006117241037366082,
+     "reward": 0.6875
+    },
+    {
+     "step": 70,
+     "ok": 320,
+     "min_margin": 0.013641357421875,
+     "drift": 0.0020434428725608785,
+     "reward": 0.991406261920929
+    },
+    {
+     "step": 80,
+     "ok": 320,
+     "min_margin": 0.99267578125,
+     "drift": 0.000754082898815816,
+     "reward": 0.8871093988418579
+    },
+    {
+     "step": 90,
+     "ok": 269,
+     "min_margin": -0.459991455078125,
+     "drift": 0.0029965684712360825,
+     "reward": 0.852734386920929
+    },
+    {
+     "step": 100,
+     "ok": 320,
+     "min_margin": 0.363128662109375,
+     "drift": 0.0015645097101933602,
+     "reward": 0.690625011920929
+    },
+    {
+     "step": 110,
+     "ok": 222,
+     "min_margin": -1.4210205078125,
+     "drift": 0.004858983147935431,
+     "reward": 0.729296863079071
+    },
+    {
+     "step": 120,
+     "ok": 235,
+     "min_margin": -1.07647705078125,
+     "drift": 0.004241167141543095,
+     "reward": 0.65625
+    }
+   ]
+  }
+ ]
+}

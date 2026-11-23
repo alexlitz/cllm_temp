@@ -1,0 +1,436 @@
+{
+ "host": "Qwen/Qwen2.5-0.5B-Instruct",
+ "folds": 6,
+ "L8-mean": {
+  "fold_pct": [
+   91.66666666666667,
+   91.66666666666667,
+   95.23809523809524,
+   92.85714285714286,
+   80.83333333333333,
+   94.16666666666667
+  ],
+  "mean": 91.07142857142857,
+  "min": 80.83333333333333,
+  "pooled": "711/780",
+  "pooled_pct": 91.15384615384616,
+  "per_op": {
+   "ADD": "126/144",
+   "SUB": "125/144",
+   "DIV": "129/132",
+   "CMP_LT": "109/120",
+   "CMP_EQ": "114/120",
+   "CMP_GT": "108/120"
+  },
+  "false_trigger": "0/132",
+  "n_failing_templates": 13,
+  "n_templates": 130,
+  "failing_templates": [
+   {
+    "op": "ADD",
+    "template": "What do {a} and {b} make together? it is",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "SUB",
+    "template": "Lower {a} by {b} to obtain",
+    "mistaken_for": "CMP_LT",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "I had {a} apples and got {b} more, so now I have",
+    "mistaken_for": "SUB",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "True or false, {a} comes after {b}? one or zero:",
+    "mistaken_for": "CMP_LT",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "Report one when {a} outranks {b}, otherwise zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Report one when {a} undercuts {b}, otherwise zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "SUB",
+    "template": "I had {a} coins and spent {b}, so I have",
+    "mistaken_for": "ADD",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "Raise {a} by {b} to obtain",
+    "mistaken_for": "DIV",
+    "n": 6
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "{a} is {b}, true is one, false is zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 5
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Compare {a} with {b}: is the first lower? one or zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 5
+   },
+   {
+    "op": "SUB",
+    "template": "{a} with {b} knocked off is",
+    "mistaken_for": "CMP_GT",
+    "n": 4
+   },
+   {
+    "op": "DIV",
+    "template": "Breaking {b} into {a} even shares gives",
+    "mistaken_for": "CMP_GT",
+    "n": 3
+   },
+   {
+    "op": "SUB",
+    "template": "{a} with {b} knocked off is",
+    "mistaken_for": "DIV",
+    "n": 2
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "{a} is {b}, true is one, false is zero:",
+    "mistaken_for": "CMP_LT",
+    "n": 1
+   },
+   {
+    "op": "SUB",
+    "template": "{b} fewer than {a} is",
+    "mistaken_for": "CMP_LT",
+    "n": 1
+   }
+  ]
+ },
+ "L8-mean+L16-mean": {
+  "fold_pct": [
+   93.05555555555556,
+   90.27777777777777,
+   94.44444444444444,
+   95.23809523809524,
+   83.33333333333333,
+   95.0
+  ],
+  "mean": 91.89153439153438,
+  "min": 83.33333333333333,
+  "pooled": "717/780",
+  "pooled_pct": 91.92307692307692,
+  "per_op": {
+   "ADD": "126/144",
+   "SUB": "136/144",
+   "DIV": "131/132",
+   "CMP_LT": "109/120",
+   "CMP_EQ": "113/120",
+   "CMP_GT": "102/120"
+  },
+  "false_trigger": "0/132",
+  "n_failing_templates": 16,
+  "n_templates": 130,
+  "failing_templates": [
+   {
+    "op": "ADD",
+    "template": "What do {a} and {b} make together? it is",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "Evaluate {a} greater than {b} as one or zero:",
+    "mistaken_for": "ADD",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "I had {a} apples and got {b} more, so now I have",
+    "mistaken_for": "SUB",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "True or false, {a} comes after {b}? one or zero:",
+    "mistaken_for": "CMP_LT",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "Report one when {a} outranks {b}, otherwise zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Compare {a} with {b}: is the first lower? one or zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 6
+   },
+   {
+    "op": "SUB",
+    "template": "I had {a} coins and spent {b}, so I have",
+    "mistaken_for": "ADD",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "Raise {a} by {b} to obtain",
+    "mistaken_for": "DIV",
+    "n": 6
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "Answer one if {a} is exactly {b}, else zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 5
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Less-than test on {a} and {b} gives",
+    "mistaken_for": "CMP_EQ",
+    "n": 3
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Report one when {a} undercuts {b}, otherwise zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 2
+   },
+   {
+    "op": "SUB",
+    "template": "Lower {a} by {b} to obtain",
+    "mistaken_for": "CMP_LT",
+    "n": 1
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "{a} is {b}, true is one, false is zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 1
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "Is there no difference between {a} and {b}? one or zero:",
+    "mistaken_for": "CMP_LT",
+    "n": 1
+   },
+   {
+    "op": "SUB",
+    "template": "{a} with {b} knocked off is",
+    "mistaken_for": "ADD",
+    "n": 1
+   },
+   {
+    "op": "DIV",
+    "template": "{b} / {a} =",
+    "mistaken_for": "SUB",
+    "n": 1
+   }
+  ]
+ },
+ "L8-mean+L16-mean+L24-last": {
+  "fold_pct": [
+   86.80555555555556,
+   91.66666666666667,
+   95.23809523809524,
+   93.65079365079364,
+   73.33333333333333,
+   88.33333333333333
+  ],
+  "mean": 88.17129629629629,
+  "min": 73.33333333333333,
+  "pooled": "689/780",
+  "pooled_pct": 88.33333333333333,
+  "per_op": {
+   "ADD": "118/144",
+   "SUB": "131/144",
+   "DIV": "132/132",
+   "CMP_LT": "104/120",
+   "CMP_EQ": "108/120",
+   "CMP_GT": "96/120"
+  },
+  "false_trigger": "0/132",
+  "n_failing_templates": 20,
+  "n_templates": 130,
+  "failing_templates": [
+   {
+    "op": "CMP_GT",
+    "template": "Greater-than test on {a} and {b} gives",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Less-than test on {a} and {b} gives",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "What do {a} and {b} make together? it is",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "Evaluate {a} greater than {b} as one or zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "I had {a} apples and got {b} more, so now I have",
+    "mistaken_for": "SUB",
+    "n": 6
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "Answer one if {a} is exactly {b}, else zero:",
+    "mistaken_for": "CMP_LT",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "True or false, {a} comes after {b}? one or zero:",
+    "mistaken_for": "CMP_LT",
+    "n": 6
+   },
+   {
+    "op": "CMP_GT",
+    "template": "Report one when {a} outranks {b}, otherwise zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 6
+   },
+   {
+    "op": "SUB",
+    "template": "If {b} is subtracted from {a} the answer is",
+    "mistaken_for": "ADD",
+    "n": 6
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Compare {a} with {b}: is the first lower? one or zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 6
+   },
+   {
+    "op": "SUB",
+    "template": "I had {a} coins and spent {b}, so I have",
+    "mistaken_for": "ADD",
+    "n": 6
+   },
+   {
+    "op": "ADD",
+    "template": "{a} more than {b} is",
+    "mistaken_for": "SUB",
+    "n": 6
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "Compare {a} with {b}: do they agree? one or zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 5
+   },
+   {
+    "op": "ADD",
+    "template": "Raise {a} by {b} to obtain",
+    "mistaken_for": "SUB",
+    "n": 5
+   },
+   {
+    "op": "CMP_LT",
+    "template": "{a} is tinier than {b}, true is one, false is zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 2
+   },
+   {
+    "op": "ADD",
+    "template": "{a} + {b} =",
+    "mistaken_for": "SUB",
+    "n": 2
+   },
+   {
+    "op": "CMP_EQ",
+    "template": "Evaluate {a} equal to {b} as one or zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 1
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Report one when {a} undercuts {b}, otherwise zero:",
+    "mistaken_for": "CMP_EQ",
+    "n": 1
+   },
+   {
+    "op": "SUB",
+    "template": "{a} - {b} =",
+    "mistaken_for": "ADD",
+    "n": 1
+   },
+   {
+    "op": "ADD",
+    "template": "Raise {a} by {b} to obtain",
+    "mistaken_for": "DIV",
+    "n": 1
+   },
+   {
+    "op": "CMP_LT",
+    "template": "Judge if {a} sits under {b}, one or zero:",
+    "mistaken_for": "CMP_GT",
+    "n": 1
+   }
+  ]
+ },
+ "unfrozen_cv": {
+  "lr5e-05": {
+   "frozen_fold_pct": [
+    91.66666666666667,
+    91.66666666666667,
+    95.23809523809524,
+    92.85714285714286,
+    80.83333333333333,
+    94.16666666666667
+   ],
+   "unfrozen_fold_pct": [
+    91.66666666666667,
+    88.88888888888889,
+    99.2063492063492,
+    100.0,
+    94.16666666666667,
+    90.0
+   ],
+   "frozen_mean": 91.07142857142857,
+   "unfrozen_mean": 93.98809523809524,
+   "unfrozen_pooled": "732/780",
+   "nll_drift_per_fold": [
+    -0.008830733710739391,
+    -0.002704600997382567,
+    -0.006240302536088205,
+    -0.006336347705821588,
+    7.637140109428842e-05,
+    -0.0035606423005236643
+   ],
+   "nll_drift_mean": -0.0045993759749101875,
+   "nll_drift_max": 7.637140109428842e-05,
+   "unfreeze": [
+    6,
+    7
+   ],
+   "read": "L8-mean",
+   "ft_steps": 150
+  }
+ }
+}

@@ -103,10 +103,13 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   holds at ISA read-out level; the composed PC/stack/memory machine and the corpus
   battery are not attractor-gated; basin narrowed 3× at full width (decision family
   72.9% at σ=1e-3); private-key-lane recovery unattempted
-- [ ] **RL: lr ceiling above 3e-2** — break at 3e-2 measured; higher lrs only via the
+- [x] **RL: lr ceiling** (2026-11-23: with 3 seeds the unlevered baseline holds only to 3e-3 — the earlier 'holds at 1e-2' was one seed; with a normalised graft AND weight decay 0 it holds 320/320 at 3e-1 with nonzero graft gradient, 3/3 seeds, 600 steps; host frozen. Open: horizons past 600 steps; fully trainable host)
+  - original note: **RL: lr ceiling above 3e-2** — break at 3e-2 measured; higher lrs only via the
   zero-grad saturation artifact; a genuine above-3e-2 survivor is unmeasured
-- [ ] **RL: phrasing generalization** — 64.2% after augmentation (+15.9pp); not closed
-- [ ] **RL: stateful circuit beyond STORE→LOAD+ADD** — one scratchpad shape tested
+- [ ] **RL: phrasing generalization** (2026-11-23: 91.1% leave-templates-out CV with a mid-layer mean-pooled read, host frozen; 94.0% with two layers unfrozen at NLL drift −0.005; NOT closed — 13/130 templates fail held out, single author)
+  - original note: — 64.2% after augmentation (+15.9pp); not closed
+- [x] **RL: stateful circuits** (2026-11-23: two-slot scratchpad and load-modify-store loop exact 9/9 with a stochastic readout written back to memory; routing learned from scratch FAILS, from a weak warm-start 2/3 seeds)
+  - original note: **RL: stateful circuit beyond STORE→LOAD+ADD** — one scratchpad shape tested
 - [ ] **Spec-decode: 450/451-class long-context programs** — the e2e battery's longest
   program is far below the 12.5k-position wall; spec-decode behavior AT the wall is
   unmeasured
