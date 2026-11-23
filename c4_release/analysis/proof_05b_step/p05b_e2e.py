@@ -415,8 +415,20 @@ if __name__ == "__main__":
     if names == ["all"]:
         names = list(SWEEPS)
     lim = int(os.environ.get("P05B_LIMIT", "0"))
+    tot = dict(cases=0, tokens=0, wrong=0, min_margin=float("inf"))
     for nm in names:
         cases = SWEEPS[nm]()
         if lim:
             cases = cases[::max(1, len(cases) // lim)]
-        run_cases(nm + ("_smoke" if lim else ""), cases, note=(SWEEPS[nm].__doc__ or "").strip())
+        o = run_cases(nm + (f"_lim{lim}" if lim else ""), cases,
+                      note=(SWEEPS[nm].__doc__ or "").strip())
+        tot["cases"] += o["cases"]
+        tot["tokens"] += o["tokens_checked"]
+        tot["wrong"] += o["wrong"]
+        tot["min_margin"] = min(tot["min_margin"], o["min_margin"])
+    # designed register-value sweeps cover a tiny part of the 2^160 register domain:
+    # this is a BATTERY, never a proof
+    print("PROOF_RESULT: INCONCLUSIVE BATTERY e2e single-step sweeps %s: %d cases, %d "
+          "teacher-forced tokens, %d wrong, min margin %.4g" % (
+              ",".join(names), tot["cases"], tot["tokens"], tot["wrong"], tot["min_margin"]))
+    sys.exit(1)
