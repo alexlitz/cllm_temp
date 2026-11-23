@@ -1,0 +1,25 @@
+[
+ {
+  "machine": "fp32",
+  "program": "shiftmix",
+  "B": 64,
+  "K": 50,
+  "mode": "eager",
+  "graph_captured": false,
+  "capture_error": null,
+  "device": "cpu",
+  "program_steps": 3700026,
+  "accepted": 3200,
+  "divergences": 0,
+  "t_draft_s": 5.013099763542414,
+  "t_pack_s": 1.5205305702984333,
+  "t_seed_s": 0.0004478283226490021,
+  "t_run_s": 1.7606026977300644,
+  "t_compare_s": 0.000414825975894928,
+  "rounds": 1,
+  "accepted_per_s_verify": 1816.6692840791275,
+  "accepted_per_s_e2e": 1810.8601610987596,
+  "ms_per_machine_step": 35.21205395460129,
+  "contention": {}
+ }
+]

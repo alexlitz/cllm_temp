@@ -220,7 +220,7 @@ def corpus(args):
         base = len(mega_code)
         rel = [(op, (imm + base) if op in BR else imm) for op, imm in code]
         dr = T.machine_draft(rel, mem, K=K, pc0=base, sp0=api.STACK_TOP,
-                             max_steps=args.max_steps)
+                             max_steps=args.max_steps, base=base)
         mega_code.extend(rel)
         rec.update(base=base, n_instr=len(code), steps=dr.nsteps, halted=dr.halted,
                    io=dr.io, draft_exit=int(dr.ax),
@@ -283,9 +283,100 @@ def corpus(args):
     print("wrote", path)
 
 
+# -------------------------------------------------------------- corpus_stock
+def corpus_stock(args):
+    """The SHIPPED machine itself (stock step(), its own CAM memory, B=1) vs the
+    draft, per step, over the full 1,096 corpus — the per-step state trace of the
+    shipped runtime (not the tier-2 memory)."""
+    kind = args.machine
+    api = pkg(kind)
+    sys.path.insert(0, os.path.join(REPO, "tests"))
+    from test_suite_1000 import generate_test_programs
+    progs = generate_test_programs()
+    if kind == "fp64":
+        from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM as VM, _MASK32, DT
+
+        def boot(instrs, mem):
+            vm = VM(instrs, B=1, device="cpu", mask=_MASK32, files={}, mem_init=mem,
+                    neural_stdin=True)
+            api._install_compiler_abi(vm)
+            z = lambda v: torch.full((1,), float(v), dtype=DT)  # noqa: E731
+            vm.PC = z(0); vm.SP = z(api.STACK_TOP); vm.BP = z(api.STACK_TOP); vm.AX = z(0)
+            return vm
+
+        def state(vm):
+            return tuple(int(getattr(vm, r)[0].round().item()) & T.MASK
+                         for r in ("PC", "AX", "SP", "BP"))
+
+        def cur_sp(vm):
+            return int(vm.SP[0].round().item())
+    else:
+        from c4vm_minflop_fp32.fp32_limb import (Fp32LimbFullISAVM as VM, _MASK32,
+                                                 _split32, _join32_int)
+
+        def boot(instrs, mem):
+            vm = VM(instrs, B=1, device="cpu", mask=_MASK32, files={}, mem_init=mem,
+                    neural_stdin=True)
+            api._install_compiler_abi(vm)
+            vm.PChi, vm.PClo = _split32(0, 1, vm.device)
+            vm.SPhi, vm.SPlo = _split32(api.STACK_TOP, 1, vm.device)
+            vm.BPhi, vm.BPlo = _split32(api.STACK_TOP, 1, vm.device)
+            vm.AXhi, vm.AXlo = _split32(0, 1, vm.device)
+            return vm
+
+        def state(vm):
+            return tuple(_join32_int(getattr(vm, r + "hi"), getattr(vm, r + "lo")) & T.MASK
+                         for r in ("PC", "AX", "SP", "BP"))
+
+        def cur_sp(vm):
+            return _join32_int(vm.SPhi, vm.SPlo)
+    recs = []
+    tot = ok_steps = 0
+    t0 = time.perf_counter()
+    lo, hi = args.slice if args.slice else (0, len(progs))
+    for pi in range(lo, min(hi, len(progs))):
+        src, expected, desc = progs[pi]
+        instrs, code, mem = compile_prog(kind, src)
+        dr = T.machine_draft(code, mem, K=1 << 30, sp0=api.STACK_TOP,
+                             max_steps=args.max_steps)
+        vm = boot(instrs, mem)
+        first = None
+        for t in range(dr.nsteps):
+            vm.io._cur_sp = cur_sp(vm)
+            vm.step()
+            if state(vm) != tuple(int(v) for v in dr.states[t]):
+                first = t
+                break
+        done = dr.nsteps if first is None else first
+        tot += dr.nsteps
+        ok_steps += done
+        recs.append(dict(idx=pi, desc=desc, steps=dr.nsteps, halted=dr.halted, io=dr.io,
+                         machine_halted=bool(vm.halted[0]), first_divergence_step=first,
+                         exit=state(vm)[1], expected=int(expected) & T.MASK,
+                         accepted=(first is None and dr.halted and bool(vm.halted[0])
+                                   and state(vm)[1] == (int(expected) & T.MASK))))
+        if (pi - lo) % 100 == 99:
+            print(f"  {pi + 1 - lo} programs, {tot} steps, "
+                  f"{sum(r['accepted'] for r in recs)} accepted, "
+                  f"{time.perf_counter() - t0:.0f}s", flush=True)
+    wall = time.perf_counter() - t0
+    summary = dict(machine=kind, runtime="STOCK shipped step() + its own CAM, B=1, cpu",
+                   programs=len(recs), programs_accepted=sum(r["accepted"] for r in recs),
+                   total_steps=tot, matched_steps=ok_steps, wall_s=wall,
+                   steps_per_s=tot / wall if wall else 0,
+                   criterion="per-step (pc,AX,SP,BP) vs the draft, plus final AX == "
+                             "corpus expected and both halted")
+    print(json.dumps(summary, indent=1))
+    tag = args.tag or f"{kind}_stock"
+    path = os.path.join(HERE, f"results_tier2_corpus_{tag}.json")
+    json.dump(dict(summary=summary, programs=recs), open(path, "w"), indent=1)
+    print("wrote", path)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["selftest", "bench", "corpus"])
+    ap.add_argument("cmd", choices=["selftest", "bench", "corpus", "corpus_stock"])
+    ap.add_argument("--slice", type=int, nargs=2, default=None)
     ap.add_argument("--machine", default="fp64", choices=["fp64", "fp32"])
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--mode", default="eager", choices=["eager", "graph"])
@@ -297,7 +388,8 @@ def main():
     ap.add_argument("--tag", default=None)
     args = ap.parse_args()
     torch.set_num_threads(1)
-    {"selftest": selftest, "bench": bench, "corpus": corpus}[args.cmd](args)
+    {"selftest": selftest, "bench": bench, "corpus": corpus,
+     "corpus_stock": corpus_stock}[args.cmd](args)
 
 
 if __name__ == "__main__":

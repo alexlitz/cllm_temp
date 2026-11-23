@@ -43,18 +43,17 @@ class DraftResult:
     __slots__ = ("states", "cps", "halted", "io", "ax", "nsteps")
 
 
-def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000):
+def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000, base=0):
     """Run the draft. ``code``: list of (op, imm) ints. Returns DraftResult with
     states (n,4) int64 [pc, ax, sp, bp] AFTER each step and a checkpoint
     (pc, ax, sp, bp, mem-dict) BEFORE every K-th step."""
-    from c4vm_minflop import isa
+    # opcode ids are the shared c4 ISA (identical in both shipped packages)
     LEA, IMM, JMP, JSR, BZ, BNZ, ENT, ADJ, LEV = 0, 1, 2, 3, 4, 5, 6, 7, 8
     LI, LC, SI, SC, PSH = 9, 10, 11, 12, 13
-    OR, XOR, AND = isa.OR, isa.XOR, isa.AND
-    EQ, NE, LT, GT, LE, GE = isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE
-    SHL, SHR, ADD, SUB, MUL, DIV, MOD = (isa.SHL, isa.SHR, isa.ADD, isa.SUB,
-                                         isa.MUL, isa.DIV, isa.MOD)
-    HALT, NOP = isa.HALT, isa.NOP
+    OR, XOR, AND = 14, 15, 16
+    EQ, NE, LT, GT, LE, GE = 17, 18, 19, 20, 21, 22
+    SHL, SHR, ADD, SUB, MUL, DIV, MOD = 23, 24, 25, 26, 27, 28, 29
+    HALT, NOP = 38, 39
     M = MASK
     mem = dict(mem0 or {})
     pc, ax = pc0, 0
@@ -65,10 +64,11 @@ def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000):
     steps = 0
     halted = io = False
     get = mem.get
-    while 0 <= pc < n and steps < max_steps:
+    hi_pc = base + n                 # ``code`` occupies image addresses [base, base+n)
+    while base <= pc < hi_pc and steps < max_steps:
         if steps % K == 0:
             cps.append((pc, ax, sp, bp, dict(mem)))
-        op, imm = code[pc]
+        op, imm = code[pc - base]
         i = pc
         pc += 1
         if op == IMM:
@@ -371,6 +371,18 @@ class Fp64Adapter:
         vm.halted.copy_(vm.halted | newly | (in_range <= 0.5))
         self.cur.copy_(torch.stack([vm.PC, vm.AX, vm.SP, vm.BP]))
 
+    def seed_np(self, regs, baddr, bval):
+        """numpy (B,4) int-valued regs, (B,M) base addr (-2 = empty) / val."""
+        dev = self.dev
+        self.seed(torch.from_numpy(regs).to(dev).t().contiguous(),
+                  torch.from_numpy(baddr).to(dev).t().contiguous(),
+                  torch.from_numpy(bval).to(dev).t().contiguous())
+
+    @staticmethod
+    def decode(out):
+        """(K,4,B) fp64 accumulated registers -> (K,4,B) int64, masked."""
+        return out.round().to(torch.int64) & MASK
+
 
 # --------------------------------------------------------------------------- #
 # the lane runner
@@ -379,8 +391,8 @@ class Tier2Lanes:
     def __init__(self, adapter, mode="eager"):
         self.a = adapter
         self.B, self.K, self.dev = adapter.B, adapter.K, adapter.dev
-        self.out = torch.zeros(self.K, 4, self.B, dtype=adapter.cur.dtype,
-                               device=self.dev)
+        self.out = torch.zeros(self.K, adapter.cur.shape[0], self.B,
+                               dtype=adapter.cur.dtype, device=self.dev)
         self.graph = None
         self.mode = mode
         self.capture_error = None
@@ -495,12 +507,9 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None):
         lens[:nb] = pack.lens_np[lo:hi]
         want = np.zeros((B, K, 4), dtype=np.int64)
         want[:nb] = pack.want_np[lo:hi]
-        regs_t = torch.from_numpy(regs).to(dev).t().contiguous()      # (4,B)
-        ba_t = torch.from_numpy(ba).to(dev).t().contiguous()          # (M,B)
-        bv_t = torch.from_numpy(bv).to(dev).t().contiguous()
         lens_t = torch.from_numpy(lens).to(dev)
         want_t = torch.from_numpy(want).to(dev).permute(1, 2, 0)      # (K,4,B)
-        lanes.a.seed(regs_t, ba_t, bv_t)
+        lanes.a.seed_np(regs, ba, bv)
         if dev.type == "cuda":
             torch.cuda.synchronize()
         t1 = time.perf_counter()
@@ -508,7 +517,7 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None):
         if dev.type == "cuda":
             torch.cuda.synchronize()
         t2 = time.perf_counter()
-        got = out.round().to(torch.int64) & MASK
+        got = lanes.a.decode(out)
         ok = (got == want_t).all(dim=1)                               # (K,B)
         valid = trange < lens_t.unsqueeze(0)                          # (K,B)
         bad = (~ok) & valid
