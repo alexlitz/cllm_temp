@@ -22,13 +22,13 @@ prints exactly one `PROOF_RESULT:` line; the job ids below are the queue ids.
 
 | job id | method | claim (short) | domain | status |
 |---|---|---|---|---|
-| `gaps-z3-shr-decomp` | Z3 | the ORIGINAL interp_z3 `shr[k]` Int↔BV equation, all k | k ∈ 0..31 × ai ∈ [0, 2^32) | see §6 |
+| `gaps-z3-shr-decomp` | Z3 | the ORIGINAL interp_z3 `shr[k]` Int↔BV equation, all k | k ∈ 0..31 × ai ∈ [0, 2^32) | **PROVEN** (250/250, max 4.7 s) |
 | `gaps-lean3-core` | LEAN (local core 4.36.0-rc2) | `analysis/interp_lean3.lean`, 34 theorems | symbolic | see §6 |
 | `gaps-a1-interp-proof-rerun-and-div-round` | EXH+Z3 | interp_proof `--full` re-run on current `minflop_machine` reproduces all committed verdicts, then L10′/L10″ close the CURRENT `q = round(qf)` DIV/MOD readout | P9: all 2^32−1 divisors; L10′: all a < 2^32, 1 ≤ b < 2^32 | see §6 |
 | `gaps-stale-deployed-fp64pkg` | EXH+Z3 | `proof_deployed.py --full` on the SHIPPED `hf_release/c4-vm-minflop` reproduces `deployed_proof_full.json` | as INTERP_DEPLOYED_PROOF `--full` | see §6 |
 | `gaps-stale-limbs-fp32pkg` | EXH | `proof_limbs.py` (full) on the SHIPPED fp32 package reproduces `proof_limbs.json` | all 12 ops ∀ 2^64 pairs (as INTERP_FP32LIMB_PROOF) | see §6 |
 | `gaps-stale-optpasses-fp64pkg` | EXH+Z3 | `proof_passes.py --full` on the shipped fp64 package reproduces `opt_proof_results.json` (MO4 bake not re-run) | as INTERP_OPT_PROOF `--full` minus MO4 | see §6 |
-| `gaps-lean4-nibble-local` / `gaps-lean4-nibble-axle` | LEAN / LEAN-AXLE | `analysis/interp_lean4_nibble.lean` (self-contained): radix-16 8-column carry chain, SUB carry-in, increment carry iff low nibbles all 0xF — compiled clean locally in this session | symbolic | see §6 |
+| `gaps-lean4-nibble-local` / `gaps-lean4-nibble-axle` | LEAN / LEAN-AXLE | `analysis/interp_lean4_nibble.lean` (self-contained): radix-16 8-column carry chain, SUB carry-in, increment carry iff low nibbles all 0xF — compiled clean locally in this session | symbolic | **PROVEN** both (local 5.7 s; AXLE 31.8 s) |
 | `gaps-host-placement` | Z3 (+ host runs) | placement identities H1–H4 + executions on cached ProtGPT3-MSA / APT3-275M | all finite float32 / reals | see §6 |
 
 Rerun any of them with the `cmd` recorded in `~/c4_runs/proof_queue/done/<id>.json` from the
@@ -121,18 +121,20 @@ Script `proof_host_placement.py` (job `gaps-host-placement`; predecessor run 25/
 
 ## 6. Verdicts (filled from `~/c4_runs/proof_queue/done/`)
 
-_Updated at the end of this session; see the ledger for the live table._
+_Snapshot at the end of this session (queue backlog ~200 jobs; the long re-runs were still pending). Refresh with `python analysis/proof_gaps/fill_docs.py`._
 
 <!-- BEGIN VERDICTS -->
 | job id | target | method | verdict | wall s | detail / claim (truncated) |
 |---|---|---|---|---|---|
+| `gaps-lean4-nibble-axle` | coverage-gaps | LEAN-AXLE | **PROVEN** | 31.8 | all theorems in the file verified on AXLE (env lean-4.36.0), no sorry, standard axioms only |
+| `gaps-lean4-nibble-local` | coverage-gaps | LEAN | **PROVEN** | 5.7 | interp_lean4_nibble.lean compiles on core Lean 4.36.0-rc2: 5 theorems, no sorry, standard axioms only |
+| `gaps-z3-shr-decomp` | coverage-gaps | Z3 | **PROVEN** | 10.3 | interp_z3 shr[k] equation for ALL k in 0..31 and ALL 0<=ai<2^32 (k=0 direct; k=1..31 by S1/S2/B0-B3 + EUF COMPOSE; 250/250 queries as expected, max 4.72s) |
 | `gaps-a1-interp-proof-rerun-and-div-round` | coverage-gaps | EXH+Z3 | **PENDING** |  | (i) interp_proof.py --full re-run on the CURRENT minflop_machine reproduces every committed verdict leaf of interp_sae/results/interp_proof.json (P1-P11; P9 eps |
 | `gaps-host-placement` | coverage-gaps | Z3 | **PENDING** |  | host-placement identities: H1 depth-zero residual identity (float32 value identity for all finite activations; bitwise except -0), H2a reals MoE->dense any top- |
 | `gaps-lean3-core` | coverage-gaps | LEAN | **PENDING** |  | analysis/interp_lean3.lean (34 theorems: bitwise_and/or/xor recombine for a,b<2^32, shl_place_value, shr_arith + shr_arith_bitvec all k<32, hat_zero_detect/eq_e |
 | `gaps-stale-deployed-fp64pkg` | coverage-gaps | EXH+Z3 | **PENDING** |  | proof_deployed.py --full executed against the SHIPPED fp64 package hf_release/c4-vm-minflop (sys.modules aliased to package modules) reproduces every committed  |
 | `gaps-stale-limbs-fp32pkg` | coverage-gaps | EXH | **PENDING** |  | proof_limbs.py (full) executed against the SHIPPED fp32 package (pkg-fp32 worktree, hf_release/c4-vm-minflop-fp32, modules aliased) reproduces every committed v |
 | `gaps-stale-optpasses-fp64pkg` | coverage-gaps | EXH+Z3 | **PENDING** |  | proof_passes.py --full (W-B: P1/P2, P3 magic fold MF1-MF6, MUL_LEAN ML1-ML4 incl. all 2^32 half pairs, MEM_ORD MO1-MO3) executed against the SHIPPED fp64 packag |
-| `gaps-z3-shr-decomp` | coverage-gaps | Z3 | **PENDING** |  | interp_z3 shr[k] equation wrapped(floor-by-magnitude(signed(ai)/2^k)) == BV2Int(Int2BV(ai,32) >>a k) holds for ALL k in 0..31, ALL 0<=ai<2^32 (k=0 direct; k>=1  |
 <!-- END VERDICTS -->
 
 ## 7. Proposed text for shared files (not edited here)

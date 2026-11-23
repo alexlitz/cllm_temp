@@ -6,7 +6,7 @@
    "name": "B4 0<=x<2^32 => BV2Int(Int2BV(x,32)) == x",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 6.82
+   "sec": 4.72
   },
   {
    "name": "shr[k=0] ORIGINAL encoding (no split needed)",
@@ -18,43 +18,43 @@
    "name": "S1[k=1] Int: wrapped floor(signed/2^1) == hi + s*(2^32-2^31)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=1] BV: Concat(H,L) >>a 1 == SignExt(1, H)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B0[k=1] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.17
   },
   {
    "name": "B1[k=1] BV2Int(Concat(H,L)) == 2^1*BV2Int(H) + BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B2[k=1] BV2Int(SignExt(1,H)) == BV2Int(H) + msb*(2^32-2^31)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.09
   },
   {
    "name": "B3[k=1] msb(H)=1 <=> BV2Int(H) >= 2^30",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.07
   },
   {
    "name": "COMPOSE[k=1] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 1)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "SANITY[k=1] logical shift is NOT SignExt (sat expected)",
@@ -78,7 +78,7 @@
    "name": "B0[k=2] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.08
+   "sec": 0.03
   },
   {
    "name": "B1[k=2] BV2Int(Concat(H,L)) == 2^2*BV2Int(H) + BV2Int(L)",
@@ -96,7 +96,7 @@
    "name": "B3[k=2] msb(H)=1 <=> BV2Int(H) >= 2^29",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "COMPOSE[k=2] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 2)",
@@ -114,7 +114,7 @@
    "name": "S1[k=3] Int: wrapped floor(signed/2^3) == hi + s*(2^32-2^29)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.07
   },
   {
    "name": "S2[k=3] BV: Concat(H,L) >>a 3 == SignExt(3, H)",
@@ -126,7 +126,7 @@
    "name": "B0[k=3] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.03
   },
   {
    "name": "B1[k=3] BV2Int(Concat(H,L)) == 2^3*BV2Int(H) + BV2Int(L)",
@@ -174,7 +174,7 @@
    "name": "B0[k=4] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.03
   },
   {
    "name": "B1[k=4] BV2Int(Concat(H,L)) == 2^4*BV2Int(H) + BV2Int(L)",
@@ -192,37 +192,37 @@
    "name": "B3[k=4] msb(H)=1 <=> BV2Int(H) >= 2^27",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.11
   },
   {
    "name": "COMPOSE[k=4] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 4)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.02
   },
   {
    "name": "SANITY[k=4] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "S1[k=5] Int: wrapped floor(signed/2^5) == hi + s*(2^32-2^27)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.03
   },
   {
    "name": "S2[k=5] BV: Concat(H,L) >>a 5 == SignExt(5, H)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B0[k=5] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.05
   },
   {
    "name": "B1[k=5] BV2Int(Concat(H,L)) == 2^5*BV2Int(H) + BV2Int(L)",
@@ -234,31 +234,31 @@
    "name": "B2[k=5] BV2Int(SignExt(5,H)) == BV2Int(H) + msb*(2^32-2^27)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B3[k=5] msb(H)=1 <=> BV2Int(H) >= 2^26",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.1
   },
   {
    "name": "COMPOSE[k=5] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 5)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "SANITY[k=5] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "S1[k=6] Int: wrapped floor(signed/2^6) == hi + s*(2^32-2^26)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "S2[k=6] BV: Concat(H,L) >>a 6 == SignExt(6, H)",
@@ -270,7 +270,7 @@
    "name": "B0[k=6] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "B1[k=6] BV2Int(Concat(H,L)) == 2^6*BV2Int(H) + BV2Int(L)",
@@ -288,7 +288,7 @@
    "name": "B3[k=6] msb(H)=1 <=> BV2Int(H) >= 2^25",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=6] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 6)",
@@ -306,19 +306,19 @@
    "name": "S1[k=7] Int: wrapped floor(signed/2^7) == hi + s*(2^32-2^25)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=7] BV: Concat(H,L) >>a 7 == SignExt(7, H)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B0[k=7] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.02
   },
   {
    "name": "B1[k=7] BV2Int(Concat(H,L)) == 2^7*BV2Int(H) + BV2Int(L)",
@@ -336,7 +336,7 @@
    "name": "B3[k=7] msb(H)=1 <=> BV2Int(H) >= 2^24",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=7] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 7)",
@@ -348,13 +348,13 @@
    "name": "SANITY[k=7] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S1[k=8] Int: wrapped floor(signed/2^8) == hi + s*(2^32-2^24)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=8] BV: Concat(H,L) >>a 8 == SignExt(8, H)",
@@ -366,13 +366,13 @@
    "name": "B0[k=8] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.01
   },
   {
    "name": "B1[k=8] BV2Int(Concat(H,L)) == 2^8*BV2Int(H) + BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B2[k=8] BV2Int(SignExt(8,H)) == BV2Int(H) + msb*(2^32-2^24)",
@@ -384,7 +384,7 @@
    "name": "B3[k=8] msb(H)=1 <=> BV2Int(H) >= 2^23",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=8] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 8)",
@@ -402,7 +402,7 @@
    "name": "S1[k=9] Int: wrapped floor(signed/2^9) == hi + s*(2^32-2^23)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=9] BV: Concat(H,L) >>a 9 == SignExt(9, H)",
@@ -414,7 +414,7 @@
    "name": "B0[k=9] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "B1[k=9] BV2Int(Concat(H,L)) == 2^9*BV2Int(H) + BV2Int(L)",
@@ -432,13 +432,13 @@
    "name": "B3[k=9] msb(H)=1 <=> BV2Int(H) >= 2^22",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=9] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 9)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "SANITY[k=9] logical shift is NOT SignExt (sat expected)",
@@ -450,7 +450,7 @@
    "name": "S1[k=10] Int: wrapped floor(signed/2^10) == hi + s*(2^32-2^22)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=10] BV: Concat(H,L) >>a 10 == SignExt(10, H)",
@@ -462,7 +462,7 @@
    "name": "B0[k=10] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=10] BV2Int(Concat(H,L)) == 2^10*BV2Int(H) + BV2Int(L)",
@@ -492,7 +492,7 @@
    "name": "SANITY[k=10] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S1[k=11] Int: wrapped floor(signed/2^11) == hi + s*(2^32-2^21)",
@@ -510,7 +510,7 @@
    "name": "B0[k=11] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.01
   },
   {
    "name": "B1[k=11] BV2Int(Concat(H,L)) == 2^11*BV2Int(H) + BV2Int(L)",
@@ -528,7 +528,7 @@
    "name": "B3[k=11] msb(H)=1 <=> BV2Int(H) >= 2^20",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=11] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 11)",
@@ -552,13 +552,13 @@
    "name": "S2[k=12] BV: Concat(H,L) >>a 12 == SignExt(12, H)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B0[k=12] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.03
   },
   {
    "name": "B1[k=12] BV2Int(Concat(H,L)) == 2^12*BV2Int(H) + BV2Int(L)",
@@ -588,7 +588,7 @@
    "name": "SANITY[k=12] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "S1[k=13] Int: wrapped floor(signed/2^13) == hi + s*(2^32-2^19)",
@@ -606,37 +606,37 @@
    "name": "B0[k=13] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.06
   },
   {
    "name": "B1[k=13] BV2Int(Concat(H,L)) == 2^13*BV2Int(H) + BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B2[k=13] BV2Int(SignExt(13,H)) == BV2Int(H) + msb*(2^32-2^19)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B3[k=13] msb(H)=1 <=> BV2Int(H) >= 2^18",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "COMPOSE[k=13] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 13)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.06
   },
   {
    "name": "SANITY[k=13] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.0
+   "sec": 0.03
   },
   {
    "name": "S1[k=14] Int: wrapped floor(signed/2^14) == hi + s*(2^32-2^18)",
@@ -654,7 +654,7 @@
    "name": "B0[k=14] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "B1[k=14] BV2Int(Concat(H,L)) == 2^14*BV2Int(H) + BV2Int(L)",
@@ -690,19 +690,19 @@
    "name": "S1[k=15] Int: wrapped floor(signed/2^15) == hi + s*(2^32-2^17)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "S2[k=15] BV: Concat(H,L) >>a 15 == SignExt(15, H)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B0[k=15] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=15] BV2Int(Concat(H,L)) == 2^15*BV2Int(H) + BV2Int(L)",
@@ -738,7 +738,7 @@
    "name": "S1[k=16] Int: wrapped floor(signed/2^16) == hi + s*(2^32-2^16)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=16] BV: Concat(H,L) >>a 16 == SignExt(16, H)",
@@ -750,7 +750,7 @@
    "name": "B0[k=16] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=16] BV2Int(Concat(H,L)) == 2^16*BV2Int(H) + BV2Int(L)",
@@ -774,7 +774,7 @@
    "name": "COMPOSE[k=16] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 16)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "SANITY[k=16] logical shift is NOT SignExt (sat expected)",
@@ -798,7 +798,7 @@
    "name": "B0[k=17] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=17] BV2Int(Concat(H,L)) == 2^17*BV2Int(H) + BV2Int(L)",
@@ -816,7 +816,7 @@
    "name": "B3[k=17] msb(H)=1 <=> BV2Int(H) >= 2^14",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=17] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 17)",
@@ -846,7 +846,7 @@
    "name": "B0[k=18] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=18] BV2Int(Concat(H,L)) == 2^18*BV2Int(H) + BV2Int(L)",
@@ -864,7 +864,7 @@
    "name": "B3[k=18] msb(H)=1 <=> BV2Int(H) >= 2^13",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=18] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 18)",
@@ -906,13 +906,13 @@
    "name": "B2[k=19] BV2Int(SignExt(19,H)) == BV2Int(H) + msb*(2^32-2^13)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B3[k=19] msb(H)=1 <=> BV2Int(H) >= 2^12",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "COMPOSE[k=19] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 19)",
@@ -930,13 +930,13 @@
    "name": "S1[k=20] Int: wrapped floor(signed/2^20) == hi + s*(2^32-2^12)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=20] BV: Concat(H,L) >>a 20 == SignExt(20, H)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "B0[k=20] ranges of BV2Int(H), BV2Int(L)",
@@ -948,7 +948,7 @@
    "name": "B1[k=20] BV2Int(Concat(H,L)) == 2^20*BV2Int(H) + BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B2[k=20] BV2Int(SignExt(20,H)) == BV2Int(H) + msb*(2^32-2^12)",
@@ -978,7 +978,7 @@
    "name": "S1[k=21] Int: wrapped floor(signed/2^21) == hi + s*(2^32-2^11)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=21] BV: Concat(H,L) >>a 21 == SignExt(21, H)",
@@ -990,13 +990,13 @@
    "name": "B0[k=21] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.01
   },
   {
    "name": "B1[k=21] BV2Int(Concat(H,L)) == 2^21*BV2Int(H) + BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B2[k=21] BV2Int(SignExt(21,H)) == BV2Int(H) + msb*(2^32-2^11)",
@@ -1008,7 +1008,7 @@
    "name": "B3[k=21] msb(H)=1 <=> BV2Int(H) >= 2^10",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "COMPOSE[k=21] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 21)",
@@ -1020,13 +1020,13 @@
    "name": "SANITY[k=21] logical shift is NOT SignExt (sat expected)",
    "result": "sat",
    "expect": "sat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S1[k=22] Int: wrapped floor(signed/2^22) == hi + s*(2^32-2^10)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=22] BV: Concat(H,L) >>a 22 == SignExt(22, H)",
@@ -1038,7 +1038,7 @@
    "name": "B0[k=22] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.02
   },
   {
    "name": "B1[k=22] BV2Int(Concat(H,L)) == 2^22*BV2Int(H) + BV2Int(L)",
@@ -1086,7 +1086,7 @@
    "name": "B0[k=23] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.02
   },
   {
    "name": "B1[k=23] BV2Int(Concat(H,L)) == 2^23*BV2Int(H) + BV2Int(L)",
@@ -1098,13 +1098,13 @@
    "name": "B2[k=23] BV2Int(SignExt(23,H)) == BV2Int(H) + msb*(2^32-2^9)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B3[k=23] msb(H)=1 <=> BV2Int(H) >= 2^8",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "COMPOSE[k=23] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 23)",
@@ -1122,7 +1122,7 @@
    "name": "S1[k=24] Int: wrapped floor(signed/2^24) == hi + s*(2^32-2^8)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=24] BV: Concat(H,L) >>a 24 == SignExt(24, H)",
@@ -1134,13 +1134,13 @@
    "name": "B0[k=24] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.03
+   "sec": 0.01
   },
   {
    "name": "B1[k=24] BV2Int(Concat(H,L)) == 2^24*BV2Int(H) + BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "B2[k=24] BV2Int(SignExt(24,H)) == BV2Int(H) + msb*(2^32-2^8)",
@@ -1170,7 +1170,7 @@
    "name": "S1[k=25] Int: wrapped floor(signed/2^25) == hi + s*(2^32-2^7)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.0
   },
   {
    "name": "S2[k=25] BV: Concat(H,L) >>a 25 == SignExt(25, H)",
@@ -1230,7 +1230,7 @@
    "name": "B0[k=26] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "B1[k=26] BV2Int(Concat(H,L)) == 2^26*BV2Int(H) + BV2Int(L)",
@@ -1248,7 +1248,7 @@
    "name": "B3[k=26] msb(H)=1 <=> BV2Int(H) >= 2^5",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.0
+   "sec": 0.01
   },
   {
    "name": "COMPOSE[k=26] S1,S2,B0-B3 |- wrapped(BV2Int(A)) == BV2Int(A >>a 26)",
@@ -1278,7 +1278,7 @@
    "name": "B0[k=27] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=27] BV2Int(Concat(H,L)) == 2^27*BV2Int(H) + BV2Int(L)",
@@ -1326,7 +1326,7 @@
    "name": "B0[k=28] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.01
+   "sec": 0.02
   },
   {
    "name": "B1[k=28] BV2Int(Concat(H,L)) == 2^28*BV2Int(H) + BV2Int(L)",
@@ -1374,7 +1374,7 @@
    "name": "B0[k=29] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "B1[k=29] BV2Int(Concat(H,L)) == 2^29*BV2Int(H) + BV2Int(L)",
@@ -1422,7 +1422,7 @@
    "name": "B0[k=30] ranges of BV2Int(H), BV2Int(L)",
    "result": "unsat",
    "expect": "unsat",
-   "sec": 0.02
+   "sec": 0.01
   },
   {
    "name": "B1[k=30] BV2Int(Concat(H,L)) == 2^30*BV2Int(H) + BV2Int(L)",
@@ -1506,5 +1506,6 @@
  "n": 250,
  "as_expected": 250,
  "all_ok": true,
- "max_sec": 6.82
+ "max_sec": 4.72,
+ "kmax": 31
 }
