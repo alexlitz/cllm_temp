@@ -1,0 +1,40 @@
+"""Assemble + run the QUINE BUNDLE — a single artifact that, when executed, runs
+the quine bytecode through the SMALL c4_min pure-forward transformer and
+reproduces the program's own source, byte-for-byte, via PRTF.
+
+BLOG_SPEC §"Making a Quine" (line 928) frames the quine as a program *bundled with
+its runtime + weights + bytecode*.  This module realises that bundle on the small
+model (feasible now that the model is a few MB sparse, not 30 GB):
+
+  a) RUNTIME / DRIVER — ``nibble_pure_forward_cached.run_pure_forward_cached`` (the
+     KV-cached pure-forward VM) + ``sparse_forward.SparseTransformer`` + this file.
+     Referenced by import from the bundle's ``run`` entrypoint (it is the c4_min
+     package the bundle ships with).
+  b) SMALL MODEL WEIGHTS — the compact + dim-shared pure-forward VM, stored SPARSE
+     (COO) so the whole model is a few MB on disk (vs 2.5 GB dense-equiv / 30 GB
+     naive).  This is what makes the bundle practical.
+  c) QUINE BYTECODE — the ``(op, imm)`` code table of the PRTF string quine
+     (``quine_prtf``) plus its data segment ``seed_mem`` (the program's own source
+     bytes as the table ``Q``).
+
+``build_bundle(path)`` bakes the small model once and writes (a-ref, b, c) to a
+single ``.pt`` file.  ``run_bundle(path)`` loads it, runs the bytecode through the
+model, and returns the visible output — which equals the bundled source bytes.
+
+Memory-horizon note: the quine's data segment ``Q`` is loaded at arbitrary future
+steps over a ~37 k-token run, beyond the default §Memory ALiBi reachability horizon
+(``EFF/MEM_ALIBI_SLOPE ≈ 666`` tokens).  The bundle bakes the model with a widened
+horizon (``MEM_ALIBI_SLOPE = 0.05`` → ``EFF/slope ≈ 80 k`` tokens) so a far-back
+data store still reads weight ~1 while same-address counter writes (spaced ~1 frame
+apart) still get decisive latest-write-wins recency.  This slope is a bundle-local
+model parameter; the CHK-1 corpus model uses the default slope.
+"""
+from __future__ import annotations
+
+import os
+from typing import Dict, List, Tuple
+
+import torch
+
+from . import isa
+from . import blogspec_vocab as V

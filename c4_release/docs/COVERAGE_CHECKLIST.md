@@ -1,0 +1,134 @@
+# Coverage checklist — every place a test exists but NOT on the full data (2026-11-22)
+
+The complement of the feature matrix: **each row = a claim currently backed by a partial
+sample, with the full-data test named and its status.** Everything here is measured-where-
+stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
+
+## A. The canonical 0.5B (llmvm-qwen2.5-0.5b)
+
+- [ ] **Full 1,096 corpus at 100%** — now at **1,070/1,096 (97.6%)**; all 26 non-passes at
+  the single ~12.5k-position multi-mechanism wall (park decay fixed at probe level,
+  phase drift compensated to ~10.4k, cmp-emission saturated-tie class open).
+  - [x] Wall fixed by END-anchored parking instead (park zero-crossing at 13,603 tokens; the store re-anchor would not have helped) — 88/88 on the 88-corpus, 450/451/750 pass
+  - [x] (superseded) Implement the **re-anchor protocol** (`AUTONOMOUS_REANCHOR_DESIGN.md`, designed:
+    chained N=1 last-store re-emission on MNP rows; surgical wiring; zero extra LUT units)
+  - [ ] Gate: 88-corpus ≥ 86/88 **and** 450/451 pass on the re-anchored build
+  - [ ] Post-re-anchor **1,096 rerun** (target ≥ 99%; payoff quantified: 26 programs,
+    3 families, 1 mechanism class)
+  - [ ] Fallback if re-anchor fights the frame format: full rope-lane audit at 13k+
+- [x] **Per-step state traces on the full corpus** (DONE 2026-11-23: the validator already compares every frame token against the reference trace, so a pass IS a full-state match at every step; a step-weighted view was added to the runner — the 1,070/1,096 run is 51,056/80,524 steps = 63.4%)
+  - original note: — the 1,070/1,096 checks emitted
+  tokens/frames; a full per-step (pc,AX,SP,BP,MEM) trace comparison over all 1,096 is not
+  separately recorded
+- [x] **Lineage reconciliation** (DONE 2026-11-23: no merge needed — 34 mainline fixtures on the END-anchored lineage build: 29 exact vs the word reference, 4 more exact vs the byte-coherent oracle, func_array is a word-semantics fixture that does not terminate under byte-coherent memory; `AUTONOMOUS_ENDPARK_A1_A3.md`)
+  - original note: — mainline's cmp-rows-29-32 / lc_pos / fetch2-L1h6 vs the
+  divmod base's LEA/MUL/SHL/SHR/DIV/MOD into ONE build (divmod_base = base of record;
+  mainline = mechanism lab; merge owed)
+- [ ] **The composed VM's DIV/MOD on a real operand battery** — the 0.5B's divide is a radix-16 long-division construction (`divide_radix16_divmod.py`, 9f4b5873), NOT the Newton unit on autonomous/divide-05b; it has only been exercised on tens of operand pairs (the 34-program gate + corpus). Replay the Newton unit's `edge_pairs()` (10,201 pairs) and `battery_pairs()` against the composed VM. Note: that edge set found two defects in the Newton unit's previously "closed" core that sparse gates had missed
+- [ ] **Self-host** — blocked until the corpus is at 100% and the ISA carrier is final
+- [ ] **Self-emulation (any depth)** — needs the complete carrier
+- [ ] **Doom steps** — after self-host: init prefix → title frame → gameplay, all owed
+- [ ] **Spec-decode tier on the 0.5B** — planned consumer; nothing measured
+- [ ] **Throughput post-optimization** — 1.05 steps/s is the pre-optimization baseline;
+  the 196K/s tier is min-param-side only
+- [ ] **SDG-stability of the final carrier** — the #910 construction is proven on
+  op-subset + full-ISA-readout level, but the FINAL 0.5B weights have not been
+  attractor-gated (recovery σ-sweep, basin, Lipschitz)
+
+## B. llmvm-fp64 — full-data gaps (column otherwise complete)
+
+- [ ] **Own-forward loopsum machine gate** — opt-in-skipped (5/5 excludes it); the gate
+  is designed and sim-verified; the machine run is ~5M steps ≈ 2 h detached
+- [x] **1,096-corpus per-step state traces** — the 1096/1096 compares exit code + stdout,
+  NOT per-step register state (matrix cell says so); a per-step full-corpus run at
+  ~800 steps/s ≈ 55 h CPU (batched-lane verify would cut it — unmeasured)
+  - **DONE 2026-11-23:** full corpus in one code image through the tier-2 core: 1096/1096 accepted, 84,908/84,908 steps exact on (pc,AX,SP,BP), memory checked at every K=64 checkpoint (48,223 cells, 0 mismatches); the stock shipped step() at B=1 matches the same draft on all 84,908 steps (`SPECDECODE_E2E_THROUGHPUT.md`)
+- [x] **Spec-decode on the FULL corpus** — the e2e battery was 1.79M steps ≈ 13× corpus
+  steps; a corpus-labeled run (per-program accepted-rates) not separately recorded
+  - **DONE 2026-11-23:** same run — per-program accept verdicts recorded for all 1,096
+- [x] **Tier-2 milestone B: the compact-cell verifier** — ABI bridge *specified exactly*
+  (byte-encoded PC i↔8i, branch retarget, LEA/ENT/ADJ halving exact-only-even-frames,
+  compiler-absolute data addrs) but NOT built; until then 0.101–0.123 µs/step stays a
+  microbench, not e2e
+  - **DONE 2026-11-23:** bridge built and gated (1096/1096 programs, 84,908 steps; AX identical on 68,802, address-isomorphic on 16,106). NEGATIVE result: the compact cell is not a faster tier — 56.7K accepted-steps/s CPU, 22K GPU; a full cell step measured 17.6 µs, so 0.101–0.123 µs/step stays a dispatch microbench. Untested: signed DIV/MOD (corpus has no negative-operand division)
+- [x] **CUDA-graph capture** — blocked per-family (shift's host-scalar tensor; divmod op
+  unpinned); hoisted-buffer fix identified, not built
+  - **DONE 2026-11-23:** works — both blockers were per-call host-to-device copies; fixed in a subclass copy (hf_release untouched, bit-identical on 200,169 cases/op). fp64 verify-only 1.44M accepted-steps/s; end-to-end 140–346K, bound by the Python draft. Shared-GPU numbers, lower bounds
+- [x] **Byte-write→word-read** (DONE 2026-11-23 as a DRIVER-SIDE shim `bytecam.py`, not a designed cell: small-C gate passes vs native c4vm32, unshimmed control fails 19/25 lines; the WAD parse itself never needed it — first real byte→word load is doom step 22,052,517). Still open: a designed-cell byte-coherent memory; the shim on fp32
+  - original note: **fp32-Doom-style byte-write→word-read (WAD parse)** — the byte-coherent CAM shim is
+  designed, not built; blocks the title frame on min-param machines
+- [x] **Title frame on the fp64 machine** (DONE 2026-11-23 with the driver-side shim: all 97,552,051 translated steps (67.77M doom) to HALT verified as 47 digest-linked segments, 66.8 CPU-hours, title line sha 2e883404, stdout == oracle; NOT one continuous process — longest continuous from step 0 is 3,584,000 steps). Still open: one continuous whole-program run (2.5–4 days)
+  - original note: **Title frame on the fp64 machine** — 114.9M steps ≈ 57 h at 646/s (or less via
+  spec-decode — unmeasured)
+
+## C. llmvm-fp32 — full-data gaps
+
+- [ ] **Own-forward loopsum gate** — same opt-in skip as fp64 (5/5 excludes it)
+- [ ] **Own-forward divide-bearing machine gate** — was still running at last check
+  (5/5 counted without it — verify it landed before citing 6/6)
+- [x] **Full 1,096 per-step state traces** — same gap as fp64
+  - **DONE 2026-11-23:** fp32: 1096/1096, 84,908/84,908 steps exact, same run
+- [x] **Spec-decode tier-2 on fp32** — the sync-free core is machine-agnostic in design,
+  not fp32-run
+  - **DONE 2026-11-23:** 660K verify / 252K end-to-end accepted-steps/s (vs 43 serial), 0 divergences, shared GPU
+- [ ] **fp32 vanilla carrier** — the Qwen2 vanilla build is fp64-only; the limb-split
+  variant is unstarted
+- [ ] **Self-host bytecode diff at scale** — machine self-compiles larger programs with
+  correct semantics but different codegen than host cc (76,657-step compile ran
+  correctly; the diff mechanism uncharacterized — the if/else + loop characterization
+  run was launched, results not yet harvested/committed)
+
+## D. llmvm-qwen2-doom-gamelogic (d3200)
+
+- [ ] **fps on an uncontended GPU** — 2.9 fps measured under 3-way contention; 4.1 fps is
+  the uncontended PRIOR (Sep), not a same-build rerun
+- [ ] **Register spot-gate re-run on the current kernel lineage** — this session's fps
+  run cites the Sep 200K-step evidence; no fresh spot-gate
+- [ ] **2-GPU numbers** — GPU-0 wedged (reboot); nothing requires it, but the 2× tier is
+  unmeasured on this build
+- [ ] **Full gameplay frame end-to-end through the LLM-shaped model** — all fps numbers
+  are decode-exact-excluding-decode or throughput (per-step × emit count); a single
+  integrated frame latency run is not recorded anywhere
+- [ ] **Self-host on the autonomous substrate** — blocked (current driver is overlay-based)
+- [ ] **35-byte frame conversion** — still 46-nibble
+
+## E. Cross-cutting proofs at less than full scope
+
+- [ ] **Host-embedding: corpus-in-host** — placement mechanisms EXECUTED on the real
+  checkpoints (depth-zero exact, MoE→dense 3.1e-6, padded head 4.1e-5), but the VM
+  corpus has never run INSIDE ProtGPT3-MSA or APT3-275M; blocked on the vanilla weights
+  (in flight) + host-native outputs preserved/clobbered measurement (unstarted)
+- [x] **SGD attractor: composed-machine level** (DONE 2026-11-23: private lanes restore the 3e-4 basin; composed PC/AX/SP/BP+CAM machine 1096/1096 autoregressive, recovers from σ=1e-3 at lr 1e-4 to 1096/1096. NEGATIVE: with weight decay on, exactness breaks at ~16.5k steps — holds only for wd=0 or shorter runs. Fetch and candidate lanes are fixed plumbing, not learned. `SGD_FULLISA_ATTRACTOR.md`)
+  - original note: — full-31-op byte-exact + GD-preserved
+  holds at ISA read-out level; the composed PC/stack/memory machine and the corpus
+  battery are not attractor-gated; basin narrowed 3× at full width (decision family
+  72.9% at σ=1e-3); private-key-lane recovery unattempted
+- [ ] **RL: lr ceiling above 3e-2** — break at 3e-2 measured; higher lrs only via the
+  zero-grad saturation artifact; a genuine above-3e-2 survivor is unmeasured
+- [ ] **RL: phrasing generalization** — 64.2% after augmentation (+15.9pp); not closed
+- [ ] **RL: stateful circuit beyond STORE→LOAD+ADD** — one scratchpad shape tested
+- [ ] **Spec-decode: 450/451-class long-context programs** — the e2e battery's longest
+  program is far below the 12.5k-position wall; spec-decode behavior AT the wall is
+  unmeasured
+- [x] **Depth-3 ISA self-emulation** (DONE 2026-11-23 on fp64: exit 15 in 1,437,850 machine steps == reference; emulator rewritten as a 27-opcode compiler-ABI interpreter). Still open: depth-3 ALU programs on the machine; port the rewritten emulator to the fp32 package
+  - original note: — failed twice (template sizing fixed; deeper bug
+  open); deprioritized by user priority (own-forward first), still owed if claimed
+- [ ] **Blog: code-block tidying** + final LLM sections re-check once the 0.5B column
+  settles (the only un-elaborated TODO + the audit's two remaining FLAGs)
+
+## F. Release mechanics (user decisions, not tests)
+
+- [ ] Push llmvm-fp32 to HF (private; package verified, push script staged)
+- [ ] Fast-forward c4_doom `byod-build` onto `byod-demo1-merge`; give c4_doom a backup remote (no remote today)
+- [ ] Delete or archive the 8-bit HF repos (`llmvm-minimal`, `llmvm-minparam-runtime`)
+- [ ] Create the public `github.com/alexlitz/llmvm` when ready
+- [ ] GPU-0 reboot — now OPTIONAL (only 2-GPU fps + browser WebGPU want it)
+
+## Sequencing (dependency order)
+
+1. Vanilla: corpus gate + STK-ENT → fp32 variant → weights materialized
+2. Host-embed: corpus-in-host (E) — unblocked by (1)
+3. 0.5B: re-anchor (A) → 1,096 rerun → lineage merge → self-host → self-emu → Doom
+4. fp64/fp32: per-step full-corpus traces (B/C) — batched-lane verify makes these cheap
+5. Divide: 200k battery → COMPLETE (the standalone unit's final cell)
+6. Everything in E after its blocker lands; F anytime

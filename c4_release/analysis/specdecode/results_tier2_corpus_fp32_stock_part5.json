@@ -1,0 +1,123 @@
+{
+ "summary": {
+  "machine": "fp32",
+  "runtime": "STOCK shipped step() + its own CAM, B=1, cpu",
+  "programs": 9,
+  "programs_accepted": 9,
+  "total_steps": 12033,
+  "matched_steps": 12033,
+  "wall_s": 961.5349455084652,
+  "steps_per_s": 12.514365760920818,
+  "criterion": "per-step (pc,AX,SP,BP) vs the draft, plus final AX == corpus expected and both halted"
+ },
+ "programs": [
+  {
+   "idx": 739,
+   "desc": "rec_fib_14: fib(2)",
+   "steps": 57,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 1,
+   "expected": 1,
+   "accepted": true
+  },
+  {
+   "idx": 740,
+   "desc": "rec_fib_15: fib(1)",
+   "steps": 21,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 1,
+   "expected": 1,
+   "accepted": true
+  },
+  {
+   "idx": 741,
+   "desc": "rec_fib_16: fib(7)",
+   "steps": 741,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 13,
+   "expected": 13,
+   "accepted": true
+  },
+  {
+   "idx": 742,
+   "desc": "rec_fib_17: fib(5)",
+   "steps": 273,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 5,
+   "expected": 5,
+   "accepted": true
+  },
+  {
+   "idx": 743,
+   "desc": "rec_fib_18: fib(9)",
+   "steps": 1965,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 34,
+   "expected": 34,
+   "accepted": true
+  },
+  {
+   "idx": 744,
+   "desc": "rec_fib_19: fib(4)",
+   "steps": 165,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 3,
+   "expected": 3,
+   "accepted": true
+  },
+  {
+   "idx": 745,
+   "desc": "rec_fib_20: fib(10)",
+   "steps": 3189,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 55,
+   "expected": 55,
+   "accepted": true
+  },
+  {
+   "idx": 746,
+   "desc": "rec_fib_21: fib(6)",
+   "steps": 453,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 8,
+   "expected": 8,
+   "accepted": true
+  },
+  {
+   "idx": 747,
+   "desc": "rec_fib_22: fib(11)",
+   "steps": 5169,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 89,
+   "expected": 89,
+   "accepted": true
+  }
+ ]
+}

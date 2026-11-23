@@ -1,0 +1,4 @@
+52:# 1. The new ISA ops (LC / LI / SI / MUL / EMIT) are byte-exact vs the reference.
+103:    """The produced bytecode is byte-identical to what the real c4 compiler emits
+128:def test_compiler_matches_reference_exactly():
+135:        assert got == ref, f"{src}: model != reference"

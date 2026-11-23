@@ -1,0 +1,185 @@
+{
+  "scope": "CPU component feasibility only. Synthetic reciprocal scalars and synthetic cached prefixes are declared component inputs; no genuine VM token gate or production position overlay.",
+  "horizon": 20000,
+  "torch_version": "2.10.0+cu128",
+  "transformers_version": "4.57.6",
+  "device": "cpu",
+  "uniform_head": {
+    "head": 4,
+    "kv_group": 0,
+    "existing_bos_value_lane": 18,
+    "new_scalar_channel": 891,
+    "samples": [
+      {
+        "position": 0,
+        "actual": 1.0,
+        "expected": 1.0,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 1,
+        "actual": 0.5,
+        "expected": 0.5,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 2,
+        "actual": 0.3333333432674408,
+        "expected": 0.3333333333333333,
+        "absolute_error": 9.934107481068821e-09,
+        "relative_error": 2.9802322443206464e-08
+      },
+      {
+        "position": 10,
+        "actual": 0.09090909361839294,
+        "expected": 0.09090909090909091,
+        "absolute_error": 2.7093020327217943e-09,
+        "relative_error": 2.9802322359939737e-08
+      },
+      {
+        "position": 31,
+        "actual": 0.03125,
+        "expected": 0.03125,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 63,
+        "actual": 0.015625,
+        "expected": 0.015625,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 255,
+        "actual": 0.00390625,
+        "expected": 0.00390625,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 1023,
+        "actual": 0.0009765625,
+        "expected": 0.0009765625,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 4095,
+        "actual": 0.000244140625,
+        "expected": 0.000244140625,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 8191,
+        "actual": 0.0001220703125,
+        "expected": 0.0001220703125,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 16383,
+        "actual": 6.103515625e-05,
+        "expected": 6.103515625e-05,
+        "absolute_error": 0.0,
+        "relative_error": 0.0
+      },
+      {
+        "position": 19999,
+        "actual": 4.999999873689376e-05,
+        "expected": 5e-05,
+        "absolute_error": 1.2631062442183295e-12,
+        "relative_error": 2.526212488436659e-08
+      },
+      {
+        "position": 20000,
+        "actual": 4.9997499445453286e-05,
+        "expected": 4.999750012499375e-05,
+        "absolute_error": 6.795404625288548e-13,
+        "relative_error": 1.3591488791039625e-08
+      }
+    ],
+    "max_absolute_error": 9.934107481068821e-09,
+    "max_relative_error": 2.9802322443206464e-08
+  },
+  "peak_rss_mib": 3329.5859375,
+  "seconds": 17.93598481360823,
+  "source_sha256": {
+    "/tmp/probe_phase_compensation_cpu.py": "b77ec35115b64d4474801ac78928fa3f615ef38f530a34fa26814988dc55da05",
+    "/tmp/phase_spline_design.py": "99abf00f6a950216b8cbb87f32a390405b24591f01ab1f34519d969c48bc2f1f",
+    "/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/autonomous_qwen05b_normanchor.py": "e68be39e654554ef547d4d763b0a31db7f9ef010078c51ad3d9fb12a602efd30",
+    "/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/autonomous_qwen05b_anchor_base.py": "bc611212c61723bc637b312e3ef82ad7fd1baa791ac8f90b34f2d5819ffaf8d1"
+  },
+  "spline": {
+    "stride_cap": 32,
+    "adaptive_step_coefficient": 0.125,
+    "sharpness": 32,
+    "knots": 904,
+    "added_ffn_units": 906,
+    "proposed_layer": 9,
+    "existing_layer_units": 530,
+    "combined_layer_units": 1436,
+    "reused_channels": [
+      496,
+      497,
+      498,
+      499,
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511
+    ],
+    "positions_tested": 20001,
+    "old_raw_bit_lanes_cleared": 16,
+    "separate_clear_layer": 8,
+    "separate_clear_units": 16,
+    "clear_layer_combined_units": 2099,
+    "max_rmsnorm_change": 0.0,
+    "max_absolute_component_error": 1.0159367132556163e-06,
+    "max_absolute_angle_error": 1.07664887324952e-06,
+    "max_absolute_radius_squared_error": 5.960464477539062e-07,
+    "max_output_amplitude": 1.0
+  },
+  "rotation": {
+    "added_ffn_units": 160,
+    "proposed_layer": 10,
+    "existing_layer_units": 541,
+    "combined_layer_units": 701,
+    "positions_tested": 20001,
+    "bands": [
+      "MQB",
+      "ADRB"
+    ],
+    "max_rmsnorm_change": 0.0,
+    "max_absolute_component_error_to_exact_phase": 1.0735993117017006e-06,
+    "max_rounding_error_against_compiled_coefficients": 1.7881393432617188e-07,
+    "max_absolute_radius_squared_error": 7.152557373046875e-07
+  },
+  "resources": {
+    "parameters_of_unchanged_carrier": 494032768,
+    "anchored_existing_dimensions": 891,
+    "proposed_dimensions_with_scalar": 892,
+    "hidden_limit": 896,
+    "new_persistent_dimensions": 1,
+    "reused_after_L8_dimensions": 16,
+    "added_ffn_units": 1082,
+    "intermediate_limit": 4864,
+    "added_prototype_head": {
+      "layer": 0,
+      "head": 4,
+      "scalar_output_weights": 1
+    }
+  },
+  "complete": true
+}

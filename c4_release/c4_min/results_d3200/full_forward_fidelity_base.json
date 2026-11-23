@@ -1,0 +1,19 @@
+{
+ "frames_identical": true,
+ "logit_max_abs_diff": 4.470348358154297e-08,
+ "logit_scale": 0.49320048093795776,
+ "hidden": 896,
+ "inter": 1660,
+ "n_layers": 18,
+ "heads": 14,
+ "kv": 2,
+ "vocab": 267,
+ "ffn_nnz": 11067,
+ "attn_nnz": 171,
+ "live_attn_layers": [
+  2,
+  4,
+  16
+ ],
+ "lm_nnz": 36
+}

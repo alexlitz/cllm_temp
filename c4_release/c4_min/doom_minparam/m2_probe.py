@@ -55,8 +55,7 @@ class ReplicaSlotVM:
     def __init__(self, code, data, stack_top=None):
         self.code = code
         self.mem = {}                       # addr -> 32-bit word cell
-        for i, b in enumerate(bytes(data)):
-            self.mem[O.DATA_BASE + i] = b   # byte-valued cells (strings)
+        self._load_data(O.DATA_BASE, bytes(data))
         self.ax = self.pc = 0
         _top = stack_top if stack_top is not None else O.STACK_TOP
         self.sp = self.bp = _top
@@ -75,6 +74,16 @@ class ReplicaSlotVM:
 
     def ww(self, a, v):
         self.mem[a & MASK] = v & MASK
+
+    def wb(self, a, b):
+        """BYTE store (SC / READ / data init).  In the value-per-slot model a
+        byte store is a byte-valued cell; byte-coherent memory models
+        (bytecam.py) override rw/ww/wb."""
+        self.ww(a, b & 0xFF)
+
+    def _load_data(self, base, data):
+        for i, b in enumerate(data):
+            self.wb(base + i, b)            # byte-valued cells (strings)
 
     def cstr(self, a):
         out = bytearray()
@@ -163,8 +172,8 @@ class ReplicaSlotVM:
                 if f is None:
                     return MASK
                 chunk = f.read(n)
-            for i, b in enumerate(chunk):     # BYTE-valued cells (the model)
-                self.ww(buf + i, b)
+            for i, b in enumerate(chunk):     # BYTE stores (the model)
+                self.wb(buf + i, b)
             return len(chunk)
         if op == CLOS:
             f = self.files.pop(argv[0], None)
@@ -232,7 +241,7 @@ class ReplicaSlotVM:
         elif op == SC:
             dst = self.rw(sp)
             sp += STRIDE
-            self.ww(dst, ax & 0xFF)
+            self.wb(dst, ax)
         elif op == JMP:
             self.pc = imm
         elif op == BZ:

@@ -1,0 +1,25 @@
+{
+ "ok": true,
+ "doom_steps": 67768103,
+ "translated_steps": 97552051,
+ "translated_per_doom": 1.4395,
+ "compared_each_doom_step": "(doom index, AX, BP)",
+ "halted": [
+  true,
+  true
+ ],
+ "exit_code": [
+  0,
+  0
+ ],
+ "stdout_bytes": [
+  135377,
+  135377
+ ],
+ "stdout_equal": true,
+ "stdout_sha256": "f2a03561113d068a",
+ "framebuffer_line_sha256_with_newline": "2e883404",
+ "heap_data_pages_equal": true,
+ "heap_data_nonzero_pages": 38,
+ "wall_s": 755.5
+}

@@ -1,0 +1,26 @@
+{
+ "clean": {
+  "accepted": 91,
+  "divergences": 0,
+  "bad_mem_segments": 0,
+  "steps": 91
+ },
+ "state_tamper": {
+  "accepted": 90,
+  "divergences": 1,
+  "bad_mem_segments": 0,
+  "steps": 91
+ },
+ "mem_tamper": {
+  "accepted": 91,
+  "divergences": 0,
+  "bad_mem_segments": 1,
+  "steps": 91
+ },
+ "seed_tamper": {
+  "accepted": 90,
+  "divergences": 1,
+  "bad_mem_segments": 0,
+  "steps": 91
+ }
+}

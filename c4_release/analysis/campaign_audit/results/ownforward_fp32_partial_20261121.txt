@@ -1,0 +1,1 @@
+straightline: PASS (real 21 steps; emulator 108548 machine-steps, 4182s wall; trace == (21 vs 21 rows), writelog == (9 vs 9))

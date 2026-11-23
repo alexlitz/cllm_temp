@@ -1,0 +1,8003 @@
+{
+ "steps": 60000,
+ "n_samples": 228,
+ "kernel_ok": 1,
+ "oracle_n": 200,
+ "oracle_all": 0,
+ "oracle_ax": 105,
+ "oracle_sp": 0,
+ "oracle_bp": 0,
+ "inputs_representable": 0,
+ "worst_fp_linf": 16256.0,
+ "live_in": {
+  "STACK0": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "AX": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "SP": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   7
+  ],
+  "BP": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   7
+  ],
+  "PC": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "live_out": {
+  "PC": 6,
+  "AX": 8,
+  "SP": 6,
+  "BP": 6,
+  "STACK0": 6
+ },
+ "W": 8,
+ "hidden": 3200,
+ "n_layers": 147,
+ "nlive": 1145,
+ "per_op": {
+  "LEA": {
+   "n": 14,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 14,
+   "oracle_ax": 0,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "IMM": {
+   "n": 20,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 20,
+   "oracle_ax": 15,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "JSR": {
+   "n": 8,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 8,
+   "oracle_ax": 6,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "BZ": {
+   "n": 9,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 9,
+   "oracle_ax": 9,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "ENT": {
+   "n": 8,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 8,
+   "oracle_ax": 6,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "ADJ": {
+   "n": 20,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 20,
+   "oracle_ax": 10,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "LEV": {
+   "n": 8,
+   "kernel_ok": 0,
+   "inputs_representable": 0
+  },
+  "LI": {
+   "n": 20,
+   "kernel_ok": 0,
+   "inputs_representable": 0
+  },
+  "SI": {
+   "n": 20,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 20,
+   "oracle_ax": 7,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "SC": {
+   "n": 19,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 19,
+   "oracle_ax": 19,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "PSH": {
+   "n": 20,
+   "kernel_ok": 1,
+   "inputs_representable": 0,
+   "oracle_n": 20,
+   "oracle_ax": 13,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "EQ": {
+   "n": 7,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 7,
+   "oracle_ax": 7,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "LE": {
+   "n": 7,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 7,
+   "oracle_ax": 7,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "ADD": {
+   "n": 20,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 20,
+   "oracle_ax": 2,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "SUB": {
+   "n": 1,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 1,
+   "oracle_ax": 1,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "MUL": {
+   "n": 20,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 20,
+   "oracle_ax": 3,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  },
+  "DIV": {
+   "n": 7,
+   "kernel_ok": 0,
+   "inputs_representable": 0,
+   "oracle_n": 7,
+   "oracle_ax": 0,
+   "oracle_sp": 0,
+   "oracle_bp": 0,
+   "oracle_all": 0
+  }
+ },
+ "doom_op_hist": {
+  "PSH": 21801,
+  "JSR": 72,
+  "ENT": 72,
+  "IMM": 13258,
+  "MUL": 3846,
+  "ADJ": 10896,
+  "LEA": 252,
+  "LI": 2711,
+  "LE": 42,
+  "BZ": 84,
+  "EQ": 42,
+  "SI": 2212,
+  "ADD": 4217,
+  "DIV": 42,
+  "LEV": 68,
+  "SUB": 1,
+  "SC": 384
+ },
+ "rows": [
+  {
+   "op": "LEA",
+   "imm": 4,
+   "doom_pc": 863426,
+   "ax": 512,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4148.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 196,
+    "SP": 69876,
+    "BP": 70196,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 196,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 8388560,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -2,
+   "doom_pc": 863450,
+   "ax": 1048576,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4148.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 190,
+    "SP": 69636,
+    "BP": 70148,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 190,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 8388536,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -4,
+   "doom_pc": 863472,
+   "ax": 512,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4148.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 188,
+    "SP": 69636,
+    "BP": 70148,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 188,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 8388528,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -2,
+   "doom_pc": 863450,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1048576,
+   "fp_linf": 4132.3125,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69652,
+    "BP": 70276,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 8388520,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -4,
+   "doom_pc": 863472,
+   "ax": 32768,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1049088,
+   "fp_linf": 4132.3125,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 172,
+    "SP": 69652,
+    "BP": 70350,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 172,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 8388512,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -2,
+   "doom_pc": 863450,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1115056,
+   "fp_linf": 3520.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69632,
+    "BP": 70192,
+    "STACK0": 66480
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66480
+   },
+   "oracle": {
+    "ax": 8388520,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": 4,
+   "doom_pc": 863426,
+   "ax": 1024,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1115216,
+   "fp_linf": 3518.1875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 180,
+    "SP": 69876,
+    "BP": 70190,
+    "STACK0": 66640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 180,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66640
+   },
+   "oracle": {
+    "ax": 8388544,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -4,
+   "doom_pc": 863472,
+   "ax": 64,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1118416,
+   "fp_linf": 3632.6875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 172,
+    "SP": 69632,
+    "BP": 70145,
+    "STACK0": 69840
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 172,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69840
+   },
+   "oracle": {
+    "ax": 8388512,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -2,
+   "doom_pc": 863450,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1120528,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 8388520,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": 4,
+   "doom_pc": 863453,
+   "ax": 8388520,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388520,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 180,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 180,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 8388544,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -2,
+   "doom_pc": 863450,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1121536,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 174,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 8388520,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -4,
+   "doom_pc": 863472,
+   "ax": 8,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1124112,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 172,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 172,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 8388512,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -2,
+   "doom_pc": 863486,
+   "ax": 1125296,
+   "sp": 8388480,
+   "bp": 8388512,
+   "stack0": 1125296,
+   "fp_linf": 128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 158,
+    "SP": 69760,
+    "BP": 69760,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 158,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 8388504,
+    "sp": 8388480,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEA",
+   "imm": -4,
+   "doom_pc": 863492,
+   "ax": 1126664,
+   "sp": 8388496,
+   "bp": 8388512,
+   "stack0": 1126536,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 156,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 156,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 8388496,
+    "sp": 8388496,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 230528,
+   "doom_pc": 855438,
+   "ax": 0,
+   "sp": 8388576,
+   "bp": 8388576,
+   "stack0": 8388592,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 230528,
+    "sp": 8388576,
+    "bp": 8388576
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 64,
+   "doom_pc": 855441,
+   "ax": 230528,
+   "sp": 8388568,
+   "bp": 8388576,
+   "stack0": 230528,
+   "fp_linf": 88.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 64,
+    "SP": 69640,
+    "BP": 69640,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 64,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 64,
+    "sp": 8388568,
+    "bp": 8388576
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 0,
+   "doom_pc": 863430,
+   "ax": 512,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 512,
+   "fp_linf": 4141.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69645,
+    "BP": 70174,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388520,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 1048576,
+   "doom_pc": 863447,
+   "ax": 257728,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 257728,
+   "fp_linf": 896.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 68736,
+    "SP": 68736,
+    "BP": 68736,
+    "STACK0": 73712
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73472
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388520,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 4096,
+   "doom_pc": 3376,
+   "ax": 230464,
+   "sp": 8388552,
+   "bp": 8388560,
+   "stack0": 230464,
+   "fp_linf": 1103.5625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 3840,
+    "SP": 68648,
+    "BP": 68848,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 3840,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 4096,
+    "sp": 8388552,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 0,
+   "doom_pc": 863430,
+   "ax": 32768,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 32768,
+   "fp_linf": 4128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70385,
+    "STACK0": 32768
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32768
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 8,
+   "doom_pc": 863467,
+   "ax": 4096,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 4096,
+   "fp_linf": 4117.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 4096
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 4096
+   },
+   "oracle": {
+    "ax": 8,
+    "sp": 8388496,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 0,
+   "doom_pc": 4073,
+   "ax": 1114624,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 3534.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69645,
+    "BP": 70174,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 3,
+   "doom_pc": 4120,
+   "ax": 1114640,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114640,
+   "fp_linf": 3534.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69645,
+    "BP": 70190,
+    "STACK0": 66064
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66064
+   },
+   "oracle": {
+    "ax": 3,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 230592,
+   "doom_pc": 4285,
+   "ax": 11,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 230592,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 17,
+   "doom_pc": 4363,
+   "ax": 1114712,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114712,
+   "fp_linf": 3532.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 17,
+    "SP": 69632,
+    "BP": 70172,
+    "STACK0": 66136
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 17,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66136
+   },
+   "oracle": {
+    "ax": 17,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 2,
+   "doom_pc": 4451,
+   "ax": 1114624,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 3534.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69645,
+    "BP": 70174,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 2,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 6,
+   "doom_pc": 4616,
+   "ax": 3,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 3,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 6,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 3
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 6,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 3
+   },
+   "oracle": {
+    "ax": 6,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 3,
+   "doom_pc": 4783,
+   "ax": 24,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 24,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 24
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 24
+   },
+   "oracle": {
+    "ax": 3,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 5,
+   "doom_pc": 4937,
+   "ax": 1114624,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 3534.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 5,
+    "SP": 69645,
+    "BP": 70174,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 5,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 5,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 8,
+   "doom_pc": 4950,
+   "ax": 33,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 33,
+   "fp_linf": 4144.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 33
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 33
+   },
+   "oracle": {
+    "ax": 8,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 81,
+   "doom_pc": 5119,
+   "ax": 1114936,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114936,
+   "fp_linf": 3536.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 81,
+    "SP": 69872,
+    "BP": 70160,
+    "STACK0": 66360
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 81,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66360
+   },
+   "oracle": {
+    "ax": 81,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 230592,
+   "doom_pc": 5284,
+   "ax": 67,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 230592,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 8,
+   "doom_pc": 5450,
+   "ax": 1114624,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 3534.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69645,
+    "BP": 70174,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 8,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "IMM",
+   "imm": 1,
+   "doom_pc": 8045,
+   "ax": 1024,
+   "sp": 8388544,
+   "bp": 8388560,
+   "stack0": 1024,
+   "fp_linf": 4165.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69637,
+    "BP": 70174,
+    "STACK0": 1024
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 1024
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388544,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 855678,
+   "doom_pc": 2,
+   "ax": 0,
+   "sp": 8388600,
+   "bp": 8388608,
+   "stack0": 0,
+   "fp_linf": 2808.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69679,
+    "AX": 0,
+    "SP": 70936,
+    "BP": 0,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 0,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388596,
+    "bp": 8388608
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 855437,
+   "doom_pc": 855681,
+   "ax": 0,
+   "sp": 8388584,
+   "bp": 8388592,
+   "stack0": 0,
+   "fp_linf": 4203.625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69666,
+    "AX": 0,
+    "SP": 69676,
+    "BP": 70160,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388580,
+    "bp": 8388592
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 3372,
+   "doom_pc": 855458,
+   "ax": 1048576,
+   "sp": 8388568,
+   "bp": 8388576,
+   "stack0": 1048576,
+   "fp_linf": 4176.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 3372,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 3372,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388564,
+    "bp": 8388576
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 4018,
+   "doom_pc": 5504,
+   "ax": 0,
+   "sp": 8388552,
+   "bp": 8388560,
+   "stack0": 0,
+   "fp_linf": 4172.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 4018,
+    "AX": 0,
+    "SP": 69676,
+    "BP": 70384,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 4018,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388548,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 863425,
+   "doom_pc": 8111,
+   "ax": 2048,
+   "sp": 8388536,
+   "bp": 8388560,
+   "stack0": 2048,
+   "fp_linf": 4155.625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69670,
+    "AX": 1792,
+    "SP": 69676,
+    "BP": 70160,
+    "STACK0": 2048
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 1792,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 2048
+   },
+   "oracle": {
+    "ax": 2048,
+    "sp": 8388532,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 14685,
+   "doom_pc": 855482,
+   "ax": 0,
+   "sp": 8388568,
+   "bp": 8388576,
+   "stack0": 0,
+   "fp_linf": 3680.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 14685,
+    "AX": 0,
+    "SP": 69648,
+    "BP": 70160,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 14685,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388564,
+    "bp": 8388576
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 28979,
+   "doom_pc": 855494,
+   "ax": 0,
+   "sp": 8388568,
+   "bp": 8388576,
+   "stack0": 0,
+   "fp_linf": 4188.3125,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 28979,
+    "AX": 0,
+    "SP": 69660,
+    "BP": 70276,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 28979,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388564,
+    "bp": 8388576
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "JSR",
+   "imm": 29385,
+   "doom_pc": 855502,
+   "ax": 127,
+   "sp": 8388568,
+   "bp": 8388576,
+   "stack0": 127,
+   "fp_linf": 4184.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 29385,
+    "AX": 127,
+    "SP": 69656,
+    "BP": 70144,
+    "STACK0": 127
+   },
+   "ref": {
+    "PC": 29385,
+    "AX": 127,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 127
+   },
+   "oracle": {
+    "ax": 127,
+    "sp": 8388564,
+    "bp": 8388576
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863436,
+   "doom_pc": 863433,
+   "ax": 0,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4147.625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69665,
+    "AX": 0,
+    "SP": 69668,
+    "BP": 70160,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 1,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1048576,
+   "fp_linf": 4131.625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69677,
+    "AX": 0,
+    "SP": 69668,
+    "BP": 70160,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 0,
+   "sp": 8388496,
+   "bp": 8388512,
+   "stack0": 1081856,
+   "fp_linf": 16256.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69760,
+    "AX": 0,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 33280
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 33280
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388496,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1116240,
+   "fp_linf": 464.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69864,
+    "AX": 0,
+    "SP": 69872,
+    "BP": 70368,
+    "STACK0": 67664
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 67664
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1120720,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69760,
+    "AX": 0,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863436,
+   "doom_pc": 863433,
+   "ax": 0,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1120896,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69760,
+    "AX": 0,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 0,
+   "sp": 8388496,
+   "bp": 8388512,
+   "stack0": 1125296,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69760,
+    "AX": 0,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388496,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "BZ",
+   "imm": 863450,
+   "doom_pc": 863443,
+   "ax": 0,
+   "sp": 8388496,
+   "bp": 8388512,
+   "stack0": 1126280,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 69760,
+    "AX": 0,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 69632,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388496,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 855678,
+   "ax": 0,
+   "sp": 8388596,
+   "bp": 8388608,
+   "stack0": 3,
+   "fp_linf": 4216.75,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69377,
+    "BP": 69673,
+    "STACK0": 3
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 3
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388592,
+    "bp": 8388592
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 855437,
+   "ax": 0,
+   "sp": 8388580,
+   "bp": 8388592,
+   "stack0": 855682,
+   "fp_linf": 3684.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69639,
+    "BP": 70388,
+    "STACK0": 69667
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388576,
+    "bp": 8388576
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 3372,
+   "ax": 1048576,
+   "sp": 8388564,
+   "bp": 8388576,
+   "stack0": 855459,
+   "fp_linf": 3668.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69639,
+    "BP": 70388,
+    "STACK0": 69646
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388560,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 4018,
+   "ax": 0,
+   "sp": 8388548,
+   "bp": 8388560,
+   "stack0": 5505,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70161,
+    "STACK0": 5505
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 5505
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 4,
+   "doom_pc": 863425,
+   "ax": 2048,
+   "sp": 8388532,
+   "bp": 8388560,
+   "stack0": 8112,
+   "fp_linf": 56.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1792,
+    "SP": 69645,
+    "BP": 69688,
+    "STACK0": 8112
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1792,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 8112
+   },
+   "oracle": {
+    "ax": 2048,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 14685,
+   "ax": 0,
+   "sp": 8388564,
+   "bp": 8388576,
+   "stack0": 855483,
+   "fp_linf": 3668.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69639,
+    "BP": 70388,
+    "STACK0": 69638
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388560,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 28979,
+   "ax": 0,
+   "sp": 8388564,
+   "bp": 8388576,
+   "stack0": 855495,
+   "fp_linf": 3668.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69639,
+    "BP": 70388,
+    "STACK0": 69634
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388560,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ENT",
+   "imm": 0,
+   "doom_pc": 29385,
+   "ax": 127,
+   "sp": 8388564,
+   "bp": 8388576,
+   "stack0": 855503,
+   "fp_linf": 3584.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 127,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 127,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 127,
+    "sp": 8388560,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 855446,
+   "ax": 512,
+   "sp": 8388564,
+   "bp": 8388576,
+   "stack0": 64,
+   "fp_linf": 3680.6875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69872,
+    "BP": 70177,
+    "STACK0": 64
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 64
+   },
+   "oracle": {
+    "ax": 512,
+    "sp": 8388568,
+    "bp": 8388576
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863432,
+   "ax": 0,
+   "sp": 8388524,
+   "bp": 8388544,
+   "stack0": 512,
+   "fp_linf": 3534.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69644,
+    "BP": 70174,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863449,
+   "ax": 1048576,
+   "sp": 8388524,
+   "bp": 8388544,
+   "stack0": 257728,
+   "fp_linf": 63.5625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69640,
+    "BP": 69872,
+    "STACK0": 73488
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73472
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863471,
+   "ax": 512,
+   "sp": 8388524,
+   "bp": 8388544,
+   "stack0": 8388536,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69639,
+    "BP": 70384,
+    "STACK0": 69669
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 512,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 3388,
+   "ax": 32768,
+   "sp": 8388548,
+   "bp": 8388560,
+   "stack0": 4096,
+   "fp_linf": 3664.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 32512,
+    "SP": 69840,
+    "BP": 70160,
+    "STACK0": 4096
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 32512,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 4096
+   },
+   "oracle": {
+    "ax": 32768,
+    "sp": 8388552,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863459,
+   "ax": 32775,
+   "sp": 8388500,
+   "bp": 8388528,
+   "stack0": 32768,
+   "fp_linf": 3632.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 32519,
+    "SP": 69825,
+    "BP": 70384,
+    "STACK0": 32768
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 32519,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32768
+   },
+   "oracle": {
+    "ax": 32775,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863489,
+   "ax": 1114624,
+   "sp": 8388500,
+   "bp": 8388528,
+   "stack0": 1081856,
+   "fp_linf": 15801.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65792,
+    "SP": 69872,
+    "BP": 70169,
+    "STACK0": 33280
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65792,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 33280
+   },
+   "oracle": {
+    "ax": 1114624,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4083,
+   "ax": 1,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 3652.75,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69636,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4137,
+   "ax": 3,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 3652.75,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69636,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 3,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4333,
+   "ax": 1114704,
+   "sp": 8388540,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 560.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65872,
+    "SP": 69632,
+    "BP": 70144,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65872,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114704,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4429,
+   "ax": 12,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 2,
+   "fp_linf": 3652.75,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 12,
+    "SP": 69636,
+    "BP": 70181,
+    "STACK0": 2
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 12,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 2
+   },
+   "oracle": {
+    "ax": 12,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4537,
+   "ax": 18,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 3,
+   "fp_linf": 3653.4375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 18,
+    "SP": 69859,
+    "BP": 70165,
+    "STACK0": 3
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 18,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 3
+   },
+   "oracle": {
+    "ax": 18,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4736,
+   "ax": 200,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 25,
+   "fp_linf": 3652.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 200,
+    "SP": 69633,
+    "BP": 70148,
+    "STACK0": 25
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 200,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 25
+   },
+   "oracle": {
+    "ax": 200,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 4932,
+   "ax": 75,
+   "sp": 8388540,
+   "bp": 8388544,
+   "stack0": 1114880,
+   "fp_linf": 3520.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 75,
+    "SP": 69648,
+    "BP": 70144,
+    "STACK0": 66304
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 75,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66304
+   },
+   "oracle": {
+    "ax": 75,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 5116,
+   "ax": 1114936,
+   "sp": 8388540,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 560.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 66104,
+    "SP": 69648,
+    "BP": 70144,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 66104,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114936,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 5136,
+   "ax": 40,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 36,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 40,
+    "SP": 69872,
+    "BP": 70176,
+    "STACK0": 36
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 40,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 36
+   },
+   "oracle": {
+    "ax": 40,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 5332,
+   "ax": 1115000,
+   "sp": 8388540,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 560.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 66168,
+    "SP": 69856,
+    "BP": 70176,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 66168,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1115000,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863459,
+   "ax": 167,
+   "sp": 8388500,
+   "bp": 8388528,
+   "stack0": 160,
+   "fp_linf": 3632.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 167,
+    "SP": 69632,
+    "BP": 70160,
+    "STACK0": 160
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 167,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 160
+   },
+   "oracle": {
+    "ax": 167,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 1,
+   "doom_pc": 863432,
+   "ax": 0,
+   "sp": 8388508,
+   "bp": 8388528,
+   "stack0": 1024,
+   "fp_linf": 3518.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69644,
+    "BP": 70174,
+    "STACK0": 1024
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 1024
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADJ",
+   "imm": 2,
+   "doom_pc": 8113,
+   "ax": 1118416,
+   "sp": 8388544,
+   "bp": 8388560,
+   "stack0": 2048,
+   "fp_linf": 4168.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69584,
+    "SP": 69640,
+    "BP": 70160,
+    "STACK0": 2048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69584,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 2048
+   },
+   "oracle": {
+    "ax": 1118416,
+    "sp": 8388552,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 863494,
+   "ax": 1048576,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 1048576,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 0,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388552,
+    "bp": 8388576
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 863494,
+   "ax": 1049088,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1049088,
+   "fp_linf": 4133.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 256,
+    "SP": 69637,
+    "BP": 70155,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 1049088,
+    "sp": 8388536,
+    "bp": 8388560
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 3424,
+   "ax": 0,
+   "sp": 8388560,
+   "bp": 8388560,
+   "stack0": 8388576,
+   "fp_linf": 3664.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 0,
+    "SP": 69635,
+    "BP": 70384,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388568,
+    "bp": 8388576
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 863494,
+   "ax": 1115056,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1115056,
+   "fp_linf": 576.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 66224,
+    "SP": 69664,
+    "BP": 70176,
+    "STACK0": 66480
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 66224,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66480
+   },
+   "oracle": {
+    "ax": 1115056,
+    "sp": 8388536,
+    "bp": 8388560
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 863494,
+   "ax": 1120528,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1120528,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1120528,
+    "sp": 8388536,
+    "bp": 8388560
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 14690,
+   "ax": 70688,
+   "sp": 8388560,
+   "bp": 8388560,
+   "stack0": 8388576,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 70688,
+    "sp": 8388568,
+    "bp": 8388576
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 863494,
+   "ax": 1124624,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1124624,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1124624,
+    "sp": 8388536,
+    "bp": 8388560
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LEV",
+   "imm": 0,
+   "doom_pc": 29671,
+   "ax": 32,
+   "sp": 8388560,
+   "bp": 8388560,
+   "stack0": 8388576,
+   "fp_linf": 3668.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 0,
+    "AX": 32,
+    "SP": 69632,
+    "BP": 70372,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 0,
+    "AX": 32,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 32,
+    "sp": 8388568,
+    "bp": 8388576
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863427,
+   "ax": 8388560,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 301.125,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69389,
+    "BP": 69645,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 512,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863437,
+   "ax": 257728,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 301.125,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69389,
+    "BP": 69645,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863476,
+   "ax": 257728,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 8388528,
+   "fp_linf": 68.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69670,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388520,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 3383,
+   "ax": 230464,
+   "sp": 8388552,
+   "bp": 8388560,
+   "stack0": 230272,
+   "fp_linf": 88.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69640,
+    "BP": 69640,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 4096,
+    "sp": 8388552,
+    "bp": 8388560
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 3402,
+   "ax": 230464,
+   "sp": 8388552,
+   "bp": 8388560,
+   "stack0": 230336,
+   "fp_linf": 88.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69640,
+    "BP": 69640,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 4096,
+    "sp": 8388552,
+    "bp": 8388560
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 4070,
+   "ax": 230592,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1114624,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 4205,
+   "ax": 230592,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1114624,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 4934,
+   "ax": 230592,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1114624,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 5204,
+   "ax": 230592,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1114624,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863487,
+   "ax": 8388520,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 1117264,
+   "fp_linf": 5.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69648,
+    "BP": 69877,
+    "STACK0": 68688
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 68688
+   },
+   "oracle": {
+    "ax": 1024,
+    "sp": 8388496,
+    "bp": 8388528
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863437,
+   "ax": 257728,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1118416,
+   "fp_linf": 47.3125,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69645,
+    "BP": 69839,
+    "STACK0": 69840
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69840
+   },
+   "oracle": {
+    "ax": 1120464,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863427,
+   "ax": 8388544,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1120592,
+   "fp_linf": 52.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 64,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863454,
+   "ax": 8388544,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388520,
+   "fp_linf": 52.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69670,
+    "BP": 69668,
+    "STACK0": 69669
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 32,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 14396,
+   "ax": 234240,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1123928,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863476,
+   "ax": 257728,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388512,
+   "fp_linf": 52.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69670,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1124624,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863493,
+   "ax": 8388512,
+   "sp": 8388512,
+   "bp": 8388528,
+   "stack0": 1124624,
+   "fp_linf": 52.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1124624,
+    "sp": 8388512,
+    "bp": 8388528
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 21593,
+   "ax": 234624,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1125296,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 22024,
+   "ax": 235712,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 77.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1125408,
+    "sp": 8388544,
+    "bp": 8388544
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863454,
+   "ax": 8388528,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 8388504,
+   "fp_linf": 36.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69670,
+    "BP": 69668,
+    "STACK0": 69669
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 256,
+    "sp": 8388488,
+    "bp": 8388512
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "LI",
+   "imm": 0,
+   "doom_pc": 863427,
+   "ax": 8388528,
+   "sp": 8388496,
+   "bp": 8388512,
+   "stack0": 1125768,
+   "fp_linf": 36.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69678,
+    "BP": 69668,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 256,
+    "sp": 8388496,
+    "bp": 8388512
+   },
+   "oracle_ax": null,
+   "oracle_sp": null,
+   "oracle_bp": null
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863448,
+   "ax": 1048576,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 257728,
+   "fp_linf": 63.5625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69872,
+    "STACK0": 73488
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73472
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388524,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863470,
+   "ax": 512,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 8388536,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69669
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 512,
+    "sp": 8388524,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863490,
+   "ax": 1049088,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 257728,
+   "fp_linf": 63.5625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69872,
+    "STACK0": 73488
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73472
+   },
+   "oracle": {
+    "ax": 1049088,
+    "sp": 8388524,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863477,
+   "ax": 1049088,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388512,
+   "fp_linf": 3632.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69677
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1049088,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863470,
+   "ax": 432,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 8388504,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 176,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 176,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 432,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 4391,
+   "ax": 1,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114720,
+   "fp_linf": 3532.75,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69664,
+    "BP": 70397,
+    "STACK0": 66144
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66144
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 4526,
+   "ax": 30,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114760,
+   "fp_linf": 3532.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 30,
+    "SP": 69632,
+    "BP": 70156,
+    "STACK0": 66184
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 30,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66184
+   },
+   "oracle": {
+    "ax": 30,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 5255,
+   "ax": 69,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114976,
+   "fp_linf": 3534.1875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69,
+    "SP": 69632,
+    "BP": 70350,
+    "STACK0": 66400
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66400
+   },
+   "oracle": {
+    "ax": 69,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863470,
+   "ax": 160,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388520,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 160,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 160,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 160,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 14101,
+   "ax": 1120592,
+   "sp": 8388552,
+   "bp": 8388560,
+   "stack0": 233152,
+   "fp_linf": 896.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 68736,
+    "BP": 68736,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 1120592,
+    "sp": 8388556,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863470,
+   "ax": 32,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388520,
+   "fp_linf": 3636.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 32,
+    "SP": 69640,
+    "BP": 70372,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 32,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 32,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 14288,
+   "ax": 4,
+   "sp": 8388552,
+   "bp": 8388560,
+   "stack0": 222208,
+   "fp_linf": 88.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 4,
+    "SP": 69632,
+    "BP": 69640,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 4,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 4,
+    "sp": 8388556,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863470,
+   "ax": 128,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 8388520,
+   "fp_linf": 3456.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69760
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 128,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 21743,
+   "ax": 71104,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125368,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 71104,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 22225,
+   "ax": 71744,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125576,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 71744,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 22276,
+   "ax": 71832,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125600,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 71832,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 22857,
+   "ax": 72592,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125864,
+   "fp_linf": 896.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 68736,
+    "BP": 68736,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 72592,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 23438,
+   "ax": 73472,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126128,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 73472,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 24019,
+   "ax": 74304,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126392,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 74304,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SI",
+   "imm": 0,
+   "doom_pc": 863490,
+   "ax": 1128080,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 257728,
+   "fp_linf": 896.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 68736,
+    "BP": 68736,
+    "STACK0": 73712
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73472
+   },
+   "oracle": {
+    "ax": 1128080,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24340,
+   "ax": 0,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126536,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24352,
+   "ax": 1,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126537,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69641
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69641
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24376,
+   "ax": 3,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126539,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69643
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 3,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69643
+   },
+   "oracle": {
+    "ax": 3,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24424,
+   "ax": 7,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126543,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 7,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69647
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 7,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69647
+   },
+   "oracle": {
+    "ax": 7,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24520,
+   "ax": 15,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126551,
+   "fp_linf": 3648.6875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 15,
+    "SP": 69880,
+    "BP": 70145,
+    "STACK0": 69639
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 15,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69639
+   },
+   "oracle": {
+    "ax": 15,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24712,
+   "ax": 31,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126567,
+   "fp_linf": 3648.6875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 31,
+    "SP": 69672,
+    "BP": 70177,
+    "STACK0": 69639
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 31,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69639
+   },
+   "oracle": {
+    "ax": 31,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 24772,
+   "ax": 36,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126572,
+   "fp_linf": 3652.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 36,
+    "SP": 69640,
+    "BP": 70372,
+    "STACK0": 69644
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 36,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69644
+   },
+   "oracle": {
+    "ax": 36,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 25096,
+   "ax": 63,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126599,
+   "fp_linf": 3648.6875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 63,
+    "SP": 69672,
+    "BP": 70145,
+    "STACK0": 69639
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 63,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69639
+   },
+   "oracle": {
+    "ax": 63,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 25216,
+   "ax": 73,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126609,
+   "fp_linf": 72.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 73,
+    "SP": 69632,
+    "BP": 69672,
+    "STACK0": 69633
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 73,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 73,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 25660,
+   "ax": 78,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126646,
+   "fp_linf": 3652.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 78,
+    "SP": 69640,
+    "BP": 70388,
+    "STACK0": 69638
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 78,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69638
+   },
+   "oracle": {
+    "ax": 78,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 25864,
+   "ax": 127,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126663,
+   "fp_linf": 128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 127,
+    "SP": 69760,
+    "BP": 69760,
+    "STACK0": 69638
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 127,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69638
+   },
+   "oracle": {
+    "ax": 127,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 26124,
+   "ax": 19,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126683,
+   "fp_linf": 64.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 19,
+    "SP": 69632,
+    "BP": 69672,
+    "STACK0": 69643
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 19,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69644
+   },
+   "oracle": {
+    "ax": 19,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 26568,
+   "ax": 42,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126720,
+   "fp_linf": 3652.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 42,
+    "SP": 69640,
+    "BP": 70372,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 42,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 42,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 27012,
+   "ax": 93,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126757,
+   "fp_linf": 64.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 93,
+    "SP": 69664,
+    "BP": 69632,
+    "STACK0": 69637
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 93,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69636
+   },
+   "oracle": {
+    "ax": 93,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 27420,
+   "ax": 127,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126791,
+   "fp_linf": 3584.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 127,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 127,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69638
+   },
+   "oracle": {
+    "ax": 127,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 27476,
+   "ax": 2,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126794,
+   "fp_linf": 3648.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69642
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69642
+   },
+   "oracle": {
+    "ax": 2,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 27920,
+   "ax": 37,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126831,
+   "fp_linf": 72.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 37,
+    "SP": 69872,
+    "BP": 69672,
+    "STACK0": 69647
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 37,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69646
+   },
+   "oracle": {
+    "ax": 37,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 28364,
+   "ax": 76,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126868,
+   "fp_linf": 3652.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 76,
+    "SP": 69640,
+    "BP": 70388,
+    "STACK0": 69636
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 76,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69636
+   },
+   "oracle": {
+    "ax": 76,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SC",
+   "imm": 0,
+   "doom_pc": 28808,
+   "ax": 65,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126905,
+   "fp_linf": 72.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65,
+    "SP": 69632,
+    "BP": 69672,
+    "STACK0": 69641
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69642
+   },
+   "oracle": {
+    "ax": 65,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 0,
+   "ax": 0,
+   "sp": 8388608,
+   "bp": 8388608,
+   "stack0": 0,
+   "fp_linf": 8.3939191804463e-19,
+   "kernel_ok": true,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 12,
+    "BP": 0,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 12,
+    "BP": 0,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388604,
+    "bp": 8388608
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 1,
+   "ax": 0,
+   "sp": 8388604,
+   "bp": 8388608,
+   "stack0": 0,
+   "fp_linf": 4088.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69672,
+    "BP": 0,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 0,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388600,
+    "bp": 8388608
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 855680,
+   "ax": 0,
+   "sp": 8388588,
+   "bp": 8388592,
+   "stack0": 0,
+   "fp_linf": 4205.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69645,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388584,
+    "bp": 8388592
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 855443,
+   "ax": 64,
+   "sp": 8388564,
+   "bp": 8388576,
+   "stack0": 64,
+   "fp_linf": 4176.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 64,
+    "SP": 69648,
+    "BP": 70176,
+    "STACK0": 64
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 64,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 64
+   },
+   "oracle": {
+    "ax": 64,
+    "sp": 8388560,
+    "bp": 8388576
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 863439,
+   "ax": 0,
+   "sp": 8388524,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4141.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69645,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388520,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 863485,
+   "ax": 1048576,
+   "sp": 8388516,
+   "bp": 8388544,
+   "stack0": 1048576,
+   "fp_linf": 4133.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1048576,
+    "sp": 8388512,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 3380,
+   "ax": 230272,
+   "sp": 8388560,
+   "bp": 8388560,
+   "stack0": 8388576,
+   "fp_linf": 1024.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 68608,
+    "BP": 68608,
+    "STACK0": 65536
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 65536
+   },
+   "oracle": {
+    "ax": 230272,
+    "sp": 8388556,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 3400,
+   "ax": 230336,
+   "sp": 8388556,
+   "bp": 8388560,
+   "stack0": 230336,
+   "fp_linf": 896.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 68736,
+    "BP": 68736,
+    "STACK0": 73728
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 73728,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 73728
+   },
+   "oracle": {
+    "ax": 230336,
+    "sp": 8388552,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 863439,
+   "ax": 1081856,
+   "sp": 8388508,
+   "bp": 8388528,
+   "stack0": 1081856,
+   "fp_linf": 572.9375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 33024,
+    "SP": 69644,
+    "BP": 70147,
+    "STACK0": 33280
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 33024,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 33280
+   },
+   "oracle": {
+    "ax": 1081856,
+    "sp": 8388504,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 863455,
+   "ax": 432,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 8388504,
+   "fp_linf": 4096.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 176,
+    "SP": 69664,
+    "BP": 70160,
+    "STACK0": 432
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 176,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 432
+   },
+   "oracle": {
+    "ax": 432,
+    "sp": 8388484,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4053,
+   "ax": 0,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4107,
+   "ax": 0,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4209,
+   "ax": 1,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 1
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 1
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4308,
+   "ax": 1114696,
+   "sp": 8388540,
+   "bp": 8388544,
+   "stack0": 1114696,
+   "fp_linf": 560.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65864,
+    "SP": 69648,
+    "BP": 70160,
+    "STACK0": 66120
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65864,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66120
+   },
+   "oracle": {
+    "ax": 1114696,
+    "sp": 8388536,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4399,
+   "ax": 2,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 2,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 2
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 2
+   },
+   "oracle": {
+    "ax": 2,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4408,
+   "ax": 13,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 13,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 13
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 13,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 13
+   },
+   "oracle": {
+    "ax": 13,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4507,
+   "ax": 2,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 2,
+   "fp_linf": 4149.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69637,
+    "BP": 70181,
+    "STACK0": 2
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 2
+   },
+   "oracle": {
+    "ax": 2,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4611,
+   "ax": 1114624,
+   "sp": 8388544,
+   "bp": 8388544,
+   "stack0": 8388560,
+   "fp_linf": 556.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65792,
+    "SP": 69633,
+    "BP": 70388,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65792,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114624,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4706,
+   "ax": 24,
+   "sp": 8388532,
+   "bp": 8388544,
+   "stack0": 24,
+   "fp_linf": 4144.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 24,
+    "SP": 69632,
+    "BP": 70176,
+    "STACK0": 24
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 24,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 24
+   },
+   "oracle": {
+    "ax": 24,
+    "sp": 8388528,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "PSH",
+   "imm": 0,
+   "doom_pc": 4808,
+   "ax": 24,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 4144.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 24,
+    "SP": 69632,
+    "BP": 70176,
+    "STACK0": 24
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 24,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 24
+   },
+   "oracle": {
+    "ax": 24,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4145.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69633,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 1,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1,
+    "sp": 8388524,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 1049088,
+   "fp_linf": 4129.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69633,
+    "BP": 70174,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 1114624,
+   "fp_linf": 3374.5,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69633,
+    "BP": 70238,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 1117264,
+   "fp_linf": 3549.375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70397,
+    "STACK0": 68688
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 68688
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 1120784,
+   "fp_linf": 3632.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 1125376,
+   "fp_linf": 3616.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "EQ",
+   "imm": 0,
+   "doom_pc": 863441,
+   "ax": 0,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 1126536,
+   "fp_linf": 3616.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69647,
+    "BP": 70384,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388520,
+   "bp": 8388544,
+   "stack0": 512,
+   "fp_linf": 4145.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69633,
+    "BP": 70174,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388524,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 32768,
+   "fp_linf": 4128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70385,
+    "STACK0": 32768
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32768
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 432,
+   "fp_linf": 4112.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70179,
+    "STACK0": 432
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 432
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 1024,
+   "fp_linf": 4129.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69633,
+    "BP": 70174,
+    "STACK0": 1024
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 1024
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388504,
+   "bp": 8388528,
+   "stack0": 32,
+   "fp_linf": 4128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 32
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388508,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 32,
+   "fp_linf": 4112.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 32
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "LE",
+   "imm": 0,
+   "doom_pc": 863431,
+   "ax": 0,
+   "sp": 8388488,
+   "bp": 8388512,
+   "stack0": 128,
+   "fp_linf": 4112.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70385,
+    "STACK0": 128
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 128
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388492,
+    "bp": 8388512
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863458,
+   "ax": 7,
+   "sp": 8388512,
+   "bp": 8388544,
+   "stack0": 512,
+   "fp_linf": 4137.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 263,
+    "SP": 69641,
+    "BP": 70155,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 263,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 519,
+    "sp": 8388516,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863488,
+   "ax": 512,
+   "sp": 8388512,
+   "bp": 8388544,
+   "stack0": 1048576,
+   "fp_linf": 4137.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 256,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 1049088,
+    "sp": 8388516,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863488,
+   "ax": 32768,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 1049088,
+   "fp_linf": 4112.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 33024,
+    "SP": 69648,
+    "BP": 70384,
+    "STACK0": 512
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 33024,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 512
+   },
+   "oracle": {
+    "ax": 1081856,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863488,
+   "ax": 432,
+   "sp": 8388480,
+   "bp": 8388512,
+   "stack0": 1114624,
+   "fp_linf": 586.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 66224,
+    "SP": 69640,
+    "BP": 70390,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 66224,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1115056,
+    "sp": 8388484,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 4143,
+   "ax": 24,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 555.875,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65816,
+    "SP": 69665,
+    "BP": 70180,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65816,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114648,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 4359,
+   "ax": 88,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 560.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 65880,
+    "SP": 69632,
+    "BP": 70144,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 65880,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114712,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 4433,
+   "ax": 2,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 12,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 14,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 12
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 14,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 12
+   },
+   "oracle": {
+    "ax": 14,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 4791,
+   "ax": 216,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 556.9375,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 66008,
+    "SP": 69664,
+    "BP": 70147,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 66008,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114840,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 4926,
+   "ax": 256,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1114624,
+   "fp_linf": 553.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 66048,
+    "SP": 69633,
+    "BP": 70167,
+    "STACK0": 66048
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 66048,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 66048
+   },
+   "oracle": {
+    "ax": 1114880,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 5432,
+   "ax": 3,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 48,
+   "fp_linf": 4144.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 51,
+    "SP": 69632,
+    "BP": 70176,
+    "STACK0": 48
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 51,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 48
+   },
+   "oracle": {
+    "ax": 51,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863488,
+   "ax": 2048,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 1118416,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69840
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69840
+   },
+   "oracle": {
+    "ax": 1120464,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863488,
+   "ax": 576,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 1120960,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1121536,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 863488,
+   "ax": 56,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 1124752,
+   "fp_linf": 640.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1124808,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 22033,
+   "ax": 80,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125408,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1125488,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 22611,
+   "ax": 352,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125408,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69632
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69632
+   },
+   "oracle": {
+    "ax": 1125760,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 22648,
+   "ax": 0,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1125768,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 1125768,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 23263,
+   "ax": 24,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126024,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69632,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 1126048,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 23878,
+   "ax": 48,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126280,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69640,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 1126328,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 24443,
+   "ax": 9,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126536,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69633,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69633,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 1126545,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "ADD",
+   "imm": 0,
+   "doom_pc": 24887,
+   "ax": 46,
+   "sp": 8388536,
+   "bp": 8388544,
+   "stack0": 1126536,
+   "fp_linf": 512.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 69638,
+    "SP": 69760,
+    "BP": 70272,
+    "STACK0": 69640
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 69638,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 69640
+   },
+   "oracle": {
+    "ax": 1126582,
+    "sp": 8388540,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "SUB",
+   "imm": 0,
+   "doom_pc": 28987,
+   "ax": 33,
+   "sp": 8388544,
+   "bp": 8388560,
+   "stack0": 95,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 62,
+    "SP": 69632,
+    "BP": 70384,
+    "STACK0": 95
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 62,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 95
+   },
+   "oracle": {
+    "ax": 62,
+    "sp": 8388548,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 855445,
+   "ax": 8,
+   "sp": 8388560,
+   "bp": 8388576,
+   "stack0": 64,
+   "fp_linf": 4192.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70177,
+    "STACK0": 64
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 64
+   },
+   "oracle": {
+    "ax": 512,
+    "sp": 8388564,
+    "bp": 8388576
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 863468,
+   "ax": 8,
+   "sp": 8388512,
+   "bp": 8388544,
+   "stack0": 64,
+   "fp_linf": 4128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70177,
+    "STACK0": 64
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 64
+   },
+   "oracle": {
+    "ax": 512,
+    "sp": 8388516,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 863468,
+   "ax": 8,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 4096,
+   "fp_linf": 4121.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 32768,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 4096
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 32768,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 4096
+   },
+   "oracle": {
+    "ax": 32768,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 4031,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 54,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69664,
+    "BP": 70160,
+    "STACK0": 54
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 54
+   },
+   "oracle": {
+    "ax": 432,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 4131,
+   "ax": 6,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 0,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 0
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 0
+   },
+   "oracle": {
+    "ax": 0,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 4347,
+   "ax": 6,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 1,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 10,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 1
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 10,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 1
+   },
+   "oracle": {
+    "ax": 6,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 4411,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 13,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 13
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 13
+   },
+   "oracle": {
+    "ax": 104,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 4779,
+   "ax": 6,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 4,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 4
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 4
+   },
+   "oracle": {
+    "ax": 24,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 4914,
+   "ax": 6,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 5,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 5
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 2,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 5
+   },
+   "oracle": {
+    "ax": 30,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 5410,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 50,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69664,
+    "BP": 70160,
+    "STACK0": 50
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 50
+   },
+   "oracle": {
+    "ax": 400,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 8100,
+   "ax": 64,
+   "sp": 8388544,
+   "bp": 8388560,
+   "stack0": 4,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69648,
+    "BP": 70160,
+    "STACK0": 4
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 4
+   },
+   "oracle": {
+    "ax": 256,
+    "sp": 8388548,
+    "bp": 8388560
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 863468,
+   "ax": 8,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 4,
+   "fp_linf": 4121.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 4
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 4
+   },
+   "oracle": {
+    "ax": 32,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 29033,
+   "ax": 1,
+   "sp": 8388544,
+   "bp": 8388560,
+   "stack0": 128,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69664,
+    "BP": 70385,
+    "STACK0": 128
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 128,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 128
+   },
+   "oracle": {
+    "ax": 128,
+    "sp": 8388548,
+    "bp": 8388560
+   },
+   "oracle_ax": true,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 21963,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 6,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 6
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 6
+   },
+   "oracle": {
+    "ax": 48,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 22541,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 40,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 40
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 40
+   },
+   "oracle": {
+    "ax": 320,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 22592,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 43,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 43
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 43
+   },
+   "oracle": {
+    "ax": 344,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 863468,
+   "ax": 8,
+   "sp": 8388480,
+   "bp": 8388512,
+   "stack0": 32,
+   "fp_linf": 4096.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 32
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32
+   },
+   "oracle": {
+    "ax": 256,
+    "sp": 8388484,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 23808,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 2,
+   "fp_linf": 4153.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 2
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 2
+   },
+   "oracle": {
+    "ax": 16,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 863468,
+   "ax": 8,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 6,
+   "fp_linf": 4121.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70181,
+    "STACK0": 6
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 6
+   },
+   "oracle": {
+    "ax": 48,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "MUL",
+   "imm": 0,
+   "doom_pc": 30537,
+   "ax": 8,
+   "sp": 8388528,
+   "bp": 8388544,
+   "stack0": 33,
+   "fp_linf": 4160.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 33
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 8,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 33
+   },
+   "oracle": {
+    "ax": 264,
+    "sp": 8388532,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388512,
+   "bp": 8388544,
+   "stack0": 519,
+   "fp_linf": 4137.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70174,
+    "STACK0": 519
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 519
+   },
+   "oracle": {
+    "ax": 64,
+    "sp": 8388516,
+    "bp": 8388544
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 32775,
+   "fp_linf": 4128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70385,
+    "STACK0": 32775
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 32775
+   },
+   "oracle": {
+    "ax": 4096,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388480,
+   "bp": 8388512,
+   "stack0": 439,
+   "fp_linf": 4104.0625,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69672,
+    "BP": 70179,
+    "STACK0": 439
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 439
+   },
+   "oracle": {
+    "ax": 54,
+    "sp": 8388484,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 1031,
+   "fp_linf": 4121.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69641,
+    "BP": 70174,
+    "STACK0": 1031
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 1031
+   },
+   "oracle": {
+    "ax": 128,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388496,
+   "bp": 8388528,
+   "stack0": 39,
+   "fp_linf": 4128.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 39
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 39
+   },
+   "oracle": {
+    "ax": 4,
+    "sp": 8388500,
+    "bp": 8388528
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388480,
+   "bp": 8388512,
+   "stack0": 39,
+   "fp_linf": 4096.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70144,
+    "STACK0": 39
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 39
+   },
+   "oracle": {
+    "ax": 4,
+    "sp": 8388484,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  },
+  {
+   "op": "DIV",
+   "imm": 0,
+   "doom_pc": 863463,
+   "ax": 8,
+   "sp": 8388480,
+   "bp": 8388512,
+   "stack0": 135,
+   "fp_linf": 4096.0,
+   "kernel_ok": false,
+   "representable": false,
+   "fused": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69664,
+    "BP": 70385,
+    "STACK0": 135
+   },
+   "ref": {
+    "PC": 1,
+    "AX": 0,
+    "SP": 69632,
+    "BP": 69632,
+    "STACK0": 135
+   },
+   "oracle": {
+    "ax": 16,
+    "sp": 8388484,
+    "bp": 8388512
+   },
+   "oracle_ax": false,
+   "oracle_sp": false,
+   "oracle_bp": false
+  }
+ ]
+}

@@ -35,7 +35,7 @@ from c4_min import vanilla_minparam as V
 
 def cases():
     p = V.isa.assemble
-    return {
+    result = {
         "imm_edge": (p([("IMM", 0xffffffff), ("IMM", 0x80000000),
                          ("IMM", 0x12345678), ("HALT", 0)]), 0x12345678),
         "sum15": (p(sum(([('IMM', n), ('PSH', 0)] for n in range(1, 5)), [])
@@ -49,7 +49,31 @@ def cases():
         "jmp": (V._programs()["jmp"], 1),
         "bz_taken": (V._programs()["bz_taken"], 0),
         "bz_not": (V._programs()["bz_not"], 6),
+        "halt_only": (p([('HALT',0)]),0),
+        "func": (V._programs()['func'],0),
+        "func_locals": (p([('JSR',4),('HALT',0),('NOP',0),('NOP',0),
+                           ('ENT',2),('IMM',7),('LEV',0)]),7),
+        "nested_calls": (p([('JSR',4),('HALT',0),('NOP',0),('NOP',0),
+                            ('ENT',1),('JSR',9),('LEV',0),('NOP',0),('NOP',0),
+                            ('ENT',2),('IMM',42),('LEV',0)]),42),
+        "ent_zero": (p([('ENT',0),('HALT',0)]),0),
+        "ent_two": (p([('ENT',2),('HALT',0)]),0),
+        "ent_65": (p([('ENT',65),('HALT',0)]),0),
+        "ent_negative": (p([('ENT',-1),('HALT',0)]),0),
+        "legacy_straight_line_alias": (V._programs()['loop'],6),
+        "countdown_three": (p([('IMM',3),('PSH',0),('IMM',1),('SUB',0),
+                               ('BNZ',1),('HALT',0)]),0),
+        "wide_word": (p([('IMM',0x12345678),('PSH',0),('IMM',0x89abcdef),
+                         ('SI',0),('IMM',0x12345678),('LI',0),('HALT',0)]),0x89abcdef),
+        "near_miss_zero": (p([('IMM',0x10004),('PSH',0),('IMM',0xdeadbeef),
+                              ('SI',0),('IMM',0x10014),('LI',0),('HALT',0)]),0),
     }
+    for address in (0x104,0x10004,0x01000004,0x80000004):
+        result[f'address_{address:08x}']=(p([
+            ('IMM',4),('PSH',0),('IMM',17),('SI',0),
+            ('IMM',address),('PSH',0),('IMM',93),('SI',0),
+            ('IMM',4),('LI',0),('IMM',address),('LI',0),('HALT',0)]),93)
+    return result
 
 
 def frame_tokens(state):
@@ -73,6 +97,8 @@ def run_case(vm, code, final_ax, max_steps=20):
         assert not args
         assert set(kwargs) == {"input_ids", "past_key_values", "use_cache"}, set(kwargs)
         assert kwargs['input_ids'].dtype == torch.long
+        assert kwargs['use_cache'] is True
+        assert kwargs['input_ids'].shape[0] == 1
         calls.append(kwargs['input_ids'].shape[1])
         return original(**kwargs)
 
@@ -95,7 +121,11 @@ def run_case(vm, code, final_ax, max_steps=20):
     result = dict(ok=first is None, frames=len(frames), expected_frames=len(reference),
                   halted=halted, forwards=forwards, tokens=len(emitted), wall_seconds=wall,
                   final_ax=V.decode_frame_ids(frames[-1])['AX'] if frames else None,
-                  expected_final_ax=final_ax, forward_guard_passed=True)
+                  expected_final_ax=final_ax, forward_guard_passed=True,
+                  prompt_tokens=len(V.build_prompt(code)),
+                  program=[dict(op=V.isa.NAMES[i.op],imm=i.imm) for i in code],
+                  emitted_sha256=hashlib.sha256(json.dumps(emitted).encode()).hexdigest(),
+                  expected_sha256=hashlib.sha256(json.dumps(expected).encode()).hexdigest())
     if first is not None:
         step, offset = divmod(first, V.FRAME)
         result['first_bad'] = dict(step=step, offset=offset,
@@ -116,14 +146,20 @@ def main():
     args = parser.parse_args()
     torch.set_num_threads(1)
     dtype = getattr(torch, args.dtype)
+    if args.device.startswith('cuda'):
+        torch.empty(0, device=args.device)  # initialize this device before resetting counters
+        torch.cuda.reset_peak_memory_stats(args.device)
     started = time.perf_counter()
     vm = V.build(device=args.device, dtype=dtype)
     assert type(vm.model) is Qwen2ForCausalLM
+    assert vm.model.config.intermediate_size == 3392
+    assert max(vm.ffn_units.values()) <= 3392 and vm.B.D <= 896
     assert all(p.dtype == dtype for p in vm.model.parameters())
     assert vm.model.lm_head.weight.data_ptr() == vm.model.model.embed_tokens.weight.data_ptr()
     report = dict(dtype=args.dtype, device=args.device, torch_version=torch.__version__,
                   stock_class=type(vm.model).__name__, config=vm.model.config.to_dict(),
                   source_sha256=hashlib.sha256(Path(V.__file__).read_bytes()).hexdigest(),
+                  validator_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   parameters=sum(p.numel() for p in vm.model.parameters()),
                   nonzero_parameters=sum(int(torch.count_nonzero(p)) for p in vm.model.parameters()),
                   bands=vm.B.D, ffn_units=vm.ffn_units, build_seconds=time.perf_counter()-started,
@@ -136,6 +172,9 @@ def main():
 
     def save():
         report['peak_rss_mib'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        if args.device.startswith('cuda'):
+            report['peak_gpu_allocated_mib'] = torch.cuda.max_memory_allocated(args.device)/2**20
+            report['peak_gpu_reserved_mib'] = torch.cuda.max_memory_reserved(args.device)/2**20
         args.output.write_text(json.dumps(report, indent=2) + '\n')
 
     for name, (code, expected) in all_cases.items():
@@ -154,7 +193,7 @@ def main():
         print('boundary address_4_vs_10004', json.dumps(report['boundary_results']['address_4_vs_10004']), flush=True)
     passed = sum(r['ok'] for r in report['results'].values())
     print(f'{passed}/{len(report["results"])} supported-program gates token-exact; peak RSS {report["peak_rss_mib"]:.0f} MiB', flush=True)
-    return int(passed != len(report['results']))
+    return int(passed != len(report['results']) or any(not r['ok'] for r in report['boundary_results'].values()))
 
 
 if __name__ == '__main__':

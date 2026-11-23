@@ -1,0 +1,54 @@
+[
+ {
+  "verifier": "compact cell (CleverDoomVM @6b6be7ca)",
+  "program": "loop300k",
+  "B": 1024,
+  "K": 250,
+  "device": "cuda:0",
+  "neural_commit": true,
+  "accepted": 256000,
+  "divergences": 0,
+  "first_divergence_step": null,
+  "t_draft_s": 15.797400576993823,
+  "t_seed_s": 0.06941292434930801,
+  "t_run_s": 26.30138890258968,
+  "t_compare_s": 0.027116719633340836,
+  "accepted_per_s_verify": 9697.734294783657,
+  "accepted_per_s_e2e": 9495.689187633696,
+  "us_per_lane_step": 102.73980040074093,
+  "contention": {
+   "gpus": [
+    "0, 25, 11331",
+    "1, 95, 10018"
+   ],
+   "compute_apps": 8,
+   "self_pid": 1347046
+  }
+ },
+ {
+  "verifier": "compact cell (CleverDoomVM @6b6be7ca)",
+  "program": "loop300k",
+  "B": 4096,
+  "K": 250,
+  "device": "cuda:0",
+  "neural_commit": true,
+  "accepted": 1024000,
+  "divergences": 0,
+  "first_divergence_step": null,
+  "t_draft_s": 15.797400576993823,
+  "t_seed_s": 0.015559718012809753,
+  "t_run_s": 46.070492789149284,
+  "t_compare_s": 0.14402552507817745,
+  "accepted_per_s_verify": 22150.081582944233,
+  "accepted_per_s_e2e": 21123.501563162616,
+  "us_per_lane_step": 44.9907156144036,
+  "contention": {
+   "gpus": [
+    "0, 100, 11379",
+    "1, 98, 10046"
+   ],
+   "compute_apps": 8,
+   "self_pid": 1347046
+  }
+ }
+]

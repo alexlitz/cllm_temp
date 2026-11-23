@@ -1,0 +1,669 @@
+{
+  "device": "cuda:0",
+  "results": {
+    "halt_only": {
+      "ok": true,
+      "frames": 1,
+      "expected_frames": 1,
+      "halted": true,
+      "forwards": 36,
+      "wall_seconds": 3.9904596181586385,
+      "prompt_tokens": 45,
+      "emitted_tokens": 36,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "zero": {
+      "ok": true,
+      "frames": 2,
+      "expected_frames": 2,
+      "halted": true,
+      "forwards": 71,
+      "wall_seconds": 7.677250445820391,
+      "prompt_tokens": 53,
+      "emitted_tokens": 71,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "mul_wrap": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 18.796866331249475,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "MUL",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "shr_sign": {
+      "ok": true,
+      "frames": 5,
+      "expected_frames": 5,
+      "halted": true,
+      "forwards": 176,
+      "wall_seconds": 18.828767192550004,
+      "prompt_tokens": 77,
+      "emitted_tokens": 176,
+      "final_ax": 4294967295,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 31
+        },
+        {
+          "op": "SHR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "byte_overlap": {
+      "ok": true,
+      "frames": 11,
+      "expected_frames": 11,
+      "halted": true,
+      "forwards": 386,
+      "wall_seconds": 41.56133231148124,
+      "prompt_tokens": 125,
+      "emitted_tokens": 386,
+      "final_ax": 287484484,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 287454020
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65541
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 170
+        },
+        {
+          "op": "SC",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "sum15": {
+      "ok": true,
+      "frames": 14,
+      "expected_frames": 14,
+      "halted": true,
+      "forwards": 491,
+      "wall_seconds": 53.947698567062616,
+      "prompt_tokens": 149,
+      "emitted_tokens": 491,
+      "final_ax": 15,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 1
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 5
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "ADD",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_present_32": {
+      "ok": true,
+      "frames": 39,
+      "expected_frames": 39,
+      "halted": true,
+      "forwards": 1366,
+      "wall_seconds": 133.2464047819376,
+      "prompt_tokens": 349,
+      "emitted_tokens": 1366,
+      "final_ax": 3735928559,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "history_missing_32": {
+      "ok": true,
+      "frames": 39,
+      "expected_frames": 39,
+      "halted": true,
+      "forwards": 1366,
+      "wall_seconds": 107.59113783948123,
+      "prompt_tokens": 349,
+      "emitted_tokens": 1366,
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "checks": {
+    "max_anchor_after_cancellation": 0.0,
+    "max_last_mlp_norm_change": 7.346839692639297e-40,
+    "max_last_mlp_payload_squared_norm": 8235759.5,
+    "model_forward_calls": 4068
+  },
+  "output_categories": {
+    "marker": {
+      "count": 812,
+      "min_top2_margin": 7550608.0,
+      "min_unused_row_margin": 12080964.0
+    },
+    "other": {
+      "count": 830,
+      "min_top2_margin": 6384952.0,
+      "min_unused_row_margin": 48678328.0
+    },
+    "zero_byte": {
+      "count": 2418,
+      "min_top2_margin": 6676848.0,
+      "min_unused_row_margin": 49835320.0
+    },
+    "stop": {
+      "count": 8,
+      "min_top2_margin": 12706202.0,
+      "min_unused_row_margin": 16336544.0
+    }
+  },
+  "unstripped_prefill": {
+    "top_token": 0,
+    "expected_token": 100258,
+    "top2_margin": 0.0
+  },
+  "all_cases_exact": true,
+  "layers": 24,
+  "hidden": 896,
+  "intermediate": 4864,
+  "parameters": 494032768,
+  "tied_embedding_storage": true,
+  "model_class": "Qwen2ForCausalLM",
+  "allocated_channels": 891,
+  "anchor_channels": [
+    1,
+    889,
+    890
+  ],
+  "anchors": [
+    25165824.0,
+    16777216.0,
+    8388608.0
+  ],
+  "norm_gain": 1048576,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 175,
+    "3": 3688,
+    "4": 1261,
+    "5": 136,
+    "6": 42,
+    "7": 1108,
+    "8": 2083,
+    "9": 530,
+    "10": 541,
+    "11": 1651,
+    "12": 224,
+    "13": 352,
+    "14": 480,
+    "15": 608,
+    "16": 736,
+    "17": 864,
+    "18": 992,
+    "20": 326,
+    "21": 66,
+    "22": 512,
+    "23": 856
+  },
+  "canonical_unchanged": true,
+  "divider_composed": false,
+  "input_contract": {
+    "token_only": true,
+    "custom_mask": false,
+    "batch_size": 1,
+    "physical_generation_forward_calls": 4068,
+    "diagnostic_forward_calls": 1,
+    "total_emitted_sequence_tokens": 4068
+  },
+  "cuda_peak_allocated_bytes": 2211504640,
+  "source_sha256": {
+    "autonomous_qwen05b_normanchor.py": "e68be39e654554ef547d4d763b0a31db7f9ef010078c51ad3d9fb12a602efd30",
+    "autonomous_qwen05b_anchor_base.py": "bc611212c61723bc637b312e3ef82ad7fd1baa791ac8f90b34f2d5819ffaf8d1",
+    "validate_normanchor_base.py": "588458086cb21240001b2da9d945434bc7efda7492f85157289c64efc8a4c1f6",
+    "validate_normanchor.py": "b4d077bf5d245f2ca6aef01540072ba80ed4a13f731c3aba353f8ab72f6b78a7"
+  },
+  "seconds": 398.5548417158425,
+  "peak_rss_kib": 3390272
+}

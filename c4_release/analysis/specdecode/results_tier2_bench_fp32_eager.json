@@ -1,0 +1,62 @@
+[
+ {
+  "machine": "fp32",
+  "program": "shiftmix",
+  "B": 4096,
+  "K": 100,
+  "mode": "eager",
+  "graph_captured": false,
+  "capture_error": null,
+  "device": "cuda:0",
+  "program_steps": 3700026,
+  "accepted": 409600,
+  "divergences": 0,
+  "t_draft_s": 6.164222650229931,
+  "t_pack_s": 0.9826664794236422,
+  "t_seed_s": 0.49558135494589806,
+  "t_run_s": 11.505021961405873,
+  "t_compare_s": 0.010486988350749016,
+  "rounds": 1,
+  "accepted_per_s_verify": 34101.81670515253,
+  "accepted_per_s_e2e": 31994.339282373636,
+  "ms_per_machine_step": 115.05021961405873,
+  "contention": {
+   "gpus": [
+    "0, 57, 6223",
+    "1, 100, 10260"
+   ],
+   "compute_apps": 6,
+   "self_pid": 1157345
+  }
+ },
+ {
+  "machine": "fp32",
+  "program": "shiftmix",
+  "B": 16384,
+  "K": 100,
+  "mode": "eager",
+  "graph_captured": false,
+  "capture_error": null,
+  "device": "cuda:0",
+  "program_steps": 3700026,
+  "accepted": 1638400,
+  "divergences": 0,
+  "t_draft_s": 6.164222650229931,
+  "t_pack_s": 0.9826664794236422,
+  "t_seed_s": 0.9460162576287985,
+  "t_run_s": 11.999624075368047,
+  "t_compare_s": 0.010709751397371292,
+  "rounds": 1,
+  "accepted_per_s_verify": 126455.36662161013,
+  "accepted_per_s_e2e": 101631.11225773473,
+  "ms_per_machine_step": 119.99624075368047,
+  "contention": {
+   "gpus": [
+    "0, 68, 6873",
+    "1, 100, 10326"
+   ],
+   "compute_apps": 6,
+   "self_pid": 1157345
+  }
+ }
+]

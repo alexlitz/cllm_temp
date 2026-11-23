@@ -1,0 +1,40 @@
+[
+ {
+  "verifier": "compact cell (CleverDoomVM @6b6be7ca)",
+  "program": "loop300k",
+  "B": 4096,
+  "K": 250,
+  "device": "cpu",
+  "neural_commit": true,
+  "accepted": 1024000,
+  "divergences": 0,
+  "first_divergence_step": null,
+  "t_draft_s": 17.124540647491813,
+  "t_seed_s": 0.007092749699950218,
+  "t_run_s": 27.323692243546247,
+  "t_compare_s": 0.07202958315610886,
+  "accepted_per_s_verify": 37368.42422317482,
+  "accepted_per_s_e2e": 34318.31361143297,
+  "us_per_lane_step": 26.683293206588132,
+  "contention": {}
+ },
+ {
+  "verifier": "compact cell (CleverDoomVM @6b6be7ca)",
+  "program": "loop300k",
+  "B": 16384,
+  "K": 250,
+  "device": "cpu",
+  "neural_commit": true,
+  "accepted": 4096000,
+  "divergences": 0,
+  "first_divergence_step": null,
+  "t_draft_s": 17.124540647491813,
+  "t_seed_s": 0.03395796939730644,
+  "t_run_s": 71.96446759440005,
+  "t_compare_s": 0.30070596002042294,
+  "accepted_per_s_verify": 56653.5159367805,
+  "accepted_per_s_e2e": 49926.221546632245,
+  "us_per_lane_step": 17.569450096289074,
+  "contention": {}
+ }
+]

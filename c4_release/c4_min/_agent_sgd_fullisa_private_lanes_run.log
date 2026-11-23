@@ -1,0 +1,84 @@
+=== #910 6-op subset reference (git 826b1a4a), same sigma grid ===
+  base_acc=100.0%  lanes=8  params=65  static width=0.0003
+   0.0001:100%  0.0002:100%  0.0003:100%  0.0005:95%  0.001:10%  0.002:0%  0.003:0%  0.005:0%
+
+=== arm shared: effective key entries=527  byte-exact at W0=100.00% ===
+  static sigma=0.0001 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0002 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0003 stay100%: linear=100.0%  nonlinear-value=100.0%  decision= 85.0%  memory-state= 90.0%  ALL= 75.0%   | mean acc ALL=99.94% dec=99.79%
+  static sigma=0.0005 stay100%: linear= 25.0%  nonlinear-value= 15.0%  decision= 30.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=97.15% dec=97.84%
+  static sigma=0.001  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=77.17% dec=81.93%
+  static sigma=0.002  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=49.24% dec=59.53%
+  static sigma=0.003  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=36.54% dec=49.56%
+  static sigma=0.005  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=25.13% dec=39.92%
+  static basin width: linear=0.0003  nonlinear-value=0.0003  decision=0.0002  memory-state=0.0002  ALL=0.0002
+  recovery sigma=0.0003 lr=0.001 steps<=300: after_pert=99.9%  rate=60%  final=99.64%  linear=99.6%  nonlinear-value=100.0%  decision=100.0%  memory-state=99.2%
+  recovery sigma=0.0003 lr=0.0001 steps<=1500: after_pert=99.9%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.001 lr=0.001 steps<=300: after_pert=77.1%  rate=0%  final=91.23%  linear=99.4%  nonlinear-value=98.8%  decision=61.7%  memory-state=97.6%
+  recovery sigma=0.001 lr=0.0001 steps<=1500: after_pert=77.1%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.003 lr=0.001 steps<=300: after_pert=34.7%  rate=0%  final=91.27%  linear=98.6%  nonlinear-value=98.6%  decision=59.0%  memory-state=99.5%
+  recovery sigma=0.003 lr=0.0001 steps<=1500: after_pert=34.7%  rate=0%  final=97.92%  linear=98.6%  nonlinear-value=99.2%  decision=95.0%  memory-state=98.2%
+
+=== arm private_dec: effective key entries=431  byte-exact at W0=100.00% ===
+  static sigma=0.0001 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0002 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0003 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state= 90.0%  ALL= 90.0%   | mean acc ALL=99.98% dec=100.00%
+  static sigma=0.0005 stay100%: linear= 25.0%  nonlinear-value= 15.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=97.57% dec=100.00%
+  static sigma=0.001  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=80.67% dec=100.00%
+  static sigma=0.002  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=57.08% dec=100.00%
+  static sigma=0.003  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=46.30% dec=100.00%
+  static sigma=0.005  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=36.75% dec=100.00%
+  static basin width: linear=0.0003  nonlinear-value=0.0003  decision=0.005  memory-state=0.0002  ALL=0.0002
+  recovery sigma=0.0003 lr=0.001 steps<=300: after_pert=99.9%  rate=60%  final=99.64%  linear=99.6%  nonlinear-value=100.0%  decision=100.0%  memory-state=99.2%
+  recovery sigma=0.0003 lr=0.0001 steps<=1500: after_pert=99.9%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.001 lr=0.001 steps<=300: after_pert=81.7%  rate=20%  final=98.23%  linear=97.3%  nonlinear-value=98.8%  decision=100.0%  memory-state=97.4%
+  recovery sigma=0.001 lr=0.0001 steps<=1500: after_pert=81.7%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.003 lr=0.001 steps<=300: after_pert=46.0%  rate=20%  final=97.48%  linear=97.0%  nonlinear-value=96.4%  decision=100.0%  memory-state=97.1%
+  recovery sigma=0.003 lr=0.0001 steps<=1500: after_pert=46.0%  rate=0%  final=98.69%  linear=98.0%  nonlinear-value=99.0%  decision=100.0%  memory-state=98.1%
+
+=== arm private_all: effective key entries=36  byte-exact at W0=100.00% ===
+  static sigma=0.0001 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0002 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0003 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0005 stay100%: linear= 95.0%  nonlinear-value=100.0%  decision=100.0%  memory-state= 95.0%  ALL= 90.0%   | mean acc ALL=99.98% dec=100.00%
+  static sigma=0.001  stay100%: linear= 60.0%  nonlinear-value= 80.0%  decision=100.0%  memory-state= 55.0%  ALL= 45.0%   | mean acc ALL=97.22% dec=100.00%
+  static sigma=0.002  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=84.45% dec=100.00%
+  static sigma=0.003  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=73.24% dec=100.00%
+  static sigma=0.005  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=62.13% dec=100.00%
+  static basin width: linear=0.0003  nonlinear-value=0.0005  decision=0.005  memory-state=0.0003  ALL=0.0003
+  recovery sigma=0.0003 lr=0.001 steps<=300: after_pert=100.0%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.0003 lr=0.0001 steps<=1500: after_pert=100.0%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.001 lr=0.001 steps<=300: after_pert=98.9%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.001 lr=0.0001 steps<=1500: after_pert=98.9%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.003 lr=0.001 steps<=300: after_pert=75.5%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.003 lr=0.0001 steps<=1500: after_pert=75.5%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+
+=== arm shared_noST: effective key entries=527  byte-exact at W0=100.00% ===
+  static sigma=0.0001 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0002 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0003 stay100%: linear=100.0%  nonlinear-value=100.0%  decision= 85.0%  memory-state= 90.0%  ALL= 75.0%   | mean acc ALL=99.94% dec=99.79%
+  static sigma=0.0005 stay100%: linear= 25.0%  nonlinear-value= 15.0%  decision= 30.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=97.15% dec=97.84%
+  static sigma=0.001  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=77.17% dec=81.93%
+  static sigma=0.002  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=49.24% dec=59.53%
+  static sigma=0.003  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=36.53% dec=49.53%
+  static sigma=0.005  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=  0.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=25.13% dec=39.92%
+  static basin width: linear=0.0003  nonlinear-value=0.0003  decision=0.0002  memory-state=0.0002  ALL=0.0002
+  recovery sigma=0.0003 lr=0.001 steps<=300: after_pert=99.9%  rate=60%  final=99.64%  linear=99.6%  nonlinear-value=100.0%  decision=100.0%  memory-state=99.2%
+  recovery sigma=0.001 lr=0.001 steps<=300: after_pert=77.1%  rate=0%  final=91.29%  linear=99.2%  nonlinear-value=97.1%  decision=65.2%  memory-state=97.1%
+  recovery sigma=0.003 lr=0.001 steps<=300: after_pert=34.7%  rate=0%  final=92.40%  linear=96.2%  nonlinear-value=99.3%  decision=65.1%  memory-state=99.8%
+
+=== arm private_all_noST: effective key entries=36  byte-exact at W0=100.00% ===
+  static sigma=0.0001 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0002 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0003 stay100%: linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%  ALL=100.0%   | mean acc ALL=100.00% dec=100.00%
+  static sigma=0.0005 stay100%: linear= 95.0%  nonlinear-value=100.0%  decision=100.0%  memory-state= 95.0%  ALL= 90.0%   | mean acc ALL=99.98% dec=100.00%
+  static sigma=0.001  stay100%: linear= 60.0%  nonlinear-value= 80.0%  decision=100.0%  memory-state= 55.0%  ALL= 45.0%   | mean acc ALL=97.22% dec=100.00%
+  static sigma=0.002  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=84.45% dec=100.00%
+  static sigma=0.003  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=73.24% dec=100.00%
+  static sigma=0.005  stay100%: linear=  0.0%  nonlinear-value=  0.0%  decision=100.0%  memory-state=  0.0%  ALL=  0.0%   | mean acc ALL=62.13% dec=100.00%
+  static basin width: linear=0.0003  nonlinear-value=0.0005  decision=0.005  memory-state=0.0003  ALL=0.0003
+  recovery sigma=0.0003 lr=0.001 steps<=300: after_pert=100.0%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.001 lr=0.001 steps<=300: after_pert=98.9%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+  recovery sigma=0.003 lr=0.001 steps<=300: after_pert=75.5%  rate=100%  final=100.00%  linear=100.0%  nonlinear-value=100.0%  decision=100.0%  memory-state=100.0%
+
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/sgd-fullisa/c4_release/c4_min/_agent_sgd_fullisa_private_lanes_results.json  (elapsed 1678s, peak RSS 0.77 GB)

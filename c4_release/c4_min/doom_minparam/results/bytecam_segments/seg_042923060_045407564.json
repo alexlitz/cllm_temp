@@ -1,0 +1,756 @@
+{
+ "seed_state_sha256_reference": "c08ab7237c8521620e9ab1f09bc89011eb777fefb86061c99134843ef85109ec",
+ "stop_doom_step": 45407564,
+ "machine": "hf_release/c4-vm-minflop Fp64WholeFullISAVM (B=1, CPU, fp64)",
+ "memory": "byte-coherent CAM view shim (DRIVER-SIDE, bytecam.py)",
+ "reference": "bytecam.FlatM3 (plain bytes)",
+ "compared_each_step": "PC, AX, SP, BP, halt",
+ "stack_base": "0x10000000",
+ "torch_threads": 1,
+ "checkpoint_start": true,
+ "seed_doom_step": 42923060,
+ "seed_translated_step": 61389879,
+ "translated_instructions": 863695,
+ "doom_instructions": 553730,
+ "start_utc": "2026-11-23T16:13:31Z",
+ "ok": true,
+ "translated_steps_verified": 3644828,
+ "doom_steps_verified": 2484504,
+ "reads": [
+  {
+   "translated_step": 61500874,
+   "doom_step": 43000035,
+   "ret": 72
+  },
+  {
+   "translated_step": 61505879,
+   "doom_step": 43003515,
+   "ret": 100
+  },
+  {
+   "translated_step": 61510884,
+   "doom_step": 43006995,
+   "ret": 116
+  },
+  {
+   "translated_step": 61515889,
+   "doom_step": 43010475,
+   "ret": 128
+  },
+  {
+   "translated_step": 61520894,
+   "doom_step": 43013955,
+   "ret": 144
+  },
+  {
+   "translated_step": 61525899,
+   "doom_step": 43017435,
+   "ret": 132
+  },
+  {
+   "translated_step": 61530904,
+   "doom_step": 43020915,
+   "ret": 60
+  },
+  {
+   "translated_step": 61535909,
+   "doom_step": 43024395,
+   "ret": 120
+  },
+  {
+   "translated_step": 61540914,
+   "doom_step": 43027875,
+   "ret": 120
+  },
+  {
+   "translated_step": 61545919,
+   "doom_step": 43031355,
+   "ret": 96
+  },
+  {
+   "translated_step": 61550924,
+   "doom_step": 43034835,
+   "ret": 76
+  },
+  {
+   "translated_step": 61555929,
+   "doom_step": 43038315,
+   "ret": 60
+  },
+  {
+   "translated_step": 61560934,
+   "doom_step": 43041795,
+   "ret": 80
+  },
+  {
+   "translated_step": 61565939,
+   "doom_step": 43045275,
+   "ret": 56
+  },
+  {
+   "translated_step": 61570944,
+   "doom_step": 43048755,
+   "ret": 100
+  },
+  {
+   "translated_step": 61577022,
+   "doom_step": 43052980,
+   "ret": 132
+  },
+  {
+   "translated_step": 61582027,
+   "doom_step": 43056460,
+   "ret": 84
+  },
+  {
+   "translated_step": 61587032,
+   "doom_step": 43059940,
+   "ret": 140
+  },
+  {
+   "translated_step": 61592037,
+   "doom_step": 43063420,
+   "ret": 132
+  },
+  {
+   "translated_step": 61597042,
+   "doom_step": 43066900,
+   "ret": 116
+  },
+  {
+   "translated_step": 61603120,
+   "doom_step": 43071125,
+   "ret": 124
+  },
+  {
+   "translated_step": 61608125,
+   "doom_step": 43074605,
+   "ret": 132
+  },
+  {
+   "translated_step": 61613130,
+   "doom_step": 43078085,
+   "ret": 120
+  },
+  {
+   "translated_step": 61618135,
+   "doom_step": 43081565,
+   "ret": 140
+  },
+  {
+   "translated_step": 61623140,
+   "doom_step": 43085045,
+   "ret": 132
+  },
+  {
+   "translated_step": 61628145,
+   "doom_step": 43088525,
+   "ret": 84
+  },
+  {
+   "translated_step": 61633150,
+   "doom_step": 43092005,
+   "ret": 72
+  },
+  {
+   "translated_step": 61638155,
+   "doom_step": 43095485,
+   "ret": 80
+  },
+  {
+   "translated_step": 61643160,
+   "doom_step": 43098965,
+   "ret": 80
+  },
+  {
+   "translated_step": 61648165,
+   "doom_step": 43102445,
+   "ret": 80
+  },
+  {
+   "translated_step": 61653170,
+   "doom_step": 43105925,
+   "ret": 128
+  },
+  {
+   "translated_step": 61658175,
+   "doom_step": 43109405,
+   "ret": 156
+  },
+  {
+   "translated_step": 61663180,
+   "doom_step": 43112885,
+   "ret": 132
+  },
+  {
+   "translated_step": 61668185,
+   "doom_step": 43116365,
+   "ret": 140
+  },
+  {
+   "translated_step": 61673190,
+   "doom_step": 43119845,
+   "ret": 140
+  },
+  {
+   "translated_step": 61678195,
+   "doom_step": 43123325,
+   "ret": 132
+  },
+  {
+   "translated_step": 61683200,
+   "doom_step": 43126805,
+   "ret": 132
+  },
+  {
+   "translated_step": 61688205,
+   "doom_step": 43130285,
+   "ret": 128
+  },
+  {
+   "translated_step": 61693210,
+   "doom_step": 43133765,
+   "ret": 132
+  },
+  {
+   "translated_step": 61698215,
+   "doom_step": 43137245,
+   "ret": 136
+  },
+  {
+   "translated_step": 61703220,
+   "doom_step": 43140725,
+   "ret": 72
+  },
+  {
+   "translated_step": 61708225,
+   "doom_step": 43144205,
+   "ret": 120
+  },
+  {
+   "translated_step": 61713230,
+   "doom_step": 43147685,
+   "ret": 140
+  },
+  {
+   "translated_step": 61718235,
+   "doom_step": 43151165,
+   "ret": 120
+  },
+  {
+   "translated_step": 61724313,
+   "doom_step": 43155390,
+   "ret": 148
+  },
+  {
+   "translated_step": 61729318,
+   "doom_step": 43158870,
+   "ret": 136
+  },
+  {
+   "translated_step": 61734323,
+   "doom_step": 43162350,
+   "ret": 124
+  },
+  {
+   "translated_step": 61739328,
+   "doom_step": 43165830,
+   "ret": 128
+  },
+  {
+   "translated_step": 61744333,
+   "doom_step": 43169310,
+   "ret": 136
+  },
+  {
+   "translated_step": 61749338,
+   "doom_step": 43172790,
+   "ret": 140
+  },
+  {
+   "translated_step": 61754343,
+   "doom_step": 43176270,
+   "ret": 120
+  },
+  {
+   "translated_step": 61759348,
+   "doom_step": 43179750,
+   "ret": 120
+  },
+  {
+   "translated_step": 61764353,
+   "doom_step": 43183230,
+   "ret": 132
+  },
+  {
+   "translated_step": 61769358,
+   "doom_step": 43186710,
+   "ret": 108
+  },
+  {
+   "translated_step": 61774363,
+   "doom_step": 43190190,
+   "ret": 148
+  },
+  {
+   "translated_step": 61779368,
+   "doom_step": 43193670,
+   "ret": 160
+  },
+  {
+   "translated_step": 61784373,
+   "doom_step": 43197150,
+   "ret": 124
+  },
+  {
+   "translated_step": 61789378,
+   "doom_step": 43200630,
+   "ret": 128
+  },
+  {
+   "translated_step": 61794383,
+   "doom_step": 43204110,
+   "ret": 92
+  },
+  {
+   "translated_step": 61799388,
+   "doom_step": 43207590,
+   "ret": 100
+  },
+  {
+   "translated_step": 61804393,
+   "doom_step": 43211070,
+   "ret": 92
+  },
+  {
+   "translated_step": 61809398,
+   "doom_step": 43214550,
+   "ret": 96
+  },
+  {
+   "translated_step": 61814403,
+   "doom_step": 43218030,
+   "ret": 104
+  },
+  {
+   "translated_step": 61821696,
+   "doom_step": 43223097,
+   "ret": 320
+  },
+  {
+   "translated_step": 61826421,
+   "doom_step": 43226385,
+   "ret": 68
+  },
+  {
+   "translated_step": 61831008,
+   "doom_step": 43229579,
+   "ret": 244
+  },
+  {
+   "translated_step": 61835795,
+   "doom_step": 43232911,
+   "ret": 64
+  },
+  {
+   "translated_step": 61842380,
+   "doom_step": 43237495,
+   "ret": 336
+  },
+  {
+   "translated_step": 61847167,
+   "doom_step": 43240827,
+   "ret": 76
+  },
+  {
+   "translated_step": 61851754,
+   "doom_step": 43244021,
+   "ret": 336
+  },
+  {
+   "translated_step": 61856541,
+   "doom_step": 43247353,
+   "ret": 72
+  },
+  {
+   "translated_step": 61861128,
+   "doom_step": 43250547,
+   "ret": 316
+  },
+  {
+   "translated_step": 61865915,
+   "doom_step": 43253879,
+   "ret": 60
+  },
+  {
+   "translated_step": 61870502,
+   "doom_step": 43257073,
+   "ret": 348
+  },
+  {
+   "translated_step": 61875289,
+   "doom_step": 43260405,
+   "ret": 72
+  },
+  {
+   "translated_step": 61879876,
+   "doom_step": 43263599,
+   "ret": 340
+  },
+  {
+   "translated_step": 61884663,
+   "doom_step": 43266931,
+   "ret": 72
+  },
+  {
+   "translated_step": 61889250,
+   "doom_step": 43270125,
+   "ret": 276
+  },
+  {
+   "translated_step": 61894037,
+   "doom_step": 43273457,
+   "ret": 72
+  },
+  {
+   "translated_step": 61898624,
+   "doom_step": 43276651,
+   "ret": 348
+  },
+  {
+   "translated_step": 61903411,
+   "doom_step": 43279983,
+   "ret": 76
+  },
+  {
+   "translated_step": 61907998,
+   "doom_step": 43283177,
+   "ret": 336
+  },
+  {
+   "translated_step": 61912785,
+   "doom_step": 43286509,
+   "ret": 72
+  },
+  {
+   "translated_step": 61916128,
+   "doom_step": 43288820,
+   "ret": 328
+  },
+  {
+   "translated_step": 61920642,
+   "doom_step": 43291963,
+   "ret": 104
+  },
+  {
+   "translated_step": 61925229,
+   "doom_step": 43295157,
+   "ret": 104
+  },
+  {
+   "translated_step": 61929816,
+   "doom_step": 43298351,
+   "ret": 104
+  },
+  {
+   "translated_step": 61934403,
+   "doom_step": 43301545,
+   "ret": 120
+  },
+  {
+   "translated_step": 61938990,
+   "doom_step": 43304739,
+   "ret": 120
+  },
+  {
+   "translated_step": 61943577,
+   "doom_step": 43307933,
+   "ret": 120
+  },
+  {
+   "translated_step": 61946538,
+   "doom_step": 43309982,
+   "ret": 1648
+  },
+  {
+   "translated_step": 61951129,
+   "doom_step": 43313178,
+   "ret": 76
+  },
+  {
+   "translated_step": 61955777,
+   "doom_step": 43316411,
+   "ret": 72
+  },
+  {
+   "translated_step": 61960425,
+   "doom_step": 43319644,
+   "ret": 60
+  },
+  {
+   "translated_step": 61965073,
+   "doom_step": 43322877,
+   "ret": 72
+  },
+  {
+   "translated_step": 61969721,
+   "doom_step": 43326110,
+   "ret": 72
+  },
+  {
+   "translated_step": 61974369,
+   "doom_step": 43329343,
+   "ret": 72
+  },
+  {
+   "translated_step": 61978306,
+   "doom_step": 43332081,
+   "ret": 1408
+  },
+  {
+   "translated_step": 61981008,
+   "doom_step": 43333951,
+   "ret": 13128
+  },
+  {
+   "translated_step": 61986091,
+   "doom_step": 43337497,
+   "ret": 808
+  },
+  {
+   "translated_step": 61991227,
+   "doom_step": 43341080,
+   "ret": 808
+  },
+  {
+   "translated_step": 61996363,
+   "doom_step": 43344663,
+   "ret": 808
+  },
+  {
+   "translated_step": 62000902,
+   "doom_step": 43347821,
+   "ret": 880
+  },
+  {
+   "translated_step": 62005416,
+   "doom_step": 43350962,
+   "ret": 884
+  },
+  {
+   "translated_step": 62011228,
+   "doom_step": 43355003,
+   "ret": 844
+  },
+  {
+   "translated_step": 62015742,
+   "doom_step": 43358144,
+   "ret": 816
+  },
+  {
+   "translated_step": 62022479,
+   "doom_step": 43362830,
+   "ret": 824
+  },
+  {
+   "translated_step": 62027629,
+   "doom_step": 43366423,
+   "ret": 808
+  },
+  {
+   "translated_step": 62032827,
+   "doom_step": 43370050,
+   "ret": 808
+  },
+  {
+   "translated_step": 62038025,
+   "doom_step": 43373677,
+   "ret": 800
+  },
+  {
+   "translated_step": 62042626,
+   "doom_step": 43376879,
+   "ret": 888
+  },
+  {
+   "translated_step": 62047202,
+   "doom_step": 43380064,
+   "ret": 884
+  },
+  {
+   "translated_step": 62053076,
+   "doom_step": 43384149,
+   "ret": 844
+  },
+  {
+   "translated_step": 62057652,
+   "doom_step": 43387334,
+   "ret": 816
+  },
+  {
+   "translated_step": 62062453,
+   "doom_step": 43390674,
+   "ret": 824
+  },
+  {
+   "translated_step": 62067603,
+   "doom_step": 43394267,
+   "ret": 824
+  },
+  {
+   "translated_step": 62072801,
+   "doom_step": 43397894,
+   "ret": 828
+  },
+  {
+   "translated_step": 62077999,
+   "doom_step": 43401521,
+   "ret": 824
+  },
+  {
+   "translated_step": 62082600,
+   "doom_step": 43404723,
+   "ret": 896
+  },
+  {
+   "translated_step": 62087176,
+   "doom_step": 43407908,
+   "ret": 896
+  },
+  {
+   "translated_step": 62093050,
+   "doom_step": 43411993,
+   "ret": 844
+  },
+  {
+   "translated_step": 62097626,
+   "doom_step": 43415178,
+   "ret": 816
+  },
+  {
+   "translated_step": 62102427,
+   "doom_step": 43418518,
+   "ret": 824
+  },
+  {
+   "translated_step": 62108576,
+   "doom_step": 43422806,
+   "ret": 840
+  },
+  {
+   "translated_step": 62114773,
+   "doom_step": 43427128,
+   "ret": 836
+  },
+  {
+   "translated_step": 62120970,
+   "doom_step": 43431450,
+   "ret": 832
+  },
+  {
+   "translated_step": 62126644,
+   "doom_step": 43435397,
+   "ret": 908
+  },
+  {
+   "translated_step": 62131220,
+   "doom_step": 43438582,
+   "ret": 944
+  },
+  {
+   "translated_step": 62138167,
+   "doom_step": 43443412,
+   "ret": 844
+  },
+  {
+   "translated_step": 62142743,
+   "doom_step": 43446597,
+   "ret": 816
+  },
+  {
+   "translated_step": 62147544,
+   "doom_step": 43449937,
+   "ret": 824
+  },
+  {
+   "translated_step": 62152694,
+   "doom_step": 43453530,
+   "ret": 844
+  },
+  {
+   "translated_step": 62157892,
+   "doom_step": 43457157,
+   "ret": 836
+  },
+  {
+   "translated_step": 62163090,
+   "doom_step": 43460784,
+   "ret": 844
+  },
+  {
+   "translated_step": 62167691,
+   "doom_step": 43463986,
+   "ret": 908
+  },
+  {
+   "translated_step": 62172267,
+   "doom_step": 43467171,
+   "ret": 984
+  },
+  {
+   "translated_step": 62179214,
+   "doom_step": 43472001,
+   "ret": 844
+  },
+  {
+   "translated_step": 62183790,
+   "doom_step": 43475186,
+   "ret": 816
+  },
+  {
+   "translated_step": 62188591,
+   "doom_step": 43478526,
+   "ret": 824
+  },
+  {
+   "translated_step": 62193958,
+   "doom_step": 43482243,
+   "ret": 808
+  },
+  {
+   "translated_step": 62197302,
+   "doom_step": 43484553,
+   "ret": 836
+  }
+ ],
+ "parse_complete": {
+  "translated_step": 61500899,
+  "doom_step": 43000053
+ },
+ "divergence": null,
+ "mem_checks": 18,
+ "mem_checks_equal": 18,
+ "translated_step_abs": 65034707,
+ "doom_step_abs": 45407564,
+ "wall_s": 8386.4,
+ "verified_steps_per_s": 434.6,
+ "peak_rss_mib": 713.1,
+ "last_mem_check": "step 64989879: mem == (37 nonzero 64K pages byte-equal); stdout ==",
+ "stopped": "doom-step boundary",
+ "final_memory_equal": true,
+ "final_memory_detail": "37 nonzero 64K pages byte-equal",
+ "stdout_equal": true,
+ "stdout_bytes": 7376,
+ "stdout_sha256": "040b4c6539ad457f",
+ "halted": [
+  false,
+  false
+ ],
+ "cells": 1227102,
+ "cell_invariant": "holds",
+ "shim_word_stores": 1297435,
+ "shim_byte_stores": 91136,
+ "shim_cell_refreshes": 9182167,
+ "end_state_sha256_reference": "39a254da1fcc3a8a64b2e0117f07d941c49000055dc1ce84abecaf3ae0bc2ba5",
+ "end_state_sha256_machine": "39a254da1fcc3a8a64b2e0117f07d941c49000055dc1ce84abecaf3ae0bc2ba5"
+}

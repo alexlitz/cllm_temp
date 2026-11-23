@@ -248,8 +248,9 @@ def main():
             sys.exit(1)
         if step % 20000 == 0 and step:
             r = step / max(1e-9, time.time() - t0)
+            sidx = src[step] if step < len(src) else None
             print(f"  step {step}: {r:,.0f} machine-steps/s "
-                  f"(doom src {src[step]})", flush=True)
+                  f"(doom src {sidx})", flush=True)
     dt = time.time() - t0
     print(f"OK: {tgt} TRANSLATED steps on the REAL fp64 machine, "
           f"(pc,AX,SP,BP) identical to the replica at every step")

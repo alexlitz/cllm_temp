@@ -1,0 +1,55 @@
+{
+ "host": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dev": "cuda:1",
+ "lr": 0.01,
+ "steps": 120,
+ "n_episodes": 320,
+ "probe_before": "270/272",
+ "probe_after": "270/272",
+ "max_grad_into_alu": 1.0667117693053157e-17,
+ "trajectory": [
+  {
+   "step": 0,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 1.0
+  },
+  {
+   "step": 20,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 1.0
+  },
+  {
+   "step": 40,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 1.0
+  },
+  {
+   "step": 60,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 1.0
+  },
+  {
+   "step": 80,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 0.984375
+  },
+  {
+   "step": 100,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 0.96875
+  },
+  {
+   "step": 119,
+   "byte": "270/272",
+   "routing": "270/272",
+   "reward": 1.0
+  }
+ ],
+ "graft_drift": 0.0
+}

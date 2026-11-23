@@ -1,0 +1,356 @@
+{
+  "scope": "Independent read-only review; no GPU or model forward calls.",
+  "reviewed_source_hashes": {
+    "autonomous_qwen05b_combined.py": "6ae25acb0dae2fbcd860a975ed26b79ccb91fc7f82440ed32fdf9c17c962f08f",
+    "validate_autonomous_combined.py": "1c280d68838a05054eca887fda1606ce5064aea1bc8ed97a217bead0a8246c70",
+    "validate_combined_corpus88.py": "916cc888ff5186ebc9dc03a20c01a9fef2707d687d52b7e4e1f19d70a1af8fda",
+    "validate_autonomous_corpus88.py": "d208f0825e357dad1837f0b6f901cff50abfea44650ea603748d5fc9654c472a"
+  },
+  "readiness_driver_hash_matches": true,
+  "late_wiring_and_oracle_dependencies_covered": [
+    "c4_min.autonomous_phase_compensation",
+    "c4_min.autonomous_qwen05b_divmod",
+    "c4_min.autonomous_qwen05b_divmod_base",
+    "c4_min.byte_memory_oracle_divmod",
+    "c4_min.divide_radix16_divmod",
+    "c4_min.divide_radix16_feasibility"
+  ],
+  "source_checks_before_and_after_batches": true,
+  "all_readiness_dependency_hashes_reverified": true,
+  "negative_checks": {
+    "tampered_model_manifest_rejected_before_build": true,
+    "tampered_manifest_equals_syntax_rejected_before_build": true,
+    "context_equals_25000_rejected_before_compilation": true
+  },
+  "combined169_group_audit": {
+    "batched_cases": 136,
+    "batch4_groups": 41,
+    "single_cases": 33,
+    "total": 169,
+    "same_expected_halt_length_within_every_batch": true,
+    "all_expected_traces_fit_program_length_bound": true
+  },
+  "limits": {
+    "max_steps": 512,
+    "max_context_tokens": 20000,
+    "total_token_budget": 250000,
+    "max_seconds_per_case": 2400.0,
+    "batch_size": 4
+  },
+  "readiness_summary": {
+    "denominator": 88,
+    "recorded": 88,
+    "selected": 88,
+    "non_divmod_programs": 77,
+    "non_divmod_expected_frames": 3441,
+    "non_divmod_expected_forwards": 120512,
+    "model_passes": 0,
+    "verdict_counts": {
+      "ready": 88
+    },
+    "missing_isa_program_counts": {},
+    "reference_expected_passes": 88,
+    "expected_steps_min": 2,
+    "expected_steps_max": 451,
+    "expected_positions_min": 124,
+    "expected_positions_max": 16135,
+    "context_eligible_counts": {
+      "800": 58,
+      "2048": 72,
+      "3072": 76,
+      "4096": 77,
+      "8192": 84,
+      "16384": 88,
+      "32768": 88
+    },
+    "checked_model_prefix_tokens": 0,
+    "physical_model_forward_calls": 0,
+    "attempted_physical_model_forward_calls": 0
+  },
+  "batch_plan": {
+    "batch_size": 4,
+    "batch_count": 29,
+    "grouping": "equal prompt length, corpus order within each bucket",
+    "planned_physical_forward_calls": 63764,
+    "expected_checked_prefix_tokens": 130218,
+    "planned_total_lane_outputs": 186918,
+    "reference_lengths_used_only_for_planning": true,
+    "batches": [
+      {
+        "ids": [
+          1046,
+          1047,
+          975,
+          976
+        ],
+        "prompt_tokens": 301,
+        "expected_physical_calls": 1366
+      },
+      {
+        "ids": [
+          0,
+          1,
+          150,
+          151
+        ],
+        "prompt_tokens": 77,
+        "expected_physical_calls": 176
+      },
+      {
+        "ids": [
+          1008,
+          1009,
+          1005,
+          1007
+        ],
+        "prompt_tokens": 77,
+        "expected_physical_calls": 176
+      },
+      {
+        "ids": [
+          1002,
+          1006,
+          1000,
+          1001
+        ],
+        "prompt_tokens": 77,
+        "expected_physical_calls": 176
+      },
+      {
+        "ids": [
+          200,
+          201,
+          100,
+          101
+        ],
+        "prompt_tokens": 77,
+        "expected_physical_calls": 176
+      },
+      {
+        "ids": [
+          50,
+          51
+        ],
+        "prompt_tokens": 77,
+        "expected_physical_calls": 176
+      },
+      {
+        "ids": [
+          1071,
+          1072
+        ],
+        "prompt_tokens": 149,
+        "expected_physical_calls": 246
+      },
+      {
+        "ids": [
+          1026,
+          1027
+        ],
+        "prompt_tokens": 85,
+        "expected_physical_calls": 141
+      },
+      {
+        "ids": [
+          1031,
+          1032,
+          1012,
+          1013
+        ],
+        "prompt_tokens": 53,
+        "expected_physical_calls": 71
+      },
+      {
+        "ids": [
+          1029,
+          1030,
+          475,
+          476
+        ],
+        "prompt_tokens": 245,
+        "expected_physical_calls": 5776
+      },
+      {
+        "ids": [
+          950,
+          951
+        ],
+        "prompt_tokens": 245,
+        "expected_physical_calls": 1086
+      },
+      {
+        "ids": [
+          800,
+          801,
+          875,
+          876
+        ],
+        "prompt_tokens": 101,
+        "expected_physical_calls": 281
+      },
+      {
+        "ids": [
+          850,
+          851,
+          825,
+          826
+        ],
+        "prompt_tokens": 101,
+        "expected_physical_calls": 281
+      },
+      {
+        "ids": [
+          575,
+          576,
+          600,
+          601
+        ],
+        "prompt_tokens": 189,
+        "expected_physical_calls": 596
+      },
+      {
+        "ids": [
+          275,
+          276,
+          325,
+          326
+        ],
+        "prompt_tokens": 189,
+        "expected_physical_calls": 596
+      },
+      {
+        "ids": [
+          550,
+          551
+        ],
+        "prompt_tokens": 141,
+        "expected_physical_calls": 386
+      },
+      {
+        "ids": [
+          650,
+          651,
+          675,
+          676
+        ],
+        "prompt_tokens": 237,
+        "expected_physical_calls": 701
+      },
+      {
+        "ids": [
+          625,
+          626
+        ],
+        "prompt_tokens": 173,
+        "expected_physical_calls": 526
+      },
+      {
+        "ids": [
+          900,
+          901
+        ],
+        "prompt_tokens": 365,
+        "expected_physical_calls": 5216
+      },
+      {
+        "ids": [
+          400,
+          401,
+          350,
+          351
+        ],
+        "prompt_tokens": 109,
+        "expected_physical_calls": 246
+      },
+      {
+        "ids": [
+          375,
+          376
+        ],
+        "prompt_tokens": 109,
+        "expected_physical_calls": 246
+      },
+      {
+        "ids": [
+          425,
+          426
+        ],
+        "prompt_tokens": 181,
+        "expected_physical_calls": 491
+      },
+      {
+        "ids": [
+          500,
+          501,
+          525,
+          526
+        ],
+        "prompt_tokens": 341,
+        "expected_physical_calls": 8716
+      },
+      {
+        "ids": [
+          725,
+          726
+        ],
+        "prompt_tokens": 341,
+        "expected_physical_calls": 3116
+      },
+      {
+        "ids": [
+          450,
+          451
+        ],
+        "prompt_tokens": 349,
+        "expected_physical_calls": 15786
+      },
+      {
+        "ids": [
+          700,
+          701,
+          750,
+          751
+        ],
+        "prompt_tokens": 285,
+        "expected_physical_calls": 10361
+      },
+      {
+        "ids": [
+          775,
+          776
+        ],
+        "prompt_tokens": 325,
+        "expected_physical_calls": 5461
+      },
+      {
+        "ids": [
+          250,
+          251
+        ],
+        "prompt_tokens": 125,
+        "expected_physical_calls": 316
+      },
+      {
+        "ids": [
+          300,
+          301
+        ],
+        "prompt_tokens": 253,
+        "expected_physical_calls": 876
+      }
+    ]
+  },
+  "limitations": [
+    "CPU/readiness success does not establish a combined-model GPU corpus pass.",
+    "The 169-case checker compares every emitted token at runtime but its report retains counts and first divergences, not full emitted traces; the corpus report retains complete emitted IDs."
+  ],
+  "import_phase_parking_evidence": {
+    "commits": [
+      "5893737b",
+      "15b75170",
+      "17ed847f"
+    ],
+    "model_base_files_changed": false,
+    "note": "The combined corpus driver already includes the metadata additions; preserve its superset if importing5893737b conflicts."
+  }
+}

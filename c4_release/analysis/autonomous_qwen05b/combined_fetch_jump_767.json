@@ -1,0 +1,3451 @@
+{
+  "scope": "New complete-token measurement of composed weights",
+  "complete": true,
+  "device": "cuda:1",
+  "selected_cases": [
+    "fetch/jump_767"
+  ],
+  "results": {
+    "fetch/jump_767": {
+      "ok": true,
+      "frames": 3,
+      "expected_frames": 3,
+      "halted": true,
+      "forwards": 106,
+      "wall_seconds": 4.638330242596567,
+      "prompt_tokens": 6189,
+      "emitted_tokens": 106,
+      "final_ax": 305419896,
+      "program": [
+        {
+          "op": "JMP",
+          "imm": 767
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "deferred_cases": [],
+  "physical_forward_calls": 106,
+  "build_seconds": 11.620474804192781,
+  "parameters": 494032768,
+  "model_class": "Qwen2ForCausalLM",
+  "parameter_dtype": "float32",
+  "tf32": false,
+  "tied_embeddings": true,
+  "config": {
+    "vocab_size": 151936,
+    "max_position_embeddings": 32768,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_hidden_layers": 24,
+    "num_attention_heads": 14,
+    "use_sliding_window": false,
+    "sliding_window": null,
+    "max_window_layers": 24,
+    "num_key_value_heads": 2,
+    "hidden_act": "silu",
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-06,
+    "use_cache": true,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "attention_dropout": 0.0,
+    "layer_types": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+    ],
+    "return_dict": true,
+    "output_hidden_states": false,
+    "torchscript": false,
+    "dtype": "bfloat16",
+    "pruned_heads": {},
+    "tie_word_embeddings": true,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "is_decoder": false,
+    "cross_attention_hidden_size": null,
+    "add_cross_attention": false,
+    "tie_encoder_decoder": false,
+    "architectures": [
+      "Qwen2ForCausalLM"
+    ],
+    "finetuning_task": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "task_specific_params": null,
+    "problem_type": null,
+    "tokenizer_class": null,
+    "prefix": null,
+    "bos_token_id": 151643,
+    "pad_token_id": null,
+    "eos_token_id": 151643,
+    "sep_token_id": null,
+    "decoder_start_token_id": null,
+    "max_length": 20,
+    "min_length": 0,
+    "do_sample": false,
+    "early_stopping": false,
+    "num_beams": 1,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 1.0,
+    "typical_p": 1.0,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "encoder_no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "num_return_sequences": 1,
+    "output_scores": false,
+    "return_dict_in_generate": false,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "num_beam_groups": 1,
+    "diversity_penalty": 0.0,
+    "_name_or_path": "",
+    "transformers_version": "4.57.6",
+    "model_type": "qwen2",
+    "use_mrope": false,
+    "tf_legacy_loss": false,
+    "use_bfloat16": false,
+    "output_attentions": false
+  },
+  "channels": 894,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 229,
+    "3": 4102,
+    "4": 1902,
+    "5": 265,
+    "6": 317,
+    "7": 1664,
+    "8": 2238,
+    "9": 1706,
+    "10": 1262,
+    "11": 1780,
+    "12": 499,
+    "13": 908,
+    "14": 614,
+    "15": 878,
+    "16": 1297,
+    "17": 993,
+    "18": 1266,
+    "19": 556,
+    "20": 433,
+    "21": 1086,
+    "22": 1534,
+    "23": 2386
+  },
+  "composition": {
+    "order": [
+      "DIV/MOD",
+      "phase_compensation",
+      "centered_BOS_parking",
+      "device_move"
+    ],
+    "stock_forward": true,
+    "frame_tokens": 35,
+    "extension_tokens": 0
+  },
+  "phase_compensation": {
+    "horizon": 20000,
+    "reciprocal_channel": 893,
+    "coefficient_channels": [
+      496,
+      497,
+      498,
+      499,
+      500,
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511
+    ],
+    "uniform_head": [
+      0,
+      4
+    ],
+    "bos_value_lane": 18,
+    "knots": 904,
+    "added_ffn_units": {
+      "8": 16,
+      "9": 906,
+      "10": 160
+    },
+    "recency_unchanged": true,
+    "runtime_position_overlay": false
+  },
+  "parking_phase": {
+    "pair": 21,
+    "center": 10000,
+    "declared_window": [
+      0,
+      20000
+    ],
+    "angle": 1.1547819846894583,
+    "nonzero_input_coefficients": 316,
+    "applications": 1,
+    "keys_unchanged": true
+  },
+  "project_dependencies": {
+    "c4_min.autonomous_phase_compensation": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_phase_compensation.py",
+      "sha256": "ede362b0fbae2a3d7ccc00bedc941a6065eed330439e1e6f4845ee22d531fc93"
+    },
+    "c4_min.autonomous_qwen05b": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_qwen05b.py",
+      "sha256": "52a5a66da40cf7bec10d2266bb92835b89a7d890740c3bd3c019c180bf1f9f58"
+    },
+    "c4_min.autonomous_qwen05b_anchor_base": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_qwen05b_anchor_base.py",
+      "sha256": "bc611212c61723bc637b312e3ef82ad7fd1baa791ac8f90b34f2d5819ffaf8d1"
+    },
+    "c4_min.autonomous_qwen05b_combined": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_qwen05b_combined.py",
+      "sha256": "6ae25acb0dae2fbcd860a975ed26b79ccb91fc7f82440ed32fdf9c17c962f08f"
+    },
+    "c4_min.autonomous_qwen05b_divmod": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_qwen05b_divmod.py",
+      "sha256": "146a8c50c6b891b57b5f5e9432772c4901393e1e789f7dd803e8f98666f3c63d"
+    },
+    "c4_min.autonomous_qwen05b_divmod_base": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_qwen05b_divmod_base.py",
+      "sha256": "30b8b0a3629e9997ba5f8aceaf2894990fb85efc8efce0f639205c8f2fa0ed9e"
+    },
+    "c4_min.autonomous_qwen05b_normanchor": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/autonomous_qwen05b_normanchor.py",
+      "sha256": "e68be39e654554ef547d4d763b0a31db7f9ef010078c51ad3d9fb12a602efd30"
+    },
+    "c4_min.blogspec_layout": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/blogspec_layout.py",
+      "sha256": "78794965cb976a47fccc5146fe9e2a86236d772e61d64fd77eb889956e32f70c"
+    },
+    "c4_min.blogspec_memory": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/blogspec_memory.py",
+      "sha256": "4b75bd0d933e27e58870ef49ae61661c8c1448fb12ab504086ce98e5312e5cdf"
+    },
+    "c4_min.blogspec_model": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/blogspec_model.py",
+      "sha256": "7f99a44d2045892168de3846d80f80f6f2c6ac2c7fa578b21105da4fc1c14513"
+    },
+    "c4_min.blogspec_vocab": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/blogspec_vocab.py",
+      "sha256": "0528230f0ad78b5056f43d38b2f729e2684e47adaa1731dbdf50f31cd94edbd3"
+    },
+    "c4_min.byte_memory_oracle": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/byte_memory_oracle.py",
+      "sha256": "cbe4779a895da83e387e3c2630e76ee077a6a6fef5f76013314a60807d569f3f"
+    },
+    "c4_min.byte_memory_oracle_divmod": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/byte_memory_oracle_divmod.py",
+      "sha256": "ad2b916dba9ab77952a68f8d66fff96fc147a7cf98ed3abd934daa182003487a"
+    },
+    "c4_min.divide_radix16_divmod": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/divide_radix16_divmod.py",
+      "sha256": "c8f269987ec0255a24325050369b4f6d493b16be37105c08f262a588dec5f206"
+    },
+    "c4_min.divide_radix16_feasibility": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/divide_radix16_feasibility.py",
+      "sha256": "48e01da3e7b2ee9c2b90e87cfb846922fb75d4478f3fa05c1b5c9bcdfa1065d7"
+    },
+    "c4_min.dsl": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/dsl.py",
+      "sha256": "cc4a67951504e3ce75192d13ea872a3f941e04698f54ed072928dcfaff752d5d"
+    },
+    "c4_min.isa": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/isa.py",
+      "sha256": "0e2f94554919d524162015fc10bd53a61252a4177e325e81adc0b67b0f0fbca8"
+    },
+    "c4_min.nibble_alu32": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/nibble_alu32.py",
+      "sha256": "82610f526a136a8e7dc3d2437c90983cba95fa299389ee7711843e1039ebce62"
+    },
+    "c4_min.nibble_filesys": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/nibble_filesys.py",
+      "sha256": "1ea829a1c7974359d184d3cd81f7b622c848160f4c68cb1151e559a1f1b00051"
+    },
+    "c4_min.nibble_pure_forward": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/nibble_pure_forward.py",
+      "sha256": "8c7e5845859c38ed12d47bc3c2f14418a70ec7e4c600bbd09dfc124865536cda"
+    },
+    "c4_min.nibble_pure_forward_complete": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/nibble_pure_forward_complete.py",
+      "sha256": "dfbee184a3809fccdc9f9be544940802ea0a41e93521891c9d08f1fc003f6ac7"
+    },
+    "c4_min.nibble_vm": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/nibble_vm.py",
+      "sha256": "6f2f7a1ee59c1accb5a9d3311ef02e938f587587c5b2ac276ed1c256cad6f4db"
+    },
+    "c4_min.nibble_vm_layout": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/nibble_vm_layout.py",
+      "sha256": "497eee46a920e9b1f76266fbe9e2b86849b31d159270179e4170ddd2701f29c3"
+    },
+    "c4_min.validate_autonomous_arithmetic": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_autonomous_arithmetic.py",
+      "sha256": "7d3832ef467192f12e8bace210e67877022e10df784c33be31bbfb6464909c7e"
+    },
+    "c4_min.validate_autonomous_byte_memory": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_autonomous_byte_memory.py",
+      "sha256": "5b0783a283ec5c9f12cf7a2533cafab9ddc2488912a5042dec06c8bcf0455f20"
+    },
+    "c4_min.validate_autonomous_fetch": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_autonomous_fetch.py",
+      "sha256": "86dc5f98f645d684efb08871f68483ca56f04c4eeb96707d9f9b9f2ef255bd71"
+    },
+    "c4_min.validate_autonomous_isa": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_autonomous_isa.py",
+      "sha256": "d6a3899b5cdf4a597b818b7b3a6af0eff318b3edd240edfb25939413257a94af"
+    },
+    "c4_min.validate_autonomous_qwen05b": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_autonomous_qwen05b.py",
+      "sha256": "f07f5baefed97b3e44067519a59e024ec9d9ff6f44e1aee3371209de7e8bf5b5"
+    },
+    "c4_min.validate_divmod_integrated": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_divmod_integrated.py",
+      "sha256": "97b5bce5ea99c8181a35f84b7cbbadced05c3c4d2ad8e0ed27048dee95b62d66"
+    },
+    "c4_min.validate_normanchor_base": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_normanchor_base.py",
+      "sha256": "588458086cb21240001b2da9d945434bc7efda7492f85157289c64efc8a4c1f6"
+    },
+    "validator": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/c4_min/validate_autonomous_combined.py",
+      "sha256": "1c280d68838a05054eca887fda1606ce5064aea1bc8ed97a217bead0a8246c70"
+    }
+  },
+  "batch_size_limit": 4,
+  "frame_tokens": 35,
+  "extension_tokens": 0,
+  "custom_mask": false,
+  "host_arithmetic_overlay": false,
+  "wall_seconds": 16.29136803932488,
+  "peak_rss_mib": 3360.3515625,
+  "peak_gpu_allocated_mib": 6945.30615234375,
+  "peak_gpu_reserved_mib": 11096.0,
+  "passed": 1,
+  "measured": 1,
+  "emitted_sequence_tokens": 106,
+  "first_failure": null,
+  "by_category": {
+    "fetch": {
+      "measured": 1,
+      "passed": 1
+    }
+  },
+  "fetch_free_memory": {
+    "fetch/jump_767": 17392140288
+  },
+  "all_cases_exact": true
+}

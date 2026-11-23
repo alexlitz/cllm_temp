@@ -1,0 +1,2681 @@
+{
+ "info": {
+  "hidden": 3200,
+  "inter": 7920,
+  "n_layers": 147,
+  "heads": 14,
+  "kv": 2,
+  "vocab": 267,
+  "ffn_nnz": 297581,
+  "attn_nnz": 591,
+  "live_attn_layers": [
+   2,
+   4,
+   8,
+   145
+  ],
+  "lm_nnz": 36,
+  "code_addr_bits": 12,
+  "reg_width": 8,
+  "frame_len": 46,
+  "sp_init": 65536
+ },
+ "rows": [
+  {
+   "src": "synthetic",
+   "name": "PSH",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     7
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 7
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 7
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 3,
+   "driver_exact": true,
+   "seconds": 16.806477308273315
+  },
+  {
+   "src": "synthetic",
+   "name": "IMM",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     42
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 42,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 42,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 2,
+      "ax": 42,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 42,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 2,
+   "driver_exact": true,
+   "seconds": 12.672637939453125
+  },
+  {
+   "src": "synthetic",
+   "name": "LEA",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     7
+    ],
+    [
+     0,
+     -2
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "LEA",
+     "oracle": {
+      "op": 0,
+      "pc": 2,
+      "ax": 65528,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": false,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 3,
+      "ax": 65528,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": false,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 3,
+   "driver_exact": false,
+   "seconds": 20.77608609199524
+  },
+  {
+   "src": "synthetic",
+   "name": "ADD",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     25,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "ADD",
+     "oracle": {
+      "op": 25,
+      "pc": 4,
+      "ax": 4667,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 4155,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 4667,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 3899,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 43.183653116226196
+  },
+  {
+   "src": "synthetic",
+   "name": "SUB",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     26,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "SUB",
+     "oracle": {
+      "op": 26,
+      "pc": 4,
+      "ax": 4653,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 4397,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 4653,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 4141,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 49.29128074645996
+  },
+  {
+   "src": "synthetic",
+   "name": "MUL",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     27,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "MUL",
+     "oracle": {
+      "op": 27,
+      "pc": 4,
+      "ax": 32620,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 30828,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 32620,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 30572,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 42.10677361488342
+  },
+  {
+   "src": "synthetic",
+   "name": "DIV",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     28,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 3,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 3,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "DIV",
+     "oracle": {
+      "op": 28,
+      "pc": 4,
+      "ax": 1553,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 1468,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": false,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 1553,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 1212,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": false,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 53.212149143218994
+  },
+  {
+   "src": "synthetic",
+   "name": "MOD",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     29,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 3,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 3,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "MOD",
+     "oracle": {
+      "op": 29,
+      "pc": 4,
+      "ax": 1,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": false,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 1,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": false,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 48.799328088760376
+  },
+  {
+   "src": "synthetic",
+   "name": "AND",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     16,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "AND",
+     "oracle": {
+      "op": 16,
+      "pc": 4,
+      "ax": 4,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 4,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 4,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 4,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 71.18644189834595
+  },
+  {
+   "src": "synthetic",
+   "name": "OR",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     14,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "OR",
+     "oracle": {
+      "op": 14,
+      "pc": 4,
+      "ax": 4663,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 55,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 4663,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 55,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 45.83103847503662
+  },
+  {
+   "src": "synthetic",
+   "name": "EQ",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     17,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "EQ",
+     "oracle": {
+      "op": 17,
+      "pc": 4,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 48.11807560920715
+  },
+  {
+   "src": "synthetic",
+   "name": "LT",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4660
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     19,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4660,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4404,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4660,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4148,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": false,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "LT",
+     "oracle": {
+      "op": 19,
+      "pc": 4,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4404
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": false,
+   "seconds": 51.99778890609741
+  },
+  {
+   "src": "synthetic",
+   "name": "SI",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "SI",
+     "oracle": {
+      "op": 11,
+      "pc": 4,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 5,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 5,
+   "driver_exact": true,
+   "seconds": 80.59688019752502
+  },
+  {
+   "src": "synthetic",
+   "name": "LI",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     4
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     1,
+     90
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 4,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 4,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "PSH",
+     "oracle": {
+      "op": 13,
+      "pc": 2,
+      "ax": 4,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 4,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 3,
+      "ax": 90,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 90,
+      "SP": 65532,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "SI",
+     "oracle": {
+      "op": 11,
+      "pc": 4,
+      "ax": 90,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 90,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 4,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 5,
+      "ax": 4,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 5,
+      "AX": 4,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 5,
+     "op": "LI",
+     "oracle": {
+      "op": 9,
+      "pc": 6,
+      "ax": 90,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 6,
+      "AX": 90,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 6,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 7,
+      "ax": 90,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 6,
+      "AX": 90,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 4
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 7,
+   "driver_exact": true,
+   "seconds": 69.6144654750824
+  },
+  {
+   "src": "synthetic",
+   "name": "JMP",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     7
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     99
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "JMP",
+     "oracle": {
+      "op": 2,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 4,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 3,
+   "driver_exact": true,
+   "seconds": 29.493199110031128
+  },
+  {
+   "src": "synthetic",
+   "name": "BZ",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     0
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     1,
+     99
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "BZ",
+     "oracle": {
+      "op": 4,
+      "pc": 3,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 4,
+      "ax": 0,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 3,
+   "driver_exact": true,
+   "seconds": 27.673787355422974
+  },
+  {
+   "src": "synthetic",
+   "name": "BNZ",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     7
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     1,
+     99
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "BNZ",
+     "oracle": {
+      "op": 5,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 4,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 3,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 3,
+   "driver_exact": true,
+   "seconds": 29.420262098312378
+  },
+  {
+   "src": "synthetic",
+   "name": "ENT",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     1,
+     7
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     38,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 1,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 1,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "ENT",
+     "oracle": {
+      "op": 6,
+      "pc": 2,
+      "ax": 7,
+      "sp": 65524,
+      "bp": 65532
+     },
+     "model": {
+      "PC": 2,
+      "AX": 7,
+      "SP": 65534,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": false,
+     "bp_ok": false,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 3,
+      "ax": 7,
+      "sp": 65524,
+      "bp": 65532
+     },
+     "model": {
+      "PC": 2,
+      "AX": 7,
+      "SP": 65534,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": false,
+     "bp_ok": false,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 3,
+   "driver_exact": true,
+   "seconds": 30.673728466033936
+  },
+  {
+   "src": "synthetic",
+   "name": "LEV",
+   "doom": null,
+   "relocated": false,
+   "error": null,
+   "code": [
+    [
+     3,
+     2
+    ],
+    [
+     38,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     8,
+     0
+    ]
+   ],
+   "steps": [
+    {
+     "k": 0,
+     "op": "JSR",
+     "oracle": {
+      "op": 3,
+      "pc": 2,
+      "ax": 0,
+      "sp": 65532,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 2,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": true,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": false,
+     "bp_ok": true,
+     "pc_ok": true
+    },
+    {
+     "k": 1,
+     "op": "ENT",
+     "oracle": {
+      "op": 6,
+      "pc": 3,
+      "ax": 0,
+      "sp": 65528,
+      "bp": 65528
+     },
+     "model": {
+      "PC": 3,
+      "AX": 0,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": false,
+     "bp_ok": false,
+     "pc_ok": true
+    },
+    {
+     "k": 2,
+     "op": "IMM",
+     "oracle": {
+      "op": 1,
+      "pc": 4,
+      "ax": 7,
+      "sp": 65528,
+      "bp": 65528
+     },
+     "model": {
+      "PC": 4,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": false,
+     "bp_ok": false,
+     "pc_ok": true
+    },
+    {
+     "k": 3,
+     "op": "LEV",
+     "oracle": {
+      "op": 8,
+      "pc": 1,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": false,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    },
+    {
+     "k": 4,
+     "op": "HALT",
+     "oracle": {
+      "op": 38,
+      "pc": 2,
+      "ax": 7,
+      "sp": 65536,
+      "bp": 65536
+     },
+     "model": {
+      "PC": 4,
+      "AX": 7,
+      "SP": 65536,
+      "BP": 65536,
+      "STACK0": 0
+     },
+     "is_target": true,
+     "pre_state_ok": false,
+     "ax_ok": true,
+     "ax_lo8_ok": true,
+     "sp_ok": true,
+     "bp_ok": true,
+     "pc_ok": false
+    }
+   ],
+   "n_model_steps": 7,
+   "driver_exact": false,
+   "seconds": 77.92099452018738
+  }
+ ]
+}

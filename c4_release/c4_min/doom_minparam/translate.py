@@ -31,6 +31,8 @@ the return address at bp+4.  No scaling of immediates alone can reconcile a
   JMP/BZ/BNZ t ->  same op, target remapped to the translation of t
   syscalls     ->  imm := argc (folded from the following ADJ, per ``argc_at``);
                    the following ADJ still translates to n/4 = 2*argc
+  MALC (34)    ->  EXIT (38): the source ABI halts on 34 (doom's ``exit()``);
+                   the machine's 34 is a non-halting library alias
   IMM/LI/LC/EXIT/NOP -> unchanged
 
 The result has the SAME stack byte-economy and the SAME effective addresses as
@@ -110,6 +112,12 @@ def translate_doom(code: List[Tuple[int, int]],
             emit(op, start[imm], s)
         elif op in SYSCALL_OPS:
             emit(op, argc_at.get(i, 0), s)      # imm := argc
-        else:                                    # IMM/LI/LC/EXIT/NOP/MALC...
+        elif op == MALC:
+            # c4vm32 (the source ABI) HALTS on opcode 34 exactly as on EXIT
+            # (``elif op == EXIT or op == MALC``): the doom compiler emits 34
+            # for ``exit()``.  In the machine's ISA 34 is the MALC library
+            # alias and does not halt, so the ABI bridge maps it to HALT (38).
+            emit(EXIT, imm, s)
+        else:                                    # IMM/LI/LC/EXIT/NOP...
             emit(op, imm, s)
     return out, src

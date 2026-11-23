@@ -1,0 +1,73 @@
+{
+  "coverage_complete": true,
+  "passed": 135,
+  "selected": 135,
+  "frozen_checkpoint": "70cbfaab1628bfbb53950ef98c7436e340d14685",
+  "source_sha256": {
+    "autonomous_qwen05b.py": "52a5a66da40cf7bec10d2266bb92835b89a7d890740c3bd3c019c180bf1f9f58",
+    "validate_autonomous_qwen05b.py": "f07f5baefed97b3e44067519a59e024ec9d9ff6f44e1aee3371209de7e8bf5b5",
+    "validate_autonomous_isa.py": "d6a3899b5cdf4a597b818b7b3a6af0eff318b3edd240edfb25939413257a94af",
+    "byte_memory_oracle.py": "cbe4779a895da83e387e3c2630e76ee077a6a6fef5f76013314a60807d569f3f",
+    "validate_autonomous_arithmetic.py": "7d3832ef467192f12e8bace210e67877022e10df784c33be31bbfb6464909c7e",
+    "validate_autonomous_fetch.py": "86dc5f98f645d684efb08871f68483ca56f04c4eeb96707d9f9b9f2ef255bd71",
+    "validate_autonomous_byte_memory.py": "5b0783a283ec5c9f12cf7a2533cafab9ddc2488912a5042dec06c8bcf0455f20"
+  },
+  "source_files_verified_unchanged": true,
+  "configuration_and_weights_metadata_equal": true,
+  "scope": "Union of two genuine autoregressive invocations on identical frozen model and validator sources; not a single uninterrupted run.",
+  "groups": {
+    "instruction_and_byte_memory": 94,
+    "history": 8,
+    "baseline": 27,
+    "fetch": 6
+  },
+  "counts": {
+    "cases": 135,
+    "passed": 135,
+    "complete_frames": 1574,
+    "per_sequence_emitted_tokens": 55225,
+    "completed_physical_forward_calls": 24530
+  },
+  "max_prompt_plus_emitted_tokens": 6295,
+  "peak_recorded_cpu_rss_mib": 3326.34765625,
+  "count_limitations": "Completed physical calls cover the135 completed cases only. The failed OOM attempt is excluded; its partial kernel work was not instrumented. Per-sequence emitted-token counts sum members and are not physical forward calls.",
+  "invocations": [
+    {
+      "report": "integrated_normanchor_gate.json",
+      "sha256": "359e17b3bfd6d0a52005f7aebf718803de8e7d09d5b74ca639ca1fce1a0f5924",
+      "status": "interrupted_cuda_oom",
+      "report_complete": false,
+      "device": "cuda:1",
+      "peak_recorded_cpu_rss_mib": 3301.50390625,
+      "counts": {
+        "cases": 131,
+        "passed": 131,
+        "complete_frames": 1557,
+        "per_sequence_emitted_tokens": 54626,
+        "completed_physical_forward_calls": 23931
+      }
+    },
+    {
+      "report": "integrated_normanchor_fetch_remaining.json",
+      "sha256": "49ba206d2a1d7d995cfe206e6a41106140f5bc06c8b13751dc3d779619302109",
+      "status": "complete",
+      "report_complete": true,
+      "device": "cuda:1",
+      "peak_recorded_cpu_rss_mib": 3326.34765625,
+      "counts": {
+        "cases": 4,
+        "passed": 4,
+        "complete_frames": 17,
+        "per_sequence_emitted_tokens": 599,
+        "completed_physical_forward_calls": 599
+      },
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 USE_TF=0 USE_FLAX=0 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -u c4_release/c4_min/validate_autonomous_fetch.py --device cuda:1 --only jump_767 cross_255 call_256 back_branch_256 --output c4_release/analysis/autonomous_qwen05b/integrated_normanchor_fetch_remaining.json"
+    }
+  ],
+  "interruption_evidence": "integrated_normanchor_gate_interruption.json",
+  "limitations": [
+    "Finite fixture coverage; not full-ISA or corpus conformance.",
+    "Does not validate long-context BOS parking or older memory beyond these fixtures.",
+    "No aggregate wall time or throughput is inferred across the interruption."
+  ]
+}

@@ -1,0 +1,31 @@
+558:    assert len(code) <= L.CODE_SIZE, f"program has {len(code)} > {L.CODE_SIZE} slots"
+        if float(state[halt_seen]) > 0.5:
+            break
+    if trace_state:
+        return trace, states
+    return trace
+
+
+class UniversalInterpreter:
+    """ONE fixed-weight interpreter model that runs ANY program loaded as data.
+
+    Compile ONCE (``UniversalInterpreter(code_size)``); run MANY different programs
+    via ``run(prog)`` — each loads a new program into the data bands, never
+    recompiling. ``code_size`` bounds the number of instruction slots in data
+    memory (the code-table capacity), independent of the run's step count.
+    """
+
+    def __init__(self, code_size: int, n_heads: int = 4, packed: bool = False):
+        self.code_size = code_size
+        self.packed = packed
+        self.model, self.L = build_universal_step(code_size, n_heads=n_heads,
+                                                  packed=packed)
+
+    def run(self, prog, max_steps: int = 100000, requantize: bool = True):
+        code = isa.assemble(prog)
+        return run_universal(self.model, self.L, code,
+                             max_steps=max_steps, requantize=requantize)
+
+    @property
+    def n_blocks(self) -> int:
+        return len(self.model.blocks)

@@ -1,0 +1,74 @@
+{
+  "scope": "Post-execution CPU audit only; no model forwards or teacher forcing.",
+  "report_sha256": "b7a83b5d533bbd084b17e4cc5117f70b6ff79b47d88469815b1244f002a31ac9",
+  "smoke_report_sha256": "293c0b669e08104418cbef49ce7988d6bfe3167f57e3ac0bcc5c54325c21931e",
+  "baseline_path": "/home/alexlitz/Documents/misc/c4_release/c4_release/analysis/autonomous_qwen05b/corpus88_baseline_159bda64.json",
+  "baseline_sha256": "4053ce23ee7401444751bda854a7dd0708413393045a015ffa9aeadc85cfee75",
+  "all_recorded_sources_reverified": true,
+  "all_88_rows_retained": true,
+  "selected_ids": [
+    450,
+    451,
+    776
+  ],
+  "cases": [
+    {
+      "id": 450,
+      "frames": 451,
+      "final_ax": 171,
+      "checked_tokens": 15786,
+      "word_and_byte_references_agree": true,
+      "complete_emitted_trace_exact": true,
+      "baseline_verdict": "token_mismatch",
+      "baseline_first_bad": {
+        "index": 12516,
+        "step": 357,
+        "offset": 21,
+        "actual": 100244,
+        "expected": 100105
+      },
+      "repaired_token": 100105,
+      "post_termination_lane_outputs_excluded": 0
+    },
+    {
+      "id": 451,
+      "frames": 427,
+      "final_ax": 153,
+      "checked_tokens": 14946,
+      "word_and_byte_references_agree": true,
+      "complete_emitted_trace_exact": true,
+      "baseline_verdict": "token_mismatch",
+      "baseline_first_bad": {
+        "index": 12516,
+        "step": 357,
+        "offset": 21,
+        "actual": 100244,
+        "expected": 100105
+      },
+      "repaired_token": 100105,
+      "post_termination_lane_outputs_excluded": 840
+    },
+    {
+      "id": 776,
+      "frames": 156,
+      "final_ax": 15625,
+      "checked_tokens": 5461,
+      "word_and_byte_references_agree": true,
+      "complete_emitted_trace_exact": true,
+      "baseline_verdict": "timeout",
+      "baseline_first_bad": {
+        "index": 5356,
+        "step": 153,
+        "offset": 1,
+        "actual": 100000,
+        "expected": 100034
+      },
+      "repaired_token": 100034,
+      "post_termination_lane_outputs_excluded": 0
+    }
+  ],
+  "physical_corpus_calls": 21247,
+  "checked_corpus_tokens": 36193,
+  "eight_smoke_traces_equal_phase_only": true,
+  "selected_subset_cli_exit_one": "Expected: existing CLI exit criterion requires 88 model passes, while this run selects three."
+}

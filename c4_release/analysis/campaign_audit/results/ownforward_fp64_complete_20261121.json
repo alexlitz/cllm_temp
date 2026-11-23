@@ -1,0 +1,96 @@
+{
+  "observed_at_utc": "2026-11-21T01:35:16.941831+00:00",
+  "status": "complete: 5/5 default programs passed",
+  "process_pid_at_previous_audit": 1851629,
+  "process_absent_at_completion_audit": true,
+  "log_path": "/tmp/ownforward3.log",
+  "log_mtime_utc": "2026-11-21T01:12:34.378417+00:00",
+  "snapshot_path": "c4_release/analysis/campaign_audit/results/ownforward_fp64_complete_20261121.txt",
+  "snapshot_sha256": "a93d3959eea6d1d9c6ca359af10a3af3217c7c9b93717465894b4c147985960b",
+  "source_path": "c4_release/c4_min/ownforward/gen_emulator.py",
+  "source_sha256_at_audit": "def6029447ca755927f8007172389e1992efd29ac248b04e8eeeca3dd5d467a7",
+  "source_provenance": "Same canonical source hash as prior live-process audit; no launch-time hash was recorded. Completion log retained exactly.",
+  "results": [
+    {
+      "program": "straightline",
+      "real_steps": 21,
+      "emulator_steps": 105566,
+      "gate_wall_seconds_rounded": 164,
+      "trace_rows": [
+        21,
+        21
+      ],
+      "write_rows": [
+        9,
+        9
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "program": "branch",
+      "real_steps": 21,
+      "emulator_steps": 105222,
+      "gate_wall_seconds_rounded": 156,
+      "trace_rows": [
+        21,
+        21
+      ],
+      "write_rows": [
+        8,
+        8
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "program": "cmpmix",
+      "real_steps": 35,
+      "emulator_steps": 229154,
+      "gate_wall_seconds_rounded": 336,
+      "trace_rows": [
+        35,
+        35
+      ],
+      "write_rows": [
+        11,
+        11
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "program": "array",
+      "real_steps": 199,
+      "emulator_steps": 4828744,
+      "gate_wall_seconds_rounded": 8817,
+      "trace_rows": [
+        199,
+        199
+      ],
+      "write_rows": [
+        63,
+        63
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "program": "callchain",
+      "real_steps": 39,
+      "emulator_steps": 277980,
+      "gate_wall_seconds_rounded": 444,
+      "trace_rows": [
+        39,
+        39
+      ],
+      "write_rows": [
+        16,
+        16
+      ],
+      "verdict": "PASS"
+    }
+  ],
+  "trace_rows": 315,
+  "ordered_writes": 107,
+  "emulator_machine_steps": 5546666,
+  "gate_wall_seconds_sum_rounded": 9917,
+  "loopsum": "skipped; --loop is opt-in",
+  "limits": "Default five-program battery only; no full-ISA or full-memory equivalence claim. FP32 sibling still running with only straightline reported."
+}

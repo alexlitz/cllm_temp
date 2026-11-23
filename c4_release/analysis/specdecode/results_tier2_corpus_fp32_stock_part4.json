@@ -1,0 +1,63 @@
+{
+ "summary": {
+  "machine": "fp32",
+  "runtime": "STOCK shipped step() + its own CAM, B=1, cpu",
+  "programs": 4,
+  "programs_accepted": 4,
+  "total_steps": 5304,
+  "matched_steps": 5304,
+  "wall_s": 434.88895655982196,
+  "steps_per_s": 12.196216804301395,
+  "criterion": "per-step (pc,AX,SP,BP) vs the draft, plus final AX == corpus expected and both halted"
+ },
+ "programs": [
+  {
+   "idx": 735,
+   "desc": "rec_fib_10: fib(7)",
+   "steps": 741,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 13,
+   "expected": 13,
+   "accepted": true
+  },
+  {
+   "idx": 736,
+   "desc": "rec_fib_11: fib(4)",
+   "steps": 165,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 3,
+   "expected": 3,
+   "accepted": true
+  },
+  {
+   "idx": 737,
+   "desc": "rec_fib_12: fib(10)",
+   "steps": 3189,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 55,
+   "expected": 55,
+   "accepted": true
+  },
+  {
+   "idx": 738,
+   "desc": "rec_fib_13: fib(8)",
+   "steps": 1209,
+   "halted": true,
+   "io": false,
+   "machine_halted": true,
+   "first_divergence_step": null,
+   "exit": 21,
+   "expected": 21,
+   "accepted": true
+  }
+ ]
+}

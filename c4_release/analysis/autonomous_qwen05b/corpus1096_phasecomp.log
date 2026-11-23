@@ -1,0 +1,287 @@
+build 20.0s from autonomous_qwen05b_divmod_phasecomp.py
+1096 runnable, 284 batches (0 already recorded)
+batch 1/284: +4 wall=7s total={'pass': 4}
+batch 2/284: +4 wall=5s total={'pass': 8}
+batch 3/284: +4 wall=5s total={'pass': 12}
+batch 4/284: +4 wall=5s total={'pass': 16}
+batch 5/284: +4 wall=5s total={'pass': 20}
+batch 6/284: +4 wall=4s total={'pass': 24}
+batch 7/284: +4 wall=4s total={'pass': 28}
+batch 8/284: +4 wall=4s total={'pass': 32}
+batch 9/284: +4 wall=4s total={'pass': 36}
+batch 10/284: +4 wall=3s total={'pass': 40}
+batch 11/284: +4 wall=4s total={'pass': 44}
+batch 12/284: +4 wall=5s total={'pass': 48}
+batch 13/284: +4 wall=5s total={'pass': 52}
+batch 14/284: +4 wall=6s total={'pass': 56}
+batch 15/284: +4 wall=6s total={'pass': 60}
+batch 16/284: +4 wall=5s total={'pass': 64}
+batch 17/284: +4 wall=4s total={'pass': 68}
+batch 18/284: +4 wall=4s total={'pass': 72}
+batch 19/284: +4 wall=4s total={'pass': 76}
+batch 20/284: +4 wall=4s total={'pass': 80}
+batch 21/284: +4 wall=4s total={'pass': 84}
+batch 22/284: +4 wall=4s total={'pass': 88}
+batch 23/284: +4 wall=3s total={'pass': 92}
+batch 24/284: +4 wall=3s total={'pass': 96}
+batch 25/284: +4 wall=4s total={'pass': 100}
+batch 26/284: +4 wall=4s total={'pass': 104}
+batch 27/284: +4 wall=4s total={'pass': 108}
+batch 28/284: +4 wall=4s total={'pass': 112}
+batch 29/284: +4 wall=4s total={'pass': 116}
+batch 30/284: +4 wall=4s total={'pass': 120}
+batch 31/284: +4 wall=4s total={'pass': 124}
+batch 32/284: +4 wall=4s total={'pass': 128}
+batch 33/284: +4 wall=4s total={'pass': 132}
+batch 34/284: +4 wall=4s total={'pass': 136}
+batch 35/284: +4 wall=3s total={'pass': 140}
+batch 36/284: +4 wall=3s total={'pass': 144}
+batch 37/284: +4 wall=4s total={'pass': 148}
+batch 38/284: +4 wall=4s total={'pass': 152}
+batch 39/284: +4 wall=4s total={'pass': 156}
+batch 40/284: +4 wall=4s total={'pass': 160}
+batch 41/284: +4 wall=4s total={'pass': 164}
+batch 42/284: +4 wall=4s total={'pass': 168}
+batch 43/284: +4 wall=4s total={'pass': 172}
+batch 44/284: +4 wall=3s total={'pass': 176}
+batch 45/284: +4 wall=3s total={'pass': 180}
+batch 46/284: +4 wall=4s total={'pass': 184}
+batch 47/284: +4 wall=4s total={'pass': 188}
+batch 48/284: +4 wall=4s total={'pass': 192}
+batch 49/284: +4 wall=4s total={'pass': 196}
+batch 50/284: +4 wall=4s total={'pass': 200}
+batch 51/284: +4 wall=4s total={'pass': 204}
+batch 52/284: +4 wall=4s total={'pass': 208}
+batch 53/284: +4 wall=4s total={'pass': 212}
+batch 54/284: +4 wall=4s total={'pass': 216}
+batch 55/284: +4 wall=5s total={'pass': 220}
+batch 56/284: +4 wall=5s total={'pass': 224}
+batch 57/284: +4 wall=5s total={'pass': 228}
+batch 58/284: +4 wall=5s total={'pass': 232}
+batch 59/284: +4 wall=5s total={'pass': 236}
+batch 60/284: +4 wall=6s total={'pass': 240}
+batch 61/284: +4 wall=5s total={'pass': 244}
+batch 62/284: +4 wall=5s total={'pass': 248}
+batch 63/284: +4 wall=5s total={'pass': 252}
+batch 64/284: +4 wall=6s total={'pass': 256}
+batch 65/284: +4 wall=5s total={'pass': 260}
+batch 66/284: +2 wall=6s total={'pass': 262}
+batch 67/284: +4 wall=10s total={'pass': 266}
+batch 68/284: +4 wall=8s total={'pass': 270}
+batch 69/284: +4 wall=8s total={'pass': 274}
+batch 70/284: +4 wall=8s total={'pass': 278}
+batch 71/284: +4 wall=8s total={'pass': 282}
+batch 72/284: +4 wall=8s total={'pass': 286}
+batch 73/284: +1 wall=8s total={'pass': 287}
+batch 74/284: +4 wall=14s total={'pass': 291}
+batch 75/284: +4 wall=13s total={'pass': 295}
+batch 76/284: +4 wall=12s total={'pass': 299}
+batch 77/284: +4 wall=13s total={'pass': 303}
+batch 78/284: +4 wall=12s total={'pass': 307}
+batch 79/284: +4 wall=12s total={'pass': 311}
+batch 80/284: +4 wall=12s total={'pass': 315}
+batch 81/284: +4 wall=12s total={'pass': 319}
+batch 82/284: +4 wall=12s total={'pass': 323}
+batch 83/284: +4 wall=12s total={'pass': 327}
+batch 84/284: +4 wall=13s total={'pass': 331}
+batch 85/284: +4 wall=12s total={'pass': 335}
+batch 86/284: +4 wall=12s total={'pass': 339}
+batch 87/284: +4 wall=12s total={'pass': 343}
+batch 88/284: +4 wall=11s total={'pass': 347}
+batch 89/284: +4 wall=10s total={'pass': 351}
+batch 90/284: +4 wall=11s total={'pass': 355}
+batch 91/284: +4 wall=12s total={'pass': 359}
+batch 92/284: +4 wall=11s total={'pass': 363}
+batch 93/284: +4 wall=11s total={'pass': 367}
+batch 94/284: +4 wall=12s total={'pass': 371}
+batch 95/284: +4 wall=12s total={'pass': 375}
+batch 96/284: +4 wall=12s total={'pass': 379}
+batch 97/284: +4 wall=12s total={'pass': 383}
+batch 98/284: +4 wall=12s total={'pass': 387}
+batch 99/284: +4 wall=19s total={'pass': 391}
+batch 100/284: +4 wall=18s total={'pass': 395}
+batch 101/284: +4 wall=18s total={'pass': 399}
+batch 102/284: +4 wall=18s total={'pass': 403}
+batch 103/284: +4 wall=19s total={'pass': 407}
+batch 104/284: +4 wall=20s total={'pass': 411}
+batch 105/284: +1 wall=18s total={'pass': 412}
+batch 106/284: +4 wall=5s total={'pass': 416}
+batch 107/284: +4 wall=5s total={'pass': 420}
+batch 108/284: +4 wall=5s total={'pass': 424}
+batch 109/284: +4 wall=5s total={'pass': 428}
+batch 110/284: +4 wall=5s total={'pass': 432}
+batch 111/284: +4 wall=5s total={'pass': 436}
+batch 112/284: +4 wall=5s total={'pass': 440}
+batch 113/284: +4 wall=5s total={'pass': 444}
+batch 114/284: +4 wall=6s total={'pass': 448}
+batch 115/284: +4 wall=5s total={'pass': 452}
+batch 116/284: +4 wall=5s total={'pass': 456}
+batch 117/284: +4 wall=5s total={'pass': 460}
+batch 118/284: +4 wall=5s total={'pass': 464}
+batch 119/284: +4 wall=5s total={'pass': 468}
+batch 120/284: +4 wall=5s total={'pass': 472}
+batch 121/284: +4 wall=5s total={'pass': 476}
+batch 122/284: +4 wall=6s total={'pass': 480}
+batch 123/284: +4 wall=5s total={'pass': 484}
+batch 124/284: +3 wall=5s total={'pass': 487}
+batch 125/284: +4 wall=11s total={'pass': 491}
+batch 126/284: +4 wall=11s total={'pass': 495}
+batch 127/284: +4 wall=12s total={'pass': 499}
+batch 128/284: +4 wall=11s total={'pass': 503}
+batch 129/284: +4 wall=11s total={'pass': 507}
+batch 130/284: +4 wall=11s total={'pass': 511}
+batch 131/284: +1 wall=11s total={'pass': 512}
+batch 132/284: +4 wall=646s total={'pass': 514, 'token_mismatch': 2}
+batch 133/284: +4 wall=628s total={'pass': 516, 'token_mismatch': 4}
+batch 134/284: +4 wall=309s total={'pass': 520, 'token_mismatch': 4}
+batch 135/284: +4 wall=299s total={'pass': 524, 'token_mismatch': 4}
+batch 136/284: +4 wall=511s total={'pass': 527, 'token_mismatch': 5}
+batch 137/284: +4 wall=723s total={'pass': 528, 'token_mismatch': 7, 'timeout': 1}
+batch 138/284: +1 wall=352s total={'pass': 528, 'token_mismatch': 7, 'timeout': 2}
+batch 139/284: +4 wall=505s total={'pass': 531, 'token_mismatch': 8, 'timeout': 2}
+batch 140/284: +4 wall=196s total={'pass': 535, 'token_mismatch': 8, 'timeout': 2}
+batch 141/284: +4 wall=533s total={'pass': 539, 'token_mismatch': 8, 'timeout': 2}
+batch 142/284: +4 wall=131s total={'pass': 543, 'token_mismatch': 8, 'timeout': 2}
+batch 143/284: +4 wall=534s total={'pass': 547, 'token_mismatch': 8, 'timeout': 2}
+batch 144/284: +4 wall=515s total={'pass': 549, 'token_mismatch': 10, 'timeout': 2}
+batch 145/284: +4 wall=62s total={'pass': 553, 'token_mismatch': 10, 'timeout': 2}
+batch 146/284: +4 wall=25s total={'pass': 557, 'token_mismatch': 10, 'timeout': 2}
+batch 147/284: +4 wall=24s total={'pass': 561, 'token_mismatch': 10, 'timeout': 2}
+batch 148/284: +4 wall=24s total={'pass': 565, 'token_mismatch': 10, 'timeout': 2}
+batch 149/284: +4 wall=24s total={'pass': 569, 'token_mismatch': 10, 'timeout': 2}
+batch 150/284: +4 wall=25s total={'pass': 573, 'token_mismatch': 10, 'timeout': 2}
+batch 151/284: +4 wall=24s total={'pass': 577, 'token_mismatch': 10, 'timeout': 2}
+batch 152/284: +4 wall=310s total={'pass': 581, 'token_mismatch': 10, 'timeout': 2}
+batch 153/284: +4 wall=184s total={'pass': 585, 'token_mismatch': 10, 'timeout': 2}
+batch 154/284: +4 wall=129s total={'pass': 589, 'token_mismatch': 10, 'timeout': 2}
+batch 155/284: +4 wall=293s total={'pass': 593, 'token_mismatch': 10, 'timeout': 2}
+batch 156/284: +4 wall=301s total={'pass': 597, 'token_mismatch': 10, 'timeout': 2}
+batch 157/284: +4 wall=96s total={'pass': 601, 'token_mismatch': 10, 'timeout': 2}
+batch 158/284: +4 wall=223s total={'pass': 605, 'token_mismatch': 10, 'timeout': 2}
+batch 159/284: +4 wall=189s total={'pass': 609, 'token_mismatch': 10, 'timeout': 2}
+batch 160/284: +4 wall=267s total={'pass': 613, 'token_mismatch': 10, 'timeout': 2}
+batch 161/284: +4 wall=186s total={'pass': 617, 'token_mismatch': 10, 'timeout': 2}
+batch 162/284: +4 wall=303s total={'pass': 621, 'token_mismatch': 10, 'timeout': 2}
+batch 163/284: +4 wall=296s total={'pass': 625, 'token_mismatch': 10, 'timeout': 2}
+batch 164/284: +4 wall=127s total={'pass': 629, 'token_mismatch': 10, 'timeout': 2}
+batch 165/284: +4 wall=723s total={'pass': 630, 'token_mismatch': 10, 'timeout': 5}
+batch 166/284: +4 wall=755s total={'pass': 632, 'token_mismatch': 10, 'timeout': 7}
+batch 167/284: +4 wall=767s total={'pass': 633, 'token_mismatch': 10, 'timeout': 10}
+batch 168/284: +4 wall=828s total={'pass': 636, 'token_mismatch': 10, 'timeout': 11}
+batch 169/284: +4 wall=884s total={'pass': 637, 'token_mismatch': 10, 'timeout': 14}
+batch 170/284: +3 wall=646s total={'pass': 638, 'token_mismatch': 10, 'timeout': 16}
+batch 171/284: +4 wall=10s total={'pass': 642, 'token_mismatch': 10, 'timeout': 16}
+batch 172/284: +4 wall=10s total={'pass': 646, 'token_mismatch': 10, 'timeout': 16}
+batch 173/284: +4 wall=10s total={'pass': 650, 'token_mismatch': 10, 'timeout': 16}
+batch 174/284: +4 wall=10s total={'pass': 654, 'token_mismatch': 10, 'timeout': 16}
+batch 175/284: +4 wall=10s total={'pass': 658, 'token_mismatch': 10, 'timeout': 16}
+batch 176/284: +4 wall=10s total={'pass': 662, 'token_mismatch': 10, 'timeout': 16}
+batch 177/284: +1 wall=10s total={'pass': 663, 'token_mismatch': 10, 'timeout': 16}
+batch 178/284: +4 wall=14s total={'pass': 667, 'token_mismatch': 10, 'timeout': 16}
+batch 179/284: +4 wall=14s total={'pass': 671, 'token_mismatch': 10, 'timeout': 16}
+batch 180/284: +4 wall=14s total={'pass': 675, 'token_mismatch': 10, 'timeout': 16}
+batch 181/284: +4 wall=13s total={'pass': 679, 'token_mismatch': 10, 'timeout': 16}
+batch 182/284: +4 wall=13s total={'pass': 683, 'token_mismatch': 10, 'timeout': 16}
+batch 183/284: +4 wall=13s total={'pass': 687, 'token_mismatch': 10, 'timeout': 16}
+batch 184/284: +1 wall=13s total={'pass': 688, 'token_mismatch': 10, 'timeout': 16}
+batch 185/284: +4 wall=17s total={'pass': 692, 'token_mismatch': 10, 'timeout': 16}
+batch 186/284: +4 wall=17s total={'pass': 696, 'token_mismatch': 10, 'timeout': 16}
+batch 187/284: +4 wall=17s total={'pass': 700, 'token_mismatch': 10, 'timeout': 16}
+batch 188/284: +4 wall=17s total={'pass': 704, 'token_mismatch': 10, 'timeout': 16}
+batch 189/284: +4 wall=18s total={'pass': 708, 'token_mismatch': 10, 'timeout': 16}
+batch 190/284: +4 wall=18s total={'pass': 712, 'token_mismatch': 10, 'timeout': 16}
+batch 191/284: +4 wall=17s total={'pass': 716, 'token_mismatch': 10, 'timeout': 16}
+batch 192/284: +4 wall=17s total={'pass': 720, 'token_mismatch': 10, 'timeout': 16}
+batch 193/284: +4 wall=17s total={'pass': 724, 'token_mismatch': 10, 'timeout': 16}
+batch 194/284: +4 wall=18s total={'pass': 728, 'token_mismatch': 10, 'timeout': 16}
+batch 195/284: +4 wall=17s total={'pass': 732, 'token_mismatch': 10, 'timeout': 16}
+batch 196/284: +4 wall=18s total={'pass': 736, 'token_mismatch': 10, 'timeout': 16}
+batch 197/284: +2 wall=17s total={'pass': 738, 'token_mismatch': 10, 'timeout': 16}
+batch 198/284: +4 wall=93s total={'pass': 742, 'token_mismatch': 10, 'timeout': 16}
+batch 199/284: +4 wall=103s total={'pass': 746, 'token_mismatch': 10, 'timeout': 16}
+batch 200/284: +4 wall=158s total={'pass': 750, 'token_mismatch': 10, 'timeout': 16}
+batch 201/284: +4 wall=221s total={'pass': 754, 'token_mismatch': 10, 'timeout': 16}
+batch 202/284: +4 wall=197s total={'pass': 758, 'token_mismatch': 10, 'timeout': 16}
+batch 203/284: +4 wall=213s total={'pass': 762, 'token_mismatch': 10, 'timeout': 16}
+batch 204/284: +4 wall=412s total={'pass': 766, 'token_mismatch': 10, 'timeout': 16}
+batch 205/284: +4 wall=460s total={'pass': 770, 'token_mismatch': 10, 'timeout': 16}
+batch 206/284: +4 wall=254s total={'pass': 774, 'token_mismatch': 10, 'timeout': 16}
+batch 207/284: +4 wall=308s total={'pass': 778, 'token_mismatch': 10, 'timeout': 16}
+batch 208/284: +4 wall=323s total={'pass': 782, 'token_mismatch': 10, 'timeout': 16}
+batch 209/284: +4 wall=329s total={'pass': 786, 'token_mismatch': 10, 'timeout': 16}
+batch 210/284: +2 wall=211s total={'pass': 788, 'token_mismatch': 10, 'timeout': 16}
+batch 211/284: +4 wall=128s total={'pass': 792, 'token_mismatch': 10, 'timeout': 16}
+batch 212/284: +4 wall=103s total={'pass': 796, 'token_mismatch': 10, 'timeout': 16}
+batch 213/284: +4 wall=103s total={'pass': 800, 'token_mismatch': 10, 'timeout': 16}
+batch 214/284: +4 wall=45s total={'pass': 804, 'token_mismatch': 10, 'timeout': 16}
+batch 215/284: +4 wall=127s total={'pass': 808, 'token_mismatch': 10, 'timeout': 16}
+batch 216/284: +4 wall=126s total={'pass': 812, 'token_mismatch': 10, 'timeout': 16}
+batch 217/284: +1 wall=109s total={'pass': 813, 'token_mismatch': 10, 'timeout': 16}
+batch 218/284: +4 wall=6s total={'pass': 817, 'token_mismatch': 10, 'timeout': 16}
+batch 219/284: +4 wall=6s total={'pass': 821, 'token_mismatch': 10, 'timeout': 16}
+batch 220/284: +4 wall=6s total={'pass': 825, 'token_mismatch': 10, 'timeout': 16}
+batch 221/284: +4 wall=6s total={'pass': 829, 'token_mismatch': 10, 'timeout': 16}
+batch 222/284: +4 wall=6s total={'pass': 833, 'token_mismatch': 10, 'timeout': 16}
+batch 223/284: +4 wall=6s total={'pass': 837, 'token_mismatch': 10, 'timeout': 16}
+batch 224/284: +4 wall=6s total={'pass': 841, 'token_mismatch': 10, 'timeout': 16}
+batch 225/284: +4 wall=6s total={'pass': 845, 'token_mismatch': 10, 'timeout': 16}
+batch 226/284: +4 wall=6s total={'pass': 849, 'token_mismatch': 10, 'timeout': 16}
+batch 227/284: +4 wall=6s total={'pass': 853, 'token_mismatch': 10, 'timeout': 16}
+batch 228/284: +4 wall=6s total={'pass': 857, 'token_mismatch': 10, 'timeout': 16}
+batch 229/284: +4 wall=6s total={'pass': 861, 'token_mismatch': 10, 'timeout': 16}
+batch 230/284: +4 wall=6s total={'pass': 865, 'token_mismatch': 10, 'timeout': 16}
+batch 231/284: +4 wall=6s total={'pass': 869, 'token_mismatch': 10, 'timeout': 16}
+batch 232/284: +4 wall=6s total={'pass': 873, 'token_mismatch': 10, 'timeout': 16}
+batch 233/284: +4 wall=6s total={'pass': 877, 'token_mismatch': 10, 'timeout': 16}
+batch 234/284: +4 wall=6s total={'pass': 881, 'token_mismatch': 10, 'timeout': 16}
+batch 235/284: +4 wall=6s total={'pass': 885, 'token_mismatch': 10, 'timeout': 16}
+batch 236/284: +4 wall=6s total={'pass': 889, 'token_mismatch': 10, 'timeout': 16}
+batch 237/284: +4 wall=6s total={'pass': 893, 'token_mismatch': 10, 'timeout': 16}
+batch 238/284: +4 wall=6s total={'pass': 897, 'token_mismatch': 10, 'timeout': 16}
+batch 239/284: +4 wall=6s total={'pass': 901, 'token_mismatch': 10, 'timeout': 16}
+batch 240/284: +4 wall=6s total={'pass': 905, 'token_mismatch': 10, 'timeout': 16}
+batch 241/284: +4 wall=5s total={'pass': 909, 'token_mismatch': 10, 'timeout': 16}
+batch 242/284: +4 wall=5s total={'pass': 913, 'token_mismatch': 10, 'timeout': 16}
+batch 243/284: +4 wall=173s total={'pass': 917, 'token_mismatch': 10, 'timeout': 16}
+batch 244/284: +4 wall=175s total={'pass': 921, 'token_mismatch': 10, 'timeout': 16}
+batch 245/284: +4 wall=104s total={'pass': 925, 'token_mismatch': 10, 'timeout': 16}
+batch 246/284: +4 wall=157s total={'pass': 929, 'token_mismatch': 10, 'timeout': 16}
+batch 247/284: +4 wall=268s total={'pass': 933, 'token_mismatch': 10, 'timeout': 16}
+batch 248/284: +4 wall=236s total={'pass': 937, 'token_mismatch': 10, 'timeout': 16}
+batch 249/284: +4 wall=245s total={'pass': 941, 'token_mismatch': 10, 'timeout': 16}
+batch 250/284: +4 wall=224s total={'pass': 945, 'token_mismatch': 10, 'timeout': 16}
+batch 251/284: +4 wall=283s total={'pass': 949, 'token_mismatch': 10, 'timeout': 16}
+batch 252/284: +4 wall=212s total={'pass': 953, 'token_mismatch': 10, 'timeout': 16}
+batch 253/284: +4 wall=177s total={'pass': 957, 'token_mismatch': 10, 'timeout': 16}
+batch 254/284: +4 wall=323s total={'pass': 961, 'token_mismatch': 10, 'timeout': 16}
+batch 255/284: +2 wall=126s total={'pass': 963, 'token_mismatch': 10, 'timeout': 16}
+batch 256/284: +4 wall=31s total={'pass': 967, 'token_mismatch': 10, 'timeout': 16}
+batch 257/284: +4 wall=30s total={'pass': 971, 'token_mismatch': 10, 'timeout': 16}
+batch 258/284: +4 wall=30s total={'pass': 975, 'token_mismatch': 10, 'timeout': 16}
+batch 259/284: +4 wall=31s total={'pass': 979, 'token_mismatch': 10, 'timeout': 16}
+batch 260/284: +4 wall=32s total={'pass': 983, 'token_mismatch': 10, 'timeout': 16}
+batch 261/284: +4 wall=31s total={'pass': 987, 'token_mismatch': 10, 'timeout': 16}
+batch 262/284: +4 wall=32s total={'pass': 991, 'token_mismatch': 10, 'timeout': 16}
+batch 263/284: +4 wall=19s total={'pass': 995, 'token_mismatch': 10, 'timeout': 16}
+batch 264/284: +4 wall=19s total={'pass': 999, 'token_mismatch': 10, 'timeout': 16}
+batch 265/284: +4 wall=19s total={'pass': 1003, 'token_mismatch': 10, 'timeout': 16}
+batch 266/284: +4 wall=19s total={'pass': 1007, 'token_mismatch': 10, 'timeout': 16}
+batch 267/284: +4 wall=19s total={'pass': 1011, 'token_mismatch': 10, 'timeout': 16}
+batch 268/284: +2 wall=18s total={'pass': 1013, 'token_mismatch': 10, 'timeout': 16}
+batch 269/284: +4 wall=2s total={'pass': 1017, 'token_mismatch': 10, 'timeout': 16}
+batch 270/284: +4 wall=2s total={'pass': 1021, 'token_mismatch': 10, 'timeout': 16}
+batch 271/284: +4 wall=2s total={'pass': 1025, 'token_mismatch': 10, 'timeout': 16}
+batch 272/284: +4 wall=2s total={'pass': 1029, 'token_mismatch': 10, 'timeout': 16}
+batch 273/284: +4 wall=2s total={'pass': 1033, 'token_mismatch': 10, 'timeout': 16}
+batch 274/284: +4 wall=1s total={'pass': 1037, 'token_mismatch': 10, 'timeout': 16}
+batch 275/284: +4 wall=2s total={'pass': 1041, 'token_mismatch': 10, 'timeout': 16}
+batch 276/284: +1 wall=2s total={'pass': 1042, 'token_mismatch': 10, 'timeout': 16}
+batch 277/284: +3 wall=3s total={'pass': 1045, 'token_mismatch': 10, 'timeout': 16}
+batch 278/284: +4 wall=10s total={'pass': 1049, 'token_mismatch': 10, 'timeout': 16}
+batch 279/284: +4 wall=9s total={'pass': 1053, 'token_mismatch': 10, 'timeout': 16}
+batch 280/284: +4 wall=10s total={'pass': 1057, 'token_mismatch': 10, 'timeout': 16}
+batch 281/284: +4 wall=9s total={'pass': 1061, 'token_mismatch': 10, 'timeout': 16}
+batch 282/284: +4 wall=9s total={'pass': 1065, 'token_mismatch': 10, 'timeout': 16}
+batch 283/284: +4 wall=9s total={'pass': 1069, 'token_mismatch': 10, 'timeout': 16}
+batch 284/284: +1 wall=6s total={'pass': 1070, 'token_mismatch': 10, 'timeout': 16}
+FINAL 1070/1096 verdicts={'pass': 1070, 'token_mismatch': 10, 'timeout': 16}

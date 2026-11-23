@@ -1,0 +1,58 @@
+{
+ "steps_requested": 12000000,
+ "ok": true,
+ "steps_verified": 12000000,
+ "wall_s": 55.6,
+ "compared_each_step": "(instruction index, AX)",
+ "syscall_census": {
+  "OPEN": 8,
+  "CLOS": 1,
+  "PRTF": 96,
+  "READ": 4,
+  "LSEEK": 3
+ },
+ "read_bytes_total": 32274,
+ "read_events": [
+  {
+   "doom_step": 8142793,
+   "op": "READ",
+   "buf": 4265736,
+   "n": 12,
+   "ret": 12
+  },
+  {
+   "doom_step": 8143253,
+   "op": "READ",
+   "buf": 4265752,
+   "n": 20224,
+   "ret": 20224
+  },
+  {
+   "doom_step": 10920714,
+   "op": "READ",
+   "buf": 2168616,
+   "n": 2804,
+   "ret": 2804
+  },
+  {
+   "doom_step": 11639420,
+   "op": "READ",
+   "buf": 2171472,
+   "n": 9234,
+   "ret": 9234
+  }
+ ],
+ "stdout_bytes": [
+  3701,
+  3701
+ ],
+ "stdout_equal": true,
+ "stdout_sha256": "6e51ff90434fe7a9",
+ "heap_data_bytes_compared": 251658240,
+ "heap_data_byte_mismatches": 0,
+ "cells": 240961,
+ "cell_invariant": "holds",
+ "word_stores": 3301805,
+ "byte_stores": 342557,
+ "cell_refreshes": 24313960
+}

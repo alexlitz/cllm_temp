@@ -1,0 +1,409 @@
+{
+  "scope": "Ideal float64 CAM scores on CPU reference traces, not actual model activations or a model correctness gate. Excludes normalization/amplitude errors and upstream selectors.",
+  "constants": {
+    "G": 2200.0,
+    "R": 800.0,
+    "slope": 0.25,
+    "sink": 7.96
+  },
+  "script_sha256": "70ab6566fd1f891a424be2887bd661675d7a132474ffcc6dcaf359dc1a17cadf",
+  "rows": [
+    {
+      "id": 500,
+      "desc": "loop_mul_0: 1*10 by addition",
+      "queries": 908,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65520,
+        "query_position": 431,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 155001.5536729619,
+        "winner_age": 431
+      }
+    },
+    {
+      "id": 501,
+      "desc": "loop_mul_1: 5*8 by addition",
+      "queries": 740,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65520,
+        "query_position": 431,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 155001.5536729619,
+        "winner_age": 431
+      }
+    },
+    {
+      "id": 525,
+      "desc": "loop_pow2_0: 2^2",
+      "queries": 236,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65520,
+        "query_position": 431,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 155001.5536729619,
+        "winner_age": 431
+      }
+    },
+    {
+      "id": 526,
+      "desc": "loop_pow2_1: 2^8",
+      "queries": 740,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65520,
+        "query_position": 431,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 155001.5536729619,
+        "winner_age": 431
+      }
+    },
+    {
+      "id": 450,
+      "desc": "loop_sum_0: sum(1..18)",
+      "queries": 1724,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65520,
+        "query_position": 439,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 154180.14685877413,
+        "winner_age": 439
+      }
+    },
+    {
+      "id": 451,
+      "desc": "loop_sum_1: sum(1..17)",
+      "queries": 1632,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65520,
+        "query_position": 439,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 154180.14685877413,
+        "winner_age": 439
+      }
+    },
+    {
+      "id": 725,
+      "desc": "rec_fib_0: fib(2)",
+      "queries": 196,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 52,
+        "pc": 37,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65528,
+        "query_position": 2181,
+        "expected": 0,
+        "winner": {
+          "position": 406,
+          "kind": "store",
+          "address": 65528,
+          "value": 0,
+          "step": 1,
+          "row": 30
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 164453.55890856683,
+        "winner_age": 1775
+      }
+    },
+    {
+      "id": 726,
+      "desc": "rec_fib_1: fib(3)",
+      "queries": 332,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 88,
+        "pc": 37,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65528,
+        "query_position": 3441,
+        "expected": 0,
+        "winner": {
+          "position": 406,
+          "kind": "store",
+          "address": 65528,
+          "value": 0,
+          "step": 1,
+          "row": 30
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 124799.49531852454,
+        "winner_age": 3035
+      }
+    },
+    {
+      "id": 775,
+      "desc": "rec_power_0: 2^4",
+      "queries": 408,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 109,
+        "pc": 35,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65528,
+        "query_position": 4160,
+        "expected": 0,
+        "winner": {
+          "position": 390,
+          "kind": "store",
+          "address": 65528,
+          "value": 0,
+          "step": 1,
+          "row": 30
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 94492.93726614863,
+        "winner_age": 3770
+      }
+    },
+    {
+      "id": 776,
+      "desc": "rec_power_1: 5^6",
+      "queries": 584,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 155,
+        "pc": 35,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65528,
+        "query_position": 5770,
+        "expected": 0,
+        "winner": {
+          "position": 390,
+          "kind": "store",
+          "address": 65528,
+          "value": 0,
+          "step": 1,
+          "row": 30
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 9749.262323446572,
+        "winner_age": 5380
+      }
+    },
+    {
+      "id": 750,
+      "desc": "rec_sum_0: sum(1..14)",
+      "queries": 1116,
+      "wrong_ideal_bytes": 50,
+      "first_wrong": {
+        "step": 274,
+        "pc": 23,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65420,
+        "query_position": 9895,
+        "expected": 156,
+        "winner": {
+          "position": 9873,
+          "kind": "sink",
+          "address": 0,
+          "value": 0,
+          "step": 273,
+          "row": 33
+        },
+        "ideal_value": 0,
+        "correct_address_margin": -18742.11295325309,
+        "winner_age": 22
+      },
+      "lowest_margin": {
+        "step": 295,
+        "pc": 30,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65528,
+        "query_position": 10630,
+        "expected": 0,
+        "winner": {
+          "position": 10608,
+          "kind": "sink",
+          "address": 0,
+          "value": 0,
+          "step": 294,
+          "row": 33
+        },
+        "ideal_value": 0,
+        "correct_address_margin": -400555.18437838554,
+        "winner_age": 22
+      }
+    },
+    {
+      "id": 751,
+      "desc": "rec_sum_1: sum(1..5)",
+      "queries": 432,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 115,
+        "pc": 30,
+        "category": "STK_CAM",
+        "byte": 0,
+        "address": 65528,
+        "query_position": 4330,
+        "expected": 0,
+        "winner": {
+          "position": 350,
+          "kind": "store",
+          "address": 65528,
+          "value": 0,
+          "step": 1,
+          "row": 30
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 84866.36361508071,
+        "winner_age": 3980
+      }
+    },
+    {
+      "id": 325,
+      "desc": "var_update_0: x=50, x=x+7",
+      "queries": 60,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 3,
+        "address": 65527,
+        "query_position": 282,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 162533.37077286094,
+        "winner_age": 282
+      }
+    },
+    {
+      "id": 326,
+      "desc": "var_update_1: x=50, x=x+28",
+      "queries": 60,
+      "wrong_ideal_bytes": 0,
+      "first_wrong": null,
+      "lowest_margin": {
+        "step": 2,
+        "pc": 4,
+        "category": "STK_CAM",
+        "byte": 3,
+        "address": 65527,
+        "query_position": 282,
+        "expected": 0,
+        "winner": {
+          "position": 0,
+          "kind": "BOS",
+          "address": 0,
+          "value": 0,
+          "step": -1,
+          "row": 0
+        },
+        "ideal_value": 0,
+        "correct_address_margin": 162533.37077286094,
+        "winner_age": 282
+      }
+    }
+  ]
+}

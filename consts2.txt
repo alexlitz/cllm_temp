@@ -1,0 +1,11 @@
+45:pub const OPEN: u8 = 30;
+46:pub const READ: u8 = 31;
+47:pub const CLOS: u8 = 32;
+48:pub const PRTF: u8 = 33;
+49:pub const MALC: u8 = 34;
+53:pub const EXIT: u8 = 38;
+54:pub const NOP: u8 = 39;
+55:pub const LSEEK: u8 = 40;
+56:pub const FSTAT: u8 = 41;
+57:pub const GETCHAR: u8 = 64;
+58:pub const PUTCHAR: u8 = 65;

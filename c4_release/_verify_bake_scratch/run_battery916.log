@@ -1,0 +1,101 @@
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/_e2e_inline_bake_916.py:97: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  return w.to_sparse_csr()
+==========================================================================================
+#916 END-TO-END: assembled sparse full-ISA inline+FF model (base + inline
+fp64 log-sink divmod), run real programs BYTE-EXACT vs isa.interpret
+==========================================================================================
+
+ASSEMBLED MODEL: 139 physical layers (of which 87 inline divmod), hidden 2560, inter 1052, dtype torch.float64
+  attention CAM layers: [0, 1, 4, 50]  (register / code-fetch / mem / recip-sink)
+  D_used 2549  build peak RSS 1185 MB
+  NO subroutine, NO loop (divmod UNROLLED, identity apply order)
+
+------------------------------------------------------------------------------------------
+DIVMOD boundary cases (b=1, b=2^k, b~256, large q, b=0 guard)
+------------------------------------------------------------------------------------------
+  div_b1                 steps=  4  [PASS]
+  mod_b1                 steps=  4  [PASS]
+  div_b2^1               steps=  4  [PASS]
+  mod_b2^1               steps=  4  [PASS]
+  div_b2^2               steps=  4  [PASS]
+  mod_b2^2               steps=  4  [PASS]
+  div_b2^3               steps=  4  [PASS]
+  mod_b2^3               steps=  4  [PASS]
+  div_b2^4               steps=  4  [PASS]
+  mod_b2^4               steps=  4  [PASS]
+  div_b2^5               steps=  4  [PASS]
+  mod_b2^5               steps=  4  [PASS]
+  div_b2^6               steps=  4  [PASS]
+  mod_b2^6               steps=  4  [PASS]
+  div_b2^7               steps=  4  [PASS]
+  mod_b2^7               steps=  4  [PASS]
+  div_bnear256_200       steps=  4  [PASS]
+  mod_bnear256_200       steps=  4  [PASS]
+  div_bnear256_250       steps=  4  [PASS]
+  mod_bnear256_250       steps=  4  [PASS]
+  div_bnear256_255       steps=  4  [PASS]
+  mod_bnear256_255       steps=  4  [PASS]
+  div_bigq_255_1         steps=  4  [PASS]
+  div_bigq_254_2         steps=  4  [PASS]
+  div_bigq_255_3         steps=  4  [PASS]
+  div_100_7              steps=  4  [PASS]
+  mod_100_7              steps=  4  [PASS]
+  div_144_12             steps=  4  [PASS]
+  mod_143_12             steps=  4  [PASS]
+  div_b0                 steps=  4  [PASS]
+  mod_b0                 steps=  4  [PASS]
+
+------------------------------------------------------------------------------------------
+Multi-op branching / memory / cmp programs
+------------------------------------------------------------------------------------------
+  bz_taken               steps=  4  [PASS]
+  bnz_taken              steps=  4  [PASS]
+  countdown5             steps= 22  [PASS]
+  countdown12            steps= 50  [PASS]
+  mixed_arith            steps=  6  [PASS]
+  si_li                  steps=  7  [PASS]
+  cmp_eq                 steps=  5  [PASS]
+  cmp_lt                 steps=  5  [PASS]
+  cmp_gt                 steps=  5  [PASS]
+  div_then_branch        steps=  6  [PASS]
+  mul_then_div           steps=  8  [PASS]
+
+------------------------------------------------------------------------------------------
+WIDE (>8-bit) inline divmod — IN the assembled build's proven range
+(operands seeded direct at 32-bit, vs nibble_muldivmod32)
+------------------------------------------------------------------------------------------
+  1788/7 (q=255)                         [PASS]
+  60000/7 (16-bit dividend, q~8571)      [PASS]
+  40963/256 (b>8-bit, q=160)             [PASS]
+  2563/100 (q=25)                        [PASS]
+  65535/255 (q=257)                      [PASS]
+  65535/2 (q=32767)                      [PASS]
+  60000 %% 7                             [PASS]
+  40963 %% 256                           [PASS]
+  65535 %% 255                           [PASS]
+  65535 %% 2                             [PASS]
+  wide in-range divmod byte-exact: 10/10
+  RANDOM wide in-range (200 pairs, a<=50000, b<=2000): 400/400 byte-exact
+
+------------------------------------------------------------------------------------------
+OUT-OF-RANGE 32-bit cases (documented assembled-build limit, NOT byte-exact)
+------------------------------------------------------------------------------------------
+  max/3 (q~1.4e9)                        got=1432423257 want=1431655765  [DIVERGES (out of range)]
+  0xDEADBEEF/0x1234 (large divisor)      got=801701 want=801701  [exact]
+  max/65535 (large divisor)              got=65536 want=65537  [DIVERGES (out of range)]
+  q~100000 (>2^16)                       got=100000 want=100000  [exact]
+  out-of-range exact: 2/4 (expected to diverge)
+
+==========================================================================================
+VERDICT
+==========================================================================================
+  8-bit programs byte-exact : 42/42
+  8-bit steps byte-exact    : 246/246
+  8-bit divmod cases        : 31/31
+  wide (>8-bit) in-range    : 10/10 + random 400/400
+  out-of-range 32-bit       : 2/4 (documented limit: a>~2^16)
+  peak RSS                  : 1185 MB
+  assembled layers          : 139 (hidden 2560, inter 1052, 87 inline divmod)
+
+ALL BYTE-EXACT: True
+exit=0

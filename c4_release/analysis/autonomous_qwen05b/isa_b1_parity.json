@@ -1,0 +1,389 @@
+{
+  "parameters": 494032768,
+  "nonzero_parameters": 423348,
+  "band_dimensions": 889,
+  "ffn_units": {
+    "0": 44,
+    "1": 29,
+    "2": 169,
+    "3": 3454,
+    "4": 864,
+    "5": 136,
+    "7": 64,
+    "8": 262,
+    "9": 528,
+    "10": 13,
+    "20": 314,
+    "21": 646,
+    "22": 512,
+    "23": 843
+  },
+  "config": {
+    "vocab_size": 151936,
+    "max_position_embeddings": 32768,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "num_hidden_layers": 24,
+    "num_attention_heads": 14,
+    "use_sliding_window": false,
+    "sliding_window": null,
+    "max_window_layers": 24,
+    "num_key_value_heads": 2,
+    "hidden_act": "silu",
+    "initializer_range": 0.02,
+    "rms_norm_eps": 1e-06,
+    "use_cache": true,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "attention_dropout": 0.0,
+    "layer_types": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+    ],
+    "return_dict": true,
+    "output_hidden_states": false,
+    "torchscript": false,
+    "dtype": "bfloat16",
+    "pruned_heads": {},
+    "tie_word_embeddings": true,
+    "chunk_size_feed_forward": 0,
+    "is_encoder_decoder": false,
+    "is_decoder": false,
+    "cross_attention_hidden_size": null,
+    "add_cross_attention": false,
+    "tie_encoder_decoder": false,
+    "architectures": [
+      "Qwen2ForCausalLM"
+    ],
+    "finetuning_task": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "task_specific_params": null,
+    "problem_type": null,
+    "tokenizer_class": null,
+    "prefix": null,
+    "bos_token_id": 151643,
+    "pad_token_id": null,
+    "eos_token_id": 151643,
+    "sep_token_id": null,
+    "decoder_start_token_id": null,
+    "max_length": 20,
+    "min_length": 0,
+    "do_sample": false,
+    "early_stopping": false,
+    "num_beams": 1,
+    "temperature": 1.0,
+    "top_k": 50,
+    "top_p": 1.0,
+    "typical_p": 1.0,
+    "repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "encoder_no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "num_return_sequences": 1,
+    "output_scores": false,
+    "return_dict_in_generate": false,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "num_beam_groups": 1,
+    "diversity_penalty": 0.0,
+    "_name_or_path": "",
+    "transformers_version": "4.57.6",
+    "model_type": "qwen2",
+    "use_mrope": false,
+    "tf_legacy_loss": false,
+    "use_bfloat16": false,
+    "output_attentions": false
+  },
+  "torch_version": "2.10.0+cu128",
+  "source_sha256": {
+    "autonomous_qwen05b.py": "9fd9e25618dc704dbe12688ffc95b0f2eb6d56c1e1701b714870c7a65663c030",
+    "validate_autonomous_qwen05b.py": "c0bf0373051b45f07c18a5a5bf2d9deba9303d72ae18d7e8825bb6915033eb8a",
+    "validate_autonomous_isa.py": "bee043e6d041cbc5de4a8241bc009bddca566d1851ef8ca4853ac8e4f71fe0ec"
+  },
+  "build_seconds": 19.61066024377942,
+  "results": {
+    "cmp_eq_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        141
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 15.95791216660291,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 1,
+        "7": 1,
+        "11": 0
+      },
+      "final_ax": 0,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4294967295
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777215
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 16777216
+        },
+        {
+          "op": "EQ",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "cmp_lt_2": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        141
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 13.12539547868073,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 0,
+        "7": 1,
+        "11": 1
+      },
+      "final_ax": 1,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483647
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483648
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "LT",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    },
+    "bit_or_1": {
+      "ok": true,
+      "frames": 13,
+      "expected_frames": 13,
+      "halted": true,
+      "forwards_per_sequence": 456,
+      "shared_batch_forward_calls": 456,
+      "batch_size": 1,
+      "prefill_input_shape": [
+        1,
+        141
+      ],
+      "decode_input_shape": [
+        1,
+        1
+      ],
+      "decode_forward_calls": 455,
+      "forward_guard_passed": true,
+      "batch_wall_seconds": 14.109250826761127,
+      "prompt_tokens": 141,
+      "emitted_tokens": 456,
+      "expected_operator_answers": {
+        "3": 4294967295,
+        "7": 4194041343,
+        "11": 4281663352
+      },
+      "final_ax": 4281663352,
+      "program": [
+        {
+          "op": "IMM",
+          "imm": 2147483649
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2147483646
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 2309737967
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4042322160
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 305419896
+        },
+        {
+          "op": "PSH",
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "imm": 4278255360
+        },
+        {
+          "op": "OR",
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "imm": 0
+        }
+      ]
+    }
+  },
+  "baseline": {},
+  "physical_instruction_forward_calls": 1368,
+  "peak_rss_mib": 3269.3203125
+}

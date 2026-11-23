@@ -1,0 +1,831 @@
+{
+  "scope": "CPU audit after completed GPU generation; no model execution or teacher forcing.",
+  "report_sha256": "c3caa910042169c047e6078bb23d9ad1b1381ef91ede2e9d1d494c38c3a2c665",
+  "all_33_recorded_source_hashes_reverified": true,
+  "sample_path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-phase-compensation/hf_release/c4-vm-minflop/tests/corpus_sample.json",
+  "sample_sha256": "e4603b7b6065097e610bed460da276a32d32cfa52ef45de7fd46f076251aa5e4",
+  "selected_corpus_id": 750,
+  "selected_corpus_source": {
+    "id": 750,
+    "src": "int sum(int n) {\n                if (n <= 0) return 0;\n                return n + sum(n - 1);\n            }\n            int main() { return sum(14); }",
+    "expected": 105,
+    "desc": "rec_sum_0: sum(1..14)"
+  },
+  "cases": {
+    "halt_only": {
+      "compiled_program_sha256": "d3ac6b2bf19a8998ea18c0e2fb112ff2c86810acec90cbf95ee0fec3e251b95e",
+      "program": [
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 1,
+      "expected_frames": 1,
+      "expected_ax": 0,
+      "reference_max_steps": 8,
+      "complete_token_comparison_reproduced": true
+    },
+    "near_miss_zfod": {
+      "compiled_program_sha256": "48566ab402cbb739b5ee4e9eb358d62792192ffa1b2939e4320ac33257ac376f",
+      "program": [
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 7,
+      "expected_frames": 7,
+      "expected_ax": 0,
+      "reference_max_steps": 20,
+      "complete_token_comparison_reproduced": true
+    },
+    "latest_write": {
+      "compiled_program_sha256": "b22ee6f7d2cf2ccd093a16cb04fd9061bb200aae3ddf9111e6b26236303b0d5f",
+      "program": [
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 17
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 93
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 11,
+      "expected_frames": 11,
+      "expected_ax": 93,
+      "reference_max_steps": 20,
+      "complete_token_comparison_reproduced": true
+    },
+    "compiled_slot_update_7": {
+      "compiled_program_sha256": "a53daf668d24cb978b009a55d36d7594e2ad5797e801c736a53384d5bd5023ec",
+      "program": [
+        {
+          "op": "JSR",
+          "opcode": 3,
+          "imm": 3
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "opcode": 6,
+          "imm": 1
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 50
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 7
+        },
+        {
+          "op": "ADD",
+          "opcode": 25,
+          "imm": 0
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 19,
+      "expected_frames": 17,
+      "expected_ax": 57,
+      "reference_max_steps": 24,
+      "complete_token_comparison_reproduced": true
+    },
+    "compiled_slot_update_28": {
+      "compiled_program_sha256": "4bfaca4ff5a67390458f1f0201d9dfda4f521ecadc93d953a75b08d23cfc6649",
+      "program": [
+        {
+          "op": "JSR",
+          "opcode": 3,
+          "imm": 3
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "opcode": 6,
+          "imm": 1
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 50
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 28
+        },
+        {
+          "op": "ADD",
+          "opcode": 25,
+          "imm": 0
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 4294967295
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 19,
+      "expected_frames": 17,
+      "expected_ax": 78,
+      "reference_max_steps": 24,
+      "complete_token_comparison_reproduced": true
+    },
+    "overlap_words": {
+      "compiled_program_sha256": "7a108069038590d7ea4d49ae950b7cc1fc07498c71518f38e59a167bf5308b13",
+      "program": [
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 287454020
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65542
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 2864434397
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 11,
+      "expected_frames": 11,
+      "expected_ax": 3437048644,
+      "reference_max_steps": 20,
+      "complete_token_comparison_reproduced": true
+    },
+    "history_present_16": {
+      "compiled_program_sha256": "6679ef57126dd69767db54c8fca46da6970a06a8b6d3c0b4daaa528e5b409ca2",
+      "program": [
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 23,
+      "expected_frames": 23,
+      "expected_ax": 3735928559,
+      "reference_max_steps": 32,
+      "complete_token_comparison_reproduced": true
+    },
+    "history_missing_16": {
+      "compiled_program_sha256": "d9ba0b29b44e71fd5e97813ec59d7c1a0076164f63389d71d81f34dd44bd5353",
+      "program": [
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65540
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 3735928559
+        },
+        {
+          "op": "SI",
+          "opcode": 11,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 65556
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 23,
+      "expected_frames": 23,
+      "expected_ax": 0,
+      "reference_max_steps": 32,
+      "complete_token_comparison_reproduced": true
+    },
+    "corpus_750": {
+      "compiled_program_sha256": "aa18f02c5b348fc1f22e6d95a9728940567e79dfa9f175d5b49c6e3437015ed2",
+      "program": [
+        {
+          "op": "JSR",
+          "opcode": 3,
+          "imm": 25
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        },
+        {
+          "op": "NOP",
+          "opcode": 39,
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "opcode": 6,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 2
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 0
+        },
+        {
+          "op": "LE",
+          "opcode": 21,
+          "imm": 0
+        },
+        {
+          "op": "BZ",
+          "opcode": 4,
+          "imm": 12
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 0
+        },
+        {
+          "op": "LEV",
+          "opcode": 8,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 2
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "LEA",
+          "opcode": 0,
+          "imm": 2
+        },
+        {
+          "op": "LI",
+          "opcode": 9,
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 1
+        },
+        {
+          "op": "SUB",
+          "opcode": 26,
+          "imm": 0
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "JSR",
+          "opcode": 3,
+          "imm": 3
+        },
+        {
+          "op": "ADJ",
+          "opcode": 7,
+          "imm": 1
+        },
+        {
+          "op": "ADD",
+          "opcode": 25,
+          "imm": 0
+        },
+        {
+          "op": "LEV",
+          "opcode": 8,
+          "imm": 0
+        },
+        {
+          "op": "ENT",
+          "opcode": 6,
+          "imm": 0
+        },
+        {
+          "op": "IMM",
+          "opcode": 1,
+          "imm": 14
+        },
+        {
+          "op": "PSH",
+          "opcode": 13,
+          "imm": 0
+        },
+        {
+          "op": "JSR",
+          "opcode": 3,
+          "imm": 3
+        },
+        {
+          "op": "ADJ",
+          "opcode": 7,
+          "imm": 1
+        },
+        {
+          "op": "HALT",
+          "opcode": 38,
+          "imm": 0
+        }
+      ],
+      "instructions": 31,
+      "expected_frames": 296,
+      "expected_ax": 105,
+      "reference_max_steps": 512,
+      "complete_token_comparison_reproduced": true
+    }
+  }
+}

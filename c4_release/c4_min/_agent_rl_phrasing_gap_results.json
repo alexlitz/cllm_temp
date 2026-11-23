@@ -1,0 +1,107 @@
+{
+ "host": "Qwen/Qwen2.5-0.5B-Instruct",
+ "dev": "cuda:0",
+ "quick": false,
+ "baseline_disjoint_unseen": {
+  "n_arith": 120,
+  "trigger_recall": "120/120",
+  "false_trigger": "0/40",
+  "op_exact": "58/120",
+  "operands_exact": "120/120",
+  "full_inline": "58/120",
+  "full_inline_pct": 48.333333333333336,
+  "full_inline_oracle_op": "120/120",
+  "full_inline_oracle_op_pct": 100.0,
+  "per_op": {
+   "ADD": "20/20",
+   "SUB": "0/20",
+   "DIV": "18/20",
+   "CMP_LT": "20/20",
+   "CMP_EQ": "0/20",
+   "CMP_GT": "0/20"
+  }
+ },
+ "baseline_indist": {
+  "n_arith": 120,
+  "trigger_recall": "120/120",
+  "false_trigger": "0/40",
+  "op_exact": "120/120",
+  "operands_exact": "120/120",
+  "full_inline": "120/120",
+  "full_inline_pct": 100.0,
+  "full_inline_oracle_op": "120/120",
+  "full_inline_oracle_op_pct": 100.0,
+  "per_op": {
+   "ADD": "20/20",
+   "SUB": "20/20",
+   "DIV": "20/20",
+   "CMP_LT": "20/20",
+   "CMP_EQ": "20/20",
+   "CMP_GT": "20/20"
+  }
+ },
+ "augmented_disjoint_unseen": {
+  "n_arith": 120,
+  "trigger_recall": "120/120",
+  "false_trigger": "0/40",
+  "op_exact": "77/120",
+  "operands_exact": "120/120",
+  "full_inline": "77/120",
+  "full_inline_pct": 64.16666666666667,
+  "full_inline_oracle_op": "120/120",
+  "full_inline_oracle_op_pct": 100.0,
+  "per_op": {
+   "ADD": "20/20",
+   "SUB": "7/20",
+   "DIV": "10/20",
+   "CMP_LT": "20/20",
+   "CMP_EQ": "20/20",
+   "CMP_GT": "0/20"
+  }
+ },
+ "augmented_indist": {
+  "n_arith": 120,
+  "trigger_recall": "120/120",
+  "false_trigger": "0/40",
+  "op_exact": "119/120",
+  "operands_exact": "120/120",
+  "full_inline": "119/120",
+  "full_inline_pct": 99.16666666666667,
+  "full_inline_oracle_op": "120/120",
+  "full_inline_oracle_op_pct": 100.0,
+  "per_op": {
+   "ADD": "20/20",
+   "SUB": "20/20",
+   "DIV": "19/20",
+   "CMP_LT": "20/20",
+   "CMP_EQ": "20/20",
+   "CMP_GT": "20/20"
+  }
+ },
+ "arm2_unfreeze": {
+  "e2e": {
+   "n_arith": 120,
+   "trigger_recall": "120/120",
+   "false_trigger": "0/40",
+   "op_exact": "83/120",
+   "operands_exact": "120/120",
+   "full_inline": "83/120",
+   "full_inline_pct": 69.16666666666667,
+   "full_inline_oracle_op": "120/120",
+   "full_inline_oracle_op_pct": 100.0,
+   "per_op": {
+    "ADD": "20/20",
+    "SUB": "13/20",
+    "DIV": "10/20",
+    "CMP_LT": "20/20",
+    "CMP_EQ": "20/20",
+    "CMP_GT": "0/20"
+   }
+  },
+  "nll_before": -4.476401919410343,
+  "nll_after": -4.621981666201637,
+  "nll_drift": -0.14557974679129426,
+  "ft_lr": 1e-05,
+  "ft_steps": 120
+ }
+}

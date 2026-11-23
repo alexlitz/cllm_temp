@@ -1,0 +1,14 @@
+19:we bake each block's FFN into a sparse CSR (gate/up/down) directly, and the ~4
+25:      python -m c4_min._e2e_inline_bake_916
+59:# A stub HF-attn-like holder: gives the in-tree bake_* functions the .q_proj.weight
+245:    attn_bakers = {0: "register"}
+247:        attn_bakers[block_names.index("code-cam")] = "code"
+249:        attn_bakers[block_names.index("mem-cam")] = "memory"
+251:        attn_bakers[block_names.index("ls-recip-attn")] = "recip"
+273:        if i in attn_bakers:
+274:            kind = attn_bakers[i]
+277:                Q._bake_register_cam(stub, QL, arch, comp, K)
+279:                Q._bake_code_cam(stub, QL, arch, comp, K)
+281:                Q._bake_memory_cam(stub, QL, arch, comp, K, mem_addr_bits=None)
+284:                LS.bake_recip_sink_cam(stub, L, arch, head_idx=1)
+298:            "dtype": str(dtype), "attn_layers": sorted(attn_bakers.keys()),

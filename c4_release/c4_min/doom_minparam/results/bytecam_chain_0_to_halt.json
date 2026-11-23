@@ -1,0 +1,922 @@
+{
+ "segments": 47,
+ "chain_verified_from_doom_step": 0,
+ "chain_verified_through_doom_step": 67768103,
+ "chain_translated_steps": 97552051,
+ "chain_doom_steps": 67768103,
+ "sum_of_segment_wall_s": 240304.1,
+ "all_segments_ok_and_linked": true,
+ "program_halted_in_last_segment": true,
+ "final_stdout_sha256": "f2a03561113d068a",
+ "final_stdout_bytes": 135377,
+ "rows": [
+  {
+   "file": "seg_000000000_000508750.json",
+   "seed_doom": 0,
+   "end_doom": 508750,
+   "translated": 788240,
+   "steps_per_s": 298.4,
+   "wall_s": 2641.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 678.4
+  },
+  {
+   "file": "seg_000508750_001017500.json",
+   "seed_doom": 508750,
+   "end_doom": 1017500,
+   "translated": 712249,
+   "steps_per_s": 282.7,
+   "wall_s": 2519.2,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 680.0
+  },
+  {
+   "file": "seg_001017500_001526250.json",
+   "seed_doom": 1017500,
+   "end_doom": 1526250,
+   "translated": 712251,
+   "steps_per_s": 283.9,
+   "wall_s": 2509.2,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 682.4
+  },
+  {
+   "file": "seg_001526250_002035000.json",
+   "seed_doom": 1526250,
+   "end_doom": 2035000,
+   "translated": 712250,
+   "steps_per_s": 286.8,
+   "wall_s": 2483.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 679.6
+  },
+  {
+   "file": "seg_002035000_002543750.json",
+   "seed_doom": 2035000,
+   "end_doom": 2543750,
+   "translated": 712249,
+   "steps_per_s": 285.0,
+   "wall_s": 2499.5,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 683.9
+  },
+  {
+   "file": "seg_002543750_003052500.json",
+   "seed_doom": 2543750,
+   "end_doom": 3052500,
+   "translated": 712251,
+   "steps_per_s": 289.4,
+   "wall_s": 2461.2,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.3
+  },
+  {
+   "file": "seg_003052500_003561250.json",
+   "seed_doom": 3052500,
+   "end_doom": 3561250,
+   "translated": 712250,
+   "steps_per_s": 292.0,
+   "wall_s": 2438.9,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 676.8
+  },
+  {
+   "file": "seg_003561250_004070000.json",
+   "seed_doom": 3561250,
+   "end_doom": 4070000,
+   "translated": 712249,
+   "steps_per_s": 294.6,
+   "wall_s": 2417.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 680.5
+  },
+  {
+   "file": "seg_004070000_004578750.json",
+   "seed_doom": 4070000,
+   "end_doom": 4578750,
+   "translated": 712251,
+   "steps_per_s": 288.6,
+   "wall_s": 2467.9,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.2
+  },
+  {
+   "file": "seg_004578750_005087500.json",
+   "seed_doom": 4578750,
+   "end_doom": 5087500,
+   "translated": 712250,
+   "steps_per_s": 289.2,
+   "wall_s": 2462.7,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.0
+  },
+  {
+   "file": "seg_005087500_005596250.json",
+   "seed_doom": 5087500,
+   "end_doom": 5596250,
+   "translated": 712249,
+   "steps_per_s": 285.5,
+   "wall_s": 2494.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 673.8
+  },
+  {
+   "file": "seg_005596250_006105000.json",
+   "seed_doom": 5596250,
+   "end_doom": 6105000,
+   "translated": 712251,
+   "steps_per_s": 286.5,
+   "wall_s": 2485.8,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 678.5
+  },
+  {
+   "file": "seg_006105000_006613750.json",
+   "seed_doom": 6105000,
+   "end_doom": 6613750,
+   "translated": 712250,
+   "steps_per_s": 281.9,
+   "wall_s": 2526.3,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.4
+  },
+  {
+   "file": "seg_006613750_007122500.json",
+   "seed_doom": 6613750,
+   "end_doom": 7122500,
+   "translated": 712249,
+   "steps_per_s": 293.1,
+   "wall_s": 2430.0,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.1
+  },
+  {
+   "file": "seg_007122500_007631250.json",
+   "seed_doom": 7122500,
+   "end_doom": 7631250,
+   "translated": 712251,
+   "steps_per_s": 284.5,
+   "wall_s": 2503.7,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 678.0
+  },
+  {
+   "file": "seg_007631250_008140000.json",
+   "seed_doom": 7631250,
+   "end_doom": 8140000,
+   "translated": 712250,
+   "steps_per_s": 290.8,
+   "wall_s": 2449.3,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 676.2
+  },
+  {
+   "file": "seg_008140000_010624504.json",
+   "seed_doom": 8140000,
+   "end_doom": 10624504,
+   "translated": 3577360,
+   "steps_per_s": 425.6,
+   "wall_s": 8406.0,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 2,
+   "parse_complete": {
+    "translated_step": 12423925,
+    "doom_step": 8794467
+   },
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 687.0
+  },
+  {
+   "file": "seg_010624504_013109008.json",
+   "seed_doom": 10624504,
+   "end_doom": 13109008,
+   "translated": 3595664,
+   "steps_per_s": 425.8,
+   "wall_s": 8444.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 486,
+   "parse_complete": {
+    "translated_step": 15476487,
+    "doom_step": 10920732
+   },
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 686.9
+  },
+  {
+   "file": "seg_013109008_015593512.json",
+   "seed_doom": 13109008,
+   "end_doom": 15593512,
+   "translated": 3674717,
+   "steps_per_s": 427.9,
+   "wall_s": 8588.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 707.8
+  },
+  {
+   "file": "seg_015593512_018078017.json",
+   "seed_doom": 15593512,
+   "end_doom": 18078017,
+   "translated": 3674541,
+   "steps_per_s": 432.0,
+   "wall_s": 8505.9,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 707.2
+  },
+  {
+   "file": "seg_018078017_020562521.json",
+   "seed_doom": 18078017,
+   "end_doom": 20562521,
+   "translated": 3674371,
+   "steps_per_s": 425.0,
+   "wall_s": 8646.5,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 707.0
+  },
+  {
+   "file": "seg_020562521_023047025.json",
+   "seed_doom": 20562521,
+   "end_doom": 23047025,
+   "translated": 3602108,
+   "steps_per_s": 427.4,
+   "wall_s": 8427.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 704.4
+  },
+  {
+   "file": "seg_023047025_025531530.json",
+   "seed_doom": 23047025,
+   "end_doom": 25531530,
+   "translated": 3513297,
+   "steps_per_s": 424.9,
+   "wall_s": 8269.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 708.7
+  },
+  {
+   "file": "seg_025531530_028016034.json",
+   "seed_doom": 25531530,
+   "end_doom": 28016034,
+   "translated": 3516270,
+   "steps_per_s": 425.6,
+   "wall_s": 8261.8,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 698.0
+  },
+  {
+   "file": "seg_028016034_030500538.json",
+   "seed_doom": 28016034,
+   "end_doom": 30500538,
+   "translated": 3515069,
+   "steps_per_s": 425.8,
+   "wall_s": 8254.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 709.0
+  },
+  {
+   "file": "seg_030500538_032985042.json",
+   "seed_doom": 30500538,
+   "end_doom": 32985042,
+   "translated": 3515435,
+   "steps_per_s": 427.0,
+   "wall_s": 8233.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 710.8
+  },
+  {
+   "file": "seg_032985042_035469547.json",
+   "seed_doom": 32985042,
+   "end_doom": 35469547,
+   "translated": 3513073,
+   "steps_per_s": 427.2,
+   "wall_s": 8223.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 711.7
+  },
+  {
+   "file": "seg_035469547_037954051.json",
+   "seed_doom": 35469547,
+   "end_doom": 37954051,
+   "translated": 3515886,
+   "steps_per_s": 426.6,
+   "wall_s": 8240.7,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 712.1
+  },
+  {
+   "file": "seg_037954051_040438555.json",
+   "seed_doom": 37954051,
+   "end_doom": 40438555,
+   "translated": 3515568,
+   "steps_per_s": 420.4,
+   "wall_s": 8362.8,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 711.9
+  },
+  {
+   "file": "seg_040438555_042923060.json",
+   "seed_doom": 40438555,
+   "end_doom": 42923060,
+   "translated": 3514530,
+   "steps_per_s": 425.0,
+   "wall_s": 8269.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 710.7
+  },
+  {
+   "file": "seg_042923060_045407564.json",
+   "seed_doom": 42923060,
+   "end_doom": 45407564,
+   "translated": 3644828,
+   "steps_per_s": 434.6,
+   "wall_s": 8386.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 141,
+   "parse_complete": {
+    "translated_step": 61500899,
+    "doom_step": 43000053
+   },
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 713.1
+  },
+  {
+   "file": "seg_045407564_047892068.json",
+   "seed_doom": 45407564,
+   "end_doom": 47892068,
+   "translated": 3631202,
+   "steps_per_s": 432.2,
+   "wall_s": 8401.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 718.1
+  },
+  {
+   "file": "seg_047892068_050376572.json",
+   "seed_doom": 47892068,
+   "end_doom": 50376572,
+   "translated": 3631204,
+   "steps_per_s": 429.6,
+   "wall_s": 8452.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 717.3
+  },
+  {
+   "file": "seg_050376572_052861077.json",
+   "seed_doom": 50376572,
+   "end_doom": 52861077,
+   "translated": 3631205,
+   "steps_per_s": 434.5,
+   "wall_s": 8356.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 715.5
+  },
+  {
+   "file": "seg_052861077_055345581.json",
+   "seed_doom": 52861077,
+   "end_doom": 55345581,
+   "translated": 3631206,
+   "steps_per_s": 437.0,
+   "wall_s": 8308.8,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 718.1
+  },
+  {
+   "file": "seg_055345581_057830085.json",
+   "seed_doom": 55345581,
+   "end_doom": 57830085,
+   "translated": 3631207,
+   "steps_per_s": 436.3,
+   "wall_s": 8322.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 717.6
+  },
+  {
+   "file": "seg_057830085_060314590.json",
+   "seed_doom": 57830085,
+   "end_doom": 60314590,
+   "translated": 3647131,
+   "steps_per_s": 435.0,
+   "wall_s": 8384.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 703.8
+  },
+  {
+   "file": "seg_060314590_062799094.json",
+   "seed_doom": 60314590,
+   "end_doom": 62799094,
+   "translated": 3636556,
+   "steps_per_s": 434.0,
+   "wall_s": 8379.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 1,
+   "parse_complete": {
+    "translated_step": 88064085,
+    "doom_step": 61143172
+   },
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 720.8
+  },
+  {
+   "file": "seg_062799094_065283598.json",
+   "seed_doom": 62799094,
+   "end_doom": 65283598,
+   "translated": 3565058,
+   "steps_per_s": 441.9,
+   "wall_s": 8067.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 1,
+   "parse_complete": {
+    "translated_step": 92303858,
+    "doom_step": 64055970
+   },
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 726.2
+  },
+  {
+   "file": "seg_065283598_065594161.json",
+   "seed_doom": 65283598,
+   "end_doom": 65594161,
+   "translated": 439072,
+   "steps_per_s": 422.9,
+   "wall_s": 1038.3,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 694.5
+  },
+  {
+   "file": "seg_065594161_065904724.json",
+   "seed_doom": 65594161,
+   "end_doom": 65904724,
+   "translated": 439071,
+   "steps_per_s": 428.3,
+   "wall_s": 1025.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 698.5
+  },
+  {
+   "file": "seg_065904724_066215287.json",
+   "seed_doom": 65904724,
+   "end_doom": 66215287,
+   "translated": 439074,
+   "steps_per_s": 427.1,
+   "wall_s": 1028.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 700.8
+  },
+  {
+   "file": "seg_066215287_066525850.json",
+   "seed_doom": 66215287,
+   "end_doom": 66525850,
+   "translated": 439070,
+   "steps_per_s": 417.9,
+   "wall_s": 1050.7,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 697.5
+  },
+  {
+   "file": "seg_066525850_066836413.json",
+   "seed_doom": 66525850,
+   "end_doom": 66836413,
+   "translated": 439073,
+   "steps_per_s": 417.5,
+   "wall_s": 1051.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 698.9
+  },
+  {
+   "file": "seg_066836413_067146976.json",
+   "seed_doom": 66836413,
+   "end_doom": 67146976,
+   "translated": 439071,
+   "steps_per_s": 419.4,
+   "wall_s": 1046.8,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 696.2
+  },
+  {
+   "file": "seg_067146976_067457539.json",
+   "seed_doom": 67146976,
+   "end_doom": 67457539,
+   "translated": 439072,
+   "steps_per_s": 425.7,
+   "wall_s": 1031.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 698.6
+  },
+  {
+   "file": "seg_067457539_067768103.json",
+   "seed_doom": 67457539,
+   "end_doom": 67768103,
+   "translated": 439072,
+   "steps_per_s": 418.6,
+   "wall_s": 1048.9,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    true,
+    true
+   ],
+   "divergence": null,
+   "peak_rss_mib": 700.9
+  }
+ ]
+}

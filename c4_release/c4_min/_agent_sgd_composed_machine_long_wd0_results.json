@@ -1,0 +1,144 @@
+{
+ "config": {
+  "opt": "adamw",
+  "lr": 0.001,
+  "wd": 0.0,
+  "steps": 30000
+ },
+ "private": {
+  "log": [
+   {
+    "step": 0,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 5000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 10000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 15000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 20000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 25000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 30000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   }
+  ],
+  "ar_confirm_gate": 50
+ },
+ "shared": {
+  "log": [
+   {
+    "step": 0,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 5000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 10000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 15000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 20000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 25000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 30000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   }
+  ],
+  "ar_confirm_gate": 50
+ }
+}

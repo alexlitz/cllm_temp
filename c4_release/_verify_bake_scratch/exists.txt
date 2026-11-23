@@ -1,0 +1,3 @@
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/_e2e_battery_916.py
+/home/alexlitz/Documents/misc/c4_release/c4_release/c4_min/nibble_compiler.py
+1060

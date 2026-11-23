@@ -1,0 +1,32 @@
+{
+ "programs": 40,
+ "total_steps": 1794966,
+ "runs": [
+  {
+   "B": 32,
+   "K": 1000,
+   "accepted": 98325,
+   "divergences": 0,
+   "accepted_steps_per_s": 1882.63672958784,
+   "t_draft_s": 1.317089619114995,
+   "t_seed_s": 0.0480673024430871,
+   "t_verify_s": 50.86212540790439,
+   "wall_s": 52.22728232946247
+  },
+  {
+   "B": 256,
+   "K": 1000,
+   "accepted": 596944,
+   "divergences": 0,
+   "accepted_steps_per_s": 2538.749593269385,
+   "t_draft_s": 1.369820182211697,
+   "t_seed_s": 0.038501013070344925,
+   "t_verify_s": 233.7247543875128,
+   "wall_s": 235.13307558279485
+  }
+ ],
+ "device": "cuda:0",
+ "serial_baseline": {
+  "steps_per_s": "489.4-520.9 (measured 2026-11-20, 1,794,966 steps, 3,667.5 s; run with --serial to re-run)"
+ }
+}

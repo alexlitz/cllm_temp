@@ -1,0 +1,32 @@
+[
+ {
+  "machine": "fp64",
+  "program": "loop300k",
+  "B": 65536,
+  "K": 100,
+  "mode": "eager",
+  "graph_captured": false,
+  "capture_error": null,
+  "device": "cuda:0",
+  "program_steps": 7200026,
+  "accepted": 6553600,
+  "divergences": 0,
+  "t_draft_s": 18.426197793334723,
+  "t_pack_s": 3.117356711998582,
+  "t_seed_s": 3.3884368650615215,
+  "t_run_s": 2.503404786810279,
+  "t_compare_s": 0.0646263062953949,
+  "rounds": 1,
+  "accepted_per_s_verify": 1100249.350122676,
+  "accepted_per_s_e2e": 256342.26495754166,
+  "ms_per_machine_step": 25.03404786810279,
+  "contention": {
+   "gpus": [
+    "0, 95, 9747",
+    "1, 49, 6220"
+   ],
+   "compute_apps": 7,
+   "self_pid": 1901445
+  }
+ }
+]

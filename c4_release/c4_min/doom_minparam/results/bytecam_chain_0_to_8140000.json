@@ -1,0 +1,318 @@
+{
+ "segments": 16,
+ "chain_verified_from_doom_step": 0,
+ "chain_verified_through_doom_step": 8140000,
+ "chain_translated_steps": 11471990,
+ "chain_doom_steps": 8140000,
+ "sum_of_segment_wall_s": 39790.2,
+ "all_segments_ok_and_linked": true,
+ "program_halted_in_last_segment": false,
+ "final_stdout_sha256": "16905207a43f2323",
+ "final_stdout_bytes": 82,
+ "rows": [
+  {
+   "file": "seg_000000000_000508750.json",
+   "seed_doom": 0,
+   "end_doom": 508750,
+   "translated": 788240,
+   "steps_per_s": 298.4,
+   "wall_s": 2641.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 678.4
+  },
+  {
+   "file": "seg_000508750_001017500.json",
+   "seed_doom": 508750,
+   "end_doom": 1017500,
+   "translated": 712249,
+   "steps_per_s": 282.7,
+   "wall_s": 2519.2,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 680.0
+  },
+  {
+   "file": "seg_001017500_001526250.json",
+   "seed_doom": 1017500,
+   "end_doom": 1526250,
+   "translated": 712251,
+   "steps_per_s": 283.9,
+   "wall_s": 2509.2,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 682.4
+  },
+  {
+   "file": "seg_001526250_002035000.json",
+   "seed_doom": 1526250,
+   "end_doom": 2035000,
+   "translated": 712250,
+   "steps_per_s": 286.8,
+   "wall_s": 2483.1,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 679.6
+  },
+  {
+   "file": "seg_002035000_002543750.json",
+   "seed_doom": 2035000,
+   "end_doom": 2543750,
+   "translated": 712249,
+   "steps_per_s": 285.0,
+   "wall_s": 2499.5,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 683.9
+  },
+  {
+   "file": "seg_002543750_003052500.json",
+   "seed_doom": 2543750,
+   "end_doom": 3052500,
+   "translated": 712251,
+   "steps_per_s": 289.4,
+   "wall_s": 2461.2,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.3
+  },
+  {
+   "file": "seg_003052500_003561250.json",
+   "seed_doom": 3052500,
+   "end_doom": 3561250,
+   "translated": 712250,
+   "steps_per_s": 292.0,
+   "wall_s": 2438.9,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 676.8
+  },
+  {
+   "file": "seg_003561250_004070000.json",
+   "seed_doom": 3561250,
+   "end_doom": 4070000,
+   "translated": 712249,
+   "steps_per_s": 294.6,
+   "wall_s": 2417.4,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 680.5
+  },
+  {
+   "file": "seg_004070000_004578750.json",
+   "seed_doom": 4070000,
+   "end_doom": 4578750,
+   "translated": 712251,
+   "steps_per_s": 288.6,
+   "wall_s": 2467.9,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.2
+  },
+  {
+   "file": "seg_004578750_005087500.json",
+   "seed_doom": 4578750,
+   "end_doom": 5087500,
+   "translated": 712250,
+   "steps_per_s": 289.2,
+   "wall_s": 2462.7,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.0
+  },
+  {
+   "file": "seg_005087500_005596250.json",
+   "seed_doom": 5087500,
+   "end_doom": 5596250,
+   "translated": 712249,
+   "steps_per_s": 285.5,
+   "wall_s": 2494.6,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 673.8
+  },
+  {
+   "file": "seg_005596250_006105000.json",
+   "seed_doom": 5596250,
+   "end_doom": 6105000,
+   "translated": 712251,
+   "steps_per_s": 286.5,
+   "wall_s": 2485.8,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 678.5
+  },
+  {
+   "file": "seg_006105000_006613750.json",
+   "seed_doom": 6105000,
+   "end_doom": 6613750,
+   "translated": 712250,
+   "steps_per_s": 281.9,
+   "wall_s": 2526.3,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.4
+  },
+  {
+   "file": "seg_006613750_007122500.json",
+   "seed_doom": 6613750,
+   "end_doom": 7122500,
+   "translated": 712249,
+   "steps_per_s": 293.1,
+   "wall_s": 2430.0,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 681.1
+  },
+  {
+   "file": "seg_007122500_007631250.json",
+   "seed_doom": 7122500,
+   "end_doom": 7631250,
+   "translated": 712251,
+   "steps_per_s": 284.5,
+   "wall_s": 2503.7,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 678.0
+  },
+  {
+   "file": "seg_007631250_008140000.json",
+   "seed_doom": 7631250,
+   "end_doom": 8140000,
+   "translated": 712250,
+   "steps_per_s": 290.8,
+   "wall_s": 2449.3,
+   "finished": true,
+   "ok": true,
+   "links_to_previous": true,
+   "reads": 0,
+   "parse_complete": null,
+   "halted": [
+    false,
+    false
+   ],
+   "divergence": null,
+   "peak_rss_mib": 676.2
+  }
+ ]
+}
