@@ -86,8 +86,92 @@ EXTRA_DIVIDE = (
     "if (q == 14) { if (r == 2) { return a / b + a % b; } } return 0 - 1; }")
 
 
-# --------------------------------------------------------------------------- #
-# the REAL machine: per-step trace + write log
+# opt-in regression entries (``--only shiftsign`` / ``--only divbig``): the three
+# counterexamples of docs/PROOF_FASTPATH_SOUNDNESS.md S6 through the WHOLE emulator
+EXTRA_REGRESSION = [
+    ("shiftsign",
+     "int main() { int a; int b; int c; a = 0 - 8; b = a >> 1; c = 5 << (0 - 1); "
+     "if (b == 0 - 4) { if (c == 0) { return 1; } } return 0; }"),
+    ("divbig",
+     "int main() { int a; int b; a = 70000; b = 40000; "
+     "if (a % b == 30000) { if (a / b == 1) { return 1; } } return 0; }"),
+]
+
+# ``--only helpers``: the emulator's own shl()/shr()/divmod() text, called ON THE
+# MACHINE next to the machine's native SHL/SHR/DIV/MOD on the same operands, plus the
+# ISA specification computed in Python.  (op, v, n) with v, n as 32-bit patterns.
+HELPER_CASES = [
+    ("SHR", 0xFFFFFFF8, 1),               # -8 >> 1   (old emulator 0x7FFFFFFC)
+    ("SHL", 5, 0xFFFFFFFF),               # 5 << -1   (old emulator 5)
+    ("MOD", 70000, 40000),                # (old emulator 161072)
+    ("DIV", 70000, 40000),
+    ("DIV", 4109064068, 3547106304), ("MOD", 4109064068, 3547106304),
+    ("SHR", 0x80000000, 31), ("SHR", 0x80000001, 0x80000000), ("SHR", 0x7FFFFFFF, 32),
+    ("SHR", 0xFFFFFFFF, 0), ("SHR", 12345, 3), ("SHL", 1, 31), ("SHL", 3, 32),
+    ("SHL", 0xFFFFFFFF, 0xFFFFFFE0), ("SHL", 12345, 3),
+    ("DIV", 0xFFFFFFFF, 0xFFFFFFFF), ("MOD", 0xFFFFFFFE, 0xFFFFFFFF),
+    ("DIV", 0xFFFFFFFF, 65536), ("MOD", 0xFFFFFFFF, 65537), ("DIV", 100, 7),
+    ("MOD", 5, 0), ("DIV", 5, 0),
+]
+
+
+def _c_lit(v):
+    """A 32-bit pattern as a c4 expression (no unary minus / no literal >= 2^31)."""
+    v &= M32
+    if v < 0x80000000:
+        return str(v)
+    return f"(0 - {0x100000000 - v - 1} - 1)"
+
+
+def _spec(op, v, n):
+    sx = v - 0x100000000 if v & 0x80000000 else v
+    if op == "SHL":
+        return (v << min(n, 32)) & M32
+    if op == "SHR":
+        return (sx >> min(n, 32)) & M32
+    if op == "DIV":
+        return (v // n) & M32 if n else 0
+    return (v % n) & M32 if n else 0
+
+
+def helpers_source():
+    """The emulator's helper functions (verbatim from emulator_source) + a main that
+    prints, per case, the helper's result and the machine's NATIVE op result."""
+    instrs, _ = compile_c(BATTERY[0][1])
+    full = emulator_source(instrs)
+    helpers = full[full.index("int shl("):full.index("int camread(")]
+    body = ["int main() {", "    int a; int b;"]
+    for op, v, n in HELPER_CASES:
+        body.append(f"    a = {_c_lit(v)}; b = {_c_lit(n)};")
+        if op == "SHL":
+            body.append('    printf("%d %d\\n", shl(a, b), a << b);')
+        elif op == "SHR":
+            body.append('    printf("%d %d\\n", shr(a, b), a >> b);')
+        else:
+            body.append("    divmod(a, b);")
+            nat = "a / b" if op == "DIV" else "a % b"
+            body.append(f'    printf("%d %d\\n", {"gq" if op == "DIV" else "gr"}, {nat});')
+    body += ["    return 0;", "}"]
+    return "int gq; int gr;\n" + helpers.replace("int gq; int gr;", "") + "\n".join(body)
+
+
+def helpers_gate():
+    """Run the emulator's helper functions ON THE MACHINE against the machine's own
+    native SHL/SHR/DIV/MOD and the ISA spec.  Returns (ok, rows, result)."""
+    import importlib
+    run_c = importlib.import_module(compile_c.__module__).run_c
+    r = run_c(helpers_source(), max_steps=20_000_000)
+    lines = [l.split() for l in r.stdout.decode("latin-1").splitlines() if l.strip()]
+    rows = []
+    for (op, v, n), parts in zip(HELPER_CASES, lines):
+        emu, nat = int(parts[0]) & M32, int(parts[1]) & M32
+        rows.append(dict(op=op, v=v, n=n, emulator=emu, machine_native=nat,
+                         spec=_spec(op, v, n), ok=(emu == nat == _spec(op, v, n))))
+    ok = len(rows) == len(HELPER_CASES) and all(x["ok"] for x in rows) and r.halted
+    return ok, rows, r
+
+
+
 # --------------------------------------------------------------------------- #
 def _joinPC(vm):
     return int(round(float(vm.PChi[0]))) * 65536 + int(round(float(vm.PClo[0])))
@@ -188,8 +272,14 @@ int *la; int *lv; int *lk;
 int nlog;
 int ncode;
 
+/* The machine's shift count is the UNSIGNED value of AX, saturated at the width:
+   SHL(v, n) = (v << min(n, 32)) mod 2^32, SHR(v, n) = (signed v) >> min(n, 32)
+   (arithmetic).  In this dialect '<' / '>=' are SIGNED and '/' / '%' are UNSIGNED,
+   so an unsigned count >= 2^31 is 'n < 0', and a negative SHR operand is floored
+   through its complement: floor(v / p) = -1 - ((-1 - v) / p) with 0 <= -1 - v < 2^31. */
 int shl(int v, int n) {{
     int i; int r;
+    if (n < 0) {{ return 0; }}
     if (n >= 32) {{ return 0; }}
     r = v; i = 0;
     while (i < n) {{ r = r * 2; i = i + 1; }}
@@ -197,14 +287,13 @@ int shl(int v, int n) {{
 }}
 
 int shr(int v, int n) {{
-    int i; int p; int q; int r;
+    int i; int p;
+    if (n < 0) {{ if (v < 0) {{ return 0 - 1; }} return 0; }}
     if (n >= 32) {{ if (v < 0) {{ return 0 - 1; }} return 0; }}
     p = 1; i = 0;
     while (i < n) {{ p = p * 2; i = i + 1; }}
-    q = v / p;
-    r = v - q * p;
-    if (v < 0) {{ if (r != 0) {{ q = q - 1; }} }}
-    return q;
+    if (v < 0) {{ return (0 - 1) - ((0 - 1 - v) / p); }}
+    return v / p;
 }}
 
 int gq; int gr;
@@ -226,9 +315,9 @@ int divmod(int v, int d) {{
         ge = 0;
         if (rhi > dhi) {{ ge = 1; }}
         if (rhi == dhi) {{ if (rlo >= dlo) {{ ge = 1; }} }}
-        if (ge == 1) {{
-            t = rlo - dlo; rlo = t % 65536; t = t / 65536;
-            rhi = rhi - dhi - t;
+        if (ge == 1) {{                               /* rem = rem - d, 16-bit borrow */
+            if (rlo >= dlo) {{ rlo = rlo - dlo; rhi = rhi - dhi; }}
+            else {{ rlo = rlo + 65536 - dlo; rhi = rhi - dhi - 1; }}
             qlo = qlo + 1;
         }}
         i = i - 1;
@@ -338,13 +427,24 @@ def main():
     import time
     passed = 0
     total = 0
-    battery = BATTERY + [EXTRA_DIVIDE]
+    if only == "helpers":
+        t0 = time.time()
+        ok, rows, r = helpers_gate()
+        for x in rows:
+            print(f"  {x['op']} v={x['v']:#x} n={x['n']:#x}: emulator {x['emulator']:#x} "
+                  f"machine-native {x['machine_native']:#x} spec {x['spec']:#x} "
+                  f"{'ok' if x['ok'] else 'MISMATCH'}")
+        print(f"helpers: {'PASS' if ok else 'FAIL'} ({len(rows)}/{len(HELPER_CASES)} cases, "
+              f"{r.steps} machine-steps, {time.time() - t0:.0f}s wall)")
+        print(f"OWN-FORWARD GATES: {int(ok)}/1")
+        return 0 if ok else 1
+    battery = BATTERY + [EXTRA_DIVIDE] + EXTRA_REGRESSION
     for name, src in battery:
         if only is not None:
             if name != only:
                 continue
-        elif name == "divide":
-            continue                      # opt-in: --only divide
+        elif name in ("divide", "shiftsign", "divbig"):
+            continue                      # opt-in: --only <name>
         elif name == "loopsum" and not with_loop:
             print(f"{name}: SKIPPED (slow; --loop to include)")
             continue

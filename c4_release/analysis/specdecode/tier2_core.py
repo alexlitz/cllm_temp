@@ -13,8 +13,15 @@ Supersedes graph_verify.py's prototype with:
   * a machine adapter so the same core drives the fp64 whole-value machine and the
     fp32 half-limb machine.
 
-Acceptance gate (unchanged): every lane's (pc, AX, SP, BP) is compared with the draft
-at EVERY step; a mismatch is a divergence.
+Acceptance gate (2026-11-23, docs/FIX_SPECVERIFY_AND_OWNFORWARD.md): ``verify_pack``
+defaults to the SOUND rule C0-C7 -- boot checkpoint == boot state (C0), lane registers
+== draft at every step (C1), each checkpoint's registers (C2) and memory (C3) == the
+previous lane's computed end state, only lane-executable ops inside the program (C4),
+a halt claim is a fetched HALT (C5), lane registers / writes / checkpoints canonical
+(C6), one checkpoint per K steps (C7).  Accepted = the verified per-program PREFIX.
+The old per-step-registers-only rule (C1 alone) is UNSOUND against an arbitrary draft
+(docs/PROOF_FASTPATH_SOUNDNESS.md S1) and survives only behind
+``verify_pack(..., unsafe_register_only=True)``.
 """
 import os
 import sys
@@ -324,6 +331,7 @@ class Fp64Adapter:
             sys.path.insert(0, PKG64)
         from c4vm_minflop import isa
         from c4vm_minflop.vm_runtime import one_hot_opcode, commit_onehot
+        assert (isa.OPEN, isa.READ, isa.CLOS, isa.PRTF) == IO_OPS and isa.HALT == HALT_OP
         self.isa, self._oh, self._commit = isa, one_hot_opcode, commit_onehot
         self.vm = vm = make_fp64(instrs, B, device)
         self.B, self.K, self.dev = B, K, torch.device(device)
@@ -378,6 +386,22 @@ class Fp64Adapter:
         self.seed(torch.from_numpy(regs).to(dev).t().contiguous(),
                   torch.from_numpy(baddr).to(dev).t().contiguous(),
                   torch.from_numpy(bval).to(dev).t().contiguous())
+
+    def regs_int(self, out):
+        """(K,4,B) raw fp64 lane registers -> (int64 values, (K,B) canonical flag): every
+        register an integer in [0, 2^32), SP and BP <= 2^32 - 8 (check C6 -- the range
+        on which the device write-log equals the shipped CAM, which masks addresses)."""
+        r = out.round()
+        ok = ((r == out) & (out >= 0) & (out <= MASK)).all(dim=1)
+        ok = ok & (out[:, 2:] <= MASK - 8).all(dim=1)
+        return r.to(torch.int64), ok
+
+    def log_int(self):
+        """The lane write-log as int64 (addr, val, act) + per-row canonical flag (C6)."""
+        m = self.mem
+        canon = lambda x: (x.round() == x) & (x >= 0) & (x <= MASK)  # noqa: E731
+        ok = ~m.act | (canon(m.addr) & canon(m.val))
+        return (m.addr.round().to(torch.int64), m.val.round().to(torch.int64), m.act, ok)
 
     def dump_log(self):
         m = self.mem
@@ -441,68 +465,280 @@ class Tier2Lanes:
         return out
 
 
+# --------------------------------------------------------------------------- #
+# acceptance
+# --------------------------------------------------------------------------- #
+# Opcode ids of the shared c4 ISA (identical in both shipped packages; asserted
+# against the package isa in Fp64Adapter / Fp32Adapter).
+IO_OPS = (30, 31, 32, 33)                   # OPEN READ CLOS PRTF: serial step intercepts them
+HALT_OP = 38
+LANE_OPS = np.zeros(64, dtype=bool)         # ops the lane datapath executes itself
+LANE_OPS[list(range(0, 30)) + [34, 35, 36, 37, 38, 39]] = True
+
+# check names (docs/PROOF_FASTPATH_SOUNDNESS.md §1, docs/FIX_SPECVERIFY_AND_OWNFORWARD.md)
+CHECKS = ("C0_boot", "C1_step_regs", "C2_seam_regs", "C3_seam_mem", "C4_lane_op",
+          "C5_halt", "C6_canonical", "C7_shape", "unverified")
+
+
 class SegmentPack:
-    """All segments of a workload as padded arrays (built once, on CPU)."""
+    """All segments of a workload as padded arrays (built once, on CPU).
+
+    ``add_program`` also runs the draft-side checks of the SOUND acceptance rule on the
+    host (C0 boot, C2 seam registers, C4 lane-executable op at every step's PC, C5 halt
+    claim, C6 canonical checkpoints, C7 segment shape); the lane-side checks (C1, C3,
+    C6 on lane registers / writes) run in ``verify_pack``.  The draft is UNTRUSTED:
+    nothing it supplies is accepted unless one of these checks ties it to the boot
+    state or to a lane's computed state."""
 
     def __init__(self, K):
         self.K = K
         self.regs, self.lens, self.want, self.mems, self.owner = [], [], [], [], []
         self.mem_after = []          # draft memory AFTER each segment (for memcheck)
+        self.interior = []           # segment has a next checkpoint (a seam to check)
+        self.host_first = []         # first failing step (in segment) from host checks, -1 none
+        self.host_why = []
+        self.progs = []              # per program: owner, seg range, steps, boot/halt verdicts
+        self.t_host_checks = 0.0
+        self.sound_ready = True      # False once a program was added without boot/code
 
-    def add_program(self, dr, owner):
+    def add_program(self, dr, owner, boot=None, code=None, code_base=0):
+        """dr: DraftResult (untrusted).  boot=(pc0, sp0, mem0): the serial machine's boot
+        state; code: THIS program's instructions ((op, imm) pairs or bare ops) occupying
+        image addresses [code_base, code_base + len(code)) -- every step's PC must stay
+        inside it (C4).  Without boot/code only the UNSAFE register-only rule can be run
+        on this pack."""
         K = self.K
         n = dr.states.shape[0]
-        for si, cp in enumerate(dr.cps):
+        states = np.asarray(dr.states, dtype=np.int64).reshape(-1, 4)
+        cps = dr.cps
+        S = (n + K - 1) // K
+        s0 = len(self.regs)
+        checked = boot is not None and code is not None
+        self.sound_ready &= checked
+        first = np.full(S, -1, dtype=np.int64)
+        why = [None] * S
+
+        def fail(seg, t, check):
+            if 0 <= seg < S and (first[seg] < 0 or t < first[seg]):
+                first[seg], why[seg] = t, check
+
+        ncp = min(S, len(cps))                  # checkpoints that start a segment
+        rl = [cps[i][:4] for i in range(ncp)]
+        try:
+            raw = np.array(rl, dtype=np.int64).reshape(ncp, 4)
+        except OverflowError:                   # a draft value beyond int64: non-canonical
+            raw = np.array([[v if -2 ** 62 < v < 2 ** 62 else -1 for v in r] for r in rl],
+                           dtype=np.int64).reshape(ncp, 4)
+        boot_ok = halt_ok = False
+        t0 = time.perf_counter()                # host-side check time (C0 C2 C4-C7)
+        if checked:
+            ops = np.asarray([c[0] if isinstance(c, (tuple, list)) else c for c in code],
+                             dtype=np.int64)
+            lo_pc, hi_pc = code_base, code_base + len(ops)
+            pc0, sp0, mem0 = boot
+            nz = lambda m: {int(k) & MASK: int(v) & MASK for k, v in m.items()  # noqa: E731
+                            if int(v) & MASK}
+            canon_keys = lambda m: all(isinstance(k, (int, np.integer))  # noqa: E731
+                                       and not isinstance(k, bool) and 0 <= k <= MASK
+                                       for k in m)
+            # C0 boot
+            boot_ok = bool(ncp) and tuple(int(v) for v in raw[0]) == (pc0, 0, sp0, sp0) \
+                and canon_keys(cps[0][4]) and nz(cps[0][4]) == nz(mem0 or {})
+            # C7 shape: one checkpoint per segment (extra checkpoints are ignored)
+            for s in range(ncp, S):
+                fail(s, 0, "C7_shape")
+            # C6 canonical checkpoint registers (a segment's seed) -- and so the seam
+            # into it (C3); checkpoint memory keys are checked in finalize()
+            hi_ = np.array([MASK, MASK, MASK - 8, MASK - 8], dtype=np.int64)
+            for s in np.nonzero(((raw < 0) | (raw > hi_)).any(axis=1))[0]:
+                fail(int(s), 0, "C6_canonical")
+                fail(int(s) - 1, K, "C3_seam_mem")
+            # C2 seam registers: cps[s+1] == the (lane-verified) last state of segment s
+            if ncp > 1:
+                last = states[K - 1:(ncp - 1) * K:K]
+                for s in np.nonzero((raw[1:] != last).any(axis=1))[0]:
+                    fail(int(s), K, "C2_seam_regs")
+            # C4 every step's pre-state PC is in this program's code and its op is one the
+            # lane datapath executes itself (I/O ops are intercepted by the serial step)
+            if n:
+                pre = np.empty(n, dtype=np.int64)
+                pre[0] = raw[0, 0] if ncp else -1
+                pre[1:] = states[:-1, 0]
+                okpc = (ops >= 0) & (ops < 64) & LANE_OPS[ops & 63]    # per code address
+                rel = pre - lo_pc
+                inr = (rel >= 0) & (rel < len(ops))
+                ok = okpc[np.where(inr, rel, 0)] & inr
+                bad = np.flatnonzero(~ok)
+                if bad.size:
+                    t = int(bad[0])
+                    fail(t // K, t % K, "C4_lane_op")
+                # C5 a halt claim must be a fetched HALT at the last step
+                halt_ok = bool(dr.halted) and bool(inr[-1]) and int(ops[rel[-1]]) == HALT_OP
+        self.t_host_checks += time.perf_counter() - t0
+        rawm = raw & MASK
+        for si in range(ncp):
             lo = si * K
             if lo >= n:
                 break
-            seg = dr.states[lo:lo + K]
-            self.regs.append(cp[:4])
-            self.lens.append(seg.shape[0])
-            self.want.append(seg)
+            cp = cps[si]
+            self.regs.append(rawm[si])
+            self.lens.append(min(K, n - lo))
+            self.want.append(states[lo:lo + K])
             self.mems.append(cp[4])
             self.owner.append((owner, lo))
-            self.mem_after.append(dr.cps[si + 1][4] if si + 1 < len(dr.cps)
-                                  and (si + 1) * K < n else dr.final_mem)
+            interior = si + 1 < ncp and (si + 1) * K < n
+            self.mem_after.append(cps[si + 1][4] if interior else dr.final_mem)
+            self.interior.append(interior)
+            self.host_first.append(int(first[si]))
+            self.host_why.append(why[si])
+        self.progs.append(dict(owner=owner, seg_lo=s0, seg_hi=len(self.regs), steps=n,
+                               checked=checked, boot_ok=boot_ok, halt_claim=bool(dr.halted),
+                               halt_ok=halt_ok, missing_segments=max(0, S - len(cps))))
 
     def finalize(self):
         S, K = len(self.regs), self.K
         self.S = S
         self.M = max(1, max((len(m) for m in self.mems), default=1))
-        self.regs_np = (np.array(self.regs, dtype=np.int64).reshape(S, 4) & MASK
-                        ).astype(np.float64)
+        self.regs_np = np.array(self.regs, dtype=np.int64).reshape(S, 4).astype(np.float64)
         self.lens_np = np.array(self.lens, dtype=np.int64)
         want = np.zeros((S, K, 4), dtype=np.int64)
         for i, w in enumerate(self.want):
             want[i, :w.shape[0]] = w
         self.want_np = want
-        baddr = np.full((S, self.M), -2.0, dtype=np.float64)
-        bval = np.zeros((S, self.M), dtype=np.float64)
+        addr = np.full((S, self.M), -2, dtype=np.int64)
+        val = np.zeros((S, self.M), dtype=np.int64)
+        key_ok = np.ones(S, dtype=bool)
         for i, m in enumerate(self.mems):
             if m:
-                ks = np.fromiter(m.keys(), dtype=np.int64, count=len(m))
-                vs = np.fromiter(m.values(), dtype=np.int64, count=len(m))
-                baddr[i, :len(m)] = ks.astype(np.float64)
-                bval[i, :len(m)] = (vs & MASK).astype(np.float64)
-        self.baddr_np, self.bval_np = baddr, bval
+                ks = np.array(list(m.keys()))
+                if ks.dtype.kind not in "iu" or ks.min() < 0 or ks.max() > MASK:
+                    key_ok[i] = False               # float / bool / out-of-range keys
+                    ks = np.fromiter((int(k) & MASK for k in m.keys()), dtype=np.int64,
+                                     count=len(m))
+                vs = np.fromiter((int(v) & MASK for v in m.values()), dtype=np.int64,
+                                 count=len(m))
+                addr[i, :len(m)] = ks
+                val[i, :len(m)] = vs
+        t0 = time.perf_counter()
+        # C6 canonical checkpoint memory (keys checked above: integers in [0, 2^32)); a
+        # bad checkpoint fails its own segment at step 0 and the seam into it (C3)
+        self.interior_np = np.array(self.interior, dtype=bool)
+        hf = np.array(self.host_first, dtype=np.int64)
+        for i in np.nonzero(~key_ok)[0]:
+            if hf[i] < 0 or hf[i] > 0:
+                hf[i], self.host_why[i] = 0, "C6_canonical"
+            if i > 0 and self.interior_np[i - 1] and (hf[i - 1] < 0 or hf[i - 1] > K):
+                hf[i - 1], self.host_why[i - 1] = K, "C3_seam_mem"
+        self.host_first_np = hf
+        self.baddr_np, self.bval_np = addr.astype(np.float64), val.astype(np.float64)
+        self.baddr_i, self.bval_i = addr, val
+        # the next checkpoint of an interior segment IS the next segment's seed table
+        self.naddr_i = np.full_like(addr, -2)
+        self.nval_i = np.zeros_like(val)
+        if S > 1:
+            inter = self.interior_np[:-1]
+            self.naddr_i[:-1][inter] = addr[1:][inter]
+            self.nval_i[:-1][inter] = val[1:][inter]
+        self.t_host_checks += time.perf_counter() - t0
         self.mems_in = self.mems
         self.want = self.mems = None
         return self
 
 
-def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None):
-    """Run every segment of ``pack`` through ``lanes``; returns
-    (accepted, divergences, seg_ok (S,) bool, seg_first_div (S,) int [-1=none])."""
+def _lookup(tab_a, tab_v, tab_ok, q):
+    """Latest matching row of a (T,b) table for (Q,b) queries -> (value, hit), (Q,b)."""
+    match = (tab_a.unsqueeze(0) == q.unsqueeze(1)) & tab_ok.unsqueeze(0)      # (Q,T,b)
+    hit = match.any(dim=1)
+    T_ = tab_a.shape[0]
+    idx = (T_ - 1) - match.flip(1).to(torch.uint8).argmax(dim=1)              # (Q,b)
+    return tab_v.gather(0, idx), hit
+
+
+def seam_memory_equal(la, lv, lact, ba, bv, na, nv, lanes_sel, chunk_elems=1 << 25):
+    """C3 on device.  Lane memory after a segment is the function
+        F(q) = latest active log write to q, else the seeded base value at q, else 0
+    (exactly DeviceLog.read); the next checkpoint's memory is G(q) = its table value at
+    q, else 0.  Both are 0 off the union of the three address sets, so F == G iff
+    F(q) == G(q) for every q in (base addrs) u (active log addrs) u (next addrs).
+    For a query that IS a row of the base (next) table, that row's value is used
+    directly as F's base term (G); with duplicate keys this compares every duplicate
+    row, which can only reject more (never accept a memory the lane would read
+    differently).  All int64; padding rows < 0.  Shapes: la/lv/lact (K,B);
+    ba/bv/na/nv (M,B).  Returns (B,) bool (True where equal or lane not selected)."""
+    K, B = la.shape
+    out = torch.ones(B, dtype=torch.bool, device=la.device)
+    sel_idx = torch.nonzero(lanes_sel).flatten()
+    if sel_idx.numel() == 0:
+        return out
+    # tables are packed at the front (rows 0..len-1, padding after): trim the padding
+    # every selected lane shares (M is the workload-wide maximum)
+    mb = max(1, int((ba[:, sel_idx] >= 0).sum(0).max()))
+    mn = max(1, int((na[:, sel_idx] >= 0).sum(0).max()))
+    ba, bv, na, nv = ba[:mb], bv[:mb], na[:mn], nv[:mn]
+    M = max(mb, mn)
+    step = max(1, chunk_elems // max(1, (2 * M + K) * (M + K)))
+    for c0 in range(0, int(sel_idx.numel()), step):
+        ix = sel_idx[c0:c0 + step]
+        la_, lv_, lk_ = la[:, ix], lv[:, ix], lact[:, ix]
+        ba_, bv_, na_, nv_ = ba[:, ix], bv[:, ix], na[:, ix], nv[:, ix]
+        bok, nok = ba_ >= 0, na_ >= 0
+        z = torch.zeros_like
+        # (1) base-table addresses
+        fl, hl = _lookup(la_, lv_, lk_, ba_)
+        F = torch.where(hl, fl, bv_)
+        g, hg = _lookup(na_, nv_, nok, ba_)
+        e1 = ((F == torch.where(hg, g, z(g))) | ~bok).all(dim=0)
+        # (2) active log addresses (F = the log's latest value, always a hit)
+        fl, _ = _lookup(la_, lv_, lk_, la_)
+        g, hg = _lookup(na_, nv_, nok, la_)
+        e2 = ((fl == torch.where(hg, g, z(g))) | ~lk_).all(dim=0)
+        # (3) next-table addresses
+        fl, hl = _lookup(la_, lv_, lk_, na_)
+        fb, hb = _lookup(ba_, bv_, bok, na_)
+        F = torch.where(hl, fl, torch.where(hb, fb, z(fb)))
+        e3 = ((F == nv_) | ~nok).all(dim=0)
+        out[ix] = e1 & e2 & e3
+    return out
+
+
+def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None,
+                unsafe_register_only=False, report=None):
+    """Run every segment of ``pack`` through ``lanes``.
+
+    DEFAULT = the SOUND rule (C0-C7, docs/FIX_SPECVERIFY_AND_OWNFORWARD.md): a step is
+    accepted only if it lies in the verified PREFIX of its program, i.e. before the
+    first failure of any check.  Every accepted step then equals the serial machine
+    (Theorem S of docs/PROOF_FASTPATH_SOUNDNESS.md, against an ARBITRARY draft).
+
+    ``unsafe_register_only=True`` is the pre-2026-11-23 rule (C1 only: per-step
+    registers vs the draft, with seam registers, seam memory, boot state, halt claim,
+    I/O ops and address range all TRUSTED from the draft).  It is UNSOUND against a
+    wrong draft (six counterexamples, analysis/proof_fastpath/spec_adversarial.py) and
+    is kept only to measure what the checks cost.
+
+    Returns (accepted, rejected_or_divergent, seg_ok (S,), seg_first (S,) [-1 = ok]).
+    In the sound mode ``accepted`` = sum over programs of the verified prefix and the
+    second value = steps not accepted; ``report`` (dict) receives per-program verdicts
+    and per-check failure counts."""
     B, K, dev = lanes.B, lanes.K, lanes.dev
     S = pack.S
+    if not unsafe_register_only and not pack.sound_ready:
+        raise ValueError("sound acceptance needs boot=(pc0, sp0, mem0) and code= for every "
+                         "SegmentPack.add_program; pass unsafe_register_only=True to run "
+                         "the UNSOUND register-only rule")
     seg_ok = np.ones(S, dtype=bool)
     seg_first = np.full(S, -1, dtype=np.int64)
+    seg_why = [None] * S
     acc = div = 0
     t_seed = t_run = t_cmp = 0.0
     trange = torch.arange(K, device=dev).unsqueeze(1)                 # (K,1)
     rounds = 0
     for lo in range(0, S, B):
         if max_rounds is not None and rounds >= max_rounds:
+            if not unsafe_register_only:
+                seg_ok[lo:] = False
+                seg_first[lo:] = 0
+                seg_why[lo:] = ["unverified"] * (S - lo)
             break
         rounds += 1
         hi = min(S, lo + B)
@@ -520,6 +756,16 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None):
         want[:nb] = pack.want_np[lo:hi]
         lens_t = torch.from_numpy(lens).to(dev)
         want_t = torch.from_numpy(want).to(dev).permute(1, 2, 0)      # (K,4,B)
+        if not unsafe_register_only:
+            def up(x, fill):
+                y = np.full((B,) + x.shape[1:], fill, dtype=x.dtype)
+                y[:nb] = x[lo:hi]
+                return torch.from_numpy(y).to(dev).t().contiguous()
+            ba_i, bv_i = up(pack.baddr_i, -2), up(pack.bval_i, 0)
+            na_i, nv_i = up(pack.naddr_i, -2), up(pack.nval_i, 0)
+            inter = np.zeros(B, dtype=bool)
+            inter[:nb] = pack.interior_np[lo:hi]
+            inter_t = torch.from_numpy(inter).to(dev)
         lanes.a.seed_np(regs, ba, bv)
         if dev.type == "cuda":
             torch.cuda.synchronize()
@@ -528,25 +774,50 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None):
         if dev.type == "cuda":
             torch.cuda.synchronize()
         t2 = time.perf_counter()
-        got = lanes.a.decode(out)
-        ok = (got == want_t).all(dim=1)                               # (K,B)
         valid = trange < lens_t.unsqueeze(0)                          # (K,B)
-        bad = (~ok) & valid
-        acc += int((ok & valid).sum())
-        div += int(bad.sum())
-        lane_bad = bad.any(dim=0)
-        first = torch.where(lane_bad, bad.to(torch.uint8).argmax(0),
-                            torch.full_like(lens_t, -1))
-        seg_ok[lo:hi] = (~lane_bad[:nb]).cpu().numpy()
-        seg_first[lo:hi] = first[:nb].cpu().numpy()
+        if unsafe_register_only:
+            got = lanes.a.decode(out)
+            ok = (got == want_t).all(dim=1)                           # (K,B)
+            bad = (~ok) & valid
+            acc += int((ok & valid).sum())
+            div += int(bad.sum())
+            lane_bad = bad.any(dim=0)
+            first = torch.where(lane_bad, bad.to(torch.uint8).argmax(0),
+                                torch.full_like(lens_t, -1))
+        else:
+            vals, reg_ok = lanes.a.regs_int(out)                      # C6 on registers
+            la, lv, lact, log_ok = lanes.a.log_int()                  # C6 on writes
+            c1 = (vals == want_t).all(dim=1)                          # C1
+            bad = valid & ~(c1 & reg_ok & log_ok)
+            lane_bad = bad.any(dim=0)
+            first = torch.where(lane_bad, bad.to(torch.uint8).argmax(0),
+                                torch.full_like(lens_t, -1))
+            # C3 seam memory, for interior segments whose own steps all passed
+            sel = inter_t & ~lane_bad
+            c3 = seam_memory_equal(la, lv, lact, ba_i, bv_i, na_i, nv_i, sel)
+            seam_bad = sel & ~c3
+            first = torch.where(seam_bad, lens_t, first)
+            fi = first.clamp(0, K - 1).unsqueeze(0)                    # label the FIRST failure
+            c1_at = c1.gather(0, fi).squeeze(0)
+            canon_at = (reg_ok & log_ok).gather(0, fi).squeeze(0)
+            why_np = np.where(seam_bad[:nb].cpu().numpy(), 3,
+                              np.where(~canon_at[:nb].cpu().numpy(), 6,
+                                       np.where(~c1_at[:nb].cpu().numpy(), 1, 6)))
+        f_np = first[:nb].cpu().numpy()
+        seg_first[lo:hi] = f_np
+        seg_ok[lo:hi] = f_np < 0
+        if not unsafe_register_only:
+            for j in np.nonzero(f_np >= 0)[0]:
+                seg_why[lo + j] = {1: "C1_step_regs", 3: "C3_seam_mem",
+                                   6: "C6_canonical"}[int(why_np[j])]
         if memcheck is not None:
-            la, lv, lact = lanes.a.dump_log()                     # (K,B) each
+            la_, lv_, lact_ = lanes.a.dump_log()                     # (K,B) each
             for l in range(nb):
                 sidx = lo + l
                 m = dict(pack.mems_in[sidx])
                 for t in range(int(pack.lens_np[sidx])):
-                    if lact[t, l]:
-                        m[int(la[t, l])] = int(lv[t, l])
+                    if lact_[t, l]:
+                        m[int(la_[t, l])] = int(lv_[t, l])
                 want_m = pack.mem_after[sidx]
                 ok_m = all(m.get(k, 0) == (v & MASK) for k, v in want_m.items()) and \
                     all((want_m.get(k, 0) & MASK) == v for k, v in m.items())
@@ -558,8 +829,50 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None):
         t_seed += t1 - t0
         t_run += t2 - t1
         t_cmp += t3 - t2
+    if not unsafe_register_only:
+        t0 = time.perf_counter()
+        # merge the host-side (draft) checks, then reduce to per-program prefixes
+        hf = pack.host_first_np
+        take = (hf >= 0) & ((seg_first < 0) | (hf < seg_first))
+        seg_first = np.where(take, hf, seg_first)
+        for s in np.nonzero(take)[0]:
+            seg_why[s] = pack.host_why[s]
+        seg_ok = seg_first < 0
+        progs = []
+        fails = {}
+        for p in pack.progs:
+            n = p["steps"]
+            prefix = n
+            why = None
+            if not p["boot_ok"]:
+                prefix, why = 0, "C0_boot"
+            for s in range(p["seg_lo"], p["seg_hi"]):
+                if seg_first[s] >= 0:
+                    g = pack.owner[s][1] + int(seg_first[s])
+                    if g < prefix:
+                        prefix, why = g, seg_why[s]
+                    break                       # segments of a program are in order
+            if p["missing_segments"] and prefix == n:
+                prefix, why = (p["seg_hi"] - p["seg_lo"]) * K, "C7_shape"
+            prefix = min(prefix, n)
+            complete = prefix == n and p["halt_ok"]
+            if prefix == n and p["halt_claim"] and not p["halt_ok"]:
+                why = "C5_halt"
+            if why:
+                fails[why] = fails.get(why, 0) + 1
+            progs.append(dict(owner=p["owner"], steps=n, accepted_prefix=prefix,
+                              complete_and_halted=complete, first_failed_check=why))
+        acc = sum(p["accepted_prefix"] for p in progs)
+        div = sum(p["steps"] for p in progs) - acc
+        t_cmp += time.perf_counter() - t0
+        if report is not None:
+            report.update(rule="sound C0-C7", programs=progs, failures_by_check=fails,
+                          t_host_checks_s=pack.t_host_checks)
+    elif report is not None:
+        report.update(rule="UNSAFE register-only (C1)")
     if timing is not None:
-        timing.update(seed=t_seed, run=t_run, compare=t_cmp, rounds=rounds)
+        timing.update(seed=t_seed, run=t_run, compare=t_cmp, rounds=rounds,
+                      host_checks=(0.0 if unsafe_register_only else pack.t_host_checks))
     return acc, div, seg_ok, seg_first
 
 

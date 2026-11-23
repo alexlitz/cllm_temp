@@ -729,13 +729,17 @@ def check_ops(prog, I, table, isa, emitted_ops, ops=None, quiet=False):
         rec = dict(name=name, in_emulator_op_set=(k in emitted_ops), outputs={}, cases={})
         if name in ("SHL", "SHR"):
             # the count is AX; split so every loop bound of shl()/shr() is concrete
-            ge32 = simp(R["ax"] >= 32)
-            pos = simp(bv32(0) < R["ax"])
+            # the generator tests the count with the dialect's SIGNED compares
+            # 'n < 0' (unsigned n >= 2^31) and 'n >= 32'; each case below fixes the
+            # outcome of exactly those two branch conditions (the terms are built the
+            # way Exec.cond builds them) and the case's hypothesis on I["AX"] implies it.
+            neg = simp(CMP["<"](R["ax"], bv32(0)))
+            ge32 = simp(CMP[">="](R["ax"], bv32(32)))
             splits = [(f"n={n}", [I["AX"] == n], dict(R, ax=bv32(n)), {}) for n in range(32)]
             splits.append(("32<=n<2^31", [I["AX"] >= 32, I["AX"] < (1 << 31)], R,
-                           dict(assume_true=[ge32])))
-            splits.append(("n>=2^31", [I["AX"] >= (1 << 31)], R,
-                           dict(assume_false=[ge32, pos])))
+                           dict(assume_true=[ge32], assume_false=[neg])))
+            splits.append(("n>=2^31", [I["AX"] >= (1 << 31), I["AX"] <= M32], R,
+                           dict(assume_true=[neg])))
             signs = [("", [])] if name == "SHL" else \
                 [(",v>=0", [I["stk"] < (1 << 31)]), (",v<0", [I["stk"] >= (1 << 31)])]
             for tag, extra, Rk, kw in splits:
@@ -898,7 +902,7 @@ def check_divmod(prog):
     v, d = z3.BitVec("v", 32), z3.BitVec("d", 32)
     z64 = lambda e: z3.ZeroExt(32, e)
     res = {}
-    for label, dom in (("0<d<=32768", z3.And(z3.ULE(d, 32768), d != 0)),):
+    for label, dom in (("0<d<2^32", d != 0),):
         bad = []
         for i in range(31, -1, -1):
             ex = new_exec(prog)
@@ -949,6 +953,9 @@ def check_divmod(prog):
     s = z3.Solver(); s.set("timeout", 300000)
     s.add(z3.UGT(d, 32768), z3.Or(gq != z3.UDiv(v, d), gr != z3.URem(v, d)))
     r = s.check()
+    # (a second, independent route: bounded search over the whole 32-iteration
+    # unrolling.  'unsat' here is itself a proof for d > 32768; 'unknown' (timeout)
+    # does not weaken the invariant proof above, which covers every d != 0.)
     if r == z3.sat:
         m = s.model()
         res["counterexample_d>32768"] = dict(
@@ -958,6 +965,7 @@ def check_divmod(prog):
             true_r=m.eval(z3.URem(v, d), True).as_long())
     else:
         res["counterexample_d>32768"] = str(r)
+    res["unrolled_search_d>32768_ok"] = (r != z3.sat)
     # the witness measured on the machine (70000, 40000)
     w = z3.Solver()
     w.add(v == 70000, d == 40000)
@@ -967,6 +975,50 @@ def check_divmod(prog):
                                       emulator_r=mm.eval(gr, True).as_long(),
                                       true_q=1, true_r=30000)
     return res
+
+
+REGRESSION_CASES = [
+    # (op, stack operand v, AX) -- the S6 counterexamples first, then edges
+    ("SHR", -8 & M32, 1),                 # -8 >> 1: machine 0xFFFFFFFC (old emulator 0x7FFFFFFC)
+    ("SHL", 5, -1 & M32),                 # 5 << -1: machine 0 (old emulator 5)
+    ("MOD", 70000, 40000),                # 70000 % 40000: machine 30000 (old emulator 161072)
+    ("DIV", 70000, 40000),
+    ("DIV", 4109064068, 3547106304),      # the Z3 witness of PROOF_FASTPATH_SOUNDNESS S6
+    ("MOD", 4109064068, 3547106304),
+    ("SHR", 0x80000000, 31), ("SHR", 0xFFFFFFFF, 0), ("SHR", 0x80000001, 0x80000000),
+    ("SHR", 0x7FFFFFFF, 32), ("SHR", 0x80000000, 33), ("SHL", 1, 31), ("SHL", 3, 32),
+    ("SHL", 0xFFFFFFFF, 0xFFFFFFE0), ("DIV", 0xFFFFFFFF, 0xFFFFFFFF), ("MOD", 0xFFFFFFFE, 0xFFFFFFFF),
+    ("DIV", 0xFFFFFFFF, 65536), ("MOD", 0xFFFFFFFF, 65537), ("DIV", 5, 0), ("MOD", 5, 0),
+]
+
+
+def check_regressions(prog, I, table, isa):
+    """T8: the historical counterexamples (and edges), concretely: the emulator's
+    committed AX (shl/shr through the real step body; divmod() executed for real,
+    not abstracted) == the traced machine term evaluated at the same inputs."""
+    out = []
+    for name, v, n in REGRESSION_CASES:
+        k = getattr(isa, name)
+        sub = [(I["stk"], z3.BitVecVal(v, W)), (I["AX"], z3.BitVecVal(n, W)),
+               (I["PC"], z3.BitVecVal(7, W)), (I["SP"], z3.BitVecVal(0x1000, W)),
+               (I["BP"], z3.BitVecVal(0x2000, W)), (I["imm"], z3.BitVecVal(0, W))]
+        mach = z3.simplify(z3.substitute(table[k]["ax"].e, *sub))
+        mach = z3.simplify(z3.Extract(31, 0, mach)).as_long()
+        if name in ("SHL", "SHR"):
+            R = dict(pc=bv32(7), sp=bv32(0x1000), bp=bv32(0x2000), ax=bv32(n), stk=bv32(v),
+                     liv=bv32(0), lbp=bv32(0), lpc=bv32(0))
+            E = emu_step(prog, k, R, bv32(0), abstract=False)
+            # pc=7 is in range: fix the (otherwise symbolic) code length to 1000
+            emu = z3.simplify(z3.substitute(E["env"]["ax"],
+                                            (z3.BitVec("ncode", 32), bv32(1000))))
+        else:
+            ex = new_exec(prog)
+            ex.g["gq"], ex.g["gr"] = bv32(0), bv32(0)
+            ex.call("divmod", [bv32(v), bv32(n)], {})
+            emu = simp(ex.g["gq"] if name == "DIV" else ex.g["gr"])
+        emu = emu.as_long() if z3.is_bv_value(emu) else str(emu)
+        out.append(dict(op=name, v=v, n=n, machine=mach, emulator=emu, ok=(emu == mach)))
+    return dict(cases=out, ok=all(c["ok"] for c in out))
 
 
 def run(pkg="c4vm_minflop", only=None):
@@ -988,7 +1040,7 @@ def run(pkg="c4vm_minflop", only=None):
     res["T6_canonical"] = check_canonical(I, table)
     print("T6:", res["T6_canonical"], flush=True)
     emitted = {k for _, k in G.OPS}
-    progs = G.BATTERY + [G.EXTRA_DIVIDE]
+    progs = G.BATTERY + [G.EXTRA_DIVIDE] + list(getattr(G, "EXTRA_REGRESSION", []))
     res["programs"] = {}
     first = True
     for name, src in progs:
@@ -1010,6 +1062,9 @@ def run(pkg="c4vm_minflop", only=None):
             print("T3 camread:", res["T3_camread"], flush=True)
             res["T7_divmod"] = check_divmod(prog)
             print("T7 divmod:", json.dumps(res["T7_divmod"]), flush=True)
+            res["T8_regressions"] = check_regressions(prog, I, table, isa)
+            print("T8 regressions:", [(c["op"], c["v"], c["n"], c["emulator"], c["ok"])
+                                      for c in res["T8_regressions"]["cases"]], flush=True)
             res["T2_T4_ops"] = check_ops(prog, I, table, isa, emitted)
             # negative controls: the validator must reject a mutated emulator
             muts = {}
@@ -1028,6 +1083,26 @@ def run(pkg="c4vm_minflop", only=None):
             pm = Parser(csrc.replace(old, "s = 4096 + (nlog - i)")).program()
             cm = check_camread(pm)
             muts["camread: recency sign flipped"] = dict(verdict=cm, rejected=not cm["ok"])
+            # the two historical defects, re-introduced, must be rejected
+            old = "if (v < 0) { return (0 - 1) - ((0 - 1 - v) / p); }"
+            assert csrc.count(old) == 1
+            pm = Parser(csrc.replace(old, "")).program()
+            v = check_ops(pm, I, table, isa, emitted, ops=["SHR"], quiet=True)["SHR"]["verdict"]
+            muts["SHR: negative operand divided unsigned (old defect)"] = dict(
+                op="SHR", verdict=v, rejected=(v != "PROVEN"))
+            old = "if (n < 0) { return 0; }"
+            assert csrc.count(old) == 1
+            pm = Parser(csrc.replace(old, "")).program()
+            v = check_ops(pm, I, table, isa, emitted, ops=["SHL"], quiet=True)["SHL"]["verdict"]
+            muts["SHL: count >= 2^31 not saturated (old defect)"] = dict(
+                op="SHL", verdict=v, rejected=(v != "PROVEN"))
+            old = "rhi = rhi - dhi - 1;"
+            assert csrc.count(old) == 1
+            pm = Parser(csrc.replace(old, "rhi = rhi - dhi;")).program()
+            dmm = check_divmod(pm)
+            muts["divmod: borrow dropped"] = dict(verdict={k: v for k, v in dmm.items()
+                                                          if k != "witness_70000_40000"},
+                                                 rejected=not dmm["0<d<2^32"]["ok"])
             res["negative_controls"] = muts
             print("negative controls:", {k: v["rejected"] for k, v in muts.items()}, flush=True)
             first = False
@@ -1065,18 +1140,21 @@ def main():
     pkg = "c4vm_minflop"
     sys.path.insert(0, os.path.join(REPO, "..", "hf_release", "c4-vm-minflop"))
     res = run(pkg)
+    from c4_min.ownforward import gen_emulator as G
+    EMU_OP_NAMES = [n for n, _ in G.OPS]
     ops = res["T2_T4_ops"]
     proven = sorted(n for n, r in ops.items() if r["verdict"] == "PROVEN")
     noteq_in = sorted(n for n, r in ops.items() if r["verdict"] != "PROVEN" and r["in_emulator_op_set"])
     noteq_out = sorted(n for n, r in ops.items() if r["verdict"] != "PROVEN" and not r["in_emulator_op_set"])
-    dm_ok = res["T7_divmod"]["0<d<=32768"]["ok"] and res["T7_divmod"]["d==0_gives_(0,0)"]
+    dm_ok = res["T7_divmod"]["0<d<2^32"]["ok"] and res["T7_divmod"]["d==0_gives_(0,0)"]
+    full_eq = [n for n in proven if n not in ("DIV", "MOD")]
     res["summary"] = dict(
-        ops_proven_equal_full_domain=[n for n in proven if n not in ("DIV", "MOD")],
-        ops_equal_on_restricted_domain_only={
-            "DIV": "wiring proven; divmod() == unsigned floor division proven for divisor in [0, 32768] only (%s); counterexample beyond" % dm_ok,
-            "MOD": "same as DIV",
-            "SHL": "proven for count < 2^31; counterexample for count >= 2^31",
-            "SHR": "proven for operand < 2^31 and count < 2^31; counterexamples otherwise (except count 0 and 32 <= count < 2^31)"},
+        ops_proven_equal_full_domain=full_eq + (["DIV", "MOD"] if dm_ok and
+                                                 "DIV" in proven and "MOD" in proven else []),
+        divmod_full_domain=("wiring proven (DIV/MOD candidates == divmod() results); "
+                            "divmod() == unsigned floor division / remainder for every "
+                            "v in [0,2^32), d in [1,2^32) (32-iteration invariant), "
+                            "d == 0 -> (0, 0): %s" % dm_ok),
         ops_in_set_not_equal=noteq_in,
         ops_outside_emulator_set_commit_zeros=noteq_out)
     print(json.dumps(res["summary"], indent=1))
@@ -1087,18 +1165,26 @@ def main():
                    r["step_text_identical_to_first"] for r in res["programs"].values())
     tab_ok = all(v["ok"] for k, v in res["T0b_operator_table"].items() if k != "control")
     neg_ok = all(v["rejected"] for v in res.get("negative_controls", {}).values())
-    full_eq = res["summary"]["ops_proven_equal_full_domain"]
+    eq = res["summary"]["ops_proven_equal_full_domain"]
+    fp32_same = res.get("fp32_generator_emits_identical_source") is True
     parts = dict(T0b=tab_ok, T1=progs_ok, T3=res["T3_camread"]["ok"],
                  T5=res["T5_fp64_exactness"]["ok"], T6=res["T6_canonical"]["ok"],
-                 T7=dm_ok, negative_controls=neg_ok, ops=len(full_eq) >= 25)
+                 T7=dm_ok, T8_regressions=res["T8_regressions"]["ok"],
+                 negative_controls=neg_ok, fp32_text_identical=fp32_same,
+                 no_in_set_op_unequal=not noteq_in,
+                 ops=set(EMU_OP_NAMES) <= set(eq))
+    res["parts"] = parts
     if all(parts.values()):
         print("PROOF_RESULT: PROVEN own-forward emulator C (whole generated source, "
-              f"{len(res['programs'])} programs, step text sha {res['step_text_sha'][:12]}) is "
-              f"a transcription of the fp64 package step for opcodes {full_eq} on PC<2^31, "
-              "|SP|,|BP|<2^52, AX/imm/mem in [0,2^32) (mod 2^32, Z3); DIV/MOD wiring + divmod() "
-              "exact for divisor<=32768; camread, prelude, fp64-exactness of every machine node; "
-              "NOT equal: SHL/SHR (counterexamples), "
-              f"{res['summary']['ops_outside_emulator_set_commit_zeros']} outside emulator set")
+              f"{len(res['programs'])} programs, step text sha {res['step_text_sha'][:12]}; the "
+              "fp32 generator emits the identical text) equals the fp64 package step for ALL "
+              f"{len(eq)} emulator opcodes {eq} -- SHL/SHR for every count in [0,2^32) and "
+              "operand in [0,2^32), DIV/MOD for every dividend and divisor (d=0 -> 0) -- on "
+              "PC<2^31, |SP|,|BP|<2^52, AX/imm/mem in [0,2^32) (mod 2^32, Z3); camread, prelude, "
+              "bookkeeping, fp64-exactness of every machine node; T8 regressions "
+              f"({len(res['T8_regressions']['cases'])} concrete cases incl. -8>>1, 5<<-1, "
+              f"70000%40000) equal; {res['summary']['ops_outside_emulator_set_commit_zeros']} "
+              "are outside the emulator set (commit zeros, not claimed)")
         return 0
     print(f"PROOF_RESULT: REFUTED sub-checks failed: {[k for k, v in parts.items() if not v]}")
     return 1

@@ -202,7 +202,7 @@ def r4_memo():
         return orig_read(q)
     ad.mem.read, ad.mem.begin_step = read, begin
     pack = T.SegmentPack(dr.nsteps)
-    pack.add_program(dr, 0)
+    pack.add_program(dr, 0, boot=(0, api.STACK_TOP, dict(mem or {})), code=code)
     pack.finalize()
     lanes = T.Tier2Lanes(ad, mode="eager")
     acc, div, _, _ = T.verify_pack(pack, lanes)

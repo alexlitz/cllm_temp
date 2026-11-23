@@ -22,6 +22,8 @@ class HalfDeviceLog:
     def __init__(self, B, K, M_base, device):
         self.K, self.B, self.M = K, B, max(1, M_base)
         self.addr = torch.full((K, B), -1, dtype=torch.int64, device=device)
+        self.ahi = torch.zeros(K, B, dtype=FP, device=device)      # raw address halves (C6)
+        self.alo = torch.zeros(K, B, dtype=FP, device=device)
         self.vhi = torch.zeros(K, B, dtype=FP, device=device)
         self.vlo = torch.zeros(K, B, dtype=FP, device=device)
         self.act = torch.zeros(K, B, dtype=torch.bool, device=device)
@@ -52,6 +54,8 @@ class HalfDeviceLog:
         sel = (self.rows_k == self.wcount)
         a = self._key(ahi, alo)
         self.addr.copy_(torch.where(sel, a.unsqueeze(0), self.addr))
+        self.ahi.copy_(torch.where(sel, ahi.unsqueeze(0), self.ahi))
+        self.alo.copy_(torch.where(sel, alo.unsqueeze(0), self.alo))
         self.vhi.copy_(torch.where(sel, vhi.unsqueeze(0), self.vhi))
         self.vlo.copy_(torch.where(sel, vlo.unsqueeze(0), self.vlo))
         self.act.copy_(torch.where(sel, (active > 0.5).unsqueeze(0), self.act))
@@ -93,6 +97,7 @@ class Fp32Adapter:
             sys.path.insert(0, T.PKG32)
         from c4vm_minflop_fp32 import isa
         from c4vm_minflop_fp32.fp32_limb import Fp32LimbFullISAVM, _MASK32
+        assert (isa.OPEN, isa.READ, isa.CLOS, isa.PRTF) == T.IO_OPS and isa.HALT == T.HALT_OP
         self.isa = isa
         self.vm = vm = Fp32LimbFullISAVM(instrs, B=B, device=device, mask=_MASK32,
                                          files={})
@@ -149,6 +154,26 @@ class Fp32Adapter:
         self.mem.write(wa_hi, wa_lo, wv_hi, wv_lo, wact * alive.to(FP))
         vm.halted.copy_(vm.halted | newly | (in_range <= 0.5))
         self.cur.copy_(torch.stack([getattr(vm, r) for r in self.REGS]))
+
+    def regs_int(self, out):
+        """(K,8,B) raw fp32 halves -> ((K,4,B) int64 [pc, ax, sp, bp], (K,B) canonical):
+        every half an integer in [0, 65535] (so the half pair IS the 32-bit value the
+        shipped machine's own key/fetch arithmetic sees), SP and BP <= 2^32 - 8 (C6)."""
+        r = out.round()
+        ok = ((r == out) & (out >= 0) & (out <= 65535)).all(dim=1)
+        ri = r.to(torch.int64)
+        vals = ri[:, 0::2] * 65536 + ri[:, 1::2]
+        ok = ok & (vals[:, 2:] <= T.MASK - 8).all(dim=1)
+        return vals, ok
+
+    def log_int(self):
+        """The lane write-log as int64 (addr, val, act) + per-row canonical flag (C6):
+        address and value halves of every active write integral in [0, 65535]."""
+        m = self.mem
+        canon = lambda x: (x.round() == x) & (x >= 0) & (x <= 65535)  # noqa: E731
+        ok = ~m.act | (canon(m.ahi) & canon(m.alo) & canon(m.vhi) & canon(m.vlo))
+        v = m.vhi.round().to(torch.int64) * 65536 + m.vlo.round().to(torch.int64)
+        return m.addr, v, m.act, ok
 
     def dump_log(self):
         m = self.mem

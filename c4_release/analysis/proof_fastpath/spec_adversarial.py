@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Adversarial drafts against the tier-2 acceptance rule, run on CPU against the
-REAL tier-2 core (analysis/specdecode/tier2_core.py, shipped fp64 datapath) and the
-STOCK shipped machine (step(), its own CAM, B=1) as the serial ground truth.
+REAL tier-2 core (analysis/specdecode/tier2_core.py, shipped fp64 or fp32 datapath) and
+the STOCK shipped machine (step(), its own CAM, B=1) as the serial ground truth.
 
-Each case builds a draft that is WRONG about the serial machine, shows that
-``verify_pack`` (the rule the corpus/bench drivers use) accepts every step of it,
-and that ``tier2_sound.sound_verify`` rejects it at the right place.
+Each case builds a draft that is WRONG about the serial machine.  Three rules are run
+on it:
+  * ``verify_pack(..., unsafe_register_only=True)`` -- the pre-2026-11-23 rule (C1
+    only); it accepts the six wrong drafts (the S1 refutation, kept as a record);
+  * ``verify_pack(...)`` -- the DEFAULT rule since 2026-11-23 (C0-C7, in tier2_core);
+  * ``tier2_sound.sound_verify`` -- the proof agent's reference implementation.
+The regression gate is on the DEFAULT rule: it must not accept any wrong draft in
+full, its accepted prefix must be a prefix of the stock serial trace, and the honest
+draft must be accepted in full.
 
-    OMP_NUM_THREADS=2 PYTHONHASHSEED=0 python analysis/proof_fastpath/spec_adversarial.py
+    OMP_NUM_THREADS=2 PYTHONHASHSEED=0 python analysis/proof_fastpath/spec_adversarial.py [--machine fp32]
 """
+import argparse
 import json
 import os
 import sys
@@ -20,13 +27,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tier2_sound as TS  # noqa: E402
 T = TS.T
-sys.path.insert(0, T.PKG64)
-from c4vm_minflop import isa  # noqa: E402
-import c4vm_minflop.api as api  # noqa: E402
-from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM, _MASK32, DT  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "specdecode"))
+import run_tier2 as RT  # noqa: E402
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--machine", default="fp64", choices=["fp64", "fp32"])
+ARGS, _ = ap.parse_known_args()
+MACHINE = ARGS.machine
+api = RT.pkg(MACHINE)
+if MACHINE == "fp64":
+    from c4vm_minflop import isa  # noqa: E402
+    from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM, _MASK32, DT  # noqa: E402
+else:
+    from c4vm_minflop_fp32 import isa  # noqa: E402
+    from c4vm_minflop_fp32.fp32_limb import (Fp32LimbFullISAVM, _MASK32,  # noqa: E402
+                                             _split32, _join32_int)
 
 M = 0xFFFFFFFF
 assert (isa.OPEN, isa.READ, isa.CLOS, isa.PRTF) == TS.IO_OPS and isa.HALT == TS.HALT
+assert TS.IO_OPS == T.IO_OPS and TS.HALT == T.HALT_OP
 
 
 def sx(v):
@@ -97,33 +116,50 @@ def sim(code, mem0, K, sp0, pre=None, io_as_nop=False, stop_at=None, max_steps=1
 
 def stock_trace(instrs, mem, nsteps):
     """The serial ground truth: the SHIPPED step() with its own CAM, B=1, from boot."""
-    vm = Fp64WholeFullISAVM(instrs, B=1, device="cpu", mask=_MASK32, files={},
-                            mem_init=mem, neural_stdin=True)
-    api._install_compiler_abi(vm)
-    z = lambda v: torch.full((1,), float(v), dtype=DT)
-    vm.PC = z(0); vm.SP = z(api.STACK_TOP); vm.BP = z(api.STACK_TOP); vm.AX = z(0)
+    if MACHINE == "fp64":
+        vm = Fp64WholeFullISAVM(instrs, B=1, device="cpu", mask=_MASK32, files={},
+                                mem_init=mem, neural_stdin=True)
+        api._install_compiler_abi(vm)
+        z = lambda v: torch.full((1,), float(v), dtype=DT)
+        vm.PC = z(0); vm.SP = z(api.STACK_TOP); vm.BP = z(api.STACK_TOP); vm.AX = z(0)
+        get = lambda: tuple(int(getattr(vm, r)[0].round().item()) & M
+                            for r in ("PC", "AX", "SP", "BP"))
+        cur_sp = lambda: int(vm.SP[0].round().item())
+    else:
+        vm = Fp32LimbFullISAVM(instrs, B=1, device="cpu", mask=_MASK32, files={},
+                               mem_init=mem, neural_stdin=True)
+        api._install_compiler_abi(vm)
+        vm.PChi, vm.PClo = _split32(0, 1, vm.device)
+        vm.SPhi, vm.SPlo = _split32(api.STACK_TOP, 1, vm.device)
+        vm.BPhi, vm.BPlo = _split32(api.STACK_TOP, 1, vm.device)
+        vm.AXhi, vm.AXlo = _split32(0, 1, vm.device)
+        get = lambda: tuple(_join32_int(getattr(vm, r + "hi"), getattr(vm, r + "lo")) & M
+                            for r in ("PC", "AX", "SP", "BP"))
+        cur_sp = lambda: _join32_int(vm.SPhi, vm.SPlo)
     out = []
     for _ in range(nsteps):
-        vm.io._cur_sp = int(vm.SP[0].round().item())
+        vm.io._cur_sp = cur_sp()
         vm.step()
-        out.append(tuple(int(getattr(vm, r)[0].round().item()) & M
-                         for r in ("PC", "AX", "SP", "BP")))
+        out.append(get())
     return out, bool(vm.halted[0])
 
 
 def run_case(name, instrs, code, mem, dr, K, B=4, note=""):
     pack = T.SegmentPack(K)
-    pack.add_program(dr, 0)
+    pack.add_program(dr, 0, boot=(0, api.STACK_TOP, dict(mem or {})), code=code)
     pack.finalize()
     Mb = max(pack.M, max((len(c[4]) for c in dr.cps), default=1))
-    lanes = T.Tier2Lanes(T.Fp64Adapter(instrs, B, K, Mb, "cpu"), mode="eager")
+    lanes = T.Tier2Lanes(RT.adapter_for(MACHINE, instrs, B, K, Mb, "cpu"), mode="eager")
     mc = {}
-    acc, div, seg_ok, _ = T.verify_pack(pack, lanes, memcheck=mc)
+    acc, div, seg_ok, _ = T.verify_pack(pack, lanes, memcheck=mc, unsafe_register_only=True)
+    rep = {}
+    d_acc, d_rej, _, _ = T.verify_pack(pack, lanes, report=rep)
+    dp = rep["programs"][0]
     serial, serial_halted = stock_trace(instrs, mem, dr.nsteps)
     draft = [tuple(int(v) for v in s) for s in dr.states]
     first_wrong = next((i for i, (a, b) in enumerate(zip(serial, draft)) if a != b), None)
     snd = TS.sound_verify(code, mem, dr, lanes, K, pc0=0, sp0=api.STACK_TOP)
-    rec = dict(case=name, note=note, K=K, steps=dr.nsteps,
+    rec = dict(case=name, machine=MACHINE, note=note, K=K, steps=dr.nsteps,
                tier2_accepted=acc, tier2_divergences=div,
                tier2_all_segments_ok=bool(seg_ok.all()),
                tier2_memcheck_bad_segments=mc.get("bad_segments", []),
@@ -133,17 +169,26 @@ def run_case(name, instrs, code, mem, dr, K, B=4, note=""):
                draft_at_that_step=(None if first_wrong is None else draft[first_wrong]),
                draft_claims_halted=bool(dr.halted), serial_halted_after_same_steps=serial_halted,
                serial_final_ax=serial[-1][1], draft_final_ax=draft[-1][1],
+               default_accepted_prefix=dp["accepted_prefix"],
+               default_complete=dp["complete_and_halted"],
+               default_first_failed_check=dp["first_failed_check"],
                sound_accepted_prefix=snd["accepted_prefix"], sound_ok=snd["ok"],
                sound_failures=[list(map(str, f)) for f in snd["failures"]])
-    # the two properties each row is about
-    rec["UNSOUND_ACCEPT"] = bool(div == 0 and seg_ok.all() and acc == dr.nsteps and
-                                 (first_wrong is not None or
-                                  (dr.halted and not serial_halted)))
+    wrong = first_wrong is not None or (dr.halted and not serial_halted)
     lim = first_wrong if first_wrong is not None else dr.nsteps
-    rec["sound_prefix_is_serial_prefix"] = bool(
-        draft[:snd["accepted_prefix"]] == serial[:snd["accepted_prefix"]]
-        and snd["accepted_prefix"] <= lim
-        and not (snd["halted_verified"] and not serial_halted))
+
+    def prefix_ok(p, complete):
+        return bool(draft[:p] == serial[:p] and p <= lim
+                    and not (complete and dr.halted and not serial_halted))
+    # the properties each row is about
+    rec["UNSOUND_ACCEPT"] = bool(div == 0 and seg_ok.all() and acc == dr.nsteps and wrong)
+    rec["DEFAULT_ACCEPTS_WRONG_DRAFT"] = bool(wrong and dp["complete_and_halted"])
+    rec["default_prefix_is_serial_prefix"] = prefix_ok(dp["accepted_prefix"],
+                                                       dp["complete_and_halted"])
+    rec["sound_prefix_is_serial_prefix"] = prefix_ok(snd["accepted_prefix"],
+                                                     snd["halted_verified"])
+    rec["honest_accepted_in_full"] = bool((not wrong) and dp["complete_and_halted"]
+                                          and dp["accepted_prefix"] == dr.nsteps)
     print(json.dumps(rec, indent=1), flush=True)
     return rec
 
@@ -244,30 +289,38 @@ def main():
         dr = sim(c6, dict(m6 or {}), 8, api.STACK_TOP, io_as_nop=True)
         res.append(run_case("A6_io_op_as_nop", i6, c6, dict(m6 or {}), dr, 8,
                             note="H6: the lane datapath has no I/O intercept"))
-    json.dump(res, open(os.path.join(HERE, "results_spec_adversarial.json"), "w"), indent=1)
-    print("\nSUMMARY")
-    okall = True
+    out = "results_spec_adversarial.json" if MACHINE == "fp64" else \
+        "results_spec_adversarial_fp32.json"
+    json.dump(res, open(os.path.join(HERE, out), "w"), indent=1)
+    print("\nSUMMARY (" + MACHINE + ")")
+    gate = True
     for r in res:
-        expect_unsound = not r["case"].startswith(("A0", "A1b", "A5a"))
-        good = (r["UNSOUND_ACCEPT"] == expect_unsound) and r["sound_prefix_is_serial_prefix"]
-        okall &= good
-        print(f"  {r['case']:36s} tier2 accepts {r['tier2_accepted']}/{r['steps']} div={r['tier2_divergences']}"
-              f" | draft==serial: {r['draft_equals_serial']} | UNSOUND_ACCEPT={r['UNSOUND_ACCEPT']}"
-              f" | sound prefix {r['sound_accepted_prefix']} ok={r['sound_prefix_is_serial_prefix']}"
-              f" {'' if good else '<-- UNEXPECTED'}")
-    print("ALL AS EXPECTED" if okall else "UNEXPECTED RESULT")
-    # The claim this job tests is the soundness of the SHIPPED acceptance rule
-    # (tier2_core.verify_pack): 'every accepted step equals the serial machine'.
-    unsound = [r for r in res if r["UNSOUND_ACCEPT"]]
-    if unsound and okall:
-        r = unsound[0]
-        print(f"PROOF_RESULT: REFUTED verify_pack accepts {r['tier2_accepted']}/{r['steps']} steps "
-              f"of draft {r['case']} (div=0) but draft != stock serial machine at step "
-              f"{r['first_step_where_draft_differs_from_serial']} (serial {r['serial_at_that_step']}, "
-              f"draft {r['draft_at_that_step']}); {len(unsound)} unsound-accept cases "
-              f"{[x['case'] for x in unsound]}; sound_verify rejects all at a serial prefix")
-    else:
-        print("PROOF_RESULT: INCONCLUSIVE adversarial cases did not behave as expected")
+        wrong = not r["draft_equals_serial"] or (r["draft_claims_halted"] and
+                                                  not r["serial_halted_after_same_steps"])
+        good = (r["default_prefix_is_serial_prefix"] and not r["DEFAULT_ACCEPTS_WRONG_DRAFT"]
+                and (wrong or r["case"].startswith(("A1b", "A5a")) or r["honest_accepted_in_full"]))
+        gate &= good
+        print(f"  {r['case']:36s} wrong={wrong!s:5s} | UNSAFE rule accepts "
+              f"{r['tier2_accepted']}/{r['steps']} (UNSOUND_ACCEPT={r['UNSOUND_ACCEPT']}) | "
+              f"DEFAULT prefix {r['default_accepted_prefix']} complete={r['default_complete']} "
+              f"check={r['default_first_failed_check']} serial-prefix="
+              f"{r['default_prefix_is_serial_prefix']} | tier2_sound prefix "
+              f"{r['sound_accepted_prefix']} {'' if good else '<-- GATE FAIL'}")
+    adv = [r for r in res if not r["draft_equals_serial"] or
+           (r["draft_claims_halted"] and not r["serial_halted_after_same_steps"])]
+    adv6 = [r["case"] for r in adv if not r["case"].startswith(("A1b", "A5a"))]
+    unsafe_acc = [r["case"] for r in res if r["UNSOUND_ACCEPT"]]
+    honest = [r for r in res if r["case"].startswith("A0")]
+    if gate and honest and honest[0]["honest_accepted_in_full"]:
+        print(f"PROOF_RESULT: PROVEN [{MACHINE}] default tier-2 acceptance (verify_pack, C0-C7) "
+              f"rejects all {len(adv6)} adversarial drafts {adv6} (accepted prefix == stock serial "
+              f"prefix in every case; first failed checks "
+              f"{[r['default_first_failed_check'] for r in res]}) and accepts the honest draft "
+              f"({honest[0]['steps']} steps) in full; the UNSAFE register-only rule still "
+              f"accepts {unsafe_acc}")
+        return 0
+    print(f"PROOF_RESULT: REFUTED [{MACHINE}] default rule gate failed: "
+          f"{[r['case'] for r in res if not (r['default_prefix_is_serial_prefix'] and not r['DEFAULT_ACCEPTS_WRONG_DRAFT'])]}")
     return 1
 
 
