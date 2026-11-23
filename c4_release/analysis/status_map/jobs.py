@@ -18,7 +18,7 @@ FP64 = f"{WT}/status-map/hf_release/c4-vm-minflop"      # llmvm-fp64 package (mi
 FP32 = f"{WT}/pkg-fp32/hf_release/c4-vm-minflop-fp32"   # llmvm-fp32 package (release/llmvm-fp32 @218b8934)
 Q05 = f"{WT}/pkg-05b/hf_release/llmvm-qwen2.5-0.5b"     # llmvm-qwen2.5-0.5b (release/llmvm-qwen05b @3b550cc2)
 WRAP = f"bash {R}/analysis/status_map/wrap.sh"
-PY = "PYTHONHASHSEED=0 python3"
+PY = "env PYTHONHASHSEED=0 python3"
 
 
 def job(jid, target, claim, cwd, cmd, timeout_s, threads=2, mem_gb=4, gpu=False):
