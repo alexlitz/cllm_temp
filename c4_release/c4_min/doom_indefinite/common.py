@@ -11,13 +11,19 @@ c4_doom's ``interactive_full`` port with C4_DOOM_BOOT=level).  Its main loop
 never exits: each iteration reads one input batch from fd 0, runs one game tic,
 renders, and prints the 320x200 frame as 128,000 hex characters + newline.
 
-Input protocol (the one ``build_interactive_image.run_reference`` uses with the
-native ``c4vm32`` reference): the host appends the batch for frame k — scripted
-``[type, keycode]`` records followed by the ``ff 00`` end-of-batch record — to
-the fd-0 stream before frame k is produced.  Here that rule is a function of
-the program's own output: batch 0 is available at start, batch k+1 becomes
-available at the step that prints frame k's newline.  The same rule runs on the
-reference and on the machine, each from its OWN stdout.
+Input protocol.  ``build_interactive_image.run_reference`` (native ``c4vm32``),
+the Rust verifier and the browser page all feed the batch for frame k —
+scripted ``[type, keycode]`` records followed by the ``ff 00`` end-of-batch
+record — when they NOTICE frame k-1, which is up to one run-slice (1M-5M
+instructions) after its newline.  The program's next fd-0 read comes 56
+instructions after the newline, so in all of them that read finds the stream
+empty and batch k is consumed one tic later.  Here the same timing is a
+deterministic function of the program's own behaviour: batch 0 is available at
+start; the batch for frame k is appended immediately AFTER the first fd-0 read
+that follows frame k-1's newline.  (A first version of this file appended it at
+the newline itself; frames 0-7 matched the committed reference and frame 8, the
+first with a key event, did not.)  The same rule runs on the reference and on
+the machine, each from its OWN stdout and its own reads.
 
 Stdout drain: a frame line is hashed and then removed from the stdout buffer
 (reference and machine each drain their own buffer at their own frame event), so
@@ -99,6 +105,7 @@ class Host:
         self.stdout = stdout             # the executor's own stdout bytearray
         self.loop_script = loop_script
         self.pending = bytearray(batch_for_frame(0, loop_script))
+        self.owed = bytearray()          # appended to ``pending`` after the next read
         self.frames = 0                  # frames emitted so far
         self.scanned = 0                 # stdout bytes already scanned
         self.line_start = 0
@@ -112,6 +119,8 @@ class Host:
     def read_stdin(self, n):
         chunk = bytes(self.pending[:n])
         del self.pending[:len(chunk)]
+        self.pending += self.owed
+        del self.owed[:]
         self.stdin_reads += 1
         if self.on_read:
             self.on_read(len(chunk))
@@ -133,7 +142,7 @@ class Host:
                 k = self.frames
                 self.frame_shas.append((k, sha))
                 self.frames += 1
-                self.pending += batch_for_frame(self.frames, self.loop_script)
+                self.owed += batch_for_frame(self.frames, self.loop_script)
                 # drain everything up to and including this frame's newline
                 self.hash_hex = hashlib.sha256(
                     self.hash_hex.encode() + bytes(buf[:nl + 1])).hexdigest()
@@ -144,13 +153,20 @@ class Host:
                     self.on_frame(k, sha)
 
     def state(self):
-        return dict(pending=bytes(self.pending), frames=self.frames,
+        return dict(pending=bytes(self.pending), owed=bytes(self.owed), frames=self.frames,
                     scanned=self.scanned, line_start=self.line_start,
                     drained=self.drained, hash_hex=self.hash_hex,
                     stdin_reads=self.stdin_reads, loop_script=self.loop_script)
 
     def load_state(self, s):
-        self.pending = bytearray(s["pending"])
+        if "owed" in s:
+            self.pending = bytearray(s["pending"])
+            self.owed = bytearray(s["owed"])
+        else:
+            # checkpoint written by the first version AT a frame newline: what
+            # it had appended at the newline is, under the corrected rule, owed
+            self.pending = bytearray()
+            self.owed = bytearray(s["pending"])
         self.frames = s["frames"]
         self.scanned = s["scanned"]
         self.line_start = s["line_start"]
@@ -160,7 +176,7 @@ class Host:
         self.loop_script = s["loop_script"]
 
     def digest_bytes(self):
-        return repr((bytes(self.pending), self.frames, self.drained,
+        return repr((bytes(self.pending), bytes(self.owed), self.frames, self.drained,
                      self.hash_hex, self.stdin_reads)).encode()
 
 

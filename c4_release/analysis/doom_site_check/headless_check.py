@@ -88,6 +88,7 @@ def main():
     ap.add_argument("--soak", type=float, default=300)
     ap.add_argument("--json", default=os.path.join(HERE, "results", "headless_check.json"))
     ap.add_argument("--skip-gate", action="store_true")
+    ap.add_argument("--query", default="", help='e.g. "?fold=1"')
     a = ap.parse_args()
     os.makedirs(os.path.dirname(a.json), exist_ok=True)
     root = tempfile.mkdtemp(prefix="doom_site_")
@@ -148,17 +149,26 @@ def main():
         # 2. soak of index.html
         pg = br.new_page()
         hook(pg, "index.html")
-        pg.goto(base + "/index.html")
+        crashed = []
+        pg.on("crash", lambda *_: crashed.append(round(time.time(), 1)))
+        pg.goto(base + "/index.html" + a.query)
         keys = ["ArrowUp", "ArrowRight", "ArrowLeft", "Control", "ArrowDown", " "]
         samples = []
         t0 = time.time()
         i = 0
         while time.time() - t0 < a.soak:
             k = keys[i % len(keys)]
-            pg.keyboard.down(k)
-            pg.wait_for_timeout(1500)
-            pg.keyboard.up(k)
-            pg.wait_for_timeout(8500)
+            try:
+                pg.keyboard.down(k)
+                pg.wait_for_timeout(1500)
+                pg.keyboard.up(k)
+                pg.wait_for_timeout(8500)
+            except Exception as e:                       # page crash
+                res["soak_crash"] = dict(t_s=round(time.time() - t0, 1), error=str(e)[:200],
+                                         crash_events=len(crashed),
+                                         browser_connected=br.is_connected())
+                dump()
+                break
             i += 1
             s = pg.evaluate("""() => ({hud: document.getElementById('hud').textContent,
                 status: document.getElementById('status').textContent,
@@ -168,8 +178,12 @@ def main():
             res["soak"] = dict(seconds=round(time.time() - t0, 1), samples=samples)
             dump()
         res["console"] = console
+        res["soak_page"] = "/index.html" + a.query
         dump()
-        br.close()
+        try:
+            br.close()
+        except Exception:
+            pass
     srv.shutdown()
     print(json.dumps({k: v for k, v in res.items() if k != "soak"}, indent=1)[:6000])
     if "soak" in res:

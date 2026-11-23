@@ -68,6 +68,10 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--img", default=C.IMG)
     ap.add_argument("--no-loop-script", action="store_true")
+    ap.add_argument("--from-ckpt", default=None,
+                    help="start from a reference checkpoint instead of step 0")
+    ap.add_argument("--prior-json", default=None,
+                    help="with --from-ckpt: take the rows of earlier frames from here")
     a = ap.parse_args()
     os.makedirs(a.ckpt_dir, exist_ok=True)
     os.chdir(C.WAD_DIR)
@@ -102,6 +106,13 @@ def main():
                            frames=rows), open(a.out + ".tmp", "w"), indent=1)
             os.replace(a.out + ".tmp", a.out)
 
+    if a.from_ckpt:
+        st["t"], st["doom"] = load_ref_checkpoint(ref, pickle.load(open(a.from_ckpt, "rb")))
+        if a.prior_json:
+            rows += [r for r in json.load(open(a.prior_json))["frames"]
+                     if r["frame"] < ref.host.frames]
+        print(f"resumed from {a.from_ckpt}: frames done {ref.host.frames}, "
+              f"t {st['t']:,}", flush=True)
     ref.host.on_read = on_read
     ref.host.on_frame = on_frame
     step = ref.step
@@ -118,8 +129,7 @@ def main():
             print("  checkpoint", p, flush=True)
     ok = all(r["equals_committed_ref"] for r in rows if r["equals_committed_ref"] is not None)
     print("ALL FRAMES EQUAL THE COMMITTED c4vm32 REFERENCE" if ok else "MISMATCH",
-          f"({len(rows)} frames, {st['t']:,} translated steps, "
-          f"{st['t'] / (time.time() - t0):,.0f} steps/s)")
+          f"({len(rows)} frames, at translated step {st['t']:,})")
     sys.exit(0 if ok else 1)
 
 

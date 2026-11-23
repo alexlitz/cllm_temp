@@ -1,0 +1,235 @@
+{
+ "mode": "present",
+ "input": "keys",
+ "cycle_cap": 9000000000000000,
+ "frames": 3335,
+ "null_returns": 0,
+ "error": "RuntimeError: memory access out of bounds | pc=2288",
+ "rows": [
+  {
+   "t_s": 2.044,
+   "frames": 1,
+   "cycle": 150000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 364.6796875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 10.059,
+   "frames": 114,
+   "cycle": 808000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 368.6796875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 20.041,
+   "frames": 256,
+   "cycle": 1648000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 373.6796875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 30.034,
+   "frames": 406,
+   "cycle": 2522000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 379.1796875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 40.032,
+   "frames": 557,
+   "cycle": 3412000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 386.1796875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 50.052,
+   "frames": 692,
+   "cycle": 4204000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 372.46875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 60.057,
+   "frames": 816,
+   "cycle": 4926000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 372.46484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 70.062,
+   "frames": 929,
+   "cycle": 5592000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 372.46484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 80.084,
+   "frames": 1058,
+   "cycle": 6344000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 372.46484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 90.056,
+   "frames": 1196,
+   "cycle": 7158000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 372.46484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 100.038,
+   "frames": 1337,
+   "cycle": 7980000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 374.96484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 110.012,
+   "frames": 1481,
+   "cycle": 8834000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 383.46484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 120.05,
+   "frames": 1635,
+   "cycle": 9732000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 391.46484375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 130.038,
+   "frames": 1780,
+   "cycle": 10578000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 390.79296875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 140.038,
+   "frames": 1927,
+   "cycle": 11446000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 390.79296875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 150.04,
+   "frames": 2077,
+   "cycle": 12320000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 390.79296875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 160.049,
+   "frames": 2218,
+   "cycle": 13156000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 391.29296875,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 170.05,
+   "frames": 2367,
+   "cycle": 14024000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 393.83984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 180.005,
+   "frames": 2514,
+   "cycle": 14882000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 393.83984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 190.02,
+   "frames": 2663,
+   "cycle": 15762000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 397.33984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 200.028,
+   "frames": 2813,
+   "cycle": 16638000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 397.33984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 210.033,
+   "frames": 2959,
+   "cycle": 17494000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 397.33984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 220.042,
+   "frames": 3104,
+   "cycle": 18346000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 397.83984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 230.021,
+   "frames": 3253,
+   "cycle": 19216000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 397.83984375,
+   "stdout_len": 0
+  },
+  {
+   "t_s": 235.572,
+   "frames": 3335,
+   "cycle": 19704000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 397.83984375,
+   "stdout_len": 1
+  }
+ ]
+}
