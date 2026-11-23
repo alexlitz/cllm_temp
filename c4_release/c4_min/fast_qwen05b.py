@@ -388,8 +388,12 @@ class LaneStepper:
         torch.cuda.synchronize()
         self.graph = torch.cuda.CUDAGraph()
         self.use_graph_now = True
+        if self.stepfn is not self.step:                 # --compile: compile for these shapes on a real step
+            self.stepfn()
+            self.emitted += 1
+            torch.cuda.synchronize()
         with torch.cuda.graph(self.graph):
-            self.step()
+            self.stepfn()
         self.captures += 1
 
     def _grow(self):

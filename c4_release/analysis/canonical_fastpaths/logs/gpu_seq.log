@@ -182,3 +182,33 @@ gpu 0
  "peak_rss_mib": 1216.6875,
  "not_exact": []
 }
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 768, in <module>
+    if not a.ids and len(prompt) + len(expected) <= a.min_total:
+^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 754, in main
+    r.logits = logits
+           ^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 685, in stage_lanes
+    cap = full if a.fixed_cap else min(full, max(len(w[1]) for w in bt) + 512)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 659, in wait_gpu
+    raise RuntimeError(f'no {need_mib} MiB free on {device} within {minutes} min')
+RuntimeError: no 7062.333557128906 MiB free on cuda:0 within 30 min
+{"lanes": 22, "exact": 22, "cap_start": 331, "cap": 331, "graph_captures": 1, "setup_seconds": 3.2041890304535627, "run_seconds": 1.176554536446929, "token_forwards": 179, "useful_tokens": 3382, "lane_slots_computed": 3938, "useful_tokens_per_s": 772.0150582547947, "ms_per_token_forward": 6.572930371211894}
+{"lanes": 22, "exact": 22, "cap_start": 605, "cap": 605, "graph_captures": 1, "setup_seconds": 0.9883078448474407, "run_seconds": 2.0633255671709776, "token_forwards": 389, "useful_tokens": 5972, "lane_slots_computed": 8558, "useful_tokens_per_s": 1956.984733644657, "ms_per_token_forward": 5.30417883591511}
+{"lanes": 22, "exact": 22, "cap_start": 797, "cap": 1594, "graph_captures": 2, "setup_seconds": 1.3880927115678787, "run_seconds": 6.546073654666543, "token_forwards": 879, "useful_tokens": 13532, "lane_slots_computed": 19338, "useful_tokens_per_s": 1705.5351974453652, "ms_per_token_forward": 7.4471827698140425}
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 851, in <module>
+    rep['peak_rss_mib'] = rss_mib()
+    ^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 836, in main
+    ap.add_argument('--plain-device', default='cpu')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 687, in stage_lanes
+    limits = [len(w[2]) + 70 for w in bt]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 659, in wait_gpu
+    free, _tot = torch.cuda.mem_get_info(device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: no 2890.5833892822266 MiB free on cuda:0 within 30 min

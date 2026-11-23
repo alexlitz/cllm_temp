@@ -1,0 +1,107 @@
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py:74: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  self.w = torch.sparse_csr_tensor(torch.from_numpy(crow), torch.from_numpy(c.astype(np.int64)),
+{"id": 0, "desc": "add_0: 654 + 114", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 7.403935823589563, "tokens_per_s": 23.77114067348466}
+{"id": 150, "desc": "div_0: 1162 / 37", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 8.025515483692288, "tokens_per_s": 21.930055503304306}
+{"id": 1005, "desc": "edge_add_zero", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 5.230621529743075, "tokens_per_s": 33.64800894104166}
+{"id": 1031, "desc": "edge_literal_0: 2563", "prompt_tokens": 53, "steps": 2, "tokens": 71, "emitted": 71, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 123, "max_kept_frames": 0, "prefill_tokens": 53, "forwards": 71, "seconds": 1.448108145967126, "tokens_per_s": 49.02948733333885}
+{"id": 1002, "desc": "edge_mul_zero", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 6.011877473443747, "tokens_per_s": 29.275380407775177}
+{"id": 1000, "desc": "edge_zero_add", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 3.7522362377494574, "tokens_per_s": 46.90536225553925}
+{"id": 875, "desc": "expr_mod_0: 55%8+1", "prompt_tokens": 101, "steps": 8, "tokens": 281, "emitted": 281, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 381, "max_kept_frames": 0, "prefill_tokens": 101, "forwards": 281, "seconds": 7.731791051104665, "tokens_per_s": 36.34345498251051}
+{"id": 825, "desc": "expr_paren_0: (4+16)*20", "prompt_tokens": 101, "steps": 8, "tokens": 281, "emitted": 281, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 381, "max_kept_frames": 0, "prefill_tokens": 101, "forwards": 281, "seconds": 7.707321697846055, "tokens_per_s": 36.458838882841796}
+{"id": 550, "desc": "func_identity_0: identity(70)", "prompt_tokens": 141, "steps": 11, "tokens": 386, "emitted": 386, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 526, "max_kept_frames": 0, "prefill_tokens": 141, "forwards": 386, "seconds": 8.398260198533535, "tokens_per_s": 45.96190054547268}
+{"id": 675, "desc": "func_min_0: min(13, 57)", "prompt_tokens": 237, "steps": 20, "tokens": 701, "emitted": 701, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 1, "max_context": 936, "max_kept_frames": 13, "prefill_tokens": 929, "forwards": 701, "seconds": 20.37176649644971, "tokens_per_s": 34.41036888588758}
+{"id": 625, "desc": "func_square_0: square(8)", "prompt_tokens": 173, "steps": 15, "tokens": 526, "emitted": 526, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 698, "max_kept_frames": 0, "prefill_tokens": 173, "forwards": 526, "seconds": 19.52219844609499, "tokens_per_s": 26.943686770339912}
+{"id": 400, "desc": "if_eq_0: 49 == 49", "prompt_tokens": 109, "steps": 7, "tokens": 246, "emitted": 246, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 354, "max_kept_frames": 0, "prefill_tokens": 109, "forwards": 246, "seconds": 7.234302267432213, "tokens_per_s": 34.004661528653095}
+{"id": 375, "desc": "if_lt_0: 50 < 44", "prompt_tokens": 109, "steps": 7, "tokens": 246, "emitted": 246, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 354, "max_kept_frames": 0, "prefill_tokens": 109, "forwards": 246, "seconds": 8.175088705495, "tokens_per_s": 30.0914166025682}
+{"id": 475, "desc": "loop_countdown_0: countdown from 10", "prompt_tokens": 245, "steps": 165, "tokens": 5776, "emitted": 5776, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 8, "max_context": 1259, "max_kept_frames": 9, "prefill_tokens": 4725, "forwards": 5776, "seconds": 166.70791396684945, "tokens_per_s": 34.64742532348273}
+{"id": 525, "desc": "loop_pow2_0: 2^2", "prompt_tokens": 341, "steps": 65, "tokens": 2276, "emitted": 2276, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 3, "max_context": 1495, "max_kept_frames": 13, "prefill_tokens": 2554, "forwards": 2276, "seconds": 90.35346049070358, "tokens_per_s": 25.189959384391}
+{"id": 200, "desc": "mod_0: 390 % 19", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 8.301147622987628, "tokens_per_s": 21.20188773810249}
+{"id": 950, "desc": "nested_quad_0: quad(10)", "prompt_tokens": 245, "steps": 31, "tokens": 1086, "emitted": 1086, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 1, "max_context": 1155, "max_kept_frames": 15, "prefill_tokens": 1015, "forwards": 1086, "seconds": 38.79886525683105, "tokens_per_s": 27.99050933090873}
+{"id": 700, "desc": "rec_factorial_0: 0!", "prompt_tokens": 285, "steps": 16, "tokens": 561, "emitted": 561, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 845, "max_kept_frames": 0, "prefill_tokens": 285, "forwards": 561, "seconds": 19.814572555944324, "tokens_per_s": 28.31249568548989}
+{"id": 775, "desc": "rec_power_0: 2^4", "prompt_tokens": 325, "steps": 110, "tokens": 3851, "emitted": 3851, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 5, "max_context": 2319, "max_kept_frames": 45, "prefill_tokens": 7025, "forwards": 3851, "seconds": 155.12832760065794, "tokens_per_s": 24.824608500347598}
+{"id": 50, "desc": "sub_0: 827 - 26", "prompt_tokens": 77, "steps": 5, "tokens": 176, "emitted": 176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 252, "max_kept_frames": 0, "prefill_tokens": 77, "forwards": 176, "seconds": 3.952499048784375, "tokens_per_s": 44.52878997001411}
+{"id": 250, "desc": "var_simple_0: x = 990", "prompt_tokens": 125, "steps": 9, "tokens": 316, "emitted": 316, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 440, "max_kept_frames": 0, "prefill_tokens": 125, "forwards": 316, "seconds": 10.999640917405486, "tokens_per_s": 28.728210527306537}
+{"id": 325, "desc": "var_update_0: x=50, x=x+7", "prompt_tokens": 189, "steps": 17, "tokens": 596, "emitted": 596, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 0, "max_context": 784, "max_kept_frames": 0, "prefill_tokens": 189, "forwards": 596, "seconds": 19.320619482547045, "tokens_per_s": 30.84787216778357}
+{
+ "stage": "longrun",
+ "set": "corpus88",
+ "config": {
+  "device": "cpu",
+  "dtype": "float32",
+  "linear": "csr",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 1,
+  "shard": [
+   2,
+   4
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 1.3867009077221155,
+ "host_start": {
+  "loadavg": [
+   194.58740234375,
+   181.28271484375,
+   163.6708984375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21785,
+    "util_pct": 68
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 19896,
+    "util_pct": 96
+   }
+  ]
+ },
+ "programs": 22,
+ "exact": 22,
+ "steps": 526,
+ "tokens": 18432,
+ "generate_seconds": 624.3900704998523,
+ "total_seconds": 627.8357070516795,
+ "tokens_per_s": 29.520008198151448,
+ "compactions": 18,
+ "host_end": {
+  "loadavg": [
+   182.1689453125,
+   188.23388671875,
+   177.9521484375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21799,
+    "util_pct": 8
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 20235,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 821.95703125,
+ "not_exact": []
+}
