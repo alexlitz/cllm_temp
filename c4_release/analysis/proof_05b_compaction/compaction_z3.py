@@ -188,6 +188,9 @@ def main():
     r = s.check(); print(f"{'OK  ' if r == sat else 'FAIL'} necessity: without the seed rule Inv(K) can fail: {r}")
     ok &= r == sat
     print("ALL LEMMAS HOLD" if ok else "SOME LEMMA FAILED")
+    print("PROOF_RESULT: PROVEN G0-G5 compaction invariant lemmas unsat for unbounded history "
+          "(uninterpreted st/wr/lw/inC/inK), sanity sat, necessity of tail>=2,R2,R3,R4,seed sat"
+          if ok else "PROOF_RESULT: REFUTED some compaction lemma did not return the expected result (see log)")
     return 0 if ok else 1
 
 

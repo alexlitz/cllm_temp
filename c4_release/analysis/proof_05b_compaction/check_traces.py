@@ -175,29 +175,35 @@ def main():
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--deep-depth", type=int, default=10)
     ap.add_argument("--skip-full", action="store_true")
+    ap.add_argument("--part", choices=["all", "deep", "full3", "full2", "mutants"], default="all",
+                    help="queue sharding: deep = deep-symset runs + R4/no0 check; full3/full2 = "
+                         "full-symset run for that tail; mutants = weakened selections")
     ap.add_argument("--output", type=Path, default=HERE / "results" / "check_traces.json")
     a = ap.parse_args()
     report = dict(depth=a.depth, symbols=SYMS, addresses=list(ADDRS), runs=[])
     ok = True
-    for tail in (3, 2):
+    P = a.part
+    for tail in ((3, 2) if P in ("all", "deep") else ()):
         tot, cex = run(a.deep_depth, "real", tail, a.procs, symset="deep")
         print(f"real select_frames tail={tail} symset=deep depth<={a.deep_depth}: {tot} counterexample={cex}", flush=True)
         report["runs"].append(dict(select="real", symset="deep", depth=a.deep_depth, tail=tail, **tot, counterexample=cex))
         ok &= cex is None
     # R4 is only needed when a store touches bytes 0..3: with no such store,
     # dropping R4 (and the seed clause) must yield no counterexample
-    tot, cex = run(a.mutant_depth, '{"drop":"R4"}', 3, a.procs, symset="no0")
-    print(f"drop R4, symset=no0 (no store to bytes 0..3) depth<={a.mutant_depth}: {tot} counterexample={cex}", flush=True)
-    report["runs"].append(dict(select="drop R4", symset="no0", depth=a.mutant_depth, tail=3, **tot, counterexample=cex))
-    report["r4_only_needed_for_bytes_0_3_bounded"] = cex is None
-    for tail in (() if a.skip_full else (3, 2)):
+    if P in ("all", "deep"):
+        tot, cex = run(a.mutant_depth, '{"drop":"R4"}', 3, a.procs, symset="no0")
+        print(f"drop R4, symset=no0 (no store to bytes 0..3) depth<={a.mutant_depth}: {tot} counterexample={cex}", flush=True)
+        report["runs"].append(dict(select="drop R4", symset="no0", depth=a.mutant_depth, tail=3, **tot, counterexample=cex))
+        report["r4_only_needed_for_bytes_0_3_bounded"] = cex is None
+    fulls = {"all": (3, 2), "full3": (3,), "full2": (2,)}.get(P, ())
+    for tail in (() if a.skip_full else fulls):
         tot, cex = run(a.depth, "real", tail, a.procs)
         print(f"real select_frames tail={tail} depth<={a.depth}: {tot} counterexample={cex}", flush=True)
         report["runs"].append(dict(select="real", tail=tail, **tot, counterexample=cex))
         ok &= cex is None
     for label, spec, tail in (("tail=1", "{}", 1), ("drop R2", '{"drop":"R2"}', 3),
                               ("drop R3", '{"drop":"R3"}', 3), ("drop R4", '{"drop":"R4"}', 3),
-                              ("drop seed rule", '{"drop":"SEED"}', 3)):
+                              ("drop seed rule", '{"drop":"SEED"}', 3)) if P in ("all", "mutants") else ():
         tot, cex = run(a.mutant_depth, spec, tail, a.procs)
         print(f"MUTANT {label}: {tot}\n   counterexample={cex}", flush=True)
         report["runs"].append(dict(select=label, tail=tail, **tot, counterexample=cex))
@@ -205,9 +211,23 @@ def main():
         # reported either way (see the doc: it is conservative, not necessary)
         ok &= (cex is not None) or label == "drop seed rule"
     report["ok"] = ok
+    if a.output == HERE / "results" / "check_traces.json" and P != "all":
+        a.output = HERE / "results" / f"check_traces_{P}.json"
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=1) + "\n")
     print("PASS" if ok else "FAIL")
+    what = {"deep": f"deep symset depth<={a.deep_depth} tail 3 and 2",
+            "full3": f"full symset depth<={a.depth} tail 3", "full2": f"full symset depth<={a.depth} tail 2",
+            "mutants": f"every weakening (tail=1, -R2, -R3, -R4) refuted at depth<={a.mutant_depth}",
+            "all": "all parts"}[P]
+    if ok:
+        print(f"PROOF_RESULT: PROVEN [{what}] every trace over the symbol set, every compaction schedule, "
+              f"real select_frames: reads of every pool byte address + HALT decision equal the full history, "
+              f"no poison, invariant J0-J3 holds" if P != "mutants" else
+              f"PROOF_RESULT: PROVEN [{what}] (checker has teeth)")
+    else:
+        bad = [r for r in report["runs"] if r.get("counterexample")]
+        print(f"PROOF_RESULT: REFUTED [{what}] {bad[:1] if bad else 'a mutant was not caught'}"[:3000])
     return 0 if ok else 1
 
 

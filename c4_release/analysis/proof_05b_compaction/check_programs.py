@@ -254,7 +254,20 @@ def main():
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=1) + "\n")
     print("PASS" if ok else "FAIL", report["seconds"], "s")
-    return 0 if ok else 1
+    if not ok:
+        first = next((r["counterexamples"][0] for r in report["runs"] if r["counterexamples"]), None)
+        print(f"PROOF_RESULT: REFUTED real driver + real select_frames changed the stream: {first}"[:3000])
+        return 1
+    if a.mode != "exhaustive":
+        print(f"PROOF_RESULT: INCONCLUSIVE {a.mode} mode is a sampled battery "
+              f"({report['runs'][0].get('programs')} programs, no counterexample)")
+        return 1
+    r0 = report["runs"][0]
+    print(f"PROOF_RESULT: PROVEN every program of 1..{a.max_len} instructions over the {len(ALPHABET)}-symbol "
+          f"alphabet (+HALT) that halts within {a.max_steps} steps ({r0['halting']} of {r0['programs']}): "
+          f"real run_longrun + real select_frames with the abstract machine as the model emits exactly the "
+          f"ISA-oracle stream under every config (compact_every,tail) in {CONFIGS}")
+    return 0
 
 
 if __name__ == "__main__":

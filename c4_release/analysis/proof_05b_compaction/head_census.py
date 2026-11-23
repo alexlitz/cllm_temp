@@ -32,11 +32,11 @@ from __future__ import annotations
 import argparse, json, math, os, sys
 from pathlib import Path
 
-os.environ.setdefault("OMP_NUM_THREADS", "8")
+os.environ.setdefault("OMP_NUM_THREADS", "4")
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 import torch                                                      # noqa: E402
-torch.set_num_threads(8)
+torch.set_num_threads(int(os.environ["OMP_NUM_THREADS"]))
 
 HD, HALF = 64, 32
 SEL_PAIRS = (0, 1, 2, 3)
@@ -446,7 +446,14 @@ def main():
     print(json.dumps({k: report[k] for k in ("kinds", "holes", "key_rules")}, indent=1))
     print(json.dumps({k: v for k, v in report["dataflow"].items() if "per_row" not in k}, indent=1))
     print("PASS" if not holes else "HOLES")
-    return 0 if not holes else 1
+    if holes:
+        print(f"PROOF_RESULT: REFUTED read classification has holes: {holes}"[:3000])
+        return 1
+    print(f"PROOF_RESULT: PROVEN every attention head of the built llmvm-qwen2.5-0.5b weights is one of "
+          f"{sorted(kinds)} ({kinds}); 0 holes; dataflow D1/D2/D3 and the FFN key rules equal absmachine's "
+          f"K1-K5 -- under assumptions S1 (FIXED heads attend exactly at the decoded distance), "
+          f"S3 (RMSNorm = per-row scale), E1 (row-enable table)")
+    return 0
 
 
 if __name__ == "__main__":

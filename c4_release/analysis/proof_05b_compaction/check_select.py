@@ -86,6 +86,24 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     rows = []
+    try:
+        _run(a, rows)
+    except AssertionError as e:
+        print(f"PROOF_RESULT: REFUTED select_frames violates a closure rule or the characterisation: {e!r}"[:2000])
+        return 1
+    out = dict(rows=rows, total_checked=sum(r["checked"] for r in rows), ok=True,
+               seconds=round(time.time() - t0, 1))
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    a.output.write_text(json.dumps(out, indent=1) + "\n")
+    print("PASS", out["total_checked"], "contexts", out["seconds"], "s")
+    print(f"PROOF_RESULT: PROVEN real select_frames satisfies R1(tail>=2),R2,R3,R4,seed closure, "
+          f"never asserts, equals the block characterisation and is idempotent for every context "
+          f"over indices 1..n, n<={a.max_n}, every store/live pattern (4^n states), tail in {{2,3}}: "
+          f"{out['total_checked']} contexts")
+    return 0
+
+
+def _run(a, rows):
     with Pool(a.procs) as pool:
         for tail in (2, 3):
             for n in range(1, a.max_n + 1):
@@ -93,12 +111,7 @@ def main():
                 c, s = sum(r[0] for r in res), sum(r[1] for r in res)
                 rows.append(dict(tail=tail, n=n, inputs=4 ** n, checked=c, precondition_excluded=s))
                 print(rows[-1], flush=True)
-    out = dict(rows=rows, total_checked=sum(r["checked"] for r in rows), ok=True,
-               seconds=round(time.time() - t0, 1))
-    a.output.parent.mkdir(parents=True, exist_ok=True)
-    a.output.write_text(json.dumps(out, indent=1) + "\n")
-    print("PASS", out["total_checked"], "contexts", out["seconds"], "s")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
