@@ -66,8 +66,8 @@ Three kinds of lemma are built on these facts:
 | V | All 151,628 non-VM embedding rows equal row 0, and all rows share ONE plus the 3 anchors | every row | EXH | `05bstep-decode-lemma` | **PROVEN** |
 | D | Head lanes in BOX_0.25(target, own) ⇒ argmax over 151,936 tokens = target. Worst margin after the fp32 any-order error bound: 0.435 | 69,123 grammar (target, own) pairs × 309 competitors; exact interval | EXH | `05bstep-decode-lemma` | **PROVEN** |
 | F | Under H_F(0.01), the L2 fetch heads give every non-matching row a softmax weight of exactly 0 | all 2^16 PCs × all key patterns × Δ ≤ 4096 (gap 2961, 370 nats) and Δ ≤ 8192 (gap 2235, 279 nats); positions ≤ 2^20 | EXH (vertex enumeration of a multilinear bound) | `05bstep-fetch-lemma`, `-D8192` | **PROVEN** |
-| Z | Given AZB = exact pat(AX), the ZAX lane = [AX == 0] within 2.7e-4, any summation order | all 2^32 AX values through 33 popcount classes. The reduction is asserted structurally: single writer unit, symmetric gate | EXH + interval | `05bstep-zax-lemma` | Z_STATUS |
-| B | Byte ripple = 32-bit add, and SUB = add of the complement + 1. The model's carry rule `CA ∨ (t=255 ∧ r'≠t)` = true carry. Lexicographic per-byte compare (byte 3 signed) = signed 32-bit <, >, ==. Bitwise operations are byte-parallel | all 32-bit operands | Z3 (bit-vector unsat) | `05bstep-z3-bridge` | B_STATUS |
+| Z | Given AZB = exact pat(AX), the ZAX lane = [AX == 0] within 2.7e-4, any summation order | all 2^32 AX values through 33 popcount classes. The reduction is asserted structurally: single writer unit, symmetric gate | EXH + interval | `05bstep-zax-lemma` | **PROVEN** |
+| B | Byte ripple = 32-bit add, and SUB = add of the complement + 1. The model's carry rule `CA ∨ (t=255 ∧ r'≠t)` = true carry. Lexicographic per-byte compare (byte 3 signed) = signed 32-bit <, >, ==. Bitwise operations are byte-parallel | all 32-bit operands | Z3 (bit-vector unsat) | `05bstep-z3-bridge` | **PROVEN** |
 
 **Decode lemma D in more detail.** The box is the nominal emission code ± 0.25:
 
@@ -124,7 +124,17 @@ A structural fact used by the ADD/SUB composition is checked on the npz: layers 
 23 and the head read none of the lanes A2B, B2B, A2, B2, TLO, THI, TCARRY, CA or EQ. So
 the previous byte's operands reach the emission only through CIN.
 
-Unit results: RESULT_UNITS
+Unit results at the time of writing (2026-11-23):
+
+- **PROVEN** — the comparison units: `cmpbyte` (6 ops × 4 bytes), `cmpcomb` (6 ops, 4
+  contexts) and `cmpzero` (6 ops × 3 bytes). That is 48 jobs, 0 failures.
+- **Queued** — `bw` (12), `alu` (8, carry included), the `reg` batches (31) and the
+  `markers` batches (3).
+- Every queued unit passed a smoke slice of its domain.
+
+A new unit, `marker:OP:k`, was added for this run. It sets the marker row's own token (the
+layer-0 embedding) to every byte value 0–255. It covers offsets 5, 10, 15, 20, 25
+(MST/MNP) and 34 for 29 ops (jobs `05bstep-markers-{a,b,c}`).
 
 ## 3. Batteries (evidence, not proof)
 
@@ -136,7 +146,9 @@ Unit results: RESULT_UNITS
     instruction and checks all 35 tokens (+HALT) against `p05b_spec.step`. The spec is
     cross-checked against `byte_memory_oracle_divmod.byte_ref_steps`.
 - **Hypothesis battery** (`p05b_hyp_battery.py`: 34 gate programs + 300 random
-  programs). It checks that H_DEC and H_F hold on every row: RESULT_HYP
+  programs). It checks that H_DEC and H_F hold on every row. The full run is **queued**
+(`05bstep-hyp-battery`). The 3-program smoke passed: H_DEC holds on 2,068 rows; H_F query
+deviation 0.0, anchor deviation 0.0, other rows ≤ 2e-9.
 - **Multiple reference contexts** per unit (H_ROW evidence), as listed in the table
   above.
 
@@ -159,7 +171,7 @@ The smoke attribution (`p05b_coo_attrib.py`) looked at 4 of these positions:
   dependence enters upstream of the head, as lemma D predicts it must.
 - The first divergence at the row is in L9.mlp (IMMB lane) or L23.attn (CPAXB lanes).
 
-The full attribution is queued (`05bstep-coo-attrib`): RESULT_COO
+The full attribution of all 37 positions is **queued** (`05bstep-coo-attrib`).
 
 ## 5. Composition
 
@@ -175,7 +187,7 @@ token(r) = ref(r)  <=  D (PROVEN, any order)  ∧  head lanes of x_r ∈ BOX(ref
        EQ..GE AX byte 0                                  cmpbyte ∧ cmpcomb ∧ B3    (PROVEN | H_ROW, H_NOM)
        EQ..GE AX bytes 1-3                               cmpzero                   (PROVEN | H_ROW, H_NOM)
        BZ/BNZ PC bytes                                   Z ∧ reg:bz/bnz (both AX cases)
-       markers (offsets 0,5,10,15,20,25,34; HALT)        BATTERY (e2e) -- constant emissions, not unit-checked
+       markers (offsets 5,10,15,20,25,34)                marker:OP:k (queued) ; offset-0 PC marker and HALT: BATTERY (e2e)
        STK' = mem[sp'] bytes, LI/LC AX, LEV              out of scope (long-range memory attention)
        MUL / SHL / SHR AX bytes                          BATTERY only (see below)
   32-bit value correct  <=  per-byte units ∧ B1 (ripple) / B3 (compare) / B4 (bitwise)   (Z3 PROVEN)
@@ -198,9 +210,8 @@ row-context invariance.
   (2^64 points). A proof needs a per-column decomposition (MUL: 528 bit-products into 8
   column sums and digit thresholds) or a per-count decomposition (shifts), with fp32
   column-sum bounds. This was not done in this pass.
-- **Markers.** These are operand-independent constants. They are covered by the e2e
-  sweeps and by D, but no exhaustive lemma over own-token or context variation was
-  written for them.
+- **Markers.** The `marker` units (queued) vary the own token exhaustively, but not the
+  rest of the context. The offset-0 PC marker and HALT rows are battery-only.
 - **H_ROW across contexts.** Proving it would need per-head exact-selection lemmas like
   F for every copy head in layers 0–6. That is the same machinery as F, but there are
   about 60 heads, each with its own hypotheses.
@@ -248,4 +259,117 @@ python3 p05b_units_batch.py --contexts 1 carryk:psh:12 carryk:psh:13 carryk:psh:
 
 ## STATUS_TABLE
 
-STATUS_TABLE_BODY
+Snapshot of `~/c4_runs/proof_queue/done/` at the time of writing:
+
+| job | verdict |
+|---|---|
+| `05bstep-coo-locate` | INCONCLUSIVE |
+| `05bstep-decode-lemma` | PROVEN |
+| `05bstep-fetch-lemma` | PROVEN |
+| `05bstep-fetch-lemma-D8192` | PROVEN |
+| `05bstep-unit-cmpbyte-eq-0` | PROVEN |
+| `05bstep-unit-cmpbyte-eq-1` | PROVEN |
+| `05bstep-unit-cmpbyte-eq-2` | PROVEN |
+| `05bstep-unit-cmpbyte-eq-3` | PROVEN |
+| `05bstep-unit-cmpbyte-ge-0` | PROVEN |
+| `05bstep-unit-cmpbyte-ge-1` | PROVEN |
+| `05bstep-unit-cmpbyte-ge-2` | PROVEN |
+| `05bstep-unit-cmpbyte-ge-3` | PROVEN |
+| `05bstep-unit-cmpbyte-gt-0` | PROVEN |
+| `05bstep-unit-cmpbyte-gt-1` | PROVEN |
+| `05bstep-unit-cmpbyte-gt-2` | PROVEN |
+| `05bstep-unit-cmpbyte-gt-3` | PROVEN |
+| `05bstep-unit-cmpbyte-le-0` | PROVEN |
+| `05bstep-unit-cmpbyte-le-1` | PROVEN |
+| `05bstep-unit-cmpbyte-le-2` | PROVEN |
+| `05bstep-unit-cmpbyte-le-3` | PROVEN |
+| `05bstep-unit-cmpbyte-lt-0` | PROVEN |
+| `05bstep-unit-cmpbyte-lt-1` | PROVEN |
+| `05bstep-unit-cmpbyte-lt-2` | PROVEN |
+| `05bstep-unit-cmpbyte-lt-3` | PROVEN |
+| `05bstep-unit-cmpbyte-ne-0` | PROVEN |
+| `05bstep-unit-cmpbyte-ne-1` | PROVEN |
+| `05bstep-unit-cmpbyte-ne-2` | PROVEN |
+| `05bstep-unit-cmpbyte-ne-3` | PROVEN |
+| `05bstep-unit-cmpcomb-eq` | PROVEN |
+| `05bstep-unit-cmpcomb-ge` | PROVEN |
+| `05bstep-unit-cmpcomb-gt` | PROVEN |
+| `05bstep-unit-cmpcomb-le` | PROVEN |
+| `05bstep-unit-cmpcomb-lt` | PROVEN |
+| `05bstep-unit-cmpcomb-ne` | PROVEN |
+| `05bstep-unit-cmpzero-eq-1` | PROVEN |
+| `05bstep-unit-cmpzero-eq-2` | PROVEN |
+| `05bstep-unit-cmpzero-eq-3` | PROVEN |
+| `05bstep-unit-cmpzero-ge-1` | PROVEN |
+| `05bstep-unit-cmpzero-ge-2` | PROVEN |
+| `05bstep-unit-cmpzero-ge-3` | PROVEN |
+| `05bstep-unit-cmpzero-gt-1` | PROVEN |
+| `05bstep-unit-cmpzero-gt-2` | PROVEN |
+| `05bstep-unit-cmpzero-gt-3` | PROVEN |
+| `05bstep-unit-cmpzero-le-1` | PROVEN |
+| `05bstep-unit-cmpzero-le-2` | PROVEN |
+| `05bstep-unit-cmpzero-le-3` | PROVEN |
+| `05bstep-unit-cmpzero-lt-1` | PROVEN |
+| `05bstep-unit-cmpzero-lt-2` | PROVEN |
+| `05bstep-unit-cmpzero-lt-3` | PROVEN |
+| `05bstep-unit-cmpzero-ne-1` | PROVEN |
+| `05bstep-unit-cmpzero-ne-2` | PROVEN |
+| `05bstep-unit-cmpzero-ne-3` | PROVEN |
+| `05bstep-z3-bridge` | PROVEN |
+| `05bstep-zax-lemma` | PROVEN |
+| `05bstep-coo-attrib` | queued |
+| `05bstep-hyp-battery` | queued |
+| `05bstep-markers-a` | queued |
+| `05bstep-markers-b` | queued |
+| `05bstep-markers-c` | queued |
+| `05bstep-reg-add-PC` | queued |
+| `05bstep-reg-add-SP` | queued |
+| `05bstep-reg-adj-SP` | queued |
+| `05bstep-reg-bnz-PC-ax0` | queued |
+| `05bstep-reg-bnz-PC-axnz` | queued |
+| `05bstep-reg-bz-PC-ax0` | queued |
+| `05bstep-reg-bz-PC-axnz` | queued |
+| `05bstep-reg-ent-BP` | queued |
+| `05bstep-reg-ent-SP` | queued |
+| `05bstep-reg-imm-AX` | queued |
+| `05bstep-reg-imm-BP` | queued |
+| `05bstep-reg-imm-PC` | queued |
+| `05bstep-reg-imm-SP` | queued |
+| `05bstep-reg-jmp-PC` | queued |
+| `05bstep-reg-jsr-MADDR` | queued |
+| `05bstep-reg-jsr-MVAL` | queued |
+| `05bstep-reg-jsr-PC` | queued |
+| `05bstep-reg-jsr-SP` | queued |
+| `05bstep-reg-lea-AX` | queued |
+| `05bstep-reg-li-PC` | queued |
+| `05bstep-reg-psh-AX` | queued |
+| `05bstep-reg-psh-MADDR` | queued |
+| `05bstep-reg-psh-MVAL` | queued |
+| `05bstep-reg-psh-PC` | queued |
+| `05bstep-reg-psh-SP` | queued |
+| `05bstep-reg-psh-STK` | queued |
+| `05bstep-reg-sc-MADDR` | queued |
+| `05bstep-reg-sc-SP` | queued |
+| `05bstep-reg-si-MADDR` | queued |
+| `05bstep-reg-si-MVAL` | queued |
+| `05bstep-reg-si-SP` | queued |
+| `05bstep-unit-alu-add-0` | queued |
+| `05bstep-unit-alu-add-1` | queued |
+| `05bstep-unit-alu-add-2` | queued |
+| `05bstep-unit-alu-add-3` | queued |
+| `05bstep-unit-alu-sub-0` | queued |
+| `05bstep-unit-alu-sub-1` | queued |
+| `05bstep-unit-alu-sub-2` | queued |
+| `05bstep-unit-alu-sub-3` | queued |
+| `05bstep-unit-bw-and-0` | queued |
+| `05bstep-unit-bw-and-1` | queued |
+| `05bstep-unit-bw-and-2` | queued |
+| `05bstep-unit-bw-and-3` | queued |
+| `05bstep-unit-bw-or-0` | queued |
+| `05bstep-unit-bw-or-1` | queued |
+| `05bstep-unit-bw-or-2` | queued |
+| `05bstep-unit-bw-or-3` | queued |
+| `05bstep-unit-bw-xor-0` | queued |
+| `05bstep-unit-bw-xor-1` | queued |
+| `05bstep-unit-bw-xor-2` | queued |
+| `05bstep-unit-bw-xor-3` | queued |
