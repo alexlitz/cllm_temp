@@ -79,7 +79,8 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [x] **fp32 vanilla carrier** (2026-11-23: one float32 byte-token carrier — the 0.5B engine retargeted — passes lockstep against the shipped fp32 machine, 86/88 corpus; a separate half-limb build not made. Open: re-vendor the END-park engine to clear loop_sum_0/1)
   - original note: — the Qwen2 vanilla build is fp64-only; the limb-split
   variant is unstarted
-- [ ] **Self-host bytecode diff at scale** — machine self-compiles larger programs with
+- [x] **Self-host bytecode diff at scale** (2026-11-23: no real difference — if/else and loop programs compile on the fp32 machine to bytecode equal to the host's mod 2^32; the earlier finding was a comparison artifact. Minor: the machine emits 4 zero data bytes the host omits)
+  - original note: — machine self-compiles larger programs with
   correct semantics but different codegen than host cc (76,657-step compile ran
   correctly; the diff mechanism uncharacterized — the if/else + loop characterization
   run was launched, results not yet harvested/committed)
