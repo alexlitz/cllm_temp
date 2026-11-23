@@ -139,8 +139,8 @@ def fp_lemmas(K, sort, tag, expect):
             ne(z3.fpAdd(RTP, s01, t[2]), z3.fpAdd(RTN, s01, t[2])),
             ne(z3.fpAdd(RTP, s012, t[3]), z3.fpAdd(RTN, s012, t[3])))
         check(f"ZC[{tag}] compose: every product and left-to-right partial sum exact", [inexact])
-        check(f"ZC[{tag}] compose == LE word (left-to-right, right-to-left, pairwise)",
-              [z3.Or(ne(wide(lr), word), ne(wide(rl), word), ne(wide(pw), word))])
+        for oname, expr in (("left-to-right", lr), ("right-to-left", rl), ("pairwise", pw)):
+            check(f"ZC[{tag}] compose == LE word ({oname})", [ne(wide(expr), word)])
     else:
         check(f"ZF[{tag}] compose == LE word (EXPECT-SAT: precision counterexample)",
               [ne(wide(lr), word)], expect="sat")
