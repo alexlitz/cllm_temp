@@ -156,8 +156,8 @@ def r3_recip(full, chunk=1 << 22, lo=0, hi=1 << 32):
     else:
         edges = torch.tensor([0, 1, 2, 3, 15, 16, 17, 255, 256, 65535, 65536, 0x7FFFFFFF,
                               0x80000000, 0xFFFFFFFE, 0xFFFFFFFF], dtype=torch.int64)
-        gen = iter([torch.cat([torch.arange(0, 1 << 32, 64, dtype=torch.int64)[i::16], edges])
-                    for i in range(16)])
+        gen = (torch.cat([torch.arange(i * 64, 1 << 32, 64 * 128, dtype=torch.int64), edges])
+               for i in range(128))          # same 2^26 stride-64 sample, in 128 slices
     for b in gen:
         bf = b.to(torch.float64)
         x = FW.reciprocal_logsink_batched(bf)
@@ -259,7 +259,7 @@ def main():
     if "--recip-shard" in sys.argv:                   # i/n: divisors [i*2^32/n, (i+1)*2^32/n)
         i, nsh = map(int, sys.argv[sys.argv.index("--recip-shard") + 1].split("/"))
         lo, hi = i * (1 << 32) // nsh, (i + 1) * (1 << 32) // nsh
-        r = r3_recip(True, lo=lo, hi=hi)
+        r = r3_recip(True, chunk=1 << 19, lo=lo, hi=hi)
         print("R3_recip_copy", json.dumps(r), flush=True)
         if r["ok"] and r["divisors_checked"] == hi - lo:
             print(f"PROOF_RESULT: PROVEN tier-2 _recip == shipped reciprocal_logsink_batched "
