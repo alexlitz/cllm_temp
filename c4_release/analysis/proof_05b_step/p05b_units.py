@@ -342,7 +342,15 @@ def mk_reg(op, k, ci, B, name, taken=None):
     if op in (isa.BZ, isa.BNZ):
         ax = 0 if taken else 0x100
     st, R, row_of = ref(op, ci, ref_imm(op, ci), ax=ax)
-    src = a_source(op, role, r)
+    if k >= 26:                       # memory-record rows: MADDR 26..29, MVAL 30..33
+        r = (k - 26) if k < 30 else (k - 30)
+        tab = {isa.PSH: ("CPSPB", "CPAXB", 4), isa.JSR: ("CPSPB", "PCPB2", 4),
+               isa.SI: ("CPSTKB", "CPAXB", 4), isa.SC: ("CPSTKB", "CPAXB", 4)}
+        maddr, mval, Lm = tab[op]
+        src = (maddr, 0, 4) if k < 30 else (mval, 0, 5 if mval == "PCPB2" else 4)
+        role = 5
+    else:
+        src = a_source(op, role, r)
     if op in (isa.BZ, isa.BNZ) and role == 0:
         is_taken = (op == isa.BZ) == (ax == 0)
         src = ("IMMB", 8 * r, 3) if is_taken else ("PREVB", 0, 3)
@@ -355,7 +363,7 @@ def mk_reg(op, k, ci, B, name, taken=None):
     bvec = x7[lane(B, "B_BITS")]
     assert torch.all((bvec - bvec.round()).abs() < 1e-6)
     bval = int(sum(int(round(float(bvec[i]))) << i for i in range(8)))
-    if r == 0:
+    if k in (1, 6, 11, 16, 21, 26, 30):
         cvals = [None]
         c0 = float(x22[B.CIN[0]])
         assert abs(c0 - round(c0)) < 1e-3, c0
@@ -376,7 +384,7 @@ def mk_reg(op, k, ci, B, name, taken=None):
     def setter(X, idx):
         X[:, lane(B, band, off)] = PA[v[idx]]
     u.setter, u.at = setter, {}
-    if r > 0:
+    if cvals != [None]:
         cv = torch.tensor(cvals, dtype=torch.float32)
 
         def setc(x, idx):
