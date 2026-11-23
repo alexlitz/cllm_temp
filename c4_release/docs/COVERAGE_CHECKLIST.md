@@ -38,8 +38,9 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 
 ## B. llmvm-fp64 — full-data gaps (column otherwise complete)
 
-- [ ] **Own-forward loopsum machine gate** — opt-in-skipped (5/5 excludes it); the gate
-  is designed and sim-verified; the machine run is ~5M steps ≈ 2 h detached
+- [x] **Own-forward loopsum machine gate** — PASS 2026-11-23: 143/143 trace rows and
+  44/44 ordered writes exact, 2,630,027 machine-steps, 5,437 s; the `--loop` battery is
+  now 6/6 (`analysis/ownforward/fp64_loop_battery_2026_11_23.log`)
 - [x] **1,096-corpus per-step state traces** — the 1096/1096 compares exit code + stdout,
   NOT per-step register state (matrix cell says so); a per-step full-corpus run at
   ~800 steps/s ≈ 55 h CPU (batched-lane verify would cut it — unmeasured)
