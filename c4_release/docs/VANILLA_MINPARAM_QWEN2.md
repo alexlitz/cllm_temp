@@ -1,5 +1,70 @@
 # VANILLA_MINPARAM_QWEN2 — the min-param machine as a stock Qwen2ForCausalLM
 
+## Current state (2026-11-23, v3 @ branch `vanilla/minparam-qwen2`) — measured only
+
+**Carrier.** `c4_min/vanilla_minparam.py` is a thin entry point over the vendored
+parent engine (`autonomous/qwen05b-base-wip` @ `b9cea02b`: full ISA incl.
+MUL/DIV/MOD/LEA, bytecopy park x10, positional phase compensation), with a
+two-line retarget applied by `c4_min/_vendor_vanilla_carrier.py`: `VBASE` 1,024 and
+`vocab_size` 2,048. Everything else in `c4_min/vmp_*.py` is byte-identical to the
+parent. Config = the real Qwen2.5-0.5B config with only the vocabulary changed:
+hidden 896, 24 layers, 14q/2kv, head 64, FFN 4,864, rope_theta 1e6, tied embeddings.
+Hidden 896 and FFN 4,864 are required by the engine (RMSNorm anchor
+896 = 24²+16²+8²; phase compensation asserts both), so vocabulary is the only free
+dimension. Census: **359,733,120 dense / 281,982 non-zero (0.078%) / 18,997 distinct
+values**; 894 of 896 residual dims used.
+
+**One carrier, not two.** There is no separate fp64 or fp32 "limb-split" Qwen2
+build. The carrier is float32, byte-token, nibble-LUT; it is gated in lockstep
+against BOTH shipped runtime machines (fp64 whole-value and fp32 half-limb), which
+implement the same ISA. A carrier whose internal datapath mirrors the fp32
+machine's 16-bit half-limbs was not built.
+
+**Gates (`c4_min/gate_vanilla_minparam.py`, GPU, input ids only, greedy KV-cache AR loop):**
+- forward guard PASS (no `inputs_embeds`, no non-trivial `attention_mask`);
+- battery **21/21** vs the 32-bit reference (every frame: PC/AX/SP/BP/STK + MEM row),
+  **21/21** PC/AX/SP/BP lockstep vs the shipped fp64 machine, **21/21** vs the
+  shipped fp32 machine — includes `func` (JSR/ENT/LEV; the STK-ENT value row that
+  was open on v1/v2 is exact here), `ent_lea`, `mul`, `div`, `mod`, six compares.
+
+**88-program corpus (`c4_min/corpus_vanilla_minparam.py`, results
+`analysis/vanilla_minparam/corpus88_2026_11_23.jsonl`): 86/88 on all three gates.**
+No program excluded. 3,938 of 4,070 VM steps byte-exact. The two failures are
+`loop_sum_0` (sum 1..18) and `loop_sum_1` (sum 1..17), both first wrong at step 377
+of 455 / 431: the STK row reads 0 where 16 is expected (a memory read ~13k tokens
+back). The parent engine fails the same two programs in its own 88 run
+(`b9cea02b`); this is its documented long-context wall, inherited unchanged.
+Throughput during that run: 138,338 tokens in 6,634 s of per-program wall with two
+processes sharing one busy GPU (about 0.6 steps/s per process; not an isolated
+benchmark).
+
+**Host embedding (`c4_min/host_embed_vanilla_minparam.py`, results
+`analysis/host_fit/results/vanilla_carrier_host_embed.json`).** Measured carrier
+needs: 894 residual dims, 24 layers, 4,102 FFN units in the widest layer, 14 heads
+of dim 64.
+- AI4PD/ProtGPT3-MSA (h512, 8L, FFN 1,024, 8 heads): **does not fit** on any axis.
+- Azurro/APT3-275M-Base (h768, 32L, FFN 2,048, 12 heads): **does not fit** (hidden,
+  FFN, heads; depth alone would).
+- Qwen/Qwen2.5-0.5B: **fits**, and it was executed: the carrier's 289 tensors plus
+  embedding rows 0–2,047 were written into the real checkpoint object and the 14
+  shortest corpus programs ran **14/14 byte-exact inside the host's own forward**,
+  both with the host's other 149,888 token rows retained and with them zeroed.
+  The host's native behaviour is destroyed in both cases (" Paris. It is the
+  largest" → "!!!!!!" / "bsbsbs…"): every layer is overwritten, so nothing of the
+  host survives.
+The matrix's earlier "fits ProtGPT3-MSA / APT3-275M" entries were static fits of
+the d64 census shapes of the min-param machines, not of any runnable model. No
+runnable carrier fits those two hosts.
+
+**PB4S post-mortem (v2, now moot).** The o-column check showed L6 head 4 already
+writes CPSPB; the PB4S copy heads were placed on L6 heads 4–6, so the two identical
+corruption signatures were a head collision, as suspected.
+
+Sections below are the build history (v1/v2); where they conflict with this
+section, this section is current.
+
+---
+
 Status 2026-11-20 (measured only; branch `vanilla/minparam-qwen2`, worktree
 `.claude/worktrees/vanilla-minparam`). This fills the feature-matrix
 "vanilla build to add" cells for llmvm-fp64 (fp32 pending).
@@ -128,3 +193,11 @@ scaling of the (cos, sin) write coefficients vs the decode), re-gate loop
 - PB4S (STK-ENT old-BP row) reverted twice with an identical corruption
   signature — L6-head interplay; needs its own probe session. func remains
   4/4 machine-lockstep with only that STK value row open.
+
+
+## 2026-11-22: v2 corpus — wired subset 14/14
+
+The 24-shortest corpus programs: **14/14 byte-exact** (10 skipped: DIV/MUL/MOD
+unwired — the divide composes when its standalone battery closes; skip is
+explicit). The prior blocker (multi-byte push dying at byte 1) is closed by
+the v2 rebuild: edge_literal_1 (5561) passes. Full-88 run in flight.

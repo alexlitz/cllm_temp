@@ -71,7 +71,8 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [x] **Spec-decode tier-2 on fp32** — the sync-free core is machine-agnostic in design,
   not fp32-run
   - **DONE 2026-11-23:** 660K verify / 252K end-to-end accepted-steps/s (vs 43 serial), 0 divergences, shared GPU
-- [ ] **fp32 vanilla carrier** — the Qwen2 vanilla build is fp64-only; the limb-split
+- [x] **fp32 vanilla carrier** (2026-11-23: one float32 byte-token carrier — the 0.5B engine retargeted — passes lockstep against the shipped fp32 machine, 86/88 corpus; a separate half-limb build not made. Open: re-vendor the END-park engine to clear loop_sum_0/1)
+  - original note: — the Qwen2 vanilla build is fp64-only; the limb-split
   variant is unstarted
 - [ ] **Self-host bytecode diff at scale** — machine self-compiles larger programs with
   correct semantics but different codegen than host cc (76,657-step compile ran
@@ -94,7 +95,8 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 
 ## E. Cross-cutting proofs at less than full scope
 
-- [ ] **Host-embedding: corpus-in-host** — placement mechanisms EXECUTED on the real
+- [x] **Host-embedding: corpus-in-host** (2026-11-23, NEGATIVE for the named hosts: no runnable carrier fits ProtGPT3-MSA or APT3-275M; in-host run done in the real Qwen2.5-0.5B checkpoint, 14/14 short programs byte-exact, host outputs destroyed. Open: a host big enough to keep its own function alongside the VM)
+  - original note: — placement mechanisms EXECUTED on the real
   checkpoints (depth-zero exact, MoE→dense 3.1e-6, padded head 4.1e-5), but the VM
   corpus has never run INSIDE ProtGPT3-MSA or APT3-275M; blocked on the vanilla weights
   (in flight) + host-native outputs preserved/clobbered measurement (unstarted)

@@ -1,0 +1,301 @@
+{
+ "carrier_needs": {
+  "residual_dims": 894,
+  "layers": 24,
+  "max_ffn_units": 4102,
+  "q_heads": 14,
+  "head_dim": 64,
+  "kv_groups": 2,
+  "rope_theta": 1000000.0
+ },
+ "hosts": {
+  "AI4PD/ProtGPT3-MSA": {
+   "axes": {
+    "model_type": "mixtral",
+    "hidden": 512,
+    "layers": 8,
+    "q_heads": 8,
+    "kv_heads": 8,
+    "head_dim": 64,
+    "intermediate": 1024,
+    "vocab": 37,
+    "rope_theta": 1000000.0
+   },
+   "fits": false,
+   "why_not": [
+    "hidden 512 < 894 residual dims used",
+    "layers 8 < 24 used",
+    "FFN 1024 < 4102 units in the widest layer",
+    "heads 8 < 14 used"
+   ]
+  },
+  "Azurro/APT3-275M-Base": {
+   "axes": {
+    "model_type": "llama",
+    "hidden": 768,
+    "layers": 32,
+    "q_heads": 12,
+    "kv_heads": 12,
+    "head_dim": 64,
+    "intermediate": 2048,
+    "vocab": 31980,
+    "rope_theta": 10000.0
+   },
+   "fits": false,
+   "why_not": [
+    "hidden 768 < 894 residual dims used",
+    "FFN 2048 < 4102 units in the widest layer",
+    "heads 12 < 14 used"
+   ]
+  },
+  "Qwen/Qwen2.5-0.5B": {
+   "axes": {
+    "model_type": "qwen2",
+    "hidden": 896,
+    "layers": 24,
+    "q_heads": 14,
+    "kv_heads": 2,
+    "head_dim": 64,
+    "intermediate": 4864,
+    "vocab": 151936,
+    "rope_theta": 1000000.0
+   },
+   "fits": true,
+   "why_not": [],
+   "in_host": {
+    "A_retain_host_rows": {
+     "native_before": [
+      " Paris. It is the largest",
+      " 2 \\) (not",
+      " \n    if n == "
+     ],
+     "native_after": [
+      "!!!!!!",
+      "bsolkien\u4ea4\u4f1a\u4ea4\u4f1a_TRIANGLES\u6e8f",
+      "!!!!!!"
+     ],
+     "native_preserved": false,
+     "corpus_pass": 14,
+     "corpus_n": 14,
+     "rows": [
+      {
+       "desc": "edge_literal_0: 2563",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_literal_1: 5561",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_pow2_0: 2^0",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_pow2_1: 2^1",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_if_zero",
+       "ok": true,
+       "n_ok": 8,
+       "n_ref": 8,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_if_one",
+       "ok": true,
+       "n_ok": 8,
+       "n_ref": 8,
+       "first_bad": null
+      },
+      {
+       "desc": "add_0: 654 + 114",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "add_1: 25 + 759",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "div_0: 1162 / 37",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "div_1: 843 / 31",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_1plus1",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_2minus1",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_add_zero",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_div_one",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      }
+     ],
+     "wall_s": 133.0
+    },
+    "B_zero_host_rows": {
+     "native_before": [
+      " Paris. It is the largest",
+      " 2 \\) (not",
+      " \n    if n == "
+     ],
+     "native_after": [
+      "bsbsbsbsbsbs",
+      "bsbsbsbsbsbs",
+      "bsbsbsbsbsbs"
+     ],
+     "native_preserved": false,
+     "corpus_pass": 14,
+     "corpus_n": 14,
+     "rows": [
+      {
+       "desc": "edge_literal_0: 2563",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_literal_1: 5561",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_pow2_0: 2^0",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_pow2_1: 2^1",
+       "ok": true,
+       "n_ok": 6,
+       "n_ref": 6,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_if_zero",
+       "ok": true,
+       "n_ok": 8,
+       "n_ref": 8,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_if_one",
+       "ok": true,
+       "n_ok": 8,
+       "n_ref": 8,
+       "first_bad": null
+      },
+      {
+       "desc": "add_0: 654 + 114",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "add_1: 25 + 759",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "div_0: 1162 / 37",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "div_1: 843 / 31",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_1plus1",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_2minus1",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_add_zero",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      },
+      {
+       "desc": "edge_div_one",
+       "ok": true,
+       "n_ok": 9,
+       "n_ref": 9,
+       "first_bad": null
+      }
+     ],
+     "wall_s": 125.2
+    }
+   }
+  }
+ }
+}
