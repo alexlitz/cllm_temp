@@ -1,0 +1,75 @@
+{
+ "machine": "fp32",
+ "pairs": 60,
+ "pairs_with_a_negative_operand": 48,
+ "bridged": {
+  "operations": 120,
+  "expected_operations": 120,
+  "differ_from_signed": 0,
+  "machine_vs_reference_register_diffs": 0,
+  "machine_steps": 6328,
+  "steps_per_operation": 52.7,
+  "halted": [
+   true,
+   true
+  ],
+  "wall_s": 273.6,
+  "examples": []
+ },
+ "bare_machine_divmod_negative_control": {
+  "operations": 120,
+  "expected_operations": 120,
+  "differ_from_signed": 86,
+  "machine_vs_reference_register_diffs": 0,
+  "machine_steps": 721,
+  "steps_per_operation": 6.0,
+  "halted": [
+   true,
+   true
+  ],
+  "wall_s": 35.0,
+  "examples": [
+   {
+    "op": "DIV",
+    "x": "0xffffff00",
+    "y": "0x80000000",
+    "machine": "0x1",
+    "signed": "0x0",
+    "sp": "0x10000000"
+   },
+   {
+    "op": "MOD",
+    "x": "0xffffff00",
+    "y": "0x80000000",
+    "machine": "0x7fffff00",
+    "signed": "0xffffff00",
+    "sp": "0x10000000"
+   },
+   {
+    "op": "DIV",
+    "x": "0xffff0000",
+    "y": "0xfffffffe",
+    "machine": "0x0",
+    "signed": "0x8000",
+    "sp": "0x10000000"
+   },
+   {
+    "op": "MOD",
+    "x": "0xffff0000",
+    "y": "0xfffffffe",
+    "machine": "0xffff0000",
+    "signed": "0x0",
+    "sp": "0x10000000"
+   },
+   {
+    "op": "DIV",
+    "x": "0xffff0000",
+    "y": "0x3",
+    "machine": "0x55550000",
+    "signed": "0xffffaaab",
+    "sp": "0x10000000"
+   }
+  ]
+ },
+ "ok": true
+}
