@@ -1,0 +1,90 @@
+{
+  "scope": "Frozen combined weights only; no aggregation with earlier component or broader-corpus builds",
+  "source_checkpoint": "b0e16c9b",
+  "retained_and_divmod_programs": {
+    "passed": 169,
+    "total": 169,
+    "frames": 1747,
+    "checked_sequence_tokens": 61314,
+    "physical_forward_calls": 26219
+  },
+  "corpus88": {
+    "passed": 88,
+    "total": 88,
+    "frames": 3718,
+    "checked_prefix_tokens": 130218,
+    "physical_forward_calls": 63764,
+    "attempted_physical_forward_calls": 63764,
+    "total_lane_outputs": 186918,
+    "batches": 29,
+    "batch_size_limit": 4,
+    "generation_wall_seconds": 1584.6899369210005,
+    "peak_rss_mib": 3364.84375,
+    "peak_gpu_allocated_mib": 3335.46875,
+    "max_prompt_plus_emitted_tokens": 16135,
+    "all_verdicts_pass": true
+  },
+  "model": {
+    "class": "Qwen2ForCausalLM",
+    "layers": 24,
+    "hidden_size": 896,
+    "intermediate_size": 4864,
+    "parameters": 494032768,
+    "dtype": "torch.float32",
+    "tied_embeddings": true,
+    "allocated_channels": 894,
+    "max_ffn_units": 4102,
+    "frame_tokens": 35,
+    "extension_tokens": 0,
+    "custom_mask": false,
+    "host_state_overlay": false
+  },
+  "artifacts": {
+    "combined_169_complete.json": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/analysis/autonomous_qwen05b/combined_169_complete.json",
+      "sha256": "25d237d18207ae6700bcb863a04611f6a04f840ba94ce032b5f8911c04aa68ce"
+    },
+    "combined_corpus88_readiness.json": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/analysis/autonomous_qwen05b/combined_corpus88_readiness.json",
+      "sha256": "9d7d85a7725dacda00e1852cb7f47ed2b0712ec420025adabcb81d09d6a702b6"
+    },
+    "combined_corpus88_tokens.json": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/analysis/autonomous_qwen05b/combined_corpus88_tokens.json",
+      "sha256": "70b1aca3e6a05140bb12f31c65da0a75a67c552f32f1e83eb1034ff4a1425769"
+    },
+    "combined_postrun_integrity.json": {
+      "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/codex-combined-vm/c4_release/analysis/autonomous_qwen05b/combined_postrun_integrity.json",
+      "sha256": "6e81c9489a1d14db6b4e2af4e055da392ee4d3b4478f0f8a93e1334025dc8292"
+    }
+  },
+  "limits": {
+    "max_steps": 512,
+    "max_context_tokens": 20000,
+    "total_token_budget": 250000,
+    "max_seconds_per_case": 2400.0,
+    "batch_size": 4
+  },
+  "canonical_entry_point_unchanged": true,
+  "independent_review_commit": "4baf4adc",
+  "postrun_integrity": {
+    "passed": true,
+    "programs": 88,
+    "frames": 3718,
+    "checked_tokens": 130218,
+    "verified_physical_forward_calls": 63764,
+    "batches": 29,
+    "total_lane_outputs": 186918,
+    "unchecked_post_halt_lane_outputs": 56700,
+    "audit_model_forward_calls": 0,
+    "dual_reference_traces_exact": 88,
+    "recompiled_programs_exact": 88,
+    "recorded_token_hashes_exact": 88,
+    "baseline_passing_token_streams_preserved": 71,
+    "baseline_transitions": {
+      "pass -> pass": 71,
+      "timeout -> pass": 2,
+      "token_mismatch -> pass": 4,
+      "unsupported -> pass": 11
+    }
+  }
+}

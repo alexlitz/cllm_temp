@@ -1,111 +1,137 @@
 # Combined stock VM: DIV/MOD, memory phase, and centered parking
 
-This isolated builder composes the frozen DIV/MOD implementation, token-derived
-memory phase compensation, and the bounded BOS parking repair. The canonical
-entry point is unchanged. Measurements below belong to this composition;
-previous component gates are not counted as passes for the new weights.
+This isolated builder composes unsigned DIV/MOD, token-derived memory phase
+compensation, and the bounded BOS parking repair. The canonical entry point
+is unchanged. Results here belong to these combined weights. Earlier component
+results and broader 1,096-program reports, including the earlier phase-only
+build at main `64eef27c`, remain separate evidence.
 
 ## Construction and resource audit
 
-`autonomous_qwen05b_combined.build()` calls the DIV/MOD builder on CPU, compiles
-memory phase compensation, rotates parking queries once, then moves the stock
-model to the requested device. The final model remains Qwen2ForCausalLM with
-24 layers, hidden size896, intermediate size4864,14 query heads,2 KV heads,
-151936 vocabulary rows, and494,032,768 tied-embedding parameters. Actual
-parameter dtype is float32 and TF32 is disabled in validation. The inherited
-config's dtype field is not used as evidence of actual parameter storage.
+`autonomous_qwen05b_combined.build()` performs all wiring on CPU in this order:
+DIV/MOD, memory phase compensation, and one parking-query rotation. It then
+moves the unchanged stock model class to the requested device.
 
-The compiled allocation is894/896 channels and at most4102/4864 FFN units.
-The phase compiler uses channel893 for the causal BOS-average reciprocal
-position and QAXB496..511 for phase coefficients after the last original
-QAXB read at layer8. DIV/MOD never uses QAXB/QSPB. Layer8/9/10 totals are
-2238/1706/1262 units. The final-layer result decoder uses2386 units.
+The actual model is `Qwen2ForCausalLM`: 24 layers, hidden size 896, intermediate
+size 4,864, 14 query heads, 2 KV heads, 151,936 vocabulary rows, and 494,032,768
+parameters with tied embeddings. Parameters are float32; validation disables
+TF32. The inherited config's dtype field is not evidence of actual storage.
 
-Parking pair21 is reserved for BOS parking. The frozen DIV/MOD base has no
-prior parking rotation. After every head has been wired, the wrapper rotates
-both query coordinates by the phase for center10000. Key weights are unchanged.
-The declared window is positions0..20000; this is not an unbounded positional
-selector guarantee. A zero-imaginary input check detects an incompatible or
-already-rotated component, and a per-model marker rejects a second invocation.
-The CPU construction gate measured a successful build and verified that the
-second invocation is rejected.
+Allocation is 894/896 channels and at most 4,102/4,864 FFN units. The phase
+compiler uses channel 893 for the causal BOS-average reciprocal position. It
+reuses QAXB channels 496–511 after their final original read at layer 8.
+DIV/MOD does not use QAXB/QSPB. Layer 8/9/10 totals are 2,238/1,706/1,262 units;
+the final layer uses 2,386 units.
 
-All arithmetic and positional state is carried in tokens, causal KV, or normal
-model channels. No forward override, host arithmetic state, custom mask, or
-embedding overlay is installed by the builder. Normal execution still emits
-35-token frames. Unsigned DIV/MOD pop their operand and return zero for a zero
-divisor. All32 operand/address bits are preserved.
+After all heads are wired, the wrapper rotates query pair 21 for a parking
+center of 10,000. Keys are unchanged. The declared window is positions
+0–20,000. This is not an unbounded positional-selector guarantee. The frozen
+DIV/MOD base has no prior rotation. A zero-imaginary input check detects an
+incompatible or pre-rotated component; a model marker rejects a second
+invocation. The CPU construction gate verified that rejection.
 
-## Independent token validation
+State remains in tokens, causal KV, or ordinary model channels. The builder
+installs no forward override, host arithmetic state, custom mask, or embedding
+overlay. Each instruction still emits a 35-token frame. DIV/MOD use unsigned
+32-bit operands and pop-and-zero behavior for division by zero. All 32 data
+address bits remain represented.
 
-`validate_autonomous_combined.py` selects169 programs:135 retained programs
-(44 comparison/bitwise/LEA,23 multiplication/shifts,27 byte memory,27 baseline,
-8 history,6 cross-page fetch), plus34 DIV/MOD fixtures. The same-step SI cases,
-full-width MOD byte2 path,255/256 divisor boundary, chained arithmetic, and
-retained result gathers are included. Every token in every frame and the
-emitted stop is compared, rather than only the final AX value.
+## Measured token gate
 
-Batches have equal prompt lengths and at most four members. The runtime guard
-permits exactly `input_ids`, `past_key_values`, and `use_cache`; decode inputs
-contain the model's own preceding argmax token. Each report distinguishes
-physical forward calls from summed sequence tokens. CPU reference states are
-computed after model execution. Large fetch prefills require at least9GiB free
-GPU memory and otherwise remain explicitly deferred. The report records dtype,
-shape, channel and FFN allocation, peak RSS/GPU memory, and source hashes for
-all loaded project dependencies. Sources are checked for changes at each save.
+The independent gate passes **169/169 programs**, with no token mismatch:
 
-The completed gate passes **169/169 programs**, with no token mismatch:
-1747 complete frames,61314 sequence tokens, and26219 physical forward calls.
-The first process measured165 passes and deferred four fetch cases because
-its unused allocator cache reduced reported free memory below the9GiB guard.
+- 1,747 complete frames and 61,314 emitted sequence tokens.
+- 26,219 physical model forward calls, with batch size at most four.
+- Peak RSS 3.29 GiB; peak CUDA allocated memory 6.78 GiB.
+- Summed process wall time 821.41 seconds on GPU1.
+
+Coverage comprises 135 retained programs—44 comparison/bitwise/LEA, 23
+multiplication/shift, 27 byte-memory, 27 baseline, 8 history, and 6 fetch
+programs—plus 34 DIV/MOD fixtures. It includes same-step SI updates, a nonzero
+MOD byte 2, the divisor 255/256 boundary, chained arithmetic, and the relocated
+result gather. Every frame token and the final stop token are checked.
+
+The initial process measured 165 passes and deferred four fetch cases because
+unused allocator cache reduced reported free memory below the 9 GiB guard.
 Those four passed in fresh sequential processes. The aggregate collector
-verifies identical model, validator, dependency, shape, and composition
-records and rejects duplicate or missing measured cases. Original reports
-retain their deferral status. Peak RSS was3.29GiB and peak CUDA allocated
-was6.78GiB; summed process wall time was821.41s.
+requires identical model, validator, dependency, shape, and composition
+records. It rejects duplicate or missing measured cases. Original reports
+retain their deferral status; the aggregate does not rewrite them.
+
+The forward guard permits exactly `input_ids`, `past_key_values`, and
+`use_cache`. Decode inputs contain the model's own preceding argmax token.
+References execute after model generation. Reports distinguish physical calls
+from summed sequence tokens and record all loaded project source hashes.
 GPU0 is outside this work's scope.
 
-## Full88 corpus provenance and execution
+## Full 88-program corpus
 
-`validate_combined_corpus88.py` delegates compilation, independent readiness
-references, and token execution to the existing corpus validator. It eagerly
-imports both radix compilers and the DIV/MOD byte oracle because these are
-otherwise loaded only inside build/ref_steps, after pre-build provenance
-collection. The driver adds its own hash, requires exact readiness/execution
-model-source and dependency equality, and checks the frozen sources before
-and after every execution batch.
+Independent CPU review `4baf4adc` verifies all 88 full reference traces and
+expected exits, compiled scratch liveness, single parking rotation, source
+closure, and negative provenance/window guards. Official readiness is
+**88/88 ready**, with no unsupported opcode, reference mismatch, or capacity
+blocker. Readiness makes zero model forward calls.
 
-Readiness remains a CPU-only comparison of the standalone reference, packaged
-reference, shipped package oracle, and expected corpus exit. Reference lengths
-are used for scheduling and capacity reporting. Actual execution terminates
-on the model's emitted HALT or declared context/step/wall/token budgets; it does
-not feed reference lengths, arithmetic results, or state into the model. Members
-that halt early keep feeding their own argmax outputs while other batch members
-continue; only their prefix through HALT is scored.
+The references contain 3,718 frames and 130,218 expected checked tokens. The
+batch plan has 29 batches and 63,764 physical calls. Its longest reference
+uses 451 frames and 16,135 total positions. The separate execution now passes
+**88/88 programs**, matching all 3,718
+frames and 130,218 checked prefix tokens. It uses 63,764 physical forward
+calls over 29 batches, matching the readiness plan. Total lane outputs are
+186,918 because finished members continue producing their own outputs while
+other members run. Those post-HALT tails are not counted as checked tokens.
 
-Independent CPU review `4baf4adc` verifies all88 full reference traces and
-expected exits, the compiled alias liveness, parking idempotence guard, and
-source-closure checks. The corpus contains3718 reference frames and130218
-expected checked tokens; its batch plan has29 batches and63764 physical calls.
-The longest reference uses451 frames and16135 total positions. These are
-planning/reference facts, not model execution passes.
+Generation wall time was 1,584.69 seconds (26.41 minutes), excluding model
+construction and reference/manifest work. Peak RSS was 3,364.84 MiB and peak
+CUDA allocated memory was 3,335.47 MiB. Every verdict is `pass`: there were no
+mismatches, execution errors, or budget exits. Source equality was verified
+between readiness and execution and before/after every batch. The result is
+specific to the frozen combined checkpoint `b0e16c9b` and declared bounds.
 
-The official readiness report confirms **88/88 ready**, with no unsupported
-opcode, reference mismatch, or capacity blocker. It contains zero model
-execution calls and does not count as a model pass. The full88 execution
-run is staged after the completed169 gate. The planned context bound is20000,
-maximum512 instructions, batch size at most4, and a2400-second per-batch wall
-watchdog. The total checked-token budget will exceed the full readiness sum.
-Readiness and execution reports remain separate, and no unexecuted program
-is reported as a model pass.
+A separate CPU postrun audit recompiles all 88 inputs, regenerates independent
+word-memory and byte-memory traces, checks every saved token ID and its hash,
+and reconciles all batches and physical-call counts. All checks pass, with
+zero model construction or forward calls. The original `159bda64` baseline
+has 71 passes, 11 unsupported DIV/MOD programs, four token mismatches, and two
+timeouts. All 71 prior passing token streams remain identical. All 17 prior
+nonpasses now pass; the audit retains their original verdicts and does not
+relabel timeout causes. Compiler, sample, package references, input programs,
+and full reference traces agree across the two checkpoints.
 
-## Commands
+The reproducible audit and per-program hashes are in
+`audit_combined_corpus88.py` and `combined_postrun_integrity.json`.
+`combined_completion.json` links the final evidence by SHA256.
 
-Use `PYTHONHASHSEED=0`, offline model loading, and two CPU threads, as enforced
-by the validators. Only GPU1 is used.
+`validate_combined_corpus88.py` retains the existing compiler, independent
+references, and token executor. It eagerly imports both radix compilers and
+the DIV/MOD oracle so pre-build provenance includes those otherwise-lazy
+modules. It adds its own source hash, requires exact readiness/execution
+source equality, and verifies frozen files before and after every batch.
+
+Execution stops on the model's emitted HALT or declared budgets. Reference
+lengths are used for planning, not supplied to the model or used to stop a
+stream. Early-finished batch members continue feeding their own argmax outputs;
+only their prefix through HALT is scored. The limits are 20,000 positions,
+512 instructions, batch size at most four, 250,000 checked tokens, and a
+2,400-second per-batch watchdog. No pending program is counted as a pass.
+
+## Reproduction
+
+Validators enforce offline loading, `PYTHONHASHSEED=0`, and two CPU threads.
 
 ```sh
 python -u c4_release/c4_min/validate_autonomous_combined.py --device cuda:1 --output c4_release/analysis/autonomous_qwen05b/combined_169_gate.json
 python -u c4_release/c4_min/validate_combined_corpus88.py --phase readiness --max-context-tokens 20000 --max-steps 512 --batch-size 4 --total-token-budget 250000 --max-seconds-per-case 2400 --output c4_release/analysis/autonomous_qwen05b/combined_corpus88_readiness.json
 python -u c4_release/c4_min/validate_combined_corpus88.py --phase execute --readiness-report c4_release/analysis/autonomous_qwen05b/combined_corpus88_readiness.json --device cuda:1 --max-context-tokens 20000 --max-steps 512 --batch-size 4 --total-token-budget 250000 --max-seconds-per-case 2400 --output c4_release/analysis/autonomous_qwen05b/combined_corpus88_tokens.json
 ```
+
+The saved corpus evidence can be rechecked without constructing a model:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 python -u c4_release/c4_min/audit_combined_corpus88.py
+```
+
+The four fetch continuation commands and their unchanged-source evidence are
+recorded in the aggregate report's input manifests. Rerunning a full gate may
+require equivalent fresh-process continuation when the memory guard defers
+large prefills.
