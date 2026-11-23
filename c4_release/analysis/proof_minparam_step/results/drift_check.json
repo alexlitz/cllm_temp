@@ -1,0 +1,202 @@
+{
+ "source_identity": [
+  {
+   "package": "fp64",
+   "module": "vm_runtime.py",
+   "research": "examples/clever_vm_runtime.py",
+   "identical_modulo_imports": true,
+   "sha_research": "15f2074843ee078e",
+   "sha_package": "15f2074843ee078e",
+   "sha256_package_file": "d95671f8dd721921ef62e50d40d3a40b5f4ccf2dbae6eb67494291c3807c45af"
+  },
+  {
+   "package": "fp64",
+   "module": "vm_fullisa.py",
+   "research": "examples/clever_vm_fullisa.py",
+   "identical_modulo_imports": true,
+   "sha_research": "e39bc0b626710d25",
+   "sha_package": "e39bc0b626710d25",
+   "sha256_package_file": "3c461d98a6047bb98320cc4a28a27e704a429a70d7b8780ce08bf151c0ce0aad"
+  },
+  {
+   "package": "fp64",
+   "module": "fp64_whole.py",
+   "research": "examples/clever_fp64_whole_runtime.py",
+   "identical_modulo_imports": true,
+   "sha_research": "95e57bcd684ae795",
+   "sha_package": "95e57bcd684ae795",
+   "sha256_package_file": "393ca377292f2f1f1a16938a9e14239d2d79a1e7b5bb7633520f829e234429ab"
+  },
+  {
+   "package": "fp64",
+   "module": "isa.py",
+   "research": "c4_min/isa.py",
+   "identical_modulo_imports": true,
+   "sha_research": "16a2c3fa947f861f",
+   "sha_package": "16a2c3fa947f861f",
+   "sha256_package_file": "0e2f94554919d524162015fc10bd53a61252a4177e325e81adc0b67b0f0fbca8"
+  },
+  {
+   "package": "fp64",
+   "module": "nibble_io_position.py",
+   "research": "c4_min/nibble_io_position.py",
+   "identical_modulo_imports": true,
+   "sha_research": "06adb7439b495354",
+   "sha_package": "06adb7439b495354",
+   "sha256_package_file": "36af6c686bd9bff3971d9bf4876f09147788f7e698fecec7c92d351dd2863448"
+  },
+  {
+   "package": "fp64",
+   "module": "nibble_filesys.py",
+   "research": "c4_min/nibble_filesys.py",
+   "identical_modulo_imports": true,
+   "sha_research": "cb7c9728502e791d",
+   "sha_package": "cb7c9728502e791d",
+   "sha256_package_file": "1ea829a1c7974359d184d3cd81f7b622c848160f4c68cb1151e559a1f1b00051"
+  },
+  {
+   "package": "fp64",
+   "module": "limbs.py",
+   "research": "examples/clever_fp32_fullops.py",
+   "identical_modulo_imports": true,
+   "defs_not_verbatim": []
+  },
+  {
+   "package": "fp64",
+   "module": "abi.py",
+   "research": "examples/coreutils_on_minflop_cpu.py",
+   "identical_modulo_imports": true,
+   "defs_not_verbatim": []
+  },
+  {
+   "package": "fp32",
+   "module": "vm_runtime.py",
+   "research": "examples/clever_vm_runtime.py",
+   "identical_modulo_imports": true,
+   "sha_research": "15f2074843ee078e",
+   "sha_package": "15f2074843ee078e",
+   "sha256_package_file": "d95671f8dd721921ef62e50d40d3a40b5f4ccf2dbae6eb67494291c3807c45af"
+  },
+  {
+   "package": "fp32",
+   "module": "vm_fullisa.py",
+   "research": "examples/clever_vm_fullisa.py",
+   "identical_modulo_imports": true,
+   "sha_research": "e39bc0b626710d25",
+   "sha_package": "e39bc0b626710d25",
+   "sha256_package_file": "3c461d98a6047bb98320cc4a28a27e704a429a70d7b8780ce08bf151c0ce0aad"
+  },
+  {
+   "package": "fp32",
+   "module": "fp32_limb.py",
+   "research": "examples/clever_minflop_fp32_runtime.py",
+   "identical_modulo_imports": true,
+   "sha_research": "82306d2f209ae4cb",
+   "sha_package": "82306d2f209ae4cb",
+   "sha256_package_file": "cff4d9c3f77cfd8b9e68c705d58ba0c19ddcdf06d77c5ff46499f9abf6563d1d"
+  },
+  {
+   "package": "fp32",
+   "module": "isa.py",
+   "research": "c4_min/isa.py",
+   "identical_modulo_imports": true,
+   "sha_research": "16a2c3fa947f861f",
+   "sha_package": "16a2c3fa947f861f",
+   "sha256_package_file": "0e2f94554919d524162015fc10bd53a61252a4177e325e81adc0b67b0f0fbca8"
+  },
+  {
+   "package": "fp32",
+   "module": "nibble_io_position.py",
+   "research": "c4_min/nibble_io_position.py",
+   "identical_modulo_imports": true,
+   "sha_research": "06adb7439b495354",
+   "sha_package": "06adb7439b495354",
+   "sha256_package_file": "36af6c686bd9bff3971d9bf4876f09147788f7e698fecec7c92d351dd2863448"
+  },
+  {
+   "package": "fp32",
+   "module": "nibble_filesys.py",
+   "research": "c4_min/nibble_filesys.py",
+   "identical_modulo_imports": true,
+   "sha_research": "cb7c9728502e791d",
+   "sha_package": "cb7c9728502e791d",
+   "sha256_package_file": "1ea829a1c7974359d184d3cd81f7b622c848160f4c68cb1151e559a1f1b00051"
+  },
+  {
+   "package": "fp32",
+   "module": "limbs.py",
+   "research": "examples/clever_fp32_fullops.py",
+   "identical_modulo_imports": true,
+   "defs_not_verbatim": []
+  },
+  {
+   "package": "fp32",
+   "module": "abi.py",
+   "research": "examples/coreutils_on_minflop_cpu.py",
+   "identical_modulo_imports": true,
+   "defs_not_verbatim": []
+  }
+ ],
+ "artifact_freshness": [
+  {
+   "artifact": "analysis/interp_deployed/results/deployed_proof.json",
+   "commit": "5fe03b93",
+   "date": "2026-11-13 04:26:38 -0500",
+   "sources_changed_after_artifact": [
+    {
+     "source": "examples/clever_vm_runtime.py",
+     "commit": "1b3b9a34",
+     "date": "2026-11-13 10:58:43 -0500"
+    },
+    {
+     "source": "examples/clever_vm_fullisa.py",
+     "commit": "fb6859c0",
+     "date": "2026-11-13 11:03:53 -0500"
+    },
+    {
+     "source": "examples/clever_fp64_whole_runtime.py",
+     "commit": "1b3b9a34",
+     "date": "2026-11-13 10:58:43 -0500"
+    }
+   ],
+   "DRIFT": true
+  },
+  {
+   "artifact": "analysis/interp_deployed/results/deployed_proof_full.json",
+   "commit": "7df185ad",
+   "date": "2026-11-13 05:07:23 -0500",
+   "sources_changed_after_artifact": [
+    {
+     "source": "examples/clever_vm_runtime.py",
+     "commit": "1b3b9a34",
+     "date": "2026-11-13 10:58:43 -0500"
+    },
+    {
+     "source": "examples/clever_vm_fullisa.py",
+     "commit": "fb6859c0",
+     "date": "2026-11-13 11:03:53 -0500"
+    },
+    {
+     "source": "examples/clever_fp64_whole_runtime.py",
+     "commit": "1b3b9a34",
+     "date": "2026-11-13 10:58:43 -0500"
+    }
+   ],
+   "DRIFT": true
+  },
+  {
+   "artifact": "analysis/interp_fp32limb/results/proof_limbs.json",
+   "commit": "600c95d6",
+   "date": "2026-11-13 11:35:38 -0500",
+   "sources_changed_after_artifact": [],
+   "DRIFT": false
+  }
+ ],
+ "packages": {
+  "fp64": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/hf_release/c4-vm-minflop",
+  "fp32": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+ },
+ "fp32_package_commit": "218b8934 2026-11-21 08:35:51 -0500",
+ "fp64_package_commit": "a28384f7 2026-11-23 14:55:47 -0500",
+ "source_identity_ok": true
+}
