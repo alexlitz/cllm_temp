@@ -1,0 +1,64 @@
+{
+ "program_instructions": 819,
+ "translated_instructions": 1135,
+ "oracle_steps": 2030,
+ "oracle_exit": 4097048561,
+ "oracle_stdout_sha256": "a2b715cb00701436",
+ "machine": "bytecell.ByteAddrFp64VM (shipped fp64 machine + byte-row memory cell); NO driver shim",
+ "audit": {
+  "lockstep_translated_steps": 2891,
+  "lockstep_divergence": null,
+  "mem_checks_equal": "5/5",
+  "final_memory_equal_reference": true,
+  "reads": 3,
+  "halted": [
+   true,
+   true
+  ],
+  "heap_data_byte_mismatches_vs_oracle": 0,
+  "word_stores": 1086,
+  "byte_stores": 391,
+  "byte_rows": 4735,
+  "word_reads": 17498,
+  "byte_head_reads": 69992,
+  "cell_audited_word_reads": 17498,
+  "cell_audited_stores": 1477,
+  "wall_s": 39.3,
+  "steps_per_s": 73.6,
+  "stdout_equal_oracle": true,
+  "exit_equal_oracle": true,
+  "exit": 4097048561,
+  "PASS": true
+ },
+ "plain": {
+  "lockstep_translated_steps": 2891,
+  "lockstep_divergence": null,
+  "mem_checks_equal": "5/5",
+  "final_memory_equal_reference": true,
+  "reads": 3,
+  "halted": [
+   true,
+   true
+  ],
+  "heap_data_byte_mismatches_vs_oracle": 0,
+  "word_stores": 1086,
+  "byte_stores": 391,
+  "byte_rows": 4735,
+  "word_reads": 17498,
+  "byte_head_reads": 69992,
+  "cell_audited_word_reads": 0,
+  "cell_audited_stores": 0,
+  "wall_s": 6.8,
+  "steps_per_s": 427.1,
+  "stdout_equal_oracle": true,
+  "exit_equal_oracle": true,
+  "exit": 4097048561,
+  "PASS": true
+ },
+ "negative_control_unshimmed": {
+  "steps": 2891,
+  "stdout_equal_oracle": false,
+  "stdout_lines_differing": 19
+ },
+ "GATE_PASS": true
+}
