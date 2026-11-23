@@ -80,6 +80,7 @@ Queue jobs by target × verdict:
 | §653 log-sink reciprocal + ±1 corrector (DIV/MOD) | PROVEN 11-13; **STALE-by-date** | EXH ε_r over ALL 2^32−1 divisors + Z3 margin + LEAN `div_corrector` | re-run `gaps-stale-deployed-fp64pkg`; tier-2 `_recip` bit-identity: `fastpath-recip-shard-*` (fastpath target) |
 | §555 magic floor / `C4_OPT_MAGIC_FOLD` | PROVEN 11-13; **STALE-by-date** | EXH ∀ 2^64 (MF1–MF6) + Z3 + LEAN `magic_floor` | `gaps-stale-optpasses-fp64pkg` |
 | dispatch / commit / fetch one-hots | PROVEN 11-13; STALE-by-date | EXH all 40 ids + PCs | `gaps-stale-deployed-fp64pkg` |
+| A5 default-size lemma set on the SHIPPED package | **PROVEN (default sizes)**: 309/309 verdict leaves identical to the committed artifact (predecessor run via `run_on_package`, not a queue verdict) | EXH+Z3 at default sizes (§653 sampled at 2^24 in that mode) | `results/predecessor_default_rerun_deployed_proof.json` |
 | memory: sorted CAM latest-wins (deployed lookup) | PROVEN 11-13 | EXH differential + Z3 (array latest-wins; sorted-KV select 43/43) | INTERP_DEPLOYED / INTERP_FUSED |
 | memory: designed softmax CAM as a position-independent mechanism | **REFUTED** (W-C): RoPE lane-14 ordinal bias inverts latest-wins at same-address gap ≳ 400 rows | counterexample recorded; compaction load-bearing | INTERP_RUNTIME_PROOF |
 | byte-addressed memory cell (`BYTECELL_MEMORY.md`, +11 weights) | placeholder → **PROOF_BYTE_MEMORY** (`proof/bytecell-and-shim`) | | queue `bytemem-*` |

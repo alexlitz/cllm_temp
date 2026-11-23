@@ -146,10 +146,15 @@ overwrote the committed artifacts in this worktree; they are saved as
 the committed artifacts restored. Compared with `stale_rerun.py`'s leaf comparator:
 `interp_proof.py` (default sizes, current `minflop_machine`): all 7 gated verdict leaves equal
 except `P9.sampled` (true — default size, expected), P11 battery byte-exact;
-`proof_deployed.py` (default sizes, 3,533 s): **309/309 gated verdict leaves identical** to the
-committed `deployed_proof.json`. Provenance (research tree vs `run_on_package`) is not recorded in
-the artifact, so these count as BATTERY-strength evidence that the default-size verdicts did not
-move; the full-domain package re-runs remain the queued jobs.
+`proof_deployed.py` (default sizes, 3,533 s) **run through `run_on_package.py --pkg fp64` on the
+SHIPPED package** (log `results/predecessor_default_rerun_deployed_fp64pkg.log`: 12 aliases, 0
+displaced): **309/309 gated verdict leaves identical** to the committed default-size
+`deployed_proof.json` — i.e. the default-size A5 lemmas hold on the shipped fp64 package (in that
+mode the §653 sweep covers 2^24 + adversarial divisors, so that one lemma is sampled there; the
+ALL-2^32 form is the queued `gaps-stale-deployed-fp64pkg`). The interp_proof run's provenance is
+the research tree (current `minflop_machine`). A third predecessor run (`proof_limbs` on the
+shipped fp32 package, outside the queue, log `/tmp/pg_logs/limbs_fp32pkg.log`) was still running
+at hand-off (L0, L1 split/join 8.59e9 checks, L2 PASS so far).
 
 ## 7. Proposed text for shared files (not edited here)
 
