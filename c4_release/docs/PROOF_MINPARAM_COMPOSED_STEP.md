@@ -134,6 +134,19 @@ machines, and on the reference (witness X5).
 
 ## 6. Queue jobs
 
+Per-opcode step lemmas (the GLM workers stopped without producing any, so these
+are owned here): one job per machine x opcode, `minparam-op-{fp64,fp32}-<OP>` (72
+jobs; `proof_step.py --machine X --ops K --max-argc 7`). Each covers, for that
+opcode, all four control cases (dispatch/gating over in-range x halted), candidate
+routing, register commit, memory write, the per-op fp exactness obligations
+(fp64 mantissa <= 2^53; fp32 <= 2^24 and limb halves in [0,2^16)) and invariant
+preservation. The composition theorem is `compose_check.py`: it requires all 72
+per-op verdicts + `minparam-units` + the 8 DIV64 shards (and checks their divisor
+ranges tile [1,2^32)) + the selftest to be PROVEN, then evaluates the fp64
+induction horizon; PROVEN only "modulo FETCH/CAM" (bounded lemmas).
+
+Whole-machine jobs:
+
 `minparam-step-fp64`, `minparam-step-fp32` (all ops, I/O argc 0..7),
 `minparam-step-selftest`, `minparam-units`, `minparam-units-bounded`,
 `minparam-div64-s0`..`s7`, `minparam-x4-long`; cited: `gaps-stale-deployed-fp64pkg`,
