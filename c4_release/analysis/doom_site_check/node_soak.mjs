@@ -3,7 +3,9 @@
 // frames, VM cycle count, wasm linear-memory size and process RSS.
 //   node node_soak.mjs [seconds] [mode=present|plain] [maxCycles]
 import { readFileSync, writeFileSync } from "node:fs";
-import { C4Doom } from "../browser_doom/web/c4vm.js";
+// DOOM_JS selects which c4vm.js to drive (default: the fixed browser_doom copy;
+// "../browser_webgpu/web/c4vm.js" is the unmodified copy the WebGPU page uses).
+const { C4Doom } = await import(process.env.DOOM_JS || "../browser_doom/web/c4vm.js");
 const W = new URL("../browser_webgpu/web/", import.meta.url).pathname;
 const secs = Number(process.argv[2] || 120);
 const mode = process.argv[3] || "present";
@@ -37,6 +39,6 @@ try {
   }
 } catch (e) { err = String(e) + " | pc=" + (() => { try { return vm.w.bd_pc(); } catch (_) { return "?"; } })(); }
 snap();
-const res = { wasm: WASM, mode, input, cycle_cap: cap, frames, null_returns: nulls, error: err, rows };
+const res = { js: process.env.DOOM_JS || "../browser_doom/web/c4vm.js", wasm: WASM, mode, input, cycle_cap: cap, frames, null_returns: nulls, error: err, rows };
 console.log(JSON.stringify({ mode, cap, frames, nulls, err, final: rows[rows.length - 1] }));
 if (out) writeFileSync(out, JSON.stringify(res, null, 1));

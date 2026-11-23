@@ -1,0 +1,84 @@
+{
+ "js": "../browser_webgpu/web/c4vm.js",
+ "wasm": "../browser_webgpu/web/browser_doom.wasm",
+ "mode": "plain",
+ "input": "keys",
+ "cycle_cap": 9000000000000000,
+ "frames": 330,
+ "null_returns": 0,
+ "error": null,
+ "rows": [
+  {
+   "t_s": 2.024,
+   "frames": 1,
+   "cycle": 156000000,
+   "halted": false,
+   "wasm_mem_mib": 283.4375,
+   "rss_mib": 363.6328125,
+   "stdout_len": 129642
+  },
+  {
+   "t_s": 10.156,
+   "frames": 46,
+   "cycle": 742000000,
+   "halted": false,
+   "wasm_mem_mib": 299.1875,
+   "rss_mib": 376.1328125,
+   "stdout_len": 5904296
+  },
+  {
+   "t_s": 20.095,
+   "frames": 108,
+   "cycle": 1523000000,
+   "halted": false,
+   "wasm_mem_mib": 315.1875,
+   "rss_mib": 393.44140625,
+   "stdout_len": 13860494
+  },
+  {
+   "t_s": 30.056,
+   "frames": 167,
+   "cycle": 2276000000,
+   "halted": false,
+   "wasm_mem_mib": 347.1875,
+   "rss_mib": 399.421875,
+   "stdout_len": 21432019
+  },
+  {
+   "t_s": 40.158,
+   "frames": 222,
+   "cycle": 2995000000,
+   "halted": false,
+   "wasm_mem_mib": 347.1875,
+   "rss_mib": 406.5,
+   "stdout_len": 28490554
+  },
+  {
+   "t_s": 50.019,
+   "frames": 278,
+   "cycle": 3727000000,
+   "halted": false,
+   "wasm_mem_mib": 411.1875,
+   "rss_mib": 444.21484375,
+   "stdout_len": 35677396
+  },
+  {
+   "t_s": 60.017,
+   "frames": 330,
+   "cycle": 4382000000,
+   "halted": false,
+   "wasm_mem_mib": 411.1875,
+   "rss_mib": 450.21484375,
+   "stdout_len": 42350568
+  },
+  {
+   "t_s": 60.017,
+   "frames": 330,
+   "cycle": 4382000000,
+   "halted": false,
+   "wasm_mem_mib": 411.1875,
+   "rss_mib": 450.21484375,
+   "stdout_len": 42350568
+  }
+ ]
+}

@@ -1,0 +1,316 @@
+{
+ "served_on": "http://127.0.0.1:39175",
+ "start_utc": "2026-11-23T21:45:16Z",
+ "browser": "158.0.8127.18",
+ "webgpu": {
+  "navigator_gpu": true,
+  "adapter": null,
+  "status": "doom1.wad not found on the server \u2014 drop it below.",
+  "hud": null
+ },
+ "soak": {
+  "seconds": 426.7,
+  "samples": [
+   {
+    "hud": "cycle 932,000,000 \u00b7 frame 60 \u00b7 8.1 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 8.90412425994873,
+    "t_s": 11.0,
+    "browser_rss_mib": 880.9
+   },
+   {
+    "hud": "cycle 1,832,000,000 \u00b7 frame 129 \u00b7 7.0 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 13.266462326049805,
+    "t_s": 21.4,
+    "browser_rss_mib": 883.4
+   },
+   {
+    "hud": "cycle 2,732,000,000 \u00b7 frame 198 \u00b7 6.2 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 1.2884550094604492,
+    "t_s": 31.6,
+    "browser_rss_mib": 871.8
+   },
+   {
+    "hud": "cycle 3,671,000,000 \u00b7 frame 270 \u00b7 6.4 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 5.825167655944824,
+    "t_s": 42.0,
+    "browser_rss_mib": 873.2
+   },
+   {
+    "hud": "cycle 4,703,000,000 \u00b7 frame 346 \u00b7 7.8 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 10.679856300354004,
+    "t_s": 52.3,
+    "browser_rss_mib": 878.8
+   },
+   {
+    "hud": "cycle 5,740,000,000 \u00b7 frame 422 \u00b7 6.7 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 15.47415828704834,
+    "t_s": 62.6,
+    "browser_rss_mib": 883.2
+   },
+   {
+    "hud": "cycle 6,847,000,000 \u00b7 frame 507 \u00b7 9.6 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 20.827963829040527,
+    "t_s": 73.0,
+    "browser_rss_mib": 886.7
+   },
+   {
+    "hud": "cycle 7,947,000,000 \u00b7 frame 592 \u00b7 8.6 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 26.197202682495117,
+    "t_s": 83.2,
+    "browser_rss_mib": 892.2
+   },
+   {
+    "hud": "cycle 8,990,000,000 \u00b7 frame 672 \u00b7 8.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 6.036014556884766,
+    "t_s": 93.4,
+    "browser_rss_mib": 871.7
+   },
+   {
+    "hud": "cycle 10,074,000,000 \u00b7 frame 755 \u00b7 7.1 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 10.871931076049805,
+    "t_s": 103.7,
+    "browser_rss_mib": 861.9
+   },
+   {
+    "hud": "cycle 11,173,000,000 \u00b7 frame 837 \u00b7 6.6 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 16.03936004638672,
+    "t_s": 114.0,
+    "browser_rss_mib": 867.4
+   },
+   {
+    "hud": "cycle 12,279,000,000 \u00b7 frame 919 \u00b7 8.9 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 21.211633682250977,
+    "t_s": 124.3,
+    "browser_rss_mib": 871.9
+   },
+   {
+    "hud": "cycle 13,349,000,000 \u00b7 frame 1001 \u00b7 6.4 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 1.8411951065063477,
+    "t_s": 134.6,
+    "browser_rss_mib": 852.4
+   },
+   {
+    "hud": "cycle 14,426,000,000 \u00b7 frame 1084 \u00b7 8.6 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 7.0670928955078125,
+    "t_s": 144.9,
+    "browser_rss_mib": 858.4
+   },
+   {
+    "hud": "cycle 15,527,000,000 \u00b7 frame 1168 \u00b7 7.7 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 12.357161521911621,
+    "t_s": 155.3,
+    "browser_rss_mib": 865.4
+   },
+   {
+    "hud": "cycle 16,577,000,000 \u00b7 frame 1248 \u00b7 8.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 17.39573097229004,
+    "t_s": 165.6,
+    "browser_rss_mib": 871.4
+   },
+   {
+    "hud": "cycle 17,633,000,000 \u00b7 frame 1327 \u00b7 6.6 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 22.37363910675049,
+    "t_s": 175.9,
+    "browser_rss_mib": 876.9
+   },
+   {
+    "hud": "cycle 18,774,000,000 \u00b7 frame 1411 \u00b7 9.8 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 3.435077667236328,
+    "t_s": 186.2,
+    "browser_rss_mib": 858.9
+   },
+   {
+    "hud": "cycle 19,920,000,000 \u00b7 frame 1498 \u00b7 7.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 8.91467571258545,
+    "t_s": 196.7,
+    "browser_rss_mib": 866.4
+   },
+   {
+    "hud": "cycle 20,902,000,000 \u00b7 frame 1573 \u00b7 7.0 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 13.638322830200195,
+    "t_s": 207.0,
+    "browser_rss_mib": 870.2
+   },
+   {
+    "hud": "cycle 21,842,000,000 \u00b7 frame 1645 \u00b7 5.9 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 18.173054695129395,
+    "t_s": 217.4,
+    "browser_rss_mib": 875.7
+   },
+   {
+    "hud": "cycle 22,573,000,000 \u00b7 frame 1701 \u00b7 4.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 21.70116424560547,
+    "t_s": 228.2,
+    "browser_rss_mib": 876.7
+   },
+   {
+    "hud": "cycle 23,331,000,000 \u00b7 frame 1759 \u00b7 5.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 1.3975324630737305,
+    "t_s": 238.7,
+    "browser_rss_mib": 857.1
+   },
+   {
+    "hud": "cycle 24,197,000,000 \u00b7 frame 1825 \u00b7 5.5 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 5.555269241333008,
+    "t_s": 249.0,
+    "browser_rss_mib": 860.4
+   },
+   {
+    "hud": "cycle 24,939,000,000 \u00b7 frame 1882 \u00b7 7.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 9.146153450012207,
+    "t_s": 259.3,
+    "browser_rss_mib": 865.9
+   },
+   {
+    "hud": "cycle 25,781,000,000 \u00b7 frame 1946 \u00b7 7.0 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 13.17831039428711,
+    "t_s": 269.6,
+    "browser_rss_mib": 871.4
+   },
+   {
+    "hud": "cycle 26,590,000,000 \u00b7 frame 2008 \u00b7 1.8 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 17.08388042449951,
+    "t_s": 279.9,
+    "browser_rss_mib": 874.9
+   },
+   {
+    "hud": "cycle 27,359,000,000 \u00b7 frame 2067 \u00b7 6.7 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 20.80061149597168,
+    "t_s": 290.4,
+    "browser_rss_mib": 879.4
+   },
+   {
+    "hud": "cycle 28,021,000,000 \u00b7 frame 2118 \u00b7 5.0 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 24.013798713684082,
+    "t_s": 301.1,
+    "browser_rss_mib": 881.4
+   },
+   {
+    "hud": "cycle 28,749,000,000 \u00b7 frame 2174 \u00b7 7.2 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 2.8487091064453125,
+    "t_s": 311.5,
+    "browser_rss_mib": 861.3
+   },
+   {
+    "hud": "cycle 29,414,000,000 \u00b7 frame 2225 \u00b7 2.6 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 6.0622968673706055,
+    "t_s": 321.9,
+    "browser_rss_mib": 863.8
+   },
+   {
+    "hud": "cycle 30,042,000,000 \u00b7 frame 2272 \u00b7 6.0 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 9.025876998901367,
+    "t_s": 332.2,
+    "browser_rss_mib": 866.8
+   },
+   {
+    "hud": "cycle 30,725,000,000 \u00b7 frame 2324 \u00b7 5.8 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 12.302815437316895,
+    "t_s": 342.6,
+    "browser_rss_mib": 871.8
+   },
+   {
+    "hud": "cycle 31,434,000,000 \u00b7 frame 2378 \u00b7 4.7 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 15.705585479736328,
+    "t_s": 353.3,
+    "browser_rss_mib": 875.8
+   },
+   {
+    "hud": "cycle 32,076,000,000 \u00b7 frame 2427 \u00b7 4.5 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 18.793631553649902,
+    "t_s": 364.1,
+    "browser_rss_mib": 878.3
+   },
+   {
+    "hud": "cycle 32,854,000,000 \u00b7 frame 2486 \u00b7 5.4 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 22.517656326293945,
+    "t_s": 374.6,
+    "browser_rss_mib": 882.8
+   },
+   {
+    "hud": "cycle 33,546,000,000 \u00b7 frame 2539 \u00b7 5.7 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 25.851277351379395,
+    "t_s": 384.9,
+    "browser_rss_mib": 884.8
+   },
+   {
+    "hud": "cycle 34,264,000,000 \u00b7 frame 2593 \u00b7 5.2 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 3.972503662109375,
+    "t_s": 395.7,
+    "browser_rss_mib": 866.1
+   },
+   {
+    "hud": "cycle 35,052,000,000 \u00b7 frame 2653 \u00b7 6.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 7.746214866638184,
+    "t_s": 406.1,
+    "browser_rss_mib": 870.1
+   },
+   {
+    "hud": "cycle 35,761,000,000 \u00b7 frame 2707 \u00b7 4.3 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 11.142900466918945,
+    "t_s": 416.4,
+    "browser_rss_mib": 873.5
+   },
+   {
+    "hud": "cycle 36,496,000,000 \u00b7 frame 2763 \u00b7 5.8 fps",
+    "status": "booting engine (title frame \u2248115M c4 instructions \u2014 a moment)\u2026",
+    "js_heap_mib": 14.665242195129395,
+    "t_s": 426.7,
+    "browser_rss_mib": 876.4
+   }
+  ]
+ },
+ "console": [
+  {
+   "page": "webgpu.html",
+   "type": "warning",
+   "text": "No available adapters."
+  },
+  {
+   "page": "webgpu.html",
+   "type": "warning",
+   "text": "No available adapters."
+  }
+ ],
+ "soak_page": "/index.html"
+}
