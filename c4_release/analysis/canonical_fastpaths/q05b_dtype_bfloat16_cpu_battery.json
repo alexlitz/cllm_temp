@@ -1,0 +1,340 @@
+{
+ "stage": "gate",
+ "set": "battery",
+ "config": {
+  "device": "cpu",
+  "dtype": "bfloat16",
+  "linear": "dense",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 1,
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 0.7552761789411306,
+ "host_start": {
+  "loadavg": [
+   98.94287109375,
+   87.7919921875,
+   73.80517578125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 22286,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 22180,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 11,
+ "exact": 4,
+ "steps": 52,
+ "exact_steps": 28,
+ "tokens": 1971,
+ "generate_seconds": 113.68075446225703,
+ "total_seconds": 113.68130849301815,
+ "tokens_per_s": 17.338027085793037,
+ "steps_per_s": 0.4574213132730786,
+ "forwards": 1971,
+ "not_exact": [
+  {
+   "id": "bz_taken",
+   "desc": "bz_taken",
+   "prompt_tokens": 85,
+   "steps": 3,
+   "tokens": 106,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 36,
+   "first_bad_step": 1,
+   "exact_steps": 1,
+   "batch": 1,
+   "batch_seconds": 9.269333053380251
+  },
+  {
+   "id": "func",
+   "desc": "func",
+   "prompt_tokens": 85,
+   "steps": 4,
+   "tokens": 141,
+   "emitted": 211,
+   "exact": false,
+   "first_bad_token": 71,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 11.291701214388013
+  },
+  {
+   "id": "psh_add",
+   "desc": "psh_add",
+   "prompt_tokens": 77,
+   "steps": 5,
+   "tokens": 176,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 9.052513249218464
+  },
+  {
+   "id": "add32",
+   "desc": "add32",
+   "prompt_tokens": 77,
+   "steps": 5,
+   "tokens": 176,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 10.597354186698794
+  },
+  {
+   "id": "sub32",
+   "desc": "sub32",
+   "prompt_tokens": 77,
+   "steps": 5,
+   "tokens": 176,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 10.387198621407151
+  },
+  {
+   "id": "si_li",
+   "desc": "si_li",
+   "prompt_tokens": 93,
+   "steps": 7,
+   "tokens": 246,
+   "emitted": 246,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 12.286162471398711
+  },
+  {
+   "id": "loop",
+   "desc": "loop",
+   "prompt_tokens": 141,
+   "steps": 10,
+   "tokens": 351,
+   "emitted": 351,
+   "exact": false,
+   "first_bad_token": 161,
+   "first_bad_step": 4,
+   "exact_steps": 4,
+   "batch": 1,
+   "batch_seconds": 24.733465768396854
+  }
+ ],
+ "rows": [
+  {
+   "id": "imm_halt",
+   "desc": "imm_halt",
+   "prompt_tokens": 53,
+   "steps": 2,
+   "tokens": 71,
+   "emitted": 71,
+   "exact": true,
+   "first_bad_token": null,
+   "first_bad_step": null,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 4.706035619601607
+  },
+  {
+   "id": "jmp",
+   "desc": "jmp",
+   "prompt_tokens": 85,
+   "steps": 3,
+   "tokens": 106,
+   "emitted": 106,
+   "exact": true,
+   "first_bad_token": null,
+   "first_bad_step": null,
+   "exact_steps": 3,
+   "batch": 1,
+   "batch_seconds": 6.442680958658457
+  },
+  {
+   "id": "bz_taken",
+   "desc": "bz_taken",
+   "prompt_tokens": 85,
+   "steps": 3,
+   "tokens": 106,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 36,
+   "first_bad_step": 1,
+   "exact_steps": 1,
+   "batch": 1,
+   "batch_seconds": 9.269333053380251
+  },
+  {
+   "id": "bz_not",
+   "desc": "bz_not",
+   "prompt_tokens": 85,
+   "steps": 4,
+   "tokens": 141,
+   "emitted": 141,
+   "exact": true,
+   "first_bad_token": null,
+   "first_bad_step": null,
+   "exact_steps": 4,
+   "batch": 1,
+   "batch_seconds": 7.4201206471771
+  },
+  {
+   "id": "func",
+   "desc": "func",
+   "prompt_tokens": 85,
+   "steps": 4,
+   "tokens": 141,
+   "emitted": 211,
+   "exact": false,
+   "first_bad_token": 71,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 11.291701214388013
+  },
+  {
+   "id": "imm",
+   "desc": "imm",
+   "prompt_tokens": 69,
+   "steps": 4,
+   "tokens": 141,
+   "emitted": 141,
+   "exact": true,
+   "first_bad_token": null,
+   "first_bad_step": null,
+   "exact_steps": 4,
+   "batch": 1,
+   "batch_seconds": 7.494188671931624
+  },
+  {
+   "id": "psh_add",
+   "desc": "psh_add",
+   "prompt_tokens": 77,
+   "steps": 5,
+   "tokens": 176,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 9.052513249218464
+  },
+  {
+   "id": "add32",
+   "desc": "add32",
+   "prompt_tokens": 77,
+   "steps": 5,
+   "tokens": 176,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 10.597354186698794
+  },
+  {
+   "id": "sub32",
+   "desc": "sub32",
+   "prompt_tokens": 77,
+   "steps": 5,
+   "tokens": 176,
+   "emitted": 176,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 10.387198621407151
+  },
+  {
+   "id": "si_li",
+   "desc": "si_li",
+   "prompt_tokens": 93,
+   "steps": 7,
+   "tokens": 246,
+   "emitted": 246,
+   "exact": false,
+   "first_bad_token": 91,
+   "first_bad_step": 2,
+   "exact_steps": 2,
+   "batch": 1,
+   "batch_seconds": 12.286162471398711
+  },
+  {
+   "id": "loop",
+   "desc": "loop",
+   "prompt_tokens": 141,
+   "steps": 10,
+   "tokens": 351,
+   "emitted": 351,
+   "exact": false,
+   "first_bad_token": 161,
+   "first_bad_step": 4,
+   "exact_steps": 4,
+   "batch": 1,
+   "batch_seconds": 24.733465768396854
+  }
+ ],
+ "host_end": {
+  "loadavg": [
+   75.55810546875,
+   84.2998046875,
+   74.22412109375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 23099,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 22180,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 797.2421875
+}
