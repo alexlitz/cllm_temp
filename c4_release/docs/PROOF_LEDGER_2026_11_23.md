@@ -20,9 +20,10 @@ Queue jobs by target × verdict:
 
 | target | verdict | jobs |
 |---|---|---|
-| 05b-compaction | PENDING | 40 |
+| 05b-compaction | PENDING | 26 |
 | 05b-compaction | PROVEN | 13 |
 | 05b-compaction | REFUTED | 1 |
+| 05b-compaction | RUNNING | 14 |
 | 05b-memory-read-path | PENDING | 13 |
 | 05b-memory-read-path | PROVEN | 5 |
 | 05b-radix16-divmod | PENDING | 11 |
@@ -30,10 +31,9 @@ Queue jobs by target × verdict:
 | 05b-step-opcodes | INCONCLUSIVE | 1 |
 | 05b-step-opcodes | PENDING | 56 |
 | 05b-step-opcodes | PROVEN | 53 |
-| byte-memory (bytecell + bytecam shim) | PENDING | 4 |
-| byte-memory (bytecell + bytecam shim) | PROVEN | 12 |
+| byte-memory (bytecell + bytecam shim) | PENDING | 39 |
+| byte-memory (bytecell + bytecam shim) | PROVEN | 24 |
 | byte-memory (bytecell + bytecam shim) | REFUTED | 4 |
-| byte-memory (bytecell + bytecam shim) | RUNNING | 12 |
 | coverage-gaps | PENDING | 6 |
 | coverage-gaps | PROVEN | 3 |
 | fastpath-soundness | NO_RESULT_LINE | 1 |
@@ -42,8 +42,7 @@ Queue jobs by target × verdict:
 | fastpath-soundness | REFUTED | 1 |
 | llmvm-fp32 | PENDING | 6 |
 | llmvm-fp64 | PENDING | 9 |
-| llmvm-fp64 | PROVEN | 2 |
-| llmvm-fp64 | RUNNING | 2 |
+| llmvm-fp64 | PROVEN | 4 |
 | llmvm-fp64+fp32 | PROVEN | 1 |
 | llmvm-qwen2.5-0.5b | PENDING | 3 |
 | minparam-composed-step | PENDING | 21 |
@@ -243,6 +242,18 @@ evaluation order or be a margin bound valid for every order.
 | `bytemem-sweep-01of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 346.2 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==1 |
 | `bytemem-sweep-02of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 346.2 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==2 |
 | `bytemem-sweep-03of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 346.2 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==3 |
+| `bytemem-sweep-04of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 345.8 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==4 |
+| `bytemem-sweep-05of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 340.8 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==5 |
+| `bytemem-sweep-06of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 362.4 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==6 |
+| `bytemem-sweep-07of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 367.4 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==7 |
+| `bytemem-sweep-08of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 367.4 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==8 |
+| `bytemem-sweep-09of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 367.4 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==9 |
+| `bytemem-sweep-10of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 362.1 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==10 |
+| `bytemem-sweep-11of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 367.1 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==11 |
+| `bytemem-sweep-12of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 361.7 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==12 |
+| `bytemem-sweep-13of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 356.6 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==13 |
+| `bytemem-sweep-14of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 361.6 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==14 |
+| `bytemem-sweep-15of16` | byte-memory (bytecell + bytecam shim) | EXH | **PROVEN** | 361.6 | E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, every v in [0,2^32) in 2^22-chunks c with c%16==15 |
 | `bytemem-z3-fp32` | byte-memory (bytecell + bytecam shim) | Z3 | **REFUTED** | 26.3 | claim 'the byte cell's decompose/compose/offset are exact in binary32' is false; Z3 models: {"ZF[fp32] decompose byte 0 == v & 255 (EXPECT-SAT: precision counte |
 | `bytemem-z3-logic` | byte-memory (bytecell + bytecam shim) | Z3 | **PROVEN** | 36.7 | 9 lemmas unsat: ZA nibble score==8 <=> a==q (all a,q in 2^32); ZG width gate; ZI inductive step + base of last-match-over-rows == flat bytes (any store, any add |
 | `bytemem-z3-shim-wrap` | byte-memory (bytecell + bytecam shim) | Z3 | **REFUTED** | 16.4 | claim 'ByteCells (as written) preserves view==LE-bytes on the full 32-bit domain' is false; Z3 models: {"ZH shim step, AS WRITTEN, full domain, word store (EXPE |
@@ -330,23 +341,25 @@ evaluation order or be a margin bound valid for every order.
 | `opt-minparam-lockstep-io-cex` | optimizations | other | **REFUTED** | 10.5 | lock-step lanes != independent runs (fp64 shipped step, B=2, lane 1 seeded 1 steps ahead): at batched step 24 lane ops (13, 33): lane0 {'batched': (27, 4194272, |
 | `radix16-l2-setup` | 05b-radix16-divmod | EXH | **PROVEN** | 15.3 | L2 DIV/MOD setup (lemmas E any-order exact dot products; F flags for every b class and op/row incl. b=0; P operand packing all values; Z b=0 -> every div unit L |
 | `radix16-ses-z3` | 05b-radix16-divmod | Z3 | **PROVEN** | 98.2 | SES digit-step lemmas B1/B2/B3/BA (big, digits 2-7), S1/S2 (small, digits 0-7), INV (radix-16 invariant) -- 776 Z3 unsat queries over the full integer domains,  |
+| `test-fp64-corpus1096` | llmvm-fp64 | TEST | **PROVEN** | 226.7 | full corpus 1096/1096 exit+stdout exact vs reference; 217s |
 | `test-fp64-corpus88` | llmvm-fp64 | TEST | **PROVEN** | 31.3 | fp64-corpus88 passed (1 passed in 23.34s) |
 | `test-fp64-selfhost-ifelse` | llmvm-fp64 | TEST | **PROVEN** | 243.8 | self-host ifelse: 67092 machine steps, bytecode == host (34 words mod 2^32), compiled program exits 10; 236s |
+| `test-fp64-selfhost-loop` | llmvm-fp64 | TEST | **PROVEN** | 199.2 | self-host loop: 76478 machine steps, bytecode == host (39 words mod 2^32), compiled program exits 45; 191s |
 | `test-minparam-census` | llmvm-fp64+fp32 | TEST | **PROVEN** | 41.6 | census fp64 21/217/444, fp32 26/332/2418 |
-| `bytemem-sweep-04of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-05of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-06of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-07of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-08of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-09of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-10of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-11of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-12of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-13of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-14of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `bytemem-sweep-15of16` | byte-memory (bytecell + bytecam shim) | EXH | **RUNNING** |  | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k |
-| `test-fp64-corpus1096` | llmvm-fp64 | TEST | **RUNNING** |  | fp64 package: full 1,096 corpus exit+stdout == reference (package log claim) |
-| `test-fp64-selfhost-loop` | llmvm-fp64 | TEST | **RUNNING** |  | fp64 on-machine cc of a while-loop program: bytecode == host, runs to 45 |
+| `05b-compaction-programs-exh-len5-00of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 0/32 (bodies with enumeration index = 0 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-01of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 1/32 (bodies with enumeration index = 1 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-02of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 2/32 (bodies with enumeration index = 2 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-03of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 3/32 (bodies with enumeration index = 3 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-04of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 4/32 (bodies with enumeration index = 4 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-05of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 5/32 (bodies with enumeration index = 5 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-06of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 6/32 (bodies with enumeration index = 6 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-07of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 7/32 (bodies with enumeration index = 7 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-08of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 8/32 (bodies with enumeration index = 8 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-09of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 9/32 (bodies with enumeration index = 9 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
+| `05b-compaction-programs-exh-len5-10of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 10/32 (bodies with enumeration index = 10 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
+| `05b-compaction-programs-exh-len5-11of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 11/32 (bodies with enumeration index = 11 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
+| `05b-compaction-programs-exh-len5-12of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 12/32 (bodies with enumeration index = 12 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
+| `05b-compaction-programs-exh-len5-13of32` | 05b-compaction | EXH | **RUNNING** |  | Shard 13/32 (bodies with enumeration index = 13 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
 | `05b-compaction-bmc-traces-deep9-0of5` | 05b-compaction | BMC | **PENDING** |  | Shard 0/5 (traces whose first frame is symbol #0 of [N0,W0,W2,SI0,SC1]): for every trace of <=9 frames over {N0,W0,W2,SI0,SC1}(+final HALT) and every compaction |
 | `05b-compaction-bmc-traces-deep9-1of5` | 05b-compaction | BMC | **PENDING** |  | Shard 1/5 (traces whose first frame is symbol #1 of [N0,W0,W2,SI0,SC1]): for every trace of <=9 frames over {N0,W0,W2,SI0,SC1}(+final HALT) and every compaction |
 | `05b-compaction-bmc-traces-deep9-2of5` | 05b-compaction | BMC | **PENDING** |  | Shard 2/5 (traces whose first frame is symbol #2 of [N0,W0,W2,SI0,SC1]): for every trace of <=9 frames over {N0,W0,W2,SI0,SC1}(+final HALT) and every compaction |
@@ -354,20 +367,6 @@ evaluation order or be a margin bound valid for every order.
 | `05b-compaction-bmc-traces-deep9-4of5` | 05b-compaction | BMC | **PENDING** |  | Shard 4/5 (traces whose first frame is symbol #4 of [N0,W0,W2,SI0,SC1]): for every trace of <=9 frames over {N0,W0,W2,SI0,SC1}(+final HALT) and every compaction |
 | `05b-compaction-bmc-traces-full-tail2` | 05b-compaction | BMC | **PENDING** |  | Same as bmc-traces-full-tail3 with tail=2 (shows the third tail frame is not needed). |
 | `05b-compaction-bmc-traces-full-tail3` | 05b-compaction | BMC | **PENDING** |  | For every trace of <=7 frames over symbols {N0,N4,W0,W2,W4,SI0,SI2,SC0,SC1,SC5}(+final HALT), for every compaction schedule, the real select_frames(tail=3) keep |
-| `05b-compaction-programs-exh-len5-00of32` | 05b-compaction | EXH | **PENDING** |  | Shard 0/32 (bodies with enumeration index = 0 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-01of32` | 05b-compaction | EXH | **PENDING** |  | Shard 1/32 (bodies with enumeration index = 1 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-02of32` | 05b-compaction | EXH | **PENDING** |  | Shard 2/32 (bodies with enumeration index = 2 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-03of32` | 05b-compaction | EXH | **PENDING** |  | Shard 3/32 (bodies with enumeration index = 3 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-04of32` | 05b-compaction | EXH | **PENDING** |  | Shard 4/32 (bodies with enumeration index = 4 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-05of32` | 05b-compaction | EXH | **PENDING** |  | Shard 5/32 (bodies with enumeration index = 5 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-06of32` | 05b-compaction | EXH | **PENDING** |  | Shard 6/32 (bodies with enumeration index = 6 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-07of32` | 05b-compaction | EXH | **PENDING** |  | Shard 7/32 (bodies with enumeration index = 7 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-08of32` | 05b-compaction | EXH | **PENDING** |  | Shard 8/32 (bodies with enumeration index = 8 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-09of32` | 05b-compaction | EXH | **PENDING** |  | Shard 9/32 (bodies with enumeration index = 9 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPHAB |
-| `05b-compaction-programs-exh-len5-10of32` | 05b-compaction | EXH | **PENDING** |  | Shard 10/32 (bodies with enumeration index = 10 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
-| `05b-compaction-programs-exh-len5-11of32` | 05b-compaction | EXH | **PENDING** |  | Shard 11/32 (bodies with enumeration index = 11 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
-| `05b-compaction-programs-exh-len5-12of32` | 05b-compaction | EXH | **PENDING** |  | Shard 12/32 (bodies with enumeration index = 12 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
-| `05b-compaction-programs-exh-len5-13of32` | 05b-compaction | EXH | **PENDING** |  | Shard 13/32 (bodies with enumeration index = 13 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
 | `05b-compaction-programs-exh-len5-14of32` | 05b-compaction | EXH | **PENDING** |  | Shard 14/32 (bodies with enumeration index = 14 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
 | `05b-compaction-programs-exh-len5-15of32` | 05b-compaction | EXH | **PENDING** |  | Shard 15/32 (bodies with enumeration index = 15 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
 | `05b-compaction-programs-exh-len5-16of32` | 05b-compaction | EXH | **PENDING** |  | Shard 16/32 (bodies with enumeration index = 16 mod 32; enumeration = lengths 1..5 in itertools.product order over the 19-symbol alphabet of check_programs.ALPH |
@@ -456,9 +455,44 @@ evaluation order or be a margin bound valid for every order.
 | `05bstep-unit-bw-xor-1` | 05b-step-opcodes | EXH | **PENDING** |  | UNIT bw:xor:1 (conditional on H_ROW/H_NOM, 2 reference contexts): bitwise OP on AX byte j: L3-attn STKB=pat(a),AXB2=pat(b) all 65,536 (a,b) -> token OP(a,b) + d |
 | `05bstep-unit-bw-xor-2` | 05b-step-opcodes | EXH | **PENDING** |  | UNIT bw:xor:2 (conditional on H_ROW/H_NOM, 2 reference contexts): bitwise OP on AX byte j: L3-attn STKB=pat(a),AXB2=pat(b) all 65,536 (a,b) -> token OP(a,b) + d |
 | `05bstep-unit-bw-xor-3` | 05b-step-opcodes | EXH | **PENDING** |  | UNIT bw:xor:3 (conditional on H_ROW/H_NOM, 2 reference contexts): bitwise OP on AX byte j: L3-attn STKB=pat(a),AXB2=pat(b) all 65,536 (a,b) -> token OP(a,b) + d |
-| `bytemem-cellseq-wrap` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged |
-| `bytemem-shim` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk) in each of 4 windows: 0x1000..7, pag |
+| `bytemem-cellseq-wrap-f0of4` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged |
+| `bytemem-cellseq-wrap-f1of4` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged |
+| `bytemem-cellseq-wrap-f2of4` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged |
+| `bytemem-cellseq-wrap-f3of4` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged |
+| `bytemem-shim-w0-f0of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f1of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f2of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f3of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f4of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f5of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f6of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w0-f7of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x10 |
+| `bytemem-shim-w1-f0of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f1of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f2of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f3of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f4of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f5of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f6of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w1-f7of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K  |
+| `bytemem-shim-w2-f0of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f1of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f2of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f3of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f4of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f5of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f6of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w2-f7of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 |
+| `bytemem-shim-w3-f0of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f1of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f2of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f3of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f4of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f5of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f6of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
+| `bytemem-shim-w3-f7of8` | byte-memory (bytecell + bytecam shim) | EXH | **PENDING** |  | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top  |
 | `bytemem-z3-fp64` | byte-memory (bytecell + bytecam shim) | Z3 | **PENDING** |  | Z3 unsat, IEEE binary64 (RNE; floor=RTN), built constants: ZD one decompose round on every 32-bit x (load, x*inv256, floor, -256*nx, x+(-256nx) all exact; byte= |
+| `bytemem-z3-seq5` | byte-memory (bytecell + bytecam shim) | BMC | **PENDING** |  | Z3 unsat: for every sequence of 1..5 symbolic word/byte stores at any 32-bit addresses (overlap, unaligned, wrap) and values, last-match 4-byte compose == flat  |
 | `bytemem-z3-seq6` | byte-memory (bytecell + bytecam shim) | BMC | **PENDING** |  | Z3 unsat: for every sequence of 1..6 symbolic word/byte stores at any 32-bit addresses (overlap, unaligned, wrap) and values, last-match 4-byte compose == flat  |
 | `fastpath-ownforward-cex` | fastpath-soundness | other | **PENDING** |  | EXPECTED REFUTED. Claim under test: the own-forward emulator (c4_min/ownforward/gen_emulator.py, run ON the fp64 machine) reproduces the real machine's per-step |
 | `fastpath-recip-shard-04of16` | fastpath-soundness | EXH | **PENDING** |  | tier2_core GraphFp64VM._recip is bit-identical (fp64 bit pattern) to shipped fp64_whole.reciprocal_logsink_batched for every divisor in [1073741824, 1342177280) |
