@@ -1,0 +1,78 @@
+{
+ "__init__.py": {
+  "source": "handwritten/__init__.py",
+  "vendored_sha256": "438864903c3ceb9db15cf0d8cb0281136dc5d11d56623d2a53473a47626bf706"
+ },
+ "api.py": {
+  "source": "handwritten/api.py",
+  "vendored_sha256": "d621b1799bc6a070a095bafaa8c6cb32b00fee5833f4e46279aa5ef5dc181d04"
+ },
+ "autonomous_phase_compensation.py": {
+  "rewrites": 0,
+  "source": "c4_min/autonomous_phase_compensation.py",
+  "source_sha256": "ede362b0fbae2a3d7ccc00bedc941a6065eed330439e1e6f4845ee22d531fc93",
+  "vendored_sha256": "ede362b0fbae2a3d7ccc00bedc941a6065eed330439e1e6f4845ee22d531fc93"
+ },
+ "autonomous_qwen05b_divmod.py": {
+  "rewrites": 1,
+  "source": "c4_min/autonomous_qwen05b_divmod.py",
+  "source_sha256": "146a8c50c6b891b57b5f5e9432772c4901393e1e789f7dd803e8f98666f3c63d",
+  "vendored_sha256": "243d3e6330450bc676954a8665d108dcb7fe418c42ff627a92cdce7aeb4c90c2"
+ },
+ "autonomous_qwen05b_divmod_base.py": {
+  "rewrites": 2,
+  "source": "c4_min/autonomous_qwen05b_divmod_base.py",
+  "source_sha256": "30b8b0a3629e9997ba5f8aceaf2894990fb85efc8efce0f639205c8f2fa0ed9e",
+  "vendored_sha256": "222ba422cdff20ac49e8a21c9d197a6ea1c92a5200c32c3042bfba8a3661a1fb"
+ },
+ "autonomous_qwen05b_divmod_endpark.py": {
+  "rewrites": 1,
+  "source": "c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "source_sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce",
+  "vendored_sha256": "084bd9a1675b0508ce7b076888b910e298af000a645724c0098ceedc20eb9817"
+ },
+ "byte_memory_oracle_divmod.py": {
+  "rewrites": 0,
+  "source": "c4_min/byte_memory_oracle_divmod.py",
+  "source_sha256": "ad2b916dba9ab77952a68f8d66fff96fc147a7cf98ed3abd934daa182003487a",
+  "vendored_sha256": "ad2b916dba9ab77952a68f8d66fff96fc147a7cf98ed3abd934daa182003487a"
+ },
+ "compiler32.py": {
+  "rewrites": 0,
+  "source": "hf_release/c4-vm-minflop/c4vm_minflop/compiler32.py",
+  "source_sha256": "06a9c5e0ca577cca20eaa01a93a12a074183c43a94b3c3e1c4b84a0ccd572640",
+  "vendored_sha256": "06a9c5e0ca577cca20eaa01a93a12a074183c43a94b3c3e1c4b84a0ccd572640"
+ },
+ "divide_radix16_divmod.py": {
+  "rewrites": 0,
+  "source": "c4_min/divide_radix16_divmod.py",
+  "source_sha256": "c8f269987ec0255a24325050369b4f6d493b16be37105c08f262a588dec5f206",
+  "vendored_sha256": "c8f269987ec0255a24325050369b4f6d493b16be37105c08f262a588dec5f206"
+ },
+ "divide_radix16_feasibility.py": {
+  "rewrites": 0,
+  "source": "c4_min/divide_radix16_feasibility.py",
+  "source_sha256": "48e01da3e7b2ee9c2b90e87cfb846922fb75d4478f3fa05c1b5c9bcdfa1065d7",
+  "vendored_sha256": "48e01da3e7b2ee9c2b90e87cfb846922fb75d4478f3fa05c1b5c9bcdfa1065d7"
+ },
+ "isa.py": {
+  "rewrites": 0,
+  "source": "c4_min/isa.py",
+  "source_sha256": "0e2f94554919d524162015fc10bd53a61252a4177e325e81adc0b67b0f0fbca8",
+  "vendored_sha256": "0e2f94554919d524162015fc10bd53a61252a4177e325e81adc0b67b0f0fbca8"
+ },
+ "qwen2.5-0.5b.config.json": {
+  "source": "Qwen/Qwen2.5-0.5B config.json",
+  "vendored_sha256": "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b"
+ },
+ "sparse_io.py": {
+  "source": "handwritten/sparse_io.py",
+  "vendored_sha256": "fa561a98468a281f0e2f972895538a27769a13117408fdc7793d13d9e0ffbee3"
+ },
+ "stdlib/memory.c4": {
+  "rewrites": 0,
+  "source": "hf_release/c4-vm-minflop/c4vm_minflop/stdlib/memory.c4",
+  "source_sha256": "111b6a3d3770c3b43ac541f6a1bc784d0eb605179d27d3d50d93fbac20eebaad",
+  "vendored_sha256": "111b6a3d3770c3b43ac541f6a1bc784d0eb605179d27d3d50d93fbac20eebaad"
+ }
+}

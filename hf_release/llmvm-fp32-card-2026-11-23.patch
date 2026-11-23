@@ -1,0 +1,82 @@
+--- a/README.md	2026-11-23 14:46:30.367792595 -0500
++++ b/README.md	2026-11-23 14:46:30.641131210 -0500
+@@ -86,24 +86,55 @@
+ 
+ ## Verification
+ 
+-* `tests/test_corpus.py`: the same 88-program sample as the fp64 repo (2 from every
+-  cluster of the 1,096-program corpus): **88/88** match the expected value and a
+-  plain Python c4 interpreter (measured on this package, CPU, ~137 s total).
+-* The fp32-limb datapath's exactness lemmas (all 12 limb ops proven exact over their
+-  full domains; every carry/borrow/wrap path machine-checked) are in the research
+-  write-up `docs/INTERP_FP32LIMB_PROOF.md` of the source repo.
+-* The on-machine compiler produces bytecode identical to the reference `compiler32`
+-  on the shipped system prompt (same bytecode as the fp64 package, byte-compared).
++Every item is from a run; the document or log it comes from is named. Paths under
++`docs/` and `analysis/` are in the research repository.
++
++* **Corpus sample.** `tests/test_corpus.py`: the same 88-program sample as the fp64 repo
++  (2 from every cluster of the 1,096-program corpus): **88/88** match the expected value
++  and a plain Python c4 interpreter.
++* **Full corpus.** All **1,096 / 1,096** programs match the reference on exit code and
++  stdout (2,307 s CPU; `tests/corpus_full_1096_run.log`). As a per-step state trace:
++  **84,908 / 84,908** steps exact on PC, AX, SP and BP, memory compared at every 64-step
++  checkpoint (48,223 cells, 0 mismatches); the shipped `step()` run from boot matches on
++  every step (`docs/SPECDECODE_E2E_THROUGHPUT.md`, 2026-11-23).
++* **Limb datapath.** The exactness lemmas for all 12 limb operations are in the project
++  write-up (`docs/INTERP_FP32LIMB_PROOF.md`).
++* **On-machine compiler** (`tests/test_selfhost.py`): compiling `int main(){ return 6*7; }`
++  on the machine takes 19,815 steps (463 s) and produces bytecode identical to the
++  reference `compiler32`; the compiled program runs to exit 42. Larger programs compile
++  and run correctly on the machine; a word-for-word comparison of their bytecode against
++  the host compiler was being rechecked when this card was written (an earlier mismatch
++  report compared signed against unsigned encodings of the same words).
++* **Self-emulation, instruction level** (`tests/test_selfemu.py`): the machine runs a C
++  interpreter of its own compiled bytecode (depth 2) on a loop program and five
++  arithmetic programs, all equal to the reference engine and to direct execution. This
++  package still carries the earlier 21-opcode interpreter; the depth-3 result reported
++  for the fp64 machine has not been run here.
++* **Self-emulation of the step function** (`docs/OWNFORWARD_SELFEMU.md`): a C program
++  running on the machine computes the machine's own step; trace and ordered write log
++  equal the real machine's on five programs (straightline, branch, compare mix, array at
++  199/199 rows and 63/63 writes over 4,857,002 machine steps, call chain). A long loop
++  program and the divide-bearing program were still running when this card was written.
++* **Doom** (`docs/DOOM_ON_MINPARAM_FP32.md`): **100,000** translated steps of real Doom
++  (63,358 Doom steps) with PC, AX, SP and BP equal to the reference at every step, in
++  one continuous process at 28.6 verified steps/s. This is the start of initialisation
++  only: no frame, no full-memory audit. It relies on a driver-side translation between
++  calling conventions and driver-side I/O services. The whole-program run reported for
++  the fp64 machine (which also needs a driver-side byte-coherent memory shim) has not
++  been done on this machine.
+ 
+ ## Speed, honestly
+ 
+-This package runs the machine step by step on CPU in fp32: about **30–60 steps per
+-second** depending on the op mix (measured here; the research bench measures
+-43.1–44.5 steps/s on its harness). Compiling a short program on the machine
+-(~33K steps) therefore takes on the order of **15–20 minutes** — use `run_c` (the
+-host-compiled path) for iteration and `chat`/`compile_on_machine` to see the machine
+-compile. The fp64 sibling is ~12× faster per step; a GPU-fused fp32 build is not
+-included here.
++This package runs the machine step by step on CPU in float32 half-limbs: about
++**43–44 steps per second** single-threaded (measured 43.1–44.5), roughly 18 times slower
++than the fp64 sibling because every 32-bit operation is split into limb operations.
++
++Running many copies in lock-step does not help on CPU (43 steps/s at one lane falls to
++20 at 256 lanes). Draft-and-verify does scale: with the research harness
++(`analysis/specdecode/`, not included here) the same machine verified a drafted run at up
++to 660,000 accepted steps per second, 252,000 end to end including the draft, with zero
++divergences, on a shared GPU (`docs/SPECDECODE_E2E_THROUGHPUT.md`). That is a
++verification throughput, not the machine running alone.
+ 
+ ## Layout
+ 
+@@ -111,7 +142,7 @@
+   `tools/vendor.py`, imports rewritten only), `api.py`, `prompt.py`,
+   `system_prompt.c` + its bytecode `system_prompt.json`, `stdlib/`.
+ * `tools/census.py`: re-measures the nonzero-weight census from this package.
+-* `tests/`: the corpus gate.
++* `tests/`: the corpus gate, the self-host and self-emulation gates, and run logs.
+ 
+ ## License
+ 
