@@ -1,0 +1,32 @@
+[
+ {
+  "machine": "fp32",
+  "program": "shiftmix",
+  "B": 16384,
+  "K": 100,
+  "mode": "eager",
+  "graph_captured": false,
+  "capture_error": null,
+  "device": "cuda:0",
+  "program_steps": 3700026,
+  "accepted": 1638400,
+  "divergences": 0,
+  "t_draft_s": 10.160723770037293,
+  "t_pack_s": 2.6687039732933044,
+  "t_seed_s": 1.5355843026190996,
+  "t_run_s": 29.784625060856342,
+  "t_compare_s": 0.013621954247355461,
+  "rounds": 1,
+  "accepted_per_s_verify": 52288.530674297115,
+  "accepted_per_s_e2e": 44263.374895310386,
+  "ms_per_machine_step": 297.8462506085634,
+  "contention": {
+   "gpus": [
+    "0, 82, 9893",
+    "1, 64, 5964"
+   ],
+   "compute_apps": 7,
+   "self_pid": 1914601
+  }
+ }
+]

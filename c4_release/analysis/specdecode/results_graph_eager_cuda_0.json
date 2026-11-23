@@ -1,0 +1,57 @@
+[
+ {
+  "program": "loop20k",
+  "B": 4096,
+  "K": 250,
+  "mode": "eager",
+  "device": "cuda:0",
+  "accepted": 0,
+  "divergences": 0,
+  "accepted_steps_per_s": 0.0,
+  "wall_s": 3.526918590068817e-06
+ },
+ {
+  "program": "loop300k",
+  "B": 4096,
+  "K": 250,
+  "mode": "eager",
+  "device": "cuda:0",
+  "accepted": 5000000,
+  "divergences": 0,
+  "accepted_steps_per_s": 196329.41737622867,
+  "wall_s": 25.46740099787712
+ },
+ {
+  "program": "nested",
+  "B": 4096,
+  "K": 250,
+  "mode": "eager",
+  "device": "cuda:0",
+  "accepted": 0,
+  "divergences": 0,
+  "accepted_steps_per_s": 0.0,
+  "wall_s": 1.623295247554779e-06
+ },
+ {
+  "program": "memshuffle",
+  "B": 4096,
+  "K": 250,
+  "mode": "eager",
+  "device": "cuda:0",
+  "accepted": 0,
+  "divergences": 0,
+  "accepted_steps_per_s": 0.0,
+  "wall_s": 1.5934929251670837e-06
+ },
+ {
+  "program": "mulmod",
+  "B": 4096,
+  "K": 250,
+  "mode": "eager",
+  "device": "cuda:0",
+  "accepted": 0,
+  "divergences": 0,
+  "accepted_steps_per_s": 0.0,
+  "wall_s": 1.2721866369247437e-06
+ }
+]

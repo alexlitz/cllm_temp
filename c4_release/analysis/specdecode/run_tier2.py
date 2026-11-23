@@ -245,7 +245,8 @@ def corpus(args):
     lanes = T.Tier2Lanes(ad, mode=args.mode)
     tm = {}
     cont = T.gpu_contention() if args.device != "cpu" else {}
-    acc, div, seg_ok, seg_first = T.verify_pack(pack, lanes, timing=tm)
+    mc = {} if args.memcheck else None
+    acc, div, seg_ok, seg_first = T.verify_pack(pack, lanes, timing=tm, memcheck=mc)
     by = {}
     for s, (owner, lo) in enumerate(pack.owner):
         d = by.setdefault(owner, dict(ok=True, first=None))
@@ -270,7 +271,12 @@ def corpus(args):
                         for s in ("compile_error", "draft_io", "draft_not_halted")},
         draft_exit_ok=sum(1 for r in recs if r.get("draft_exit_ok")),
         total_steps=total_steps, accepted_steps=acc, divergent_steps=div,
-        segments=pack.S, t_draft_pack_s=t_draft, t_seed_s=tm["seed"],
+        segments=pack.S, t_draft_pack_s=t_draft,
+        memcheck=(None if mc is None else dict(
+            segments_checked=mc.get('segments', 0), cells_compared=mc.get('cells', 0),
+            bad_segments=len(mc.get('bad_segments', [])),
+            criterion='lane memory after each segment (seeded base + the lane write-log) '
+                      '== the draft memory at the next checkpoint / program end')), t_seed_s=tm["seed"],
         t_run_s=tm["run"], t_compare_s=tm["compare"],
         accepted_per_s_verify=acc / wall_v if wall_v else 0,
         accepted_per_s_e2e=acc / (wall_v + t_draft), contention=cont,
@@ -386,6 +392,7 @@ def main():
     ap.add_argument("--max-rounds", type=int, default=None)
     ap.add_argument("--max-steps", type=int, default=2_000_000)
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--memcheck", action="store_true")
     args = ap.parse_args()
     torch.set_num_threads(1)
     {"selftest": selftest, "bench": bench, "corpus": corpus,

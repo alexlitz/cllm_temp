@@ -40,7 +40,7 @@ def _sx(v):
 
 
 class DraftResult:
-    __slots__ = ("states", "cps", "halted", "io", "ax", "nsteps")
+    __slots__ = ("states", "cps", "halted", "io", "ax", "nsteps", "final_mem")
 
 
 def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000, base=0):
@@ -182,6 +182,7 @@ def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000, base
     r.states = (np.array(states, dtype=np.int64).reshape(-1, 4) & M)
     r.cps = cps
     r.halted, r.io, r.ax, r.nsteps = halted, io, ax & M, steps
+    r.final_mem = mem
     return r
 
 
@@ -378,6 +379,12 @@ class Fp64Adapter:
                   torch.from_numpy(baddr).to(dev).t().contiguous(),
                   torch.from_numpy(bval).to(dev).t().contiguous())
 
+    def dump_log(self):
+        m = self.mem
+        return (m.addr.round().to(torch.int64).cpu().numpy(),
+                (m.val.round().to(torch.int64) & MASK).cpu().numpy(),
+                m.act.cpu().numpy())
+
     @staticmethod
     def decode(out):
         """(K,4,B) fp64 accumulated registers -> (K,4,B) int64, masked."""
@@ -440,6 +447,7 @@ class SegmentPack:
     def __init__(self, K):
         self.K = K
         self.regs, self.lens, self.want, self.mems, self.owner = [], [], [], [], []
+        self.mem_after = []          # draft memory AFTER each segment (for memcheck)
 
     def add_program(self, dr, owner):
         K = self.K
@@ -454,6 +462,8 @@ class SegmentPack:
             self.want.append(seg)
             self.mems.append(cp[4])
             self.owner.append((owner, lo))
+            self.mem_after.append(dr.cps[si + 1][4] if si + 1 < len(dr.cps)
+                                  and (si + 1) * K < n else dr.final_mem)
 
     def finalize(self):
         S, K = len(self.regs), self.K
@@ -475,11 +485,12 @@ class SegmentPack:
                 baddr[i, :len(m)] = ks.astype(np.float64)
                 bval[i, :len(m)] = (vs & MASK).astype(np.float64)
         self.baddr_np, self.bval_np = baddr, bval
+        self.mems_in = self.mems
         self.want = self.mems = None
         return self
 
 
-def verify_pack(pack, lanes, max_rounds=None, timing=None):
+def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None):
     """Run every segment of ``pack`` through ``lanes``; returns
     (accepted, divergences, seg_ok (S,) bool, seg_first_div (S,) int [-1=none])."""
     B, K, dev = lanes.B, lanes.K, lanes.dev
@@ -528,6 +539,21 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None):
                             torch.full_like(lens_t, -1))
         seg_ok[lo:hi] = (~lane_bad[:nb]).cpu().numpy()
         seg_first[lo:hi] = first[:nb].cpu().numpy()
+        if memcheck is not None:
+            la, lv, lact = lanes.a.dump_log()                     # (K,B) each
+            for l in range(nb):
+                sidx = lo + l
+                m = dict(pack.mems_in[sidx])
+                for t in range(int(pack.lens_np[sidx])):
+                    if lact[t, l]:
+                        m[int(la[t, l])] = int(lv[t, l])
+                want_m = pack.mem_after[sidx]
+                ok_m = all(m.get(k, 0) == (v & MASK) for k, v in want_m.items()) and \
+                    all((want_m.get(k, 0) & MASK) == v for k, v in m.items())
+                memcheck["segments"] = memcheck.get("segments", 0) + 1
+                memcheck["cells"] = memcheck.get("cells", 0) + len(want_m)
+                if not ok_m:
+                    memcheck.setdefault("bad_segments", []).append(sidx)
         t3 = time.perf_counter()
         t_seed += t1 - t0
         t_run += t2 - t1

@@ -150,6 +150,11 @@ class Fp32Adapter:
         vm.halted.copy_(vm.halted | newly | (in_range <= 0.5))
         self.cur.copy_(torch.stack([getattr(vm, r) for r in self.REGS]))
 
+    def dump_log(self):
+        m = self.mem
+        v = ((m.vhi.round().to(torch.int64) & 0xFFFF) << 16) | (m.vlo.round().to(torch.int64) & 0xFFFF)
+        return m.addr.cpu().numpy(), v.cpu().numpy(), m.act.cpu().numpy()
+
     @staticmethod
     def decode(out):
         """(K,8,B) fp32 halves -> (K,4,B) int64 [pc, ax, sp, bp]."""

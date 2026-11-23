@@ -1,0 +1,90 @@
+[
+ {
+  "program": "loop20k",
+  "B": 32,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 192000,
+  "divergences": 0,
+  "accepted_steps_per_s": 4684.0202016211715,
+  "wall_s": 40.990429531782866
+ },
+ {
+  "program": "loop20k",
+  "B": 256,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 256000,
+  "divergences": 0,
+  "accepted_steps_per_s": 7767.326954964352,
+  "wall_s": 32.95857139583677
+ },
+ {
+  "program": "nested",
+  "B": 32,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 160000,
+  "divergences": 0,
+  "accepted_steps_per_s": 4556.510601140355,
+  "wall_s": 35.11458965111524
+ },
+ {
+  "program": "nested",
+  "B": 256,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 0,
+  "divergences": 0,
+  "accepted_steps_per_s": 0.0,
+  "wall_s": 1.8943101167678833e-06
+ },
+ {
+  "program": "memshuffle",
+  "B": 32,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 192000,
+  "divergences": 0,
+  "accepted_steps_per_s": 4614.099266724163,
+  "wall_s": 41.61158850323409
+ },
+ {
+  "program": "memshuffle",
+  "B": 256,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 256000,
+  "divergences": 0,
+  "accepted_steps_per_s": 7746.821106997478,
+  "wall_s": 33.0458127874881
+ },
+ {
+  "program": "mulmod",
+  "B": 32,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 192000,
+  "divergences": 0,
+  "accepted_steps_per_s": 4569.98339593551,
+  "wall_s": 42.01328174863011
+ },
+ {
+  "program": "mulmod",
+  "B": 256,
+  "K": 1000,
+  "mode": "eager",
+  "device": "cpu",
+  "accepted": 256000,
+  "divergences": 0,
+  "accepted_steps_per_s": 7703.371891394764,
+  "wall_s": 33.232200601138175
+ }
+]
