@@ -145,3 +145,46 @@ machinery, i.e. ~0.007–0.009 emulated steps/s — MEASURE, don't quote
 this); (4) any candidate that differs in the fp32 cells beyond the
 proven-equal limb paths must be re-derived from ITS cells before the
 gate passes — the gate decides, per the no-claims rule.
+
+## Session 3 (2026-11-23): machine verdicts harvested from logs
+
+Every row below is copied from a gate log; nothing is inferred. Slowdown =
+machine steps per emulated step. All runs are 1 CPU thread on a heavily loaded
+host (load average 65-90), so wall times are upper bounds, not benchmarks.
+
+### fp64 machine (`/tmp/ownforward3.log`, `/tmp/ownforward_div.log`)
+
+| program | emulated steps | machine steps | slowdown | wall | verdict |
+|---|---|---|---|---|---|
+| straightline | 21 | 105,566 | 5,027x | 164 s | PASS, trace 21/21, writes 9/9 |
+| branch | 21 | 105,222 | 5,010x | 156 s | PASS, 21/21, 8/8 |
+| cmpmix | 35 | 229,154 | 6,547x | 336 s | PASS, 35/35, 11/11 |
+| array | 199 | 4,828,744 | 24,265x | 8,817 s | PASS, 199/199, 63/63 |
+| callchain | 39 | 277,980 | 7,128x | 444 s | PASS, 39/39, 16/16 |
+| divide (DIV+MOD) | 59 | 616,810 | 10,454x | not logged | PASS, 59/59 rows |
+
+The slowdown is not a constant: each emulated step scans the whole write log
+four times (the CAM reads), so cost grows with the number of writes so far.
+`array` (63 writes over 199 steps) pays 24,265x where `straightline` pays 5,027x.
+
+### fp32 machine (`/tmp/ownforward_fp32.log`)
+
+| program | emulated steps | machine steps | slowdown | wall | machine steps/s | verdict |
+|---|---|---|---|---|---|---|
+| straightline | 21 | 108,548 | 5,169x | 4,182 s | 26.0 | PASS, 21/21, 9/9 |
+| branch | 21 | 108,204 | 5,153x | 3,183 s | 34.0 | PASS, 21/21, 8/8 |
+| cmpmix | 35 | 234,124 | 6,689x | 6,878 s | 34.0 | PASS, 35/35, 11/11 |
+| array | 199 | 4,857,002 | 24,407x | 130,948 s | 37.1 | PASS, 199/199, 63/63 |
+| callchain | 39 | 283,518 | 7,270x | 7,876 s | 36.0 | PASS, 39/39, 16/16 |
+
+The emulator source is the same one the fp64 machine runs; no candidate needed
+re-deriving for the limb machine (the gate decided: 5/5). The fp32 machine ran
+at 26-37 steps/s under load against its unloaded 43.1-44.5, so own-forward
+emulation on fp32 measured 0.0015 emulated steps/s on `array` (199 steps in
+36.4 h) and 0.005-0.007 on the short programs.
+
+### Still running (verdicts will come from these logs only)
+
+- fp64 `loopsum` (battery with `--loop`): `/tmp/ownforward_fp64_loop.log`
+- fp32 `loopsum`: `/tmp/ownforward_fp32_loopsum.log` (`--only loopsum`)
+- fp32 `divide`: `/tmp/ownforward_fp32_divide.log` (`--only divide`)
