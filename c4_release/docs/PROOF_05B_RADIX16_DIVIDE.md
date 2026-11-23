@@ -68,8 +68,11 @@ that the file is byte-identical to a fresh extraction.
 | DEC | MOD decoders: every bit within 1e−9 (small: all b ≤ 255, r < b; big: all lo, hi < 2^16 by limb factorisation checked on the weights; byte 2: all v < 256). Under DIV they write nothing. | as stated, given exact limb inputs | EXH (SEQ32) | `python3 decoders.py` | `radix16-decoders` |
 | CH | whole div-unit chain L2–L23, sampled | 200k pairs | BATTERY | `python3 chain_sample.py --n 200000` | `radix16-chain-sample-200k` (prints INCONCLUSIVE by design) |
 
-Verdicts land in `~/c4_runs/proof_queue/done/<job>.json`. Status at the time of writing: all
-13 jobs **queued**. Section 7 is updated when the verdicts arrive.
+Verdicts land in `~/c4_runs/proof_queue/done/<job>.json`. Status at hand-off (2026-11-23 ~18:05):
+**PROVEN**: `radix16-ses-z3` (776 unsat, 98 s) and `radix16-l2-setup` (15 s).
+**Queued**: `radix16-fp32-small-d0..d7`, `radix16-decoders`, `radix16-extract-verify` and
+`radix16-chain-sample-200k` (the last prints INCONCLUSIVE by design). Smoke slices of every
+queued job passed.
 
 ## 4. Composition (explicit)
 
@@ -144,10 +147,10 @@ battery below.
 
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| digit-step units, big (B1–B3, BA) | ❌ 2^64/step (fp32: 🟡 battery CH) | ➖ | ➖ | 🔄 SES all limbs (`radix16-ses-z3`) | ❌ |
-| digit-step units, small (S1–S2) | 🔄 SEQ32 all (u,b,a) × 8 digits (`radix16-fp32-small-d0..7`) | ➖ | ➖ | 🔄 SES | ❌ |
-| radix-16 invariant + composition | ➖ | ➖ | ➖ | 🔄 INV (NIA) | ❌ |
-| L2 setup / flags / b=0 | 🔄 class-reduced all b (`radix16-l2-setup`) | ➖ | ➖ | ➖ | ❌ |
+| digit-step units, big (B1–B3, BA) | ❌ 2^64/step (fp32: 🟡 battery CH) | ➖ | ➖ | ✅ SES all limbs (`radix16-ses-z3`) | ❌ |
+| digit-step units, small (S1–S2) | 🔄 SEQ32 all (u,b,a) × 8 digits (`radix16-fp32-small-d0..7`) | ➖ | ➖ | ✅ SES | ❌ |
+| radix-16 invariant + composition | ➖ | ➖ | ➖ | ✅ INV (NIA) | ❌ |
+| L2 setup / flags / b=0 | ✅ class-reduced all b (`radix16-l2-setup`) | ➖ | ➖ | ➖ | ❌ |
 | MOD decoders | 🔄 all inputs (`radix16-decoders`) | ➖ | ➖ | ➖ | ❌ |
 | attention reads (G, ATT2, EMIT) | ❌ | ❌ | ➖ | ❌ | ❌ |
 | end-to-end tokens | 🟡 vm-div battery (all fails = step-2 STK, not div) | | | | |
