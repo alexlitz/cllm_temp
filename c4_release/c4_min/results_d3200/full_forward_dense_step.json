@@ -1,0 +1,40 @@
+{
+ "IMM 0x1234": {
+  "oracle_ax": 4660,
+  "dense_ax": 4404,
+  "compact_ax": 4404,
+  "dense_frame": {
+   "PC": 1,
+   "AX": 4404,
+   "SP": 65536,
+   "BP": 65536,
+   "STACK0": 0
+  },
+  "compact_frame": {
+   "PC": 1,
+   "AX": 4404,
+   "SP": 65536,
+   "BP": 65536,
+   "STACK0": 0
+  }
+ },
+ "IMM 0x38480": {
+  "oracle_ax": 230528,
+  "dense_ax": 69887,
+  "compact_ax": 69887,
+  "dense_frame": {
+   "PC": 1,
+   "AX": 69887,
+   "SP": 65536,
+   "BP": 65536,
+   "STACK0": 0
+  },
+  "compact_frame": {
+   "PC": 1,
+   "AX": 69887,
+   "SP": 65536,
+   "BP": 65536,
+   "STACK0": 0
+  }
+ }
+}
