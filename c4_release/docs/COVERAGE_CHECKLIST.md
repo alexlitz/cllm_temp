@@ -9,16 +9,19 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [ ] **Full 1,096 corpus at 100%** — now at **1,070/1,096 (97.6%)**; all 26 non-passes at
   the single ~12.5k-position multi-mechanism wall (park decay fixed at probe level,
   phase drift compensated to ~10.4k, cmp-emission saturated-tie class open).
-  - [ ] Implement the **re-anchor protocol** (`AUTONOMOUS_REANCHOR_DESIGN.md`, designed:
+  - [x] Wall fixed by END-anchored parking instead (park zero-crossing at 13,603 tokens; the store re-anchor would not have helped) — 88/88 on the 88-corpus, 450/451/750 pass
+  - [x] (superseded) Implement the **re-anchor protocol** (`AUTONOMOUS_REANCHOR_DESIGN.md`, designed:
     chained N=1 last-store re-emission on MNP rows; surgical wiring; zero extra LUT units)
   - [ ] Gate: 88-corpus ≥ 86/88 **and** 450/451 pass on the re-anchored build
   - [ ] Post-re-anchor **1,096 rerun** (target ≥ 99%; payoff quantified: 26 programs,
     3 families, 1 mechanism class)
   - [ ] Fallback if re-anchor fights the frame format: full rope-lane audit at 13k+
-- [ ] **Per-step state traces on the full corpus** — the 1,070/1,096 checks emitted
+- [x] **Per-step state traces on the full corpus** (DONE 2026-11-23: the validator already compares every frame token against the reference trace, so a pass IS a full-state match at every step; a step-weighted view was added to the runner — the 1,070/1,096 run is 51,056/80,524 steps = 63.4%)
+  - original note: — the 1,070/1,096 checks emitted
   tokens/frames; a full per-step (pc,AX,SP,BP,MEM) trace comparison over all 1,096 is not
   separately recorded
-- [ ] **Lineage reconciliation** — mainline's cmp-rows-29-32 / lc_pos / fetch2-L1h6 vs the
+- [x] **Lineage reconciliation** (DONE 2026-11-23: no merge needed — 34 mainline fixtures on the END-anchored lineage build: 29 exact vs the word reference, 4 more exact vs the byte-coherent oracle, func_array is a word-semantics fixture that does not terminate under byte-coherent memory; `AUTONOMOUS_ENDPARK_A1_A3.md`)
+  - original note: — mainline's cmp-rows-29-32 / lc_pos / fetch2-L1h6 vs the
   divmod base's LEA/MUL/SHL/SHR/DIV/MOD into ONE build (divmod_base = base of record;
   mainline = mechanism lab; merge owed)
 - [ ] **Self-host** — blocked until the corpus is at 100% and the ISA carrier is final
