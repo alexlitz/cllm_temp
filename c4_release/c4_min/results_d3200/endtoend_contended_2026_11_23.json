@@ -1,0 +1,52 @@
+{
+  "geometry": {
+    "hidden": 3200,
+    "inter": 7920,
+    "n_layers": 147,
+    "FL": 46,
+    "nlive": 1145,
+    "qheads": 14,
+    "kv": 2,
+    "head_dim": 64,
+    "ctx_len": 70,
+    "attn_batch": 256
+  },
+  "ffn": {
+    "fused_us1": 32.40933971634755,
+    "doom_mix_us": 25.445375063646114,
+    "doom_mix_delta_us": 21.386092314671902,
+    "linf": 0.0048828125,
+    "attn_nnz_prior": 247,
+    "lm_nnz_prior": 36
+  },
+  "real_attention_us": 84513.15015554428,
+  "real_lm_decode_us": 22.392099102338154,
+  "attn_peak_gb": 8.842399232,
+  "endtoend": {
+    "no_delta": {
+      "ffn_us": 25.445375063646114,
+      "attn_us": 84513.15015554428,
+      "dec_us": 22.392099102338154,
+      "total_us": 84560.98762971026,
+      "folded_fps_1gpu": 0.0032240415215747543,
+      "nofold_fps_1gpu": 1.3242759575740424e-06,
+      "folded_fps_2gpu": 0.0064480830431495086,
+      "nofold_fps_2gpu": 2.6485519151480848e-06
+    },
+    "delta": {
+      "ffn_us": 21.386092314671902,
+      "attn_us": 84513.15015554428,
+      "dec_us": 22.392099102338154,
+      "total_us": 84556.92834696129,
+      "folded_fps_1gpu": 0.003224196296545728,
+      "nofold_fps_1gpu": 1.3243395314367e-06,
+      "folded_fps_2gpu": 0.006448392593091456,
+      "nofold_fps_2gpu": 2.6486790628734e-06
+    }
+  },
+  "emits": {
+    "folded_gameplay": 3668,
+    "nofold_render": 8930000
+  },
+  "rss_gib": 5.756516
+}

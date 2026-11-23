@@ -228,3 +228,5 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - (2026-11-21) reduced-vocabulary carrier repair: 25/25 complete-token programs
   in each dtype. This supersedes the earlier incomplete control-flow gate;
   it does not establish equivalence to the minimal-cell implementations.
+
+- (2026-11-23) d3200 G4: fresh spot-gate FAILS on real Doom operands (61/143 vs the 32-bit oracle; kernel==dense 137/163); no verified Doom evidence on this lineage; fps figures are component throughput only (contended rerun 3.0-3.2 fps by per-step arithmetic); uncontended rerun (D1) still open. See D3200_GLOGIC_FPS_2026_11_21.md.
