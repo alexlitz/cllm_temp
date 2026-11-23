@@ -35,17 +35,21 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 
 - [ ] **Own-forward loopsum machine gate** — opt-in-skipped (5/5 excludes it); the gate
   is designed and sim-verified; the machine run is ~5M steps ≈ 2 h detached
-- [ ] **1,096-corpus per-step state traces** — the 1096/1096 compares exit code + stdout,
+- [x] **1,096-corpus per-step state traces** — the 1096/1096 compares exit code + stdout,
   NOT per-step register state (matrix cell says so); a per-step full-corpus run at
   ~800 steps/s ≈ 55 h CPU (batched-lane verify would cut it — unmeasured)
-- [ ] **Spec-decode on the FULL corpus** — the e2e battery was 1.79M steps ≈ 13× corpus
+  - **DONE 2026-11-23:** full corpus in one code image through the tier-2 core: 1096/1096 accepted, 84,908/84,908 steps exact on (pc,AX,SP,BP), memory checked at every K=64 checkpoint (48,223 cells, 0 mismatches); the stock shipped step() at B=1 matches the same draft on all 84,908 steps (`SPECDECODE_E2E_THROUGHPUT.md`)
+- [x] **Spec-decode on the FULL corpus** — the e2e battery was 1.79M steps ≈ 13× corpus
   steps; a corpus-labeled run (per-program accepted-rates) not separately recorded
-- [ ] **Tier-2 milestone B: the compact-cell verifier** — ABI bridge *specified exactly*
+  - **DONE 2026-11-23:** same run — per-program accept verdicts recorded for all 1,096
+- [x] **Tier-2 milestone B: the compact-cell verifier** — ABI bridge *specified exactly*
   (byte-encoded PC i↔8i, branch retarget, LEA/ENT/ADJ halving exact-only-even-frames,
   compiler-absolute data addrs) but NOT built; until then 0.101–0.123 µs/step stays a
   microbench, not e2e
-- [ ] **CUDA-graph capture** — blocked per-family (shift's host-scalar tensor; divmod op
+  - **DONE 2026-11-23:** bridge built and gated (1096/1096 programs, 84,908 steps; AX identical on 68,802, address-isomorphic on 16,106). NEGATIVE result: the compact cell is not a faster tier — 56.7K accepted-steps/s CPU, 22K GPU; a full cell step measured 17.6 µs, so 0.101–0.123 µs/step stays a dispatch microbench. Untested: signed DIV/MOD (corpus has no negative-operand division)
+- [x] **CUDA-graph capture** — blocked per-family (shift's host-scalar tensor; divmod op
   unpinned); hoisted-buffer fix identified, not built
+  - **DONE 2026-11-23:** works — both blockers were per-call host-to-device copies; fixed in a subclass copy (hf_release untouched, bit-identical on 200,169 cases/op). fp64 verify-only 1.44M accepted-steps/s; end-to-end 140–346K, bound by the Python draft. Shared-GPU numbers, lower bounds
 - [ ] **fp32-Doom-style byte-write→word-read (WAD parse)** — the byte-coherent CAM shim is
   designed, not built; blocks the title frame on min-param machines
 - [ ] **Title frame on the fp64 machine** — 114.9M steps ≈ 57 h at 646/s (or less via
@@ -56,9 +60,11 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [ ] **Own-forward loopsum gate** — same opt-in skip as fp64 (5/5 excludes it)
 - [ ] **Own-forward divide-bearing machine gate** — was still running at last check
   (5/5 counted without it — verify it landed before citing 6/6)
-- [ ] **Full 1,096 per-step state traces** — same gap as fp64
-- [ ] **Spec-decode tier-2 on fp32** — the sync-free core is machine-agnostic in design,
+- [x] **Full 1,096 per-step state traces** — same gap as fp64
+  - **DONE 2026-11-23:** fp32: 1096/1096, 84,908/84,908 steps exact, same run
+- [x] **Spec-decode tier-2 on fp32** — the sync-free core is machine-agnostic in design,
   not fp32-run
+  - **DONE 2026-11-23:** 660K verify / 252K end-to-end accepted-steps/s (vs 43 serial), 0 divergences, shared GPU
 - [ ] **fp32 vanilla carrier** — the Qwen2 vanilla build is fp64-only; the limb-split
   variant is unstarted
 - [ ] **Self-host bytecode diff at scale** — machine self-compiles larger programs with
