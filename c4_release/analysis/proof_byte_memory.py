@@ -68,7 +68,7 @@ def report(key, ok, **kw):
 # --------------------------------------------------------------------------- #
 # E1..E3: the three 2^32 sweeps (fp64, real Parameters, the cell's own ops)
 # --------------------------------------------------------------------------- #
-def sweep_2_32(cell, chunk_bits=22):
+def sweep_2_32(cell, chunk_bits=22, shard=(0, 1), max_chunks=None):
     """E1 decompose / E2 compose / E3 offsets, every v in [0, 2^32).
 
     The vectorised expressions are the element-wise ops of
@@ -84,7 +84,13 @@ def sweep_2_32(cell, chunk_bits=22):
     first = {}
     t0 = time.time()
     place, off = cell.place, cell.offset
-    for c in range(TWO32 >> chunk_bits):
+    si, sn = shard
+    chunks = [c for c in range(TWO32 >> chunk_bits) if c % sn == si]
+    if max_chunks is not None:
+        chunks = chunks[:max_chunks]
+    covered = 0
+    for c in chunks:
+        covered += n
         vi = torch.arange(c * n, (c + 1) * n, dtype=torch.int64)
         x = vi.to(torch.float64)
         # --- E1 decompose
@@ -125,13 +131,16 @@ def sweep_2_32(cell, chunk_bits=22):
             bad["offsets"] += int(m.sum())
             first.setdefault("offsets", int(vi[m.any(-1)][0]))
     dt = time.time() - t0
-    report("E1 decompose fp64, all 2^32 values", bad["decompose"] == 0 and bad["inexact_intermediate"] == 0,
-           wrong=bad["decompose"], inexact_intermediates=bad["inexact_intermediate"], n=TWO32)
-    report("E2 compose fp64, all 2^32 byte 4-tuples (torch sum, left-to-right, right-to-left)",
-           bad["compose_sum"] + bad["compose_lr"] + bad["compose_rl"] == 0,
-           wrong_sum=bad["compose_sum"], wrong_lr=bad["compose_lr"], wrong_rl=bad["compose_rl"], n=TWO32)
-    report("E3 address offsets fp64, all 2^32 addresses x 4", bad["offsets"] == 0,
-           wrong=bad["offsets"], n=4 * TWO32, seconds=round(dt, 1))
+    full = max_chunks is None and len(chunks) == len(
+        [c for c in range(TWO32 >> chunk_bits) if c % sn == si])
+    dom = f"shard {si}/{sn}: {len(chunks)} chunks of 2^{chunk_bits}, {covered} values"
+    report("E1 decompose fp64", full and bad["decompose"] == 0 and bad["inexact_intermediate"] == 0,
+           wrong=bad["decompose"], inexact_intermediates=bad["inexact_intermediate"], domain=dom)
+    report("E2 compose fp64 (torch sum, left-to-right, right-to-left)",
+           full and bad["compose_sum"] + bad["compose_lr"] + bad["compose_rl"] == 0,
+           wrong_sum=bad["compose_sum"], wrong_lr=bad["compose_lr"], wrong_rl=bad["compose_rl"], domain=dom)
+    report("E3 address offsets fp64, x 4 offsets", full and bad["offsets"] == 0,
+           wrong=bad["offsets"], domain=dom, seconds=round(dt, 1))
     if first:
         RESULTS["E1-E3 first counterexamples"] = first
     # the python-int entry points on boundary values (same code path the audit uses)
@@ -261,7 +270,7 @@ def fp32_check():
     xs = torch.arange(0, 1 << 25, dtype=torch.int64)
     xf = xs.to(torch.float32)
     first_unrep = int(xs[(xf.to(torch.int64) != xs)][0])
-    report("E7 fp32 REFUTED: the cell at dtype=float32 differs from flat memory (4 counterexamples confirmed)", refuted,
+    report("E7 fp32 cell != flat memory", refuted,
            counterexamples=cex, smallest_non_fp32_integer=first_unrep)
 
     # limb-local lemmas (a 16-bit-half variant; NOT BUILT): all in float32
@@ -286,9 +295,10 @@ def fp32_check():
         wrap = torch.floor(s * torch.tensor(1.0 / 65536.0, dtype=torch.float32))
         hi2 = s - 65536.0 * wrap
         ok_off &= bool((hi2 == ((hi_i + int(carry)) & 0xFFFF).float()).all())
-    report("E7b fp32 limb-local lemmas (16-bit halves; variant NOT BUILT): decompose / compose / "
-           "offset+carry exact in float32, all 2^16 halves", ok_dec and ok_cmp and ok_off,
+    RESULTS["E7b-note"] = dict(ok=ok_dec and ok_cmp and ok_off, what="fp32 limb-local lemmas (16-bit halves; variant NOT BUILT): decompose / compose / "
+           "offset+carry exact in float32, all 2^16 halves; constants retyped for a NOT-BUILT variant, so a note, not a proof",
            decompose=ok_dec, compose=ok_cmp, offset_carry=ok_off)
+    print("[NOTE] E7b", RESULTS["E7b-note"], flush=True)
 
 
 # --------------------------------------------------------------------------- #
@@ -453,17 +463,32 @@ def _store_in_domain(op):
 
 
 def _shim_job(args):
-    name, window, L, bulk, reads, restrict = args
-    return shim_dfs(bytecam.ByteCells, lambda o, c: o.read(c), window, L, bulk, reads,
+    name, window, L, bulk, reads, restrict = args[:6]
+    cls = bytecam.ByteCells
+    if len(args) > 6 and args[6] == "wrapfix":
+        import bytecam_wrapfix
+        cls = bytecam_wrapfix.ByteCellsWrapFix
+    return shim_dfs(cls, lambda o, c: o.read(c), window, L, bulk, reads,
                     in_domain=_store_in_domain if restrict else None)
 
 
-def shim_sequences():
+def wrapfix_sequences(L=3, procs=2):
+    """the PROPOSED fix (bytecam_wrapfix.ByteCellsWrapFix) on the wrap window,
+    every address incl. wrap, no domain restriction."""
+    wrapw = [(TWO32 - 4 + i) & MASK for i in range(8)]
+    reads = sorted({(a + d) & MASK for a in wrapw for d in range(-4, 9)})
+    st = _shim_job(("wrapfix", wrapw, L, (3,), reads, False, "wrapfix"))
+    report(f"S5 ByteCellsWrapFix (PROPOSED) == flat bytes, all sequences len<={L}, stores at "
+           f"2^32-4..3 incl. wrap, reads at every address within -4..+8", st["bad"] == 0,
+           sequences=st["nodes"], reads=st["reads"], wrong=st["bad"], first=st["first"])
+
+
+def shim_sequences(L_override=None, procs=2, wrap_only=False):
     mid = list(range(0x1000, 0x1008))
     page = list(range(0xFFFB, 0x10003))
     low = list(range(0, 8))
     top = list(range(TWO32 - 8, TWO32))
-    wrap = [(TWO32 - 4 + i) & MASK for i in range(8)]
+    wrapw = [(TWO32 - 4 + i) & MASK for i in range(8)]
     rd = lambda w: sorted({(a + d) & MASK for a in w for d in range(-4, 9)})  # noqa: E731
     rd_nowrap = lambda w: [c for c in rd(w) if c <= TWO32 - 4]              # noqa: E731
     jobs = [
@@ -472,16 +497,21 @@ def shim_sequences():
         ("address 0..7 (reads at c <= 2^32-4)", low, 4, (3,), rd_nowrap(low), False),
         ("top 2^32-8..2^32-1, non-wrapping stores (reads at c <= 2^32-4)", top, 4, (3,),
          rd_nowrap(top), True),
-        ("FULL domain incl. wrap: stores at 2^32-4..3, reads everywhere", wrap, 2, (3,),
-         rd(wrap), False),
+        ("FULL domain incl. wrap: stores at 2^32-4..3, reads everywhere", wrapw, 2, (3,),
+         rd(wrapw), False),
     ]
-    with mp.Pool(len(jobs)) as pool:
+    jobs = [j for j in jobs if ("FULL domain" in j[0]) == wrap_only]
+    if L_override is not None:
+        jobs = [(a, b, L_override, d, e, f) for a, b, _c, d, e, f in jobs]
+    with mp.Pool(min(procs, len(jobs))) as pool:
         res = pool.map(_shim_job, jobs, chunksize=1)
     for (name, window, L, bulk, reads, restrict), st in zip(jobs, res):
         key = f"S1 ByteCells == flat bytes, all sequences len<={L}, {name}"
         if "FULL domain" in name:
             RESULTS[key] = dict(ok=st["bad"] == 0, sequences=st["nodes"], reads=st["reads"],
                                 wrong=st["bad"], first=st["first"])
+            RESULTS["S1 ByteCells == flat bytes, FULL domain incl. wrap"] = dict(
+                ok=st["bad"] > 0, wrong=st["bad"], first=st["first"])
             if st["bad"]:
                 print(f"[COUNTEREXAMPLE] {key}: wrong={st['bad']} first={st['first']}", flush=True)
             else:
@@ -491,7 +521,7 @@ def shim_sequences():
                    wrong=st["bad"], first=st["first"])
 
 
-def shim_torch_objects():
+def shim_torch_objects(L=3, fp32=False):
     """S2/S3: the torch-facing memory objects the machines actually hold; reads
     go through the parents' unchanged ``read``."""
     ByteCoherentCAM, _VM = bytecam.make_machine_classes()
@@ -506,14 +536,16 @@ def shim_torch_objects():
     def rd64(o, c):
         return int(o.m.read(torch.tensor([float(c)], dtype=torch.float64))[0].item())
 
-    for name, window in (("mid", list(range(0x1000, 0x1006))),
-                         ("page boundary", list(range(0xFFFD, 0x10003)))):
+    for name, window in (() if fp32 else (("mid", list(range(0x1000, 0x1006))),
+                                          ("page boundary", list(range(0xFFFD, 0x10003))))):
         reads = sorted({(a + d) & MASK for a in window for d in range(-4, 8)})
-        st = shim_dfs(W64, rd64, window, 3, (3,), reads)
+        st = shim_dfs(W64, rd64, window, L, (3,), reads)
         report(f"S2 ByteCoherentCAM.read (fp64 object) == flat bytes, all sequences len<=3, {name}",
                st["bad"] == 0, sequences=st["nodes"], reads=st["reads"], wrong=st["bad"],
                first=st["first"])
 
+    if fp32:
+        return _shim_fp32(L)
     # the machine-facing tensor write path: word vs byte chosen by byte_lane
     m = ByteCoherentCAM(1, "cpu", torch.float64)
     T = lambda x: torch.tensor([float(x)], dtype=torch.float64)  # noqa: E731
@@ -526,6 +558,8 @@ def shim_torch_objects():
         [0x44EE2211, 0xEE221100, 0x44EE]
     report("S2b ByteCoherentCAM.write lane selection (word / byte / inactive)", ok)
 
+
+def _shim_fp32(L):
     fp32_pkg = os.environ.get(
         "C4_FP32_PKG", os.path.join(REPO, ".claude", "worktrees", "pkg-fp32", "hf_release",
                                     "c4-vm-minflop-fp32"))
@@ -554,13 +588,13 @@ def shim_torch_objects():
     for name, window in (("mid", list(range(0x1000, 0x1006))),
                          ("page boundary", list(range(0xFFFD, 0x10003)))):
         reads = sorted({(a + d) & MASK for a in window for d in range(-4, 8)})
-        st = shim_dfs(W32, rd32, window, 3, (3,), reads)
+        st = shim_dfs(W32, rd32, window, L, (3,), reads)
         report(f"S3 HalfLimbByteCoherentCAM.read (fp32 object) == flat bytes, all sequences len<=3, {name}",
                st["bad"] == 0, sequences=st["nodes"], reads=st["reads"], wrong=st["bad"],
                first=st["first"], package=fp32_pkg)
 
 
-def bulk_load_check():
+def bulk_load_check(max_r=3):
     """S4: bulk_load_pages (checkpoint seeding).  Every placement of <= 3 nonzero
     bytes in a 12-byte window straddling a page boundary, plus the two wrap
     placements; read at every nearby address through the real fp64 object."""
@@ -569,7 +603,7 @@ def bulk_load_check():
     n = bad = 0
     first = None
     window = list(range(0x1FFFA, 0x20006))
-    for r in range(0, 4):
+    for r in range(0, max_r + 1):
         for pos in itertools.combinations(window, r):
             pages = {1: bytearray(65536), 2: bytearray(65536)}
             mem = {}
@@ -592,7 +626,7 @@ def bulk_load_check():
                 if int(m.read(T(c))[0].item()) != flat_read(mem, c):
                     bad += 1
                     first = first or (pos, hex(c), "after store")
-    report("S4 bulk_load_pages seeding == flat bytes (<=3 nonzero bytes in a 12-byte window "
+    report(f"S4 bulk_load_pages seeding == flat bytes (<={max_r} nonzero bytes in a 12-byte window "
            "across a page boundary, then one word store)", bad == 0, placements=n, wrong=bad,
            first=first)
     # wrap: a nonzero byte at address 0 -> cells 2^32-3..2^32-1 are composed too?
@@ -607,40 +641,125 @@ def bulk_load_check():
           f"read(2^32-1) = {got:#x}, flat = 0x7e00", flush=True)
 
 
+PARTS = ("shim-wrapfix", "local", "sweep", "fp32", "cellseq-wrap", "cellseq-page", "shim", "shim-wrap",
+         "shim-objects", "shim-fp32", "all")
+
+
+def _verdict(keys_expected_ok, refuted_key=None, summary=""):
+    """Print the single PROOF_RESULT line for a queue job and return the exit code.
+
+    keys_expected_ok: RESULTS keys that must all be ok=True for PROVEN.
+    refuted_key: for a REFUTED job, the RESULTS key that holds the counterexample
+    (that item is ok=True when the counterexample was confirmed)."""
+    if refuted_key is not None:
+        r = RESULTS.get(refuted_key, {})
+        if r.get("ok"):
+            print(f"PROOF_RESULT: REFUTED {summary} counterexample={json.dumps(r, default=str)[:900]}")
+            return 1
+        print(f"PROOF_RESULT: INCONCLUSIVE expected counterexample not reproduced: {refuted_key}")
+        return 2
+    missing = [k for k in keys_expected_ok if k not in RESULTS]
+    bad = [k for k in keys_expected_ok if k in RESULTS and not RESULTS[k].get("ok")]
+    if missing or bad:
+        print(f"PROOF_RESULT: INCONCLUSIVE failed={bad} missing={missing}")
+        return 2
+    print(f"PROOF_RESULT: PROVEN {summary}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--quick", action="store_true", help="skip the 2^32 sweeps")
-    ap.add_argument("--out", default=os.path.join(HERE, "results", "proof_byte_memory.json"))
+    ap.add_argument("--part", default="all", choices=PARTS)
+    ap.add_argument("--shard", default="0/1", help="i/n for --part sweep: 2^22-chunks c with c %% n == i")
+    ap.add_argument("--smoke", action="store_true", help="tiny bounds (timing only; never PROVEN)")
+    ap.add_argument("--procs", type=int, default=2)
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    torch.set_num_threads(8)
+    torch.set_num_threads(max(1, min(4, args.procs)))
     cell = bytecell.ByteMemoryCAMCell()
     RESULTS["constants"] = dict(
         place=cell.place.tolist(), offset=cell.offset.tolist(),
         inv256=float(cell.inv256), neg256=float(cell.neg256), gate=cell.gate.tolist(),
         match_lanes=cell.match_lanes.tolist(), match_temp=float(cell.match_temp),
         dtype=str(cell.dtype), footprint=sum(cell.count_nonzero().values()))
-    print("constants:", RESULTS["constants"], flush=True)
-    gate_check(cell)
-    lane_check(cell)
-    select_check(cell)
-    softmax_note(cell)
-    fp32_check()
-    shim_sequences()
-    shim_torch_objects()
-    bulk_load_check()
-    cell_sequences("wrap window 2^32-2..1", [(TWO32 - 2 + i) & MASK for i in range(4)], 4)
-    cell_sequences("64K page boundary 0xFFFD..0x10002", list(range(0xFFFD, 0x10003)), 3)
-    if not args.quick:
-        sweep_2_32(cell)
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with open(args.out, "w") as f:
+    print("constants (read from the built ByteMemoryCAMCell):", RESULTS["constants"], flush=True)
+    part = args.part
+    keys0 = set(RESULTS)
+    refuted = None
+    summary = part
+    if part in ("local", "all"):
+        gate_check(cell)
+        lane_check(cell)
+        select_check(cell, max_len=3 if args.smoke else 5)
+        softmax_note(cell)
+        summary = ("E4 width gate (4/4 cases), E5 nibble lanes (8x16x16), E6 last-match select "
+                   "over every row list of length <= 5 over 9 score classes, fp64 built cell")
+    if part in ("sweep", "all"):
+        i, n = (int(x) for x in args.shard.split("/"))
+        sweep_2_32(cell, shard=(i, n), max_chunks=2 if args.smoke else None)
+        summary = (f"E1 decompose / E2 compose (3 summation orders) / E3 offsets, fp64 built constants, "
+                   f"every v in [0,2^32) in 2^22-chunks c with c%{n}=={i}")
+    if part == "fp32":
+        fp32_check()
+        refuted = "E7 fp32 cell != flat memory"
+        summary = "claim 'the byte cell at float32 refines flat byte memory' is false;"
+    if part in ("cellseq-wrap", "all"):
+        cell_sequences("wrap window 2^32-2..1", [(TWO32 - 2 + i) & MASK for i in range(4)],
+                       2 if args.smoke else 4, procs=args.procs)
+        summary = ("E8 real cell (row log, MemoryCAMCell.read, read_word) == flat bytes, every "
+                   "sequence of <= 4 word/byte stores (16 choices per op) at addresses 2^32-2..1, "
+                   "word reads at every address within 3 of the window")
+    if part in ("cellseq-page", "all"):
+        cell_sequences("64K page boundary 0xFFFD..0x10002", list(range(0xFFFD, 0x10003)),
+                       2 if args.smoke else 3, procs=args.procs)
+        summary = ("E8 real cell == flat bytes, every sequence of <= 3 stores (24 choices per op) "
+                   "at 0xFFFD..0x10002, word reads at every address within 3 of the window")
+    if part in ("shim", "all"):
+        shim_sequences(L_override=2 if args.smoke else None, procs=args.procs, wrap_only=False)
+        summary = ("S1 real ByteCells == flat bytes, every sequence of <= 4 word/byte/3-byte-bulk "
+                   "stores in 4 windows (mid, 64K page boundary, 0..7, top non-wrapping), reads "
+                   "at c <= 2^32-4 within -4..+8 of the window")
+    if part in ("shim-wrap", "all"):
+        shim_sequences(L_override=1 if args.smoke else None, procs=args.procs, wrap_only=True)
+        refuted = None if part == "all" else "S1 ByteCells == flat bytes, FULL domain incl. wrap"
+        summary = "ByteCells refines flat bytes on the FULL 32-bit domain incl. wrap is false;"
+    if part in ("shim-wrapfix", "all"):
+        wrapfix_sequences(L=1 if args.smoke else 3)
+        summary = ("S5 PROPOSED ByteCellsWrapFix == flat bytes, every sequence of <= 3 word/byte/"
+                   "3-byte-bulk stores at 2^32-4..3 (wrap incl.), reads at every address within -4..+8")
+    if part in ("shim-objects", "all"):
+        shim_torch_objects(L=2 if args.smoke else 3, fp32=False)
+        bulk_load_check(max_r=1 if args.smoke else 3)
+        summary = ("S2 ByteCoherentCAM.read (fp64 torch object, parent read verbatim) == flat "
+                   "bytes, every sequence <= 3 stores in 2 windows; S2b lane selection; S4 "
+                   "bulk_load_pages, every placement of <= 3 nonzero bytes in a 12-byte page-"
+                   "crossing window + one store")
+    if part in ("shim-fp32", "all"):
+        shim_torch_objects(L=2 if args.smoke else 3, fp32=True)
+        summary = ("S3 HalfLimbByteCoherentCAM.read (fp32 package object) == flat bytes, every "
+                   "sequence <= 3 stores in 2 windows")
+    out = args.out or os.path.join(HERE, "results", f"proof_byte_memory_{part}"
+                                   + (f"_{args.shard.replace('/', 'of')}" if part == "sweep" else "")
+                                   + ("_smoke" if args.smoke else "") + ".json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as f:
         json.dump(RESULTS, f, indent=1, default=str)
-    hard = [k for k, v in RESULTS.items() if isinstance(v, dict) and v.get("ok") is False]
-    print("\nitems with ok=False (counterexamples are expected results, see the doc):")
-    for k in hard:
-        print("  -", k)
-    print("wrote", args.out)
+    print("wrote", out)
+    proof_keys = [k for k in RESULTS if k not in keys0 and isinstance(RESULTS[k], dict)
+                  and "ok" in RESULTS[k] and not k.startswith(("E6b", "S4b", "E7b"))
+                  and "FULL domain" not in k and k != refuted]
+    if part == "shim-fp32" and any(RESULTS[k].get("ok") is None for k in RESULTS
+                                   if k.startswith("S3")):
+        print("PROOF_RESULT: INCONCLUSIVE fp32 package not reachable")
+        return 2
+    if args.smoke:
+        print("PROOF_RESULT: INCONCLUSIVE smoke run (reduced bounds)")
+        return 2
+    if part == "all":
+        print("PROOF_RESULT: INCONCLUSIVE --part all is a convenience run; verdicts are per part")
+        return 2
+    return _verdict(proof_keys, refuted_key=refuted, summary=summary)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

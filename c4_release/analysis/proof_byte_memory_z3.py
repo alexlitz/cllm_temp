@@ -248,7 +248,7 @@ def LE(M, c):
     return z3.Concat(*[z3.Select(M, c + k) for k in (3, 2, 1, 0)])
 
 
-def zh_shim():
+def zh_shim(include_wrap=False, only_wrap=False):
     """All range arithmetic in 64-bit bitvectors (a, c zero-extended), so the
     as-written integer loop bounds (which do NOT wrap) are modelled faithfully."""
     BV8, BV32 = z3.BitVecSort(8), z3.BitVecSort(32)
@@ -283,12 +283,14 @@ def zh_shim():
     base = [sizes, inv_pre] + frame
 
     dom = z3.And(z3.ULE(A + n, TWO32), z3.ULE(Cc, TWO32 - 4))
+    if only_wrap:
+        check("ZH shim step, AS WRITTEN, full domain, word store (EXPECT-SAT: wrap defect)",
+              base + [n == 4, post_view(refreshed_asis) != LE(Mn, c)], expect="sat")
+        check("ZH shim step, AS WRITTEN, full domain, byte store (EXPECT-SAT: wrap defect)",
+              base + [n == 1, post_view(refreshed_asis) != LE(Mn, c)], expect="sat")
+        return
     check("ZH shim step, AS WRITTEN, no-wrap domain (store a+n <= 2^32, read c <= 2^32-4): "
           "invariant preserved", base + [dom, post_view(refreshed_asis) != LE(Mn, c)])
-    check("ZH shim step, AS WRITTEN, full domain, word store (EXPECT-SAT: wrap defect)",
-          base + [n == 4, post_view(refreshed_asis) != LE(Mn, c)], expect="sat")
-    check("ZH shim step, AS WRITTEN, full domain, byte store (EXPECT-SAT: wrap defect)",
-          base + [n == 1, post_view(refreshed_asis) != LE(Mn, c)], expect="sat")
     check("ZH shim step with a MODULAR refresh range, full domain: invariant preserved",
           base + [post_view(refreshed_mod) != LE(Mn, c)])
     # exactly where the as-written refresh misses a cell
@@ -300,35 +302,67 @@ def zh_shim():
           [z3.BitVecVal(0, 32) != LE(z3.K(BV32, z3.BitVecVal(0, 8)), c)])
 
 
+GROUPS = ("logic", "seq", "shim-wrap", "fp64", "fp32")
+
+
 def main():
     global TIMEOUT_MS
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bound", type=int, default=6)
-    ap.add_argument("--timeout", type=int, default=600)
-    ap.add_argument("--out", default=os.path.join(HERE, "results", "proof_byte_memory_z3.json"))
+    ap.add_argument("--group", required=True, choices=GROUPS)
+    ap.add_argument("--bound", type=int, default=6, help="--group seq: sequences of 1..bound stores")
+    ap.add_argument("--timeout", type=int, default=3000, help="per-lemma Z3 timeout, seconds")
+    ap.add_argument("--smoke", action="store_true", help="timing only; never PROVEN")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
     TIMEOUT_MS = args.timeout * 1000
     K = cell_constants()
     RES["constants"] = K
     RES["z3_version"] = z3.get_version_string()
-    print("z3", z3.get_version_string(), "constants", K, flush=True)
-    za_match(K)
-    zg_gate(K)
-    zi_inductive()
-    zh_shim()
-    zs_bounded(args.bound)
-    fp_lemmas(K, z3.Float64(), "fp64", "unsat")
-    fp_lemmas(K, z3.Float32(), "fp32", "sat")
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with open(args.out, "w") as f:
+    print("z3", z3.get_version_string(), "constants (from the built cell)", K, flush=True)
+    g = args.group
+    if g == "logic":
+        za_match(K)
+        zg_gate(K)
+        zi_inductive()
+        zh_shim(include_wrap=False)
+        claim = ("ZA nibble score==8 <=> a==q (all a,q in 2^32); ZG width gate; ZI inductive step + base "
+                 "of last-match-over-rows == flat bytes (any store, any address, any value, wrap incl.); "
+                 "ZH shim step in the no-wrap domain + modular-refresh variant on the full domain")
+    elif g == "seq":
+        zs_bounded(args.bound)
+        claim = (f"ZS every sequence of 1..{args.bound} symbolic word/byte stores at any 32-bit "
+                 "addresses (overlap, unaligned, wrap) and values: 4-byte-read compose == flat LE word at any q")
+    elif g == "shim-wrap":
+        zh_shim(include_wrap=True, only_wrap=True)
+    elif g == "fp64":
+        fp_lemmas(K, z3.Float64(), "fp64", "unsat")
+        claim = ("ZD/ZC/ZO binary64 (RNE, floor=RTN): decompose round, compose (3 orders, all products and "
+                 "partial sums exact), (a+k) mod 2^32 offsets, every 32-bit input, built constants")
+    elif g == "fp32":
+        fp_lemmas(K, z3.Float32(), "fp32", "sat")
+    out = args.out or os.path.join(HERE, "results", f"proof_byte_memory_z3_{g}"
+                                   + ("_smoke" if args.smoke else "") + ".json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as f:
         json.dump(RES, f, indent=1)
-    bad = [k for k, v in RES.items() if isinstance(v, dict) and v.get("ok") is False]
-    print(f"\n{sum(1 for v in RES.values() if isinstance(v, dict) and v.get('ok'))} lemmas as expected; "
-          f"{len(bad)} not closed")
-    for k in bad:
-        print("  NOT CLOSED:", k, RES[k]["result"])
-    print("wrote", args.out)
+    print("wrote", out)
+    items = {k: v for k, v in RES.items() if isinstance(v, dict) and "ok" in v}
+    bad = [k for k, v in items.items() if not v["ok"]]
+    sats = {k: v.get("model") for k, v in items.items() if v.get("expect") == "sat" and v["ok"]}
+    if args.smoke:
+        print("PROOF_RESULT: INCONCLUSIVE smoke run")
+        return 2
+    if bad:
+        print(f"PROOF_RESULT: INCONCLUSIVE not closed: {bad}")
+        return 2
+    if g in ("shim-wrap", "fp32"):
+        what = ("ByteCells (as written) preserves view==LE-bytes on the full 32-bit domain"
+                if g == "shim-wrap" else "the byte cell's decompose/compose/offset are exact in binary32")
+        print(f"PROOF_RESULT: REFUTED claim '{what}' is false; Z3 models: {json.dumps(sats)[:900]}")
+        return 1
+    print(f"PROOF_RESULT: PROVEN {len(items)} lemmas unsat: {claim}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
