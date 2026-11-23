@@ -374,15 +374,42 @@ class LaneStepper:
         self.start_len = max(lens)
         self.emitted = 1
         self.graph = None
+        self.use_graph = graph
+        self.use_graph_now = False
+        self.captures = 0
         self.stepfn = torch.compile(self.step) if compile else self.step
         if graph:
             for _ in range(3):                                   # eager warm-up = real steps
                 self.step()
                 self.emitted += 1
-            torch.cuda.synchronize()
-            self.graph = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(self.graph):
-                self.step()
+            self._capture()
+
+    def _capture(self):
+        torch.cuda.synchronize()
+        self.graph = torch.cuda.CUDAGraph()
+        self.use_graph_now = True
+        with torch.cuda.graph(self.graph):
+            self.step()
+        self.captures += 1
+
+    def _grow(self):
+        """Double the KV capacity (attention cost follows the current length, not the final one);
+        a captured graph is re-captured for the new shapes."""
+        vm, cap = self.vm, self.cap * 2
+        used = int(self.t.max().item())
+        for buf in (self.K, self.V):
+            for L in range(NL):
+                for g in range(NKV):
+                    nb = vm._z(self.B, cap, buf[L][g].shape[2])
+                    nb[:, :used] = buf[L][g][:, :used]
+                    buf[L][g] = nb
+        nl = torch.zeros(self.B, cap, dtype=torch.long, device=vm.device)
+        nl[:, :self.emitted] = self.log[:, :self.emitted]
+        self.log, self.cap = nl, cap
+        self.ar = torch.arange(cap, device=vm.device)
+        if self.use_graph:
+            self.graph = None
+            self._capture()
 
     @torch.no_grad()
     def step(self):
@@ -397,7 +424,9 @@ class LaneStepper:
             return (t * cos) + (half * sin)
 
         tix = self.t.view(B, 1, 1)
-        hidden = (self.ar[None, :] > self.t[:, None])[:, :, None]            # [B,cap,1]
+        # eager: attend over the filled prefix only; graph: static full capacity
+        Tm = self.cap if self.use_graph_now else int(self.t.max().item()) + 1
+        hidden = (self.ar[None, :Tm] > self.t[:, None])[:, :, None]         # [B,Tm,1]
         for L, ly in enumerate(vm.layers):
             h = vm.rms(x, ly['ln1'])
             nh, nq = len(ly['heads']), ly['nq']
@@ -418,9 +447,9 @@ class LaneStepper:
                     if len(vd) == 0:
                         continue
                     qg = q.index_select(1, members).index_select(-1, kd) * vm.sf     # [B,m,nk]
-                    sc = torch.bmm(self.K[L][g], qg.transpose(1, 2))                 # [B,cap,m]
+                    sc = torch.bmm(self.K[L][g][:, :Tm], qg.transpose(1, 2))         # [B,Tm,m]
                     w = torch.softmax(sc.masked_fill(hidden, float('-inf')), dim=1)
-                    a[:, members[:, None], vd[None, :]] = torch.bmm(w.transpose(1, 2), self.V[L][g])
+                    a[:, members[:, None], vd[None, :]] = torch.bmm(w.transpose(1, 2), self.V[L][g][:, :Tm])
                 x = x + ly['o'](a.reshape(B, nh * HD))
             h = vm.rms(x, ly['ln2'])
             gu = ly['gu'](h)
@@ -446,8 +475,9 @@ class LaneStepper:
                         streams[i] = vm.cand_ids[log[i, :end]].tolist()
             if all(s is not None for s in streams):
                 return streams
-            burst = min(sync, self.cap - self.start_len - self.emitted - 1)
-            assert burst > 0, 'KV capacity exhausted'
+            if self.cap - self.start_len - self.emitted - 1 < sync:
+                self._grow()
+            burst = sync
             for _ in range(burst):
                 if self.graph is not None:
                     self.graph.replay()
@@ -642,6 +672,8 @@ def stage_lanes(a, vm, A, V):
         work = [w for w in work if str(w[0]['id']) in set(a.ids)]
     if a.max_tokens:
         work = [w for w in work if len(w[2]) <= a.max_tokens]
+    if a.min_tokens:
+        work = [w for w in work if len(w[2]) > a.min_tokens]
     work = work[a.shard[0]::a.shard[1]]
     if a.limit:
         work = work[:a.limit]
@@ -649,8 +681,9 @@ def stage_lanes(a, vm, A, V):
     for i in range(0, len(work), a.batch):
         bt = work[i:i + a.batch]
         limits = [len(w[2]) + 70 for w in bt]
-        cap = max(len(w[1]) + lim for w, lim in zip(bt, limits)) + 8
-        per_lane = sum(len(d) for ly in vm.layers for d in ly['kd'] + ly['vd']) * cap * 4 / 2 ** 20
+        full = max(len(w[1]) + lim for w, lim in zip(bt, limits)) + 8
+        cap = full if a.fixed_cap else min(full, max(len(w[1]) for w in bt) + 512)
+        per_lane = sum(len(d) for ly in vm.layers for d in ly['kd'] + ly['vd']) * full * 2 * 4 / 2 ** 20
         wait_gpu(a.device, per_lane * len(bt) + 1500)
         g0 = host_state()
         t0 = time.perf_counter()
@@ -667,7 +700,7 @@ def stage_lanes(a, vm, A, V):
             rows.append(dict(id=e['id'], desc=e['desc'], prompt_tokens=len(prompt), steps=len(ref['trace']),
                              tokens=len(expected), emitted=len(s), exact=bad is None, first_bad_token=bad,
                              exact_steps=len(ref['trace']) if bad is None else bad // 35))
-        batches.append(dict(lanes=len(bt), cap=cap, setup_seconds=t1 - t0, run_seconds=t2 - t1,
+        batches.append(dict(lanes=len(bt), exact=sum(r['exact'] for r in rows[-len(bt):]), cap_start=cap, cap=st.cap, graph_captures=st.captures, setup_seconds=t1 - t0, run_seconds=t2 - t1,
                             token_forwards=st.emitted, useful_tokens=useful,
                             lane_slots_computed=st.emitted * len(bt),
                             useful_tokens_per_s=useful / (t2 - t0), ms_per_token_forward=1000 * (t2 - t1) / st.emitted,
@@ -691,6 +724,7 @@ def main():
     ap.add_argument('--graph', action='store_true')
     ap.add_argument('--compile', action='store_true', help='torch.compile the lane step')
     ap.add_argument('--sync', type=int, default=35)
+    ap.add_argument('--fixed-cap', action='store_true', help='allocate the final KV capacity up front')
     ap.add_argument('--contexts', type=int, nargs='*', default=[600, 4000, 16000])
     ap.add_argument('--tokens', type=int, default=350)
     ap.add_argument('--set', default='battery', choices=['battery', 'corpus88', 'corpus1096'])
@@ -704,6 +738,7 @@ def main():
     ap.add_argument('--max-steps', type=int, default=10000)
     ap.add_argument('--max-tokens', type=int, default=0)
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--min-tokens', type=int, default=0)
     ap.add_argument('--ids', nargs='*', default=[])
     ap.add_argument('--shard', type=int, nargs=2, default=[0, 1])
     ap.add_argument('--compare-plain', type=int, default=0)

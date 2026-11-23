@@ -1,0 +1,85 @@
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py:74: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  self.w = torch.sparse_csr_tensor(torch.from_numpy(crow), torch.from_numpy(c.astype(np.int64)),
+{
+ "stage": "gate",
+ "set": "corpus88",
+ "config": {
+  "device": "cpu",
+  "dtype": "float32",
+  "linear": "csr",
+  "head": "dedup",
+  "attn": "grouped",
+  "threads": 1,
+  "batch": 1,
+  "shard": [
+   0,
+   8
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 1.1086403913795948,
+ "host_start": {
+  "loadavg": [
+   48.49658203125,
+   55.24951171875,
+   54.25537109375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 20166,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 17860,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 11,
+ "exact": 11,
+ "steps": 302,
+ "exact_steps": 302,
+ "tokens": 10581,
+ "generate_seconds": 198.37714360654354,
+ "total_seconds": 198.37852313928306,
+ "tokens_per_s": 53.337797931933636,
+ "steps_per_s": 1.5223527998718418,
+ "forwards": 10581,
+ "host_end": {
+  "loadavg": [
+   104.955078125,
+   74.86083984375,
+   61.8037109375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21068,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 14514,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 795.234375,
+ "not_exact": []
+}
