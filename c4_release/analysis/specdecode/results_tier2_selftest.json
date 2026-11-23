@@ -1,0 +1,22 @@
+{
+ "copy_eq_divmod_DIV": {
+  "cases": 200169,
+  "bit_identical": true
+ },
+ "copy_eq_divmod_MOD": {
+  "cases": 200169,
+  "bit_identical": true
+ },
+ "copy_eq_shift_SHL": {
+  "cases": 200169,
+  "bit_identical": true
+ },
+ "copy_eq_shift_SHR": {
+  "cases": 200169,
+  "bit_identical": true
+ },
+ "draft_vs_stock_machine": {
+  "steps": 15779,
+  "mismatches": 0
+ }
+}
