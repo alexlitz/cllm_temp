@@ -718,9 +718,96 @@ def stage_lanes(a, vm, A, V):
                 graph=a.graph, compiled=a.compile, sync=a.sync, batches=batches, not_exact=[r for r in rows if not r['exact']], rows=rows)
 
 
+class _LeanAsHF:
+    """Presents a LeanVM as the `model(input_ids=, past_key_values=, use_cache=True)` object that
+    `c4_min.autonomous_longrun.run_longrun` drives, so the long-run loop (frame selection rules,
+    prefill after each compaction, guard on the forward arguments) is reused unchanged and only
+    the forward engine differs.  A new cache object means a fresh prefill (the loop creates one
+    per (re)prefill); the returned `logits` carry only the argmax (a one-hot), which is all the
+    loop reads."""
+
+    def __init__(self, vm, cap, chunk=512):
+        self.vm, self.cap, self.chunk = vm, cap, chunk
+        self._cache_id = None
+        self._p = torch.zeros(1, device=vm.device)
+
+    def parameters(self):
+        yield self._p
+
+    def __call__(self, **kw):
+        return self.forward(**kw)
+
+    def forward(self, input_ids, past_key_values, use_cache):
+        ids = input_ids[0].tolist()
+        if id(past_key_values) != self._cache_id:
+            self._cache_id = id(past_key_values)
+            self.vm.reset(1, cap=max(self.cap, len(ids) + 64))
+        nxt = None
+        for i in range(0, len(ids), self.chunk):
+            nxt = self.vm.forward([ids[i:i + self.chunk]])[0]
+        logits = torch.zeros(1, 1, nxt + 1)
+        logits[0, -1, nxt] = 1.0
+
+        class _R:
+            pass
+        r = _R()
+        r.logits = logits
+        return r
+
+
+def stage_longrun(a, vm, A, V):
+    """Lean runner + context compaction (frame selection, docs/AUTONOMOUS_VM_LONGRUN.md).
+    Programs: the `--set` entries whose prompt + trace exceed `--min-total` tokens (default
+    32,768, the stock window), or `--ids`.  `--compact-every N` forces compaction (gate use)."""
+    from c4_min import autonomous_longrun as LR
+    work, ents = [], entries_for(V, a.set, A)
+    if a.source:                                     # one long program, as validate_autonomous_longrun --mode source
+        from c4_min import validate_autonomous_longrun as VL
+        name, n = a.source[0], int(a.source[1])
+        code = V.compile_case(dict(id=-1, desc=f'{name} n={n}', src=VL.LONG_SOURCES[name].format(n=n),
+                                   expected=0))[0]
+        ents, a.ids = [dict(id=f'{name}_{n}', desc=f'{name} n={n}', code=code)], [f'{name}_{n}']
+    for e in ents:
+        if a.ids and str(e['id']) not in set(a.ids):
+            continue
+        prompt, expected, ref = draft(A, V, e['code'], a.max_steps)
+        if not a.ids and len(prompt) + len(expected) <= a.min_total:
+            continue
+        work.append((e, prompt, expected, ref))
+    work = work[a.shard[0]::a.shard[1]]
+    model = _LeanAsHF(vm, cap=a.compact_tokens + 4 * 35)
+    rows, t_all = [], time.perf_counter()
+    for e, prompt, expected, ref in work:
+        assert ref['status'] == 'halted', e['id']
+        run = LR.run_longrun(A, model, e['code'], max_frames=len(ref['trace']) + 8,
+                             compact_tokens=a.compact_tokens, compact_every=a.compact_every or None)
+        bad = first_diff(run.emitted, expected)
+        rows.append(dict(id=e['id'], desc=e['desc'], prompt_tokens=len(prompt), steps=len(ref['trace']),
+                         tokens=len(expected), emitted=len(run.emitted), exact=bad is None,
+                         first_bad_token=bad, termination=run.termination, compactions=run.compactions,
+                         max_context=run.max_context, max_kept_frames=run.max_kept_frames,
+                         prefill_tokens=run.prefill_tokens, forwards=run.forwards,
+                         seconds=run.wall_seconds, tokens_per_s=len(run.emitted) / run.wall_seconds))
+        if a.verbose:
+            print(json.dumps(rows[-1]), flush=True)
+    total = time.perf_counter() - t_all
+    toks = sum(r['emitted'] for r in rows)
+    gen = sum(r['seconds'] for r in rows)
+    return dict(programs=len(rows), exact=sum(r['exact'] for r in rows),
+                steps=sum(r['steps'] for r in rows), tokens=toks, generate_seconds=gen,
+                total_seconds=total, tokens_per_s=toks / gen if gen else None,
+                compactions=sum(r['compactions'] for r in rows),
+                not_exact=[r for r in rows if not r['exact']], rows=rows)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--stage', default='gate', choices=['gate', 'bench', 'lanes'])
+    ap.add_argument('--stage', default='gate', choices=['gate', 'bench', 'lanes', 'longrun'])
+    ap.add_argument('--compact-tokens', type=int, default=9000)
+    ap.add_argument('--compact-every', type=int, default=0)
+    ap.add_argument('--min-total', type=int, default=32768)
+    ap.add_argument('--source', nargs=2, metavar=('NAME', 'N'),
+                    help='longrun: one program from validate_autonomous_longrun.LONG_SOURCES')
     ap.add_argument('--graph', action='store_true')
     ap.add_argument('--compile', action='store_true', help='torch.compile the lane step')
     ap.add_argument('--sync', type=int, default=35)
@@ -754,7 +841,8 @@ def main():
                head=a.head, attn=a.attn, threads=a.threads, batch=a.batch, shard=a.shard),
                weights=vm.info, census=vm.census, load_seconds=time.perf_counter() - t0,
                host_start=host_state())
-    rep.update(dict(gate=stage_gate, bench=stage_bench, lanes=stage_lanes)[a.stage](a, vm, A, V))
+    rep.update(dict(gate=stage_gate, bench=stage_bench, lanes=stage_lanes,
+                    longrun=stage_longrun)[a.stage](a, vm, A, V))
     rep['host_end'] = host_state()
     rep['peak_rss_mib'] = rss_mib()
     brief = {k: v for k, v in rep.items() if k not in ('rows', 'not_exact', 'plain_compare', 'batches')}
