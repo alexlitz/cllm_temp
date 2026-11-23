@@ -6,9 +6,9 @@ those units (fp32 weights, exact) plus channel layout and writer census.
 Output: analysis/proof_05b_radix16/units.json
 """
 import json, os, sys, hashlib
-os.environ.setdefault("OMP_NUM_THREADS", "8")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
 import torch
-torch.set_num_threads(8)
+torch.set_num_threads(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 from c4_min import autonomous_qwen05b_divmod_endpark as EP
@@ -90,6 +90,15 @@ out["feasibility_layout"] = {k: getattr(R.L, k) for k in ("BL","BH","UL","UH","A
 out["RB"] = D.RB; out["SCALE"] = R.SCALE; out["FLAG_SCALE"] = R.FLAG_SCALE
 blob = json.dumps(out, sort_keys=True)
 out_path = os.path.join(HERE, "units.json")
+if "--verify" in sys.argv:
+    have = hashlib.sha256(open(out_path, "rb").read()).hexdigest()
+    got = hashlib.sha256(blob.encode()).hexdigest()
+    print("committed", have, "rebuilt", got)
+    if have == got:
+        print(f"PROOF_RESULT: PROVEN units.json (sha {got[:16]}) is byte-identical to a fresh extraction from the canonical builder autonomous_qwen05b_divmod_endpark.build()")
+        sys.exit(0)
+    print(f"PROOF_RESULT: REFUTED units.json differs from the rebuilt extraction (committed {have[:16]}, rebuilt {got[:16]})")
+    sys.exit(1)
 open(out_path, "w").write(blob)
 print("div units per layer:", {L: r[1] - r[0] for L, r in out["range"].items() if r[1] > r[0]})
 print("sha256", hashlib.sha256(blob.encode()).hexdigest())

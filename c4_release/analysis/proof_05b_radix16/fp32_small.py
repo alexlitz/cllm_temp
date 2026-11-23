@@ -1,84 +1,107 @@
-"""fp32 (SEQ32 order) exhaustion of the small-divisor digit step, 1 <= b <= 255.
+"""fp32 (SEQ32 evaluation order) exhaustion of the small-divisor path, 1 <= b <= 255.
 
-For every digit's two layers: all (u, b, a) with 0 <= u < 16 b, a in 0..15,
-opcode DIV and MOD.  Input state: UL = S*u, BL = S*b exactly, VALID = 0 exactly.
-Checks bit-exact: UL' == S*u' , VALID' == 0 , QBIT == digit bits (exact 0/1).
-Exact state in -> exact state out, so the 8-digit chain is exact by induction.
-Run: python analysis/proof_05b_radix16/fp32_small.py [--fma]
+Semantics SEQ32 (see core.py): float32, each gate/up dot product accumulated
+left-to-right in ascending channel index, each down accumulation in ascending
+unit index, products rounded individually (no FMA), torch silu, residual add
+last.  RMSNorm = identity (assumption N in the doc).  NO unit is pruned: every
+unit of each layer (div units of both paths, the opcode-gated L8 predicates)
+is evaluated.
+
+For digit d (layers 3+2d, 4+2d) and each opcode (DIV, MOD): every
+(u, b, a) with 1 <= b <= 255, 0 <= u < 16 b, a in 0..15 (a = 0 only for
+d = 7, which has no next nibble).  Input state: ONE = 1, OPB[op] = 1, flag channels = the values the real
+L2 units produce for that b in SEQ32 (ideal 0/1 plus the -1.6e-28 leaks),
+UL = S*u, BL = S*b, A[d+1] = S*a, every other channel 0.  Checked BIT-EXACT
+on every channel of the residual that the two layers write:
+   UL' = S*(16(u - q b) + a)   (d<7)   |   S*(u - q b)  (d = 7)
+   every other written channel (VALID, UH, BORROW, NEXT_*) = 0 exactly
+   |QBIT[4(7-d)+i] - bit i of q| <= 1e-9 (DIV; 0 for MOD), q = u div b.
+QBIT is NOT bit-exact in fp32: an off step-pair leaks silu(-32)/64 ~ -6.3e-15
+(smoke counterexample u=0,b=1).  QBIT is never read by a div unit, so the
+leak does not enter the chain; the margin is what this check proves.
+Because input and output states are exact, the 8 digit steps chain exactly
+(composition in the doc).  --decoder additionally exhausts the MOD byte
+decoder (L19..L23 FFN) on r in 0..254 for the small path.
+
+Run:  python fp32_small.py --digit D      (one shard)   | --smoke (b <= 12)
 """
-import sys, os, json, time
+import sys, os, json, time, argparse, hashlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import *
-fma = "--fma" in sys.argv
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--digit", type=int, required=True)
+ap.add_argument("--bmax", type=int, default=255)
+ap.add_argument("--smoke", action="store_true")
+args = ap.parse_args()
+if args.smoke:
+    args.bmax = 12
 f32 = np.float32
 Sf = f32(2.0 ** -20)
+digit = args.digit
 
-def live(unit_list, flagset_off):
-    """drop units that are exactly inert because an off flag (value 0) zeroes them"""
-    keep = []
-    for g, u, d in unit_list:
-        if set(u) <= flagset_off:               # up == 0 exactly -> h = silu(g)*0 = +-0
-            continue
-        if g.keys() <= flagset_off | {ONE} and all(g[c] > 0 for c in g if c != ONE) and g.get(ONE, 0) <= -104:
-            continue                             # gate = negative const <= -104 -> silu == -0
-        if any(c in flagset_off and g[c] >= 8192 for c in g) and g.get(ONE, 0) <= -8192:
-            # gated unit of the other path: gate <= 512*|VALID| - 8192 <= -8000 -> silu == -0
-            continue
-        keep.append((g, u, d))
-    return keep
-
-bs = np.arange(1, 256)
-rows_u, rows_b = [], []
-for b in bs:
-    u = np.arange(0, min(16 * b, 4096)); rows_u.append(u); rows_b.append(np.full(len(u), b))
-u0 = np.concatenate(rows_u); b0 = np.concatenate(rows_b)
+bs = np.arange(1, args.bmax + 1)
+u0 = np.concatenate([np.arange(0, 16 * b) for b in bs])
+b0 = np.concatenate([np.full(16 * b, b) for b in bs])
 N0 = len(u0)
-report = {"fma": fma, "pairs_u_b": int(N0), "digits": {}}
-ok = True
+qd = u0 // b0
+ok = True; first_bad = None
 t0 = time.time()
-for digit in range(8):
-    for od in (1, 0):
-        off = {BIG, MB, M2} | ({OM, MS} if od else {OD})
-        on = [SMALL, EN, OD] if od else [SMALL, EN, OM, MS]
-        L1, L2 = units(small_layer(digit, 0)), units(small_layer(digit, 1))
-        K1, K2 = live(L1, off), live(L2, off)
-        worst_q = 0.0; n = 0
-        for a in range(16 if digit != 7 else 1):
-            x = blank(N0, f32, on)
-            x[:, UL] = u0.astype(f32) * Sf; x[:, BL] = b0.astype(f32) * Sf
-            if digit != 7:
-                x[:, A + digit + 1] = f32(a) * Sf
-            y = seq32(K2, seq32(K1, x, fma), fma)
-            qd = u0 // b0
-            want = (16 * (u0 - qd * b0) + a) if digit != 7 else (u0 - qd * b0)
-            good = (y[:, UL] == want.astype(f32) * Sf)
-            good &= (y[:, VAL:VAL + 15] == 0).all(1)
-            for bit in range(32):
-                w = ((qd >> (bit - 4 * (7 - digit))) & 1) if (od and 4 * (7 - digit) <= bit < 4 * (8 - digit)) else np.zeros_like(qd)
-                dev = np.abs(y[:, QB + bit] - w.astype(f32)).max()
-                worst_q = max(worst_q, float(dev))
-            n += N0
+L1, L2 = units(small_layer(digit, 0)), units(small_layer(digit, 1))
+written = set()
+for lay in (L1, L2):
+    for g, u, d in lay:
+        written |= set(d)
+rows = 0
+qdev = 0.0
+QTOL = 1e-9   # quotient-bit margin claimed (downstream readers threshold at 1/2)
+for od in (1, 0):
+    FL = l2_flags(b0, od)
+    for a in range(16 if digit != 7 else 1):
+        x = State(N0, f32); x[:, ONE] = 1; x[:, OD if od else OM] = 1
+        for ch, v in FL.items():
+            x[:, ch] = v
+        x[:, UL] = u0.astype(f32) * Sf; x[:, BL] = b0.astype(f32) * Sf
+        if digit != 7:
+            x[:, A + digit + 1] = f32(a) * Sf
+        y = seq32(L2, seq32(L1, x))
+        want = {}
+        r = u0 - qd * b0
+        want[UL] = ((16 * r + a) if digit != 7 else r).astype(f32) * Sf
+        for bit in range(4):
+            want[QB + 4 * (7 - digit) + bit] = (((qd >> bit) & 1) if od else np.zeros_like(qd)).astype(f32)
+        qchs = set(range(QB, QB + 32))
+        for ch in sorted(written | set(x)):
+            exp = want.get(ch, x.col(ch))     # channels not in the spec keep their input value
+            got = y.col(ch)
+            if ch in qchs:                    # quotient bits: never read by any div unit -> margin claim
+                dev = float(np.abs(got.astype(np.float64) - exp).max())
+                qdev = max(qdev, dev)
+                good = np.abs(got.astype(np.float64) - exp) <= QTOL
+            else:                             # every chained channel: bit-exact
+                good = got == exp
             if not good.all():
                 i = int(np.argmin(good)); ok = False
-                print("COUNTEREXAMPLE digit", digit, "od", od, "u", u0[i], "b", b0[i], "a", a, float(y[i, UL]) * 2 ** 20, want[i], y[i, VAL:VAL + 15])
+                first_bad = {"digit": digit, "op": "DIV" if od else "MOD", "u": int(u0[i]), "b": int(b0[i]), "a": a,
+                             "channel": ch, "got": float(got[i]), "want": float(exp[i]),
+                             "got_over_S": float(got[i]) * 2 ** 20}
+                print("COUNTEREXAMPLE", first_bad, flush=True)
                 break
-        report["digits"][f"{digit}/{'DIV' if od else 'MOD'}"] = {"rows": n, "qbit_max_abs_dev": worst_q}
-        ok &= worst_q == 0.0
-    print("digit", digit, "ok", ok, round(time.time() - t0), "s", flush=True)
-
-# cross-check of the inert-unit pruning: ALL units of the layers, a 60k-row subset
-rng = np.random.default_rng(7); sel = rng.choice(N0, 60000, replace=False)
-for digit in (0, 3, 7):
-    x = blank(len(sel), f32, [SMALL, EN, OD])
-    x[:, UL] = u0[sel].astype(f32) * Sf; x[:, BL] = b0[sel].astype(f32) * Sf
-    if digit != 7: x[:, A + digit + 1] = f32(9) * Sf
-    full = seq32(units(small_layer(digit, 1)), seq32(units(small_layer(digit, 0)), x, fma), fma)
-    off = {BIG, MB, M2, OM, MS}
-    pr = seq32(live(units(small_layer(digit, 1)), off), seq32(live(units(small_layer(digit, 0)), off), x, fma), fma)
-    same = bool((full == pr).all()); ok &= same
-    print("prune cross-check digit", digit, same)
-report["ok"] = bool(ok)
-json.dump(report, open(os.path.join(HERE, f"fp32_small_result{'_fma' if fma else ''}.json"), "w"), indent=1)
-print("fp32 small-path exhaustive:", "PASS" if ok else "FAIL", report["pairs_u_b"], "pairs x 16 a x 8 digits x 2 ops")
-sys.exit(0 if ok else 1)
+        rows += N0
+        if not ok:
+            break
+    if not ok:
+        break
+sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
+dom = f"digit {digit} (layers {small_layer(digit,0)},{small_layer(digit,1)}), DIV+MOD, all 1<=b<={args.bmax}, 0<=u<16b, a in 0..{15 if digit != 7 else 0}"
+print(f"max |QBIT - bit| = {qdev:.3e}")
+print(f"rows {rows}  wall {time.time()-t0:.1f}s  units {len(L1)}+{len(L2)}")
+if args.bmax < 255:
+    print(f"PROOF_RESULT: INCONCLUSIVE smoke slice only ({dom}); {'no counterexample' if ok else first_bad}")
+    sys.exit(2)
+if ok:
+    print(f"PROOF_RESULT: PROVEN SEQ32 fp32 bit-exact small-divisor digit step, {dom}, {rows} rows, UL and every scratch/flag channel bit-exact, quotient bits within {qdev:.2e} of 0/1 (claim <= 1e-9); units.json sha {sha}")
+    sys.exit(0)
+print(f"PROOF_RESULT: REFUTED {first_bad}")
+sys.exit(1)

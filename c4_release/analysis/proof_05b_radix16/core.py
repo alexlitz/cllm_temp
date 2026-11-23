@@ -252,3 +252,22 @@ def blank(N, dtype=np.float32, flags=()):
     for f in flags:
         x[:, f] = 1
     return x
+
+
+FLAGCH = (EN, BIG, SMALL, MB, MS, M2)
+
+
+def l2_flags(b, od, f32=np.float32):
+    """Flag channel values exactly as the real L2 div units produce them in SEQ32
+    for divisors b (uint array), on the op's AX row (MID[AX]=1), operand a = 0
+    (flag units read no a channel -- asserted).  Returns {channel: float32 vec}."""
+    b = np.asarray(b, dtype=np.uint64)
+    for g_, u_, d_ in units(2):
+        if set(d_) & set(FLAGCH):
+            assert not (set(g_) | set(u_)) & set(range(U["CMP_STK"], U["CMP_STK"] + 32))
+    y = State(len(b), f32); y[:, ONE] = 1; y[:, OD if od else OM] = 1; y[:, U["mid_ax"]] = 1
+    for j in range(32):
+        y[:, U["AZB"] + j] = np.where((b >> np.uint64(j)) & np.uint64(1), f32(1.5), f32(-1.5))
+        y[:, U["CMP_STK"] + j] = f32(-1.5)
+    y = seq32(units(2), y)
+    return {ch: y.col(ch) for ch in FLAGCH}

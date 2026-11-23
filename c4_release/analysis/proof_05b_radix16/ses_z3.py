@@ -204,4 +204,10 @@ ok_all &= prove("INV limb-range", [b >= 1, r >= 0, r < b, Q >= 0, P == Q * b + r
                 16 * r + a >= (1 << 32), [])
 json.dump({"all_unsat": bool(ok_all), "lemmas": RES}, open(os.path.join(HERE, "ses_z3_result.json"), "w"), indent=0)
 print("TOTAL lemmas", len(RES), "all unsat:", ok_all, "max time", max(t for *_, t in RES))
+import hashlib
+sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
+if ok_all:
+    print(f"PROOF_RESULT: PROVEN SES digit-step lemmas B1/B2/B3/BA (big, digits 2-7), S1/S2 (small, digits 0-7), INV (radix-16 invariant) -- {len(RES)} Z3 unsat queries over the full integer domains, units.json sha {sha}")
+else:
+    print(f"PROOF_RESULT: REFUTED see FAIL lines above (units.json sha {sha})")
 sys.exit(0 if ok_all else 1)
