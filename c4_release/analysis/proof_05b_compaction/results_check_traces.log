@@ -1,0 +1,1 @@
+real select_frames tail=3 depth<=7: {'traces': 8555554, 'contexts': 10682938, 'selections': 10060794, 'max_ctx_set': 5, 'seconds': 630.6} counterexample=None

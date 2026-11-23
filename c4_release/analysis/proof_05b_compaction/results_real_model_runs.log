@@ -1,0 +1,7 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795473311.654362 1099977 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+built in 41s
+probe ordinary (16 frames) {'tokens': 773, 'msel_bad': 0, 'bytepos_bad': 0, 'arith_bad': 0, 'instre_bad': 0, 'rows': 560}
+probe compacted (kept [3, 4, 7, 8, 13, 14, 15, 16]) {'tokens': 493, 'msel_bad': 0, 'bytepos_bad': 0, 'arith_bad': 0, 'instre_bad': 0, 'rows': 280}
+{"name": "halt_tail real rules tail=2", "steps": 4, "compact_every": 1, "tail": 2, "select": "real", "abstract": {"verdict": "pass", "first_bad": null, "termination": "halt", "compactions": 2, "kept_history": [2, 2], "emitted": 141}, "real": {"verdict": "pass", "first_bad": null, "termination": "halt", "compactions": 2, "kept_history": [2, 2], "emitted": 141, "seconds": 103.9}, "agree": true}

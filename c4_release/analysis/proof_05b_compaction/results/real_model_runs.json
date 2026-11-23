@@ -1,0 +1,62 @@
+{
+ "cases": [
+  {
+   "name": "halt_tail real rules tail=2",
+   "program": [
+    "IMM 5",
+    "NOP 0",
+    "NOP 0",
+    "HALT 0"
+   ],
+   "steps": 4,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 2,
+    "kept_history": [
+     2,
+     2
+    ],
+    "emitted": 141
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 2,
+    "kept_history": [
+     2,
+     2
+    ],
+    "emitted": 141,
+    "seconds": 103.9
+   },
+   "agree": true
+  }
+ ],
+ "device": "cpu",
+ "probe_E1": {
+  "ordinary (16 frames)": {
+   "tokens": 773,
+   "msel_bad": 0,
+   "bytepos_bad": 0,
+   "arith_bad": 0,
+   "instre_bad": 0,
+   "rows": 560
+  },
+  "compacted (kept [3, 4, 7, 8, 13, 14, 15, 16])": {
+   "tokens": 493,
+   "msel_bad": 0,
+   "bytepos_bad": 0,
+   "arith_bad": 0,
+   "instre_bad": 0,
+   "rows": 280
+  }
+ },
+ "probe_ok": true,
+ "ok": true
+}
