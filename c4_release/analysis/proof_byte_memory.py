@@ -540,7 +540,7 @@ def shim_torch_objects(L=3, fp32=False):
                                           ("page boundary", list(range(0xFFFD, 0x10003))))):
         reads = sorted({(a + d) & MASK for a in window for d in range(-4, 8)})
         st = shim_dfs(W64, rd64, window, L, (3,), reads)
-        report(f"S2 ByteCoherentCAM.read (fp64 object) == flat bytes, all sequences len<=3, {name}",
+        report(f"S2 ByteCoherentCAM.read (fp64 object) == flat bytes, all sequences len<={L}, {name}",
                st["bad"] == 0, sequences=st["nodes"], reads=st["reads"], wrong=st["bad"],
                first=st["first"])
 
@@ -589,7 +589,7 @@ def _shim_fp32(L):
                          ("page boundary", list(range(0xFFFD, 0x10003)))):
         reads = sorted({(a + d) & MASK for a in window for d in range(-4, 8)})
         st = shim_dfs(W32, rd32, window, L, (3,), reads)
-        report(f"S3 HalfLimbByteCoherentCAM.read (fp32 object) == flat bytes, all sequences len<=3, {name}",
+        report(f"S3 HalfLimbByteCoherentCAM.read (fp32 object) == flat bytes, all sequences len<={L}, {name}",
                st["bad"] == 0, sequences=st["nodes"], reads=st["reads"], wrong=st["bad"],
                first=st["first"], package=fp32_pkg)
 
