@@ -89,6 +89,9 @@ def main():
     ap.add_argument("--json", default=os.path.join(HERE, "results", "headless_check.json"))
     ap.add_argument("--skip-gate", action="store_true")
     ap.add_argument("--query", default="", help='e.g. "?fold=1"')
+    ap.add_argument("--control", action="store_true",
+                    help="open a second tab with a trivial timer page during the soak; "
+                         "if it dies too, the cause is the browser/host, not the demo")
     a = ap.parse_args()
     os.makedirs(os.path.dirname(a.json), exist_ok=True)
     root = tempfile.mkdtemp(prefix="doom_site_")
@@ -103,6 +106,10 @@ def main():
     if os.path.lexists(dst):
         os.remove(dst)
     os.symlink(ref_json, dst)
+    with open(os.path.join(root, "control.html"), "w") as fh:
+        fh.write("<!doctype html><title>control</title><div id=n>0</div><script>"
+                 "let n=0;setInterval(()=>{document.getElementById('n').textContent=++n;},100);"
+                 "</script>")
     srv = serve(root)
     base = f"http://127.0.0.1:{srv.server_address[1]}"
     res = dict(served_on=base, start_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
@@ -151,6 +158,12 @@ def main():
         hook(pg, "index.html")
         crashed = []
         pg.on("crash", lambda *_: crashed.append(round(time.time(), 1)))
+        ctl = None
+        if a.control:
+            ctl = br.new_page()
+            hook(ctl, "control.html")
+            ctl.on("crash", lambda *_: crashed.append(("control", round(time.time(), 1))))
+            ctl.goto(base + "/control.html")
         pg.goto(base + "/index.html" + a.query)
         keys = ["ArrowUp", "ArrowRight", "ArrowLeft", "Control", "ArrowDown", " "]
         samples = []
@@ -164,8 +177,14 @@ def main():
                 pg.keyboard.up(k)
                 pg.wait_for_timeout(8500)
             except Exception as e:                       # page crash
+                cstate = None
+                if ctl is not None:
+                    try:
+                        cstate = int(ctl.evaluate("() => +document.getElementById('n').textContent"))
+                    except Exception as e2:
+                        cstate = "error: " + str(e2)[:200]
                 res["soak_crash"] = dict(t_s=round(time.time() - t0, 1), error=str(e)[:200],
-                                         crash_events=len(crashed),
+                                         crash_events=crashed, control_after=cstate,
                                          browser_connected=br.is_connected())
                 dump()
                 break
@@ -174,6 +193,11 @@ def main():
                 status: document.getElementById('status').textContent,
                 js_heap_mib: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null})""")
             s.update(t_s=round(time.time() - t0, 1), browser_rss_mib=tree_rss_mib())
+            if ctl is not None:
+                try:
+                    s["control_ticks"] = int(ctl.evaluate("() => +document.getElementById('n').textContent"))
+                except Exception as e:
+                    s["control_error"] = str(e)[:200]
             samples.append(s)
             res["soak"] = dict(seconds=round(time.time() - t0, 1), samples=samples)
             dump()

@@ -17,12 +17,12 @@ on measured numbers) or *not run*.
 |---|---|
 | Is there a Doom build that loops instead of halting after the title? | Yes: `analysis/browser_webgpu/web/doom_interactive_level32.c4img` (E1M1, input on fd 0, one frame per loop iteration). 26 scripted frames reproduce the committed `c4vm32` reference hashes on the reference used here. |
 | Can the canonical fp64 / fp32 packages run it as shipped? | **No.** Two blockers, both measured: (1) their memory is one word per address, so byte→word loads fail (known; needs the driver-side shim or the byte-cell variant); (2) **their DIV and MOD are unsigned, Doom's are signed** — the looping image diverges at its 886th instruction (new finding). |
-| With driver-side help, does the machine follow the looping program? | fp64 + shim + signed-divide bridge: RESULT_FP64_SHORT. fp32: RESULT_FP32_SHORT. Byte-cell variant: RESULT_BC_SHORT. |
-| Did any machine render several frames? | **No.** At the measured RESULT_FP64_RATE verified steps/s one gameplay frame (about 19.1M machine steps) is about RESULT_FRAME_HOURS CPU-hours on fp64; fp32 ran at RESULT_FP32_RATE steps/s. What ran is a window across one frame boundary. |
+| With driver-side help, does the machine follow the looping program? | fp64 + shim + signed-divide bridge: yes over the measured window — 7 chained segments, 10,268,009 translated steps (7,000,000 doom instructions, doom 258,552,088 → 265,552,088) across frame 8's newline and the keyed input read, **0 divergences**, every memory/stdout/host check equal. fp32: yes over a shorter window — 98,304 translated steps (doom 260,512,088 → 260,578,827) across the same newline and input read, 0 divergences. Byte-cell variant: yes — 1,926,144 translated steps (doom 259,952,088 → 261,281,818), no shim, 0 divergences. |
+| Did any machine render several frames? | **No.** At the measured ~337 verified steps/s (fp64, lockstep) one gameplay frame (about 19.1M machine steps) is about 16 CPU-hours (*derived*: 19.07M / 337) on fp64; fp32 ran at 17 steps/s (a frame ≈ 310 hours, *derived*). What ran is a window across one frame boundary. |
 | Is machine state bounded over unbounded steps? | The machine's own state is: four registers, a halt flag, and one memory row per address ever written. The shipped runtimes already keep the collapsed log, and that collapse is gated equal to the full log here. But the **Doom program leaks**: its heap top rises about 2.1 KB per frame, so the memory table grows with it. |
 | Is there a step-count limit N? | None found in the fp64/fp32 machines (no counter, no position term). Limits found elsewhere are listed in "Limits". |
 | What does the site run? | `/doom/` exists but answers **401** to every request without credentials, and nothing public links to it. From the repo, it is the WebGPU page: a plain WASM VM drafts, fp32 ALU cells verify register transitions. It is **not** the canonical fp64/fp32 package forward pass, and not the retired d3200. The workstation backend it can stream from is not running. |
-| Does the browser demo run indefinitely? | The plain page as committed did not: a hard 4,000,000,000-instruction cap froze it after 657 frames, and its render-fold path traps after 628 idle frames. Both are fixed locally (not deployed). |
+| Does the browser demo run indefinitely? | The plain page as committed did not: a hard 4,000,000,000-instruction cap froze it after 657 frames, and its render-fold path traps after 628 idle frames. Locally (not deployed) the cap is removed and the page defaults to the plain path, which ran 4,988 frames in node and 2,660 in headless Chromium without a fault and with flat memory; the fold-path trap is not fixed. |
 
 ## Part 1 — the machines
 
@@ -111,7 +111,21 @@ the next. One torch thread per process, CPU only, host load average 60–80 thro
 The window is placed across the newline of **frame 8** (doom instruction 260,552,088)
 because the next input read is the first one that carries a key event (RIGHT down).
 
-RESULT_MACHINES
+All runs ended without divergence (`results/straddle_summary.json`; logs and per-run
+json in `~/c4_runs/doom_indef/straddle/`):
+
+| run | seed (doom instr.) | end (doom instr.) | translated steps verified | verified steps/s | full memory+stdout+host checks | frame-8 line hash | keyed input read (translated step 377,137,066) | stopped |
+|---|---|---|---|---|---|---|---|---|
+| fp64 + shim + bridge, 7 chained segments | 258,552,088 | 265,552,088 | **10,268,009** (7,000,000 doom) | 332.2–345.9 | 107 / 107 equal | machine == reference == committed `c4vm32` (`ea2797fa…`) | crossed | each segment at its doom-step boundary; every machine end-state digest equals the next segment's seed digest |
+| fp32 + shim + bridge | 260,512,088 | 260,578,827 | **98,304** (66,739 doom) | 17.1 | 10 / 10 equal | same, equal | crossed | wall budget (5,751 s) |
+| byte cell (fp64), bridge, no shim | 259,952,088 | 261,281,818 | **1,926,144** (1,329,730 doom) | 337.8 | 20 / 20 equal | same, equal | crossed | wall budget (5,701 s) |
+
+The seven fp64 segments ran in parallel, each seeded from the reference state at its
+start; the chain is "linked" because each machine's end state is byte-identical to the
+next seed, so together they equal one continuous machine run over those 10.27M steps.
+That is 53.8% of one frame period (frame 8 → 9 is 19,074,786 translated steps), run as
+seven parallel processes of 68–74 minutes each.
+Each seed checkpoint start took 282–301 s of reference prefix (not machine time).
 
 What this shows and does not show:
 
@@ -156,7 +170,16 @@ around it. **The byte cell** stores bytes, so its runtime table is the set of to
 **Measured growth on the machines** (rows in the runtime memory table, and process RSS,
 against step count; full curves in `results/straddle_summary.json`):
 
-RESULT_GROWTH
+| run | runtime memory rows, start → end | RSS after seeding (steady) | peak RSS (checkpoint load) | stdout buffer max |
+|---|---|---|---|---|
+| fp64 segments (rows = shim cells, up to 7 per address written) | +0, +0, **+3,951** (the segment with the keyed input read), +500, +1,266, +632, +749 per 1M doom instructions; 2,619,451 → 2,623,402 at most | 245–320 MiB | 834–876 MiB | 128,298 B (one frame line, then drained) |
+| fp32 | 2,619,451 → 2,620,543 (+1,092 in 98,304 steps) | 288–330 MiB | 1,068 MiB | 128,298 B |
+| byte cell | 4,128,768 → 4,128,768 (63 touched 64 KiB pages × 65,536; constant) | 69–165 MiB | 682 MiB | 128,110 B |
+
+So over this window the machine's memory table grows only with new addresses the program
+writes (hundreds to a few thousand shim rows per million instructions), the byte cell's
+table does not grow at all while the program stays inside its 64 pages, and RSS is flat.
+All runs stayed under 1.1 GB RSS.
 
 **The program leaks.** `program_growth.py` (reference alone, frames 3–11) shows the
 highest nonzero heap address rising every frame: `0x1ae686e`, `0x1ae7366`, `0x1ae7bc6`,
@@ -239,7 +262,10 @@ step's register transition with fp32 half-limb ALU cells (add/sub, bitwise by th
 product, limb MUL, 32-iteration restoring DIV) and compares it with the draft. Memory
 reads are taken from the draft. File-syscall steps adopt the draft's state unchecked.
 The kernel's dialect is the WASM VM's (signed DIV/MOD, 8-byte slots, signed `LC`), not the
-shipped package's.
+shipped package's. The page does not use the package fast path (`tier2_core.verify_pack`),
+whose acceptance rule was shown to accept a wrong draft store across a segment seam
+(`fastpath-adversarial`, REFUTED); but the page has the same class of gap by construction,
+since no memory read or store is checked at all.
 
 So, plainly: **the site does not run Doom on a canonical model.** It is not the forward
 pass of `hf_release/c4-vm-minflop` or `c4-vm-minflop-fp32`, and it is not d3200. It is a
@@ -269,10 +295,12 @@ Headless Chromium 158 (Playwright), serving on `127.0.0.1` only
 | browser soak, committed build | 401 frames at 31.5 s, then "Page crashed" |
 | browser soak, fixed build, fold path | 1,316 frames at 102.7 s (past the old cap), then "Target crashed" |
 | browser soak, fixed build, plain path (default) | 2,486 frames at 374.6 s, 4.5–8.1 fps; JS heap 1.3–26.2 MiB, browser RSS 852–892 MiB, no console errors; the driver process then ended without a traceback before its 420 s were up |
-| browser soak with a control tab | RESULT_CONTROL |
+| browser soak, fixed build, plain path, with a control tab (a 100 ms timer page) | ran the full 420 s: **2,660 frames** (5.9–6.5 fps), no crash, no page error; JS heap 1.2–26.6 MiB, browser RSS 950–980 MiB; the control tab ticked throughout (`results/headless_soak_plain_control.json`) |
 
-The three browser sessions each ended abnormally and at different times. The cause was
-not determined. No console error or page error was recorded in any of them, and browser
+The three earlier browser sessions each ended abnormally and at different times; the
+fourth (with the control tab) did not, on the same build and page. The cause of the
+earlier exits was not determined; with the fourth run clean it looks like the loaded host
+or the headless driver rather than the page, but that is not shown. No console error or page error was recorded in any of them, and browser
 RSS and JS heap were flat. The same WASM and JS ran to completion in node.
 
 ### 2.4 What was built for the site (local only)
@@ -293,7 +321,7 @@ changed: its page could not be verified here without a WebGPU adapter. Also unch
 cap, and `fly.html` still uses the fold path otherwise; neither was soaked.
 
 **A replacement page that runs a canonical machine was not built.** At the measured
-RESULT_FP64_RATE steps/s a frame is hours on the fp64 package, so a page that honestly
+~337 verified steps/s (fp64 lockstep) a frame is about 16 hours on the fp64 package, so a page that honestly
 runs the package step function would not show motion. What it would need: the package's
 step function (fetch, decode, dispatch, ALU cells, memory read) ported to WASM or WGSL
 and gated against `Fp64WholeFullISAVM.step` on real Doom states; byte-addressed memory
@@ -328,6 +356,14 @@ this repository or in shell history, so step 3 names what to look for.
 7. Load the public URL in a browser with WebGPU and in one without, play for several
    minutes, and watch the frame counter pass 700 (the old cap) and 3,400.
 
+What these steps publish is a page that runs indefinitely (tested to 4,988 frames in node
+and 2,660 in headless Chromium) but **does not run a canonical model**. No step list can
+publish "Doom on a canonical model, running indefinitely, in the browser" today: the only
+canonical-machine Doom execution is the CPU lockstep in Part 1 at about 340 steps/s, and
+the port listed just above (package step function in WASM/WGSL, byte memory, signed
+DIV/MOD, gated on real Doom states) has not been built. Until it is, the honest caption
+is the one in step 6.
+
 ## Part 3 — what happened to the realtime Doom work
 
 Owner's question: "what happened to the doom stuff with all the optimizations to be able
@@ -346,7 +382,21 @@ variant / recovered refs, not merged.
 | d3200 36–42 / 67–77 fps | Qwen2 d3200 sparse VM | per-op timing × 3,668 residual emits after a 1,448× render fold; retired — 37/76 on real Doom operand states, 8-bit memory, host-driven | harness file present | no frame |
 | Browser 23 fps | plain Rust / WASM interpreter with render folds, no transformer | real E1M1 frames, 26/26 identical to the reference | yes | looping gameplay |
 
-All figures in the table are as stated in the cited docs, *not rerun*.
+All figures in the table are as stated in the cited docs, *not rerun*. Hardware, from
+those docs: the title, gameplay-attnfused and spec-verify figures were timed on this
+workstation's NVIDIA RTX A5000 (24 GB) GPUs ("2-GPU" = both of its A5000s, or one timing
+halved); d3200 likewise on the same pair. The browser figure is node/V8 on CPU.
+
+Per variant — which machine, does its harness still run on this checkout, what porting
+to the canonical looping Doom needs:
+
+| variant | machine it ran on | harness on this checkout | port to fp64 / fp32 looping Doom |
+|---|---|---|---|
+| `minflop-doom-title-realtime` 57.8 fps | nibble VM (264 blocks), 1 A5000 | **no**: `c4_min/doom_drawpatch.py` and `run_c4_min` absent; its per-step harness, extracted from the variant ref to `/tmp`, still runs on CPU (numbers below) | DRAWPATCH fold re-derived for the gameplay image (title fold does not cover DRAWCOL/DRAWSPAN); a schedule from a draft in package semantics; a batched kernel for the package step |
+| `minflop-doom-gameplay-attnfused` 6.3 / 12.7 fps | `CleverVM` (base-ISA ancestor), A5000 | harness file not on this branch; extracted copy runs on CPU, its four L∞ = 0 gates pass (below); imports resolve | port the fused kernel to the full-ISA package datapath (wide MUL, DIV/MOD, syscalls, fp32 limbs) and gate against package `step()` on real Doom states |
+| min-param spec-verify 53.8 / 67.6 fps | draft: native C; verify: `CleverVM` op-gather / Triton, A5000(s) | **no**: `c4_min/doom_gameplay_realtime.py` only on `refs/recovered/all/5f41b8c3…`; its snapshot directory is gone, not run | a draft emitting package-semantics per-step state (unsigned DIV + bridge, byte shim / byte cell), the verify consuming those steps, and a memory-read check — the shipped tier-2 `verify_pack` accepts a wrong draft store across a segment seam (`~/c4_runs/proof_queue/done/fastpath-adversarial.json`, REFUTED), so draft-trusted memory is a real hole, not a formality |
+| browser WASM 23 fps | Rust/WASM interpreter, CPU, no transformer | **yes**: rerun here in node under load ~200 — fold path 3,335 frames in 211 s (≈15.8 fps) then traps; plain path 4,988 frames in 900 s (≈5.5 fps), no fault | not a transformer; nothing to port. It is the draft the WebGPU page verifies against |
+| d3200 36–42 / 67–77 fps | Qwen2 d3200 sparse VM, 2 A5000 | harness file present; **retired** (37/76 on real operand states) — not run | none: retired from the canonical set |
 
 What each optimization skips or trusts:
 
@@ -385,9 +435,17 @@ What applying them to the canonical fp64 / fp32 machines on the looping image wo
 - **Megakernel / batched kernel:** port the kernel to the full-ISA datapath (wide MUL,
   DIV/MOD, syscalls; fp32 limbs) and gate it against the package `step()` on real Doom
   states rather than sampled PCs.
+- **Memory under any of these:** the driver shim `bytecam.ByteCells` is wrong for word
+  stores at 2^32−4 … 2^32−1 (wraparound; `bytemem-shim-wrap`, `bytemem-z3-shim-wrap`
+  REFUTED) — the looping image never stores there (stack top `0x10000000`) and the
+  lockstep memory compares below would have caught it, but a fast path that trusts the
+  shim must exclude or fix that range. The byte cell is proven for fp64 (Lean, any store
+  sequence; built-cell exhaustive checks) and **refuted at float32** (`bytemem-fp32`:
+  address `0x01000001` decomposes wrong), so an fp32 byte-cell variant needs a different
+  address encoding first. The byte-cell runs here are fp64; the fp32 runs use the shim.
 
 Measured today for comparison: the canonical fp64 package, one step per Python call,
-RESULT_FP64_RATE verified steps/s on this loaded host; one gameplay frame is about 19.1M
+about 337 (332–346 per segment) verified steps/s on this loaded host; one gameplay frame is about 19.1M
 machine steps.
 
 ## Files
