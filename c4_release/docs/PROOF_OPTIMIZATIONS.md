@@ -26,13 +26,13 @@ Legend: **PROVEN** (method, domain, queue id) · **QUEUED** · **BATTERY** · **
 
 | optimization | llmvm-fp64 | llmvm-fp32 | llmvm-qwen2.5-0.5b |
 |---|---|---|---|
-| **O1** memory read: sorted/dict CAM instead of the attention CAM cell | @@CAM64@@ | @@CAM32@@ | N/A. Memory reads are attention over emitted MEM rows. No host lookup is used (`proof/05b-memory-read-path` owns that head) |
+| **O1** memory read: sorted/dict CAM instead of the attention CAM cell | **QUEUED** `opt-camread-fp64-N5` (Z3 + EXH; passed in-session at N=4: 15,080 reads, plus aliasing, 0 mismatches; negative control REFUTED as expected) | **QUEUED** `opt-camread-fp32-N5` (same; passed in-session at N=3) | N/A. Memory reads are attention over emitted MEM rows. No host lookup is used (`proof/05b-memory-read-path` owns that head) |
 | **O1′** the same cell read as a *literal* softmax over the stored weights | **UNSOUND as a description**: a duplicate address averages old and new values (5,7 → 6); a miss returns a wrong row's value (5, not 0). Latest-wins and the zero-fill come from the cell's code (argmax-last, score == 8 gate), not from its 10 weights | same cell file | N/A |
-| **O2** lock-step lane batching of the shipped `step()` | **UNSOUND** with I/O: @@LOCKSTEP@@ | **UNSOUND** by the same code (`fp32_limb.py:421` reads lane 0's op only). Code reading only; not run | — |
+| **O2** lock-step lane batching of the shipped `step()` | **UNSOUND** with I/O: `opt-minparam-lockstep-io-cex` REFUTED (counterexample in §2: lane 1 at PRTF ends with AX 0, serial gives 2) | **UNSOUND** by the same code (`fp32_limb.py:421` reads lane 0's op only). Code reading only; not run | — |
 | **O2′** lane batching in the tier-2 core / spec harness | *cited* `proof/fastpath-soundness` S3 (`fastpath-lane-refines`) | *cited* (fp32 adapter BATTERY there) | — |
 | **O3** lane batching, 0.5B lane runner (`LaneStepper`): no cross-lane leakage | N/A | N/A | **PROVEN** (op-trace lane-axis check, fail-closed; B=3 and 5; eager and graph-mode op sequences; `opt-05b-lane-separation`). One cross-lane **shape** dependence in eager mode: the attention length Tm = max_b t_b + 1. Equality with B=1 decoding: see O5 |
 | **O4** sparse / non-zero-support execution (dropped heads, units, K/V dims, deduplicated vocabulary, stacked q/k/v and gate/up maps) | N/A (hundreds of weights, evaluated directly) | N/A | **PROVEN in exact real arithmetic** (EXH over every head, unit, dim and vocabulary row of the stored weights, `opt-05b-lean-support`, plus Lean+Mathlib lemmas `opt-lean-dedup-argmax`). In fp32 only the summation order, the sign of zero results and the sqrt(1/8) q/k pre-scale differ. Token equality: see O5 |
-| **O5** incremental KV-cache decode = full or chunked recompute; and token invariance under lanes and the linear kernel (CSR vs dense) | N/A (no token stream) | N/A | @@SHAPES@@ |
+| **O5** incremental KV-cache decode = full or chunked recompute; and token invariance under lanes and the linear kernel (CSR vs dense) | N/A (no token stream) | N/A | **QUEUED** counterexample search `opt-05b-decodeshape-cpu-{0..7}of8` (CPU, csr+dense, all 88 programs) and `opt-05b-decodeshape-gpu`. In-session smoke on 150 (div) and 875 (mod): 0 disagreements over 9 configurations (BATTERY). Shape invariance is **not a theorem** of the fp32 model: the plain HF path on GPU flips DIV/MOD tokens under chunk 2048 and under batch 4/8 (`perf/vm-specdecode` sweep88, cited). Each shape is trusted only where it was gated |
 | **O6** vocabulary dedup in the head (309 of 151,936 rows scored) | N/A | N/A | **PROVEN** (S6 EXH + Lean `dedup_argmax_eq`): equal to the full first-max argmax whenever all generic rows have equal logits. Order-independent once the residual is in the decode box (`05bstep-decode-lemma`, cited) |
 | **O7** CUDA graphs | *cited* (`fastpath-recip-shard-*`, R2 shift copy). Replay = eager by capture semantics; BATTERY bitwise | *cited*, same | **ARGUMENT + BATTERY**: the graph-mode op sequence reads no lane value back to the host (O3 trace) and has no host scalar baked in apart from `cap`, which is re-captured on growth. Replay therefore re-executes the traced op sequence on the static buffers. The 88/88 GPU gate is BATTERY |
 | **O8** datapath shortcuts (log-sink DIV/MOD for long division, direct MUL for the schoolbook, vectorised bit-explode bitwise for the bit-serial loop, magic fold) | *cited*: `minparam-div64-s0..7` (all v,d), `minparam-units` (U-MUL64, U-BIT64), `gaps-stale-optpasses-fp64pkg` (magic fold, MUL_LEAN, MEM_ORD) | *cited*: `minparam-units` (U-MUL32/U-DIV32/U-BIT32) | N/A |
@@ -176,7 +176,7 @@ recompute is the same prefix fed as one multi-token forward (≤ 2048 positions)
 sparse weights in every case. The search covers all 88 corpus88 programs on CPU (4 shards) and on
 GPU (dense, the runner's GPU configuration).
 
-@@SHAPES_DETAIL@@
+**Status:** queued (`opt-05b-decodeshape-cpu-{0..7}of8`, `opt-05b-decodeshape-gpu`). The in-session smoke on programs 150 and 875 (csr and dense; chunks full/64/7; 2–4 lanes) found 0 disagreements. That is a BATTERY and cannot prove invariance. If a queued shard prints REFUTED, its JSON (`results/q05b_decode_shapes_*`) names the program, token, step and slot, both tokens, and the reference token.
 
 **Prior evidence (another agent's measurement, plain HF path, GPU).** `perf/vm-specdecode`
 `sweep88.json`: teacher-forced recompute disagrees with the recorded autoregressive tokens on
@@ -192,17 +192,17 @@ For `docs/INTERP_PROOF_COVERAGE.md`:
 ### Accelerations on the canonical models — `docs/PROOF_OPTIMIZATIONS.md`
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| fp64/fp32 runtime CAM read == MemoryCAMCell == latest-wins | @@ROW_CAM@@ | ➖ | ➖ | ✅ nibble score==8 ⇔ a≡q mod 2^32, all int64 | ❌ |
+| fp64/fp32 runtime CAM read == MemoryCAMCell == latest-wins | 🔄 queued (`opt-camread-{fp64,fp32}-N5`; ≤5-op sequences = all order types of ≤5 keys) | ➖ | ➖ | ✅ nibble score==8 ⇔ a≡q mod 2^32, all int64 | ❌ |
 | MemoryCAMCell as literal softmax | ❌ REFUTED (duplicate → average, miss → wrong value) | | | | |
 | lock-step lanes of shipped step() | ❌ REFUTED (lane-0 I/O intercept; AX 0 vs 2) | | | | |
 | 0.5B lean runner skips only exact zeros (heads/units/K,V dims/vocab), CSR rows == stored rows | ✅ every row (`opt-05b-lean-support`) | ➖ | ➖ | ➖ | ✅ dedup argmax, zero-weight sum, dead SwiGLU unit (AXLE) |
 | 0.5B LaneStepper lane separation | ✅ op-trace, fail-closed (`opt-05b-lane-separation`) | | | | |
-| 0.5B decode-shape invariance (incremental vs recompute vs lanes vs kernel) | @@ROW_SHAPES@@ | | | | |
+| 0.5B decode-shape invariance (incremental vs recompute vs lanes vs kernel) | 🔄 counterexample search queued; ❌ not provable as stated (GPU flips cited) | | | | |
 ```
 For the "Proofs" row of `docs/FEATURE_MATRIX.md`, append to each column:
 - fp64: `; accelerations: CAM read shortcut == cell == latest-wins (Z3 + EXH ≤5-op sequences); lock-step lane batching REFUTED with I/O (lane-0 intercept) — docs/PROOF_OPTIMIZATIONS.md`
 - fp32: `; CAM read shortcut == cell (same); lock-step I/O intercept same defect (code reading)`
-- 0.5B: `; lean runner: skipped work is exact zeros (EXH all rows) + lane separation (op trace) PROVEN; token equality across forward shapes is NOT a theorem (@@FM_SHAPES@@)`
+- 0.5B: `; lean runner: skipped work is exact zeros (EXH all rows) + lane separation (op trace) PROVEN; token equality across forward shapes is NOT a theorem (GPU chunk/batch flips on DIV/MOD; CPU search queued)`
 
 ## 7. Rerun
 ```
