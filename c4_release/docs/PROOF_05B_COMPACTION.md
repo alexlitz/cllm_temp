@@ -1,0 +1,178 @@
+# PROOF_05B_COMPACTION — frame-selection compaction is semantics-preserving
+
+*[draft — AI-written, pending review]*
+
+Target: the 0.5B long-run protocol (`c4_min/autonomous_longrun.py`, design in
+`docs/AUTONOMOUS_VM_LONGRUN.md`). At a frame boundary the driver rebuilds the
+context as `prompt + a subset of the emitted 35-token frames, verbatim, in order`
+and re-prefills. Claim: for any program and any execution prefix, the kept subset
+gives every later step the same reads as the full history, so the model emits the
+same tokens.
+
+Branch `proof/05b-compaction`; all artifacts in `analysis/proof_05b_compaction/`.
+Queue verdicts are in `~/c4_runs/proof_queue/done/05b-compaction-*.json`.
+
+## 1. What a step reads (the dependency kinds)
+
+`absmachine.py` is the formal object. It maps a token context (prompt + any list of
+frames) to the next token, using only these reads:
+
+| kind | read | key |
+|---|---|---|
+| K1 PREV | registers (PC, AX, SP, BP, STK bytes) of the frame immediately before, *in the context stream*; own earlier tokens | fixed token distance (<= 35 + offset) |
+| K2 FETCH | opcode/immediate in the prompt | low 16 bits of the stream-predecessor's PC |
+| K3 MEM | byte at address a | most recent key for a in the context, else the zero sink |
+| K4 HALT | token after a frame's END | that frame's fetched opcode (so its predecessor's PC) |
+| K5 POS | 1/N phase compensation, BOS park lanes | absolute position; no machine state |
+
+Keys (K3) are made by frames whose *fetched* opcode is a store: real keys
+(MADDR+k -> MVAL byte k, k<1 for SC else 4, from the frame's own tokens) and early
+keys for SI/SC (predecessor STK + k -> own AX byte k). Sinks: BOS, and row 33 of every
+frame whose fetched opcode is not a store (carrying its own MVAL byte 3).
+The abstract machine models mis-fetch: after compaction a run head's stream
+predecessor is not its true predecessor, and it is read with whatever opcode that PC
+names. Any read decided by a non-zero sink, or any fetch miss, raises `Poison` (counts
+as a counterexample).
+
+The selection (`select_frames`): R1 last `tail` frames (default 3); R2 every store frame
+that is the latest writer of >= 1 byte; R3 a kept store's predecessor; R4 a store
+frame directly after a kept frame (and frame 1 if it is a store: "seed rule").
+
+## 2. The theorem and its proof
+
+Invariant Inv(X, L) on a context X after L emitted frames (frames 1..L, seed 0):
+J0 X ⊆ 1..L and L ∈ X; J1 L-1 ∈ X; J2 kept stores have their predecessor;
+J3 the true successor of a context frame (or of the seed) that is missing from X is a
+non-store; J4 every byte's latest writer is in X.
+
+| lemma | statement |
+|---|---|
+| G0 | the empty history satisfies Inv |
+| G1 | in an Inv context: every frame's model-computed store-ness equals its true store-ness (a run head H is fetched through the PC of X, the last kept frame before it, so it is read with the opcode of X's true successor, which J3 makes a non-store); every store frame and the last frame are faithful (stream predecessor = true predecessor); no non-last frame is read as HALT |
+| G2 | the true latest writer of every byte is an effective key, no effective key for that byte is more recent, unwritten bytes have no effective key |
+| G3 | Inv(C) ∧ Closure(C,K) ⇒ Inv(K), Closure = what R1(tail>=2)–R4+seed guarantee |
+| G4 | Inv is preserved by appending the next emitted frame (latest-writer map updated) |
+| G5 | the driver's R3 assertion (`missing predecessor`) can never fire |
+| Lemma B | the real `select_frames` code satisfies Closure, on every finite context (bounded, exhaustive) |
+
+Composition (unbounded length): by induction on emission count with G0 base, G4 for each
+emitted frame and G3 at each compaction, every context the driver ever builds satisfies
+Inv. In an Inv context, G1+G2 say every K1/K2/K3/K4 read has the same value as in the
+full history: K1 reads the last frame, faithful by J1/G1c; K2 uses the last frame's PC;
+K3 is G2 (early keys: a store frame is faithful, G1b, so its early key equals the real
+one); K4 is G1c/G1d. Sinks are zero because every sink frame is a true non-store frame
+(G1a), whose MVAL tokens are 0. Hence the next frame is identical, and the step repeats.
+The step from "Closure" to the real code is Lemma B (bounded: n <= 12 indices — the only
+unbounded-length gap; see §5).
+
+## 3. Results
+
+RESULTS_TABLE
+
+## 4. Tie to the real weights: head census
+
+`head_census.py` reads the canonical build (`c4_min/autonomous_qwen05b_divmod_endpark.py`)
+and classifies every (layer, q-head) whose o_proj block is non-zero from the weights
+alone (labels are only names). Queue job **05b-compaction-head-census: PROVEN**
+(results/head_census.json):
+
+| kind | heads | read | dependency kind |
+|---|---|---|---|
+| FIXED | 77 | RoPE selector on the ONE lane at a decoded distance 0..68; targets are own-frame rows or the previous frame (deepest: previous-frame offset 1); 7 read prompt rows only | K1 PREV |
+| FETCH | 2 (L2 h0 op, L2 h7 imm) | content CAM PCB -> IDXB | K2 |
+| MEM | 1 (L22 h7) | content CAM MQB -> ADRB + recency/gate lanes; K columns = ONE, ADRB[0..15], BOS, G_MNPE, G_MEME | K3 |
+| UNIFORM | 1 (L0 h4) | Q = 0, reads the BOS count (1/N) | K5 POS |
+| NO-OUTPUT | 1 (L2 h3 `fetch2_op`) | Q wired, o_proj block zero: writes nothing | — |
+
+Zero unclassifiable heads. Dataflow (abstract interpretation over row offset x residual
+dim, through every attention head and every FFN unit): **D1** every emitted token
+depends only on its own frame, the frame before it in the stream, PROG, MEM, POS;
+**D2** everything the MEM head reads from a key row (K and V) depends only on that
+row's own frame, the stream predecessor, PROG, POS, never on MEM (no read-through-
+read chains); **D3** fetch queries depend only on the previous frame's PC bytes 0..1;
+no cross-frame FIXED read touches a derived (non-embedding) dim. FFN key rules read
+back from the weights equal absmachine's: G_MEME = AND(opcode, row) exactly on
+{PSH,JSR,ENT,SI rows 30-33, SC row 30, SI rows 6-9, SC row 6}; LST = STORE_OPS; sink =
+row 33 AND NOT LST; key address from own MADDR rows 30-33 and predecessor STK rows 6-9
+(4 FIXED heads); key value = own input byte.
+
+Assumptions of the census (stated in the claim): **S1** a FIXED head attends exactly at
+its decoded distance (a float margin — not proven here); **S3** RMSNorm acts as a per-row
+scale; **E1** the row-enable table (which rows carry MSEL/BYTEPOS/ARITH/INSTRE enables),
+checked on real hidden states by `real_model_runs.py --probe` on an ordinary 16-frame
+context and a compacted one (0 bad of 560 / 280 rows) — BATTERY.
+
+**Hole H1 (the one read the census does not close).** D2 is coarser than absmachine:
+the per-row table shows MEM-head K/V columns on rows 0-18 may depend on the stream
+predecessor's AX bytes 0-1 and BP bytes 0-1 (rows 5-8, and 0-4/10-18), not only on its
+PC and STK. For faithful frames this is harmless (predecessor = true predecessor, same
+values as in the full run). For a run head H (stream predecessor X ≠ true predecessor),
+those rows mix H's tokens with X's — a combination that never occurs uncompacted.
+absmachine treats them as non-keys because H's fetched opcode is a non-store
+(G1a), so G_MEME = 0 and G_MNPE = 0 on rows 0-32: their recency lane is −R_REC
+(score −R² = −0.64M at a load query) against +R² for keys and the BOS/zero-sink gate
+(√7.96·G_MEM)². Even a non-key row whose ADRB matched the queried address at full
+amplitude would score 8G² − R² vs the sink's 7.96G² + R², i.e. lose by
+2R² − 0.04G² = 1.28M − 0.19M ≈ 1.09M (G_MEM = 2200, R_REC = 800, before RMSNorm/
+softmax scaling). That is a hand calculation from the builder constants, not a
+machine-checked margin over the real fp32 forward: H1 stays open. The sibling jobs
+`05b-memread-memcam-*` (worktree proof-05b-memread) prove MEM-CAM margins for keys and
+sinks, not for gated-off non-key rows.
+
+## 5. Side conditions
+
+**S-live (kept frames vs live words).** Lemma B also proves the exact shape of the kept
+set: `K = tail ∪ ⋃ {B ∪ {pred B}}` over maximal runs B of consecutive context stores
+that contain a live store, start at frame 1, or meet the tail. So
+`|K| <= tail + Σ_B (|B|+1) <= tail + 2·(#live store frames)`, and #live store frames
+<= #live words touched (one frame writes <= 4 bytes, a word can need up to 4 frames
+if written bytewise by SC). Kept context = prompt + 35·|K| tokens. Nothing in the
+proof bounds this: a program with many live words grows the context without limit.
+
+**Past the horizon.** In the default trigger mode the driver stops with
+`termination = "live_set_too_large"` when `prompt + 35·|K| + 140 >= compact_tokens`
+(or when selection keeps everything and the context is still at the limit). That is a
+fail-stop: the run reports failure, it never emits from an over-long context. In the
+testing mode (`compact_every=N`) there is no such check; that mode is not used for
+long runs. The theorem says nothing about emissions after `live_set_too_large`,
+because there are none.
+
+**Position re-indexing.** After compaction the driver re-prefills from position 0;
+kept frames are contiguous 35-token blocks, so a fixed-distance read (K1, distance
+<= 35 + row offset, census check "never beyond the previous frame") lands on the
+stream predecessor's token, which is exactly what absmachine models. Which reads are
+position-relative:
+
+| read | positional dependence | after compaction |
+|---|---|---|
+| K1 FIXED selectors | RoPE relative distance, exact | same distance, lands on stream predecessor (modelled) |
+| K2 FETCH (content CAM PCB->IDXB) | RoPE content lanes; phase drift with distance to the prompt | distances shrink (subset) — stays inside the range an uncompacted run of <= `compact_tokens` already uses |
+| K3 MEM (content CAM + recency lane `REC_PAIR=23`, `R_REC=800`) | recency = +R² cos(θ₂₃ Δ): picks the newest exact-match key; BOS sink shares the baseline | key order preserved (verbatim, in order); every Δ shrinks; but the *pattern* of gaps (e.g. two same-address keys adjacent after removal of the frames between them) also occurs in uncompacted runs only for adjacent stores |
+| K5 UNIFORM (BOS count, 1/N phase compensation) / BOS park | absolute position N | N restarts at prompt+35·|K|, inside the compiled 20,000-position compensation horizon whenever the trigger (9,000) is respected |
+
+These are numeric margins of the real model, not part of the discrete theorem. They are
+assumption **N1**: *the real model realises absmachine's reads on every context of
+<= `compact_tokens` positions whose frames are a verbatim ordered subset of a run.*
+N1 is BATTERY here (§3 real-model rows); the per-head float margins of the MEM CAM
+are the subject of the sibling `05b-memread-*` queue jobs (not mine).
+
+**Driver bookkeeping.** The host decides is_store from the emitted MEM marker token
+(`T_MST`), width from `code[prev_pc]` (full 32-bit PC; the model fetches by the low 16
+bits — identical for any program that fits the prompt, < 65,536 instructions), and the
+latest-writer map from the emitted MADDR tokens of every store frame. check_programs
+drives the real `run_longrun` code, so this bookkeeping is inside the checked domain.
+
+**Not covered.** Programs > 65,536 instructions (fetch aliasing); initial data
+segments / I/O opcodes (not in this build); the `tail` argument < 2 (refuted, §6).
+
+## 6. Adversarial search
+
+ADVERSARIAL
+
+## 7. Rerun
+
+RERUN
+
+## 8. Proposed rows for shared files (not edited here)
+
+PROPOSED

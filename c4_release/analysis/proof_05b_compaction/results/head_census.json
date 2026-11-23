@@ -1,0 +1,4507 @@
+{
+ "builder": "c4_min/autonomous_qwen05b_divmod_endpark.py",
+ "hidden": 896,
+ "channels_used": 894,
+ "dataflow": {
+  "D1_emission_depends_only_on_own_and_previous_frame": true,
+  "D1_union": [
+   "frame0:1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,21,22,23,24,25,26,27,28,29,30,31,32,33,34",
+   "frame-1:1,2,3,4,6,7,8,9,11,12,13,14,16,17,18,19,21,22,23,24,26,27,28,29,30,31,32,33",
+   "PROG",
+   "MEM",
+   "POS"
+  ],
+  "D1_per_row": {
+   "0": [
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "1": [
+    "frame0:1",
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "2": [
+    "frame0:2",
+    "frame-1:1,2,3,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "3": [
+    "frame0:3",
+    "frame-1:1,2,3,4,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "4": [
+    "frame0:4",
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "5": [
+    "frame-1:1,2,6,7,8,9,16,17,18,19,21,22,23,24",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "6": [
+    "frame0:6",
+    "frame-1:1,2,6,7,8,9,16,17,18,19,21,22,23,24",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "7": [
+    "frame0:7",
+    "frame-1:1,2,6,7,8,9,16,17,18,19,21,22,23,24",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "8": [
+    "frame0:8",
+    "frame-1:1,2,6,7,8,9,16,17,18,19,21,22,23,24",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "9": [
+    "frame0:9",
+    "frame-1:1,2,6,7,8,9",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "10": [
+    "frame-1:1,2,6,7,8,9,11,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "11": [
+    "frame0:11",
+    "frame-1:1,2,6,7,8,9,11,12,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "12": [
+    "frame0:12",
+    "frame-1:1,2,6,7,8,9,12,13,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "13": [
+    "frame0:13",
+    "frame-1:1,2,6,7,8,9,13,14,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "14": [
+    "frame0:14",
+    "frame-1:1,2,6,7,8,9",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "15": [
+    "frame0:11",
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "16": [
+    "frame0:11,12,16",
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "17": [
+    "frame0:12,13,17",
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "18": [
+    "frame0:13,14,18",
+    "frame-1:1,2,6,7,8,9,16,17,18,19",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "19": [
+    "frame0:19",
+    "frame-1:1,2,6,7,8,9",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "20": [
+    "frame0:6,11,12,13,14",
+    "frame-1:1,2,6,7,8,9,16,21",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "21": [
+    "frame0:6,7,11,12,13,14,21",
+    "frame-1:1,2,6,7,8,9,16,17,21,22",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "22": [
+    "frame0:7,8,11,12,13,14,22",
+    "frame-1:1,2,3,6,7,8,9,17,18,22,23",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "23": [
+    "frame0:8,9,11,12,13,14,23",
+    "frame-1:1,2,3,4,6,7,8,9,18,19,23,24",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "24": [
+    "frame0:24",
+    "frame-1:1,2,6,7,8,9",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "25": [
+    "frame0:11,25",
+    "frame-1:1,2,6,7,8,9,11,21,26",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "26": [
+    "frame0:11,12,25,26",
+    "frame-1:1,2,6,7,8,9,11,12,21,22,26,27",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "27": [
+    "frame0:12,13,25,27",
+    "frame-1:1,2,6,7,8,9,12,13,22,23,27,28",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "28": [
+    "frame0:13,14,25,28",
+    "frame-1:1,2,6,7,8,9,13,14,23,24,28,29",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "29": [
+    "frame0:6,25,29",
+    "frame-1:1,2,6,7,8,9,16,30",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "30": [
+    "frame0:6,7,25,30",
+    "frame-1:1,2,6,7,8,9,16,17,30,31",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "31": [
+    "frame0:7,8,25,31",
+    "frame-1:1,2,3,6,7,8,9,17,18,31,32",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "32": [
+    "frame0:8,9,25,32",
+    "frame-1:1,2,3,4,6,7,8,9,18,19,32,33",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "33": [
+    "frame0:25,33",
+    "frame-1:1,2,6,7,8,9",
+    "PROG",
+    "MEM",
+    "POS"
+   ],
+   "34": [
+    "frame0:34",
+    "frame-1:1,2,6,7,8,9",
+    "PROG",
+    "MEM",
+    "POS"
+   ]
+  },
+  "D2_mem_key_state_depends_only_on_own_and_previous_frame_no_MEM": true,
+  "D2_per_row": {
+   "0": [
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "1": [
+    "frame0:1",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "2": [
+    "frame0:2",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "3": [
+    "frame0:3",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "4": [
+    "frame0:4",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "5": [
+    "frame-1:1,2,6,7,16,17",
+    "PROG",
+    "POS"
+   ],
+   "6": [
+    "frame0:6",
+    "frame-1:1,2,6,7,16,17,21,22,23,24",
+    "PROG",
+    "POS"
+   ],
+   "7": [
+    "frame0:7",
+    "frame-1:1,2,6,7,16,17,21,22,23,24",
+    "PROG",
+    "POS"
+   ],
+   "8": [
+    "frame0:8",
+    "frame-1:1,2,6,7,16,17,21,22,23,24",
+    "PROG",
+    "POS"
+   ],
+   "9": [
+    "frame0:9",
+    "frame-1:1,2,21,22,23,24",
+    "PROG",
+    "POS"
+   ],
+   "10": [
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "11": [
+    "frame0:11",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "12": [
+    "frame0:12",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "13": [
+    "frame0:13",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "14": [
+    "frame0:14",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "15": [
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "16": [
+    "frame0:16",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "17": [
+    "frame0:17",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "18": [
+    "frame0:18",
+    "frame-1:1,2,16,17",
+    "PROG",
+    "POS"
+   ],
+   "19": [
+    "frame0:19",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "20": [
+    "frame0:11,12",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "21": [
+    "frame0:11,12,21",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "22": [
+    "frame0:11,12,22",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "23": [
+    "frame0:11,12,23",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "24": [
+    "frame0:24",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "25": [
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "26": [
+    "frame0:25,26",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "27": [
+    "frame0:25,27",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "28": [
+    "frame0:25,28",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "29": [
+    "frame0:25,29",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "30": [
+    "frame0:25,26,27,28,29,30",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "31": [
+    "frame0:25,26,27,28,29,31",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "32": [
+    "frame0:25,26,27,28,29,32",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "33": [
+    "frame0:25,26,27,28,29,33",
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ],
+   "34": [
+    "frame-1:1,2",
+    "PROG",
+    "POS"
+   ]
+  },
+  "D3_fetch_query_is_previous_PC_bytes_0_1": true,
+  "D3_union": [
+   "frame-1:1,2"
+  ],
+  "cross_frame_reads_of_non_embedding_dims": []
+ },
+ "key_rules": {
+  "G_MEME_units_equal_absmachine_key_rows": true,
+  "G_MEME_rules": [
+   [
+    "ENT",
+    30
+   ],
+   [
+    "ENT",
+    31
+   ],
+   [
+    "ENT",
+    32
+   ],
+   [
+    "ENT",
+    33
+   ],
+   [
+    "JSR",
+    30
+   ],
+   [
+    "JSR",
+    31
+   ],
+   [
+    "JSR",
+    32
+   ],
+   [
+    "JSR",
+    33
+   ],
+   [
+    "PSH",
+    30
+   ],
+   [
+    "PSH",
+    31
+   ],
+   [
+    "PSH",
+    32
+   ],
+   [
+    "PSH",
+    33
+   ],
+   [
+    "SC",
+    6
+   ],
+   [
+    "SC",
+    30
+   ],
+   [
+    "SI",
+    6
+   ],
+   [
+    "SI",
+    7
+   ],
+   [
+    "SI",
+    8
+   ],
+   [
+    "SI",
+    9
+   ],
+   [
+    "SI",
+    30
+   ],
+   [
+    "SI",
+    31
+   ],
+   [
+    "SI",
+    32
+   ],
+   [
+    "SI",
+    33
+   ]
+  ],
+  "LST_ops_equal_STORE_OPS": true,
+  "sink_is_row33_and_not_LST": true,
+  "key_address_from_own_MADDR_rows30_33_and_prev_STK_rows6_9": true,
+  "key_value_is_own_input_byte": true
+ },
+ "kinds": {
+  "FIXED": 77,
+  "UNIFORM": 1,
+  "FETCH": 2,
+  "NO-OUTPUT": 1,
+  "MEM": 1
+ },
+ "holes": [],
+ "heads": [
+  {
+   "layer": 0,
+   "head": 0,
+   "label": "role1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "MID[0..6]",
+   "ov_dst": "ROLE[0..5], BIDX[0]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 1,
+     "gain": 400.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 1,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 34"
+  },
+  {
+   "layer": 0,
+   "head": 1,
+   "label": "role2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "MID[0..6]",
+   "ov_dst": "ROLE[0..5], BIDX[1]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 2,
+     "gain": 400.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 2,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 33"
+  },
+  {
+   "layer": 0,
+   "head": 2,
+   "label": "role3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "MID[0..6]",
+   "ov_dst": "ROLE[0..5], BIDX[2]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 3,
+     "gain": 400.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 3,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 32"
+  },
+  {
+   "layer": 0,
+   "head": 3,
+   "label": "role4",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "MID[0..6]",
+   "ov_dst": "ROLE[0..5], BIDX[3]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 4,
+     "gain": 400.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 4,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 31"
+  },
+  {
+   "layer": 0,
+   "head": 4,
+   "label": "position_reciprocal (phase compensation)",
+   "q_pairs": [],
+   "ov_src": "MID[10]",
+   "ov_dst": "dim893",
+   "gate_pairs": {},
+   "kind": "UNIFORM"
+  },
+  {
+   "layer": 0,
+   "head": 7,
+   "label": "mval5",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "MID[5..6]",
+   "ov_dst": "ROLE[6], BIDX[0]",
+   "gate_pairs": {
+    "21": {
+     "q": "MID[0..6]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ISBYTE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 5,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 5,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 30"
+  },
+  {
+   "layer": 0,
+   "head": 8,
+   "label": "mval6",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "MID[5..6]",
+   "ov_dst": "ROLE[6], BIDX[1]",
+   "gate_pairs": {
+    "21": {
+     "q": "MID[0..6]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ISBYTE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 6,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 6,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 29"
+  },
+  {
+   "layer": 0,
+   "head": 9,
+   "label": "mval7",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "MID[5..6]",
+   "ov_dst": "ROLE[6], BIDX[2]",
+   "gate_pairs": {
+    "21": {
+     "q": "MID[0..6]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ISBYTE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 7,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 7,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 28"
+  },
+  {
+   "layer": 0,
+   "head": 10,
+   "label": "mval8",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "MID[5..6]",
+   "ov_dst": "ROLE[6], BIDX[3]",
+   "gate_pairs": {
+    "21": {
+     "q": "MID[0..6]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ISBYTE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 8,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 8,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 27"
+  },
+  {
+   "layer": 0,
+   "head": 11,
+   "label": "min7",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "MID[8]",
+   "ov_dst": "G_MIN7",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 7,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 7,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 28"
+  },
+  {
+   "layer": 0,
+   "head": 12,
+   "label": "gidx5",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "ISBYTE",
+   "ov_dst": "G_IDX5",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 5,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 5,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 30"
+  },
+  {
+   "layer": 0,
+   "head": 13,
+   "label": "gidx6",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "ISBYTE",
+   "ov_dst": "G_IDX6",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, MID[5..6], ISBYTE, ISMARK"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 6,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 6,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 29"
+  },
+  {
+   "layer": 1,
+   "head": 0,
+   "label": "pcb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCB[0..7]",
+   "gate_pairs": {
+    "5": {
+     "q": "ONE",
+     "k": "ONE, ROLE[0]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": "35 row-gated selectors; distances [34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68]",
+   "kind": "FIXED",
+   "max_distance": 68,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 1"
+  },
+  {
+   "layer": 1,
+   "head": 1,
+   "label": "pcb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    5,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCB[8..15]",
+   "gate_pairs": {
+    "5": {
+     "q": "ONE",
+     "k": "ONE, ROLE[0]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": "35 row-gated selectors; distances [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67]",
+   "kind": "FIXED",
+   "max_distance": 67,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 2"
+  },
+  {
+   "layer": 1,
+   "head": 2,
+   "label": "az0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "AZB[0..7]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": "35 row-gated selectors; distances [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]",
+   "kind": "FIXED",
+   "max_distance": 63,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 6"
+  },
+  {
+   "layer": 1,
+   "head": 3,
+   "label": "az1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "AZB[8..15]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": "35 row-gated selectors; distances [28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62]",
+   "kind": "FIXED",
+   "max_distance": 62,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 7"
+  },
+  {
+   "layer": 1,
+   "head": 4,
+   "label": "az2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "AZB[16..23]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": "35 row-gated selectors; distances [27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61]",
+   "kind": "FIXED",
+   "max_distance": 61,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 8"
+  },
+  {
+   "layer": 1,
+   "head": 5,
+   "label": "az3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "AZB[24..31]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": "35 row-gated selectors; distances [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]",
+   "kind": "FIXED",
+   "max_distance": 60,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 9"
+  },
+  {
+   "layer": 1,
+   "head": 7,
+   "label": "idx0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IDXB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 6,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 1,
+   "head": 8,
+   "label": "idx1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IDXB[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 5,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 1,
+   "head": 9,
+   "label": "iop",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "OPB[0..39]",
+   "ov_dst": "OPB[0..39]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 4,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 1,
+   "head": 10,
+   "label": "imm0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM_ENT[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 3,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 1,
+   "head": 11,
+   "label": "imm1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM_ENT[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 2,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 1,
+   "head": 12,
+   "label": "imm2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM_ENT[16..23]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 1,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 1,
+   "head": 13,
+   "label": "imm3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM_ENT[24..31]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, G_INSTRE",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "G_INSTRE",
+     "k": "ONE, ISBYTE, ISMARK"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "G_INSTRE",
+     "distance": 0,
+     "gain": 100.0,
+     "rows": "prompt-only"
+    }
+   ],
+   "kind": "FIXED",
+   "cross_frame": false,
+   "deepest_target": "prompt rows only"
+  },
+  {
+   "layer": 2,
+   "head": 0,
+   "label": "fetch_op",
+   "q_pairs": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+   ],
+   "ov_src": "OPB[0..39]",
+   "ov_dst": "OPB[0..39]",
+   "gate_pairs": {
+    "23": {
+     "q": "ONE",
+     "k": "ONE, G_INSTRE"
+    }
+   },
+   "content_q": [
+    "PCB"
+   ],
+   "content_k": [
+    "IDXB"
+   ],
+   "kind": "FETCH"
+  },
+  {
+   "layer": 2,
+   "head": 1,
+   "label": "pcb2_0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[2..34]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "33 row-gated selectors; distances [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]",
+   "kind": "FIXED",
+   "max_distance": 33,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 2,
+   "head": 2,
+   "label": "cmp_stk0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM1|CMP_STK[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 19,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 19,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 21"
+  },
+  {
+   "layer": 2,
+   "head": 3,
+   "label": "fetch2_op",
+   "kind": "NO-OUTPUT (Q wired, o_proj block zero: writes nothing)"
+  },
+  {
+   "layer": 2,
+   "head": 4,
+   "label": "cmp_stk1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM1|CMP_STK[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 18,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 18,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 22"
+  },
+  {
+   "layer": 2,
+   "head": 5,
+   "label": "cmp_stk2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM1|CMP_STK[16..23]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 17,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 17,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 23"
+  },
+  {
+   "layer": 2,
+   "head": 6,
+   "label": "cmp_stk3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "IMM1|CMP_STK[24..31]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 16,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 16,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 24"
+  },
+  {
+   "layer": 2,
+   "head": 7,
+   "label": "fetch_imm",
+   "q_pairs": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+   ],
+   "ov_src": "IMM_ENT[0..31]",
+   "ov_dst": "IMMB[0..31]",
+   "gate_pairs": {
+    "23": {
+     "q": "ONE",
+     "k": "ONE, G_INSTRE"
+    }
+   },
+   "content_q": [
+    "PCB"
+   ],
+   "content_k": [
+    "IDXB"
+   ],
+   "kind": "FETCH"
+  },
+  {
+   "layer": 3,
+   "head": 0,
+   "label": "prevb",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PREVB[0..7]",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "selectors": [
+    {
+     "enable": "ONE",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 34,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 1"
+  },
+  {
+   "layer": 3,
+   "head": 1,
+   "label": "stkb",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "STKB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5..8]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 19,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    },
+    {
+     "enable": "MSEL[6]",
+     "distance": 19,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    },
+    {
+     "enable": "MSEL[7]",
+     "distance": 19,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    },
+    {
+     "enable": "MSEL[8]",
+     "distance": 19,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 19,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 21"
+  },
+  {
+   "layer": 3,
+   "head": 2,
+   "label": "axb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "AXB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5..8]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    },
+    {
+     "enable": "MSEL[6]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    },
+    {
+     "enable": "MSEL[7]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    },
+    {
+     "enable": "MSEL[8]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 34,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 6"
+  },
+  {
+   "layer": 3,
+   "head": 3,
+   "label": "qbpb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QBPB[24..31]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[0..18]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "17 row-gated selectors; distances [16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 31, 32, 33, 34]",
+   "kind": "FIXED",
+   "max_distance": 34,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 19"
+  },
+  {
+   "layer": 3,
+   "head": 4,
+   "label": "qaxb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5..8]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    },
+    {
+     "enable": "MSEL[6]",
+     "distance": 35,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    },
+    {
+     "enable": "MSEL[7]",
+     "distance": 36,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    },
+    {
+     "enable": "MSEL[8]",
+     "distance": 37,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 37,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 6"
+  },
+  {
+   "layer": 3,
+   "head": 5,
+   "label": "qaxb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5..8]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 33,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    },
+    {
+     "enable": "MSEL[6]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    },
+    {
+     "enable": "MSEL[7]",
+     "distance": 35,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    },
+    {
+     "enable": "MSEL[8]",
+     "distance": 36,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 36,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 7"
+  },
+  {
+   "layer": 3,
+   "head": 6,
+   "label": "qaxb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[16..23]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5..8]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 32,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    },
+    {
+     "enable": "MSEL[6]",
+     "distance": 33,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    },
+    {
+     "enable": "MSEL[7]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    },
+    {
+     "enable": "MSEL[8]",
+     "distance": 35,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 35,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 8"
+  },
+  {
+   "layer": 3,
+   "head": 7,
+   "label": "qspb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..23]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 9,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[21]",
+     "distance": 10,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[22]",
+     "distance": 11,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[23]",
+     "distance": 12,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 12,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 3,
+   "head": 8,
+   "label": "qspb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..23]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 8,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[21]",
+     "distance": 9,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[22]",
+     "distance": 10,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[23]",
+     "distance": 11,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 11,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 3,
+   "head": 9,
+   "label": "qspb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[16..23]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..23]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 7,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[21]",
+     "distance": 8,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[22]",
+     "distance": 9,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[23]",
+     "distance": 10,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 10,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 3,
+   "head": 10,
+   "label": "qbpb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QBPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[0..18]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "17 row-gated selectors; distances [19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 34, 35, 36, 37]",
+   "kind": "FIXED",
+   "max_distance": 37,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 16"
+  },
+  {
+   "layer": 3,
+   "head": 11,
+   "label": "qbpb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QBPB[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[0..18]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "17 row-gated selectors; distances [18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 33, 34, 35, 36]",
+   "kind": "FIXED",
+   "max_distance": 36,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 17"
+  },
+  {
+   "layer": 3,
+   "head": 12,
+   "label": "qbpb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QBPB[16..23]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[0..18]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "17 row-gated selectors; distances [17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 32, 33, 34, 35]",
+   "kind": "FIXED",
+   "max_distance": 35,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 18"
+  },
+  {
+   "layer": 3,
+   "head": 13,
+   "label": "qaxb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[24..31]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[5..8]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[5]",
+     "distance": 31,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    },
+    {
+     "enable": "MSEL[6]",
+     "distance": 32,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    },
+    {
+     "enable": "MSEL[7]",
+     "distance": 33,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    },
+    {
+     "enable": "MSEL[8]",
+     "distance": 34,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 34,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 9"
+  },
+  {
+   "layer": 4,
+   "head": 0,
+   "label": "cpaxb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..29]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[29]",
+     "distance": 23,
+     "gain": 100.0,
+     "rows": [
+      29
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 23,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 1,
+   "label": "cpaxb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[21..30]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[21]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[30]",
+     "distance": 23,
+     "gain": 100.0,
+     "rows": [
+      30
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 23,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 2,
+   "label": "cpaxb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[22..31]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[22]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[31]",
+     "distance": 23,
+     "gain": 100.0,
+     "rows": [
+      31
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 23,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 3,
+   "label": "cpaxb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[23..32]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[23]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    },
+    {
+     "enable": "MSEL[32]",
+     "distance": 23,
+     "gain": 100.0,
+     "rows": [
+      32
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 23,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 4,
+   "label": "cpspb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[15..25]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[15]",
+     "distance": 4,
+     "gain": 100.0,
+     "rows": [
+      15
+     ]
+    },
+    {
+     "enable": "MSEL[25]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      25
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 14,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 5,
+   "label": "cpspb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[16..26]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[16]",
+     "distance": 4,
+     "gain": 100.0,
+     "rows": [
+      16
+     ]
+    },
+    {
+     "enable": "MSEL[26]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      26
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 14,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 6,
+   "label": "cpspb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[17..27]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[17]",
+     "distance": 4,
+     "gain": 100.0,
+     "rows": [
+      17
+     ]
+    },
+    {
+     "enable": "MSEL[27]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      27
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 14,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 7,
+   "label": "cpspb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[18..28]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[18]",
+     "distance": 4,
+     "gain": 100.0,
+     "rows": [
+      18
+     ]
+    },
+    {
+     "enable": "MSEL[28]",
+     "distance": 14,
+     "gain": 100.0,
+     "rows": [
+      28
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 14,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 4,
+   "head": 8,
+   "label": "cpstkb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSTKB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[25]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[25]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      25
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 39,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 21"
+  },
+  {
+   "layer": 4,
+   "head": 9,
+   "label": "cpstkb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSTKB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[26]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[26]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      26
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 39,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 22"
+  },
+  {
+   "layer": 4,
+   "head": 10,
+   "label": "cpstkb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSTKB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[27]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[27]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      27
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 39,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 23"
+  },
+  {
+   "layer": 4,
+   "head": 11,
+   "label": "cpstkb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPSTKB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[28]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[28]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      28
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 39,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 24"
+  },
+  {
+   "layer": 4,
+   "head": 12,
+   "label": "cpbppb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPBPPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..29]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[29]",
+     "distance": 48,
+     "gain": 100.0,
+     "rows": [
+      29
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 48,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 16"
+  },
+  {
+   "layer": 4,
+   "head": 13,
+   "label": "cpbppb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPBPPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[21..30]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[21]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[30]",
+     "distance": 48,
+     "gain": 100.0,
+     "rows": [
+      30
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 48,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 17"
+  },
+  {
+   "layer": 5,
+   "head": 0,
+   "label": "cpbppb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPBPPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[22..31]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[22]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[31]",
+     "distance": 48,
+     "gain": 100.0,
+     "rows": [
+      31
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 48,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 18"
+  },
+  {
+   "layer": 5,
+   "head": 1,
+   "label": "cpbppb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "CPBPPB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[23..32]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[23]",
+     "distance": 39,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    },
+    {
+     "enable": "MSEL[32]",
+     "distance": 48,
+     "gain": 100.0,
+     "rows": [
+      32
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 48,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 19"
+  },
+  {
+   "layer": 5,
+   "head": 2,
+   "label": "pcpb2_0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..29]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 54,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[29]",
+     "distance": 63,
+     "gain": 100.0,
+     "rows": [
+      29
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 63,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 1"
+  },
+  {
+   "layer": 5,
+   "head": 3,
+   "label": "pcpb2_1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[21..30]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[21]",
+     "distance": 54,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[30]",
+     "distance": 63,
+     "gain": 100.0,
+     "rows": [
+      30
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 63,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 2"
+  },
+  {
+   "layer": 5,
+   "head": 4,
+   "label": "pcpb2_2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[22..31]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[22]",
+     "distance": 54,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[31]",
+     "distance": 63,
+     "gain": 100.0,
+     "rows": [
+      31
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 63,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 3"
+  },
+  {
+   "layer": 5,
+   "head": 5,
+   "label": "pcpb2_3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "PCPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[23..32]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[23]",
+     "distance": 54,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    },
+    {
+     "enable": "MSEL[32]",
+     "distance": 63,
+     "gain": 100.0,
+     "rows": [
+      32
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 63,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 4"
+  },
+  {
+   "layer": 5,
+   "head": 6,
+   "label": "sppb2_0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "SPPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[25]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[25]",
+     "distance": 49,
+     "gain": 100.0,
+     "rows": [
+      25
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 49,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 11"
+  },
+  {
+   "layer": 5,
+   "head": 7,
+   "label": "sppb2_1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "SPPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[26]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[26]",
+     "distance": 49,
+     "gain": 100.0,
+     "rows": [
+      26
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 49,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 12"
+  },
+  {
+   "layer": 5,
+   "head": 8,
+   "label": "sppb2_2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "SPPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[27]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[27]",
+     "distance": 49,
+     "gain": 100.0,
+     "rows": [
+      27
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 49,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 13"
+  },
+  {
+   "layer": 5,
+   "head": 9,
+   "label": "sppb2_3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "SPPB2[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[28]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[28]",
+     "distance": 49,
+     "gain": 100.0,
+     "rows": [
+      28
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 49,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 14"
+  },
+  {
+   "layer": 5,
+   "head": 10,
+   "label": "madrb0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "VALB[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[6..33]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "8 row-gated selectors; distances [4, 5, 6, 7, 20, 21, 22, 23]",
+   "kind": "FIXED",
+   "max_distance": 23,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 21"
+  },
+  {
+   "layer": 5,
+   "head": 11,
+   "label": "madrb1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "VALB[8..15]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[6..33]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "8 row-gated selectors; distances [3, 4, 5, 6, 19, 20, 21, 22]",
+   "kind": "FIXED",
+   "max_distance": 22,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 22"
+  },
+  {
+   "layer": 5,
+   "head": 12,
+   "label": "madrb2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "VALB[16..23]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[6..33]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "8 row-gated selectors; distances [2, 3, 4, 5, 18, 19, 20, 21]",
+   "kind": "FIXED",
+   "max_distance": 21,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 23"
+  },
+  {
+   "layer": 5,
+   "head": 13,
+   "label": "madrb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "VALB[24..31]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[6..33]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": "8 row-gated selectors; distances [1, 2, 3, 4, 17, 18, 19, 20]",
+   "kind": "FIXED",
+   "max_distance": 20,
+   "cross_frame": true,
+   "deepest_target": "previous-frame offset 24"
+  },
+  {
+   "layer": 6,
+   "head": 4,
+   "label": "qspb3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21,
+    22
+   ],
+   "ov_src": "BITB|VBIT[0..7]",
+   "ov_dst": "QAXB|QSPB[24..31]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, MSEL[20..23]",
+     "k": "MID[7..10]"
+    },
+    "22": {
+     "q": "ONE",
+     "k": "ONE, ISBYTE"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "MSEL[20]",
+     "distance": 6,
+     "gain": 100.0,
+     "rows": [
+      20
+     ]
+    },
+    {
+     "enable": "MSEL[21]",
+     "distance": 7,
+     "gain": 100.0,
+     "rows": [
+      21
+     ]
+    },
+    {
+     "enable": "MSEL[22]",
+     "distance": 8,
+     "gain": 100.0,
+     "rows": [
+      22
+     ]
+    },
+    {
+     "enable": "MSEL[23]",
+     "distance": 9,
+     "gain": 100.0,
+     "rows": [
+      23
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 9,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 6,
+   "head": 11,
+   "label": "wacopy",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21
+   ],
+   "ov_src": "A_BITS[0..7], B_BITS[0..7]",
+   "ov_dst": "A2B[0..7], B2B[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, BYTEPOS",
+     "k": "MID[7..10]"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "BYTEPOS",
+     "distance": 1,
+     "gain": 100.0,
+     "rows": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      11,
+      12,
+      13,
+      16,
+      17,
+      18,
+      21,
+      22,
+      23,
+      26,
+      27,
+      28,
+      30,
+      31,
+      32
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 1,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 22,
+   "head": 7,
+   "label": "memcam",
+   "q_pairs": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+   ],
+   "ov_src": "MID[10], MBYTE[0..7], G_MEME",
+   "ov_dst": "LMV[0..7], LMATCH",
+   "gate_pairs": {
+    "22": {
+     "q": "ONE",
+     "k": "MID[10], G_MNPE"
+    },
+    "23": {
+     "q": "ONE, LMQ",
+     "k": "ONE, MID[10], G_MNPE, G_MEME"
+    }
+   },
+   "content_q": [
+    "MQB"
+   ],
+   "content_k": [
+    "ADRB"
+   ],
+   "kind": "MEM",
+   "mem_k_cols": "ONE, ADRB[0..15], MID[10], G_MNPE, G_MEME"
+  },
+  {
+   "layer": 23,
+   "head": 0,
+   "label": "arith_byte0",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21
+   ],
+   "ov_src": "ARITH_BITS[0..7]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, ARITH_ROWS[0]",
+     "k": "MID[7..10]"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ARITH_ROWS[0]",
+     "distance": 0,
+     "gain": 100.0,
+     "rows": [
+      5
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 0,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 23,
+   "head": 1,
+   "label": "arith_byte1",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21
+   ],
+   "ov_src": "ARITH_BITS[8..15]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, ARITH_ROWS[1]",
+     "k": "MID[7..10]"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ARITH_ROWS[1]",
+     "distance": 1,
+     "gain": 100.0,
+     "rows": [
+      6
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 1,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 23,
+   "head": 2,
+   "label": "arith_byte2",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21
+   ],
+   "ov_src": "ARITH_BITS[16..23], IMM_ENT[3]",
+   "ov_dst": "IMM_ENT[16], CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, ARITH_ROWS[2]",
+     "k": "MID[7..10]"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ARITH_ROWS[2]",
+     "distance": 2,
+     "gain": 100.0,
+     "rows": [
+      7
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 2,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  },
+  {
+   "layer": 23,
+   "head": 3,
+   "label": "arith_byte3",
+   "q_pairs": [
+    0,
+    1,
+    2,
+    3,
+    21
+   ],
+   "ov_src": "ARITH_BITS[24..31]",
+   "ov_dst": "CPAXB|ARITH_BYTE[0..7]",
+   "gate_pairs": {
+    "21": {
+     "q": "ONE, ARITH_ROWS[3]",
+     "k": "MID[7..10]"
+    }
+   },
+   "park_keys": [
+    "MID[10]",
+    "MID[7]"
+   ],
+   "selectors": [
+    {
+     "enable": "ARITH_ROWS[3]",
+     "distance": 3,
+     "gain": 100.0,
+     "rows": [
+      8
+     ]
+    }
+   ],
+   "kind": "FIXED",
+   "max_distance": 3,
+   "cross_frame": false,
+   "deepest_target": "own frame"
+  }
+ ],
+ "selector": {
+  "G_SEL": 100.0,
+  "G_GATE": 22.0
+ }
+}
