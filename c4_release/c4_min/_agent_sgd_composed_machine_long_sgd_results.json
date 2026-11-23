@@ -1,0 +1,130 @@
+{
+ "config": {
+  "opt": "sgd",
+  "lr": 0.001,
+  "wd": 0.0001,
+  "steps": 60000
+ },
+ "private": {
+  "log": [
+   {
+    "step": 0,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 1.0,
+    "unit_coef_min": 1.0
+   },
+   {
+    "step": 5000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 0.9994040727615356,
+    "unit_coef_min": 0.9994039535522461
+   },
+   {
+    "step": 10000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 1.0,
+    "unit_coef_mean": 0.998807966709137,
+    "unit_coef_min": 0.9988079071044922
+   },
+   {
+    "step": 15000,
+    "gate": 50,
+    "held": 50,
+    "rows": 1.0,
+    "min_margin": 0.8671875,
+    "unit_coef_mean": 0.9982119202613831,
+    "unit_coef_min": 0.9982118606567383
+   },
+   {
+    "step": 20000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.39199555308504724,
+    "min_margin": -134783.984375,
+    "unit_coef_mean": 0.8463311195373535,
+    "unit_coef_min": -2.118417739868164
+   },
+   {
+    "step": 25000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.3799332962757087,
+    "min_margin": -134783.984375,
+    "unit_coef_mean": 0.8476303815841675,
+    "unit_coef_min": -2.1172256469726562
+   },
+   {
+    "step": 30000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.3843802112284603,
+    "min_margin": -134783.984375,
+    "unit_coef_mean": 0.8472756147384644,
+    "unit_coef_min": -2.1160335540771484
+   },
+   {
+    "step": 35000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.3827682045580878,
+    "min_margin": -134783.984375,
+    "unit_coef_mean": 0.8487058877944946,
+    "unit_coef_min": -2.1148414611816406
+   },
+   {
+    "step": 40000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.3809894385769872,
+    "min_margin": -134783.984375,
+    "unit_coef_mean": 0.8501278162002563,
+    "unit_coef_min": -2.113649368286133
+   },
+   {
+    "step": 45000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.38215675375208447,
+    "min_margin": -134783.984375,
+    "unit_coef_mean": 0.8497855067253113,
+    "unit_coef_min": -2.112457275390625
+   },
+   {
+    "step": 50000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.37598665925514174,
+    "min_margin": -134783.96875,
+    "unit_coef_mean": 0.8612538576126099,
+    "unit_coef_min": -2.111265182495117
+   },
+   {
+    "step": 55000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.37859922178988326,
+    "min_margin": -134783.96875,
+    "unit_coef_mean": 0.8586247563362122,
+    "unit_coef_min": -2.1100730895996094
+   },
+   {
+    "step": 60000,
+    "gate": 0,
+    "held": 0,
+    "rows": 0.3827682045580878,
+    "min_margin": -134783.96875,
+    "unit_coef_mean": 0.8474582433700562,
+    "unit_coef_min": -2.1088809967041016
+   }
+  ],
+  "ar_confirm_gate": 0
+ }
+}

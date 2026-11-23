@@ -96,7 +96,8 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   checkpoints (depth-zero exact, MoE→dense 3.1e-6, padded head 4.1e-5), but the VM
   corpus has never run INSIDE ProtGPT3-MSA or APT3-275M; blocked on the vanilla weights
   (in flight) + host-native outputs preserved/clobbered measurement (unstarted)
-- [ ] **SGD attractor: composed-machine level** — full-31-op byte-exact + GD-preserved
+- [x] **SGD attractor: composed-machine level** (DONE 2026-11-23: private lanes restore the 3e-4 basin; composed PC/AX/SP/BP+CAM machine 1096/1096 autoregressive, recovers from σ=1e-3 at lr 1e-4 to 1096/1096. NEGATIVE: with weight decay on, exactness breaks at ~16.5k steps — holds only for wd=0 or shorter runs. Fetch and candidate lanes are fixed plumbing, not learned. `SGD_FULLISA_ATTRACTOR.md`)
+  - original note: — full-31-op byte-exact + GD-preserved
   holds at ISA read-out level; the composed PC/stack/memory machine and the corpus
   battery are not attractor-gated; basin narrowed 3× at full width (decision family
   72.9% at σ=1e-3); private-key-lane recovery unattempted

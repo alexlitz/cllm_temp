@@ -1,0 +1,72 @@
+corpus 1096; stratified quota {'absdiff': 1, 'add': 2, 'bool': 1, 'div': 2, 'edge': 2, 'expr': 5, 'func': 7, 'gcd': 2, 'if': 5, 'loop': 5, 'mod': 2, 'mul': 2, 'nested': 2, 'rec': 5, 'sub': 2, 'var': 5}
+gate sample: 50 programs, 2877 VM steps (min 6, median 18, max 503); held-out 50: 2350 steps; supplementary: 42 programs
+ops executed by the gate sample (22): ['ADD', 'ADJ', 'BZ', 'DIV', 'ENT', 'EQ', 'GT', 'HALT', 'IMM', 'JMP', 'JSR', 'LE', 'LEA', 'LEV', 'LI', 'LT', 'MOD', 'MUL', 'NE', 'PSH', 'SI', 'SUB']
+ops executed incl. held-out + supplementary: 32; core-31 ops never executed: []
+teacher-forced read-outs: gate 53440 raw -> 17990 unique rows; held-out 43744 -> 14846; supplementary 4304 -> 3242  RSS=0.57 GB
+full corpus: 1096 programs, 84908 VM steps, 1574760 read-outs -> 129264 unique rows  RSS=1.03 GB
+
+################ ARM shared: 5106 effective key entries over 138 live (op, role) rows; 8881 raw params ########
+  W0 AUTOREGRESSIVE byte-exact: gate 50/50  held-out 50/50  supplementary 42/42   (5471 AR steps, 1235 steps/s)
+  W0 teacher-forced verdicts:   gate 50/50  held-out 50/50  supplementary 42/42   min margin 1.0000
+  W0 FULL CORPUS autoregressive byte-exact: 1096/1096 (teacher-forced verdict 1096/1096; 103s)
+  AR-vs-TF per-program verdict equivalence under perturbation: s=5e-05:50/50=  s=5e-05:50/50=  s=0.0002:42/42=  s=0.0002:43/43=  s=0.0005:0/0=  s=0.0005:0/0=  s=0.001:0/0=  s=0.001:0/0=  s=0.003:0/0=  s=0.003:0/0=
+  (a) PRESERVED adamw/lr0.001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED adamw/lr0.0001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED sgd/lr0.001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED sgd/lr0.0001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED adamw/lr0.001/12000 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+      AR confirmation after the last GD run: gate 50/50
+  (b) static sigma=1e-05 : gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=2e-05 : gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=5e-05 : gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.0001: gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.0002: gate programs exact mean  46.5/50 (min 31), 50/50 in  50.0% of trials; held-out mean  46.5/50; full corpus mean 1025.4/1096; fam stay: lin=95% non=100% dec=100% mem=55%
+  (b) static sigma=0.0003: gate programs exact mean  19.8/50 (min 3), 50/50 in   0.0% of trials; held-out mean  20.4/50; full corpus mean 395.2/1096; fam stay: lin=0% non=70% dec=55% mem=0%
+  (b) static sigma=0.0005: gate programs exact mean   2.5/50 (min 0), 50/50 in   0.0% of trials; held-out mean   2.1/50; full corpus mean 25.6/1096; fam stay: lin=0% non=0% dec=0% mem=0%
+  (b) static sigma=0.001 : gate programs exact mean   0.0/50 (min 0), 50/50 in   0.0% of trials; held-out mean   0.0/50; full corpus mean 0.0/1096; fam stay: lin=0% non=0% dec=0% mem=0%
+  (b) static sigma=0.002 : gate programs exact mean   0.0/50 (min 0), 50/50 in   0.0% of trials; held-out mean   0.0/50; full corpus mean 0.0/1096; fam stay: lin=0% non=0% dec=0% mem=0%
+  (b) static sigma=0.003 : gate programs exact mean   0.0/50 (min 0), 50/50 in   0.0% of trials; held-out mean   0.0/50; full corpus mean 0.0/1096; fam stay: lin=0% non=0% dec=0% mem=0%
+  -> STATIC BASIN WIDTH (50/50 in every trial) = 0.0001
+  (c) recovery sigma=0.0003 adamw/lr0.001/<=300: after-pert 23.4/50 -> final 0.0/50 (50/50 in 0% of trials); held-out 0.0/50; sup 3.8/42; full corpus 1.2/1096; AR-confirm trial0 gate 0/50
+  (c) recovery sigma=0.0003 adamw/lr0.0001/<=1500: after-pert 23.4/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 49.4/50; sup 36.8/42; full corpus 1074.8/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.0003 adamw/lr1e-05/<=4000: after-pert 23.4/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 49.8/50; sup 37.8/42; full corpus 1083.8/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.001 adamw/lr0.001/<=300: after-pert 0.0/50 -> final 0.0/50 (50/50 in 0% of trials); held-out 0.0/50; sup 0.0/42; full corpus 0.0/1096; AR-confirm trial0 gate 0/50
+  (c) recovery sigma=0.001 adamw/lr0.0001/<=1500: after-pert 0.0/50 -> final 31.8/50 (50/50 in 0% of trials); held-out 26.0/50; sup 1.6/42; full corpus 560.6/1096; AR-confirm trial0 gate 46/50
+  (c) recovery sigma=0.001 adamw/lr1e-05/<=4000: after-pert 0.0/50 -> final 17.4/50 (50/50 in 0% of trials); held-out 11.8/50; sup 0.6/42; full corpus 269.6/1096; AR-confirm trial0 gate 0/50
+  (c) recovery sigma=0.003 adamw/lr0.001/<=300: after-pert 0.0/50 -> final 0.0/50 (50/50 in 0% of trials); held-out 0.0/50; sup 0.0/42; full corpus 0.0/1096; AR-confirm trial0 gate 0/50
+  (c) recovery sigma=0.003 adamw/lr0.0001/<=1500: after-pert 0.0/50 -> final 0.0/50 (50/50 in 0% of trials); held-out 0.0/50; sup 0.0/42; full corpus 0.0/1096; AR-confirm trial0 gate 0/50
+  (c) recovery sigma=0.003 adamw/lr1e-05/<=4000: after-pert 0.0/50 -> final 0.0/50 (50/50 in 0% of trials); held-out 0.0/50; sup 0.0/42; full corpus 0.0/1096; AR-confirm trial0 gate 0/50
+
+################ ARM private: 147 effective key entries over 138 live (op, role) rows; 8881 raw params ########
+  W0 AUTOREGRESSIVE byte-exact: gate 50/50  held-out 50/50  supplementary 42/42   (5471 AR steps, 2488 steps/s)
+  W0 teacher-forced verdicts:   gate 50/50  held-out 50/50  supplementary 42/42   min margin 1.0000
+  W0 FULL CORPUS autoregressive byte-exact: 1096/1096 (teacher-forced verdict 1096/1096; 45s)
+  AR-vs-TF per-program verdict equivalence under perturbation: s=5e-05:50/50=  s=5e-05:50/50=  s=0.0002:50/50=  s=0.0002:50/50=  s=0.0005:50/50=  s=0.0005:50/50=  s=0.001:19/19=  s=0.001:39/39=  s=0.003:0/0=  s=0.003:0/0=
+  (a) PRESERVED adamw/lr0.001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED adamw/lr0.0001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED sgd/lr0.001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED sgd/lr0.0001/400 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+  (a) PRESERVED adamw/lr0.001/12000 steps: grad_norm0=0.000e+00  gate 50/50  held-out 50/50  rows 100.000%  min_margin 1.000  nan=False
+      AR confirmation after the last GD run: gate 50/50
+  (b) static sigma=1e-05 : gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=2e-05 : gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=5e-05 : gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.0001: gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.0002: gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.0003: gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.0005: gate programs exact mean  50.0/50 (min 50), 50/50 in 100.0% of trials; held-out mean  50.0/50; full corpus mean 1096.0/1096; fam stay: lin=100% non=100% dec=100% mem=100%
+  (b) static sigma=0.001 : gate programs exact mean  21.1/50 (min 0), 50/50 in   5.0% of trials; held-out mean  22.6/50; full corpus mean 377.2/1096; fam stay: lin=50% non=70% dec=50% mem=35%
+  (b) static sigma=0.002 : gate programs exact mean   0.0/50 (min 0), 50/50 in   0.0% of trials; held-out mean   0.0/50; full corpus mean 0.0/1096; fam stay: lin=0% non=10% dec=0% mem=0%
+  (b) static sigma=0.003 : gate programs exact mean   0.0/50 (min 0), 50/50 in   0.0% of trials; held-out mean   0.0/50; full corpus mean 0.0/1096; fam stay: lin=0% non=0% dec=0% mem=0%
+  -> STATIC BASIN WIDTH (50/50 in every trial) = 0.0005
+  (c) recovery sigma=0.0003 adamw/lr0.001/<=300: after-pert 50.0/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 50.0/50; sup 42.0/42; full corpus 1096.0/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.0003 adamw/lr0.0001/<=1500: after-pert 50.0/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 50.0/50; sup 42.0/42; full corpus 1096.0/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.0003 adamw/lr1e-05/<=4000: after-pert 50.0/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 50.0/50; sup 42.0/42; full corpus 1096.0/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.001 adamw/lr0.001/<=300: after-pert 14.4/50 -> final 43.8/50 (50/50 in 80% of trials); held-out 44.0/50; sup 40.0/42; full corpus 971.4/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.001 adamw/lr0.0001/<=1500: after-pert 14.4/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 50.0/50; sup 40.2/42; full corpus 1096.0/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.001 adamw/lr1e-05/<=4000: after-pert 14.4/50 -> final 50.0/50 (50/50 in 100% of trials); held-out 49.8/50; sup 40.0/42; full corpus 1093.0/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.003 adamw/lr0.001/<=300: after-pert 1.6/50 -> final 38.0/50 (50/50 in 20% of trials); held-out 38.4/50; sup 28.2/42; full corpus 828.2/1096; AR-confirm trial0 gate 50/50
+  (c) recovery sigma=0.003 adamw/lr0.0001/<=1500: after-pert 1.6/50 -> final 16.4/50 (50/50 in 0% of trials); held-out 17.6/50; sup 28.6/42; full corpus 389.4/1096; AR-confirm trial0 gate 30/50
+  (c) recovery sigma=0.003 adamw/lr1e-05/<=4000: after-pert 1.6/50 -> final 10.4/50 (50/50 in 0% of trials); held-out 12.0/50; sup 27.4/42; full corpus 273.2/1096; AR-confirm trial0 gate 18/50
+
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/sgd-fullisa/c4_release/c4_min/_agent_sgd_composed_machine_results.json  (elapsed 3030s, peak RSS 1.03 GB)

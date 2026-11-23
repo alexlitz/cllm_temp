@@ -1,0 +1,79 @@
+  [private] step      0: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step   5000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99940 min 0.99940
+  [private] step  10000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99881 min 0.99881
+  [private] step  15000: gate 50/50 held 50/50 rows 100.000% min_margin 0.867 unit coef mean 0.99821 min 0.99821
+  [private] step  20000: gate 0/50 held 0/50 rows 97.048% min_margin -4.711 unit coef mean 0.99878 min 0.99116
+  [private] step  25000: gate 0/50 held 0/50 rows 96.948% min_margin -4.672 unit coef mean 0.99836 min 0.99107
+  [private] step  30000: gate 0/50 held 0/50 rows 97.360% min_margin -4.625 unit coef mean 0.99802 min 0.99124
+  [private] step  35000: gate 0/50 held 0/50 rows 97.721% min_margin -4.383 unit coef mean 0.99766 min 0.99136
+  [private] step  40000: gate 0/50 held 0/50 rows 98.377% min_margin -4.414 unit coef mean 0.99728 min 0.99152
+  [private] step  45000: gate 0/50 held 0/50 rows 97.148% min_margin -1.141 unit coef mean 0.99705 min 0.99334
+  [private] step  50000: gate 0/50 held 0/50 rows 96.126% min_margin -14.664 unit coef mean 0.99651 min 0.98344
+  [private] step  55000: gate 0/50 held 0/50 rows 96.126% min_margin -14.211 unit coef mean 0.99615 min 0.98349
+  [private] step  60000: gate 0/50 held 0/50 rows 96.126% min_margin -14.930 unit coef mean 0.99579 min 0.98365
+  [private] AR confirmation at step 60000: gate 0/50
+  [shared] step      0: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step   5000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99940 min 0.99940
+  [shared] step  10000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99881 min 0.99881
+  [shared] step  15000: gate 50/50 held 50/50 rows 100.000% min_margin 0.867 unit coef mean 0.99821 min 0.99821
+  [shared] step  20000: gate 0/50 held 0/50 rows 95.475% min_margin -100.000 unit coef mean 0.99983 min 0.99599
+  [shared] step  25000: gate 0/50 held 0/50 rows 93.719% min_margin -100.000 unit coef mean 1.00159 min 0.99437
+  [shared] step  30000: gate 0/50 held 0/50 rows 95.114% min_margin -64.000 unit coef mean 1.00246 min 0.99204
+  [shared] step  35000: gate 0/50 held 0/50 rows 92.640% min_margin -100.000 unit coef mean 1.00323 min 0.99002
+  [shared] step  40000: gate 0/50 held 0/50 rows 91.518% min_margin -289.000 unit coef mean 1.00326 min 0.98888
+  [shared] step  45000: gate 0/50 held 0/50 rows 92.285% min_margin -291.119 unit coef mean 1.00374 min 0.98653
+  [shared] step  50000: gate 0/50 held 0/50 rows 91.039% min_margin -784.000 unit coef mean 1.00399 min 0.98511
+  [shared] step  55000: gate 0/50 held 0/50 rows 87.782% min_margin -784.000 unit coef mean 1.00328 min 0.98381
+  [shared] step  60000: gate 0/50 held 0/50 rows 93.396% min_margin -784.000 unit coef mean 1.00254 min 0.98153
+  [shared] AR confirmation at step 60000: gate 0/50
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/sgd-fullisa/c4_release/c4_min/_agent_sgd_composed_machine_long_results.json
+long equilibrium: adamw lr=0.0001 wd=0.001 steps=60000 (decay/step = 1e-07)
+  [private] step      0: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step   5000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99940 min 0.99940
+  [private] step  10000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99881 min 0.99881
+  [private] step  15000: gate 50/50 held 50/50 rows 100.000% min_margin 0.867 unit coef mean 0.99821 min 0.99821
+  [private] step  20000: gate 50/50 held 49/50 rows 100.000% min_margin 0.898 unit coef mean 0.99891 min 0.99762
+  [private] step  25000: gate 50/50 held 48/50 rows 100.000% min_margin 0.516 unit coef mean 0.99838 min 0.99702
+  [private] step  30000: gate 49/50 held 47/50 rows 99.994% min_margin -0.984 unit coef mean 0.99785 min 0.99642
+  [private] step  35000: gate 49/50 held 48/50 rows 99.994% min_margin -0.992 unit coef mean 0.99730 min 0.99583
+  [private] step  40000: gate 49/50 held 49/50 rows 99.994% min_margin -0.971 unit coef mean 0.99776 min 0.99523
+  [private] step  45000: gate 49/50 held 49/50 rows 99.994% min_margin -1.004 unit coef mean 0.99702 min 0.99464
+  [private] step  50000: gate 49/50 held 48/50 rows 99.994% min_margin -1.009 unit coef mean 0.99688 min 0.99404
+  [private] step  55000: gate 49/50 held 46/50 rows 99.994% min_margin -0.964 unit coef mean 0.99639 min 0.99344
+  [private] step  60000: gate 49/50 held 46/50 rows 99.994% min_margin -0.993 unit coef mean 0.99590 min 0.99285
+  [private] AR confirmation at step 60000: gate 49/50
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/sgd-fullisa/c4_release/c4_min/_agent_sgd_composed_machine_long_lr1e-4_results.json
+long equilibrium: sgd lr=0.001 wd=0.0001 steps=60000 (decay/step = 1e-07)
+  [private] step      0: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step   5000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99940 min 0.99940
+  [private] step  10000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 0.99881 min 0.99881
+  [private] step  15000: gate 50/50 held 50/50 rows 100.000% min_margin 0.867 unit coef mean 0.99821 min 0.99821
+  [private] step  20000: gate 0/50 held 0/50 rows 39.200% min_margin -134783.984 unit coef mean 0.84633 min -2.11842
+  [private] step  25000: gate 0/50 held 0/50 rows 37.993% min_margin -134783.984 unit coef mean 0.84763 min -2.11723
+  [private] step  30000: gate 0/50 held 0/50 rows 38.438% min_margin -134783.984 unit coef mean 0.84728 min -2.11603
+  [private] step  35000: gate 0/50 held 0/50 rows 38.277% min_margin -134783.984 unit coef mean 0.84871 min -2.11484
+  [private] step  40000: gate 0/50 held 0/50 rows 38.099% min_margin -134783.984 unit coef mean 0.85013 min -2.11365
+  [private] step  45000: gate 0/50 held 0/50 rows 38.216% min_margin -134783.984 unit coef mean 0.84979 min -2.11246
+  [private] step  50000: gate 0/50 held 0/50 rows 37.599% min_margin -134783.969 unit coef mean 0.86125 min -2.11127
+  [private] step  55000: gate 0/50 held 0/50 rows 37.860% min_margin -134783.969 unit coef mean 0.85862 min -2.11007
+  [private] step  60000: gate 0/50 held 0/50 rows 38.277% min_margin -134783.969 unit coef mean 0.84746 min -2.10888
+  [private] AR confirmation at step 60000: gate 0/50
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/sgd-fullisa/c4_release/c4_min/_agent_sgd_composed_machine_long_sgd_results.json
+long equilibrium: adamw lr=0.001 wd=0 steps=30000 (decay/step = 0)
+  [private] step      0: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step   5000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step  10000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step  15000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step  20000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step  25000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] step  30000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [private] AR confirmation at step 30000: gate 50/50
+  [shared] step      0: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step   5000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step  10000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step  15000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step  20000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step  25000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] step  30000: gate 50/50 held 50/50 rows 100.000% min_margin 1.000 unit coef mean 1.00000 min 1.00000
+  [shared] AR confirmation at step 30000: gate 50/50
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/sgd-fullisa/c4_release/c4_min/_agent_sgd_composed_machine_long_wd0_results.json

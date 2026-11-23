@@ -1,0 +1,2659 @@
+{
+ "sigmas": [
+  0.0001,
+  0.0002,
+  0.0003,
+  0.0005,
+  0.001,
+  0.002,
+  0.003,
+  0.005
+ ],
+ "n_samples": 992,
+ "temp": 30.0,
+ "n_blocks": 8,
+ "families": {
+  "linear": [
+   "IMM",
+   "LEA",
+   "ADD",
+   "SUB",
+   "ADJ"
+  ],
+  "nonlinear-value": [
+   "MUL",
+   "DIV",
+   "MOD",
+   "OR",
+   "XOR",
+   "AND",
+   "SHL",
+   "SHR"
+  ],
+  "decision": [
+   "EQ",
+   "NE",
+   "LT",
+   "GT",
+   "LE",
+   "GE"
+  ],
+  "memory-state": [
+   "LI",
+   "LC",
+   "SI",
+   "SC",
+   "PSH",
+   "JMP",
+   "BZ",
+   "BNZ",
+   "JSR",
+   "ENT",
+   "LEV",
+   "NOP"
+  ]
+ },
+ "subset_910": {
+  "n_params": 65,
+  "n_samples": 256,
+  "base_acc": 1.0,
+  "in_dim": 8,
+  "static": {
+   "0.0001": {
+    "stay_frac": 1.0,
+    "mean_acc": 1.0
+   },
+   "0.0002": {
+    "stay_frac": 1.0,
+    "mean_acc": 1.0
+   },
+   "0.0003": {
+    "stay_frac": 1.0,
+    "mean_acc": 1.0
+   },
+   "0.0005": {
+    "stay_frac": 0.95,
+    "mean_acc": 0.9998046875
+   },
+   "0.001": {
+    "stay_frac": 0.1,
+    "mean_acc": 0.95390625
+   },
+   "0.002": {
+    "stay_frac": 0.0,
+    "mean_acc": 0.749609375
+   },
+   "0.003": {
+    "stay_frac": 0.0,
+    "mean_acc": 0.6134765625
+   },
+   "0.005": {
+    "stay_frac": 0.0,
+    "mean_acc": 0.454296875
+   }
+  },
+  "width": 0.0003
+ },
+ "arms": {
+  "shared": {
+   "effective_entries": 527,
+   "static": {
+    "0.0001": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0002": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0003": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 0.85,
+      "memory-state": 0.9,
+      "ALL": 0.75
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 0.9979166656732562,
+      "memory-state": 0.9996093750000004,
+      "ALL": 0.9994455605745319
+     }
+    },
+    "0.0005": {
+     "stay_frac": {
+      "linear": 0.25,
+      "nonlinear-value": 0.15,
+      "decision": 0.3,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.9737499922513964,
+      "nonlinear-value": 0.96640625,
+      "decision": 0.978385427594185,
+      "memory-state": 0.9705729156732558,
+      "ALL": 0.9715221732854845
+     }
+    },
+    "0.001": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.7400000005960465,
+      "nonlinear-value": 0.7658203125,
+      "decision": 0.8192708373069763,
+      "memory-state": 0.7649739563465118,
+      "ALL": 0.7716733902692795
+     }
+    },
+    "0.002": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.464687506109476,
+      "nonlinear-value": 0.477734375,
+      "decision": 0.5953124985098839,
+      "memory-state": 0.4623697951436043,
+      "ALL": 0.49243951737880703
+     }
+    },
+    "0.003": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.3212499991059304,
+      "nonlinear-value": 0.3560546875,
+      "decision": 0.49557291716337204,
+      "memory-state": 0.32486979290843015,
+      "ALL": 0.3653729811310768
+     }
+    },
+    "0.005": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.2071874983608723,
+      "nonlinear-value": 0.24687499999999998,
+      "decision": 0.39921875149011615,
+      "memory-state": 0.19856770932674409,
+      "ALL": 0.2512600786983967
+     }
+    }
+   },
+   "static_width": {
+    "linear": 0.0003,
+    "nonlinear-value": 0.0003,
+    "decision": 0.0002,
+    "memory-state": 0.0002,
+    "ALL": 0.0002
+   },
+   "recovery": {
+    "0.0003@lr0.001x300": {
+     "sigma": 0.0003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.6,
+     "mean_acc_after_pert": 0.9993951559066773,
+     "mean_final_acc": 0.9963709592819214,
+     "mean_fam_acc": {
+      "linear": 0.9962499976158142,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 0.9921875
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9989919066429138,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9973958134651184
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9828628897666931,
+       "fam_acc": {
+        "linear": 0.981249988079071,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9635416865348816
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.0003@lr0.0001x1500": {
+     "sigma": 0.0003,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.9993951559066773,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    },
+    "0.001@lr0.001x300": {
+     "sigma": 0.001,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.0,
+     "mean_acc_after_pert": 0.7707661151885986,
+     "mean_final_acc": 0.9122983932495117,
+     "mean_fam_acc": {
+      "linear": 0.99375,
+      "nonlinear-value": 0.98828125,
+      "decision": 0.6166666626930237,
+      "memory-state": 0.9755208253860473
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.7721773982048035,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9112903475761414,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.9921875,
+        "decision": 0.5677083134651184,
+        "memory-state": 0.9921875
+       }
+      },
+      {
+       "acc_after_pert": 0.7479838728904724,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9153226017951965,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.5885416865348816,
+        "memory-state": 0.9895833134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.8114919066429138,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9193548560142517,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 1.0,
+        "decision": 0.6197916865348816,
+        "memory-state": 0.984375
+       }
+      },
+      {
+       "acc_after_pert": 0.7227822542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.8810483813285828,
+       "fam_acc": {
+        "linear": 0.9750000238418579,
+        "nonlinear-value": 0.9609375,
+        "decision": 0.5520833134651184,
+        "memory-state": 0.953125
+       }
+      },
+      {
+       "acc_after_pert": 0.7993951439857483,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9344757795333862,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.9921875,
+        "decision": 0.7552083134651184,
+        "memory-state": 0.9583333134651184
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.001@lr0.0001x1500": {
+     "sigma": 0.001,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.7707661151885986,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.7721773982048035,
+       "recovered": true,
+       "rec_step": 80,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7479838728904724,
+       "recovered": true,
+       "rec_step": 60,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8114919066429138,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7227822542190552,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7993951439857483,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    },
+    "0.003@lr0.001x300": {
+     "sigma": 0.003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.0,
+     "mean_acc_after_pert": 0.34737902879714966,
+     "mean_final_acc": 0.9127016186714172,
+     "mean_fam_acc": {
+      "linear": 0.9862499952316284,
+      "nonlinear-value": 0.9859375,
+      "decision": 0.5895833313465119,
+      "memory-state": 0.9947916626930237
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.35181450843811035,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.899193525314331,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.9375,
+        "decision": 0.5677083134651184,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.30443549156188965,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.913306474685669,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.5625,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.41129031777381897,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9153226017951965,
+       "fam_acc": {
+        "linear": 0.9750000238418579,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.5885416865348816,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.29032257199287415,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.8941532373428345,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 1.0,
+        "decision": 0.4791666567325592,
+        "memory-state": 0.9895833134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.3790322542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9415322542190552,
+       "fam_acc": {
+        "linear": 0.9750000238418579,
+        "nonlinear-value": 1.0,
+        "decision": 0.75,
+        "memory-state": 0.984375
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.003@lr0.0001x1500": {
+     "sigma": 0.003,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 0.0,
+     "mean_acc_after_pert": 0.34737902879714966,
+     "mean_final_acc": 0.9792338609695435,
+     "mean_fam_acc": {
+      "linear": 0.9862500071525574,
+      "nonlinear-value": 0.9921875,
+      "decision": 0.949999988079071,
+      "memory-state": 0.9822916626930237
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.35181450843811035,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9909273982048035,
+       "fam_acc": {
+        "linear": 0.9750000238418579,
+        "nonlinear-value": 0.98828125,
+        "decision": 0.9947916865348816,
+        "memory-state": 0.9973958134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.30443549156188965,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9657257795333862,
+       "fam_acc": {
+        "linear": 0.987500011920929,
+        "nonlinear-value": 0.98046875,
+        "decision": 0.9270833134651184,
+        "memory-state": 0.9661458134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.41129031777381897,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9879032373428345,
+       "fam_acc": {
+        "linear": 0.96875,
+        "nonlinear-value": 1.0,
+        "decision": 0.9895833134651184,
+        "memory-state": 0.9869791865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.29032257199287415,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9657257795333862,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.8802083134651184,
+        "memory-state": 0.9739583134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.3790322542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9858871102333069,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.9583333134651184,
+        "memory-state": 0.9869791865348816
+       }
+      }
+     ],
+     "lr": 0.0001
+    }
+   }
+  },
+  "private_dec": {
+   "effective_entries": 431,
+   "static": {
+    "0.0001": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0002": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0003": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 0.9,
+      "ALL": 0.9
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.9996093750000004,
+      "ALL": 0.9998487889766696
+     }
+    },
+    "0.0005": {
+     "stay_frac": {
+      "linear": 0.25,
+      "nonlinear-value": 0.15,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.9737499922513964,
+      "nonlinear-value": 0.96640625,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.9705729156732558,
+      "ALL": 0.9757056474685672
+     }
+    },
+    "0.001": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.7400000005960465,
+      "nonlinear-value": 0.7658203125,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.7649739563465118,
+      "ALL": 0.8066532284021378
+     }
+    },
+    "0.002": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.464687506109476,
+      "nonlinear-value": 0.477734375,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.4623697951436043,
+      "ALL": 0.5707661241292954
+     }
+    },
+    "0.003": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.3212499991059304,
+      "nonlinear-value": 0.3560546875,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.32486979290843015,
+      "ALL": 0.4630040287971497
+     }
+    },
+    "0.005": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.2071874983608723,
+      "nonlinear-value": 0.24687499999999998,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.19856770932674409,
+      "ALL": 0.3675403222441674
+     }
+    }
+   },
+   "static_width": {
+    "linear": 0.0003,
+    "nonlinear-value": 0.0003,
+    "decision": 0.005,
+    "memory-state": 0.0002,
+    "ALL": 0.0002
+   },
+   "recovery": {
+    "0.0003@lr0.001x300": {
+     "sigma": 0.0003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.6,
+     "mean_acc_after_pert": 0.9993951559066773,
+     "mean_final_acc": 0.9963709592819214,
+     "mean_fam_acc": {
+      "linear": 0.9962499976158142,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 0.9921875
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9989919066429138,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9973958134651184
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9828628897666931,
+       "fam_acc": {
+        "linear": 0.981249988079071,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9635416865348816
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.0003@lr0.0001x1500": {
+     "sigma": 0.0003,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.9993951559066773,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    },
+    "0.001@lr0.001x300": {
+     "sigma": 0.001,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.2,
+     "mean_acc_after_pert": 0.8173387050628662,
+     "mean_final_acc": 0.9822580575942993,
+     "mean_fam_acc": {
+      "linear": 0.9725000023841858,
+      "nonlinear-value": 0.9875,
+      "decision": 1.0,
+      "memory-state": 0.9739583373069763
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.7923387289047241,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9939516186714172,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.99609375,
+        "decision": 1.0,
+        "memory-state": 0.9869791865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.8114919066429138,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9727822542190552,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.94921875,
+        "decision": 1.0,
+        "memory-state": 0.9635416865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.875,
+       "recovered": true,
+       "rec_step": 280,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7913306355476379,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.961693525314331,
+       "fam_acc": {
+        "linear": 0.949999988079071,
+        "nonlinear-value": 0.9921875,
+        "decision": 1.0,
+        "memory-state": 0.9270833134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.8165322542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9828628897666931,
+       "fam_acc": {
+        "linear": 0.9125000238418579,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9921875
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.001@lr0.0001x1500": {
+     "sigma": 0.001,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.8173387050628662,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.7923387289047241,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8114919066429138,
+       "recovered": true,
+       "rec_step": 60,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.875,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7913306355476379,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8165322542190552,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    },
+    "0.003@lr0.001x300": {
+     "sigma": 0.003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.2,
+     "mean_acc_after_pert": 0.4600806415081024,
+     "mean_final_acc": 0.9747983813285828,
+     "mean_fam_acc": {
+      "linear": 0.9699999928474426,
+      "nonlinear-value": 0.9640625,
+      "decision": 1.0,
+      "memory-state": 0.9713541626930237
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.4415322542190552,
+       "recovered": true,
+       "rec_step": 220,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.4647177457809448,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9576612710952759,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.984375,
+        "decision": 1.0,
+        "memory-state": 0.9010416865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.5372983813285828,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9848790168762207,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.94921875,
+        "decision": 1.0,
+        "memory-state": 0.9973958134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.4203628897666931,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9747983813285828,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.96875,
+        "decision": 1.0,
+        "memory-state": 0.9583333134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.4364919364452362,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9566532373428345,
+       "fam_acc": {
+        "linear": 0.862500011920929,
+        "nonlinear-value": 0.91796875,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.003@lr0.0001x1500": {
+     "sigma": 0.003,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 0.0,
+     "mean_acc_after_pert": 0.4600806415081024,
+     "mean_final_acc": 0.9868951678276062,
+     "mean_fam_acc": {
+      "linear": 0.9800000071525574,
+      "nonlinear-value": 0.98984375,
+      "decision": 1.0,
+      "memory-state": 0.98125
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.4415322542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9919354915618896,
+       "fam_acc": {
+        "linear": 0.9750000238418579,
+        "nonlinear-value": 0.98828125,
+        "decision": 1.0,
+        "memory-state": 0.9973958134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.4647177457809448,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9778226017951965,
+       "fam_acc": {
+        "linear": 0.987500011920929,
+        "nonlinear-value": 0.9765625,
+        "decision": 1.0,
+        "memory-state": 0.9635416865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.5372983813285828,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9909273982048035,
+       "fam_acc": {
+        "linear": 0.96875,
+        "nonlinear-value": 0.99609375,
+        "decision": 1.0,
+        "memory-state": 0.9921875
+       }
+      },
+      {
+       "acc_after_pert": 0.4203628897666931,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9939516186714172,
+       "fam_acc": {
+        "linear": 0.96875,
+        "nonlinear-value": 0.99609375,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.4364919364452362,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9798387289047241,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.9921875,
+        "decision": 1.0,
+        "memory-state": 0.953125
+       }
+      }
+     ],
+     "lr": 0.0001
+    }
+   }
+  },
+  "private_all": {
+   "effective_entries": 36,
+   "static": {
+    "0.0001": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0002": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0003": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0005": {
+     "stay_frac": {
+      "linear": 0.95,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 0.95,
+      "ALL": 0.9
+     },
+     "mean_acc": {
+      "linear": 0.9996874988079075,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.9997395843267445,
+      "ALL": 0.9998487889766697
+     }
+    },
+    "0.001": {
+     "stay_frac": {
+      "linear": 0.6,
+      "nonlinear-value": 0.8,
+      "decision": 1.0,
+      "memory-state": 0.55,
+      "ALL": 0.45
+     },
+     "mean_acc": {
+      "linear": 0.9431249946355822,
+      "nonlinear-value": 0.9771484375000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.9670572936534882,
+      "ALL": 0.9721774131059648
+     }
+    },
+    "0.002": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.7378124997019767,
+      "nonlinear-value": 0.8763671875,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.7898437529802321,
+      "ALL": 0.8444556444883345
+     }
+    },
+    "0.003": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.5540625028312206,
+      "nonlinear-value": 0.7761718750000001,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.6436197891831397,
+      "ALL": 0.7323588758707046
+     }
+    },
+    "0.005": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.40718750022351746,
+      "nonlinear-value": 0.6714843750000001,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.48763021081686025,
+      "ALL": 0.6212701633572578
+     }
+    }
+   },
+   "static_width": {
+    "linear": 0.0003,
+    "nonlinear-value": 0.0005,
+    "decision": 0.005,
+    "memory-state": 0.0003,
+    "ALL": 0.0003
+   },
+   "recovery": {
+    "0.0003@lr0.001x300": {
+     "sigma": 0.0003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 1.0,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.0003@lr0.0001x1500": {
+     "sigma": 0.0003,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 1.0,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    },
+    "0.001@lr0.001x300": {
+     "sigma": 0.001,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.9889112830162048,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9848790168762207,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9747983813285828,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9879032373428345,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.001@lr0.0001x1500": {
+     "sigma": 0.001,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.9889112830162048,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9848790168762207,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9747983813285828,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9879032373428345,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    },
+    "0.003@lr0.001x300": {
+     "sigma": 0.003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.754637086391449,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.6602822542190552,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8497983813285828,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8407257795333862,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7379032373428345,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.6844757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.003@lr0.0001x1500": {
+     "sigma": 0.003,
+     "n_steps": 1500,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.754637086391449,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.6602822542190552,
+       "recovered": true,
+       "rec_step": 80,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8497983813285828,
+       "recovered": true,
+       "rec_step": 320,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8407257795333862,
+       "recovered": true,
+       "rec_step": 80,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7379032373428345,
+       "recovered": true,
+       "rec_step": 100,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.6844757795333862,
+       "recovered": true,
+       "rec_step": 140,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.0001
+    }
+   }
+  },
+  "shared_noST": {
+   "effective_entries": 527,
+   "static": {
+    "0.0001": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0002": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0003": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 0.85,
+      "memory-state": 0.9,
+      "ALL": 0.75
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 0.9979166656732562,
+      "memory-state": 0.9996093750000004,
+      "ALL": 0.9994455605745319
+     }
+    },
+    "0.0005": {
+     "stay_frac": {
+      "linear": 0.25,
+      "nonlinear-value": 0.15,
+      "decision": 0.3,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.9737499922513964,
+      "nonlinear-value": 0.96640625,
+      "decision": 0.978385427594185,
+      "memory-state": 0.9705729156732558,
+      "ALL": 0.9715221732854845
+     }
+    },
+    "0.001": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.7400000005960465,
+      "nonlinear-value": 0.7658203125,
+      "decision": 0.8192708373069763,
+      "memory-state": 0.7649739563465118,
+      "ALL": 0.7716733902692795
+     }
+    },
+    "0.002": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.464687506109476,
+      "nonlinear-value": 0.477734375,
+      "decision": 0.5953124985098839,
+      "memory-state": 0.4623697951436043,
+      "ALL": 0.49243951737880703
+     }
+    },
+    "0.003": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.3212499991059304,
+      "nonlinear-value": 0.3560546875,
+      "decision": 0.49531250149011613,
+      "memory-state": 0.32486979290843015,
+      "ALL": 0.3653225779533386
+     }
+    },
+    "0.005": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 0.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.2071874983608723,
+      "nonlinear-value": 0.24687499999999998,
+      "decision": 0.39921875149011615,
+      "memory-state": 0.19856770932674409,
+      "ALL": 0.2512600786983967
+     }
+    }
+   },
+   "static_width": {
+    "linear": 0.0003,
+    "nonlinear-value": 0.0003,
+    "decision": 0.0002,
+    "memory-state": 0.0002,
+    "ALL": 0.0002
+   },
+   "recovery": {
+    "0.0003@lr0.001x300": {
+     "sigma": 0.0003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.6,
+     "mean_acc_after_pert": 0.9993951559066773,
+     "mean_final_acc": 0.9963709592819214,
+     "mean_fam_acc": {
+      "linear": 0.9962499976158142,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 0.9921875
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9989919066429138,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9973958134651184
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9828628897666931,
+       "fam_acc": {
+        "linear": 0.981249988079071,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 0.9635416865348816
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.001@lr0.001x300": {
+     "sigma": 0.001,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.0,
+     "mean_acc_after_pert": 0.7707661151885986,
+     "mean_final_acc": 0.9129032373428345,
+     "mean_fam_acc": {
+      "linear": 0.9924999952316285,
+      "nonlinear-value": 0.97109375,
+      "decision": 0.6520833253860474,
+      "memory-state": 0.9713541626930237
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.7721773982048035,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.913306474685669,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 0.5677083134651184,
+        "memory-state": 0.9921875
+       }
+      },
+      {
+       "acc_after_pert": 0.7479838728904724,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.8760080933570862,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.90625,
+        "decision": 0.484375,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8114919066429138,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9375,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.9765625,
+        "decision": 0.734375,
+        "memory-state": 0.9895833134651184
+       }
+      },
+      {
+       "acc_after_pert": 0.7227822542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.90625,
+       "fam_acc": {
+        "linear": 0.9750000238418579,
+        "nonlinear-value": 1.0,
+        "decision": 0.71875,
+        "memory-state": 0.9088541865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.7993951439857483,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9314516186714172,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.97265625,
+        "decision": 0.7552083134651184,
+        "memory-state": 0.9661458134651184
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.003@lr0.001x300": {
+     "sigma": 0.003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 0.0,
+     "mean_acc_after_pert": 0.34737902879714966,
+     "mean_final_acc": 0.9239919304847717,
+     "mean_fam_acc": {
+      "linear": 0.962499988079071,
+      "nonlinear-value": 0.99296875,
+      "decision": 0.6510416626930237,
+      "memory-state": 0.9984375
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.35181450843811035,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9223790168762207,
+       "fam_acc": {
+        "linear": 0.84375,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.734375,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.30443549156188965,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.8971773982048035,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 0.97265625,
+        "decision": 0.5052083134651184,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.41129031777381897,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9193548560142517,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 0.99609375,
+        "decision": 0.59375,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.29032257199287415,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9173387289047241,
+       "fam_acc": {
+        "linear": 0.9937499761581421,
+        "nonlinear-value": 1.0,
+        "decision": 0.5885416865348816,
+        "memory-state": 0.9947916865348816
+       }
+      },
+      {
+       "acc_after_pert": 0.3790322542190552,
+       "recovered": false,
+       "rec_step": null,
+       "final_acc": 0.9637096524238586,
+       "fam_acc": {
+        "linear": 0.981249988079071,
+        "nonlinear-value": 1.0,
+        "decision": 0.8333333134651184,
+        "memory-state": 0.9973958134651184
+       }
+      }
+     ],
+     "lr": 0.001
+    }
+   }
+  },
+  "private_all_noST": {
+   "effective_entries": 36,
+   "static": {
+    "0.0001": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0002": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0003": {
+     "stay_frac": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0,
+      "ALL": 1.0
+     },
+     "mean_acc": {
+      "linear": 1.0000000000000002,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 1.0000000000000002,
+      "ALL": 1.0000000000000002
+     }
+    },
+    "0.0005": {
+     "stay_frac": {
+      "linear": 0.95,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 0.95,
+      "ALL": 0.9
+     },
+     "mean_acc": {
+      "linear": 0.9996874988079075,
+      "nonlinear-value": 1.0000000000000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.9997395843267445,
+      "ALL": 0.9998487889766697
+     }
+    },
+    "0.001": {
+     "stay_frac": {
+      "linear": 0.6,
+      "nonlinear-value": 0.8,
+      "decision": 1.0,
+      "memory-state": 0.55,
+      "ALL": 0.45
+     },
+     "mean_acc": {
+      "linear": 0.9431249946355822,
+      "nonlinear-value": 0.9771484375000002,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.9670572936534882,
+      "ALL": 0.9721774131059648
+     }
+    },
+    "0.002": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.7378124997019767,
+      "nonlinear-value": 0.8763671875,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.7898437529802321,
+      "ALL": 0.8444556444883345
+     }
+    },
+    "0.003": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.5540625028312206,
+      "nonlinear-value": 0.7761718750000001,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.6436197891831397,
+      "ALL": 0.7323588758707046
+     }
+    },
+    "0.005": {
+     "stay_frac": {
+      "linear": 0.0,
+      "nonlinear-value": 0.0,
+      "decision": 1.0,
+      "memory-state": 0.0,
+      "ALL": 0.0
+     },
+     "mean_acc": {
+      "linear": 0.40718750022351746,
+      "nonlinear-value": 0.6714843750000001,
+      "decision": 1.0000000000000002,
+      "memory-state": 0.48763021081686025,
+      "ALL": 0.6212701633572578
+     }
+    }
+   },
+   "static_width": {
+    "linear": 0.0003,
+    "nonlinear-value": 0.0005,
+    "decision": 0.005,
+    "memory-state": 0.0003,
+    "ALL": 0.0003
+   },
+   "recovery": {
+    "0.0003@lr0.001x300": {
+     "sigma": 0.0003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 1.0,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.001@lr0.001x300": {
+     "sigma": 0.001,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.9889112830162048,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 1.0,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9969757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9848790168762207,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9747983813285828,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.9879032373428345,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    },
+    "0.003@lr0.001x300": {
+     "sigma": 0.003,
+     "n_steps": 300,
+     "trials": 5,
+     "recovery_rate": 1.0,
+     "mean_acc_after_pert": 0.754637086391449,
+     "mean_final_acc": 1.0,
+     "mean_fam_acc": {
+      "linear": 1.0,
+      "nonlinear-value": 1.0,
+      "decision": 1.0,
+      "memory-state": 1.0
+     },
+     "per_trial": [
+      {
+       "acc_after_pert": 0.6602822542190552,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8497983813285828,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.8407257795333862,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.7379032373428345,
+       "recovered": true,
+       "rec_step": 40,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      },
+      {
+       "acc_after_pert": 0.6844757795333862,
+       "recovered": true,
+       "rec_step": 20,
+       "final_acc": 1.0,
+       "fam_acc": {
+        "linear": 1.0,
+        "nonlinear-value": 1.0,
+        "decision": 1.0,
+        "memory-state": 1.0
+       }
+      }
+     ],
+     "lr": 0.001
+    }
+   }
+  }
+ },
+ "elapsed_s": 1678.125344991684,
+ "peak_rss_gb": 0.772247314453125
+}
