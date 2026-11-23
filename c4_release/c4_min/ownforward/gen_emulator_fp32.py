@@ -79,6 +79,13 @@ BATTERY = [
 ]
 
 
+# opt-in entry (``--only divide``): DIV + MOD through the half-limb restoring divide
+EXTRA_DIVIDE = (
+    "divide",
+    "int main() { int a; int b; int q; int r; a = 100; b = 7; q = a / b; r = a % b; "
+    "if (q == 14) { if (r == 2) { return a / b + a % b; } } return 0 - 1; }")
+
+
 # --------------------------------------------------------------------------- #
 # the REAL machine: per-step trace + write log
 # --------------------------------------------------------------------------- #
@@ -326,12 +333,19 @@ def run_emulator(instrs):
 
 def main():
     with_loop = "--loop" in sys.argv
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     torch.set_num_threads(1)
     import time
     passed = 0
     total = 0
-    for name, src in BATTERY:
-        if name == "loopsum" and not with_loop:
+    battery = BATTERY + [EXTRA_DIVIDE]
+    for name, src in battery:
+        if only is not None:
+            if name != only:
+                continue
+        elif name == "divide":
+            continue                      # opt-in: --only divide
+        elif name == "loopsum" and not with_loop:
             print(f"{name}: SKIPPED (slow; --loop to include)")
             continue
         total += 1
