@@ -1,0 +1,152 @@
+{
+ "R1_devicelog_vs_map": {
+  "lanes": 88837,
+  "write_sequences": 2401,
+  "base_tables": 37,
+  "K": 4,
+  "read_checks": 1332555,
+  "mismatches": 0,
+  "write_beyond_K_is_dropped": true,
+  "ok": true
+ },
+ "R2_shift_copy": {
+  "copy_term_equals_shipped_SHL": "PROVEN",
+  "copy_term_syntactically_identical_SHL": true,
+  "copy_term_equals_shipped_SHR": "PROVEN",
+  "copy_term_syntactically_identical_SHR": true,
+  "fp64_exact_shipped": {
+   "int_nodes": 9,
+   "scaled_nodes": 5,
+   "unproved": [],
+   "pow_exponent_range": [
+    "PROVEN",
+    "PROVEN"
+   ]
+  },
+  "fp64_exact_copy": {
+   "int_nodes": 9,
+   "scaled_nodes": 5,
+   "unproved": [],
+   "pow_exponent_range": [
+    "PROVEN",
+    "PROVEN"
+   ]
+  },
+  "cpu_pow_2_n_exact_n_0_64": true,
+  "ok": true
+ },
+ "R4_memo": {
+  "reads": 3246,
+  "memo_hits": 1082,
+  "bad_hits": 0,
+  "steps": 541,
+  "accepted": 541,
+  "divergences": 0,
+  "program_steps": 541,
+  "reads_per_step": 6.0,
+  "ok": true
+ },
+ "R5_static_step_path": {
+  "functions": {
+   "Fp64Adapter.step_body": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "DeviceLog.read": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": [
+     "hit is not None"
+    ]
+   },
+   "DeviceLog._latest": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": [
+     "act is not None"
+    ]
+   },
+   "DeviceLog.write": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "CodeCAM.fetch": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "one_hot_opcode": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "commit_onehot": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "fp_mask": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "CleverVM._step_candidates": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "FullISACleverVM._step_candidates": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": [
+     "self.mask != MASK8"
+    ]
+   },
+   "Fp64Whole._bitwise_candidates": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": [
+     "not _opt_flag('C4_OPT_MUL_LEAN')"
+    ]
+   },
+   "Fp64Whole._mul_candidate": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "mul_direct_halves": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "GraphFp64VM._shift_candidates": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "GraphFp64VM._recip": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   },
+   "GraphFp64VM._divmod_candidates": {
+    "sync_calls": [],
+    "bool_casts": [],
+    "branch_conditions": []
+   }
+  },
+  "violations": {},
+  "ok": true,
+  "note": "branch conditions allowed: configuration constants and the memo/None tests"
+ },
+ "R3_recip_copy": {
+  "divisors_checked": 67109104,
+  "full_2p32": false,
+  "bitwise_mismatches": 0,
+  "first_mismatch": null,
+  "wall_s": 112.77717781066895,
+  "ok": true
+ }
+}

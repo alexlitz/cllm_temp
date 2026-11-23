@@ -1,0 +1,50 @@
+[
+ {
+  "case": "shr_negative",
+  "src": "int main() { int x; x = 0 - 8; return x >> 1; }",
+  "real_steps": 19,
+  "emulator_machine_steps": 92565,
+  "trace_equal": false,
+  "writelog_equal": true,
+  "first_divergent_emulated_step": 17,
+  "real_row": [
+   20,
+   4194284,
+   4194288,
+   4294967292
+  ],
+  "emulator_row": [
+   20,
+   4194284,
+   4194288,
+   2147483644
+  ],
+  "real_final_ax": 4294967292,
+  "emulator_final_ax": 2147483644,
+  "wall_s": 359.7954320907593
+ },
+ {
+  "case": "shl_count_ge_2p31",
+  "src": "int main() { int x; x = 5; return x << (0 - 1); }",
+  "real_steps": 19,
+  "emulator_machine_steps": 93480,
+  "trace_equal": false,
+  "writelog_equal": true,
+  "first_divergent_emulated_step": 17,
+  "real_row": [
+   20,
+   4194284,
+   4194288,
+   0
+  ],
+  "emulator_row": [
+   20,
+   4194284,
+   4194288,
+   5
+  ],
+  "real_final_ax": 0,
+  "emulator_final_ax": 5,
+  "wall_s": 377.5013692378998
+ }
+]
