@@ -24,6 +24,7 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   - original note: — mainline's cmp-rows-29-32 / lc_pos / fetch2-L1h6 vs the
   divmod base's LEA/MUL/SHL/SHR/DIV/MOD into ONE build (divmod_base = base of record;
   mainline = mechanism lab; merge owed)
+- [ ] **The composed VM's DIV/MOD on a real operand battery** — the 0.5B's divide is a radix-16 long-division construction (`divide_radix16_divmod.py`, 9f4b5873), NOT the Newton unit on autonomous/divide-05b; it has only been exercised on tens of operand pairs (the 34-program gate + corpus). Replay the Newton unit's `edge_pairs()` (10,201 pairs) and `battery_pairs()` against the composed VM. Note: that edge set found two defects in the Newton unit's previously "closed" core that sparse gates had missed
 - [ ] **Self-host** — blocked until the corpus is at 100% and the ISA carrier is final
 - [ ] **Self-emulation (any depth)** — needs the complete carrier
 - [ ] **Doom steps** — after self-host: init prefix → title frame → gameplay, all owed
