@@ -9,7 +9,7 @@ import os, sys, json, hashlib
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "8")
 import numpy as np, torch
-torch.set_num_threads(8)
+torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "8")))
 from c4_min import autonomous_qwen05b_divmod_endpark as M
 
 out_dir = sys.argv[1] if len(sys.argv) > 1 else "/tmp/p2"
