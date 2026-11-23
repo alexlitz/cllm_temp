@@ -137,6 +137,20 @@ _Snapshot at the end of this session (queue backlog ~200 jobs; the long re-runs 
 | `gaps-stale-optpasses-fp64pkg` | coverage-gaps | EXH+Z3 | **PENDING** |  | proof_passes.py --full (W-B: P1/P2, P3 magic fold MF1-MF6, MUL_LEAN ML1-ML4 incl. all 2^32 half pairs, MEM_ORD MO1-MO3) executed against the SHIPPED fp64 packag |
 <!-- END VERDICTS -->
 
+
+### 6a. Default-size re-runs left by the predecessor agent (not queue verdicts)
+
+Two background runs started 17:12 by the earlier (cut-off) agent finished at 18:08–18:11 and
+overwrote the committed artifacts in this worktree; they are saved as
+`analysis/proof_gaps/results/predecessor_default_rerun_{interp_proof,deployed_proof}.json` and
+the committed artifacts restored. Compared with `stale_rerun.py`'s leaf comparator:
+`interp_proof.py` (default sizes, current `minflop_machine`): all 7 gated verdict leaves equal
+except `P9.sampled` (true — default size, expected), P11 battery byte-exact;
+`proof_deployed.py` (default sizes, 3,533 s): **309/309 gated verdict leaves identical** to the
+committed `deployed_proof.json`. Provenance (research tree vs `run_on_package`) is not recorded in
+the artifact, so these count as BATTERY-strength evidence that the default-size verdicts did not
+move; the full-domain package re-runs remain the queued jobs.
+
 ## 7. Proposed text for shared files (not edited here)
 
 **Rows to add to `docs/INTERP_PROOF_COVERAGE.md` §A1** (replace the cells named):
