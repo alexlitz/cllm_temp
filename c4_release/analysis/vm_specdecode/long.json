@@ -1,0 +1,186 @@
+{
+ "stage": "long",
+ "model_source": {
+  "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/vm-specdecode/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce"
+ },
+ "device": "cuda:0",
+ "build_seconds": 19.318918704986572,
+ "gpu_state_start": [
+  {
+   "gpu": 0,
+   "mem_mib": 19247,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 23641,
+   "util_pct": 100
+  }
+ ],
+ "what": "teacher-forced verification of a reference-interpreter draft; throughput, not autonomous generation",
+ "runs": [
+  {
+   "id": 450,
+   "chunk": 512,
+   "steps": 451,
+   "positions": 16134,
+   "exact": true,
+   "accepted_steps": 451,
+   "first_bad": null,
+   "forward_seconds": 16.49242478981614,
+   "total_seconds": 16.532739024609327,
+   "steps_per_s": 27.279206387318947,
+   "peak_alloc_mib": 2568.63916015625,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 19247,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 23641,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "chunk": 2048,
+   "steps": 451,
+   "positions": 16134,
+   "exact": true,
+   "accepted_steps": 451,
+   "first_bad": null,
+   "forward_seconds": 15.888962024822831,
+   "total_seconds": 15.939154984429479,
+   "steps_per_s": 28.295100991273973,
+   "peak_alloc_mib": 3427.61572265625,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 20307,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 23641,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 451,
+   "chunk": 512,
+   "steps": 427,
+   "positions": 15294,
+   "exact": true,
+   "accepted_steps": 427,
+   "first_bad": null,
+   "forward_seconds": 14.597983922809362,
+   "total_seconds": 14.640241473913193,
+   "steps_per_s": 29.16618559610869,
+   "peak_alloc_mib": 2541.87451171875,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21497,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 23641,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 451,
+   "chunk": 2048,
+   "steps": 427,
+   "positions": 15294,
+   "exact": true,
+   "accepted_steps": 427,
+   "first_bad": null,
+   "forward_seconds": 14.583879955112934,
+   "total_seconds": 14.623920138925314,
+   "steps_per_s": 29.19873713365201,
+   "peak_alloc_mib": 3427.60888671875,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21497,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 23641,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 750,
+   "chunk": 512,
+   "steps": 296,
+   "positions": 10645,
+   "exact": true,
+   "accepted_steps": 296,
+   "first_bad": null,
+   "forward_seconds": 8.351374950259924,
+   "total_seconds": 8.379824394360185,
+   "steps_per_s": 35.32293590772795,
+   "peak_alloc_mib": 2434.42919921875,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21497,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 23641,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 750,
+   "chunk": 2048,
+   "steps": 296,
+   "positions": 10645,
+   "exact": true,
+   "accepted_steps": 296,
+   "first_bad": null,
+   "forward_seconds": 10.039630794897676,
+   "total_seconds": 10.070532912388444,
+   "steps_per_s": 29.392684833577217,
+   "peak_alloc_mib": 3336.66748046875,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21512,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 23641,
+     "util_pct": 100
+    }
+   ]
+  }
+ ],
+ "gpu_state_end": [
+  {
+   "gpu": 0,
+   "mem_mib": 23987,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 23641,
+   "util_pct": 100
+  }
+ ]
+}
