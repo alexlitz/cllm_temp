@@ -114,6 +114,27 @@ fetch path that does not hold the whole program in context, READ/PRTF, an
 initial-memory section in the prompt, and a memory representation whose context cost
 per live word is much lower than one frame.
 
-## Measured results
+## Measured results (2026-11-23, build `autonomous_qwen05b_divmod_endpark.py`)
 
-See the appended section (filled from runs only).
+Every emitted token is compared after generation against the reference trace
+(PC, AX, SP, BP, STK, MEM marker/address/value, END per frame, then HALT). A forward
+guard asserts the model only ever receives `input_ids`, `past_key_values`, `use_cache`.
+Reports are in `analysis/autonomous_longrun/`.
+
+| gate | result |
+|---|---|
+| long program (`loop_mix`, n=60): 2,859 steps = **100,066 tokens**, 3.05x the 32,768-position window | **pass, every token exact**; 12 compactions at the 9,000-token trigger, max context 8,969 tokens, at most 19 frames kept; 6,805 s on a shared GPU 0 |
+| 88-corpus, 72 programs of <=1,500 tokens, compaction forced every 4 frames (CPU) | **72/72 pass**; 38 programs compacted at least once, 88 compactions in total (the rest halt in under 5 frames) |
+| 88-corpus, the 16 programs of >1,500 tokens, compaction forced every 20 frames (GPU 0) | **16/16 pass**; 136 compactions, 100,746 tokens |
+| ids 450 / 451 / 750 (the former long-context failures) | all pass under forced compaction (22 / 21 / 14 compactions) |
+
+So the 88-corpus is **88/88 with compaction forced**, split across two forcing intervals
+because a 20-frame interval never triggers on the short programs. The word-memory and
+byte-coherent references were checked equal on the long program before the run.
+
+Live-set sizes seen: at most 19 kept frames on loops, 95 on the deepest recursion in the
+sample (`rec_sum`, id 750, max context 4,309 tokens). Recursion depth is what grows the
+kept set, since each live stack word keeps one or two frames.
+
+Not measured: runs beyond 100K tokens; programs whose live memory approaches the
+horizon; an uncontended throughput number (both GPUs were shared throughout).
