@@ -73,7 +73,7 @@ only finite horizon comes from the fp64 integer range of the unwrapped SP/BP.
   bounded band (e.g. compiler output, where LEV restores SP from BP) are not
   limited, but that needs a program-class invariant this campaign did not prove.
 * I/O boundary (not on the step path): the fp64 READ head is byte-exact only for
-  buffers <= 65,534 bytes (Nov-13 W6, margin 0.4915; re-queued in `minparam-nov13-deployed`).
+  buffers <= 65,534 bytes (Nov-13 W6, margin 0.4915; re-run in `gaps-stale-deployed-fp64pkg`).
 
 ## 2. Unit lemmas the composition cites
 
@@ -86,7 +86,7 @@ only finite horizon comes from the fp64 integer range of the unwrapped SP/BP.
 | DIV64 | `_divmod_candidates` = (v//d, v%d), (0,0) at d=0, all v,d in [0,2^32) | EXH all 2^32-1 reciprocals + exact-rational bound + Z3 correction lemma | `div64_exh.py`, `minparam-div64-s0..7` (8 disjoint divisor shards) | queued |
 | U-MUL32 / U-DIV32 / U-SHR32 / U-POW2 / U-GATE / U-ALG / U-BRIDGE | fp32 limb units | Z3 via code / EXH real torch / Z3 NIA / Z3 BV | proof_units / `minparam-units` | PROVEN (local), queued |
 | U-BIT32 | `BitSerialBitwise.forward` on 16-bit halves | Z3 via code + U-GATE | `minparam-units` | queued |
-| U-FETCH | `CodeCAM.fetch`, `_fetch` | code length 1..5 x boundary imms x in/out PCs | `minparam-units-bounded` | BOUNDED (+ Nov-13 W5, re-queued) |
+| U-FETCH | `CodeCAM.fetch`, `_fetch` | code length 1..5 x boundary imms x in/out PCs | `minparam-units-bounded` | BOUNDED (+ Nov-13 W5, `gaps-stale-deployed-fp64pkg`) |
 | U-CAM | latest-write-wins, ZFOD 0, key mod 2^32 | all op sequences <= 3 over 5 address classes + 20,000 random logs | `minparam-units-bounded` | BOUNDED + BATTERY; inductive invariant (index == sorted(keys) when not dirty) hand-checked |
 
 DIV64 argument: (E) every divisor's shipped reciprocal r has |r d - 1| <= E (fp64
@@ -106,11 +106,14 @@ script hashes the shipped source and refuses if it changed. Only the default
 * `interp_deployed/results/deployed_proof{,_full}.json` (Nov-13 04:26 / 05:07) are
   **STALE**: `clever_vm_runtime.py`, `clever_vm_fullisa.py`,
   `clever_fp64_whole_runtime.py` changed afterwards (1b3b9a34, fb6859c0; the G3/G4/G5
-  fixes). Re-queued as `minparam-nov13-deployed` (the artifact mixes exhaustive parts
-  with batteries W2b/W2e/W4/W7, so its best possible verdict is INCONCLUSIVE with 0
-  violations; DIV64 above replaces its W2d/W2e role).
-* `interp_fp32limb/results/proof_limbs.json` (11:35) is fresh; re-queued anyway as
-  `minparam-nov13-limbs` against the current tree.
+  fixes). Re-run: the proof-coverage-gaps agent already queued the stronger form
+  (Nov-13 script executed with `sys.modules` aliased to the SHIPPED package modules,
+  every verdict leaf compared): `gaps-stale-deployed-fp64pkg`; I withdrew my
+  duplicate (`rerun_nov13.py --which deployed`, kept on the branch as a fallback).
+  The artifact mixes exhaustive parts with batteries W2b/W2e/W4/W7, so it is not a
+  proof as a whole; DIV64 above replaces its W2d/W2e role for the step theorem.
+* `interp_fp32limb/results/proof_limbs.json` (11:35) is fresh by commit order; its
+  package re-run is `gaps-stale-limbs-fp32pkg` (same agent).
 
 ## 4. The fp64 wide-MUL defect (G5)
 
@@ -133,8 +136,8 @@ machines, and on the reference (witness X5).
 
 `minparam-step-fp64`, `minparam-step-fp32` (all ops, I/O argc 0..7),
 `minparam-step-selftest`, `minparam-units`, `minparam-units-bounded`,
-`minparam-div64-s0`..`s7`, `minparam-nov13-deployed`, `minparam-nov13-limbs`,
-`minparam-x4-long`. Rerun any by its `cmd` in the job JSON, e.g.
+`minparam-div64-s0`..`s7`, `minparam-x4-long`; cited: `gaps-stale-deployed-fp64pkg`,
+`gaps-stale-limbs-fp32pkg`. Rerun any by its `cmd` in the job JSON, e.g.
 `cd c4_release/analysis/proof_minparam_step && OMP_NUM_THREADS=2 python3 proof_step.py --machine fp64 --max-argc 7`.
 
 ## 7. Proposed rows (not applied to the shared files)
