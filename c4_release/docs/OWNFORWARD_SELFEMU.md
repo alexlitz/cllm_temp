@@ -1,27 +1,5 @@
 # Own-forward self-emulation — the shipped fp64 machine (2026-11-20)
 
-*[draft — pending review; live-job audit 2026-11-21 UTC]*
-
-The fp64 default battery has completed **5/5**, with **315 trace rows and
-107 ordered writes** matching exactly, and emulator halt required for every
-PASS. Its completed log is preserved in
-`analysis/campaign_audit/results/ownforward_fp64_complete_20261121.txt`;
-metadata and source provenance are in the adjacent JSON file. The process has
-exited. The fp32 sibling remains active, with only its first program reported.
-
-| Snapshot | Completed results | Still unreported in the default battery |
-|---|---|---|
-| fp64 | **5/5:** straightline, branch, cmpmix, array, callchain | none |
-| fp32 | straightline: **108,548 steps / 4,182 s**, 21/21 PC/SP/BP/AX rows and 9/9 ordered writes equal | branch, cmpmix, array, callchain |
-
-The five fp64 runs total **5,546,666 emulator machine steps** and **9,917 s**
-when summing the runners' rounded gate wall times. This is the default bounded
-battery, not full-ISA or full-memory certification. `loopsum` is opt-in and was
-skipped. Source hashes were collected at audit, not at job launch; the earlier
-live-job snapshots remain in `campaign_audit_20261121.json`. The source hash
-at completion matches that earlier live-process audit. The fp32 job remains
-untouched in the `selfemu-ownforward` worktree.
-
 **Definition (the user's priority):** a program, running ON the machine, that
 computes the NETWORK's own step function — so the emulator, executed by the
 machine, reproduces what the machine computes. This is distinct from ISA-level
@@ -71,8 +49,8 @@ after every step plus the ordered write log; run the EMULATOR on the machine
 | straightline | 21 | 105,566 (164 s) | **PASS** — trace == (21/21 rows), writelog == (9/9) |
 | branch | 21 | 105,222 (156 s) | **PASS** — trace == (21/21), writelog == (8/8) |
 | cmpmix | 35 | 229,154 (336 s) | **PASS** — trace == (35/35), writelog == (11/11) |
-| array (SI/LI + pointer scaling) | 199 | 4,828,744 (8,817 s) | **PASS** — trace == (199/199 rows), writelog == (63/63) |
-| callchain (JSR/ENT/LEV) | 39 | 277,980 (444 s) | **PASS** — trace == (39/39 rows), writelog == (16/16) |
+| array (SI/LI + pointer scaling) | 199 | run in flight | exact-semantics simulation **equal (199/199 rows, 63/63 writes)**; machine-run log `/tmp/ownforward3.log` |
+| callchain (JSR/ENT/LEV) | — | — | machine run queued behind array (same log) |
 | loopsum (BZ loop) | 143 | — | exact-semantics simulation **equal (143/143 rows, 44/44 writes)**; machine run opt-in (`--loop`) |
 
 The array entry exposed that pointer scaling needs SHL/SHR/MUL — now wired
@@ -168,18 +146,45 @@ this); (4) any candidate that differs in the fp32 cells beyond the
 proven-equal limb paths must be re-derived from ITS cells before the
 gate passes — the gate decides, per the no-claims rule.
 
+## Session 3 (2026-11-23): machine verdicts harvested from logs
 
-## Final gate verdicts (2026-11-21, all from the detached machine logs)
+Every row below is copied from a gate log; nothing is inferred. Slowdown =
+machine steps per emulated step. All runs are 1 CPU thread on a heavily loaded
+host (load average 65-90), so wall times are upper bounds, not benchmarks.
 
-**fp64 — FULL battery PASS, byte-exact on the machine:**
-straightline 21/21+9/9 · branch 21/21+8/8 · cmpmix 35/35+11/11 ·
-**array 199/199 rows + 63/63 writes (4,828,744 machine-steps, 8,817 s)** ·
-**callchain 39/39 + 16/16 (277,980 steps)** · **divide-gate 59/59 (616,810 steps)**.
+### fp64 machine (`/tmp/ownforward3.log`, `/tmp/ownforward_div.log`)
 
-**fp32 port — early gates PASS:** straightline 21/21+9/9 (108,548 steps, 4,182 s) ·
-branch 21/21+8/8 (108,204 steps, 3,183 s); battery continues.
+| program | emulated steps | machine steps | slowdown | wall | verdict |
+|---|---|---|---|---|---|
+| straightline | 21 | 105,566 | 5,027x | 164 s | PASS, trace 21/21, writes 9/9 |
+| branch | 21 | 105,222 | 5,010x | 156 s | PASS, 21/21, 8/8 |
+| cmpmix | 35 | 229,154 | 6,547x | 336 s | PASS, 35/35, 11/11 |
+| array | 199 | 4,828,744 | 24,265x | 8,817 s | PASS, 199/199, 63/63 |
+| callchain | 39 | 277,980 | 7,128x | 444 s | PASS, 39/39, 16/16 |
+| divide (DIV+MOD) | 59 | 616,810 | 10,454x | not logged | PASS, 59/59 rows |
 
-**fp32 self-host at scale — honest partial:** the machine compiled the loop program
-on itself (76,657 steps, halted) and the compiled program RUNS CORRECTLY (exit 15),
-but its bytecode DIFFERS from the host compiler's on this larger program (the 6*7
-one-liner matched exactly). Correct-semantics, different-codegen — investigation owed.
+The slowdown is not a constant: each emulated step scans the whole write log
+four times (the CAM reads), so cost grows with the number of writes so far.
+`array` (63 writes over 199 steps) pays 24,265x where `straightline` pays 5,027x.
+
+### fp32 machine (`/tmp/ownforward_fp32.log`)
+
+| program | emulated steps | machine steps | slowdown | wall | machine steps/s | verdict |
+|---|---|---|---|---|---|---|
+| straightline | 21 | 108,548 | 5,169x | 4,182 s | 26.0 | PASS, 21/21, 9/9 |
+| branch | 21 | 108,204 | 5,153x | 3,183 s | 34.0 | PASS, 21/21, 8/8 |
+| cmpmix | 35 | 234,124 | 6,689x | 6,878 s | 34.0 | PASS, 35/35, 11/11 |
+| array | 199 | 4,857,002 | 24,407x | 130,948 s | 37.1 | PASS, 199/199, 63/63 |
+| callchain | 39 | 283,518 | 7,270x | 7,876 s | 36.0 | PASS, 39/39, 16/16 |
+
+The emulator source is the same one the fp64 machine runs; no candidate needed
+re-deriving for the limb machine (the gate decided: 5/5). The fp32 machine ran
+at 26-37 steps/s under load against its unloaded 43.1-44.5, so own-forward
+emulation on fp32 measured 0.0015 emulated steps/s on `array` (199 steps in
+36.4 h) and 0.005-0.007 on the short programs.
+
+### Still running (verdicts will come from these logs only)
+
+- fp64 `loopsum` (battery with `--loop`): `/tmp/ownforward_fp64_loop.log`
+- fp32 `loopsum`: `/tmp/ownforward_fp32_loopsum.log` (`--only loopsum`)
+- fp32 `divide`: `/tmp/ownforward_fp32_divide.log` (`--only divide`)

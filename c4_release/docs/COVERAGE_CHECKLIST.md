@@ -110,7 +110,8 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [ ] **Spec-decode: 450/451-class long-context programs** — the e2e battery's longest
   program is far below the 12.5k-position wall; spec-decode behavior AT the wall is
   unmeasured
-- [ ] **Depth-3 ISA self-emulation** — failed twice (template sizing fixed; deeper bug
+- [x] **Depth-3 ISA self-emulation** (DONE 2026-11-23 on fp64: exit 15 in 1,437,850 machine steps == reference; emulator rewritten as a 27-opcode compiler-ABI interpreter). Still open: depth-3 ALU programs on the machine; port the rewritten emulator to the fp32 package
+  - original note: — failed twice (template sizing fixed; deeper bug
   open); deprioritized by user priority (own-forward first), still owed if claimed
 - [ ] **Blog: code-block tidying** + final LLM sections re-check once the 0.5B column
   settles (the only un-elaborated TODO + the audit's two remaining FLAGs)
