@@ -93,6 +93,27 @@ verdict: live memory is bounded by the positional horizon, about 100–250 live 
 - Each compaction re-prefills; positions restart at 0. Throughput cost is small next to
   the per-token loop.
 
+## Compile-on-machine (self-host): not attempted, blocked on four measured items
+
+Checked 2026-11-23 against the fp64 package's system-prompt compiler
+(`hf_release/c4-vm-minflop/c4vm_minflop/system_prompt.json`, the program
+`compile_on_machine` runs for `int main(){ return 6*7; }`):
+
+| requirement | compiler needs | this build has |
+|---|---|---|
+| program in the prompt | 6,383 instructions = 51,065 prompt tokens (8 per instruction) | 32,768 positions total; fetch verified to a few hundred instructions |
+| opcodes | 32 distinct; all wired except **READ** (2 sites) and **PRTF** (2 sites) | no I/O opcodes |
+| initial memory | 460 cells (456-byte data segment + argv block at 0x10000..0x18004) | no initial-memory serialisation in the prompt |
+| start state | SP = BP = 0x400000, `main(argc, argv)` prologue | seed frame SP = BP = 0x10000, no arguments |
+| live memory | 765 cells at exit (305 written + 460 initial) | compaction horizon ~100-250 live words (each live store costs 35-70 context tokens) |
+
+The first row alone rules it out: the compiler does not fit in the position range
+before a single step runs. Compaction addresses run length, not program size or live
+memory. Getting self-host on the 0.5B needs, in order: a denser program encoding or a
+fetch path that does not hold the whole program in context, READ/PRTF, an
+initial-memory section in the prompt, and a memory representation whose context cost
+per live word is much lower than one frame.
+
 ## Measured results
 
 See the appended section (filled from runs only).
