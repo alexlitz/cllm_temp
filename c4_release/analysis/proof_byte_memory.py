@@ -56,6 +56,8 @@ import bytecam  # noqa: E402
 MASK = 0xFFFFFFFF
 TWO32 = 1 << 32
 RESULTS = {}
+FIRST = (0, 1)      # --first i/n: only sequences whose FIRST store has choice index % n == i
+WINDOW = None       # --window k: shim part, only window k
 
 
 def report(key, ok, **kw):
@@ -395,7 +397,8 @@ def _cell_worker(args):
 
 def cell_sequences(name, window, L, procs=8):
     reads = sorted({(a + d) & MASK for a in window for d in range(-3, 4)})
-    jobs = [(window, L, op, reads) for op in op_choices(window, 0)]
+    allops = op_choices(window, 0)
+    jobs = [(window, L, op, reads) for k, op in enumerate(allops) if k % FIRST[1] == FIRST[0]]
     t0 = time.time()
     with mp.Pool(procs) as pool:
         res = pool.map(_cell_worker, jobs, chunksize=1)
@@ -404,7 +407,8 @@ def cell_sequences(name, window, L, procs=8):
     bad = sum(r["bad"] for r in res)
     first = next((r["first"] for r in res if r["first"]), None)
     report(f"E8 cell on the row log == flat bytes, all sequences len<={L}, {name}", bad == 0,
-           window=[hex(a) for a in window], choices_per_op=len(jobs), sequences=nodes,
+           window=[hex(a) for a in window], choices_per_op=len(allops),
+           first_op_shard=f"{FIRST[0]}/{FIRST[1]}", sequences=nodes,
            word_reads_through_cell=nreads, wrong=bad, first=first,
            seconds=round(time.time() - t0, 1))
 
@@ -445,8 +449,10 @@ def shim_dfs(make, read, window, L, bulk, reads, in_domain=None):
         obj = run(seq)
         if len(seq) == L:
             return
-        for op in op_choices(window, len(seq), bulk):
+        for k, op in enumerate(op_choices(window, len(seq), bulk)):
             if in_domain is not None and not in_domain(op):
+                continue
+            if not seq and k % FIRST[1] != FIRST[0]:
                 continue
             rec(seq + [op])
         del obj
@@ -501,12 +507,15 @@ def shim_sequences(L_override=None, procs=2, wrap_only=False):
          rd(wrapw), False),
     ]
     jobs = [j for j in jobs if ("FULL domain" in j[0]) == wrap_only]
+    if WINDOW is not None and not wrap_only:
+        jobs = [jobs[WINDOW]]
     if L_override is not None:
         jobs = [(a, b, L_override, d, e, f) for a, b, _c, d, e, f in jobs]
     with mp.Pool(min(procs, len(jobs))) as pool:
         res = pool.map(_shim_job, jobs, chunksize=1)
     for (name, window, L, bulk, reads, restrict), st in zip(jobs, res):
-        key = f"S1 ByteCells == flat bytes, all sequences len<={L}, {name}"
+        key = f"S1 ByteCells == flat bytes, all sequences len<={L}, {name}" + (
+            f", first-store shard {FIRST[0]}/{FIRST[1]}" if FIRST[1] > 1 else "")
         if "FULL domain" in name:
             RESULTS[key] = dict(ok=st["bad"] == 0, sequences=st["nodes"], reads=st["reads"],
                                 wrong=st["bad"], first=st["first"])
@@ -674,7 +683,12 @@ def main():
     ap.add_argument("--smoke", action="store_true", help="tiny bounds (timing only; never PROVEN)")
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--first", default="0/1", help="i/n: cellseq/shim, first-store choice index %% n == i")
+    ap.add_argument("--window", type=int, default=None, help="shim: window index 0..3")
     args = ap.parse_args()
+    global FIRST, WINDOW
+    FIRST = tuple(int(x) for x in args.first.split("/"))
+    WINDOW = args.window
     torch.set_num_threads(max(1, min(4, args.procs)))
     cell = bytecell.ByteMemoryCAMCell()
     RESULTS["constants"] = dict(
@@ -740,6 +754,8 @@ def main():
                    "sequence <= 3 stores in 2 windows")
     out = args.out or os.path.join(HERE, "results", f"proof_byte_memory_{part}"
                                    + (f"_{args.shard.replace('/', 'of')}" if part == "sweep" else "")
+                                   + (f"_w{args.window}" if args.window is not None else "")
+                                   + (f"_f{args.first.replace('/', 'of')}" if args.first != "0/1" else "")
                                    + ("_smoke" if args.smoke else "") + ".json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
@@ -758,6 +774,8 @@ def main():
     if part == "all":
         print("PROOF_RESULT: INCONCLUSIVE --part all is a convenience run; verdicts are per part")
         return 2
+    if args.first != "0/1" or args.window is not None:
+        summary += f" [restricted to first-store shard {args.first}, window {args.window}]"
     return _verdict(proof_keys, refuted_key=refuted, summary=summary)
 
 
