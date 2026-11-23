@@ -232,3 +232,5 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - (2026-11-23) d3200 G4: fresh spot-gate FAILS on real Doom operands (61/143 vs the 32-bit oracle; kernel==dense 137/163); no verified Doom evidence on this lineage; fps figures are component throughput only (contended rerun 3.0-3.2 fps by per-step arithmetic); uncontended rerun (D1) still open. See D3200_GLOGIC_FPS_2026_11_21.md.
 
 - (2026-11-23) d3200 G4: the FULL forward (genuine driver) is also wrong on values above 0xFF — 11/19 synthetic, 37/76 real Doom operand states; the build fails the 32-bit rule and cannot have run Doom game logic byte-exact. Recommendation pending user decision: drop d3200 from the canonical four.
+
+- (2026-11-23) **d3200 removed from the canonical set** (user decision). Canonical models are now three: llmvm-qwen2.5-0.5b, llmvm-fp64, llmvm-fp32. G4 is closed as retired.

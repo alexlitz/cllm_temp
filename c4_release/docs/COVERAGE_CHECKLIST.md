@@ -85,19 +85,12 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   correctly; the diff mechanism uncharacterized — the if/else + loop characterization
   run was launched, results not yet harvested/committed)
 
-## D. llmvm-qwen2-doom-gamelogic (d3200)
+## D. llmvm-qwen2-doom-gamelogic (d3200) — RETIRED 2026-11-23
 
-- [ ] **fps on an uncontended GPU** — 2.9 fps measured under 3-way contention; 4.1 fps is
-  the uncontended PRIOR (Sep), not a same-build rerun
-- [ ] **Register spot-gate re-run on the current kernel lineage** — this session's fps
-  run cites the Sep 200K-step evidence; no fresh spot-gate
-- [ ] **2-GPU numbers** — GPU-0 wedged (reboot); nothing requires it, but the 2× tier is
-  unmeasured on this build
-- [ ] **Full gameplay frame end-to-end through the LLM-shaped model** — all fps numbers
-  are decode-exact-excluding-decode or throughput (per-step × emit count); a single
-  integrated frame latency run is not recorded anywhere
-- [ ] **Self-host on the autonomous substrate** — blocked (current driver is overlay-based)
-- [ ] **35-byte frame conversion** — still 46-nibble
+Removed from the canonical set by user decision; all items in this section are closed as
+not-applicable. Findings: `D3200_GLOGIC_FPS_2026_11_21.md` (step wrong above one byte through the
+genuine forward; 8-bit memory; host-driven). Carried forward: port its kernel techniques to the
+0.5B only behind a byte-exact gate, since the 0.5B's exactness depends on summation order.
 
 ## E. Cross-cutting proofs at less than full scope
 

@@ -17,7 +17,7 @@ weights + `trust_remote_code` modeling + handler + example + card + staged push)
 | `c4-vm-qwen2.5-0.5b` | (not released: 8-bit; rule = everything 32-bit) | LLM-shaped (Qwen2, 8-bit) | deleted from HF 2026-11-18 |
 | `llmvm-qwen2.5-0.5b` | `alexlitz/llmvm-qwen2.5-0.5b` | LLM-shaped (stock Qwen2.5-0.5B config, unmodified) | **prepared locally 2026-11-23, not uploaded** (HF repo is still the placeholder) |
 | `c4-vm-doom-realtime` | (retired 2026-11-18: purpose-built Doom model dropped; min-flop is the Doom path) | LLM-shaped (Qwen2) | HF repo deleted |
-| `c4-vm-gamelogic-realtime` | `alexlitz/llmvm-qwen2-doom-gamelogic` | LLM-shaped (Qwen2) | placeholder (held until measured) |
+| `c4-vm-gamelogic-realtime` | (retired 2026-11-23: removed from the canonical set — its step is wrong on values above one byte through the genuine forward; see `c4_release/docs/D3200_GLOGIC_FPS_2026_11_21.md`) | LLM-shaped (Qwen2) | not released |
 | `space` | `alexlitz/llmvm-demo` (Space) | — | placeholder |
 
 The public code repo will be `github.com/alexlitz/llmvm` (one repo; Doom is built from id's
