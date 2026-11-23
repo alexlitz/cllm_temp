@@ -1,0 +1,63 @@
+{
+ "exit_sites_doom_index": [
+  4942,
+  19592,
+  19652,
+  19792
+ ],
+ "exit_sites_translated_index": [
+  7308,
+  29552,
+  29643,
+  29839
+ ],
+ "old_vs_fixed_translation_differing_indices": [
+  7308,
+  29552,
+  29643,
+  29839
+ ],
+ "native_oracle": {
+  "total_steps": 67768103,
+  "halted": true,
+  "exit_code": 0,
+  "executions_per_site": {
+   "4942": 0,
+   "19592": 0,
+   "19652": 0,
+   "19792": 1
+  },
+  "execution_step_indices": {
+   "4942": [],
+   "19592": [],
+   "19652": [],
+   "19792": [
+    67768102
+   ]
+  },
+  "executions_before_final_step": 0,
+  "wall_s": 109.7
+ },
+ "translated_reference": {
+  "total_steps": 97552051,
+  "halted": true,
+  "exit_code": 0,
+  "fetches_per_site": {
+   "7308": 0,
+   "29552": 0,
+   "29643": 0,
+   "29839": 1
+  },
+  "fetch_step_indices": {
+   "7308": [],
+   "29552": [],
+   "29643": [],
+   "29839": [
+    97552050
+   ]
+  },
+  "fetches_before_final_step": 0,
+  "wall_s": 159.3
+ },
+ "verdict_no_exit_site_before_final_step": true
+}

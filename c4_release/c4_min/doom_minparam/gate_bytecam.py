@@ -10,7 +10,7 @@ compiler/ABI as the Doom bytecode (c4vm32, 8-byte stack slots), then:
   1. NATIVE ORACLE: ``c4vm32.C4VM32`` runs the compiled program -> stdout, exit
      code, and its memory bytes.
   2. SHIMMED MACHINE: the program is ABI-translated (translate.py) and run on
-     the shipped fp64 machine with the shim, in lockstep with the independent
+     the shipped machine (--machine fp64|fp32) with the shim, in lockstep with the independent
      plain-bytes reference (PC/AX/SP/BP/halt every step).  PASS requires:
      no lockstep divergence, stdout == oracle stdout, exit == oracle exit, and
      every heap+data byte == the oracle's.
@@ -115,7 +115,11 @@ def compile_program():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", default=None)
+    ap.add_argument("--machine", choices=("fp64", "fp32"), default="fp64")
     args = ap.parse_args()
+    import torch
+    torch.set_num_threads(1)
+    adapter = BC.use_machine(args.machine)
 
     work = tempfile.mkdtemp(prefix="bytecam_gate_")
     os.chdir(work)
@@ -138,7 +142,7 @@ def main():
                       max_wall=0, mem_check_every=500, log_every=0,
                       json_path=None, meta={})
     s_out = bytes(vm.io.stdout)
-    s_exit = int(vm.AX[0].round().item()) & 0xFFFFFFFF
+    s_exit = adapter.regs(vm)[1] & 0xFFFFFFFF
     # heap+data bytes vs the NATIVE oracle (stack excluded: different ABI)
     pages = vm.mem.core[0].pages
     mism = 0
@@ -156,11 +160,11 @@ def main():
     vm0, ref0 = BC.build(tcode, data, mem="slot")
     steps0 = 0
     while not bool(vm0.halted[0]) and steps0 < 2_000_000:
-        vm0.io._cur_sp = int(vm0.SP[0].round().item())
+        vm0.io._cur_sp = adapter.regs(vm0)[2]
         vm0.step()
         steps0 += 1
     n_out = bytes(vm0.io.stdout)
-    n_exit = int(vm0.AX[0].round().item()) & 0xFFFFFFFF
+    n_exit = adapter.regs(vm0)[1] & 0xFFFFFFFF
     o_lines = o_out.split(b"\n")
     n_lines = n_out.split(b"\n")
     differing = sum(1 for a, b in zip(o_lines, n_lines) if a != b) \
@@ -170,6 +174,9 @@ def main():
           + n_out.decode("latin-1"))
 
     out = dict(
+        machine=adapter.name,
+        package_root=getattr(adapter, "package_root", None),
+        shim_wall_s=res.get("wall_s"), shim_steps_per_s=res.get("verified_steps_per_s"),
         program_instructions=len(code), translated_instructions=len(tcode),
         opcodes_used=ops, oracle_steps=m.cycle,
         oracle_stdout_sha256=hashlib.sha256(o_out).hexdigest()[:16],

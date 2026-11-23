@@ -384,3 +384,129 @@ def make_machine_classes():
             return super().step()
 
     return ByteCoherentCAM, ShimmedFp64VM
+
+
+# --------------------------------------------------------------------------- #
+# the fp32 half-limb machine: same shim, stored in the package's sorted
+# (key, value-hi, value-lo) lists so the machine's read is unchanged
+# --------------------------------------------------------------------------- #
+class _HalfCellMap:
+    """dict-like view of one lane of ``HalfLimbCAMMemory``'s sorted cell lists
+    (addr32 -> 32-bit value kept as two fp32 16-bit halves).  ByteCells writes
+    its composed word cells through this, so every cell the fp32 machine's
+    UNCHANGED ``read`` bisects is a composed little-endian word."""
+
+    def __init__(self, cam, b):
+        self.cam = cam
+        self.b = b
+
+    def _pos(self, c):
+        keys = self.cam._srt_key[self.b]
+        pos = bisect.bisect_left(keys, c)
+        return pos, (pos < len(keys) and keys[pos] == c)
+
+    def __contains__(self, c):
+        return self._pos(c)[1]
+
+    def __setitem__(self, c, v):
+        cam, b = self.cam, self.b
+        pos, found = self._pos(c)
+        hi, lo = float((v >> 16) & 0xFFFF), float(v & 0xFFFF)
+        if found:
+            cam._srt_vhi[b][pos] = hi
+            cam._srt_vlo[b][pos] = lo
+        else:
+            cam._srt_key[b].insert(pos, c)
+            cam._srt_vhi[b].insert(pos, hi)
+            cam._srt_vlo[b].insert(pos, lo)
+            cam._key_dirty[b] = True
+
+    def get(self, c, default=0):
+        pos, found = self._pos(c)
+        if not found:
+            return default
+        cam, b = self.cam, self.b
+        return (int(cam._srt_vhi[b][pos]) << 16) | int(cam._srt_vlo[b][pos])
+
+    def items(self):
+        cam, b = self.cam, self.b
+        for k, h, l in zip(cam._srt_key[b], cam._srt_vhi[b], cam._srt_vlo[b]):
+            yield k, (int(h) << 16) | int(l)
+
+    def __len__(self):
+        return len(self.cam._srt_key[self.b])
+
+
+def make_machine_classes_fp32():
+    """Shimmed classes for the shipped fp32 half-limb package."""
+    import torch
+    from c4vm_minflop_fp32 import isa as CIS
+    from c4vm_minflop_fp32.fp32_limb import (Fp32LimbFullISAVM,
+                                             HalfLimbCAMMemory)
+
+    class HalfLimbByteCoherentCAM(HalfLimbCAMMemory):
+        """``HalfLimbCAMMemory`` whose WRITE fans out (same rule as the fp64
+        shim).  ``read`` is the parent's, verbatim (searchsorted over the
+        sorted live keys, value halves returned as fp32)."""
+
+        def __init__(self, B, device):
+            super().__init__(B, device)
+            self.core = [ByteCells(cells=_HalfCellMap(self, b)) for b in range(B)]
+            self.byte_lane = [False] * B
+
+        def write(self, ahi, alo, vhi, vlo, active):
+            ah = ahi.round().to(torch.int64)
+            al = alo.round().to(torch.int64)
+            vh = vhi.round().to(torch.int64)
+            vl = vlo.round().to(torch.int64)
+            act = active > 0.5
+            for b in range(self.B):
+                if not bool(act[b]):
+                    continue
+                a = ((int(ah[b].item()) & 0xFFFF) << 16) | (int(al[b].item()) & 0xFFFF)
+                v = ((int(vh[b].item()) & 0xFFFF) << 16) | (int(vl[b].item()) & 0xFFFF)
+                if self.byte_lane[b]:
+                    self.core[b].write_byte(a, v)
+                else:
+                    self.core[b].write_word(a, v)
+
+        def io_write_bytes(self, addr, data):
+            for b in range(self.B):
+                self.core[b].write_bytes(addr, bytes(data))
+
+        def io_write_word(self, addr, v):
+            for b in range(self.B):
+                self.core[b].write_word(addr, v)
+
+        def bulk_load_pages(self, pages):
+            for b in range(self.B):
+                core = self.core[b]
+                cells = {}
+                for k, blob in pages.items():
+                    core.pages[k] = bytearray(blob)
+                for k, blob in pages.items():
+                    base = k << PAGE_BITS
+                    last = -1
+                    for o in range(PAGE):
+                        if blob[o]:
+                            lo = max(base + o - 3, last + 1, 0)
+                            for c in range(lo, base + o + 1):
+                                cells[c] = core._compose(c)
+                            last = base + o
+                keys = sorted(cells)
+                self._srt_key[b][:] = keys
+                self._srt_vhi[b][:] = [float((cells[k] >> 16) & 0xFFFF) for k in keys]
+                self._srt_vlo[b][:] = [float(cells[k] & 0xFFFF) for k in keys]
+                self._key_dirty[b] = True
+
+    class ShimmedFp32VM(Fp32LimbFullISAVM):
+        """The shipped fp32 machine + the store-width bit (SC lane of its own
+        decode one-hot) for the shim; nothing else changes."""
+
+        def step(self):
+            op, _ih, _il, _in_range = self._fetch()
+            sc = self._one_hot(op, self.NUM_OPS)[:, CIS.SC] > 0.5
+            self.mem.byte_lane = [bool(sc[b]) for b in range(self.B)]
+            return super().step()
+
+    return HalfLimbByteCoherentCAM, ShimmedFp32VM

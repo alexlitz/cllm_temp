@@ -61,6 +61,10 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   - original note: **Title frame on the fp64 machine** — 114.9M steps ≈ 57 h at 646/s (or less via
   spec-decode — unmeasured)
 
+- [x] **Byte→word shim on fp32** (2026-11-23, driver-side): small-C gate passes vs the native oracle (unshimmed differs on 19/25 lines); Doom window from a checkpoint at doom step 22,050,000 — 14,665 translated steps, registers equal every step, digests equal, 21.7 steps/s; unshimmed fp32 diverges at doom step 22,052,517 like fp64. No fp32 chain back to step 0
+- [ ] **One continuous fp64 Doom run from step 0** — IN FLIGHT: detached single process, 500,000 / 97,552,051 translated steps verified at last report (417 steps/s ≈ 2.7 days); progress in `~/c4_runs/doom_fp64_continuous/progress.json`; resume with `c4_min/doom_minparam/launch_continuous_fp64.sh`
+- [x] **Early Doom segments vs the fixed translator**: the four opcode-34 sites execute 0/0/0/1 times in both traces and the one execution is the final step, so no segment needed a rerun
+
 ## C. llmvm-fp32 — full-data gaps
 
 - [ ] **Own-forward loopsum gate** — same opt-in skip as fp64 (5/5 excludes it)

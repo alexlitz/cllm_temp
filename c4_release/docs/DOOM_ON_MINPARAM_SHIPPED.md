@@ -272,3 +272,75 @@ register commit are the package's, unmodified.
 * A frame rate.  Nothing here is a throughput claim for Doom.
 * The fp32 package with the shim (not run).
 * Gameplay frames; this bytecode renders the title frame and exits.
+
+## B6 follow-ups (2026-11-23)
+
+*[draft — AI-written, pending review]*  Verdicts below are read from the named
+log / JSON files.
+
+### "Never executed": the four `exit()` sites, counted over the full run
+
+`count_exit_sites.py` single-steps the whole program on two independent traces
+and counts every execution of each source-opcode-34 site
+(`results/bytecam_exit_site_execution_counts.{json,log}`):
+
+| trace | steps | executions at doom index 4942 / 19592 / 19652 / 19792 | before the final step |
+|---|---|---|---|
+| native `c4vm32` oracle | 67,768,103 | **0 / 0 / 0 / 1** (the one at step index 67,768,102, the last) | **0** |
+| machine's lockstep reference (translated stream; sites at translated index 7308 / 29552 / 29643 / 29839) | 97,552,051 | **0 / 0 / 0 / 1** (at step index 97,552,050, the last) | **0** |
+
+The script also asserts that the old and fixed translations differ at exactly
+those four translated indices.  So the 39 segments that ran with the old
+translator executed the same instruction stream they would have under the
+fixed one, and none needed a rerun.
+
+### fp32 package with the shim — small-C gate: PASS
+
+Machine = `Fp32LimbFullISAVM` from the pkg-fp32 worktree
+(`.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32`), B=1, CPU, one
+thread.  The shim is the same rule in the fp32 memory's own storage
+(`bytecam.make_machine_classes_fp32`: `HalfLimbByteCoherentCAM` subclasses the
+package's `HalfLimbCAMMemory`, keeps its `read` verbatim, and writes the
+composed word cells as two fp32 16-bit halves; the store-width bit is the SC
+lane of the machine's own one-hot).  Driver-side, as for fp64.
+
+Same gate program as fp64 (`gate_bytecam.py --machine fp32`,
+`results/bytecam_gate_fp32.{json,log}`):
+
+| run | result |
+|---|---|
+| shimmed fp32 machine vs plain-bytes reference | 2,891 translated steps, PC/AX/SP/BP/halt identical at every step, 5/5 memory checks + final memory equal, 3 READs, both halt; stdout == native oracle, exit == oracle (`0xf433fff1`), **0 heap+data byte mismatches vs the oracle**; invariant holds (466 cells); 21.4 verified steps/s |
+| unshimmed fp32 machine (negative control) | halts; **19 of 25 stdout lines differ**, exit differs |
+
+### fp32 package with the shim — the Doom window around the first byte→word load
+
+Checkpoint-started from the reference at doom step 22,050,000 (the machine did
+not execute the earlier steps).  One process, one thread
+(`run_fp32_hazard_window.sh`; `results/bytecam_fp32_{shim,unshimmed}_hazard_window.{json,log}`).
+
+| fp32 machine | compared against | result |
+|---|---|---|
+| **shimmed** | plain-bytes reference | **OK**: doom 22,050,000 → 22,060,000 = 14,665 translated steps, PC/AX/SP/BP/halt identical at every step, 7/7 memory + stdout checks and the final check equal, machine end-state digest == reference digest; includes the load at doom step 22,052,517; 21.7 verified steps/s, 927 MiB peak RSS |
+| unshimmed (negative control) | plain-bytes reference | **diverges at translated step 31,863,185 = doom step 22,052,517** (instruction 292826, LI): machine AX `0x54`, reference AX `0x4f4f5254` — the same step and values as the fp64 machine |
+
+Not run on fp32: anything outside this 10,000-doom-step window with the shim,
+and no chain to step 0 (at ~22 steps/s the whole program is roughly 50
+CPU-days).
+
+### One continuous fp64 run from step 0 — started, not finished
+
+`launch_continuous_fp64.sh` runs a single detached process (one thread) with the
+shim and the fixed translator, lockstep-checked every step, from step 0 toward
+HALT at 97,552,051 translated steps.  Files are under
+`~/c4_runs/doom_fp64_continuous/`: `run.log` (a line per 100,000 steps),
+`progress.json` (rewritten every 100,000 steps: `translated_step_abs`,
+`verified_steps_per_s`, `divergence`, `updated_utc`), `machine.ckpt` (the
+machine's own state every 250,000 steps, written only right after a full
+memory + stdout equality check).  Re-running the script resumes from that
+checkpoint; on resume the reference re-runs to the same step and its
+full-state digest must equal the checkpoint's.
+
+Started 2026-11-23 19:40 UTC.  At 19:52 UTC it had verified 300,000 translated
+steps with no divergence at about 420 steps/s; at that rate the run needs
+about 2.7 days.  **No result is claimed from it until `run.log` ends with
+`OK:` and `progress.json` shows `"halted": [true, true]`.**
