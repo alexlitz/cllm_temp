@@ -74,7 +74,10 @@ def main():
     ok &= prove("shr[k=0] ORIGINAL encoding (no split needed)",
                 z3.Implies(z3.And(0 <= ai, ai < M32),
                            wrapped_of(ai, 0) == z3.BV2Int(z3.Int2BV(ai, 32) >> z3.BitVecVal(0, 32), False)))
-    for k in range(1, 32):
+    kmax = 31
+    if "--kmax" in sys.argv:
+        kmax = int(sys.argv[sys.argv.index("--kmax") + 1])
+    for k in range(1, kmax + 1):
         c = M32 - 2 ** (32 - k)
         hi, lo, s = z3.Ints("hi lo s")
         dom = [0 <= lo, lo < 2 ** k, 0 <= hi, hi < 2 ** (32 - k),
@@ -114,9 +117,19 @@ def main():
     out = {"z3": z3.get_version_string(), "timeout_ms": TO, "rows": ROWS,
            "n": n, "as_expected": good, "all_ok": bool(ok),
            "max_sec": max(r["sec"] for r in ROWS)}
-    json.dump(out, open(os.path.join(HERE, "results", "z3_shr_decomp.json"), "w"), indent=1)
+    out["kmax"] = kmax
+    if kmax == 31:
+        json.dump(out, open(os.path.join(HERE, "results", "z3_shr_decomp.json"), "w"), indent=1)
     print(f"\n{good}/{n} as expected; max time {out['max_sec']:.2f}s; all_ok={ok}")
-    sys.exit(0 if ok else 1)
+    if ok and kmax == 31:
+        print(f"PROOF_RESULT: PROVEN interp_z3 shr[k] equation for ALL k in 0..31 and ALL 0<=ai<2^32 "
+              f"(k=0 direct; k=1..31 by S1/S2/B0-B3 + EUF COMPOSE; {good}/{n} queries as expected, max {out['max_sec']}s)")
+    elif ok:
+        print(f"PROOF_RESULT: INCONCLUSIVE smoke slice k<={kmax} only ({good}/{n} as expected)")
+    else:
+        bad = [r['name'] for r in ROWS if r['result'] != r['expect']]
+        print(f"PROOF_RESULT: INCONCLUSIVE {len(bad)} queries not as expected: {bad[:5]}")
+    sys.exit(0 if (ok and kmax == 31) else 1)
 
 
 if __name__ == "__main__":

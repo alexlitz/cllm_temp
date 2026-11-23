@@ -389,7 +389,18 @@ def main():
     ok = all(v["ok"] for v in R.values())
     json.dump(R, open(os.path.join(HERE, "results", "host_placement_proof.json"), "w"), indent=1, default=str)
     print(f"\n{sum(v['ok'] for v in R.values())}/{len(R)} PASS; all_ok={ok}")
-    sys.exit(0 if ok else 1)
+    if ok and not NO_HOSTS:
+        print("PROOF_RESULT: PROVEN placement identities: H1 depth-zero (fl32 value identity for ALL finite "
+              "activations; bitwise except a -0 residual entry), H2a/H2c MoE->dense (reals any top-k; float32 "
+              "bitwise for the zero-gate top-2 split when |y|>=2^-125 or y=0), H3a/b/e padded head (reals, "
+              "with eps'=eps*H/D; float32 only to rounding, H3d), H4 tied-vocab row independence; host "
+              f"executions ProtGPT3-MSA/APT3-275M consistent ({len(R)}/{len(R)} rows; trained-gate MoE and "
+              "padded-head numbers are MEASURED tolerances, not exact)")
+    elif ok:
+        print("PROOF_RESULT: INCONCLUSIVE --no-hosts smoke (identities only, host executions skipped)")
+    else:
+        print(f"PROOF_RESULT: INCONCLUSIVE failing rows: {[k for k, v in R.items() if not v['ok']][:5]}")
+    sys.exit(0 if ok and not NO_HOSTS else 1)
 
 
 if __name__ == "__main__":
