@@ -82,7 +82,7 @@ difference.
 | run | word reads through the cell | stores through the cell | differences |
 |---|---|---|---|
 | gate 1 (small-C program) | 17,498 of 17,498 | 1,477 of 1,477 | 0 |
-| gate 2 (full corpus) | see below | see below | see below |
+| gate 2 (full corpus), audited run | still running: first 700 programs (28,617 steps) done with every read audited | same | 0 so far; final verdict will be in `/tmp/bytecell_gate2_audit.log` and `results/gate2_corpus_audit.json` |
 
 Not covered by the audit: runs seeded from a checkpoint (gate 3), because a
 seeded start has no row log. The select itself (take the last row with a full
