@@ -1,0 +1,207 @@
+{
+ "model": {
+  "build": "c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "cls": "Qwen2ForCausalLM",
+  "layers": 24,
+  "hidden": 896,
+  "intermediate": 4864,
+  "parameters": 494032768,
+  "nonzero": 881546,
+  "tied": true,
+  "dtype": "torch.float32",
+  "device": "cpu",
+  "build_seconds": 20.70620632171631
+ },
+ "census": {
+  "nnz": 881546,
+  "supported_tensor_size": 466480000,
+  "families": {
+   "embed(tied lm_head)": {
+    "nnz": 611183,
+    "size": 136134656,
+    "tensors": 1,
+    "absmax": 25165824.0,
+    "absmin": 6.123234262925839e-17
+   },
+   "q_proj.weight": {
+    "nnz": 4060,
+    "size": 7225344,
+    "tensors": 9,
+    "absmax": 6206.9638671875,
+    "absmin": 0.4425697922706604
+   },
+   "k_proj.weight": {
+    "nnz": 180,
+    "size": 1032192,
+    "tensors": 9,
+    "absmax": 20000.0,
+    "absmin": 22.0
+   },
+   "v_proj.weight": {
+    "nnz": 300,
+    "size": 1032192,
+    "tensors": 9,
+    "absmax": 1.5,
+    "absmin": 1.0
+   },
+   "o_proj.weight": {
+    "nnz": 698,
+    "size": 7225344,
+    "tensors": 9,
+    "absmax": 1.0,
+    "absmin": 1.0
+   },
+   "gate_proj.weight": {
+    "nnz": 127326,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 8796093022208.0,
+    "absmin": 1.0
+   },
+   "up_proj.weight": {
+    "nnz": 35113,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 3.178914482759865e-07
+   },
+   "down_proj.weight": {
+    "nnz": 58782,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 1.0,
+    "absmin": 3.0616169246677665e-18
+   },
+   "input_layernorm.weight": {
+    "nnz": 21504,
+    "size": 21504,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   },
+   "post_attention_layernorm.weight": {
+    "nnz": 21504,
+    "size": 21504,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   },
+   "final_norm.weight": {
+    "nnz": 896,
+    "size": 896,
+    "tensors": 1,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   }
+  },
+  "layer_nnz": {
+   "-1": 611183,
+   "0": 2230,
+   "1": 3918,
+   "2": 5061,
+   "3": 34346,
+   "4": 15673,
+   "5": 4004,
+   "6": 4192,
+   "7": 19846,
+   "8": 21723,
+   "9": 24066,
+   "10": 9271,
+   "11": 21650,
+   "12": 4712,
+   "13": 7973,
+   "14": 5754,
+   "15": 7360,
+   "16": 10653,
+   "17": 8402,
+   "18": 10036,
+   "19": 4585,
+   "20": 6203,
+   "21": 6332,
+   "22": 12827,
+   "23": 18650,
+   "99": 896
+  }
+ },
+ "baseline_crosscheck": {
+  "validator_dense_pass": 34,
+  "dense_seconds": 234.32041907310486,
+  "fast_sparse_pass": 34,
+  "sparse_seconds": 118.3442747592926,
+  "identical": true
+ },
+ "sparse_vs_dense": [
+  {
+   "mode": "W0",
+   "sigma": 0.0,
+   "seed": 0,
+   "positions": 528,
+   "argmax_identical": true,
+   "max_rel_logit_diff": 0.05882352963089943,
+   "nonfinite_dense": 0,
+   "nonfinite_sparse": 0,
+   "dense_seconds": 9.45597529411316,
+   "sparse_seconds": 2.310399293899536
+  },
+  {
+   "mode": "elementwise",
+   "sigma": 0.0001,
+   "seed": 0,
+   "positions": 528,
+   "argmax_identical": true,
+   "max_rel_logit_diff": 0.000548707670532167,
+   "nonfinite_dense": 0,
+   "nonfinite_sparse": 0,
+   "dense_seconds": 9.992462158203125,
+   "sparse_seconds": 1.971980094909668
+  },
+  {
+   "mode": "elementwise",
+   "sigma": 0.001,
+   "seed": 1,
+   "positions": 528,
+   "argmax_identical": true,
+   "max_rel_logit_diff": 8.538111433153972e-05,
+   "nonfinite_dense": 0,
+   "nonfinite_sparse": 0,
+   "dense_seconds": 10.856254577636719,
+   "sparse_seconds": 1.6529767513275146
+  },
+  {
+   "mode": "elementwise",
+   "sigma": 0.01,
+   "seed": 2,
+   "positions": 528,
+   "argmax_identical": true,
+   "max_rel_logit_diff": 7.694007763348054e-06,
+   "nonfinite_dense": 0,
+   "nonfinite_sparse": 0,
+   "dense_seconds": 10.97797417640686,
+   "sparse_seconds": 2.374920129776001
+  },
+  {
+   "mode": "tensor_rms",
+   "sigma": 1e-05,
+   "seed": 0,
+   "positions": 528,
+   "argmax_identical": false,
+   "max_rel_logit_diff": 0.0016024522483348846,
+   "nonfinite_dense": 0,
+   "nonfinite_sparse": 0,
+   "dense_seconds": 10.150583505630493,
+   "sparse_seconds": 2.716015100479126
+  },
+  {
+   "mode": "tensor_rms",
+   "sigma": 0.001,
+   "seed": 1,
+   "positions": 528,
+   "argmax_identical": true,
+   "max_rel_logit_diff": 6.0593571106437594e-05,
+   "nonfinite_dense": 0,
+   "nonfinite_sparse": 0,
+   "dense_seconds": 11.246469497680664,
+   "sparse_seconds": 3.820312976837158
+  }
+ ]
+}

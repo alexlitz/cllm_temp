@@ -31,7 +31,8 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [ ] **Spec-decode tier on the 0.5B** — planned consumer; nothing measured
 - [ ] **Throughput post-optimization** — 1.05 steps/s is the pre-optimization baseline;
   the 196K/s tier is min-param-side only
-- [ ] **SDG-stability of the final carrier** — the #910 construction is proven on
+- [x] **Stability of the final 0.5B weights** (2026-11-23, `A5_CANONICAL_05B_BASIN.md`): NOT stable — the gate survives ~10 weights moved by one float32 ulp, 0/34 with all moved; 0/34 across σ=1e-5…1e-2; one recovery run diverged; exactness also depends on summation order (37/6,089 positions change under a reordered sparse matmul). CPU only. Open: cross-device/backend reproducibility of the byte-exact results; Lipschitz estimate
+  - original note: — the #910 construction is proven on
   op-subset + full-ISA-readout level, but the FINAL 0.5B weights have not been
   attractor-gated (recovery σ-sweep, basin, Lipschitz)
 

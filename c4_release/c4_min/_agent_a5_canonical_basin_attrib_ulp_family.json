@@ -1,0 +1,229 @@
+{
+ "model": {
+  "build": "c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "cls": "Qwen2ForCausalLM",
+  "layers": 24,
+  "hidden": 896,
+  "intermediate": 4864,
+  "parameters": 494032768,
+  "nonzero": 881546,
+  "tied": true,
+  "dtype": "torch.float32",
+  "device": "cpu",
+  "build_seconds": 42.8038375377655
+ },
+ "census": {
+  "nnz": 881546,
+  "supported_tensor_size": 466480000,
+  "families": {
+   "embed(tied lm_head)": {
+    "nnz": 611183,
+    "size": 136134656,
+    "tensors": 1,
+    "absmax": 25165824.0,
+    "absmin": 6.123234262925839e-17
+   },
+   "q_proj.weight": {
+    "nnz": 4060,
+    "size": 7225344,
+    "tensors": 9,
+    "absmax": 6206.9638671875,
+    "absmin": 0.4425697922706604
+   },
+   "k_proj.weight": {
+    "nnz": 180,
+    "size": 1032192,
+    "tensors": 9,
+    "absmax": 20000.0,
+    "absmin": 22.0
+   },
+   "v_proj.weight": {
+    "nnz": 300,
+    "size": 1032192,
+    "tensors": 9,
+    "absmax": 1.5,
+    "absmin": 1.0
+   },
+   "o_proj.weight": {
+    "nnz": 698,
+    "size": 7225344,
+    "tensors": 9,
+    "absmax": 1.0,
+    "absmin": 1.0
+   },
+   "gate_proj.weight": {
+    "nnz": 127326,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 8796093022208.0,
+    "absmin": 1.0
+   },
+   "up_proj.weight": {
+    "nnz": 35113,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 3.178914482759865e-07
+   },
+   "down_proj.weight": {
+    "nnz": 58782,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 1.0,
+    "absmin": 3.0616169246677665e-18
+   },
+   "input_layernorm.weight": {
+    "nnz": 21504,
+    "size": 21504,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   },
+   "post_attention_layernorm.weight": {
+    "nnz": 21504,
+    "size": 21504,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   },
+   "final_norm.weight": {
+    "nnz": 896,
+    "size": 896,
+    "tensors": 1,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   }
+  },
+  "layer_nnz": {
+   "-1": 611183,
+   "0": 2230,
+   "1": 3918,
+   "2": 5061,
+   "3": 34346,
+   "4": 15673,
+   "5": 4004,
+   "6": 4192,
+   "7": 19846,
+   "8": 21723,
+   "9": 24066,
+   "10": 9271,
+   "11": 21650,
+   "12": 4712,
+   "13": 7973,
+   "14": 5754,
+   "15": 7360,
+   "16": 10653,
+   "17": 8402,
+   "18": 10036,
+   "19": 4585,
+   "20": 6203,
+   "21": 6332,
+   "22": 12827,
+   "23": 18650,
+   "99": 896
+  }
+ },
+ "baseline": {
+  "passed": 34,
+  "n": 34,
+  "seconds": 104.76608610153198,
+  "forwards": 457,
+  "execution": "sparse CSR view of the stock module"
+ },
+ "attrib_ulp": {
+  "1": {
+   "sigma": 1.0,
+   "family": {
+    "down_proj.weight": {
+     "nnz": 58782,
+     "passed": [
+      0,
+      0
+     ],
+     "mean_pass": 0.0
+    },
+    "embed(tied lm_head)": {
+     "nnz": 611183,
+     "passed": [
+      0,
+      0
+     ],
+     "mean_pass": 0.0
+    },
+    "final_norm.weight": {
+     "nnz": 896,
+     "passed": [
+      34,
+      34
+     ],
+     "mean_pass": 34.0
+    },
+    "gate_proj.weight": {
+     "nnz": 127326,
+     "passed": [
+      0,
+      0
+     ],
+     "mean_pass": 0.0
+    },
+    "input_layernorm.weight": {
+     "nnz": 21504,
+     "passed": [
+      11,
+      8
+     ],
+     "mean_pass": 9.5
+    },
+    "k_proj.weight": {
+     "nnz": 180,
+     "passed": [
+      34,
+      34
+     ],
+     "mean_pass": 34.0
+    },
+    "o_proj.weight": {
+     "nnz": 698,
+     "passed": [
+      11,
+      10
+     ],
+     "mean_pass": 10.5
+    },
+    "post_attention_layernorm.weight": {
+     "nnz": 21504,
+     "passed": [
+      9,
+      0
+     ],
+     "mean_pass": 4.5
+    },
+    "q_proj.weight": {
+     "nnz": 4060,
+     "passed": [
+      34,
+      34
+     ],
+     "mean_pass": 34.0
+    },
+    "up_proj.weight": {
+     "nnz": 35113,
+     "passed": [
+      6,
+      2
+     ],
+     "mean_pass": 4.0
+    },
+    "v_proj.weight": {
+     "nnz": 300,
+     "passed": [
+      13,
+      10
+     ],
+     "mean_pass": 11.5
+    }
+   },
+   "layer": {}
+  }
+ }
+}

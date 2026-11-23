@@ -1,0 +1,45 @@
+[
+ {
+  "mode": "ulp",
+  "sigma": 0.001,
+  "seed": 0,
+  "sparse_pass": 24,
+  "dense_validator_pass": 18,
+  "identical": false,
+  "sparse_only_pass": [
+   "div_carry",
+   "div_mixed",
+   "mod_boundary256",
+   "mod_carry",
+   "mod_mixed",
+   "mod_remainder_byte2"
+  ],
+  "dense_only_pass": [],
+  "dense_seconds": 302.9051115512848
+ },
+ {
+  "mode": "ulp",
+  "sigma": 0.0001,
+  "seed": 3,
+  "sparse_pass": 33,
+  "dense_validator_pass": 33,
+  "identical": true,
+  "sparse_only_pass": [],
+  "dense_only_pass": [],
+  "dense_seconds": 379.6268684864044
+ },
+ {
+  "mode": "ulp",
+  "sigma": 0.01,
+  "seed": 1,
+  "sparse_pass": 6,
+  "dense_validator_pass": 8,
+  "identical": false,
+  "sparse_only_pass": [],
+  "dense_only_pass": [
+   "div_boundary256",
+   "div_sixteen"
+  ],
+  "dense_seconds": 339.36115312576294
+ }
+]

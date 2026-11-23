@@ -1,0 +1,4937 @@
+{
+ "model": {
+  "build": "c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "cls": "Qwen2ForCausalLM",
+  "layers": 24,
+  "hidden": 896,
+  "intermediate": 4864,
+  "parameters": 494032768,
+  "nonzero": 881546,
+  "tied": true,
+  "dtype": "torch.float32",
+  "device": "cpu",
+  "build_seconds": 23.789482831954956
+ },
+ "census": {
+  "nnz": 881546,
+  "supported_tensor_size": 466480000,
+  "families": {
+   "embed(tied lm_head)": {
+    "nnz": 611183,
+    "size": 136134656,
+    "tensors": 1,
+    "absmax": 25165824.0,
+    "absmin": 6.123234262925839e-17
+   },
+   "q_proj.weight": {
+    "nnz": 4060,
+    "size": 7225344,
+    "tensors": 9,
+    "absmax": 6206.9638671875,
+    "absmin": 0.4425697922706604
+   },
+   "k_proj.weight": {
+    "nnz": 180,
+    "size": 1032192,
+    "tensors": 9,
+    "absmax": 20000.0,
+    "absmin": 22.0
+   },
+   "v_proj.weight": {
+    "nnz": 300,
+    "size": 1032192,
+    "tensors": 9,
+    "absmax": 1.5,
+    "absmin": 1.0
+   },
+   "o_proj.weight": {
+    "nnz": 698,
+    "size": 7225344,
+    "tensors": 9,
+    "absmax": 1.0,
+    "absmin": 1.0
+   },
+   "gate_proj.weight": {
+    "nnz": 127326,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 8796093022208.0,
+    "absmin": 1.0
+   },
+   "up_proj.weight": {
+    "nnz": 35113,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 3.178914482759865e-07
+   },
+   "down_proj.weight": {
+    "nnz": 58782,
+    "size": 104595456,
+    "tensors": 24,
+    "absmax": 1.0,
+    "absmin": 3.0616169246677665e-18
+   },
+   "input_layernorm.weight": {
+    "nnz": 21504,
+    "size": 21504,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   },
+   "post_attention_layernorm.weight": {
+    "nnz": 21504,
+    "size": 21504,
+    "tensors": 24,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   },
+   "final_norm.weight": {
+    "nnz": 896,
+    "size": 896,
+    "tensors": 1,
+    "absmax": 1048576.0,
+    "absmin": 1048576.0
+   }
+  },
+  "layer_nnz": {
+   "-1": 611183,
+   "0": 2230,
+   "1": 3918,
+   "2": 5061,
+   "3": 34346,
+   "4": 15673,
+   "5": 4004,
+   "6": 4192,
+   "7": 19846,
+   "8": 21723,
+   "9": 24066,
+   "10": 9271,
+   "11": 21650,
+   "12": 4712,
+   "13": 7973,
+   "14": 5754,
+   "15": 7360,
+   "16": 10653,
+   "17": 8402,
+   "18": 10036,
+   "19": 4585,
+   "20": 6203,
+   "21": 6332,
+   "22": 12827,
+   "23": 18650,
+   "99": 896
+  }
+ },
+ "baseline": {
+  "passed": 34,
+  "n": 34,
+  "seconds": 122.75969696044922,
+  "forwards": 457,
+  "execution": "sparse CSR view of the stock module"
+ },
+ "static_elementwise": {
+  "1e-09": {
+   "sigma": 1e-09,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 34,
+     "failed": [],
+     "first_bad": {},
+     "forwards": 457,
+     "seconds": 110.08332085609436
+    },
+    {
+     "seed": 1,
+     "passed": 34,
+     "failed": [],
+     "first_bad": {},
+     "forwards": 457,
+     "seconds": 107.4932291507721
+    },
+    {
+     "seed": 2,
+     "passed": 34,
+     "failed": [],
+     "first_bad": {},
+     "forwards": 457,
+     "seconds": 81.92221808433533
+    },
+    {
+     "seed": 3,
+     "passed": 34,
+     "failed": [],
+     "first_bad": {},
+     "forwards": 457,
+     "seconds": 78.82824397087097
+    },
+    {
+     "seed": 4,
+     "passed": 34,
+     "failed": [],
+     "first_bad": {},
+     "forwards": 457,
+     "seconds": 75.37494444847107
+    }
+   ],
+   "mean_pass": 34.0,
+   "min_pass": 34,
+   "all34_frac": 1.0
+  },
+  "1e-08": {
+   "sigma": 1e-08,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 28,
+     "failed": [
+      "div_equal",
+      "mod_below",
+      "mod_equal",
+      "mod_high",
+      "mod_near_third",
+      "mod_sixteen"
+     ],
+     "first_bad": {
+      "mod_sixteen": [
+       3,
+       6
+      ],
+      "mod_below": [
+       3,
+       6
+      ],
+      "div_equal": [
+       3,
+       6
+      ],
+      "mod_equal": [
+       3,
+       6
+      ],
+      "mod_high": [
+       3,
+       7
+      ],
+      "mod_near_third": [
+       3,
+       7
+      ]
+     },
+     "forwards": 457,
+     "seconds": 77.49572730064392
+    },
+    {
+     "seed": 1,
+     "passed": 19,
+     "failed": [
+      "chained",
+      "div_seventeen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "mod_below",
+      "mod_high",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3"
+     ],
+     "first_bad": {
+      "mod_one": [
+       3,
+       6
+      ],
+      "div_small3": [
+       3,
+       6
+      ],
+      "mod_small3": [
+       3,
+       6
+      ],
+      "div_small15": [
+       3,
+       6
+      ],
+      "mod_small15": [
+       3,
+       6
+      ],
+      "mod_sixteen": [
+       3,
+       6
+      ],
+      "div_small255": [
+       3,
+       6
+      ],
+      "mod_small255": [
+       3,
+       6
+      ],
+      "div_seventeen": [
+       3,
+       6
+      ],
+      "mod_seventeen": [
+       3,
+       6
+      ],
+      "mod_high": [
+       3,
+       6
+      ],
+      "mod_below": [
+       3,
+       6
+      ],
+      "mod_near_third": [
+       3,
+       6
+      ],
+      "mod_remainder_byte2": [
+       3,
+       6
+      ],
+      "chained": [
+       3,
+       6
+      ]
+     },
+     "forwards": 288,
+     "seconds": 56.41388964653015
+    },
+    {
+     "seed": 2,
+     "passed": 28,
+     "failed": [
+      "div_equal",
+      "div_seventeen",
+      "mod_below",
+      "mod_equal",
+      "mod_near_third",
+      "mod_sixteen"
+     ],
+     "first_bad": {
+      "mod_sixteen": [
+       3,
+       6
+      ],
+      "mod_below": [
+       3,
+       6
+      ],
+      "div_equal": [
+       3,
+       6
+      ],
+      "mod_equal": [
+       3,
+       6
+      ],
+      "mod_near_third": [
+       3,
+       6
+      ],
+      "div_seventeen": [
+       3,
+       7
+      ]
+     },
+     "forwards": 457,
+     "seconds": 79.09130644798279
+    },
+    {
+     "seed": 3,
+     "passed": 31,
+     "failed": [
+      "mod_below",
+      "mod_high",
+      "mod_mixed"
+     ],
+     "first_bad": {
+      "mod_high": [
+       3,
+       6
+      ],
+      "mod_below": [
+       3,
+       6
+      ],
+      "mod_mixed": [
+       3,
+       6
+      ]
+     },
+     "forwards": 457,
+     "seconds": 76.32378220558167
+    },
+    {
+     "seed": 4,
+     "passed": 33,
+     "failed": [
+      "mod_sixteen"
+     ],
+     "first_bad": {
+      "mod_sixteen": [
+       3,
+       6
+      ]
+     },
+     "forwards": 457,
+     "seconds": 69.75896310806274
+    }
+   ],
+   "mean_pass": 27.8,
+   "min_pass": 19,
+   "all34_frac": 0.0
+  },
+  "3e-08": {
+   "sigma": 3e-08,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       6
+      ],
+      "mod_zero": [
+       0,
+       6
+      ],
+      "div_one": [
+       0,
+       6
+      ],
+      "mod_one": [
+       0,
+       6
+      ],
+      "div_small3": [
+       0,
+       6
+      ],
+      "mod_small3": [
+       0,
+       6
+      ],
+      "div_small15": [
+       0,
+       6
+      ],
+      "mod_small15": [
+       0,
+       6
+      ],
+      "div_sixteen": [
+       0,
+       6
+      ],
+      "mod_sixteen": [
+       0,
+       6
+      ],
+      "div_small255": [
+       0,
+       6
+      ],
+      "mod_small255": [
+       0,
+       6
+      ],
+      "div_boundary256": [
+       0,
+       6
+      ],
+      "mod_boundary256": [
+       0,
+       6
+      ],
+      "div_seventeen": [
+       0,
+       6
+      ],
+      "mod_seventeen": [
+       0,
+       6
+      ],
+      "div_carry": [
+       0,
+       6
+      ],
+      "mod_carry": [
+       0,
+       6
+      ],
+      "div_high": [
+       0,
+       6
+      ],
+      "mod_high": [
+       0,
+       6
+      ],
+      "div_below": [
+       0,
+       6
+      ],
+      "mod_below": [
+       0,
+       6
+      ],
+      "div_equal": [
+       0,
+       6
+      ],
+      "mod_equal": [
+       0,
+       6
+      ],
+      "div_mixed": [
+       0,
+       6
+      ],
+      "mod_mixed": [
+       0,
+       6
+      ],
+      "div_near_third": [
+       0,
+       6
+      ],
+      "mod_near_third": [
+       0,
+       6
+      ],
+      "div_remainder_byte2": [
+       0,
+       6
+      ],
+      "mod_remainder_byte2": [
+       0,
+       6
+      ],
+      "mul_wrap": [
+       0,
+       6
+      ],
+      "shr_sign": [
+       0,
+       6
+      ],
+      "cmp_signed": [
+       0,
+       6
+      ],
+      "chained": [
+       0,
+       6
+      ]
+     },
+     "forwards": 14,
+     "seconds": 11.069869995117188
+    },
+    {
+     "seed": 1,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       5
+      ],
+      "mod_zero": [
+       0,
+       5
+      ],
+      "div_one": [
+       0,
+       5
+      ],
+      "mod_one": [
+       0,
+       5
+      ],
+      "div_small3": [
+       0,
+       5
+      ],
+      "mod_small3": [
+       0,
+       5
+      ],
+      "div_small15": [
+       0,
+       5
+      ],
+      "mod_small15": [
+       0,
+       5
+      ],
+      "div_sixteen": [
+       0,
+       5
+      ],
+      "mod_sixteen": [
+       0,
+       5
+      ],
+      "div_small255": [
+       0,
+       5
+      ],
+      "mod_small255": [
+       0,
+       5
+      ],
+      "div_boundary256": [
+       0,
+       5
+      ],
+      "mod_boundary256": [
+       0,
+       5
+      ],
+      "div_seventeen": [
+       0,
+       5
+      ],
+      "mod_seventeen": [
+       0,
+       5
+      ],
+      "div_carry": [
+       0,
+       5
+      ],
+      "mod_carry": [
+       0,
+       5
+      ],
+      "div_high": [
+       0,
+       5
+      ],
+      "mod_high": [
+       0,
+       5
+      ],
+      "div_below": [
+       0,
+       5
+      ],
+      "mod_below": [
+       0,
+       5
+      ],
+      "div_equal": [
+       0,
+       5
+      ],
+      "mod_equal": [
+       0,
+       5
+      ],
+      "div_mixed": [
+       0,
+       5
+      ],
+      "mod_mixed": [
+       0,
+       5
+      ],
+      "div_near_third": [
+       0,
+       5
+      ],
+      "mod_near_third": [
+       0,
+       5
+      ],
+      "div_remainder_byte2": [
+       0,
+       5
+      ],
+      "mod_remainder_byte2": [
+       0,
+       5
+      ],
+      "mul_wrap": [
+       0,
+       5
+      ],
+      "shr_sign": [
+       0,
+       5
+      ],
+      "cmp_signed": [
+       0,
+       5
+      ],
+      "chained": [
+       0,
+       5
+      ]
+     },
+     "forwards": 12,
+     "seconds": 10.309008121490479
+    },
+    {
+     "seed": 2,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 26.793686151504517
+    },
+    {
+     "seed": 3,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.923831462860107
+    },
+    {
+     "seed": 4,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       5
+      ],
+      "mod_small3": [
+       0,
+       5
+      ],
+      "div_small15": [
+       0,
+       5
+      ],
+      "mod_small15": [
+       0,
+       5
+      ],
+      "div_small255": [
+       0,
+       5
+      ],
+      "mod_small255": [
+       0,
+       5
+      ],
+      "div_boundary256": [
+       0,
+       5
+      ],
+      "mod_boundary256": [
+       0,
+       5
+      ],
+      "div_seventeen": [
+       0,
+       5
+      ],
+      "mod_seventeen": [
+       0,
+       5
+      ],
+      "div_remainder_byte2": [
+       0,
+       5
+      ],
+      "mod_remainder_byte2": [
+       0,
+       5
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 7,
+     "seconds": 38.939532995224
+    }
+   ],
+   "mean_pass": 0.0,
+   "min_pass": 0,
+   "all34_frac": 0.0
+  },
+  "1e-07": {
+   "sigma": 1e-07,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.502702951431274
+    },
+    {
+     "seed": 1,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 18.88282084465027
+    },
+    {
+     "seed": 2,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 10.873994827270508
+    },
+    {
+     "seed": 3,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.632386922836304
+    },
+    {
+     "seed": 4,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 10.01873254776001
+    }
+   ],
+   "mean_pass": 0.0,
+   "min_pass": 0,
+   "all34_frac": 0.0
+  },
+  "3e-07": {
+   "sigma": 3e-07,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 13.789810419082642
+    },
+    {
+     "seed": 1,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.120460510253906
+    },
+    {
+     "seed": 2,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 12.02102279663086
+    },
+    {
+     "seed": 3,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 17.83763575553894
+    },
+    {
+     "seed": 4,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 21.977387189865112
+    }
+   ],
+   "mean_pass": 0.0,
+   "min_pass": 0,
+   "all34_frac": 0.0
+  },
+  "1e-06": {
+   "sigma": 1e-06,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 12.54836630821228
+    },
+    {
+     "seed": 1,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 13.733833312988281
+    },
+    {
+     "seed": 2,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 14.772358655929565
+    },
+    {
+     "seed": 3,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 14.095849990844727
+    },
+    {
+     "seed": 4,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 10.827537775039673
+    }
+   ],
+   "mean_pass": 0.0,
+   "min_pass": 0,
+   "all34_frac": 0.0
+  },
+  "3e-06": {
+   "sigma": 3e-06,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 10.730629444122314
+    },
+    {
+     "seed": 1,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.263098239898682
+    },
+    {
+     "seed": 2,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.330478429794312
+    },
+    {
+     "seed": 3,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 11.382895708084106
+    },
+    {
+     "seed": 4,
+     "passed": 0,
+     "failed": [
+      "chained",
+      "cmp_signed",
+      "div_below",
+      "div_boundary256",
+      "div_carry",
+      "div_equal",
+      "div_high",
+      "div_mixed",
+      "div_near_third",
+      "div_one",
+      "div_remainder_byte2",
+      "div_seventeen",
+      "div_sixteen",
+      "div_small15",
+      "div_small255",
+      "div_small3",
+      "div_zero",
+      "mod_below",
+      "mod_boundary256",
+      "mod_carry",
+      "mod_equal",
+      "mod_high",
+      "mod_mixed",
+      "mod_near_third",
+      "mod_one",
+      "mod_remainder_byte2",
+      "mod_seventeen",
+      "mod_sixteen",
+      "mod_small15",
+      "mod_small255",
+      "mod_small3",
+      "mod_zero",
+      "mul_wrap",
+      "shr_sign"
+     ],
+     "first_bad": {
+      "div_zero": [
+       0,
+       0
+      ],
+      "mod_zero": [
+       0,
+       0
+      ],
+      "div_one": [
+       0,
+       0
+      ],
+      "mod_one": [
+       0,
+       0
+      ],
+      "div_small3": [
+       0,
+       0
+      ],
+      "mod_small3": [
+       0,
+       0
+      ],
+      "div_small15": [
+       0,
+       0
+      ],
+      "mod_small15": [
+       0,
+       0
+      ],
+      "div_sixteen": [
+       0,
+       0
+      ],
+      "mod_sixteen": [
+       0,
+       0
+      ],
+      "div_small255": [
+       0,
+       0
+      ],
+      "mod_small255": [
+       0,
+       0
+      ],
+      "div_boundary256": [
+       0,
+       0
+      ],
+      "mod_boundary256": [
+       0,
+       0
+      ],
+      "div_seventeen": [
+       0,
+       0
+      ],
+      "mod_seventeen": [
+       0,
+       0
+      ],
+      "div_carry": [
+       0,
+       0
+      ],
+      "mod_carry": [
+       0,
+       0
+      ],
+      "div_high": [
+       0,
+       0
+      ],
+      "mod_high": [
+       0,
+       0
+      ],
+      "div_below": [
+       0,
+       0
+      ],
+      "mod_below": [
+       0,
+       0
+      ],
+      "div_equal": [
+       0,
+       0
+      ],
+      "mod_equal": [
+       0,
+       0
+      ],
+      "div_mixed": [
+       0,
+       0
+      ],
+      "mod_mixed": [
+       0,
+       0
+      ],
+      "div_near_third": [
+       0,
+       0
+      ],
+      "mod_near_third": [
+       0,
+       0
+      ],
+      "div_remainder_byte2": [
+       0,
+       0
+      ],
+      "mod_remainder_byte2": [
+       0,
+       0
+      ],
+      "mul_wrap": [
+       0,
+       0
+      ],
+      "shr_sign": [
+       0,
+       0
+      ],
+      "cmp_signed": [
+       0,
+       0
+      ],
+      "chained": [
+       0,
+       0
+      ]
+     },
+     "forwards": 2,
+     "seconds": 10.922548055648804
+    }
+   ],
+   "mean_pass": 0.0,
+   "min_pass": 0,
+   "all34_frac": 0.0
+  },
+  "width_all_seeds_34": 1e-09
+ }
+}
