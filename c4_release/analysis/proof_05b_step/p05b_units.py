@@ -51,7 +51,11 @@ import p05b_model as PM  # noqa: E402
 import p05b_decode_lemma as DL  # noqa: E402
 from c4_min import isa  # noqa: E402
 
-OPS = {"or": isa.OR, "xor": isa.XOR, "and": isa.AND, "add": isa.ADD, "sub": isa.SUB,
+OPS = {"imm": isa.IMM, "psh": isa.PSH, "lea": isa.LEA, "adj": isa.ADJ, "ent": isa.ENT,
+       "jmp": isa.JMP, "jsr": isa.JSR, "bz": isa.BZ, "bnz": isa.BNZ, "nop": isa.NOP,
+       "si": isa.SI, "sc": isa.SC, "li": isa.LI, "lc": isa.LC, "halt": isa.HALT,
+       "mul": isa.MUL, "shl": isa.SHL, "shr": isa.SHR, "lev": isa.LEV,
+       "or": isa.OR, "xor": isa.XOR, "and": isa.AND, "add": isa.ADD, "sub": isa.SUB,
        "eq": isa.EQ, "ne": isa.NE, "lt": isa.LT, "gt": isa.GT, "le": isa.LE, "ge": isa.GE}
 M32 = 0xFFFFFFFF
 RES = Path(__file__).resolve().parent / "results"
@@ -75,10 +79,53 @@ def mix(i, s):
     return x
 
 
-def ref(op, ci):
+def ref(op, ci, imm=0, ax=None):
     st = dict(ax=mix(ci, 1), sp=(mix(ci, 2) & ~3) | 0x1000, bp=mix(ci, 3), stk=mix(ci, 4))
-    ids, row_of, cur = U.context(op, 0, st)
+    if ax is not None:
+        st["ax"] = ax
+    ids, row_of, cur = U.context(op, imm, st)
     return st, U.Ref(ids), row_of
+
+
+def ref_imm(op, ci):
+    """immediate for register-arithmetic contexts (small frames for ENT/ADJ)"""
+    if op in (isa.ENT, isa.ADJ, isa.LEA):
+        return (mix(ci, 9) % 64) - (32 if op == isa.LEA else 0)
+    return mix(ci, 9)
+
+
+# Adder-operand sources (builder _wire "A/B operand routing"): (op, role) -> A source
+# (band, lane offset per byte r, encoding, substitution layer).  Encoding 'pat':
+# +-1.5 pattern -> bits(v).
+def a_source(op, role, r):
+    PC_DEF = {isa.IMM, isa.PSH, isa.ADD, isa.SUB, isa.LI, isa.LC, isa.SI, isa.SC, isa.ENT,
+              isa.ADJ, isa.NOP, isa.HALT, isa.LEA, isa.MUL, isa.SHL, isa.SHR, isa.OR,
+              isa.XOR, isa.AND, isa.EQ, isa.NE, isa.LT, isa.GT, isa.LE, isa.GE}
+    if role == 0:
+        if op in (isa.JMP, isa.JSR):
+            return ("IMMB", 8 * r, 3)
+        if op in PC_DEF:
+            return ("PREVB", 0, 3)
+    if role == 1:
+        if op == isa.IMM:
+            return ("IMMB", 8 * r, 3)
+        if op == isa.LEA:
+            return ("QBPB", 8 * r, 3)
+        if op in (isa.PSH, isa.JMP, isa.JSR, isa.BZ, isa.BNZ, isa.SI, isa.SC, isa.ENT,
+                  isa.ADJ, isa.NOP, isa.HALT, isa.EQ):
+            return ("PREVB", 0, 3)
+    if role == 2 and op in (isa.ADD, isa.SUB, isa.SI, isa.SC, isa.IMM, isa.JMP, isa.NOP,
+                            isa.HALT, isa.LEA, isa.PSH, isa.JSR, isa.ADJ, isa.ENT, isa.OR,
+                            isa.EQ, isa.MUL):
+        return ("PREVB", 0, 3)
+    if role == 3:
+        if op == isa.ENT:
+            return ("CPSPB", 0, 4)
+        if op != isa.LEV:
+            return ("PREVB", 0, 3)
+    if role == 4 and op == isa.PSH:
+        return ("CPAXB", 0, 4)
+    return None
 
 
 def lane(B, name, off=0, n=8):
@@ -175,6 +222,167 @@ def mk_carry(op, j, ci, B, E, sem):
     def check(xs, idx):
         return (xs[:, B.CIN[0]].double() - u.target[idx]).abs(), xs[:, B.CIN[0]]
     u.check = check
+    return u
+
+
+def mk_carryk(op, k, ci, B, E, sem):
+    st, R, row_of = ref(op, ci, ref_imm(op, ci))
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(k), 6, True, 131072
+    kk = torch.arange(u.n)
+    a, b, c = (kk // 2) >> 8, (kk // 2) & 255, kk % 2
+    r = (a + b + c) & 255
+    u.target = ((a + b + c) >= 256).double()
+    bitb = list(sem["bitb"])
+    x = R.taps[("mid", 6)][u.p]
+    assert float(x[B.BYTEPOS[0]]) > 0.5, "not a byte row"
+    own = R.ids[u.p] - PM.VBASE
+    assert own < 256 and torch.equal(x[bitb], U.pat(own))
+
+    def setter(X, idx):
+        X[:, lane(B, "A2B")] = BB[a[idx]]
+        X[:, lane(B, "B2B")] = BB[b[idx]]
+        X[:, bitb] = PA[r[idx]]
+    u.setter, u.at, u.stop = setter, {}, 22
+
+    def check(xs, idx):
+        return (xs[:, B.CIN[0]].double() - u.target[idx]).abs(), xs[:, B.CIN[0]]
+    u.check = check
+    return u
+
+
+def mk_adder(op, k, ci, B, name):
+    """A_BITS/B_BITS (0/1) at the L7 input, CIN at the L22 input (byte rows: realised
+    carry set of carryk:OP:k; byte 0: the model's own CIN, which must be 0 or 1)."""
+    st, R, row_of = ref(op, ci, ref_imm(op, ci))
+    u = Unit()
+    u.R, u.p, u.L0, u.mid = R, row_of(k), 7, False
+    x7 = R.taps[("pre", 7)][u.p]
+    x22 = R.taps[("pre", 22)][u.p]
+    first = k in (1, 6, 11, 16, 21, 26, 30)
+    if first:
+        cvals = [None]
+        c0 = float(x22[B.CIN[0]])
+        assert abs(c0 - round(c0)) < 1e-3, c0
+        cint = [round(c0)]
+    else:
+        f = RES / f"unit_carryk_{name}_{k}.json"
+        assert f.exists(), f"run carryk:{name}:{k} first"
+        cvals = sorted(set(json.loads(f.read_text())["cin_values"]))
+        cint = [round(c) for c in cvals]
+    nc = len(cvals)
+    u.n = 65536 * nc
+    kk = torch.arange(u.n)
+    a, b, ci_ = (kk // nc) >> 8, (kk // nc) & 255, kk % nc
+    u.wants = ((a + b + torch.tensor(cint)[ci_]) & 255).long()
+    for nm in ("A_BITS", "B_BITS"):
+        v = x7[lane(B, nm)]
+        assert torch.all((v - v.round()).abs() < 1e-6), (nm, v)
+
+    def setter(X, idx):
+        X[:, lane(B, "A_BITS")] = BB[a[idx]]
+        X[:, lane(B, "B_BITS")] = BB[b[idx]]
+    u.setter, u.at = setter, {}
+    if not first:
+        cv = torch.tensor(cvals, dtype=torch.float32)
+
+        def setc(x, idx):
+            x[:, B.CIN[0]] = cv[ci_[idx]]
+        u.at = {22: setc}
+    u.cvals = cvals
+    return u
+
+
+def mk_route(op, k, ci, B, taken=None):
+    """A-operand routing: the A source band := pat(v) for all 256 v at the output of
+    its gathering attention layer; A_BITS at the L7 input == bits(v) (1e-3), B_BITS
+    unchanged from the reference."""
+    role, r = (k - 1) // 5, (k - 1) % 5 - 0
+    r = (k - 1) - 5 * role
+    ax = None
+    if op in (isa.BZ, isa.BNZ):
+        ax = 0 if taken else 0x100
+    st, R, row_of = ref(op, ci, ref_imm(op, ci), ax=ax)
+    src = a_source(op, role, r)
+    if op in (isa.BZ, isa.BNZ) and role == 0:
+        is_taken = (op == isa.BZ) == (ax == 0)
+        src = ("IMMB", 8 * r, 3) if is_taken else ("PREVB", 0, 3)
+    assert src, (op, role)
+    band, off, Ls = src
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(k), Ls, True, 256
+    v = torch.arange(256)
+    x7 = R.taps[("pre", 7)][u.p]
+    bref = x7[lane(B, "B_BITS")].double()
+    xs0 = R.taps[("mid", Ls)][u.p][lane(B, band, off)]
+    assert torch.all((xs0.abs() - 1.5).abs() < 1e-6), ("source not a +-1.5 pattern", band, xs0)
+
+    def setter(X, idx):
+        X[:, lane(B, band, off)] = PA[v[idx]]
+    u.setter, u.at, u.stop = setter, {}, 7
+
+    def check(xs, idx):
+        ea = (xs[:, lane(B, "A_BITS")].double() - BB[v[idx]].double()).abs().max(1).values
+        eb = (xs[:, lane(B, "B_BITS")].double() - bref).abs().max(1).values
+        return torch.maximum(ea, eb), None
+    u.check = check
+    u.src = src
+    return u
+
+
+def mk_reg(op, k, ci, B, name, taken=None):
+    """register byte emission from its A source: the A-source band := pat(v) at the
+    output of its gathering attention layer (exact +-1.5 copies), all 256 v; B operand
+    as routed in the reference context (constant / immediate-derived); CIN: byte 0 =
+    the model's own value, bytes 1-3 overridden at the L22 input with every value of
+    the realised carry set of carryk:OP:k.  Token = (v + b + c) & 255."""
+    role = (k - 1) // 5
+    r = (k - 1) - 5 * role
+    ax = None
+    if op in (isa.BZ, isa.BNZ):
+        ax = 0 if taken else 0x100
+    st, R, row_of = ref(op, ci, ref_imm(op, ci), ax=ax)
+    src = a_source(op, role, r)
+    if op in (isa.BZ, isa.BNZ) and role == 0:
+        is_taken = (op == isa.BZ) == (ax == 0)
+        src = ("IMMB", 8 * r, 3) if is_taken else ("PREVB", 0, 3)
+    assert src, (op, role)
+    band, off, Ls = src
+    u = Unit()
+    u.R, u.p, u.L0, u.mid = R, row_of(k), Ls, True
+    x7 = R.taps[("pre", 7)][u.p]
+    x22 = R.taps[("pre", 22)][u.p]
+    bvec = x7[lane(B, "B_BITS")]
+    assert torch.all((bvec - bvec.round()).abs() < 1e-6)
+    bval = int(sum(int(round(float(bvec[i]))) << i for i in range(8)))
+    if r == 0:
+        cvals = [None]
+        c0 = float(x22[B.CIN[0]])
+        assert abs(c0 - round(c0)) < 1e-3, c0
+        cint = [round(c0)]
+    else:
+        f = RES / f"unit_carryk_{name}_{k}.json"
+        assert f.exists(), f"run carryk:{name}:{k} first"
+        cvals = sorted(set(json.loads(f.read_text())["cin_values"]))
+        cint = [round(c) for c in cvals]
+    nc = len(cvals)
+    u.n = 256 * nc
+    kk = torch.arange(u.n)
+    v, ci_ = kk // nc, kk % nc
+    u.wants = ((v + bval + torch.tensor(cint)[ci_]) & 255).long()
+    xs0 = R.taps[("mid", Ls)][u.p][lane(B, band, off)]
+    assert torch.all((xs0.abs() - 1.5).abs() == 0), ("source not an exact +-1.5 pattern", xs0)
+
+    def setter(X, idx):
+        X[:, lane(B, band, off)] = PA[v[idx]]
+    u.setter, u.at = setter, {}
+    if r > 0:
+        cv = torch.tensor(cvals, dtype=torch.float32)
+
+        def setc(x, idx):
+            x[:, B.CIN[0]] = cv[ci_[idx]]
+        u.at = {22: setc}
+    u.cvals, u.src, u.bval = cvals, src, bval
     return u
 
 
@@ -314,6 +522,20 @@ def main():
             rep["carry_values"] = u.cvals
         elif kind == "carry":
             u = mk_carry(OPS[rest[0]], int(rest[1]), ci, B, E, sem)
+        elif kind == "carryk":
+            u = mk_carryk(OPS[rest[0]], int(rest[1]), ci, B, E, sem)
+        elif kind == "adder":
+            u = mk_adder(OPS[rest[0]], int(rest[1]), ci, B, rest[0])
+            rep["carry_values"] = u.cvals
+        elif kind == "reg":
+            u = mk_reg(OPS[rest[0]], int(rest[1]), ci, B, rest[0],
+                       taken=(rest[2] == "ax0") if len(rest) > 2 else None)
+            rep.setdefault("per_context", []).append(dict(source=u.src, b=u.bval,
+                                                          carry_values=u.cvals))
+        elif kind == "route":
+            u = mk_route(OPS[rest[0]], int(rest[1]), ci, B,
+                         taken=(rest[2] == "ax0") if len(rest) > 2 else None)
+            rep["source"] = u.src
         elif kind == "cmpbyte":
             u = mk_cmpbyte(OPS[rest[0]], int(rest[1]), ci, B)
         elif kind == "cmpcomb":
@@ -326,7 +548,7 @@ def main():
         r = run_unit(u, sel)
         r["context"] = ci
         rep["contexts"].append(r)
-        if kind == "carry":
+        if kind in ("carry", "carryk"):
             rep["cin_values"] = sorted(set(rep.get("cin_values", [])) | set(r.get("values", [])))
         print(json.dumps({k: v for k, v in r.items() if k != "values"}, default=float)[:500],
               flush=True)
