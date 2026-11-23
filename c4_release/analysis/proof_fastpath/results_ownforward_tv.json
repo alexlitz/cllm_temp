@@ -2309,15 +2309,40 @@
    "verdict": "PROVEN"
   }
  },
+ "negative_controls": {
+  "LEV sp: bp + 8 -> bp + 4": {
+   "op": "LEV",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "LC: lcsel - 256 -> lcsel - 255": {
+   "op": "LC",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "JSR ret: pc + 1 -> pc + 2": {
+   "op": "JSR",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "camread: recency sign flipped": {
+   "verdict": {
+    "init": "PROVEN",
+    "step": "COUNTEREXAMPLE",
+    "exit": "PROVEN",
+    "ok": false
+   },
+   "rejected": true
+  }
+ },
  "fp32_generator_emits_identical_source": true,
- "wall_s": 58.23962688446045,
+ "wall_s": 56.4427752494812,
  "summary": {
-  "ops_proven_equal": [
+  "ops_proven_equal_full_domain": [
    "ADD",
    "ADJ",
    "BNZ",
    "BZ",
-   "DIV",
    "ENT",
    "EQ",
    "GE",
@@ -2332,7 +2357,6 @@
    "LEV",
    "LI",
    "LT",
-   "MOD",
    "MUL",
    "NE",
    "NOP",
@@ -2341,11 +2365,17 @@
    "SI",
    "SUB"
   ],
+  "ops_equal_on_restricted_domain_only": {
+   "DIV": "wiring proven; divmod() == unsigned floor division proven for divisor in [0, 32768] only (True); counterexample beyond",
+   "MOD": "same as DIV",
+   "SHL": "proven for count < 2^31; counterexample for count >= 2^31",
+   "SHR": "proven for operand < 2^31 and count < 2^31; counterexamples otherwise (except count 0 and 32 <= count < 2^31)"
+  },
   "ops_in_set_not_equal": [
    "SHL",
    "SHR"
   ],
-  "ops_outside_emulator_set": [
+  "ops_outside_emulator_set_commit_zeros": [
    "AND",
    "CLOS",
    "FREE",
