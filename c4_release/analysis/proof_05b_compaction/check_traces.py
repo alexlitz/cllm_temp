@@ -153,10 +153,14 @@ def explore(args):
     return stats, cex
 
 
+SHARD = (0, 1)
+
+
 def run(depth, select_name="real", tail=3, procs=8, halt_last=True, symset="full"):
     t0 = time.time()
+    firsts = [s for k, s in enumerate(SYMSETS[symset]) if k % SHARD[1] == SHARD[0]]
     with Pool(procs) as pool:
-        res = pool.map(explore, [(s, depth, select_name, tail, halt_last, symset) for s in SYMSETS[symset]])
+        res = pool.map(explore, [(s, depth, select_name, tail, halt_last, symset) for s in firsts])
     tot = dict(traces=0, contexts=0, selections=0, max_ctx_set=0)
     cex = None
     for st, c in res:
@@ -175,11 +179,16 @@ def main():
     ap.add_argument("--procs", type=int, default=8)
     ap.add_argument("--deep-depth", type=int, default=10)
     ap.add_argument("--skip-full", action="store_true")
+    ap.add_argument("--shard", default="0/1", help="i/n: only first symbols whose index = i mod n")
     ap.add_argument("--part", choices=["all", "deep", "full3", "full2", "mutants"], default="all",
                     help="queue sharding: deep = deep-symset runs + R4/no0 check; full3/full2 = "
                          "full-symset run for that tail; mutants = weakened selections")
     ap.add_argument("--output", type=Path, default=HERE / "results" / "check_traces.json")
     a = ap.parse_args()
+    global SHARD
+    SHARD = tuple(map(int, a.shard.split("/")))
+    if SHARD != (0, 1) and a.part in ("all", "mutants"):
+        raise SystemExit("--shard only for proof parts (deep/full3/full2)")
     report = dict(depth=a.depth, symbols=SYMS, addresses=list(ADDRS), runs=[])
     ok = True
     P = a.part
@@ -212,14 +221,16 @@ def main():
         ok &= (cex is not None) or label == "drop seed rule"
     report["ok"] = ok
     if a.output == HERE / "results" / "check_traces.json" and P != "all":
-        a.output = HERE / "results" / f"check_traces_{P}.json"
+        a.output = HERE / "results" / (f"check_traces_{P}.json" if SHARD == (0, 1) else
+                                       f"check_traces_{P}_{SHARD[0]}of{SHARD[1]}.json")
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=1) + "\n")
     print("PASS" if ok else "FAIL")
+    sh = f" shard {a.shard} by first symbol" if SHARD != (0, 1) else ""
     what = {"deep": f"deep symset depth<={a.deep_depth} tail 3 and 2",
             "full3": f"full symset depth<={a.depth} tail 3", "full2": f"full symset depth<={a.depth} tail 2",
             "mutants": f"every weakening (tail=1, -R2, -R3, -R4) refuted at depth<={a.mutant_depth}",
-            "all": "all parts"}[P]
+            "all": "all parts"}[P] + sh
     if ok:
         print(f"PROOF_RESULT: PROVEN [{what}] every trace over the symbol set, every compaction schedule, "
               f"real select_frames: reads of every pool byte address + HALT decision equal the full history, "

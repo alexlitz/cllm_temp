@@ -167,11 +167,44 @@ segments / I/O opcodes (not in this build); the `tail` argument < 2 (refuted, §
 
 ## 6. Adversarial search
 
-ADVERSARIAL
+No counterexample to the real rules was found anywhere. Each weakening of the rules
+does break, and the abstract machine predicts the break on the real weights:
+
+| search | domain | result |
+|---|---|---|
+| trace BMC mutants (queue `05b-compaction-bmc-traces-mutants`, PROVEN = all caught) | full symset depth <= 6 | tail=1: 6-frame `N N N N N HALT`, context [6] — HALT missed (HALT frame's predecessor dropped). drop R2: `N N W0 N N N`, context [4,5,6] — live word at 0..3 lost. drop R3: `N N N W0 N N`, context [4,5,6] — the live store 4 is kept without frame 3, is fetched through the seed's PC as a non-store, so its key vanishes and its row-33 sink carries a non-zero byte (Poison). drop R4: `N W0 W2 N N W2`, context [1,2,4,5,6] — frame 4 (non-store) is fetched through frame 2's PC, i.e. as frame 3's store op; its MADDR tokens are 0, so it writes junk zero keys over bytes 0..1 still owned by frame 2. drop seed rule: **no counterexample** (855,554 traces) |
+| real weights, `real_model_runs.py` (CPU, BATTERY) | 4 hand-built adversarial programs (halt_tail, r3, r4, overlap; `call` pending), compaction after every frame | real rules tail=2: all pass (2-9 compactions each). Mutants on the real model fail exactly where absmachine says: tail=1 wrong token at index 140 (step 4); drop R3 index 286 (step 8, AX byte 0 = 0 instead of 136); drop R4 index 426 (step 12, same symptom: junk zero key) |
+| random programs (queue `05b-compaction-programs-random-search`, sampled) | 20,000 programs of 5-16 instr | RANDOM_RESULT |
+
+Two findings that correct the design doc (`AUTONOMOUS_VM_LONGRUN.md`):
+1. **R1 needs only two tail frames, not three.** The Z3/Lean lemmas only use L and L-1
+   (J1), the BMC passes with tail=2 (queue `...-full-tail2`), and the real model passes
+   all adversarial cases with tail=2. tail=1 is refuted (HALT and K1 reads need L's true
+   predecessor). The default `tail=3` is correct but carries one redundant frame.
+2. **The separate seed clause (keep frame 1 if it is a store) is not needed for read
+   equivalence**, only for the invariant J3 at p = 0. A mis-fetched run head read as
+   a store through the seed's PC 0 writes junk keys only at bytes 0..3 with value 0,
+   and only when frame 1 was dropped, i.e. stale — so a later live writer of every byte
+   frame 1 wrote sits after the junk key. (Z3 shows Inv fails without it; BMC shows reads
+   do not.) Similarly R4 is only load-bearing when some store touches bytes 0..3 (junk
+   keys of mis-fetched non-store heads have MADDR = 0) — queue `...-bmc-traces-deep`.
+Neither finding is a defect; no code change is proposed.
 
 ## 7. Rerun
 
-RERUN
+From `c4_release/` in the worktree (all CPU):
+
+```
+python3 analysis/proof_05b_compaction/compaction_z3.py                 # G0-G5, ~5 s
+bash    analysis/proof_05b_compaction/run_lean.sh                      # Lean core 4.36.0-rc2, ~15 s
+python3 analysis/proof_05b_compaction/check_select.py --max-n 12 --procs 4
+python3 analysis/proof_05b_compaction/check_traces.py --part full3|full2|deep|mutants --procs 4
+python3 analysis/proof_05b_compaction/check_programs.py --mode exhaustive --max-len 4 --procs 4 --output /tmp/x.json
+python3 analysis/proof_05b_compaction/head_census.py                   # builds the model, ~5 min, <3 GB
+python3 analysis/proof_05b_compaction/real_model_runs.py --probe       # BATTERY, ~1 h CPU
+```
+Each script ends with one `PROOF_RESULT:` line. Queue job definitions:
+`~/c4_runs/proof_queue/done/05b-compaction-*.json`.
 
 ## 8. Proposed rows for shared files (not edited here)
 

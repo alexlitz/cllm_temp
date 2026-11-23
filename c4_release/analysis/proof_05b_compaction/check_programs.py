@@ -202,16 +202,23 @@ def main():
     ap.add_argument("--count", type=int, default=20000)
     ap.add_argument("--procs", type=int, default=6)
     ap.add_argument("--mutants", action="store_true")
+    ap.add_argument("--shard", default="0/1", help="i/n: exhaustive bodies whose enumeration index = i mod n")
     ap.add_argument("--output", type=Path, required=True)
     a = ap.parse_args()
     t0 = time.time()
     report = dict(mode=a.mode, alphabet=ALPHABET, configs=CONFIGS, runs=[])
     ok = True
 
+    si, sn = map(int, a.shard.split("/"))
+
     def bodies():
         if a.mode == "exhaustive":
+            k = 0
             for n in range(1, a.max_len + 1):
-                yield from (list(b) for b in itertools.product(ALPHABET, repeat=n))
+                for b in itertools.product(ALPHABET, repeat=n):
+                    if k % sn == si:
+                        yield list(b)
+                    k += 1
         else:
             rng = random.Random(20261123)
             for _ in range(a.count):
@@ -263,7 +270,7 @@ def main():
               f"({report['runs'][0].get('programs')} programs, no counterexample)")
         return 1
     r0 = report["runs"][0]
-    print(f"PROOF_RESULT: PROVEN every program of 1..{a.max_len} instructions over the {len(ALPHABET)}-symbol "
+    print(f"PROOF_RESULT: PROVEN [shard {a.shard} of the enumeration order] every program of 1..{a.max_len} instructions over the {len(ALPHABET)}-symbol "
           f"alphabet (+HALT) that halts within {a.max_steps} steps ({r0['halting']} of {r0['programs']}): "
           f"real run_longrun + real select_frames with the abstract machine as the model emits exactly the "
           f"ISA-oracle stream under every config (compact_every,tail) in {CONFIGS}")
