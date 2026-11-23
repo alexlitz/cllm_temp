@@ -256,7 +256,19 @@ def main():
               f" | sound prefix {r['sound_accepted_prefix']} ok={r['sound_prefix_is_serial_prefix']}"
               f" {'' if good else '<-- UNEXPECTED'}")
     print("ALL AS EXPECTED" if okall else "UNEXPECTED RESULT")
-    return 0 if okall else 1
+    # The claim this job tests is the soundness of the SHIPPED acceptance rule
+    # (tier2_core.verify_pack): 'every accepted step equals the serial machine'.
+    unsound = [r for r in res if r["UNSOUND_ACCEPT"]]
+    if unsound and okall:
+        r = unsound[0]
+        print(f"PROOF_RESULT: REFUTED verify_pack accepts {r['tier2_accepted']}/{r['steps']} steps "
+              f"of draft {r['case']} (div=0) but draft != stock serial machine at step "
+              f"{r['first_step_where_draft_differs_from_serial']} (serial {r['serial_at_that_step']}, "
+              f"draft {r['draft_at_that_step']}); {len(unsound)} unsound-accept cases "
+              f"{[x['case'] for x in unsound]}; sound_verify rejects all at a serial prefix")
+    else:
+        print("PROOF_RESULT: INCONCLUSIVE adversarial cases did not behave as expected")
+    return 1
 
 
 if __name__ == "__main__":

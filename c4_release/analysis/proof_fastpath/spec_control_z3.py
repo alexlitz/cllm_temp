@@ -150,6 +150,13 @@ def main():
     res["wall_s"] = time.time() - t0
     json.dump(res, open(os.path.join(HERE, "results_spec_control_z3.json"), "w"), indent=1)
     print("CONTROL-LOGIC:", res["verdict"], f"({res['wall_s']:.1f}s)")
+    if ok:
+        print("PROOF_RESULT: PROVEN checkpoint verifier with C0+C1+C2+C3 accepts only drafts "
+              "equal to the serial trace: unbounded induction (F uninterpreted, any K, S, state "
+              "space) + bounded model check K<=4,S<=4 over all F on 64 states; every proper "
+              "subset of {C0,C2,C3} (incl. the shipped C1-only rule) is SAT (unsound)")
+    else:
+        print("PROOF_RESULT: REFUTED control-logic check failed; see results_spec_control_z3.json")
     return 0 if ok else 1
 
 

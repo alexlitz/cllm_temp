@@ -143,15 +143,16 @@ def r2_shift():
     return res
 
 
-def r3_recip(full, chunk=1 << 22):
+def r3_recip(full, chunk=1 << 22, lo=0, hi=1 << 32):
+    """full: every divisor in [lo, hi) (default all 2^32)."""
     instrs, _ = api.compile_c("int main() { return 1; }")
     mine = T.make_fp64(instrs, 1, "cpu")
     t0 = time.time()
     bad = n = 0
     first = None
     if full:
-        starts = range(0, 1 << 32, chunk)
-        gen = (torch.arange(s, min(s + chunk, 1 << 32), dtype=torch.int64) for s in starts)
+        starts = range(lo, hi, chunk)
+        gen = (torch.arange(s, min(s + chunk, hi), dtype=torch.int64) for s in starts)
     else:
         edges = torch.tensor([0, 1, 2, 3, 15, 16, 17, 255, 256, 65535, 65536, 0x7FFFFFFF,
                               0x80000000, 0xFFFFFFFE, 0xFFFFFFFF], dtype=torch.int64)
@@ -169,7 +170,8 @@ def r3_recip(full, chunk=1 << 22):
         n += b.numel()
         if full and (n >> 22) % 64 == 0:
             print(f"   recip: {n} divisors, {bad} mismatches, {time.time() - t0:.0f}s", flush=True)
-    return dict(divisors_checked=n, full_2p32=bool(full), bitwise_mismatches=bad,
+    return dict(divisors_checked=n, full_2p32=bool(full and lo == 0 and hi == 1 << 32),
+                range=[lo, hi] if full else None, bitwise_mismatches=bad,
                 first_mismatch=first, wall_s=time.time() - t0, ok=(bad == 0))
 
 
@@ -254,6 +256,19 @@ def main():
     todo = (("R1_devicelog_vs_map", r1_devicelog), ("R2_shift_copy", r2_shift),
             ("R4_memo", r4_memo), ("R5_static_step_path", r5_static),
             ("R3_recip_copy", lambda: r3_recip(full)))
+    if "--recip-shard" in sys.argv:                   # i/n: divisors [i*2^32/n, (i+1)*2^32/n)
+        i, nsh = map(int, sys.argv[sys.argv.index("--recip-shard") + 1].split("/"))
+        lo, hi = i * (1 << 32) // nsh, (i + 1) * (1 << 32) // nsh
+        r = r3_recip(True, lo=lo, hi=hi)
+        print("R3_recip_copy", json.dumps(r), flush=True)
+        if r["ok"] and r["divisors_checked"] == hi - lo:
+            print(f"PROOF_RESULT: PROVEN tier-2 _recip == shipped reciprocal_logsink_batched "
+                  f"bitwise for every divisor in [{lo}, {hi}) ({hi - lo} divisors)")
+            return 0
+        print(f"PROOF_RESULT: REFUTED first mismatch divisor {r['first_mismatch']} "
+              f"({r['bitwise_mismatches']} mismatches)" if r["bitwise_mismatches"] else
+              "PROOF_RESULT: INCONCLUSIVE divisor count mismatch")
+        return 1
     for name, fn in (todo[-1:] if full else todo):
         res[name] = fn()
         show = {k: v for k, v in res[name].items() if k != "functions"}
@@ -262,6 +277,22 @@ def main():
                                          % ("_full" if full else "")), "w"), indent=1, default=str)
     ok = all(r["ok"] for r in res.values())
     print("LANE-REFINES:", "PASS" if ok else "FAIL")
+    if not full:
+        # proof part = R1 (exhaustive on its stated small scope), R2 (Z3), R5 (AST scan);
+        # R4 is an instrumented run (evidence) and R3 here is the stride sample.
+        pr = all(res[k]["ok"] for k in ("R1_devicelog_vs_map", "R2_shift_copy",
+                                        "R5_static_step_path"))
+        if pr:
+            print("PROOF_RESULT: PROVEN R1 DeviceLog==map semantics on K=4, 3 addr x 2 val, "
+                  "all 2401 write seqs x 37 base tables; R2 tier-2 SHL/SHR copy == shipped "
+                  "(Z3, all 32-bit v,n) and fp64-exact; R5 no host data-dependent control "
+                  f"on the lane step path (R4 memo battery ok={res['R4_memo']['ok']}, "
+                  f"R3 stride sample ok={res['R3_recip_copy']['ok']})")
+            return 0
+        bad = [k for k in ("R1_devicelog_vs_map", "R2_shift_copy", "R5_static_step_path")
+               if not res[k]["ok"]]
+        print(f"PROOF_RESULT: REFUTED {bad}")
+        return 1
     return 0 if ok else 1
 
 

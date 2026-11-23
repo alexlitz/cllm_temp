@@ -1083,7 +1083,26 @@ def main():
     json.dump(res, open(os.path.join(HERE, "results_ownforward_tv.json"), "w"), indent=1,
               default=str)
     print(f"wall {res['wall_s']:.0f}s")
+    progs_ok = all(r["T1_prelude"]["ok"] and r["all_tokens_consumed"] and
+                   r["step_text_identical_to_first"] for r in res["programs"].values())
+    tab_ok = all(v["ok"] for k, v in res["T0b_operator_table"].items() if k != "control")
+    neg_ok = all(v["rejected"] for v in res.get("negative_controls", {}).values())
+    full_eq = res["summary"]["ops_proven_equal_full_domain"]
+    parts = dict(T0b=tab_ok, T1=progs_ok, T3=res["T3_camread"]["ok"],
+                 T5=res["T5_fp64_exactness"]["ok"], T6=res["T6_canonical"]["ok"],
+                 T7=dm_ok, negative_controls=neg_ok, ops=len(full_eq) >= 25)
+    if all(parts.values()):
+        print("PROOF_RESULT: PROVEN own-forward emulator C (whole generated source, "
+              f"{len(res['programs'])} programs, step text sha {res['step_text_sha'][:12]}) is "
+              f"a transcription of the fp64 package step for opcodes {full_eq} on PC<2^31, "
+              "|SP|,|BP|<2^52, AX/imm/mem in [0,2^32) (mod 2^32, Z3); DIV/MOD wiring + divmod() "
+              "exact for divisor<=32768; camread, prelude, fp64-exactness of every machine node; "
+              "NOT equal: SHL/SHR (counterexamples), "
+              f"{res['summary']['ops_outside_emulator_set_commit_zeros']} outside emulator set")
+        return 0
+    print(f"PROOF_RESULT: REFUTED sub-checks failed: {[k for k, v in parts.items() if not v]}")
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

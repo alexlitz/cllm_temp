@@ -47,7 +47,18 @@ def main():
         out.append(rec)
         json.dump(out, open(os.path.join(HERE, "results_ownforward_counterexamples%s.json"
                                          % ("" if not only else "_" + "_".join(only))), "w"), indent=1)
+    wrong = [r for r in out if not r["trace_equal"] and not r["case"].startswith("control")]
+    ctrl = [r for r in out if r["case"].startswith("control")]
+    if wrong and all(r["trace_equal"] for r in ctrl):
+        r = wrong[0]
+        print(f"PROOF_RESULT: REFUTED own-forward gate (emulator trace == real machine trace) "
+              f"fails on {[x['case'] for x in wrong]}; e.g. {r['case']}: {r['src']!r} real AX "
+              f"{r['real_final_ax']} emulator AX {r['emulator_final_ax']} (first divergent step "
+              f"{r['first_divergent_emulated_step']}); controls equal")
+    else:
+        print("PROOF_RESULT: INCONCLUSIVE predicted counterexamples did not all reproduce")
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
