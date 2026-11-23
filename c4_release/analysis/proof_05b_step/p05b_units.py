@@ -394,6 +394,28 @@ def mk_reg(op, k, ci, B, name, taken=None):
     return u
 
 
+def mk_marker(op, k, ci, B):
+    """marker emission at frame offset k in {5,10,15,20,25,34} (row whose own token is
+    the previous register's byte 3): the row's own token (layer-0 input = its embedding
+    row) := every byte value 0..255; token = the reference marker (AX/SP/BP/STK marker,
+    MST/MNP by op, END)."""
+    st, R, row_of = ref(op, ci, ref_imm(op, ci))
+    u = Unit()
+    u.R, u.p, u.L0, u.mid, u.n = R, row_of(k), 0, False, 256
+    want = R.ids[u.p + 1] - PM.VBASE
+    assert want >= 256
+    assert R.ids[u.p] - PM.VBASE < 256
+    u.wants = torch.full((256,), want, dtype=torch.long)
+    m = U.model()
+    Ebytes = m.E[:256].clone()
+
+    def setter(X, idx):
+        X[:] = Ebytes[idx]
+    u.setter, u.at = setter, {}
+    u.own_var = True
+    return u
+
+
 def mk_cmpbyte(op, j, ci, B):
     st, R, row_of = ref(op, ci)
     u = Unit()
@@ -475,12 +497,20 @@ def run_unit(u, sel=None, batch=2048):
             w = u.wants[idx]
             ok, mg = U.margins(lg, w)
             viol = torch.zeros(len(idx), dtype=torch.float64)
+            owns = idx if getattr(u, "own_var", False) else None
             for t in torch.unique(w).tolist():
                 m_ = w == t
-                lo, hi = DL.box(E, sem, t, own, 0.25, 1e-3)
-                xc = xf[m_][:, cols].double()
-                viol[m_] = torch.maximum(torch.as_tensor(lo)[cols] - xc,
-                                         xc - torch.as_tensor(hi)[cols]).max(1).values
+                if owns is None:
+                    lo, hi = DL.box(E, sem, t, own, 0.25, 1e-3)
+                    xc = xf[m_][:, cols].double()
+                    viol[m_] = torch.maximum(torch.as_tensor(lo)[cols] - xc,
+                                             xc - torch.as_tensor(hi)[cols]).max(1).values
+                else:
+                    for ii in torch.nonzero(m_)[:, 0].tolist():
+                        lo, hi = DL.box(E, sem, t, int(owns[ii]), 0.25, 1e-3)
+                        xc = xf[ii, cols].double()
+                        viol[ii] = torch.maximum(torch.as_tensor(lo)[cols] - xc,
+                                                 xc - torch.as_tensor(hi)[cols]).max()
             badm = (~ok) | (viol > 0)
             minm = min(minm, float(mg.min()))
             out["max_box_violation"] = max(out.get("max_box_violation", -9.0), float(viol.max()))
@@ -530,6 +560,8 @@ def main():
             rep["carry_values"] = u.cvals
         elif kind == "carry":
             u = mk_carry(OPS[rest[0]], int(rest[1]), ci, B, E, sem)
+        elif kind == "marker":
+            u = mk_marker(OPS[rest[0]], int(rest[1]), ci, B)
         elif kind == "carryk":
             u = mk_carryk(OPS[rest[0]], int(rest[1]), ci, B, E, sem)
         elif kind == "adder":
