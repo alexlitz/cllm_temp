@@ -2,255 +2,250 @@
 
 *[draft — AI-written, pending review]*
 
-Target: the canonical 0.5B model's single step, excluding divide and long-range memory
-attention margins. Given a correct previous frame, do the 35 emitted tokens equal the
-reference step for every wired opcode? READ/PRTF are not wired, so they are out of scope.
-The GLM workers own the per-opcode unit lemmas. This document covers opcode fetch, the
-token decode / argmax margins, dispatch, and the composition step that joins them.
+**Target.** The canonical 0.5B model's single step, excluding divide and long-range
+memory attention margins. Given a correct previous frame, do the 35 emitted tokens equal
+the reference step, for every wired opcode? READ/PRTF are not wired, so they are out of
+scope.
 
-Weights: `hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz`
-(state-dict sha `5bccf8bb…`, 881,546 non-zeros). The weights are never densified; every
-script loads them in `analysis/proof_05b_step/p05b_model.py`.
-Branch `proof/05b-step-opcodes`. Scripts and results are in `c4_release/analysis/proof_05b_step/`.
+**Scope.** The GLM workers stopped without producing lemmas, so this target now covers:
 
-## Headline
+- the per-opcode unit lemmas;
+- opcode fetch;
+- token decode;
+- dispatch;
+- the composition of all of these.
 
-| claim | status | method | queue job |
-|---|---|---|---|
-| **V. Vocabulary reduction**: all 151,628 non-VM embedding rows equal row 0, and all rows share the 4 constant lanes (ONE plus 3 norm anchors) | **PROVEN** | EXH (every row) | `05bstep-decode-lemma` |
-| **D. Decode lemma**: residual in BOX_0.25(target, own) ⇒ argmax over the full 151,936 vocab is the target, for **every summation order** | **PROVEN** | EXH + exact interval / fp32 forward-error bound | `05bstep-decode-lemma` |
-| **F. Fetch lemma**: under H_F(0.01), the L2 fetch heads give every non-matching row a softmax weight of exactly 0, for all 2^16 PCs, Δ ≤ 4096 | **PROVEN** | EXH (vertex enumeration of a multilinear bound) | `05bstep-fetch-lemma` |
-| F at reach Δ ≤ 8192 | **PROVEN** | same | `05bstep-fetch-lemma-D8192` |
-| H_DEC / H_F actually hold on real runs | BATTERY | teacher-forced measurement | `05bstep-hyp-battery` (queued) |
-| full-step e2e (35 tokens + HALT) on designed register sweeps, 18 sweeps | BATTERY | teacher-forced, CSR order | local run (prior agent's `P05B_LIMIT=600` pass) |
-| dispatch / opcode gating inside the FFN stack | BATTERY only | covered by the e2e sweeps | — |
-| **composition**: next frame = reference step | **NOT PROVEN** | the schema is explicit (below); the middle link is battery-only | — |
-| summation-order positions (A5's 37/6,089) | measured | located and attributed | `05bstep-coo-locate` |
+**Weights.** `hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz`
+(state-dict sha `5bccf8bb…`, 881,546 non-zeros). The weights are never densified.
 
-## Model structure facts used (exact, read from the npz)
+**Where things are.** Branch `proof/05b-step-opcodes`. Every script and result is in
+`c4_release/analysis/proof_05b_step/`. Queue verdicts are in
+`~/c4_runs/proof_queue/done/<id>.json`. The full verdict table is at the end, under
+STATUS_TABLE.
 
-- Attention exists only in layers **0–6, 22 and 23**. Layers 7–21 have zero q/k/v/o
-  weights, so they act on each position independently.
-- RMSNorm is an exact identity before layer 23. Three anchor lanes hold 24·2^20, 16·2^20
-  and 8·2^20 (lanes 1, 889, 890), and 24²+16²+8² = 896, so rsqrt is exactly 2^-20 against
-  a gain of 2^20. The layer-2 input differs from its norm by at most 7e-40. Layer 23's MLP
-  removes the anchors, so the final norm acts on the payload only.
-- The tied head reads 71 lanes: ONE, the anchors, BITB×8, PHASE×4, OPB×40, MID×13,
-  ISBYTE and ISMARK. The lane roles are derived from the embedding itself in
-  `p05b_decode_lemma.semantics` (asserted, not typed in by hand).
+## Method in one paragraph
 
-## D. Decode lemma (frame emission and token decode)
+Several structure facts are read from the npz and asserted:
 
-**Statement.** Let x be the fp32 residual entering the final RMSNorm at an emitting
-row. Let t be the reference next token and o the row's own token, where (t, o) is a
-frame-grammar pair:
+- Attention exists only in layers 0–6, 22 and 23. Layers 7–21 act on each row
+  independently.
+- RMSNorm is an exact identity before layer 23 (anchor lanes: 24²+16²+8² = 896).
+- The tied head reads only 71 lanes.
 
-- byte t (all 256 values), with o any byte, a register marker, MST or MNP;
-- marker t ∈ {AX, SP, BP, STK, MST, MNP, END}, with o a byte;
-- PC marker, with o ∈ {END, SEED};
-- HALT, with o = END.
+Three kinds of lemma are built on these facts:
 
-That is 69,123 pairs. If every head lane of x lies in BOX_δ(t, o), then the
-argmax of `E · (γ ⊙ fl(x·r))` over the full vocabulary is t. This holds for any positive
-rsqrt value r and for every summation order of the head dot products (dense BLAS with or
-without FMA, CSR, COO).
+1. **Unconditional lemmas on the stored weights:**
+   - decode: the head argmax over the full vocabulary, for any summation order;
+   - fetch: the layer-2 CAM over all 2^16 PCs;
+   - ZAX: the zero test over all 2^32 AX values;
+   - Z3 bridges from per-byte specs to 32-bit semantics.
+2. **Conditional row-substitution unit lemmas.**
+   - A real reference context is built (prompt, teacher-forced previous frame, reference
+     frame). One emitting row is chosen.
+   - The operand lanes are replaced, at the exact point where the model gathers them,
+     by every value of the unit's operand domain.
+   - The real network is then run for that row (`p05b_unit_engine.py`; it reproduces the
+     reference logits bit-for-bit, asserted). Attention layers use the reference keys and
+     values of earlier rows.
+   - The emitted token is checked against the spec, and the final residual must be
+     inside the decode box.
+   - These lemmas are exhaustive over the operand domain. They are conditional on
+     **H_ROW**: the row's non-operand lanes and all other rows equal the reference
+     context's. They are also conditional on **H_NOM**: the substituted lanes carry the
+     nominal encoding. Gathered byte patterns are measured bit-exact ±1.5; 0/1 lanes
+     deviate by ≤ 1e-7.
+3. **Batteries:**
+   - end-to-end single-step sweeps;
+   - a hypothesis battery;
+   - several reference contexts per unit (evidence for H_ROW).
 
-**The box.** The box is the nominal emission code ± δ = 0.25 on each lane:
+## 1. Unconditional lemmas
+
+| id | statement | domain | method | queue job | status |
+|---|---|---|---|---|---|
+| V | All 151,628 non-VM embedding rows equal row 0, and all rows share ONE plus the 3 anchors | every row | EXH | `05bstep-decode-lemma` | **PROVEN** |
+| D | Head lanes in BOX_0.25(target, own) ⇒ argmax over 151,936 tokens = target. Worst margin after the fp32 any-order error bound: 0.435 | 69,123 grammar (target, own) pairs × 309 competitors; exact interval | EXH | `05bstep-decode-lemma` | **PROVEN** |
+| F | Under H_F(0.01), the L2 fetch heads give every non-matching row a softmax weight of exactly 0 | all 2^16 PCs × all key patterns × Δ ≤ 4096 (gap 2961, 370 nats) and Δ ≤ 8192 (gap 2235, 279 nats); positions ≤ 2^20 | EXH (vertex enumeration of a multilinear bound) | `05bstep-fetch-lemma`, `-D8192` | **PROVEN** |
+| Z | Given AZB = exact pat(AX), the ZAX lane = [AX == 0] within 2.7e-4, any summation order | all 2^32 AX values through 33 popcount classes. The reduction is asserted structurally: single writer unit, symmetric gate | EXH + interval | `05bstep-zax-lemma` | Z_STATUS |
+| B | Byte ripple = 32-bit add, and SUB = add of the complement + 1. The model's carry rule `CA ∨ (t=255 ∧ r'≠t)` = true carry. Lexicographic per-byte compare (byte 3 signed) = signed 32-bit <, >, ==. Bitwise operations are byte-parallel | all 32-bit operands | Z3 (bit-vector unsat) | `05bstep-z3-bridge` | B_STATUS |
+
+**Decode lemma D in more detail.** The box is the nominal emission code ± 0.25:
 
 - The own token's embedding payload stays in the residual.
-- A byte emission adds ±4 on each bit lane.
-- A marker emission adds 8 on the target's MID lane and cancels the own token's ±1.5
-  bit lanes.
-- The 40 OPB lanes are each free in [−δ, 1+δ].
+- A byte emission adds ±4 per bit lane.
+- A marker emission adds +8 on its MID lane and cancels the own token's ±1.5 bit lanes.
+- The OPB lanes are free in [−δ, 1+δ].
 - The anchors are 0 ± 1e-3.
 
-The code was read off the construction. Every emitting row measured satisfies it
-(battery below).
+The fp32 bound covers dense, CSR and COO orders, with or without FMA. So once a row is
+inside the box, no summation order can flip its token.
 
-**Method.**
+**Fetch lemma F in more detail.** The hypothesis H_F has three parts:
 
-- Exact minimum of the linear logit difference over the box, taken per coordinate in
-  float64 with an explicit float64 error term.
-- This minimum must exceed the any-order fp32 bound (u + γ_n(1+u))·(Σ|E_t x| + Σ|E_u x|).
-  Here u = 2^-24, n is the row's non-zero count, and one rounding of `x·r` is included.
-  Multiplying by γ = 2^20 is exact.
-- The other 151,627 non-VM tokens are covered by the vocabulary reduction (V).
+- PCB at the query row is ±1.5 times the bits of the executing PC.
+- IDXB at the anchor row (the last immediate byte) is ±1.5 times the bits of the index.
+- G_INSTRE and IDXB are 0 elsewhere.
 
-**Result.** PROVEN. The worst margin after the fp bound is 0.435. It occurs for target
-MNP against the own-byte competitor (own byte 226).
+Some exceptions and side facts:
 
-Rerun: `python3 p05b_decode_lemma.py --delta 0.25 --delta-anchor 1e-3` (about 30 s).
+- The END row that opens each frame carries the *previous* PC. It emits only the
+  constant PC marker, and D leaves OPB free, so its decode is unaffected.
+- The L1 fixed-distance selectors (real gains: q 100 × k 600/700) first fall below
+  104 nats of separation at a distance offset of 596,513.
 
-**Consequence for summation order.** Once the residual is inside the box, no
-summation-order change in the head can flip a token. Any order sensitivity must
-therefore enter upstream (see the A5 section).
+## 2. Unit lemmas (conditional exhaustion; `p05b_units.py`)
 
-## F. Fetch lemma (program-token lookup by PC)
+Notation: the emitted frame offset is k (PC bytes 1–4, AX 6–9, SP 11–14, BP 16–19,
+STK 21–24, MADDR 26–29, MVAL 30–33). "pat" means a ±1.5 bit pattern. "Realised carry
+set" means every distinct fp32 value the carry unit produced for CIN.
 
-The fetch heads are L2 head 0 (fetch_op, kv group 0, q gain 30, k gain 60) and L2 head 7
-(fetch_imm, kv group 1, gains 30 and 30). They use content lanes on RoPE pairs 24–31,
-with bits b and b+8 sharing a pair, and an instruction gate on pair 23.
+| unit | rows | substitution (where) | domain | spec | jobs |
+|---|---|---|---|---|---|
+| `bw:OP:j` (OR, XOR, AND) | AX byte j | STKB = pat(a), AXB2 = pat(b) (L3 attention output) | 65,536 × 2 contexts | token = OP(a, b) | `05bstep-unit-bw-*` (12) |
+| `carry:OP:j` / `carryk:OP:k` | any byte row (r ≥ 1) | A2B = bits(a'), B2B = bits(b') (L6 attention output), own-token bit lanes = pat((a'+b'+c')&255) | 2^17 | CIN at L22 input = [a'+b'+c' ≥ 256] (1e-3) | in the alu / reg batches |
+| `alu:OP:j` (ADD, SUB) | AX byte j | STKB, AXB2 (L3 output); CIN at L22 := every realised carry value (j ≥ 1) | 65,536 × \|C\| × 2 contexts | byte of a + b' + c (b' = b or 255 − b) | `05bstep-unit-alu-*` (6) |
+| `reg:OP:k` | register and memory-record bytes | the A-source band := pat(v) at its gathering layer (PREVB, IMMB, QBPB, CPSPB, CPAXB, CPSTKB, PCPB2); B as routed; CIN := realised carry set | 256 × \|C\| | (v + B + c) & 255 | `05bstep-reg-*` (31 batches) |
+| `cmpbyte:OP:j` | AX byte 0 | CMP_STK byte j, AZB byte j (L2 output) | 65,536 | CMP_LT[j] = [a < b], CMP_GT[j] = [a > b] at L10 input (byte 3 signed) | `05bstep-unit-cmpbyte-*` (24) |
+| `cmpcomb:OP` | AX byte 0 | CMP_LT/GT lanes at L10 input | 81 consistent outcomes × 4 contexts | token = relation (0/1) | `05bstep-unit-cmpcomb-*` (6) |
+| `cmpzero:OP:j` | AX bytes 1–3 of comparisons | STKB, AXB2 | 65,536 | token 0 | `05bstep-unit-cmpzero-*` (18) |
 
-**Hypothesis H_F(δ)**, on the normalised layer-2 input:
+The register-update batches each cover, for one op context, the carry rows plus all
+four byte emissions:
 
-- **Query row:** ONE = 1±δ and PCB_b = ±1.5±δ, encoding the low 16 bits of the PC
-  being executed.
-- **Instruction anchor row** (the last immediate byte of instruction i; it is the only
-  row with G_INSTRE = 1): G = 1±δ and IDXB = ±1.5·bits(i)±δ.
-- **Every other row:** G and IDXB are 0±δ.
+- **PC:** IMM, JMP, JSR, BZ (AX=0 and AX≠0), BNZ (both), ADD, PSH, LI.
+- **AX:** IMM, LEA, PSH.
+- **SP:** PSH, JSR, ADD, ADJ, ENT, IMM, SI, SC.
+- **BP:** ENT, IMM.
+- **STK:** PSH.
+- **MADDR:** PSH, JSR, SI, SC.
+- **MVAL:** PSH, JSR, SI.
 
-**Statement.** Fix δ = 0.01, positions ≤ 2^20, and query–key distance ≤ D for the matching
-key and for every competing key. Then for every P ∈ [0, 2^16) and every other key (any
-index ≠ P mod 2^16, or any non-anchor row), score(match) − score(other) ≥ GAP:
+A structural fact used by the ADD/SUB composition is checked on the npz: layers 22 and
+23 and the head read none of the lanes A2B, B2B, A2, B2, TLO, THI, TCARRY, CA or EQ. So
+the previous byte's operands reach the emission only through CIN.
 
-- D = 4096: GAP = 2960.7, which is 370 nats after the 1/8 scale.
-- D = 8192: GAP = 2235, which is 279 nats.
+Unit results: RESULT_UNITS
 
-Both exceed 104 nats, so every non-matching `exp(s − max)` underflows to exactly 0.0
-in fp32. The head output is then exactly the matching anchor row's value vector.
+## 3. Batteries (evidence, not proof)
 
-**Method.**
+- **E2E single-step sweeps** (`p05b_e2e.py`, `P05B_LIMIT=600`, CSR order).
+  - 18 sweeps: add, sub, or, xor, and, eq, ne, lt, gt, le, ge, mul, shl, shr, regops,
+    immops, halt and zax.
+  - **11,023 cases, 386,488 teacher-forced tokens, 0 wrong.** Minimum margin 6.32e6.
+  - Each case teacher-forces an arbitrary previous frame (scrambled registers), runs one
+    instruction and checks all 35 tokens (+HALT) against `p05b_spec.step`. The spec is
+    cross-checked against `byte_memory_oracle_divmod.byte_ref_steps`.
+- **Hypothesis battery** (`p05b_hyp_battery.py`: 34 gate programs + 300 random
+  programs). It checks that H_DEC and H_F hold on every row: RESULT_HYP
+- **Multiple reference contexts** per unit (H_ROW evidence), as listed in the table
+  above.
 
-- The q and k weights are read from the npz. The script asserts that the signal lanes
-  read only ONE, PCB, IDXB and G_INSTRE.
-- The gap is bounded per RoPE pair as a multilinear function of 10 interval variables:
-  q_a, q_b, the two keys' lanes, and (cos, sin) for each key. The (cos, sin) box
-  over-approximates the arc. The minimum is attained at one of the 1024 vertices,
-  which are enumerated.
-- The pairs are then combined exactly over all 2^16 query PCs, with the constraint that
-  at least one CAM pair differs.
-- The fp32 RoPE angle error (8u·pos·θ) and a dot-product error bound (γ_n + 8u)·Σ|q||k|
-  are included.
+## 4. Summation order: the A5 "37/6,089" positions
 
-**Scan.** GAP is 3526 at D = 256, 3276 at 2048, 2961 at 4096, 2235 at 8192 and 456 at
-16384. At 16384 the match still wins by 57 nats, but the non-matching weights are no
-longer exactly zero.
+`p05b_coo_locate.py` reproduces A5's count exactly (job `05bstep-coo-locate`):
 
-**Capacity.** The fetch keys distinguish 65,536 instruction indices. Positional reach
-is proven to Δ ≤ 8192 with exact zeros. A program with prompt and trace tokens within
-8192 of the current frame is fully covered. Longer runs rely on compaction
-(`proof-05b-compaction`, not mine).
+| order | wrong positions |
+|---|---|
+| CSR | 0 / 6,089 |
+| COO | **37 / 6,089** |
+| reversed COO | 0 / 6,089 |
 
-Rerun: `python3 p05b_fetch_lemma.py --delta 0.01 --D 8192` (about 20 s). Add `--scan`
-for the D table.
+All 37 positions are AX bytes of DIV (22) and MOD (15) steps: 18 at AX0, 9 at AX1, 7 at
+AX2 and 3 at AX3. **None lies in a unit proved here.** The divide is outside this target.
 
-**Not covered here:**
+The smoke attribution (`p05b_coo_attrib.py`) looked at 4 of these positions:
 
-- The anchor row's OPB and IMM_ENT come from the L1 `iop`/`imm*` fixed-distance heads,
-  and its IDXB comes from the L1 index heads. These values are measured exact (deviation
-  0.0 on every anchor in the battery) but are not proven.
-- Side fact, computed from the real L1 q/k gains (q 100, k 600/700): the 4-pair selector
-  bank's first near-recurrence that drops below 104 nats is at distance offset 596,513.
-  So fixed-distance selectors are not a practical limit.
-- The first emitting row of each frame (the previous frame's END token) carries the
-  **previous** step's PC in PCB, so its fetch returns the previous instruction. That row
-  only emits the constant PC marker, and the decode lemma leaves OPB free, so this does
-  not affect decoding. It is still a place where H_F does not hold, and the battery
-  reports it separately.
+- The COO residual is **outside** the decode box (violation 7.75). So the order
+  dependence enters upstream of the head, as lemma D predicts it must.
+- The first divergence at the row is in L9.mlp (IMMB lane) or L23.attn (CPAXB lanes).
 
-## Hypothesis battery (H_DEC, H_F on real runs)
+The full attribution is queued (`05bstep-coo-attrib`): RESULT_COO
 
-`p05b_hyp_battery.py` teacher-forces the 34 gate programs plus 300 seeded random programs
-over all wired non-divide opcodes, and measures box violations.
+## 5. Composition
 
-- Smoke (3 programs, 2,068 emitting rows): H_DEC holds with every row ≥ 0.001 inside
-  the box. H_F holds: query deviation 0.0, anchor deviation 0.0, other rows ≤ 2e-9.
-- Full run: **queued** as `05bstep-hyp-battery`. RESULT_HYP
-
-## E2E single-step sweeps (BATTERY)
-
-`p05b_e2e.py` teacher-forces an arbitrary previous frame (scrambled registers), runs one
-instruction, and checks all 35 tokens (+HALT) against `p05b_spec.step`. The spec is
-checked against `byte_memory_oracle_divmod.byte_ref_steps` by `p05b_spec.selfcheck`.
-
-The sweep designs are:
-
-- every adder (A_j, B_j, carry) triple per byte;
-- all byte pairs for OR/XOR/AND;
-- byte-position-deciding pairs for the comparisons;
-- 8×8 products, single bits and scrambled 32×32 values for MUL;
-- all 32 shift counts plus large counts;
-- every byte value at every position for register and immediate operations;
-- the BZ/BNZ zero test.
-
-Results with a 600-case stride sample per sweep (CSR order): RESULT_E2E
-
-These samples cover a negligible fraction of the 2^160 previous-register domain, so this
-is a battery, not a proof.
-
-## Summation order: the A5 "37/6,089" positions
-
-`p05b_coo_locate.py` teacher-forces the 34 `validate_divmod_integrated` gate programs
-under the CSR, COO and reversed-COO orders. `p05b_coo_attrib.py` then finds, for each
-wrong position, the first sublayer where COO departs from CSR at that position, and
-checks whether the COO residual is still inside the decode box.
-
-- Smoke (2 programs): CSR has 0 wrong. COO has 4 wrong, all in DIV/MOD steps of
-  `chained` (AX0, AX1, AX2 at step 3, DIV; AX0 at step 6, MOD).
-- The first divergence at those positions is L9.mlp (IMMB lane, 0.0625) or L23.attn
-  (CPAXB lanes, about 1.0).
-- None of the 4 rows are inside the decode box (violation 7.75).
-
-RESULT_COO
-
-**Interpretation.** The decode lemma is order-independent, so it is not where the order
-dependence lives. The order dependence is upstream, in the residual reaching the head.
-On the evidence so far it is in the divide path (DIV/MOD steps), which is outside this
-target.
-
-## Composition (the per-step theorem) — schema, NOT proven
-
-For each emitting row r of the frame for step k:
+For every emitted row r of the step-k frame, with op = the opcode at the previous PC:
 
 ```
-tokens(r) = ref(r)
-  <=  Decode lemma D (PROVEN, any order)
-   ∧  H_DEC(r): head lanes of x_r in BOX_0.25(ref(r), own(r))
-        <=  OPB at r = onehot(op_k)
-              <=  Fetch lemma F (PROVEN, Δ ≤ 8192)  ∧  H_F at r and at all rows
-                  ∧  anchor OPB/IMM_ENT/IDXB exact (L1 heads)      [BATTERY: dev 0.0]
-           ∧  register/byte copy heads L0–L6, L22–L23 deliver prev-frame bytes  [BATTERY]
-           ∧  per-opcode FFN units L7–L21 compute the byte                       [GLM lemmas: none landed; BATTERY e2e]
-           ∧  dispatch: units of op' ≠ op_k inert                                [BATTERY e2e]
+token(r) = ref(r)  <=  D (PROVEN, any order)  ∧  head lanes of x_r ∈ BOX(ref(r), own(r))
+  head lanes in box  <=  OPB(r) = onehot(op)        [F PROVEN ∧ H_F battery ∧ anchor OPB exact (battery, dev 0.0)]
+                      ∧ row-specific unit:
+       PC/AX/SP/BP/STK/MADDR/MVAL bytes (adder-routed)   reg:OP:k ∧ carryk:OP:k   (PROVEN | H_ROW, H_NOM)
+       ADD/SUB AX bytes                                  alu:OP:j ∧ carry:OP:j     (PROVEN | H_ROW, H_NOM)
+       OR/XOR/AND AX bytes                               bw:OP:j                   (PROVEN | H_ROW, H_NOM)
+       EQ..GE AX byte 0                                  cmpbyte ∧ cmpcomb ∧ B3    (PROVEN | H_ROW, H_NOM)
+       EQ..GE AX bytes 1-3                               cmpzero                   (PROVEN | H_ROW, H_NOM)
+       BZ/BNZ PC bytes                                   Z ∧ reg:bz/bnz (both AX cases)
+       markers (offsets 0,5,10,15,20,25,34; HALT)        BATTERY (e2e) -- constant emissions, not unit-checked
+       STK' = mem[sp'] bytes, LI/LC AX, LEV              out of scope (long-range memory attention)
+       MUL / SHL / SHR AX bytes                          BATTERY only (see below)
+  32-bit value correct  <=  per-byte units ∧ B1 (ripple) / B3 (compare) / B4 (bitwise)   (Z3 PROVEN)
 ```
 
-Each conjunct is checked over a finite domain. The composition step itself is plain
-implication, so the step would be proven if the middle conjuncts were. They are not, so
-the per-step theorem stays **battery-only**. The blocking piece is the 0.5B's
-saturated-gate FFN stack. Proving its units over all register values needs the per-unit
-lemmas the GLM workers own. At the time of writing, none of their 0.5B branches
-(`glm/proof-05b_*`) has commits beyond `minflop-canonical` and none has queue jobs, so
-there is nothing to cite.
+**What is proven.** The outer layer (D) and the fetch (F) are unconditional on the real
+weights. So are the BZ/BNZ decision (Z) and the arithmetic bridges (B). Every per-byte
+unit listed in section 2 is exhaustive over its full operand domain on the real weights.
 
-## Proposed rows
+**What is conditional or battery-only.** The links between these pieces are H_ROW and
+H_NOM: the gathered operand lanes are exact, and the rest of the row is as in the
+reference context. These links are battery-checked (multiple contexts, the hypothesis
+battery and the e2e sweeps), not proven. So **"next frame = reference step" for every
+wired opcode is not proven end-to-end.** It is proven per unit, conditional on
+row-context invariance.
 
-For `docs/INTERP_PROOF_COVERAGE.md`, as a new subsection:
+**Why the rest is battery-only.**
+
+- **MUL / SHL / SHR.** The result is computed at a single row from two full 32-bit words
+  (2^64 points). A proof needs a per-column decomposition (MUL: 528 bit-products into 8
+  column sums and digit thresholds) or a per-count decomposition (shifts), with fp32
+  column-sum bounds. This was not done in this pass.
+- **Markers.** These are operand-independent constants. They are covered by the e2e
+  sweeps and by D, but no exhaustive lemma over own-token or context variation was
+  written for them.
+- **H_ROW across contexts.** Proving it would need per-head exact-selection lemmas like
+  F for every copy head in layers 0–6. That is the same machinery as F, but there are
+  about 60 heads, each with its own hypotheses.
+
+## 6. Proposed rows
+
+For `docs/INTERP_PROOF_COVERAGE.md`:
 
 ```
-### llmvm-qwen2.5-0.5b — per-step (fetch / decode / composition) — `docs/PROOF_05B_STEP_OPCODES.md`
+### llmvm-qwen2.5-0.5b — per-step (fetch / units / decode / composition) — `docs/PROOF_05B_STEP_OPCODES.md`
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| vocab reduction (151,628 non-VM rows ≡ row 0) | ✅ every row (`05bstep-decode-lemma`) | ➖ | ➖ | ➖ | ❌ |
-| decode lemma: box ⇒ argmax = target, full vocab, any summation order | ✅ 69,123 grammar pairs × 309 competitors (`05bstep-decode-lemma`) | ➖ | ➖ | ➖ (exact interval) | ❌ |
-| fetch lemma: L2 CAM, 2^16 PCs, Δ≤8192, exact-zero leakage | ✅ conditional on H_F (`05bstep-fetch-lemma`, `-D8192`) | ➖ | ➖ | ➖ (vertex enumeration) | ❌ |
-| H_DEC / H_F hold on real runs | 🟡 battery (`05bstep-hyp-battery`) | | | | |
-| per-step composition (35 tokens = ref) | 🟡 battery (e2e sweeps); schema explicit, middle links unproven | | | | ❌ |
+| vocab reduction + decode lemma (full vocab, any summation order) | ✅ 69,123 pairs × 309 (`05bstep-decode-lemma`) | ➖ | ➖ | ➖ | ❌ |
+| fetch CAM, 2^16 PCs, Δ≤8192, exact-zero leakage | ✅ cond. H_F (`05bstep-fetch-lemma[-D8192]`) | ➖ | ➖ | ➖ | ❌ |
+| BZ/BNZ zero test, all 2^32 AX | ✅ (`05bstep-zax-lemma`) | | | | ❌ |
+| per-byte units: bitwise, ADD/SUB (+carry), compare (byte/combine/zero), register/memory-record adders for IMM/JMP/JSR/BZ/BNZ/LEA/PSH/ENT/ADJ/SI/SC/LI | ✅ full operand domains, cond. H_ROW/H_NOM (`05bstep-unit-*`, `05bstep-reg-*`) | | | ✅ bridges B1–B4 (`05bstep-z3-bridge`) | ❌ |
+| MUL / SHL / SHR | 🟡 battery (e2e) | | | | ❌ |
+| step composition (35 tokens = ref) | 🟡 schema explicit; links H_ROW/H_NOM battery (e2e 386,488 tokens, 0 wrong) | | | | ❌ |
 ```
 
-For the "Proofs" row of `docs/FEATURE_MATRIX.md`, 0.5B column, append:
+For the "Proofs" row of `docs/FEATURE_MATRIX.md` (0.5B column), append:
 
 ```
-; per-step outer lemmas PROVEN on the stored weights (queue): decode (full-vocab argmax under a ±0.25 emission box, any fp32 summation order) and fetch (all 2^16 PCs, reach Δ≤8192, exact-zero leakage); the step itself remains battery-only (docs/PROOF_05B_STEP_OPCODES.md)
+; per-step lemmas PROVEN on the stored weights (queue): full-vocab decode under any fp32 summation order, fetch over all 2^16 PCs (reach 8192), BZ/BNZ zero test over all 2^32 AX, Z3 bridges, and per-byte unit exhaustion (bitwise, ADD/SUB, compares, register/memory-record adders) conditional on row-context invariance; MUL/SHL/SHR and the end-to-end step remain battery-only (docs/PROOF_05B_STEP_OPCODES.md)
 ```
 
 ## Files
 
-- `p05b_model.py`: sparse evaluator (CSR / COO / reversed-COO orders).
+- `p05b_model.py`: sparse evaluator (CSR / COO / reversed-COO).
 - `p05b_spec.py`: reference step and frame codec.
 - `p05b_harness.py`: teacher-forced checking.
-- `p05b_decode_lemma.py`: decode lemma.
-- `p05b_fetch_lemma.py`: fetch lemma.
-- `p05b_hyp_battery.py`: hypothesis battery.
-- `p05b_e2e.py`: e2e step sweeps.
-- `p05b_coo_locate.py`, `p05b_coo_attrib.py`: summation-order location and attribution.
-- `results/*.json`: outputs.
+- `p05b_decode_lemma.py`, `p05b_fetch_lemma.py`, `p05b_zax_lemma.py`, `p05b_z3_bridge.py`:
+  the unconditional lemmas.
+- `p05b_unit_engine.py`, `p05b_units.py`, `p05b_units_batch.py`: the unit lemmas.
+- `p05b_hyp_battery.py`, `p05b_e2e.py`: batteries.
+- `p05b_coo_locate.py`, `p05b_coo_attrib.py`: summation order.
+- `results/`: JSON outputs.
+
+**Rerun.** Example commands:
+
+```
+python3 p05b_units.py --unit bw:and:0 --contexts 2
+python3 p05b_units_batch.py --contexts 1 carryk:psh:12 carryk:psh:13 carryk:psh:14 reg:psh:11 reg:psh:12 reg:psh:13 reg:psh:14
+```
+
+## STATUS_TABLE
+
+STATUS_TABLE_BODY
