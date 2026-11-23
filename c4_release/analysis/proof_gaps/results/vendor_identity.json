@@ -1,0 +1,229 @@
+{
+ "fp64": {
+  "ok": true,
+  "rows": [
+   {
+    "research": "c4_min/isa.py",
+    "package": "isa.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "2389fe55 2026-08-05T21:50:43-04:00"
+   },
+   {
+    "research": "c4_min/opconfig.py",
+    "package": "opconfig.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "9d9ce2a1 2026-08-08T13:13:53-04:00"
+   },
+   {
+    "research": "c4_min/nibble_runtime.py",
+    "package": "nibble_runtime.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "91aa67e9 2026-11-13T14:31:30-05:00"
+   },
+   {
+    "research": "c4_min/nibble_filesys.py",
+    "package": "nibble_filesys.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "249497dc 2026-09-10T19:51:06-04:00"
+   },
+   {
+    "research": "c4_min/nibble_io_position.py",
+    "package": "nibble_io_position.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "249497dc 2026-09-10T19:51:06-04:00"
+   },
+   {
+    "research": "c4_min/blogspec_model.py",
+    "package": "blogspec_model.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1d380722 2026-08-03T22:00:43-04:00"
+   },
+   {
+    "research": "examples/clever_vm_runtime.py",
+    "package": "vm_runtime.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1b3b9a34 2026-11-13T10:58:43-05:00"
+   },
+   {
+    "research": "examples/clever_vm_fullisa.py",
+    "package": "vm_fullisa.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "fb6859c0 2026-11-13T11:03:53-05:00"
+   },
+   {
+    "research": "examples/clever_realtime_cells.py",
+    "package": "cells.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "8f835da3 2026-10-15T13:37:24-04:00"
+   },
+   {
+    "research": "examples/clever_fp64_whole_runtime.py",
+    "package": "fp64_whole.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1b3b9a34 2026-11-13T10:58:43-05:00"
+   },
+   {
+    "research": "src/compiler32.py",
+    "package": "compiler32.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1063407d 2026-09-10T16:28:31-04:00"
+   },
+   {
+    "research": "c4_min/nibble_rope.py",
+    "package": "nibble_rope.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "249497dc 2026-09-10T19:51:06-04:00"
+   },
+   {
+    "research": "c4_min/flash_softmax1.py",
+    "package": "flash_softmax1.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1d380722 2026-08-03T22:00:43-04:00"
+   },
+   {
+    "research": "examples/clever_fp32_fullops.py",
+    "package": "limbs.py",
+    "kind": "partial",
+    "defs": 12,
+    "identical": true,
+    "last_commit": "1063407d 2026-09-10T16:28:31-04:00"
+   },
+   {
+    "research": "examples/coreutils_on_minflop_cpu.py",
+    "package": "abi.py",
+    "kind": "partial",
+    "defs": 14,
+    "identical": true,
+    "last_commit": "91aa67e9 2026-11-13T14:31:30-05:00"
+   }
+  ],
+  "pkg_root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-coverage-gaps/hf_release/c4-vm-minflop"
+ },
+ "fp32": {
+  "ok": true,
+  "rows": [
+   {
+    "research": "c4_min/isa.py",
+    "package": "isa.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "2389fe55 2026-08-05T21:50:43-04:00"
+   },
+   {
+    "research": "c4_min/opconfig.py",
+    "package": "opconfig.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "9d9ce2a1 2026-08-08T13:13:53-04:00"
+   },
+   {
+    "research": "c4_min/nibble_runtime.py",
+    "package": "nibble_runtime.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "91aa67e9 2026-11-13T14:31:30-05:00"
+   },
+   {
+    "research": "c4_min/nibble_filesys.py",
+    "package": "nibble_filesys.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "249497dc 2026-09-10T19:51:06-04:00"
+   },
+   {
+    "research": "c4_min/nibble_io_position.py",
+    "package": "nibble_io_position.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "249497dc 2026-09-10T19:51:06-04:00"
+   },
+   {
+    "research": "c4_min/blogspec_model.py",
+    "package": "blogspec_model.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1d380722 2026-08-03T22:00:43-04:00"
+   },
+   {
+    "research": "examples/clever_vm_runtime.py",
+    "package": "vm_runtime.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1b3b9a34 2026-11-13T10:58:43-05:00"
+   },
+   {
+    "research": "examples/clever_vm_fullisa.py",
+    "package": "vm_fullisa.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "fb6859c0 2026-11-13T11:03:53-05:00"
+   },
+   {
+    "research": "examples/clever_realtime_cells.py",
+    "package": "cells.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "8f835da3 2026-10-15T13:37:24-04:00"
+   },
+   {
+    "research": "examples/clever_minflop_fp32_runtime.py",
+    "package": "fp32_limb.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "daea0094 2026-11-13T11:01:30-05:00"
+   },
+   {
+    "research": "src/compiler32.py",
+    "package": "compiler32.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1063407d 2026-09-10T16:28:31-04:00"
+   },
+   {
+    "research": "c4_min/nibble_rope.py",
+    "package": "nibble_rope.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "249497dc 2026-09-10T19:51:06-04:00"
+   },
+   {
+    "research": "c4_min/flash_softmax1.py",
+    "package": "flash_softmax1.py",
+    "kind": "whole",
+    "identical": true,
+    "last_commit": "1d380722 2026-08-03T22:00:43-04:00"
+   },
+   {
+    "research": "examples/clever_fp32_fullops.py",
+    "package": "limbs.py",
+    "kind": "partial",
+    "defs": 12,
+    "identical": true,
+    "last_commit": "1063407d 2026-09-10T16:28:31-04:00"
+   },
+   {
+    "research": "examples/coreutils_on_minflop_cpu.py",
+    "package": "abi.py",
+    "kind": "partial",
+    "defs": 14,
+    "identical": true,
+    "last_commit": "91aa67e9 2026-11-13T14:31:30-05:00"
+   }
+  ],
+  "pkg_root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "note": "compared against THIS branch's research sources"
+ }
+}
