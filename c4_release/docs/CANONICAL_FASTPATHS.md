@@ -2,7 +2,7 @@
 
 *[draft — AI-written, pending review]*
 
-Branch `perf/canonical-fastpaths` (off `minflop-canonical` `9b9c9469`), 2026-11-23.
+Branch `perf/canonical-fastpaths` (off `minflop-canonical` `9b9c9469`, with `minflop-canonical` `8889f499` merged in for the context-compaction loop), 2026-11-23.
 Scope: `llmvm-fp64`, `llmvm-fp32`, `llmvm-qwen2.5-0.5b`. Every speed technique built on
 earlier substrates is listed with its status on each of the three. No stored weight and no
 package default path was changed; everything new is an opt-in runner
@@ -28,11 +28,11 @@ before this work; numbers cited, not re-run) · **not ported** · **n/a** (with 
 | Sorted / integer-CAM memory reads | **exists** in the shipped runtime (exact lookup checked equal to the softmax cell) and as the tier-2 bounded write-log | **exists**, same | n/a — memory reads ARE attention over emitted MEM rows; a host lookup would supply a host-computed value (forbidden). The exact analogue, attention restricted to non-zero key dimensions, is in the new runner |
 | Fused attention / fused emit / megakernel | **exists**: the tier-2 core is one fused step function | **exists**, same core | **partly (new, measured)**: q/k/v applied as one stacked map, gate/up as one, dead heads and dead MLP units dropped, vocabulary scored over its 309 distinct rows. A single hand-fused kernel is **not ported** |
 | CUDA graphs | **exists**: verify step replayed, up to 1.44M accepted steps/s verify-only | **exists**: 660K verify-only | **measured (new)**: one token for all lanes is a static sync-free graph; 5.3–5.9 ms per token at B=1 vs 40 ms plain (25.0 → 170 tok/s on the same GPU, same programs) |
-| `torch.compile` | not ported (graph replay already removes the dispatch cost in tier-2) | not ported | **attempted, not measured**: Inductor's C++ backend cannot link on this host (`ld: cannot find -lgcc_s`); flag `--compile` is left in the runner |
+| `torch.compile` | not ported (graph replay already removes the dispatch cost in tier-2) | not ported | **measured, no gain**: GPU, `--graph --compile` (Inductor/Triton kernels captured in the CUDA graph) 3/3 programs token-exact, 5.9–6.5 ms per token vs 5.3–5.9 ms graph-only, plus 84–95 s of compilation per new KV capacity. Needs `LIBRARY_PATH` pointing at a `libgcc_s.so` symlink (the host lacks the dev link). CPU Inductor segfaults on this host (gcc 16.1, torch 2.7) |
 | Speculate-and-verify (reference VM drafts, model verifies every accepted step) | **exists**: 140–346K accepted steps/s end to end, 1096/1096 per-step | **exists**: up to 252K end to end, 1096/1096 per-step | **exists (other agent, `perf/vm-specdecode` `8dd6e4a4`)**: teacher-forced verify, 88/88 at batch 1 × chunk 512, 41–44 accepted steps/s (1,454–1,545 tok/s) on a shared GPU; larger batch × chunk shapes flip DIV/MOD verdicts (82/88, 77/88), so only the gated shape is usable. Not combined with the new runner |
 | Pipelined verify (draft and verify overlapped) | **not ported**: end-to-end is bound by the single Python draft (21.6 s draft vs 1.56 s verify in the 65,536-lane run) | **not ported**, same | **not ported** |
 | Step-fold (DRAWPATCH-style superinstructions) | n/a under the release rule — it adds opcodes, i.e. changes the stored model and the ISA; Doom-specific work is owned elsewhere | n/a, same | n/a, same |
-| Context compaction (long runs) | n/a — no context | n/a | **exists (other agent, `feat/vm-longrun` `12cd8ece`)**: 100,066 tokens / 2,859 steps with 12 compactions exact, 6,805 s on a shared GPU (14.7 tok/s); host selects which emitted frames stay visible. Not combined with the new runner (**not ported**) |
+| Context compaction (long runs) | n/a — no context | n/a | **measured (ported to the lean runner)**: `--stage longrun` drives the landed loop (`autonomous_longrun.run_longrun`, `8889f499`) unchanged with the lean forward. Forced every 20 frames: corpus88 **88/88**, 130,218 tokens, 148 compactions. 1,096-corpus programs longer than the 32,768 window: @@LR1096@@. `loop_mix` n=60 (100,066 tokens): **exact**, 12 compactions, max context 8,969 (same as the plain run), 3,615 s on one contended CPU thread (27.7 tok/s) vs 6,805 s plain on a shared GPU. Host-side frame selection (see AUTONOMOUS_VM_LONGRUN.md) |
 | fp16 / bf16 / quantised execution | n/a — one 32-bit value per float64 needs the 53-bit mantissa | n/a — float32 half-limbs need the 24-bit mantissa | **measured negative**: bfloat16 4/11 battery programs, float16 0/11. float64 passes 11/11 but is slower (9.4 vs 38.6 tok/s, dense CPU lanes) |
 | Per-opcode gather / activation-conditional sparsity (d3200 levers) | n/a | n/a | **not ported**: MLP gates are smooth SiLU, so skipping a unit for an "inactive" opcode drops a small non-zero term; needs its own exactness gate |
 | Many independent processes | **exists**: digest-linked segments (Doom title, 47 processes) | serial only | **measured**: 8 single-thread CPU processes ran the 88 gate at 193 tok/s aggregate |
@@ -53,13 +53,15 @@ runner's own argmax.
 | lean (`--linear csr --attn compact --head dedup`) | CPU, 1 thread | 1 | 70 (same 283 tokens, 4.04 s); 76–80 on the 11-program battery | 2.0–2.3 | battery 11/11; **88/88, 3,718/3,718 steps, 130,218 tokens** | 8 processes ran the 88 gate at 44.8 tok/s each, 193 aggregate, RSS ≤ 0.66 GB each; contended |
 | lean, steady state by context | CPU, 1 thread | 1 | 71.6 at 600 positions · 56.6 at 4,000 · 24.7 at 15,784 | 2.05 · 1.62 · 0.70 | timed tokens exact | 14.0 / 17.7 / 40.6 ms per token |
 | lean lanes | CPU, 1 thread | 11 | 190–208 | 5.4–5.9 | battery 11/11 | 26 ms per 11-lane forward |
-| lean lanes | CPU, 1 thread × 8 processes | 16 | @@C1096_RATE@@ | | @@C1096_GATE@@ | full 1,096 corpus |
+| lean lanes | CPU, 1 thread × 8 processes | 16 | 54.3–56.2 per process, **425 aggregate** (1,282,018 tokens in 3,019 s wall) | 12.1 aggregate | **1053/1053, 36,599 steps** | the 1,053 programs of the 1,096 corpus with ≤ 9,000 trace tokens; RSS ≤ 0.96 GB each; load average 148–182 |
+| lean lanes + CUDA graph, growing capacity | GPU 1 | 8 | @@GT9000_RATE@@ | | @@GT9000_GATE@@ | the 35 programs with 9,000 < trace tokens and prompt + trace ≤ 32,768 |
+| lean + compaction (`--stage longrun`) | CPU, 1 thread × 4 processes | 1 | 26.5–30.9 per process | | **88/88** with compaction forced every 20 frames | prefill after each compaction is included in the time |
 | plain `run_ar` | GPU 0 | 1 | 25.0 | 0.71 | 3/3 identical to lean, 3/3 equal reference | 6,338 tokens in 253.5 s; GPU at 25–49 % from other jobs, 21–24 GB used |
 | lean eager (`--linear dense`) | GPU 0 | 1 | 34.7 | 0.99 | 3/3 | same programs, 182.7 s — eager GPU is dispatch-bound, little gain |
 | lean lanes + CUDA graph | GPU 0 | 1 | **170** | **4.9** | 3/3 | same programs; 5.3–5.9 ms per token; GPU 31–100 % from other jobs |
 | lean lanes + CUDA graph, fixed capacity | GPU 0 | 22 | 812–908 on the three short batches; **123 over the whole 88** | 3.5 overall | **88/88, 130,218 tokens** | 1,060 s total vs 2,955 s for the plain validator run on a shared GPU. The last batch (22 longest, 16K positions, lanes of unequal length) ran at 65 ms per forward and 31 % useful lane slots; GPU 100 % from other jobs |
-| lean lanes + CUDA graph, growing capacity | GPU 0 | 22 | @@G22_RATE@@ | | @@G22_GATE@@ | |
-| lean lanes + CUDA graph, growing capacity | GPU 0 | 88 | @@G88_RATE@@ | | @@G88_GATE@@ | |
+| lean lanes + CUDA graph, growing capacity | GPU 0 | 22 | 772 · 1,957 · 1,706 on the three short batches (5.3–7.4 ms per forward) | | 66/66 | the fourth batch (22 longest) was not run: 2.9 GB did not become free on GPU 0 within 30 min. Rerun as 2 × 11 lanes: @@LONG22@@ |
+| lean lanes + CUDA graph | GPU 0 | 88 | not run | | | 7.1 GB never became free on GPU 0 within 30 min (other jobs) |
 | teacher-forced draft→verify (other agent) | GPU 0 | 1, chunk 512 | 1,454–1,545 accepted | 41–44 accepted | 88/88, streams equal the recorded AR | not autonomous generation: verifies a reference draft |
 
 Precision experiment (lean dense, CPU, 11-program battery): float32 11/11 · float64 11/11 ·
@@ -73,7 +75,7 @@ On GPU the dense form is used (sparse CUDA kernels are not graph-capturable).
 
 | path | fp64 | fp32 | source |
 |---|---|---|---|
-| plain shipped runtime, CPU 1 thread, today (contended, load 47–177) | 294 / 362 / 400 steps/s (arith / loop_sum_1000 / fib_15), output equal to the Python reference | 16.0 / 16.8 steps/s (arith / loop_sum_1000) | `analysis/canonical_fastpaths/logs/bench_cpu.log` (`bench_cpu.py`); the remaining fp32 programs were still running at write-up |
+| plain shipped runtime, CPU 1 thread, today (contended, load 47–182) | 294 / 362 / 400 / 220 steps/s (arith / loop_sum_1000 / fib_15 / sort_20), output equal to the Python reference | 16.0 / 16.8 / 13.9 / 12.8 steps/s, same programs, all equal | `analysis/canonical_fastpaths/minparam_plain_cpu_2026_11_23.json` (`bench_cpu.py`) |
 | same, quiet machine 2026-11-18 | 793–810 | 43.1–44.5 | `analysis/bench_variants/cpu_2026_11_18.json` |
 | stock spec-decode harness, CPU, B=256 | 13,777 accepted steps/s | — | `docs/SPECDECODE_E2E_THROUGHPUT.md` |
 | tier-2 sync-free core, shared GPU 1, graph replay | 1.44M verify-only; 140–346K end to end | 660K verify-only; 252K end to end | `analysis/specdecode/results_tier2_bench_*` (not re-run) |
@@ -115,10 +117,12 @@ wherever zeros were removed. This model is exact only at float32-ulp resolution
 |---|---|
 | CPU, CSR, grouped attention (all 64 dims), B=1 | 88/88 |
 | CPU, CSR, compact attention, B=1 | battery 11/11, 88/88; streams identical to plain `run_ar` on 3/3 (1 thread) and 5/5 (8 threads) |
-| CPU, CSR, compact, lanes (11, 16) | battery 11/11; 1,096 corpus: @@C1096_GATE@@ |
+| CPU, CSR, compact, lanes (11, 16) | battery 11/11; 1,096 corpus 1053/1053 (all programs ≤ 9,000 trace tokens) |
+| CPU, CSR, compact, B=1, chunked prefill + compaction | corpus88 88/88 (forced every 20); 1,096 > 32,768: @@LR1096@@ |
 | CPU, dense sub-matrices, lanes 11 | battery 11/11 |
 | GPU, dense, eager B=1 | 3/3 identical to plain GPU `run_ar` |
-| GPU, dense, CUDA graph, B=1 / 22 / 88 | 3/3 · 88/88 (fixed capacity) · @@G22_GATE@@ (growing, 22) · @@G88_GATE@@ (88) |
+| GPU, dense, CUDA graph, B=1 / 8 / 22 | 3/3 · @@GT9000_GATE@@ (1,096 long programs, 8 lanes) · 88/88 (fixed capacity) and 66/66 + @@LONG22@@ (growing) |
+| GPU, dense, CUDA graph + `torch.compile`, B=1 | 3/3 |
 
 Not gated: `--attn stock` beyond one 149-step program; `--head full` beyond the same
 program; any other lane count; any GPU other than the RTX A5000s here.
@@ -150,8 +154,8 @@ fp64 / fp32 fast paths are unchanged: `analysis/specdecode/run_tier2.py`
 
 ## 5. Not done
 
-* Lean runner + draft→verify, and lean runner + context compaction, are not combined. Both
-  exist separately on other branches.
+* Lean runner + draft→verify is not combined (the teacher-forced verifier lives on
+  `perf/vm-specdecode`). Lean runner + compaction is combined, at batch 1 only (no lanes).
 * No quiet-GPU timing. The graph path's per-token time (5.3–5.9 ms at B=1) was taken while
   other jobs held the GPU; the uncontended figure is unknown.
 * Lanes of unequal length waste slots (31 % useful in the longest batch); there is no lane
