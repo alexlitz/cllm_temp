@@ -1,0 +1,110 @@
+{
+ "stage": "longrun",
+ "set": "corpus1096",
+ "model_source": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/speculation-all/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+ "model_source_sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce",
+ "npz": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/speculation-all/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz",
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "config": {
+  "device": "cpu",
+  "linear": "csr",
+  "threads": 1,
+  "batch": 1,
+  "S": 140,
+  "sync": 4,
+  "graph": false,
+  "rowblock": 0,
+  "attn_kernel": "bmm",
+  "shard": [
+   0,
+   4
+  ]
+ },
+ "load_seconds": 1.433500312268734,
+ "host_start": {
+  "loadavg": [
+   78.89794921875,
+   89.1435546875,
+   71.51513671875
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 5634,
+    "util_pct": 0
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 9192,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 2,
+ "exact": 2,
+ "tokens": 153652,
+ "seconds": 3072.5756423640996,
+ "tokens_per_s": 50.00755648826831,
+ "compactions": 21,
+ "not_exact": [],
+ "rows": [
+  {
+   "id": 738,
+   "desc": "rec_fib_13: fib(8)",
+   "tokens": 42176,
+   "emitted": 42176,
+   "exact": true,
+   "first_bad_token": null,
+   "termination": "halt",
+   "compactions": 5,
+   "max_context": 8985,
+   "rounds": 303,
+   "accepted_draft_tokens": 41868,
+   "seconds": 587.9022814352065,
+   "tokens_per_s": 71.739813455118
+  },
+  {
+   "id": 737,
+   "desc": "rec_fib_12: fib(10)",
+   "tokens": 111476,
+   "emitted": 111476,
+   "exact": true,
+   "first_bad_token": null,
+   "termination": "halt",
+   "compactions": 16,
+   "max_context": 8985,
+   "rounds": 802,
+   "accepted_draft_tokens": 110657,
+   "seconds": 2484.673360928893,
+   "tokens_per_s": 44.865454652085454
+  }
+ ],
+ "host_end": {
+  "loadavg": [
+   140.98828125,
+   125.8876953125,
+   118.59375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 8323,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 8062,
+    "util_pct": 29
+   }
+  ]
+ },
+ "peak_rss_mib": 1478.61328125
+}

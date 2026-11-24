@@ -21,7 +21,7 @@ for the 0.5B, and the shipped `step()` at B=1 for fp64/fp32. "Lean plain" is the
 lean runner's one-token loop (`fast_qwen05b.py`), the previous fast path. "Spec" is the
 sound speculative path from this branch.
 
-### llmvm-qwen2.5-0.5b (35 tokens per VM step)
+### llmvm-qwen2.5-0.5b (35 tokens per VM step; all numbers for the canonical v1 weights, state dict `5bccf8bb…`)
 
 | workload | device | plain (package) | lean plain | **spec** | output check |
 |---|---|---|---|---|---|
@@ -30,8 +30,8 @@ sound speculative path from this branch.
 | 1,096 corpus, the 1,053 programs ≤ 9,000 trace tokens (1,282,018 tokens, 36,599 steps) | GPU 0 | not run (≈14 h at 25 tok/s) | CPU 8×16 lanes: 3,019 s, 425 tok/s aggregate | **195 s, 6,569 tok/s** (64 lanes, S=140, rowblock 140, graph) | 1053/1053 == reference |
 | same 1,053 programs | CPU, 6 processes × 1 thread, B=4 | — | 8 processes: 425 tok/s aggregate | about 540 tok/s aggregate (90 tok/s per process at load 72–115) | 1053/1053 == reference |
 | 8 corpus88 programs (71–3,851 tokens, 6,483 tokens) | CPU 1 thread, B=1 | 3 tok/s (2026-11-23) | 69 tok/s | **283 tok/s (4.1×)**; 8–17× on programs ≤ 841 tokens, 3.1× on the 3,851-token one | 8/8 spec == lean plain, 8/8 == reference |
-| 1,096 programs beyond the 32,768 window + the 6 that diverge uncompacted | CPU 1 thread, compaction | — | 26–42 tok/s per process | see §2.3 | see §2.3 |
-| 35 programs with 9,000–32,768 tokens | GPU 0, 8 lanes | — | 48.5 tok/s (29/35) | see §2.3 | see §2.3 |
+| 14 programs with compaction: the 8 beyond the 32,768 window (42K–293K tokens) + the 6 that diverge uncompacted (1,175,104 tokens) | CPU 1 thread per process, compaction at 9,000 tokens | — | 26–42 tok/s per process (longest, 293K tokens: 9,090 s) | **45–78 tok/s per process (longest: 5,895 s)** | **14/14 == reference** |
+| 35 programs with 9,000–32,768 tokens, no compaction (500,970 tokens) | GPU 0, 8 lanes | — | 48.5 tok/s, 10,337 s (29/35) | 90 tok/s, 5,559 s: the 3 batches without a divergent program ran in 22–41 s each (2.8–3.5K tok/s); the 2 with divergent programs took 2,601 + 2,864 s (§2.4) | 29/35 == reference; the 6 others diverge at **the same tokens as the plain package loop** (16,086 ×5, 15,596) and pass under compaction (row above) |
 
 ### llmvm-fp64 (accepted VM steps/s; sound rule C0–C7 on every step)
 
@@ -139,9 +139,17 @@ Results: `analysis/speculation_all/results/q05b_adversarial_cpu.json`.
   968 vs 19.3 tok/s (50×) and vs 204 tok/s for the lean CUDA-graph one-token loop (4.7×).
 * **1,096 corpus, programs ≤ 9,000 trace tokens (1,053)**: GPU 1053/1053 == reference
   (64 lanes, rowblock 140; 195 s); CPU 1053/1053 (6 processes × B=4, 1 thread).
-* **1,096 corpus, 35 programs of 9,000–32,768 tokens, GPU 8 lanes**: LONGPART.
+* **1,096 corpus, 35 programs of 9,000–32,768 tokens, GPU 8 lanes**: 29/35 == reference; the
+  6 others first differ at tokens 16,086 (five copies of rec_fib(7)) and 15,596 (id 746) —
+  exactly where the plain package `run_ar` first differs (`q05b_plain_cpu_id727_16200tok.json`,
+  `q05b_plain_cpu_id746.json`), i.e. the model's reach without compaction.
 * **Compaction (`--stage longrun`, 9,000-token trigger, CPU 1 thread, host engine S=140)**:
-  LONGRUN.
+  14/14 exact (the 8 programs beyond the window, 42K–293K tokens, 5–46 compactions each,
+  and the 6 above, 1–3 compactions), 1,175,104 tokens, 45–78 tok/s per process at load
+  ~110 vs 26–42 for lean compaction (CANONICAL_FASTPATHS). The compaction-boundary
+  assertion never fired.
+* **Whole 1,096 corpus**: 1,082 programs token-exact without compaction (1,053 + 29) and
+  the other 14 with it — **1096/1096**, the same split as the lean path, all on v1.
 * CPU B=1 bench (`--stage bench --bench-plain`, same process, back to back): 8 corpus88
   programs, plain lean 69 tok/s, spec 283 tok/s, 8/8 identical. Per-token cost at long
   context is attention FLOPs (a profile of one S=140 round at 2,285 positions: 73% in the
@@ -350,8 +358,8 @@ Columns: 0.5B · fp64 · fp32.
   arithmetic, and token-for-token equality with the plain loop is measured: corpus88 88/88
   identical to the recorded plain AR streams; 3/3 identical to the package run_ar on GPU;
   96/96 adversarial runs (7 wrong-draft kinds) identical to plain and package plain.
-  1,096 corpus: 1053/1053 (≤9,000 tokens) exact on GPU and CPU; LONGPART_FM; compaction
-  LONGRUN_FM. GPU B=1: 968 tok/s vs 19.3 package plain and 204 lean graph; GPU 64 lanes:
+  1,096 corpus 1096/1096 (1,082 uncompacted incl. 1053/1053 ≤9,000 tokens on GPU and
+  CPU; 14 with compaction); the 6 uncompacted misses diverge at the same tokens as plain. GPU B=1: 968 tok/s vs 19.3 package plain and 204 lean graph; GPU 64 lanes:
   6,569 tok/s on 1.28M tokens; CPU 1 thread: 283 vs 69 tok/s lean plain. Needs
   --rowblock on GPU (GEMM-shape DIV/MOD flips otherwise: 189/1,053 at B=64). Contended
   machine.`
@@ -393,9 +401,13 @@ the gated sets.`
 * Lanes + compaction are not combined: compaction runs host-driven at B=1.
 * fp64/fp32 rates varied up to about 2× between identical runs under this load.
   Medians of interleaved runs are quoted where available.
-* v2 0.5B rebuild: `--model-source` / `--npz` take the builder module and its sparse
-  export, so v2 is gated by pointing at its files. The `rebuild/05b-v2` branch had no
-  commits when this was written, so every number here is v1 (state dict `5bccf8bb…`).
+* **Build.** Every 0.5B number here is for **v1**, the canonical package weights (state
+  dict `5bccf8bb…`, `weights/llmvm_qwen05b.sparse.npz`, builder
+  `autonomous_qwen05b_divmod_endpark.py`). When this was finished, `rebuild/05b-v2` had a
+  candidate (`2a1b0264…`) that fails one gate and is not swapped into the package
+  (REBUILD_05B_V2.md). v1 therefore remains canonical. `--model-source` / `--npz` take a
+  builder module and its sparse export, so v2 is gated by pointing at its files. The
+  rowblock/S configuration must be re-gated for it.
 
 ## 7. Rerun
 
