@@ -1,0 +1,175 @@
+{
+ "rows": [
+  {
+   "tail": 2,
+   "n": 1,
+   "inputs": 4,
+   "checked": 3,
+   "precondition_excluded": 1
+  },
+  {
+   "tail": 2,
+   "n": 2,
+   "inputs": 16,
+   "checked": 9,
+   "precondition_excluded": 7
+  },
+  {
+   "tail": 2,
+   "n": 3,
+   "inputs": 64,
+   "checked": 30,
+   "precondition_excluded": 34
+  },
+  {
+   "tail": 2,
+   "n": 4,
+   "inputs": 256,
+   "checked": 102,
+   "precondition_excluded": 154
+  },
+  {
+   "tail": 2,
+   "n": 5,
+   "inputs": 1024,
+   "checked": 348,
+   "precondition_excluded": 676
+  },
+  {
+   "tail": 2,
+   "n": 6,
+   "inputs": 4096,
+   "checked": 1188,
+   "precondition_excluded": 2908
+  },
+  {
+   "tail": 2,
+   "n": 7,
+   "inputs": 16384,
+   "checked": 4056,
+   "precondition_excluded": 12328
+  },
+  {
+   "tail": 2,
+   "n": 8,
+   "inputs": 65536,
+   "checked": 13848,
+   "precondition_excluded": 51688
+  },
+  {
+   "tail": 2,
+   "n": 9,
+   "inputs": 262144,
+   "checked": 47280,
+   "precondition_excluded": 214864
+  },
+  {
+   "tail": 2,
+   "n": 10,
+   "inputs": 1048576,
+   "checked": 161424,
+   "precondition_excluded": 887152
+  },
+  {
+   "tail": 2,
+   "n": 11,
+   "inputs": 4194304,
+   "checked": 551136,
+   "precondition_excluded": 3643168
+  },
+  {
+   "tail": 2,
+   "n": 12,
+   "inputs": 16777216,
+   "checked": 1881696,
+   "precondition_excluded": 14895520
+  },
+  {
+   "tail": 3,
+   "n": 1,
+   "inputs": 4,
+   "checked": 3,
+   "precondition_excluded": 1
+  },
+  {
+   "tail": 3,
+   "n": 2,
+   "inputs": 16,
+   "checked": 9,
+   "precondition_excluded": 7
+  },
+  {
+   "tail": 3,
+   "n": 3,
+   "inputs": 64,
+   "checked": 30,
+   "precondition_excluded": 34
+  },
+  {
+   "tail": 3,
+   "n": 4,
+   "inputs": 256,
+   "checked": 102,
+   "precondition_excluded": 154
+  },
+  {
+   "tail": 3,
+   "n": 5,
+   "inputs": 1024,
+   "checked": 348,
+   "precondition_excluded": 676
+  },
+  {
+   "tail": 3,
+   "n": 6,
+   "inputs": 4096,
+   "checked": 1188,
+   "precondition_excluded": 2908
+  },
+  {
+   "tail": 3,
+   "n": 7,
+   "inputs": 16384,
+   "checked": 4056,
+   "precondition_excluded": 12328
+  },
+  {
+   "tail": 3,
+   "n": 8,
+   "inputs": 65536,
+   "checked": 13848,
+   "precondition_excluded": 51688
+  },
+  {
+   "tail": 3,
+   "n": 9,
+   "inputs": 262144,
+   "checked": 47280,
+   "precondition_excluded": 214864
+  },
+  {
+   "tail": 3,
+   "n": 10,
+   "inputs": 1048576,
+   "checked": 161424,
+   "precondition_excluded": 887152
+  },
+  {
+   "tail": 3,
+   "n": 11,
+   "inputs": 4194304,
+   "checked": 551136,
+   "precondition_excluded": 3643168
+  },
+  {
+   "tail": 3,
+   "n": 12,
+   "inputs": 16777216,
+   "checked": 1881696,
+   "precondition_excluded": 14895520
+  }
+ ],
+ "total_checked": 5322240,
+ "ok": true,
+ "seconds": 143.3
+}

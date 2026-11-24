@@ -1,0 +1,100 @@
+{
+ "depth": 7,
+ "symbols": [
+  [
+   "N",
+   0
+  ],
+  [
+   "N",
+   4
+  ],
+  [
+   "W",
+   0
+  ],
+  [
+   "W",
+   2
+  ],
+  [
+   "W",
+   4
+  ],
+  [
+   "SI",
+   0
+  ],
+  [
+   "SI",
+   2
+  ],
+  [
+   "SC",
+   0
+  ],
+  [
+   "SC",
+   1
+  ],
+  [
+   "SC",
+   5
+  ]
+ ],
+ "addresses": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "runs": [
+  {
+   "select": "real",
+   "symset": "deep",
+   "depth": 9,
+   "tail": 3,
+   "traces": 585937,
+   "contexts": 779419,
+   "selections": 726709,
+   "max_ctx_set": 6,
+   "seconds": 128.3,
+   "counterexample": null
+  },
+  {
+   "select": "real",
+   "symset": "deep",
+   "depth": 9,
+   "tail": 2,
+   "traces": 585937,
+   "contexts": 809341,
+   "selections": 759607,
+   "max_ctx_set": 7,
+   "seconds": 159.7,
+   "counterexample": null
+  },
+  {
+   "select": "drop R4",
+   "symset": "no0",
+   "depth": 6,
+   "tail": 3,
+   "traces": 122222,
+   "contexts": 164086,
+   "selections": 146488,
+   "max_ctx_set": 3,
+   "seconds": 20.0,
+   "counterexample": null
+  }
+ ],
+ "r4_only_needed_for_bytes_0_3_bounded": true,
+ "ok": true
+}
