@@ -15,9 +15,9 @@ checks are **BATTERY**.
 | S1 | The shipped tier-2 acceptance rule (`verify_pack`: lane (pc,AX,SP,BP) == draft at every step) is sound against an arbitrary draft | concrete counterexamples, CPU, stock `step()` | **REFUTED**: 6 adversarial drafts are accepted with 0 divergences | `fastpath-adversarial` (queue verdict REFUTED, 85 s) |
 | S2 | A checkpoint verifier that enforces C0 (boot) + C1 (per-step registers) + C2 (seam registers) + C3 (seam memory) accepts only the serial trace, and its accepted prefix equals the serial prefix. Every proper subset of the checks, including the shipped C1-only rule, is unsound | Z3: unbounded induction with uninterpreted F, plus BMC over all F on 64 states, K≤4, S≤4 | **PROVEN** | `fastpath-control-z3` |
 | S3 | Lane step == serial step: DeviceLog == map semantics (R1), SHL/SHR copy == shipped (R2), no host data-dependent control flow (R5) | EXH on a small scope + Z3 + AST scan | **PROVEN** (R1 on its stated scope) | `fastpath-lane-refines` (queue verdict PROVEN, 319 s; R4 memo + R3 2^26 stride sample also 0 bad, BATTERY) |
-| S4 | The tier-2 `_recip` copy is bit-identical to the shipped `reciprocal_logsink_batched` for all 2^32 divisors | EXH in 16 disjoint shards | **queued** (earlier runs: a 2^26 stride sample, plus the top 2^16 shard in-session, gave 0 mismatches) | `fastpath-recip-shard-{00..15}of16` |
+| S4 | The tier-2 `_recip` copy is bit-identical to the shipped `reciprocal_logsink_batched` for all 2^32 divisors | EXH in 16 disjoint shards | **PROVEN**: all 16 shards PROVEN, 0 mismatches over all 2^32 divisors | `fastpath-recip-shard-{00..15}of16` |
 | S5 | The own-forward emulator C is an op-by-op transcription of the fp64 package step for 25 opcodes, with DIV/MOD restricted to divisor ≤ 32768 (exact ranges in §2) | Z3 translation validation of the whole generated source | **PROVEN** | `fastpath-ownforward-tv` (queue verdict PROVEN, 120 s) |
-| S6 | The own-forward emulator equals the machine on every program | concrete runs of the unchanged gate | **REFUTED** for SHR of a negative operand, for SHL with count ≥ 2^31 (both in `results_ownforward_counterexamples.json`), and for MOD with divisor > 32768 (Z3 witness 70000 % 40000 gives 161072) | `fastpath-ownforward-cex` (queued) |
+| S6 | The own-forward emulator equals the machine on every program | concrete runs of the unchanged gate | **REFUTED** for SHR of a negative operand, for SHL with count ≥ 2^31 and for MOD with divisor > 32768 (70000 % 40000 gives 161072), all three reproduced on the machine; positive-SHR control equal | `fastpath-ownforward-cex` (queue verdict REFUTED, 767 s) |
 | S7 | The sound rule `tier2_sound.sound_verify` (C0–C7) rejects every adversarial draft, and its accepted prefix equals the stock serial prefix | 9 concrete drafts | BATTERY (not a proof; the proof is S2 + S3/S4 + §1.4) | part of `fastpath-adversarial` |
 
 ## 1. Speculate-and-verify (tier-2, `analysis/specdecode/tier2_core.py`)
@@ -87,13 +87,13 @@ exactly these places:
 
 1. **Memory object:** a DeviceLog replaces the sorted CAM. R1: the real DeviceLog equals map semantics, checked exhaustively on K=4, addresses {0,4,8}, values {1,2}, all 2401 write sequences × 37 base tables, and the write beyond K is dropped. *Assumption, not machine-checked:* the code only compares addresses for equality, so this small scope stands in for the full domain. The write-count bound is K per lane by construction. **PROVEN on that scope** (`fastpath-lane-refines`).
 2. **Shift-family copy:** R2, Z3: equal to the shipped function for all 32-bit v and n, with every node fp64-exact. **PROVEN** (`fastpath-lane-refines`).
-3. **Reciprocal copy:** R3 / S4, all 2^32 divisors. **queued.**
+3. **Reciprocal copy:** R3 / S4, all 2^32 divisors. **PROVEN** (16/16 shards).
 4. **Read memo keyed on `id(q)`:** R4, an instrumented run of 541 steps with 0 bad hits. **BATTERY.** It is sound if no query tensor is freed and its id reused within one step. That is not proven.
 5. **I/O ops:** not lane-executable. This is check C4.
 6. **Address canonicality:** the lane must keep SP/BP integral in [0, 2^32−8) and write addresses in [0, 2^32), because outside that range the CAM's mod-2^32 masking differs from the raw float log (A5a/A5b). This is check C6.
 
 `sound_verify` adds C0, C2, C3, C4, C5, C6 and C7 (segment shape). Under C4 and C6 the
-remaining differences are items 1–4. With S3 PROVEN and S4 (queued) PROVEN, and R1's small-scope →
+remaining differences are items 1–4. With S3 and S4 PROVEN, and R1's small-scope →
 general step accepted, Theorem S gives: **every step accepted by `sound_verify` equals
 the stock serial fp64 machine.** That holds against an arbitrary draft, up to the R4
 memo assumption. B-lane batching is safe because every tensor op in `step_body` and
@@ -153,7 +153,7 @@ These were never exercised by the battery (6/6). Proposed fixes, not applied:
 |---|---|---|
 | `c4vm_minflop/abi.py:92` `ref_trace_compiler_abi` (`reference_run_c`) | exit/stdout oracle for test_corpus, test_selfemu, spec-decode program gating | BATTERY (W-O oracle-vs-anchor, 1,112 cases with 0 divergences after fixes; 1096 corpus) |
 | fp64 `Fp64WholeFullISAVM` / fp32 `Fp32LimbFullISAVM` (`run_c`) | the machines themselves; serial truth for tier-2 | per-op PROVEN (INTERP_DEPLOYED_PROOF EXH+Z3; INTERP_FP32LIMB_PROOF). The whole-trace induction is not mechanised. No check found that the vendored package equals the proved `examples/` revision |
-| `tier2_core.machine_draft` + `verify_pack` | per-step trace claim 84,908/84,908 | BATTERY; the rule is **unsound** against an arbitrary draft (§1). `sound_verify` + S2 give a proof modulo S3/S4 (queued) and R4 |
+| `tier2_core.machine_draft` + `verify_pack` | per-step trace claim 84,908/84,908 | BATTERY; the rule is **unsound** against an arbitrary draft (§1). `sound_verify` + S2 give a proof modulo R4 (memo, BATTERY) and R1's small-scope generalisation |
 | stock `step()` lockstep (`*_stock` rows) | second authority | BATTERY 1096/1096 + per-op proofs |
 | c4vm32 bridge (`bridge_c4vm32.py`) | ABI-iso state equality | BATTERY 1096; known semantic forks (signed DIV/MOD, `&63` shifts) not exercised |
 | own-forward emulator gate | real trace is the authority | the emulator is S5-PROVEN only on the stated op subset; S6 refuted |
@@ -185,7 +185,7 @@ INTERP_PROOF_COVERAGE.md, new section "Fast paths":
 |---|---|---|---|---|---|
 | tier-2 verify_pack soundness vs arbitrary draft | ❌ REFUTED (6 adversarial drafts accepted; spec_adversarial.py) | ➖ | ➖ | ✅ C1-only rule sat | ❌ |
 | checkpoint verifier C0+C1+C2+C3 ⇒ accepted prefix = serial prefix | ✅ BMC all F, 64 states, K,S≤4 | ➖ | ➖ | ✅ unbounded induction (spec_control_z3.py) | ❌ |
-| tier-2 lane step == serial step (DeviceLog, shift copy, recip copy, memo) | ✅ R1 small-scope; 🔄 R3 all 2^32 (16 shards queued) | ➖ | ➖ | ✅ R2 | ❌; R4 memo 🟡 battery |
+| tier-2 lane step == serial step (DeviceLog, shift copy, recip copy, memo) | ✅ R1 small-scope; ✅ R3 all 2^32 (16 shards) | ➖ | ➖ | ✅ R2 | ❌; R4 memo 🟡 battery |
 | own-forward emulator == fp64 step | ➖ | ➖ | ➖ | ✅ 25 ops + DIV/MOD (d≤32768) (`fastpath-ownforward-tv`); ❌ SHL/SHR/DIV-MOD(d>32768) REFUTED | ❌ |
 
 FEATURE_MATRIX "Proofs" row, append to the fp64 cell: "spec-decode: checkpoint-verifier
