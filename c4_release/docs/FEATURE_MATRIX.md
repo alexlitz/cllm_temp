@@ -135,6 +135,9 @@ stock 24 layers / 494,032,768 parameters, with three emitted Newton iterations.
 The single batch uses 191 physical forwards for 9,741 sequence tokens. Full
 DIV/MOD and composition with the VM remain unfinished; see
 `AUTONOMOUS_DIVIDE_05B.md`. The earlier 88-layer result is historical.
+2026-11-23: the standalone Newton unit's (q, r) battery is COMPLETE — 260,000/260,000
+byte-exact (200,000 uniform + 60,000 log-uniform) plus the 10,201-pair edge set, CUDA fp32
+only (`autonomous/divide-05b` 6f549084). It is still not the divide the canonical 0.5B uses.
 
 The autonomous stock-config word-memory checkpoint is documented in
 `AUTONOMOUS_QWEN05B_RESUME.md`; its historical limits are preserved there. The later 128-program combined
