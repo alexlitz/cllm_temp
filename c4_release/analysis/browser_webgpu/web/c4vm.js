@@ -89,6 +89,17 @@ export class C4Doom {
     return new Uint8Array(this.w.memory.buffer, ptr, len);
   }
 
+  // Drop stdout bytes already scanned and stdin bytes already read, so neither
+  // buffer grows over a long session (needs a wasm built with bd_stdout_drain;
+  // a no-op on older builds).
+  drainConsumed() {
+    if (this.w.bd_stdout_drain && this.scanned > 0) {
+      this.w.bd_stdout_drain(this.scanned);
+      this.scanned = 0;
+    }
+    if (this.w.bd_stdin_compact) this.w.bd_stdin_compact();
+  }
+
   // scan stdout from `this.scanned` for the next complete 128000-hex frame line;
   // return a Uint8Array(64000) of palette indices, or null if none yet.
   scanFrame() {
@@ -111,6 +122,7 @@ export class C4Doom {
         }
         this.scanned = j + 1;
         this.frameCount++;
+        this.drainConsumed();
         return fb;
       }
       i = j + 1;
@@ -134,7 +146,9 @@ export class C4Doom {
 
   // Run until the NEXT frame line appears (or halt / budget). Returns the frame
   // (Uint8Array 64000) or null. `slice` = cycles per inner step; `maxCycles` cap.
-  runToNextFrame(slice = 1_000_000, maxCyclesTotal = 4_000_000_000) {
+  // NOTE: the default cap used to be 4e9 cycles TOTAL, which froze a live page
+  // after ~650 frames; the default is now "no cap" (cycle is a u64 in the VM).
+  runToNextFrame(slice = 1_000_000, maxCyclesTotal = Number.MAX_SAFE_INTEGER) {
     while (!this.halted() && this.cycle() < maxCyclesTotal) {
       const ran = this.step(slice);
       if (ran === 0n || ran === 0) break;
@@ -156,7 +170,7 @@ export class C4Doom {
 
   // Run WITH the fold + host-present until the NEXT framebuffer present appears.
   // Returns the presented frame (Uint8Array 64000) or null.  No stdout / hex.
-  runToNextPresent(slice = 2_000_000, maxCyclesTotal = 4_000_000_000) {
+  runToNextPresent(slice = 2_000_000, maxCyclesTotal = Number.MAX_SAFE_INTEGER) {
     this.setFoldPresent(true);
     const startCt = this.presentCount();
     while (!this.halted() && this.cycle() < maxCyclesTotal) {
@@ -164,6 +178,9 @@ export class C4Doom {
       if (ran === 0n || ran === 0) break;
       if (this.presentCount() > startCt) {
         this.frameCount++;
+        // present path: the engine's log lines are not needed by the page
+        this.scanned = this.w.bd_stdout_len();
+        this.drainConsumed();
         return this.presentedFrame();
       }
     }

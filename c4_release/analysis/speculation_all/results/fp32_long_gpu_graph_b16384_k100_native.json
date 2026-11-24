@@ -1,0 +1,132 @@
+[
+ {
+  "machine": "fp32",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 16384,
+  "K": 100,
+  "pipelined": "native",
+  "accepted": 7200026,
+  "stopped": {
+   "chunk": 4,
+   "why": "halted_verified"
+  },
+  "chunks": 5,
+  "final_state_pc_ax_sp_bp": [
+   46,
+   16,
+   4194280,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 22.849831013008952,
+  "setup_s": 2.2128859367221594,
+  "accepted_per_s_e2e": 315101.9364607491,
+  "accepted_per_s_after_setup": 348890.1081717421,
+  "t_verify_s": 15.520331574603915,
+  "t_wait_for_pack_s": 5.115834077820182,
+  "t_seed_s": 5.617908105254173,
+  "t_run_s": 8.737308856099844,
+  "t_compare_s": 0.13997519575059414,
+  "t_host_checks_s": 3.3463325519114733,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": true,
+  "draft_busy_s": 9.593977957963943,
+  "pack_busy_s": 12.972320407629013,
+  "packers": 4,
+  "draft": "native",
+  "kind": "sound_tier2_chunked",
+  "program": "loop300k",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    91.93798828125,
+    88.60546875,
+    78.05322265625
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 11329, 40"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    94.423828125,
+    89.5068359375,
+    78.58203125
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 6257, 100"
+   ],
+   "gpu_compute_procs": 5
+  }
+ },
+ {
+  "machine": "fp32",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 16384,
+  "K": 100,
+  "pipelined": "native",
+  "accepted": 3700026,
+  "stopped": {
+   "chunk": 2,
+   "why": "halted_verified"
+  },
+  "chunks": 3,
+  "final_state_pc_ax_sp_bp": [
+   59,
+   90,
+   4194280,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 9.112436877563596,
+  "setup_s": 0.9401699770241976,
+  "accepted_per_s_e2e": 406041.3311734545,
+  "accepted_per_s_after_setup": 452753.93535614765,
+  "t_verify_s": 5.752395052462816,
+  "t_wait_for_pack_s": 2.4192309956997633,
+  "t_seed_s": 0.7607215382158756,
+  "t_run_s": 4.8899258859455585,
+  "t_compare_s": 0.03234126418828964,
+  "t_host_checks_s": 0.30713783018290997,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": true,
+  "draft_busy_s": 1.8355111796408892,
+  "pack_busy_s": 1.9556062798947096,
+  "packers": 4,
+  "draft": "native",
+  "kind": "sound_tier2_chunked",
+  "program": "shiftmix",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    94.423828125,
+    89.5068359375,
+    78.58203125
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 6257, 100"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    91.34814453125,
+    88.97265625,
+    78.52294921875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 6251, 100"
+   ],
+   "gpu_compute_procs": 5
+  }
+ }
+]

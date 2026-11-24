@@ -56,16 +56,26 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from dataclasses import dataclass, field
 from typing import Dict, List
 
 import torch
 
-from examples.clever_fp64_blogspec_alu import (
+# Run directly (`python examples/clever_fp64_machine_census.py`) only `examples/`
+# is on sys.path, and `examples` then resolves to an unrelated namespace package
+# (site-packages / other checkouts) -> ModuleNotFoundError for
+# examples.clever_fp64_blogspec_alu.  Put the code root that CONTAINS this
+# `examples/` first (same bootstrap as fp64_vs_fp32_census_and_pythia_fit.py).
+_CODE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _CODE_ROOT not in sys.path:
+    sys.path.insert(0, _CODE_ROOT)
+
+from examples.clever_fp64_blogspec_alu import (  # noqa: E402
     AddSubCell, MulCell, DivModCell, BitExplodeBitwiseCell, CmpCell, ShiftCell,
 )
-from examples.clever_realtime_cells import MemoryCAMCell
-from examples.clever_vm_fullisa import (
+from examples.clever_realtime_cells import MemoryCAMCell  # noqa: E402
+from examples.clever_vm_fullisa import (  # noqa: E402
     _sequencer_dispatch_nonzero, _embed_framing_nonzero, NUM_DISPATCH_OPS,
 )
 

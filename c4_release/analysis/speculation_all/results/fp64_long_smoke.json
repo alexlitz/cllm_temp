@@ -1,0 +1,111 @@
+[
+ {
+  "machine": "fp64",
+  "device": "cpu",
+  "mode": "eager",
+  "B": 64,
+  "K": 250,
+  "pipelined": false,
+  "accepted": 409500,
+  "stopped": null,
+  "chunks": 26,
+  "failures_by_check": {},
+  "wall_s": 15.701498908922076,
+  "setup_s": 0.0027766190469264984,
+  "accepted_per_s_e2e": 26080.312610620218,
+  "accepted_per_s_after_setup": 26084.925412312437,
+  "t_verify_s": 15.181638104841113,
+  "t_wait_for_pack_s": 0.0,
+  "t_seed_s": 0.01492755301296711,
+  "t_run_s": 14.44907278008759,
+  "t_compare_s": 0.7101084850728512,
+  "t_host_checks_s": 0.010149940848350525,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": false,
+  "draft_busy_s": 0.46712805703282356,
+  "pack_busy_s": 0.04876498878002167,
+  "kind": "sound_tier2_chunked",
+  "program": "loop300k",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    31.61767578125,
+    32.27685546875,
+    29.30615234375
+   ],
+   "gpus": [
+    "0, 634, 84",
+    "1, 6380, 67"
+   ],
+   "gpu_compute_procs": 4
+  },
+  "host_end": {
+   "loadavg": [
+    33.86328125,
+    32.7509765625,
+    29.509765625
+   ],
+   "gpus": [
+    "0, 634, 0",
+    "1, 6380, 37"
+   ],
+   "gpu_compute_procs": 4
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cpu",
+  "mode": "eager",
+  "B": 64,
+  "K": 250,
+  "pipelined": true,
+  "accepted": 409500,
+  "stopped": null,
+  "chunks": 26,
+  "failures_by_check": {},
+  "wall_s": 13.987593989819288,
+  "setup_s": 0.042451994493603706,
+  "accepted_per_s_e2e": 29275.942688789077,
+  "accepted_per_s_after_setup": 29365.06491918559,
+  "t_verify_s": 13.881595322862267,
+  "t_wait_for_pack_s": 0.0632257480174303,
+  "t_seed_s": 0.012159483507275581,
+  "t_run_s": 13.176052805036306,
+  "t_compare_s": 0.6873235609382391,
+  "t_host_checks_s": 0.01056710071861744,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": false,
+  "end": true,
+  "draft_busy_s": 9.162871599197388,
+  "pack_busy_s": 0.04739244095981121,
+  "kind": "sound_tier2_chunked",
+  "program": "loop300k",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    33.86328125,
+    32.7509765625,
+    29.509765625
+   ],
+   "gpus": [
+    "0, 634, 0",
+    "1, 6380, 37"
+   ],
+   "gpu_compute_procs": 4
+  },
+  "host_end": {
+   "loadavg": [
+    33.14208984375,
+    32.6474609375,
+    29.529296875
+   ],
+   "gpus": [
+    "0, 634, 0",
+    "1, 6380, 58"
+   ],
+   "gpu_compute_procs": 4
+  }
+ }
+]

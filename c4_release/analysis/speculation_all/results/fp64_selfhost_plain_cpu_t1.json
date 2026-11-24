@@ -1,0 +1,21 @@
+{
+ "kind": "plain_stock_step_B1_selfhost",
+ "machine": "fp64",
+ "steps": 19815,
+ "seconds": 44.154671574011445,
+ "steps_per_s": 448.76338773772494,
+ "halted": true,
+ "stdout": "5\n1537\n13\n1793\n27\n38\n4\n0\n0\n0\n0\n",
+ "host": {
+  "loadavg": [
+   66.40478515625,
+   80.3427734375,
+   71.39794921875
+  ],
+  "gpus": [
+   "0, 10704, 100",
+   "1, 5719, 14"
+  ],
+  "gpu_compute_procs": 5
+ }
+}

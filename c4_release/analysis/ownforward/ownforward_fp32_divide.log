@@ -1,0 +1,2 @@
+divide: PASS (real 59 steps; emulator 616810 machine-steps, 28324s wall; trace == (59 vs 59 rows), writelog == (19 vs 19))
+OWN-FORWARD GATES: 1/1

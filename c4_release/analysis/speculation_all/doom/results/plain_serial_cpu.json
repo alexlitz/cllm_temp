@@ -1,0 +1,39 @@
+{
+ "path": "plain: shipped fp64 machine + shim, B=1, CPU 1 thread, vm.step() per step",
+ "checkpoint": "/home/alexlitz/c4_runs/speculation_doom/start.ckpt",
+ "tsteps_abs": 41500000,
+ "steps": 20000,
+ "seconds": 46.818431720137596,
+ "steps_per_s": 427.18218584407595,
+ "end_regs": [
+  863572,
+  721,
+  268435160,
+  268435176
+ ],
+ "end_regs_equal_draft": true,
+ "host_start": {
+  "loadavg": [
+   65.5849609375,
+   68.47607421875,
+   54.419921875
+  ],
+  "time": "2026-11-24T11:00:19",
+  "nvidia_smi": [
+   "0, 5474 MiB, 30 %",
+   "1, 11007 MiB, 47 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   98.51171875,
+   76.9765625,
+   57.97509765625
+  ],
+  "time": "2026-11-24T11:01:06",
+  "nvidia_smi": [
+   "0, 5634 MiB, 80 %",
+   "1, 11650 MiB, 100 %"
+  ]
+ }
+}

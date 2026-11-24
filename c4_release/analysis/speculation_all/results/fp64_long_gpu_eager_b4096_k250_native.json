@@ -1,0 +1,67 @@
+[
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "eager",
+  "B": 4096,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 7200026,
+  "stopped": {
+   "chunk": 7,
+   "why": "halted_verified"
+  },
+  "chunks": 8,
+  "final_state_pc_ax_sp_bp": [
+   46,
+   16,
+   4194280,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 28.372835451737046,
+  "setup_s": 0.6499712280929089,
+  "accepted_per_s_e2e": 253764.7677916237,
+  "accepted_per_s_after_setup": 259714.362192752,
+  "t_verify_s": 24.7053084038198,
+  "t_wait_for_pack_s": 3.0167011339217424,
+  "t_seed_s": 7.125220842659473,
+  "t_run_s": 17.34017418511212,
+  "t_compare_s": 0.1808221898972988,
+  "t_host_checks_s": 2.236569071188569,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": false,
+  "draft_busy_s": 5.16680053435266,
+  "pack_busy_s": 6.125806972384453,
+  "packers": 4,
+  "draft": "native",
+  "kind": "sound_tier2_chunked",
+  "program": "loop300k",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    95.99609375,
+    88.7978515625,
+    77.70458984375
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 11327, 48"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    89.8525390625,
+    88.08447265625,
+    77.77197265625
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 11912, 97"
+   ],
+   "gpu_compute_procs": 6
+  }
+ }
+]

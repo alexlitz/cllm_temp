@@ -1,0 +1,68 @@
+[
+ {
+  "machine": "fp64",
+  "device": "cpu",
+  "mode": "eager",
+  "B": 64,
+  "K": 250,
+  "pipelined": true,
+  "accepted": 14716,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1708,
+   15,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 0.7606293316930532,
+  "setup_s": 0.04253503121435642,
+  "accepted_per_s_e2e": 19347.137149239654,
+  "accepted_per_s_after_setup": 20493.13020614424,
+  "t_verify_s": 0.7116721495985985,
+  "t_wait_for_pack_s": 0.006297837942838669,
+  "t_seed_s": 0.0012949295341968536,
+  "t_run_s": 0.6702122390270233,
+  "t_compare_s": 0.0384585689753294,
+  "t_host_checks_s": 0.0013941265642642975,
+  "lane_builds": 2,
+  "M": 128,
+  "graph_captured": false,
+  "end": true,
+  "draft_busy_s": 0.013238847255706787,
+  "pack_busy_s": 0.003718540072441101,
+  "kind": "selfemu_sound_tier2",
+  "program": "selfemu_depth2",
+  "expected_exit": 15,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    59.31689453125,
+    40.29638671875,
+    32.748046875
+   ],
+   "gpus": [
+    "0, 5049, 2",
+    "1, 6380, 40"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    59.31689453125,
+    40.29638671875,
+    32.748046875
+   ],
+   "gpus": [
+    "0, 5049, 0",
+    "1, 6380, 47"
+   ],
+   "gpu_compute_procs": 5
+  }
+ }
+]

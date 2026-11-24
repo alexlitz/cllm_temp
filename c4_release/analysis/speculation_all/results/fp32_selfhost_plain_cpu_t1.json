@@ -1,0 +1,21 @@
+{
+ "kind": "plain_stock_step_B1_selfhost",
+ "machine": "fp32",
+ "steps": 2728,
+ "seconds": 120.02823815122247,
+ "steps_per_s": 22.727985031014267,
+ "halted": false,
+ "stdout": "",
+ "host": {
+  "loadavg": [
+   73.8564453125,
+   79.03125,
+   72.05908203125
+  ],
+  "gpus": [
+   "0, 10704, 100",
+   "1, 5314, 1"
+  ],
+  "gpu_compute_procs": 4
+ }
+}

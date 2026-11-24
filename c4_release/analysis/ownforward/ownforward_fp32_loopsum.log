@@ -1,0 +1,2 @@
+loopsum: PASS (real 143 steps; emulator 2630027 machine-steps, 90812s wall; trace == (143 vs 143 rows), writelog == (44 vs 44))
+OWN-FORWARD GATES: 1/1

@@ -1,0 +1,21 @@
+{
+ "steps": 56263,
+ "seconds": 120.00037011504173,
+ "steps_per_s": 468.8568872417801,
+ "kind": "plain_stock_step_B1",
+ "machine": "fp64",
+ "program": "selfemu_depth3",
+ "threads": 1,
+ "host": {
+  "loadavg": [
+   73.3349609375,
+   86.06787109375,
+   71.771484375
+  ],
+  "gpus": [
+   "0, 8782, 100",
+   "1, 5719, 21"
+  ],
+  "gpu_compute_procs": 5
+ }
+}
