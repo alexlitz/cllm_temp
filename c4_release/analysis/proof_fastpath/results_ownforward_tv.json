@@ -131,9 +131,9 @@
  },
  "programs": {
   "straightline": {
-   "source_bytes": 10418,
-   "tokens": 3425,
-   "statements": 486,
+   "source_bytes": 10994,
+   "tokens": 3460,
+   "statements": 488,
    "functions": [
     "camread",
     "divmod",
@@ -152,9 +152,9 @@
    "step_text_identical_to_first": true
   },
   "branch": {
-   "source_bytes": 10483,
-   "tokens": 3451,
-   "statements": 490,
+   "source_bytes": 11059,
+   "tokens": 3486,
+   "statements": 492,
    "functions": [
     "camread",
     "divmod",
@@ -173,9 +173,9 @@
    "step_text_identical_to_first": true
   },
   "cmpmix": {
-   "source_bytes": 10940,
-   "tokens": 3651,
-   "statements": 518,
+   "source_bytes": 11516,
+   "tokens": 3686,
+   "statements": 520,
    "functions": [
     "camread",
     "divmod",
@@ -194,9 +194,9 @@
    "step_text_identical_to_first": true
   },
   "array": {
-   "source_bytes": 11825,
-   "tokens": 4035,
-   "statements": 572,
+   "source_bytes": 12401,
+   "tokens": 4070,
+   "statements": 574,
    "functions": [
     "camread",
     "divmod",
@@ -215,9 +215,9 @@
    "step_text_identical_to_first": true
   },
   "callchain": {
-   "source_bytes": 10769,
-   "tokens": 3575,
-   "statements": 508,
+   "source_bytes": 11345,
+   "tokens": 3610,
+   "statements": 510,
    "functions": [
     "camread",
     "divmod",
@@ -236,9 +236,9 @@
    "step_text_identical_to_first": true
   },
   "loopsum": {
-   "source_bytes": 11073,
-   "tokens": 3710,
-   "statements": 526,
+   "source_bytes": 11649,
+   "tokens": 3745,
+   "statements": 528,
    "functions": [
     "camread",
     "divmod",
@@ -257,9 +257,9 @@
    "step_text_identical_to_first": true
   },
   "divide": {
-   "source_bytes": 11828,
-   "tokens": 4037,
-   "statements": 572,
+   "source_bytes": 12404,
+   "tokens": 4072,
+   "statements": 574,
    "functions": [
     "camread",
     "divmod",
@@ -276,9 +276,51 @@
     "ok": true
    },
    "step_text_identical_to_first": true
+  },
+  "shiftsign": {
+   "source_bytes": 11941,
+   "tokens": 3868,
+   "statements": 546,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 52,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "divbig": {
+   "source_bytes": 11561,
+   "tokens": 3700,
+   "statements": 522,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 40,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
   }
  },
- "step_text_sha": "ca567c3cb98f398186db3b0d11ee115603e2767d3c30fceea533d4026b48d2c3",
+ "step_text_sha": "d1af6e8742ad749fd577dc8719e4e6238e57fbbc664e9423902d4f9fe4995eeb",
  "T3_camread": {
   "init": "PROVEN",
   "step": "PROVEN",
@@ -286,26 +328,185 @@
   "ok": true
  },
  "T7_divmod": {
-  "0<d<=32768": {
+  "0<d<2^32": {
    "iterations_proven": 32,
    "failed": [],
    "ok": true
   },
   "d==0_gives_(0,0)": true,
-  "counterexample_d>32768": {
-   "v": 4109064068,
-   "d": 3547106304,
-   "emulator_q": 1,
-   "emulator_r": 562088836,
-   "true_q": 1,
-   "true_r": 561957764
-  },
+  "counterexample_d>32768": "unknown",
+  "unrolled_search_d>32768_ok": true,
   "witness_70000_40000": {
    "emulator_q": 1,
-   "emulator_r": 161072,
+   "emulator_r": 30000,
    "true_q": 1,
    "true_r": 30000
   }
+ },
+ "T8_regressions": {
+  "cases": [
+   {
+    "op": "SHR",
+    "v": 4294967288,
+    "n": 1,
+    "machine": 4294967292,
+    "emulator": 4294967292,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 5,
+    "n": 4294967295,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 70000,
+    "n": 40000,
+    "machine": 30000,
+    "emulator": 30000,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 70000,
+    "n": 40000,
+    "machine": 1,
+    "emulator": 1,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 4109064068,
+    "n": 3547106304,
+    "machine": 1,
+    "emulator": 1,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 4109064068,
+    "n": 3547106304,
+    "machine": 561957764,
+    "emulator": 561957764,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483648,
+    "n": 31,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 4294967295,
+    "n": 0,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483649,
+    "n": 2147483648,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483647,
+    "n": 32,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483648,
+    "n": 33,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 1,
+    "n": 31,
+    "machine": 2147483648,
+    "emulator": 2147483648,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 3,
+    "n": 32,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 4294967295,
+    "n": 4294967264,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 4294967295,
+    "n": 4294967295,
+    "machine": 1,
+    "emulator": 1,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 4294967294,
+    "n": 4294967295,
+    "machine": 4294967294,
+    "emulator": 4294967294,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 4294967295,
+    "n": 65536,
+    "machine": 65535,
+    "emulator": 65535,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 4294967295,
+    "n": 65537,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 5,
+    "n": 0,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 5,
+    "n": 0,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   }
+  ],
+  "ok": true
  },
  "T2_T4_ops": {
   "LEA": {
@@ -751,14 +952,14 @@
      "PC": 0,
      "SP": 0,
      "BP": 0,
-     "AX": 512,
+     "AX": 16777216,
      "imm": 0,
      "stk": 0,
      "liv": 0,
      "lbp": 0,
      "lpc": 0,
      "emulator": "0",
-     "machine": "512"
+     "machine": "16777216"
     },
     "wact": "PROVEN",
     "waddr": "PROVEN",
@@ -1115,7 +1316,7 @@
     "pc": "PROVEN",
     "sp": "PROVEN",
     "bp": "PROVEN",
-    "ax": "COUNTEREXAMPLE (see cases)",
+    "ax": "PROVEN",
     "wact": "PROVEN",
     "waddr": "PROVEN",
     "wval": "PROVEN"
@@ -1154,13 +1355,7 @@
     "n=30": "PROVEN",
     "n=31": "PROVEN",
     "32<=n<2^31": "PROVEN",
-    "n>=2^31": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 8,
-     "ax": 2147483648,
-     "emulator": 8,
-     "machine": 0
-    }
+    "n>=2^31": "PROVEN"
    },
    "bookkeeping": {
     "nlog+1": "PROVEN",
@@ -1175,7 +1370,7 @@
     "Extract(31, 0, BP)",
     "4 + Extract(31, 0, BP)"
    ],
-   "verdict": "NOT-EQUAL"
+   "verdict": "PROVEN"
   },
   "SHR": {
    "name": "SHR",
@@ -1184,7 +1379,7 @@
     "pc": "PROVEN",
     "sp": "PROVEN",
     "bp": "PROVEN",
-    "ax": "COUNTEREXAMPLE (see cases)",
+    "ax": "PROVEN",
     "wact": "PROVEN",
     "waddr": "PROVEN",
     "wval": "PROVEN"
@@ -1193,269 +1388,71 @@
     "n=0,v>=0": "PROVEN",
     "n=0,v<0": "PROVEN",
     "n=1,v>=0": "PROVEN",
-    "n=1,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 1,
-     "emulator": 1073741824,
-     "machine": 3221225472
-    },
+    "n=1,v<0": "PROVEN",
     "n=2,v>=0": "PROVEN",
-    "n=2,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 2,
-     "emulator": 536870912,
-     "machine": 3758096384
-    },
+    "n=2,v<0": "PROVEN",
     "n=3,v>=0": "PROVEN",
-    "n=3,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 3,
-     "emulator": 268435456,
-     "machine": 4026531840
-    },
+    "n=3,v<0": "PROVEN",
     "n=4,v>=0": "PROVEN",
-    "n=4,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 4,
-     "emulator": 134217728,
-     "machine": 4160749568
-    },
+    "n=4,v<0": "PROVEN",
     "n=5,v>=0": "PROVEN",
-    "n=5,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 5,
-     "emulator": 67108864,
-     "machine": 4227858432
-    },
+    "n=5,v<0": "PROVEN",
     "n=6,v>=0": "PROVEN",
-    "n=6,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 6,
-     "emulator": 33554432,
-     "machine": 4261412864
-    },
+    "n=6,v<0": "PROVEN",
     "n=7,v>=0": "PROVEN",
-    "n=7,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 7,
-     "emulator": 16777216,
-     "machine": 4278190080
-    },
+    "n=7,v<0": "PROVEN",
     "n=8,v>=0": "PROVEN",
-    "n=8,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 8,
-     "emulator": 8388608,
-     "machine": 4286578688
-    },
+    "n=8,v<0": "PROVEN",
     "n=9,v>=0": "PROVEN",
-    "n=9,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 9,
-     "emulator": 4194304,
-     "machine": 4290772992
-    },
+    "n=9,v<0": "PROVEN",
     "n=10,v>=0": "PROVEN",
-    "n=10,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 10,
-     "emulator": 2097152,
-     "machine": 4292870144
-    },
+    "n=10,v<0": "PROVEN",
     "n=11,v>=0": "PROVEN",
-    "n=11,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 11,
-     "emulator": 1048576,
-     "machine": 4293918720
-    },
+    "n=11,v<0": "PROVEN",
     "n=12,v>=0": "PROVEN",
-    "n=12,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 12,
-     "emulator": 524288,
-     "machine": 4294443008
-    },
+    "n=12,v<0": "PROVEN",
     "n=13,v>=0": "PROVEN",
-    "n=13,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 13,
-     "emulator": 262144,
-     "machine": 4294705152
-    },
+    "n=13,v<0": "PROVEN",
     "n=14,v>=0": "PROVEN",
-    "n=14,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 14,
-     "emulator": 131072,
-     "machine": 4294836224
-    },
+    "n=14,v<0": "PROVEN",
     "n=15,v>=0": "PROVEN",
-    "n=15,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 15,
-     "emulator": 65536,
-     "machine": 4294901760
-    },
+    "n=15,v<0": "PROVEN",
     "n=16,v>=0": "PROVEN",
-    "n=16,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 16,
-     "emulator": 32768,
-     "machine": 4294934528
-    },
+    "n=16,v<0": "PROVEN",
     "n=17,v>=0": "PROVEN",
-    "n=17,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 17,
-     "emulator": 16384,
-     "machine": 4294950912
-    },
+    "n=17,v<0": "PROVEN",
     "n=18,v>=0": "PROVEN",
-    "n=18,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 18,
-     "emulator": 8192,
-     "machine": 4294959104
-    },
+    "n=18,v<0": "PROVEN",
     "n=19,v>=0": "PROVEN",
-    "n=19,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 19,
-     "emulator": 4096,
-     "machine": 4294963200
-    },
+    "n=19,v<0": "PROVEN",
     "n=20,v>=0": "PROVEN",
-    "n=20,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 20,
-     "emulator": 2048,
-     "machine": 4294965248
-    },
+    "n=20,v<0": "PROVEN",
     "n=21,v>=0": "PROVEN",
-    "n=21,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 21,
-     "emulator": 1024,
-     "machine": 4294966272
-    },
+    "n=21,v<0": "PROVEN",
     "n=22,v>=0": "PROVEN",
-    "n=22,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 22,
-     "emulator": 512,
-     "machine": 4294966784
-    },
+    "n=22,v<0": "PROVEN",
     "n=23,v>=0": "PROVEN",
-    "n=23,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 23,
-     "emulator": 256,
-     "machine": 4294967040
-    },
+    "n=23,v<0": "PROVEN",
     "n=24,v>=0": "PROVEN",
-    "n=24,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 24,
-     "emulator": 128,
-     "machine": 4294967168
-    },
+    "n=24,v<0": "PROVEN",
     "n=25,v>=0": "PROVEN",
-    "n=25,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 25,
-     "emulator": 64,
-     "machine": 4294967232
-    },
+    "n=25,v<0": "PROVEN",
     "n=26,v>=0": "PROVEN",
-    "n=26,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 26,
-     "emulator": 32,
-     "machine": 4294967264
-    },
+    "n=26,v<0": "PROVEN",
     "n=27,v>=0": "PROVEN",
-    "n=27,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 27,
-     "emulator": 16,
-     "machine": 4294967280
-    },
+    "n=27,v<0": "PROVEN",
     "n=28,v>=0": "PROVEN",
-    "n=28,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 28,
-     "emulator": 8,
-     "machine": 4294967288
-    },
+    "n=28,v<0": "PROVEN",
     "n=29,v>=0": "PROVEN",
-    "n=29,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 29,
-     "emulator": 4,
-     "machine": 4294967292
-    },
+    "n=29,v<0": "PROVEN",
     "n=30,v>=0": "PROVEN",
-    "n=30,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 30,
-     "emulator": 2,
-     "machine": 4294967294
-    },
+    "n=30,v<0": "PROVEN",
     "n=31,v>=0": "PROVEN",
-    "n=31,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 31,
-     "emulator": 1,
-     "machine": 4294967295
-    },
+    "n=31,v<0": "PROVEN",
     "32<=n<2^31,v>=0": "PROVEN",
     "32<=n<2^31,v<0": "PROVEN",
-    "n>=2^31,v>=0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 4096,
-     "ax": 2147483648,
-     "emulator": 4096,
-     "machine": 0
-    },
-    "n>=2^31,v<0": {
-     "status": "COUNTEREXAMPLE",
-     "stk": 2147483648,
-     "ax": 2147483648,
-     "emulator": 2147483648,
-     "machine": 4294967295
-    }
+    "n>=2^31,v>=0": "PROVEN",
+    "n>=2^31,v<0": "PROVEN"
    },
    "bookkeeping": {
     "nlog+1": "PROVEN",
@@ -1470,7 +1467,7 @@
     "Extract(31, 0, BP)",
     "4 + Extract(31, 0, BP)"
    ],
-   "verdict": "NOT-EQUAL"
+   "verdict": "PROVEN"
   },
   "ADD": {
    "name": "ADD",
@@ -2333,10 +2330,169 @@
     "ok": false
    },
    "rejected": true
+  },
+  "SHR: negative operand divided unsigned (old defect)": {
+   "op": "SHR",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "SHL: count >= 2^31 not saturated (old defect)": {
+   "op": "SHL",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "divmod: borrow dropped": {
+   "verdict": {
+    "0<d<2^32": {
+     "iterations_proven": 0,
+     "failed": [
+      [
+       31,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       30,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       29,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       28,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       27,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       26,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       25,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       24,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       23,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       22,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       21,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       20,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       19,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       18,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       17,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       16,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       15,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       14,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       13,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       12,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       11,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       10,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       9,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       8,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       7,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       6,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       5,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       4,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       3,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       2,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       1,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       0,
+       "COUNTEREXAMPLE"
+      ]
+     ],
+     "ok": false
+    },
+    "d==0_gives_(0,0)": true,
+    "counterexample_d>32768": {
+     "v": 1302268993,
+     "d": 439263,
+     "emulator_q": 3071,
+     "emulator_r": 9784352,
+     "true_q": 2964,
+     "true_r": 293461
+    },
+    "unrolled_search_d>32768_ok": false
+   },
+   "rejected": true
   }
  },
  "fp32_generator_emits_identical_source": true,
- "wall_s": 56.4427752494812,
+ "wall_s": 653.7143743038177,
  "summary": {
   "ops_proven_equal_full_domain": [
    "ADD",
@@ -2362,19 +2518,15 @@
    "NOP",
    "PSH",
    "SC",
-   "SI",
-   "SUB"
-  ],
-  "ops_equal_on_restricted_domain_only": {
-   "DIV": "wiring proven; divmod() == unsigned floor division proven for divisor in [0, 32768] only (True); counterexample beyond",
-   "MOD": "same as DIV",
-   "SHL": "proven for count < 2^31; counterexample for count >= 2^31",
-   "SHR": "proven for operand < 2^31 and count < 2^31; counterexamples otherwise (except count 0 and 32 <= count < 2^31)"
-  },
-  "ops_in_set_not_equal": [
    "SHL",
-   "SHR"
+   "SHR",
+   "SI",
+   "SUB",
+   "DIV",
+   "MOD"
   ],
+  "divmod_full_domain": "wiring proven (DIV/MOD candidates == divmod() results); divmod() == unsigned floor division / remainder for every v in [0,2^32), d in [1,2^32) (32-iteration invariant), d == 0 -> (0, 0): True",
+  "ops_in_set_not_equal": [],
   "ops_outside_emulator_set_commit_zeros": [
    "AND",
    "CLOS",
