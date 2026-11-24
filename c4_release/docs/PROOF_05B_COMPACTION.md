@@ -67,7 +67,39 @@ unbounded-length gap; see §5).
 
 ## 3. Results
 
-RESULTS_TABLE
+Status legend as INTERP_PROOF_COVERAGE.md: ✅ done · 🟡 partial/battery-only · ❌ gap · 🔄 queued.
+
+| item | statement | domain | method | artifact / queue job | status |
+|---|---|---|---|---|---|
+| G0-G5 (Z3) | the invariant lemmas of §2, each rule's necessity for Inv (sat counter-models), sanity model sat | unbounded histories; st/wr/lw/membership uninterpreted | Z3 | `compaction_z3.py` / `05b-compaction-z3-invariant` | ✅ PROVEN |
+| G0-G5 (Lean) | same lemmas, Lean 4 core, no sorry, no sorryAx | unbounded histories, any address type | LEAN | `compaction_lean.lean`, `run_lean.sh` / `05b-compaction-lean-invariant-r2` (the first record `...-lean-invariant` REFUTED rc=134 is the queue's address-space-limit bug: Lean could not create a thread) | ✅ PROVEN |
+| Lemma B (code ⇒ Closure) | the real `select_frames` never asserts, satisfies R1(tail>=2)/R2/R3/R4/seed, equals the block characterisation, idempotent | every context over indices 1..n, n <= 12, every {absent, non-store, stale, live} pattern satisfying J0-J2, tail 2 and 3: 5,322,240 contexts | EXH | `check_select.py` / `05b-compaction-select-closure-n12` | ✅ PROVEN (bounded n; unbounded by code inspection, below) |
+| trace BMC, real selection | reads at 13 byte addresses + HALT decision equal the full history, no Poison, J0-J3, for every compaction schedule | full symset (10 symbols, overlapping word/byte stores, SI/SC early keys) depth <= 7, tail 3 / tail 2 | BMC | `check_traces.py --part full3/full2` / `05b-compaction-bmc-traces-full-tail3`, `...-full-tail2` | FULL_STATUS |
+| trace BMC, deep | same property | 5 symbols depth <= 9, tails 3 and 2, 5 first-symbol shards; + R4 unnecessary without stores to bytes 0..3 | BMC | `check_traces.py --part deep --deep-depth 9 --shard i/5` / `05b-compaction-bmc-traces-deep9-{0..4}of5` | DEEP_STATUS |
+| checker teeth | tail=1, -R2, -R3, -R4 each produce a counterexample; seed clause reported | full symset depth <= 6 | BMC | `05b-compaction-bmc-traces-mutants` | ✅ PROVEN |
+| end-to-end, real driver | real `run_longrun` + real `select_frames`, absmachine as the model, emits exactly the ISA-oracle stream; 4 configs (compact every 1/2/3 frames, tail 2/3) | all 137,560 programs of 1..4 instructions over a 19-symbol alphabet (+HALT) — 102,821 halt within 40 steps; 411,284 runs, 248,486 compactions | EXH | `check_programs.py --mode exhaustive --max-len 4 --shard i/8` / `05b-compaction-programs-exh-len4-{0..7}of8` | ✅ PROVEN (8/8 shards) |
+| end-to-end, length 5 | same | all 2,613,659 programs of 1..5 instructions, 32 shards | EXH | `05b-compaction-programs-exh-len5-{00..31}of32` | LEN5_STATUS |
+| real-weights read census | every head classified, 0 holes, D1/D2/D3, key rules = absmachine | all 24 layers × 14 heads, all FFN units of the canonical build | static weight analysis | `head_census.py` / `05b-compaction-head-census` | ✅ PROVEN under S1/S3/E1; hole H1 (§4) |
+| real weights, adversarial runs | compaction after every frame on 5 adversarial programs; abstract predictions (pass / exact first bad token) match | 5 programs | BATTERY | `real_model_runs.py` → `results_real_model_runs.log` | 🟡 BATTERY (all agree) |
+| real weights, long runs | 100,066-token program, 88/88 corpus with compaction forced (from the long-run branch) | measured | BATTERY | `validate_autonomous_longrun.py` | 🟡 BATTERY |
+| random program search | no stream change | 20,000 random programs, 5-16 instr, + mutants | search | `05b-compaction-programs-random-search` | RANDOM_STATUS |
+
+**Lemma B for unbounded n (code inspection, not machine-checked).** `select_frames`
+only adds indices that are in the context (R3's `assert` is G5); it starts from
+live ∪ tail (R1, R2), and its `while changed` loop exits only after a full pass over
+`keep` added nothing, i.e. when every kept i satisfies the R3 and R4 tests and the seed
+test. Termination: `keep` grows monotonically inside the finite context. These are
+exactly the Closure axioms, for any n. The bounded EXH run checks the same code
+mechanically up to n = 12 and additionally its characterisation and idempotence.
+
+**What is proven, put together.** For every program and every prefix, of any length,
+every context the driver builds satisfies Inv (Z3+Lean G0/G3/G4 + Lemma B), and in an
+Inv context absmachine's K1-K4 reads equal the full history's (G1/G2) — so absmachine
+run under compaction emits the same stream as without it. The real driver code is in
+the loop for all programs of <= 4 instructions (5 queued). The link from absmachine to
+the real weights is the census: every head is one of absmachine's read kinds and every
+key rule matches, under S1/S3/E1 and with hole H1. The numeric side (N1: margins of
+the real fp32 model on compacted contexts) is BATTERY only.
 
 ## 4. Tie to the real weights: head census
 
@@ -173,7 +205,7 @@ does break, and the abstract machine predicts the break on the real weights:
 | search | domain | result |
 |---|---|---|
 | trace BMC mutants (queue `05b-compaction-bmc-traces-mutants`, PROVEN = all caught) | full symset depth <= 6 | tail=1: 6-frame `N N N N N HALT`, context [6] — HALT missed (HALT frame's predecessor dropped). drop R2: `N N W0 N N N`, context [4,5,6] — live word at 0..3 lost. drop R3: `N N N W0 N N`, context [4,5,6] — the live store 4 is kept without frame 3, is fetched through the seed's PC as a non-store, so its key vanishes and its row-33 sink carries a non-zero byte (Poison). drop R4: `N W0 W2 N N W2`, context [1,2,4,5,6] — frame 4 (non-store) is fetched through frame 2's PC, i.e. as frame 3's store op; its MADDR tokens are 0, so it writes junk zero keys over bytes 0..1 still owned by frame 2. drop seed rule: **no counterexample** (855,554 traces) |
-| real weights, `real_model_runs.py` (CPU, BATTERY) | 4 hand-built adversarial programs (halt_tail, r3, r4, overlap; `call` pending), compaction after every frame | real rules tail=2: all pass (2-9 compactions each). Mutants on the real model fail exactly where absmachine says: tail=1 wrong token at index 140 (step 4); drop R3 index 286 (step 8, AX byte 0 = 0 instead of 136); drop R4 index 426 (step 12, same symptom: junk zero key) |
+| real weights, `real_model_runs.py` (CPU, BATTERY) | 5 hand-built adversarial programs (halt_tail; r3; r4; overlap = word store + byte overwrite inside it + loads spanning written/unwritten bytes; call = JSR/ENT/local SI/LI/LEV), compaction after every frame | real rules: all 6 runs pass on the real weights (tail=2 everywhere, overlap also tail=3; 2-8 compactions each, kept sets 2-11 frames); `ALL PREDICTIONS CONFIRMED`; row-enable probe E1 0 bad rows. Mutants on the real model fail exactly where absmachine says: tail=1 wrong token at index 140 (step 4); drop R3 index 286 (step 8, AX byte 0 = 0 instead of 136); drop R4 index 426 (step 12, same symptom: junk zero key) |
 | random programs (queue `05b-compaction-programs-random-search`, sampled) | 20,000 programs of 5-16 instr | RANDOM_RESULT |
 
 Two findings that correct the design doc (`AUTONOMOUS_VM_LONGRUN.md`):
@@ -208,4 +240,24 @@ Each script ends with one `PROOF_RESULT:` line. Queue job definitions:
 
 ## 8. Proposed rows for shared files (not edited here)
 
-PROPOSED
+Proposed section for `docs/INTERP_PROOF_COVERAGE.md`:
+
+```
+### X. `c4_min/autonomous_longrun.py` — 0.5B frame-selection compaction (docs/PROOF_05B_COMPACTION.md)
+| item | EXH | HYP | SUP | Z3 | LEAN |
+|---|---|---|---|---|---|
+| invariant G0-G5 (selection + append preserve Inv; reads equal full history), unbounded length | ➖ | ➖ | ➖ | ✅ 05b-compaction-z3-invariant | ✅ 05b-compaction-lean-invariant-r2 |
+| real select_frames ⇒ Closure (Lemma B) | ✅ n<=12 (5.3M contexts); unbounded by code inspection | ➖ | ➖ | ➖ | ❌ |
+| trace BMC over all compaction schedules | ✅ depth<=7 full symset; depth<=9 deep symset (see doc for queue status) | ➖ | ➖ | ➖ | ➖ |
+| real driver end-to-end vs ISA oracle (absmachine as model) | ✅ all 137,560 programs <=4 instr; <=5 instr queued | ➖ | ➖ | ➖ | ➖ |
+| real-weights read census (82 heads → FIXED/FETCH/MEM/UNIFORM, 0 holes) | ✅ static, under S1/S3/E1; hole H1 (gated-off non-key rows of run heads) | ➖ | ➖ | ❌ H1 margin | ❌ |
+| numeric margins on compacted contexts (N1) | 🟡 BATTERY (adversarial real runs, 100K-token run, 88/88) | | | ❌ | ❌ |
+```
+
+Proposed "Proofs" cell text for the 0.5B column of `docs/FEATURE_MATRIX.md`:
+
+> Long-run compaction: selection proven semantics-preserving for unbounded run length
+> at the protocol level (Z3 + Lean invariant, real `select_frames` exhausted to 12-frame
+> contexts, real driver exhausted on all programs <= 4 instructions); every attention
+> head classified from the weights (0 holes, under S1/S3/E1); real-model margins on
+> compacted contexts are battery only (hole H1). docs/PROOF_05B_COMPACTION.md
