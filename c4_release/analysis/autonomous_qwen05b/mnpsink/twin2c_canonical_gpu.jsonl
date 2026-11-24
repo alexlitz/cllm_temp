@@ -1,0 +1,9 @@
+{"kind": "header", "set": "explicit", "seed": 20261124, "n_uniform": 800, "pairs": 232, "programs": 464, "model": "autonomous_qwen05b_divmod_endpark", "mnp_sink_fix": null, "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09", "device": "cuda:1", "batch_size": 64, "sha256": {"run_mnpsink_gate.py": "755ac8debab753699a1affbf69b91e89479d81326e81556fcb51fb6580e46f43", "autonomous_qwen05b_divmod_endpark.py": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce", "validate_divmod_integrated.py": "97b5bce5ea99c8181a35f84b7cbbadced05c3c4d2ad8e0ed27048dee95b62d66"}}
+{"kind": "shard", "shard_start": 0, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 23.2, "fails": []}
+{"kind": "shard", "shard_start": 32, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 22.4, "fails": []}
+{"kind": "shard", "shard_start": 64, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 23.3, "fails": []}
+{"kind": "shard", "shard_start": 96, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 23.4, "fails": []}
+{"kind": "shard", "shard_start": 128, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 23.4, "fails": []}
+{"kind": "shard", "shard_start": 160, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 20.1, "fails": []}
+{"kind": "shard", "shard_start": 192, "programs": 64, "passed": 64, "tokens_checked": 11264, "forwards": 176, "wall": 19.7, "fails": []}
+{"kind": "shard", "shard_start": 224, "programs": 16, "passed": 13, "tokens_checked": 2816, "forwards": 176, "wall": 10.3, "fails": [{"name": "DIV:0x2c00b630:0xf04d", "step": 3, "offset": 6, "got": 100226, "want": 100224}, {"name": "MOD:0x2c00b630:0xf04d", "step": 3, "offset": 6, "got": 100168, "want": 100208}, {"name": "MOD:0x2c1dfa83:0x74ca7", "step": 3, "offset": 8, "got": 100002, "want": 100001}]}

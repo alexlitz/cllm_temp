@@ -1,0 +1,188 @@
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-05b-step2-stk/c4_release/c4_min/autonomous_qwen05b_divmod_endpark_mnpsink.py:86: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  assert float(att.v_proj.weight[(h // 7) * HD + VL_MID + m, mid_mnp]) == 1.0
+header {"kind": "header", "set": "failing", "seed": 20261124, "n_uniform": 800, "pairs": 232, "programs": 464, "model": "autonomous_qwen05b_divmod_endpark_mnpsink", "mnp_sink_fix": {"nmnp_channel": 894, "g_mnpe": 321, "removed_l3_unit": 22, "gated_g_meme_units": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "untouched_g_meme_units": [17, 18, 19, 20, 21]}, "state_dict_sha256": "6b320d01fca9becb1326d1655991ec3e021bd356fe9e2b9c989691ebe2be3e07", "device": "cuda:0", "batch_size": 64, "sha256": {"run_mnpsink_gate.py": "435a9173554f6e6c3c3828ed298abc3f0253b7c1e441a1798dbcfe04afccb868", "autonomous_qwen05b_divmod_endpark_mnpsink.py": "cd4b27304c19cbf1e8cc82f818acb12fbe9af711c5e8df852d0b21be2e8a300e", "validate_divmod_integrated.py": "97b5bce5ea99c8181a35f84b7cbbadced05c3c4d2ad8e0ed27048dee95b62d66"}}
+shard 0: 64/64 in 7.8s
+shard 32: 64/64 in 7.4s
+shard 64: 64/64 in 7.0s
+shard 96: 64/64 in 7.1s
+shard 128: 64/64 in 7.9s
+shard 160: 64/64 in 8.0s
+shard 192: 64/64 in 6.9s
+shard 224: 7/16 in 7.5s
+done
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-05b-step2-stk/c4_release/c4_min/autonomous_qwen05b_divmod_endpark_mnpsink.py:86: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  assert float(att.v_proj.weight[(h // 7) * HD + VL_MID + m, mid_mnp]) == 1.0
+header {"kind": "header", "set": "fresh", "seed": 20261124, "n_uniform": 800, "pairs": 1512, "programs": 3024, "model": "autonomous_qwen05b_divmod_endpark_mnpsink", "mnp_sink_fix": {"nmnp_channel": 894, "g_mnpe": 321, "removed_l3_unit": 22, "gated_g_meme_units": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "untouched_g_meme_units": [17, 18, 19, 20, 21]}, "state_dict_sha256": "6b320d01fca9becb1326d1655991ec3e021bd356fe9e2b9c989691ebe2be3e07", "device": "cuda:0", "batch_size": 64, "sha256": {"run_mnpsink_gate.py": "435a9173554f6e6c3c3828ed298abc3f0253b7c1e441a1798dbcfe04afccb868", "autonomous_qwen05b_divmod_endpark_mnpsink.py": "cd4b27304c19cbf1e8cc82f818acb12fbe9af711c5e8df852d0b21be2e8a300e", "validate_divmod_integrated.py": "97b5bce5ea99c8181a35f84b7cbbadced05c3c4d2ad8e0ed27048dee95b62d66"}}
+shard 0: 64/64 in 7.9s
+shard 32: 64/64 in 7.1s
+shard 64: 64/64 in 7.4s
+shard 96: 64/64 in 8.0s
+shard 128: 64/64 in 7.9s
+shard 160: 64/64 in 7.8s
+shard 192: 64/64 in 8.1s
+shard 224: 64/64 in 7.7s
+shard 256: 64/64 in 7.5s
+shard 288: 64/64 in 8.0s
+shard 320: 64/64 in 7.5s
+shard 352: 64/64 in 7.6s
+shard 384: 64/64 in 7.1s
+shard 416: 64/64 in 7.4s
+shard 448: 64/64 in 7.8s
+shard 480: 64/64 in 8.1s
+shard 512: 64/64 in 7.0s
+shard 544: 64/64 in 8.1s
+shard 576: 64/64 in 8.2s
+shard 608: 64/64 in 8.4s
+shard 640: 64/64 in 8.1s
+shard 672: 64/64 in 6.7s
+shard 704: 64/64 in 7.4s
+shard 736: 64/64 in 8.2s
+shard 768: 64/64 in 7.4s
+shard 800: 64/64 in 7.9s
+shard 832: 64/64 in 8.2s
+shard 864: 64/64 in 8.3s
+shard 896: 64/64 in 7.8s
+shard 928: 64/64 in 8.3s
+shard 960: 64/64 in 7.2s
+shard 992: 64/64 in 7.4s
+shard 1024: 64/64 in 7.9s
+shard 1056: 64/64 in 6.3s
+shard 1088: 64/64 in 6.2s
+shard 1120: 64/64 in 6.4s
+shard 1152: 64/64 in 8.2s
+shard 1184: 64/64 in 7.7s
+shard 1216: 64/64 in 7.9s
+shard 1248: 64/64 in 8.2s
+shard 1280: 64/64 in 7.3s
+shard 1312: 64/64 in 7.6s
+shard 1344: 64/64 in 7.6s
+shard 1376: 64/64 in 7.7s
+shard 1408: 64/64 in 7.8s
+shard 1440: 64/64 in 7.7s
+shard 1472: 64/64 in 7.5s
+shard 1504: 16/16 in 7.0s
+done
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-05b-step2-stk/c4_release/c4_min/autonomous_qwen05b_divmod_endpark_mnpsink.py:86: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  assert float(att.v_proj.weight[(h // 7) * HD + VL_MID + m, mid_mnp]) == 1.0
+1046 absdiff_0: |16-85| pass
+1047 absdiff_1: |89-94| pass
+975 nested_sumsq_0: 2^2+2^2 pass
+976 nested_sumsq_1: 10^2+10^2 pass
+0 add_0: 654 + 114 pass
+1 add_1: 25 + 759 pass
+150 div_0: 1162 / 37 pass
+151 div_1: 843 / 31 pass
+1008 edge_1plus1 pass
+1009 edge_2minus1 pass
+1005 edge_add_zero pass
+1007 edge_div_one pass
+1002 edge_mul_zero pass
+1006 edge_mul_one pass
+1000 edge_zero_add pass
+1001 edge_zero_mul pass
+200 mod_0: 390 % 19 pass
+201 mod_1: 89 % 10 pass
+100 mul_0: 21 * 59 pass
+101 mul_1: 1 * 93 pass
+50 sub_0: 827 - 26 pass
+51 sub_1: 1472 - 34 pass
+1071 bool_and_0: 5>52 && 52>46 pass
+1072 bool_and_1: 86>92 && 92>30 pass
+1026 edge_if_zero pass
+1027 edge_if_one pass
+1031 edge_literal_0: 2563 pass
+1032 edge_literal_1: 5561 pass
+1012 edge_pow2_0: 2^0 pass
+1013 edge_pow2_1: 2^1 pass
+1029 edge_loop_never pass
+1030 edge_loop_once_skip pass
+475 loop_countdown_0: countdown from 10 pass
+476 loop_countdown_1: countdown from 4 pass
+950 nested_quad_0: quad(10) pass
+951 nested_quad_1: quad(8) pass
+800 expr_add_mul_0: 22+24*22 pass
+801 expr_add_mul_1: 13+28*26 pass
+875 expr_mod_0: 55%8+1 pass
+876 expr_mod_1: 46%6+6 pass
+850 expr_mul_div_0: 10*9/1 pass
+851 expr_mul_div_1: 2*8/8 pass
+825 expr_paren_0: (4+16)*20 pass
+826 expr_paren_1: (14+9)*2 pass
+575 func_add_0: add(57, 11) pass
+576 func_add_1: add(77, 6) pass
+600 func_mul_0: mul(49, 36) pass
+601 func_mul_1: mul(3, 30) pass
+275 var_mul_0: a=23, b=47, a*b pass
+276 var_mul_1: a=21, b=28, a*b pass
+325 var_update_0: x=50, x=x+7 pass
+326 var_update_1: x=50, x=x+28 pass
+550 func_identity_0: identity(70) pass
+551 func_identity_1: identity(29) pass
+650 func_max_0: max(36, 99) pass
+651 func_max_1: max(54, 44) pass
+675 func_min_0: min(13, 57) pass
+676 func_min_1: min(13, 68) pass
+625 func_square_0: square(8) pass
+626 func_square_1: square(30) pass
+900 gcd_0: gcd(134, 144) pass
+901 gcd_1: gcd(180, 88) pass
+400 if_eq_0: 49 == 49 pass
+401 if_eq_1: 13 == 13 pass
+350 if_gt_0: 35 > 43 pass
+351 if_gt_1: 41 > 70 pass
+375 if_lt_0: 50 < 44 pass
+376 if_lt_1: 86 < 87 pass
+425 if_var_0: x=96, x>59 pass
+426 if_var_1: x=72, x>78 pass
+500 loop_mul_0: 1*10 by addition pass
+501 loop_mul_1: 5*8 by addition pass
+525 loop_pow2_0: 2^2 pass
+526 loop_pow2_1: 2^8 pass
+725 rec_fib_0: fib(2) pass
+726 rec_fib_1: fib(3) pass
+450 loop_sum_0: sum(1..18) pass
+451 loop_sum_1: sum(1..17) pass
+700 rec_factorial_0: 0! pass
+701 rec_factorial_1: 0! pass
+750 rec_sum_0: sum(1..14) pass
+751 rec_sum_1: sum(1..5) pass
+775 rec_power_0: 2^4 pass
+776 rec_power_1: 5^6 pass
+250 var_simple_0: x = 990 pass
+251 var_simple_1: x = 791 pass
+300 var_three_0: 29+6+20 pass
+301 var_three_1: 19+10+13 pass
+{
+  "denominator": 88,
+  "recorded": 88,
+  "selected": 88,
+  "non_divmod_programs": 77,
+  "non_divmod_expected_frames": 3441,
+  "non_divmod_expected_forwards": 120512,
+  "model_passes": 88,
+  "verdict_counts": {
+    "pass": 88
+  },
+  "missing_isa_program_counts": {},
+  "reference_expected_passes": 88,
+  "expected_steps_min": 2,
+  "expected_steps_max": 451,
+  "expected_positions_min": 124,
+  "expected_positions_max": 16135,
+  "context_eligible_counts": {
+    "800": 58,
+    "2048": 72,
+    "3072": 76,
+    "4096": 77,
+    "8192": 84,
+    "16384": 88,
+    "32768": 88
+  },
+  "checked_model_prefix_tokens": 130218,
+  "physical_model_forward_calls": 63764,
+  "attempted_physical_model_forward_calls": 63764
+}
+88/88 model passes; phase=execute
