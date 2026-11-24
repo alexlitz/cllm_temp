@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Doom on the TRANSFORMER — WebGPU min-flop verify, no folding</title>
+<!-- caption text: [draft — AI-written, pending review] (chore/shim-doompage-cleanups, 2026-11-24;
+     see docs/DOOM_INDEFINITE_AND_SITE.md and docs/CHORE_SHIM_DOOMPAGE_CLEANUPS.md) -->
+<title>Doom on a WebAssembly C4 VM — register steps re-checked by fp32 ALU cells on WebGPU</title>
 <style>
   :root { color-scheme: dark; }
   body {
@@ -40,15 +42,20 @@
 </style>
 </head>
 <body>
-  <h1 id="h1">Doom on the TRANSFORMER — WebGPU speculative verify, live</h1>
+  <h1 id="h1">Doom on a WebAssembly C4 VM — register steps re-checked on WebGPU</h1>
   <div id="sub">
-    id&nbsp;Software linuxdoom → <b>c4 bytecode</b> (574,721 instructions). The wasm VM <b>DRAFTS</b> spans of
-    ops; a <b>WebGPU compute kernel of min-flop fp32 transformer cells</b> (half-limb add/sub, §593 SwiGLU
-    bit products, radix-256 limb MUL, 32-iteration restoring DIV — one GPU thread per drafted step)
-    <b>VERIFIES every single step</b>. <b>NO FOLDING</b>, no op skipping. Every frame is <b>byte-for-byte
-    identical</b> to <code>c4vm32.py</code> (first E1M1 frame SHA <code>615cc11b…</code>; full 26-frame
-    turn/forward/fire gate PASS). The keyboard drives the VM.
-    <span id="subFly" style="display:none">The fly-agent paints the verified pixels; the FlyWire compass
+    id&nbsp;Software linuxdoom → <b>c4 bytecode</b> (574,721 instructions), run indefinitely by a
+    <b>plain C4 virtual machine compiled to WebAssembly</b>. The VM executes every instruction and owns
+    memory. A <b>WebGPU compute kernel built from the fp32 min-flop ALU cells</b> (half-limb add/sub,
+    §593 SwiGLU bit products, radix-256 limb MUL, 32-iteration restoring DIV — one GPU thread per step)
+    recomputes each step's <b>register transition</b> (PC, AX, SP, BP) and compares it with the VM.
+    <b>Not checked:</b> memory reads and stores (taken from the VM as-is) and file-syscall steps (adopted
+    from the VM). No render folding, no op skipping. Frames match the <code>c4vm32</code> reference
+    (first E1M1 frame SHA <code>615cc11b…</code>; 26-frame turn/forward/fire gate). The keyboard drives the VM.
+    <b>This is not a transformer forward pass.</b> The transformer machines (llmvm fp64 / fp32) run the
+    same program step-for-step identically to a reference over the windows measured so far, but at
+    roughly 340 steps per second on a CPU — about 16 hours per frame.
+    <span id="subFly" style="display:none">The fly-agent paints the VM's pixels; the FlyWire compass
     reflects the view angle.</span>
   </div>
 
@@ -111,8 +118,9 @@
   </div>
 
   <div id="honest">
-    <span id="honestBase">HONEST: every pixel is the real byte-exact VM frame, verified step-by-step on the
-    GPU by the min-flop transformer cells — no folding, no skipping, no re-render.</span>
+    <span id="honestBase">What you see: every pixel comes from the WebAssembly C4 VM. The GPU kernel
+    re-checks register arithmetic only; memory and file I/O are not checked, and no transformer model
+    produces these frames.</span>
     <br /><a href="./draft.html">draft-VM harness</a> (run/step/compare the draft for consistency)
     &nbsp;·&nbsp; <a href="./videos/">videos</a>
     <span id="honestFly" style="display:none"> With the fly overlay (?fly=1): the pixel VALUES are the real
@@ -135,8 +143,8 @@ if (FLY) {
   document.getElementById("tglCamRow").style.display = "";
   document.getElementById("subFly").style.display = "";
   document.getElementById("honestFly").style.display = "";
-  document.getElementById("h1").textContent = "The FLY plays Doom on the TRANSFORMER — WebGPU speculative verify, live";
-  document.title = "The FLY plays Doom on the TRANSFORMER — WebGPU min-flop verify, no folding";
+  document.getElementById("h1").textContent = "The FLY plays Doom on a WebAssembly C4 VM — register steps re-checked on WebGPU";
+  document.title = "The FLY plays Doom on a WebAssembly C4 VM — fp32 ALU-cell register check on WebGPU";
 }
 
 const IMAGE_URL = "./doom_interactive_level32.c4img";  // E1M1 level-boot (32-bit VALUE VM, byte-exact to c4vm32.py)
@@ -441,7 +449,7 @@ async function loop() {
     }
     hudEl.textContent =
       `${fps.toFixed(1)} vm-fps · frame ${vm.frameCount} · ` +
-      `${(stats.verified / 1e6).toFixed(1)}M steps verified · ${stats.mismatches} mismatch` +
+      `${(stats.verified / 1e6).toFixed(1)}M register steps checked · ${stats.mismatches} mismatch` +
       (stats.badStep >= 0 ? ` @${stats.badStep}` : "") +
       (vm.halted() ? " · HALTED" : "");
     if (vm.halted()) { statusEl.textContent = "VM halted."; return; }
@@ -564,7 +572,7 @@ const remote = {
     const s = this.status;
     hudEl.textContent = s
       ? `workstation · ${s.fps} fps (stream) · frame ${s.frameCount ?? s.frame} · ` +
-        `${((s.verified ?? 0) / 1e6).toFixed(1)}M steps verified · ${s.mismatches} mismatch` +
+        `${((s.verified ?? 0) / 1e6).toFixed(1)}M register steps checked · ${s.mismatches} mismatch` +
         (s.badStep >= 0 ? ` @${s.badStep}` : "") +
         (s.halted ? " · HALTED" : "")
       : "workstation mode — waiting for status…";

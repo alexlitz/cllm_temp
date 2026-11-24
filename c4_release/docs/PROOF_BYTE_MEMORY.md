@@ -110,7 +110,7 @@ not counted as proven here.
 | `analysis/proof_byte_memory_z3.py --group G` | Z3 lemmas (`logic`, `seq`, `fp64`, `fp32`, `shim-wrap`); constants read from the built cell |
 | `analysis/proof_byte_memory.lean` + `analysis/proof_byte_memory_lean_check.sh` | Lean 4 core refinement theorem (no Mathlib) |
 | `analysis/proof_byte_memory_margin.py` | latest-wins margin for a softmax select with write-ordinal keys (design lemma) |
-| `c4_min/doom_minparam/bytecam_wrapfix.py` | proposed fix for defect D1 (not installed) |
+| `c4_min/doom_minparam/bytecam_wrapfix.py` | fix for defects D1/D2 — **installed in `bytecam.py` 2026-11-24** (`chore/shim-doompage-cleanups`); this file is now an alias |
 
 Each script ends with one `PROOF_RESULT:` line and exits 0 only for PROVEN.
 `--smoke` runs reduced bounds and always prints INCONCLUSIVE. Rerun any item with
@@ -290,6 +290,11 @@ says the same for the byte cell).
 **D2 — `bulk_load_pages` wrap.** Seeding with byte 0 nonzero does not build cells
 2^32−3..2^32−1 (`max(..., 0)`): `read(0xFFFFFFFF)` = 0, flat 0x7E00 (`S4b` line in
 the `bytemem-shim-objects` log). Same reach as D1. Fix: the same modular range.
+
+*Update 2026-11-24 \[draft — AI-written, pending review\]:* both fixes are now installed in
+`bytecam.py` (`ByteCells._refresh` uses the modular range; both `bulk_load_pages` build the
+wrapped windows); the counterexamples are regression tests in `test_bytecam.py`. Re-run gates:
+`docs/CHORE_SHIM_DOOMPAGE_CLEANUPS.md`.
 
 The byte cell (a) has neither defect: its addresses are reduced mod 2^32 by L2, and
 the wrap window is in `bytemem-cellseq-wrap-f*` and in the symbolic `ZS`/`ZI` lemmas.

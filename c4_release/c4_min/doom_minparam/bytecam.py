@@ -14,9 +14,9 @@ The shim (DRIVER-SIDE — see "what this is / is not" below):
   * the CAM's cell[c] is maintained as the little-endian word composed of
     bytes c..c+3, for every address c whose 4-byte window was ever written;
   * a WORD store at a (SI / PSH / JSR / ENT / fstat) updates bytes a..a+3 and
-    refreshes the 7 overlapping cells a-3..a+3;
+    refreshes the 7 overlapping cells a-3..a+3 (mod 2^32);
   * a BYTE store at a (SC / READ / data init) updates byte a and refreshes the
-    4 overlapping cells a-3..a.
+    4 overlapping cells a-3..a (mod 2^32).
 
 With that invariant the machine's UNCHANGED read path is byte-coherent: ``LI``
 reads cell[a] = the composed word, ``LC`` reads cell[a] & 0xFF = byte a, a pop
@@ -30,7 +30,9 @@ What this is / is not (must be stated wherever a result using it is quoted):
     control bit per step — "this store is a byte store" — taken from the
     machine's own decode one-hot (the SC lane) by a ``step`` override.
   * It is NOT one of the machine's designed weight cells: the designed memory
-    is a single-cell-per-address softmax1 CAM with one write per step.  The
+    is a single-cell-per-address CAM with one write per step (its latest-wins /
+    zero-on-miss read is the cell's exact-match + last-row hard argmax, not a
+    softmax over its weights — docs/PROOF_OPTIMIZATIONS.md O1').  The
     fan-out (up to 7 cell refreshes per store) and the byte ground truth have
     no counterpart in the weight census.  A designed-cell version would store
     one row per BYTE and read 4 rows per LI (4 heads) — not built.
@@ -151,10 +153,17 @@ class ByteCells:
                 | (self._rb((c + 3) & MASK) << 24))
 
     def _refresh(self, lo: int, hi: int) -> None:
+        """Refresh cells lo..hi (lo = a-3, hi = a+n-1) MODULO 2^32.
+
+        The window wraps: a store at a <= 2 refreshes cells 2^32-3..2^32-1
+        (whose 4-byte windows hold bytes 0..2), and a store whose bytes cross
+        2^32 refreshes cells 0.. .  (Was: integer range clipped at 0 — defect
+        D1 in docs/PROOF_BYTE_MEMORY.md; the modular range is the fix proven
+        in jobs bytemem-z3-logic (Z3, full domain) and bytemem-shim-wrapfix
+        (exhaustive, <= 3 stores at 2^32-4..3).)"""
         cells = self.cells
-        if lo < 0:
-            lo = 0
-        for c in range(lo, hi + 1):
+        for i in range(hi - lo + 1):
+            c = (lo + i) & MASK
             v = self._compose(c)
             if c in cells:
                 cells[c] = v
@@ -214,8 +223,8 @@ class ByteCells:
             base = k << PAGE_BITS
             for o in range(PAGE):
                 if p[o]:
-                    for c in range(max(0, base + o - 3), base + o + 1):
-                        assert c in self.cells, hex(c)
+                    for c in range(base + o - 3, base + o + 1):
+                        assert (c & MASK) in self.cells, hex(c & MASK)
         return len(self.cells)
 
     def snapshot_nonzero(self) -> Dict[int, bytes]:
@@ -361,11 +370,14 @@ def make_machine_classes():
                 for k, blob in pages.items():
                     base = k << PAGE_BITS
                     # candidate addresses: every nonzero byte and the 3 before
-                    last = -1
+                    last = base - 4          # no clip: page 0 wraps to 2^32-3
                     for o in range(PAGE):
                         if blob[o]:
-                            lo = max(base + o - 3, last + 1, 0)
+                            # modular window (defect D2: was clipped at 0,
+                            # so byte 0 never built cells 2^32-3..2^32-1)
+                            lo = max(base + o - 3, last + 1)
                             for c in range(lo, base + o + 1):
+                                c &= MASK
                                 cells[c] = core._compose(c)
                             last = base + o
                 self._key[b][:] = sorted(cells.keys())
@@ -486,11 +498,14 @@ def make_machine_classes_fp32():
                     core.pages[k] = bytearray(blob)
                 for k, blob in pages.items():
                     base = k << PAGE_BITS
-                    last = -1
+                    last = base - 4          # no clip: page 0 wraps to 2^32-3
                     for o in range(PAGE):
                         if blob[o]:
-                            lo = max(base + o - 3, last + 1, 0)
+                            # modular window (defect D2: was clipped at 0,
+                            # so byte 0 never built cells 2^32-3..2^32-1)
+                            lo = max(base + o - 3, last + 1)
                             for c in range(lo, base + o + 1):
+                                c &= MASK
                                 cells[c] = core._compose(c)
                             last = base + o
                 keys = sorted(cells)

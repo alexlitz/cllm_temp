@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>c4 Doom — byte-exact in your browser</title>
+<!-- caption text: [draft — AI-written, pending review] (chore/shim-doompage-cleanups, 2026-11-24;
+     see docs/DOOM_INDEFINITE_AND_SITE.md and docs/CHORE_SHIM_DOOMPAGE_CLEANUPS.md) -->
+<title>c4 Doom — a plain C4 VM in WebAssembly</title>
 <style>
   :root { color-scheme: dark; }
   body {
@@ -31,12 +33,15 @@
 </style>
 </head>
 <body>
-  <h1>c4 Doom — running byte-exact on a Rust→WASM c4 VM</h1>
+  <h1>c4 Doom — a plain C4 VM in WebAssembly</h1>
   <div id="sub">
-    The ported id&nbsp;Software linuxdoom engine, compiled to <b>c4 bytecode</b> (554,508 instructions),
-    executed by a hand-written <b>Rust c4-ISA VM</b> compiled to <code>wasm32-unknown-unknown</code>
-    (no wasm-bindgen, no emscripten — raw exports + hand-written JS glue).
-    Every rendered frame is <b>byte-for-byte identical</b> to the Python reference <code>c4vm.py</code>.
+    The ported id&nbsp;Software linuxdoom engine (E1M1), compiled to <b>c4 bytecode</b> (574,721 instructions),
+    run indefinitely by a hand-written <b>Rust C4 VM</b> compiled to <code>wasm32-unknown-unknown</code>
+    (no wasm-bindgen, no emscripten — raw exports + hand-written JS glue). Every instruction is
+    interpreted; frames match the <code>c4vm32</code> reference on a 26-frame scripted gate.
+    <b>No transformer runs on this page.</b> The llmvm transformer machines (fp64 / fp32) run the same
+    program step-for-step identically to a reference over the windows measured so far, but at roughly
+    340 steps per second on a CPU — about 16 hours per frame.
   </div>
   <div id="wrap">
     <canvas id="screen" width="320" height="200"></canvas>
