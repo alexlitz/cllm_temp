@@ -1,0 +1,124 @@
+[
+ {
+  "tag": "fp32_shiftmix_graph_b4096_k100",
+  "args": "bench --machine fp32 --only shiftmix --device cuda:0 --mode graph --B 4096 --K 100 --max-rounds 1 --measure-unsafe-baseline",
+  "nvidia_smi_before": {
+   "time": "20:00:46",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 99,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 15713,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 63.46337890625
+  },
+  "waited_for_gpu_s": 0,
+  "physical_gpu": 1,
+  "exit": 0,
+  "wall_s": 33.2,
+  "stdout_tail": [
+   "fp32 shiftmix  sound                  B=  4096 K= 100 graph:    409600 acc 3290426 div | e2e       43827/s verify       48589/s | 80.993 ms/step | draft 6.3s pack 2.0s seed 0.2s run 8.1s cmp 0.1s host-checks 0.06s",
+   "fp32 shiftmix  UNSAFE_register_only   B=  4096 K= 100 graph:    409600 acc 0 div | e2e       45514/s verify       50670/s | 79.659 ms/step | draft 6.3s pack 2.0s seed 0.1s run 8.0s cmp 0.0s host-checks 0.00s",
+   "wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-specverify-ownforward/c4_release/analysis/specdecode/results_tier2_bench_sv_fp32_shiftmix_graph_b4096_k100.json"
+  ],
+  "stderr_tail": "",
+  "nvidia_smi_after": {
+   "time": "20:01:20",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 99,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 15713,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 74.38134765625
+  },
+  "results": [
+   {
+    "machine": "fp32",
+    "program": "shiftmix",
+    "B": 4096,
+    "K": 100,
+    "mode": "graph",
+    "acceptance_rule": "sound",
+    "t_host_checks_s": 0.055933874106588226,
+    "failures_by_check": {
+     "unverified": 1
+    },
+    "graph_captured": true,
+    "capture_error": null,
+    "device": "cuda:0",
+    "program_steps": 3700026,
+    "accepted": 409600,
+    "divergences": 3290426,
+    "t_draft_s": 6.28368672169745,
+    "t_pack_s": 1.9891246519982815,
+    "t_seed_s": 0.17072762548923492,
+    "t_run_s": 8.099321469664574,
+    "t_compare_s": 0.10393264517188072,
+    "rounds": 1,
+    "accepted_per_s_verify": 48588.8612335279,
+    "accepted_per_s_e2e": 43827.493731975905,
+    "ms_per_machine_step": 80.99321469664574,
+    "contention": {
+     "gpus": [
+      "0, 92, 23908",
+      "1, 100, 16114"
+     ],
+     "compute_apps": 9,
+     "self_pid": 3851111
+    }
+   },
+   {
+    "machine": "fp32",
+    "program": "shiftmix",
+    "B": 4096,
+    "K": 100,
+    "mode": "graph",
+    "acceptance_rule": "UNSAFE_register_only",
+    "t_host_checks_s": 0.0,
+    "failures_by_check": null,
+    "graph_captured": true,
+    "capture_error": null,
+    "device": "cuda:0",
+    "program_steps": 3700026,
+    "accepted": 409600,
+    "divergences": 0,
+    "t_draft_s": 6.28368672169745,
+    "t_pack_s": 1.9891246519982815,
+    "t_seed_s": 0.09251626953482628,
+    "t_run_s": 7.965880591422319,
+    "t_compare_s": 0.025277504697442055,
+    "rounds": 1,
+    "accepted_per_s_verify": 50670.02720202127,
+    "accepted_per_s_e2e": 45513.68765003339,
+    "ms_per_machine_step": 79.6588059142232,
+    "contention": {
+     "gpus": [
+      "0, 100, 23908",
+      "1, 100, 16116"
+     ],
+     "compute_apps": 9,
+     "self_pid": 3851111
+    }
+   }
+  ]
+ }
+]
