@@ -200,13 +200,12 @@ CPU at 2 threads unless marked GPU; timeouts = measured rate × items with a ×2
 | fp32-corpus1096 | RUNNING | 10,800 s | 2,307 s (package log) |
 | fp32-selfhost-oneliner | PASS 11-23 20:24 | 3,600 s | 889 s — fp32-selfhost passed (1 passed in 885.78s (0:14:45)) |
 | fp32-selfhost-ifelse | PASS 11-23 21:03 | 10,800 s | 2653 s — self-host ifelse: 67092 machine steps, bytecode == host (34 words mod 2^32), compiled program exits 10; 2646s |
-| fp32-selfemu-depth2 | RUNNING | 21,600 s | 29,341 steps + ALU battery at 13–43 steps/s |
-| fp32-doom-100k | RUNNING | 21,600 s | 12.7 steps/s at 2 threads (smoke) → ~7,900 s |
+| fp32-selfemu-depth2 | RUNNING | 21,600 s | 29,341 steps + ALU battery at 13-43 steps/s |
+| fp32-doom-100k | RUNNING | 21,600 s | 12.7 steps/s at 2 threads (smoke) -> ~7,900 s |
 | minparam-census | PASS 11-23 18:18 | 900 s | 42 s — census fp64 21/217/444, fp32 26/332/2418 |
 | q05b-smoke | PASS 11-23 20:14 | 5,400 s | 124 s — q05b-smoke passed (5 passed in 114.21s (0:01:54)) |
 | q05b-battery-gpu | QUEUED | 7,200 s | 1,831 tokens; GPU (CPU `api.check` 0.83 s/token) |
 | q05b-corpus88-gpu | QUEUED | 21,600 s | 130,218 tokens; CPU would be ~30 h, so GPU |
-| minparam-census | PASS 11-23 18:18 | 900 s | 42 s — census fp64 21/217/444, fp32 26/332/2418 |
 
 ## Footnotes
 
