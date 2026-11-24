@@ -1,0 +1,85 @@
+{
+ "cases": [
+  {
+   "name": "dupgap real rules tail=3 every 3",
+   "program": [
+    "IMM 512",
+    "PSH 0",
+    "IMM 287454020",
+    "SI 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 512",
+    "PSH 0",
+    "IMM 171",
+    "SC 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 512",
+    "LC 0",
+    "HALT 0"
+   ],
+   "steps": 34,
+   "compact_every": 3,
+   "tail": 3,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 8,
+    "kept_history": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     5,
+     9
+    ],
+    "emitted": 1191
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 8,
+    "kept_history": [
+     7,
+     7,
+     7,
+     7,
+     7,
+     7,
+     5,
+     9
+    ],
+    "emitted": 1191,
+    "seconds": 704.5
+   },
+   "agree": true
+  }
+ ],
+ "device": "cpu",
+ "ok": true
+}

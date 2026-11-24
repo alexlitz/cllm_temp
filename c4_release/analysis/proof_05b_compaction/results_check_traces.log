@@ -1,0 +1,13 @@
+real select_frames tail=3 depth<=7: {'traces': 8555554, 'contexts': 10682938, 'selections': 10060794, 'max_ctx_set': 5, 'seconds': 630.6} counterexample=None
+real select_frames tail=2 depth<=7: {'traces': 8555554, 'contexts': 11080502, 'selections': 10469862, 'max_ctx_set': 6, 'seconds': 657.6} counterexample=None
+MUTANT tail=1: {'traces': 105, 'contexts': 426, 'selections': 392, 'max_ctx_set': 6, 'seconds': 0.2}
+   counterexample={'trace': [('N', 0), ('N', 0), ('N', 0), ('N', 0), ('N', 0), ('HALT', 0)], 'context': [6], 'full': '((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), True)', 'got': '((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), False)', 'inv': None}
+MUTANT drop R2: {'traces': 17143, 'contexts': 42067, 'selections': 37394, 'max_ctx_set': 4, 'seconds': 1.9}
+   counterexample={'trace': [('N', 0), ('N', 0), ('W', 0), ('N', 0), ('N', 0), ('N', 0)], 'context': [4, 5, 6], 'full': '((49, 50, 51, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0), False)', 'got': '((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), False)', 'inv': None}
+MUTANT drop R3: {'traces': 1743, 'contexts': 5499, 'selections': 3785, 'max_ctx_set': 4, 'seconds': 0.3}
+   counterexample={'trace': [('N', 0), ('N', 0), ('N', 0), ('W', 0), ('N', 0), ('N', 0)], 'context': [4, 5, 6], 'full': '((65, 66, 67, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0), False)', 'got': "('POISON', ('non-zero sink competes for unwritten address', 0))", 'inv': None}
+MUTANT drop R4: {'traces': 196826, 'contexts': 372948, 'selections': 336841, 'max_ctx_set': 4, 'seconds': 15.3}
+   counterexample={'trace': [('N', 0), ('W', 0), ('W', 2), ('N', 0), ('N', 0), ('W', 2)], 'context': [1, 2, 4, 5, 6], 'full': '((33, 34, 97, 98, 99, 100, 0, 0, 0, 0, 0, 0, 0), False)', 'got': '((0, 0, 97, 98, 99, 100, 0, 0, 0, 0, 0, 0, 0), False)', 'inv': None}
+MUTANT drop seed rule: {'traces': 855554, 'contexts': 1109866, 'selections': 1023700, 'max_ctx_set': 4, 'seconds': 55.0}
+   counterexample=None
+PASS

@@ -1,0 +1,504 @@
+{
+ "cases": [
+  {
+   "name": "halt_tail real rules tail=2",
+   "program": [
+    "IMM 5",
+    "NOP 0",
+    "NOP 0",
+    "HALT 0"
+   ],
+   "steps": 4,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 2,
+    "kept_history": [
+     2,
+     2
+    ],
+    "emitted": 141
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 2,
+    "kept_history": [
+     2,
+     2
+    ],
+    "emitted": 141,
+    "seconds": 103.9
+   },
+   "agree": true
+  },
+  {
+   "name": "halt_tail MUTANT tail=1",
+   "program": [
+    "IMM 5",
+    "NOP 0",
+    "NOP 0",
+    "HALT 0"
+   ],
+   "steps": 4,
+   "compact_every": 1,
+   "tail": 1,
+   "select": "{}",
+   "abstract": {
+    "verdict": "poison",
+    "detail": "('fetch-miss for the generated frame',)"
+   },
+   "real": {
+    "verdict": "mismatch",
+    "first_bad": {
+     "index": 140,
+     "step": 4,
+     "offset": 0,
+     "got": 258,
+     "expected": 307
+    },
+    "termination": "frame_budget",
+    "compactions": 4,
+    "kept_history": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "emitted": 210,
+    "seconds": 139.0
+   },
+   "agree": true
+  },
+  {
+   "name": "r3 real rules tail=2",
+   "program": [
+    "IMM 768",
+    "PSH 0",
+    "IMM 1432778632",
+    "SI 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 768",
+    "LI 0",
+    "HALT 0"
+   ],
+   "steps": 10,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 4,
+    "kept_history": [
+     6,
+     6,
+     6,
+     6
+    ],
+    "emitted": 351
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 4,
+    "kept_history": [
+     6,
+     6,
+     6,
+     6
+    ],
+    "emitted": 351,
+    "seconds": 417.8
+   },
+   "agree": true
+  },
+  {
+   "name": "r3 MUTANT drop R3",
+   "program": [
+    "IMM 768",
+    "PSH 0",
+    "IMM 1432778632",
+    "SI 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 768",
+    "LI 0",
+    "HALT 0"
+   ],
+   "steps": 10,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "{\"drop\":\"R3\"}",
+   "abstract": {
+    "verdict": "poison",
+    "detail": "(('non-zero sink competes for unwritten address', 65536),)"
+   },
+   "real": {
+    "verdict": "mismatch",
+    "first_bad": {
+     "index": 286,
+     "step": 8,
+     "offset": 6,
+     "got": 0,
+     "expected": 136
+    },
+    "termination": "halt",
+    "compactions": 6,
+    "kept_history": [
+     2,
+     3,
+     4,
+     4,
+     4,
+     4
+    ],
+    "emitted": 351,
+    "seconds": 428.6
+   },
+   "agree": true
+  },
+  {
+   "name": "r4 real rules tail=2",
+   "program": [
+    "IMM 0",
+    "PSH 0",
+    "IMM 1432778632",
+    "SI 0",
+    "IMM 1",
+    "PSH 0",
+    "PSH 0",
+    "ADD 0",
+    "PSH 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 0",
+    "LI 0",
+    "HALT 0"
+   ],
+   "steps": 14,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 4,
+    "kept_history": [
+     4,
+     9,
+     9,
+     9
+    ],
+    "emitted": 491
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 4,
+    "kept_history": [
+     4,
+     9,
+     9,
+     9
+    ],
+    "emitted": 491,
+    "seconds": 674.8
+   },
+   "agree": true
+  },
+  {
+   "name": "r4 MUTANT drop R4",
+   "program": [
+    "IMM 0",
+    "PSH 0",
+    "IMM 1432778632",
+    "SI 0",
+    "IMM 1",
+    "PSH 0",
+    "PSH 0",
+    "ADD 0",
+    "PSH 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 0",
+    "LI 0",
+    "HALT 0"
+   ],
+   "steps": 14,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "{\"drop\":\"R4\"}",
+   "abstract": {
+    "verdict": "mismatch",
+    "first_bad": {
+     "index": 426,
+     "step": 12,
+     "offset": 6,
+     "got": 0,
+     "expected": 136
+    },
+    "termination": "halt",
+    "compactions": 5,
+    "kept_history": [
+     4,
+     6,
+     8,
+     8,
+     8
+    ],
+    "emitted": 491
+   },
+   "real": {
+    "verdict": "mismatch",
+    "first_bad": {
+     "index": 426,
+     "step": 12,
+     "offset": 6,
+     "got": 0,
+     "expected": 136
+    },
+    "termination": "halt",
+    "compactions": 5,
+    "kept_history": [
+     4,
+     6,
+     8,
+     8,
+     8
+    ],
+    "emitted": 491,
+    "seconds": 916.6
+   },
+   "agree": true
+  },
+  {
+   "name": "overlap real rules tail=2",
+   "program": [
+    "IMM 512",
+    "PSH 0",
+    "IMM 287454020",
+    "SI 0",
+    "IMM 513",
+    "PSH 0",
+    "IMM 171",
+    "SC 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 512",
+    "LI 0",
+    "PSH 0",
+    "IMM 514",
+    "LC 0",
+    "PSH 0",
+    "IMM 510",
+    "LI 0",
+    "ADD 0",
+    "ADD 0",
+    "HALT 0"
+   ],
+   "steps": 22,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 9,
+    "kept_history": [
+     4,
+     8,
+     8,
+     8,
+     6,
+     8,
+     10,
+     10,
+     10
+    ],
+    "emitted": 771
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 9,
+    "kept_history": [
+     4,
+     8,
+     8,
+     8,
+     6,
+     8,
+     10,
+     10,
+     10
+    ],
+    "emitted": 771,
+    "seconds": 812.1
+   },
+   "agree": true
+  },
+  {
+   "name": "overlap real rules tail=3",
+   "program": [
+    "IMM 512",
+    "PSH 0",
+    "IMM 287454020",
+    "SI 0",
+    "IMM 513",
+    "PSH 0",
+    "IMM 171",
+    "SC 0",
+    "NOP 0",
+    "NOP 0",
+    "NOP 0",
+    "IMM 512",
+    "LI 0",
+    "PSH 0",
+    "IMM 514",
+    "LC 0",
+    "PSH 0",
+    "IMM 510",
+    "LI 0",
+    "ADD 0",
+    "ADD 0",
+    "HALT 0"
+   ],
+   "steps": 22,
+   "compact_every": 1,
+   "tail": 3,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 8,
+    "kept_history": [
+     4,
+     9,
+     9,
+     7,
+     7,
+     9,
+     11,
+     11
+    ],
+    "emitted": 771
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 8,
+    "kept_history": [
+     4,
+     9,
+     9,
+     7,
+     7,
+     9,
+     11,
+     11
+    ],
+    "emitted": 771,
+    "seconds": 588.6
+   },
+   "agree": true
+  },
+  {
+   "name": "call real rules tail=2",
+   "program": [
+    "IMM 7",
+    "PSH 0",
+    "JSR 5",
+    "ADJ 1",
+    "HALT 0",
+    "ENT 1",
+    "LEA -1",
+    "PSH 0",
+    "LEA 2",
+    "LI 0",
+    "SI 0",
+    "NOP 0",
+    "LEA -1",
+    "LI 0",
+    "PSH 0",
+    "IMM 3",
+    "ADD 0",
+    "LEV 0"
+   ],
+   "steps": 18,
+   "compact_every": 1,
+   "tail": 2,
+   "select": "real",
+   "abstract": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 6,
+    "kept_history": [
+     8,
+     10,
+     8,
+     10,
+     10,
+     10
+    ],
+    "emitted": 631
+   },
+   "real": {
+    "verdict": "pass",
+    "first_bad": null,
+    "termination": "halt",
+    "compactions": 6,
+    "kept_history": [
+     8,
+     10,
+     8,
+     10,
+     10,
+     10
+    ],
+    "emitted": 631,
+    "seconds": 387.2
+   },
+   "agree": true
+  }
+ ],
+ "device": "cpu",
+ "probe_E1": {
+  "ordinary (16 frames)": {
+   "tokens": 773,
+   "msel_bad": 0,
+   "bytepos_bad": 0,
+   "arith_bad": 0,
+   "instre_bad": 0,
+   "rows": 560
+  },
+  "compacted (kept [3, 4, 7, 8, 13, 14, 15, 16])": {
+   "tokens": 493,
+   "msel_bad": 0,
+   "bytepos_bad": 0,
+   "arith_bad": 0,
+   "instre_bad": 0,
+   "rows": 280
+  }
+ },
+ "probe_ok": true,
+ "ok": true
+}

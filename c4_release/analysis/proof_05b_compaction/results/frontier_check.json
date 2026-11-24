@@ -1,0 +1,215 @@
+{
+ "frontiers": {
+  "age_real": 11958,
+  "dup_real": 700,
+  "dup_robust": 1400,
+  "sink_real": 1231,
+  "sink_robust": 1181
+ },
+ "programs": {
+  "dup_gap_shrinks": {
+   "full_history": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 0,
+    "max_context": 13625,
+    "reads": 1257,
+    "max_key_age": 9840,
+    "min_duplicate_gap": 1015,
+    "max_unwritten_sink_distance": 2565,
+    "worst": {
+     "sink": [
+      65536,
+      2565,
+      1
+     ],
+     "age": [
+      512,
+      9840,
+      315
+     ],
+     "dup": [
+      65532,
+      1015,
+      32
+     ]
+    }
+   },
+   "compacted": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 1,
+    "max_context": 8969,
+    "reads": 1257,
+    "max_key_age": 4695,
+    "min_duplicate_gap": 140,
+    "max_unwritten_sink_distance": 2565,
+    "worst": {
+     "sink": [
+      65536,
+      2565,
+      1
+     ],
+     "age": [
+      512,
+      4695,
+      141
+     ],
+     "dup": [
+      512,
+      140,
+      141
+     ]
+    }
+   }
+  },
+  "dup_gap_short": {
+   "full_history": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 0,
+    "max_context": 1499,
+    "reads": 129,
+    "max_key_age": 145,
+    "min_duplicate_gap": 840,
+    "max_unwritten_sink_distance": 309,
+    "worst": {
+     "sink": [
+      65536,
+      309,
+      1
+     ],
+     "age": [
+      512,
+      145,
+      33
+     ],
+     "dup": [
+      65532,
+      840,
+      27
+     ]
+    }
+   },
+   "compacted": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 8,
+    "max_context": 693,
+    "reads": 129,
+    "max_key_age": 145,
+    "min_duplicate_gap": 140,
+    "max_unwritten_sink_distance": 309,
+    "worst": {
+     "sink": [
+      65536,
+      309,
+      1
+     ],
+     "age": [
+      512,
+      145,
+      11
+     ],
+     "dup": [
+      512,
+      140,
+      11
+     ]
+    }
+   }
+  },
+  "sink_far": {
+   "full_history": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 0,
+    "max_context": 1671,
+    "reads": 13,
+    "max_key_age": 40,
+    "min_duplicate_gap": null,
+    "max_unwritten_sink_distance": 1227,
+    "worst": {
+     "sink": [
+      1279,
+      1227,
+      37
+     ],
+     "age": [
+      65396,
+      40,
+      38
+     ]
+    }
+   },
+   "compacted": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 0,
+    "max_context": 1671,
+    "reads": 13,
+    "max_key_age": 40,
+    "min_duplicate_gap": null,
+    "max_unwritten_sink_distance": 1227,
+    "worst": {
+     "sink": [
+      1279,
+      1227,
+      37
+     ],
+     "age": [
+      65396,
+      40,
+      38
+     ]
+    }
+   }
+  },
+  "sink_after_compaction": {
+   "full_history": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 0,
+    "max_context": 12206,
+    "reads": 1093,
+    "max_key_age": 40,
+    "min_duplicate_gap": null,
+    "max_unwritten_sink_distance": 2301,
+    "worst": {
+     "sink": [
+      65536,
+      2301,
+      1
+     ],
+     "age": [
+      65496,
+      40,
+      283
+     ]
+    }
+   },
+   "compacted": {
+    "exact": true,
+    "termination": "halt",
+    "compactions": 1,
+    "max_context": 8985,
+    "reads": 1093,
+    "max_key_age": 40,
+    "min_duplicate_gap": null,
+    "max_unwritten_sink_distance": 2301,
+    "worst": {
+     "sink": [
+      65536,
+      2301,
+      1
+     ],
+     "age": [
+      65496,
+      40,
+      95
+     ]
+    }
+   }
+  }
+ }
+}
