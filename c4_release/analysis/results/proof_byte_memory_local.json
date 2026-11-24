@@ -1,0 +1,91 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "match_lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "match_temp": 40.0,
+  "dtype": "torch.float64",
+  "footprint": 21
+ },
+ "E4 width gate, all 4 (wact, SC) pairs": {
+  "ok": true,
+  "table": {
+   "wact=0,sc=0": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "wact=0,sc=1": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "wact=1,sc=0": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "wact=1,sc=1": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "E5 nibble match lanes, 8 lanes x 16 x 16": {
+  "ok": true,
+  "wrong": 0,
+  "one_hot_blocks": true
+ },
+ "E6 select = last equal-address row or 0, all lists len<=5 over 9 score classes": {
+  "ok": true,
+  "lists": 66429,
+  "wrong": 0
+ },
+ "E6b BATTERY select on a 20,000-row table (64 addresses, heavy duplicates)": {
+  "ok": true,
+  "rows": 20000,
+  "queries": 80
+ },
+ "softmax (unused by the read) on a duplicate address": {
+  "soft_read": 1.5,
+  "hard_read": 2,
+  "weights": [
+   [
+    0.5,
+    0.5
+   ]
+  ],
+  "one_nibble_off_weight": 4.248354255291589e-18,
+  "temp": 40.0
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "match_lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "match_temp": 40.0,
+  "dtype": "torch.float64",
+  "footprint": 21
+ },
+ "S3 HalfLimbByteCoherentCAM.read (fp32 object) == flat bytes, all sequences len<=3, mid": {
+  "ok": true,
+  "sequences": 27931,
+  "reads": 474827,
+  "wrong": 0,
+  "first": null,
+  "package": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+ },
+ "S3 HalfLimbByteCoherentCAM.read (fp32 object) == flat bytes, all sequences len<=3, page boundary": {
+  "ok": true,
+  "sequences": 27931,
+  "reads": 474827,
+  "wrong": 0,
+  "first": null,
+  "package": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+ }
+}

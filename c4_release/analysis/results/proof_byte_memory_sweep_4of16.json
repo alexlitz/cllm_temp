@@ -1,0 +1,58 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "match_lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "match_temp": 40.0,
+  "dtype": "torch.float64",
+  "footprint": 21
+ },
+ "E1 decompose fp64": {
+  "ok": true,
+  "wrong": 0,
+  "inexact_intermediates": 0,
+  "domain": "shard 4/16: 64 chunks of 2^22, 268435456 values"
+ },
+ "E2 compose fp64 (torch sum, left-to-right, right-to-left)": {
+  "ok": true,
+  "wrong_sum": 0,
+  "wrong_lr": 0,
+  "wrong_rl": 0,
+  "domain": "shard 4/16: 64 chunks of 2^22, 268435456 values"
+ },
+ "E3 address offsets fp64, x 4 offsets": {
+  "ok": true,
+  "wrong": 0,
+  "domain": "shard 4/16: 64 chunks of 2^22, 268435456 values",
+  "seconds": 337.5
+ },
+ "E1/E3 scalar entry points on 16 boundary values": {
+  "ok": true,
+  "n": 16
+ }
+}

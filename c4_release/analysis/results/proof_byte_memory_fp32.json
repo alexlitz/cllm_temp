@@ -1,0 +1,84 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "match_lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "match_temp": 40.0,
+  "dtype": "torch.float64",
+  "footprint": 21
+ },
+ "E7 fp32 cell != flat memory": {
+  "ok": true,
+  "counterexamples": {
+   "decompose(0x01000001)": {
+    "got": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "want": [
+     1,
+     0,
+     0,
+     1
+    ]
+   },
+   "row_addresses(0x01000001)": {
+    "got": [
+     16777216,
+     16777216,
+     16777218,
+     16777220
+    ],
+    "want": [
+     16777217,
+     16777218,
+     16777219,
+     16777220
+    ]
+   },
+   "read_word(bytes 01 00 00 01 at 0..3, q=0)": {
+    "got": 16777216,
+    "want": 16777217
+   },
+   "read_bytes4(row at 0x01000000, q=0x01000001)[0]": {
+    "got": 90,
+    "want": 0
+   }
+  },
+  "smallest_non_fp32_integer": 16777217
+ },
+ "E7b-note": {
+  "ok": true,
+  "what": "fp32 limb-local lemmas (16-bit halves; variant NOT BUILT): decompose / compose / offset+carry exact in float32, all 2^16 halves; constants retyped for a NOT-BUILT variant, so a note, not a proof",
+  "decompose": true,
+  "compose": true,
+  "offset_carry": true
+ }
+}

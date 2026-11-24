@@ -1,0 +1,70 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "temp": 40.0
+ },
+ "z3_version": "5.4.1",
+ "ZS all sequences of 1 symbolic stores (word/byte, any 32-bit address and value, wrap included): word read at any q == flat": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.88
+ },
+ "ZS all sequences of 2 symbolic stores (word/byte, any 32-bit address and value, wrap included): word read at any q == flat": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 5.5
+ },
+ "ZS all sequences of 3 symbolic stores (word/byte, any 32-bit address and value, wrap included): word read at any q == flat": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 13.28
+ },
+ "ZS all sequences of 4 symbolic stores (word/byte, any 32-bit address and value, wrap included): word read at any q == flat": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 28.73
+ },
+ "ZS all sequences of 5 symbolic stores (word/byte, any 32-bit address and value, wrap included): word read at any q == flat": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 55.99
+ },
+ "ZS all sequences of 6 symbolic stores (word/byte, any 32-bit address and value, wrap included): word read at any q == flat": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 101.69
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "temp": 40.0
+ },
+ "z3_version": "5.4.1",
+ "ZF[fp32] decompose byte 0 == v & 255 (EXPECT-SAT: precision counterexample)": {
+  "result": "sat",
+  "expect": "sat",
+  "ok": true,
+  "seconds": 3.78,
+  "model": {
+   "x": "3619653332"
+  }
+ },
+ "ZF[fp32] compose == LE word (EXPECT-SAT: precision counterexample)": {
+  "result": "sat",
+  "expect": "sat",
+  "ok": true,
+  "seconds": 0.31,
+  "model": {
+   "b1": "4",
+   "b3": "119",
+   "b0": "84",
+   "b2": "207"
+  }
+ },
+ "ZF[fp32] row address a+k (EXPECT-SAT: precision counterexample)": {
+  "result": "sat",
+  "expect": "sat",
+  "ok": true,
+  "seconds": 4.77,
+  "model": {
+   "a": "31241471"
+  }
+ }
+}
