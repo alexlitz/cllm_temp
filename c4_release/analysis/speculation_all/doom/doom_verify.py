@@ -476,6 +476,8 @@ def main():
                          "seedreg@SEG | mem@STEP | memnew@STEP | out@STEP | fdoff@SEG")
     ap.add_argument("--json", required=True)
     a = ap.parse_args()
+    a.json = os.path.abspath(a.json)
+    a.ckpt = os.path.abspath(a.ckpt)
     import doom_draft as D
     t_all = time.perf_counter()
     h0 = host_state()
@@ -488,6 +490,10 @@ def main():
                          f"{ck['digest'][:16]} -- refusing to start")
     print(f"C0: checkpoint at translated step {ck['tsteps_abs']} digest {dg[:16]} == "
           f"recorded", flush=True)
+    # the serial run's working directory: its OPEN resolves paths relative to it, so
+    # the draft and every lane must too (else a lane OPEN could "agree" with the draft
+    # on a failure the serial machine would not see)
+    os.chdir(D.WAD_DIR)
     DM = D.make_draft_class()
     dr = D.seed_draft(DM, tcode, data, ck)
     ext_ck = (tuple(sorted((int(fd), os.path.basename(n), int(off))
@@ -604,7 +610,7 @@ def main():
                                  "equal to the lane's computed stores by C3")
     print(json.dumps({k: v for k, v in rep.items() if k not in ("host_start", "host_end")},
                      indent=1))
-    os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
+    os.makedirs(os.path.dirname(a.json), exist_ok=True)
     json.dump(rep, open(a.json, "w"), indent=1)
     if a.tamper:
         print("NEGATIVE CONTROL", "REJECTED" if not complete else "ACCEPTED (BAD)")
