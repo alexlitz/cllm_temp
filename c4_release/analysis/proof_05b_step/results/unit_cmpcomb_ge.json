@@ -1,0 +1,46 @@
+{
+ "unit": "cmpcomb:ge",
+ "contexts": [
+  {
+   "points": 81,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 15175552.0,
+   "context": 0
+  },
+  {
+   "points": 81,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 15175552.0,
+   "context": 1
+  },
+  {
+   "points": 81,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 15187880.0,
+   "context": 2
+  },
+  {
+   "points": 81,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 15200240.0,
+   "context": 3
+  }
+ ],
+ "seconds": 5.6
+}

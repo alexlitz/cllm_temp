@@ -1,0 +1,15 @@
+{
+ "unit": "cmpbyte:eq:1",
+ "contexts": [
+  {
+   "points": 65536,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_err": 2.06115369216775e-09,
+   "context": 0
+  }
+ ],
+ "seconds": 126.7
+}

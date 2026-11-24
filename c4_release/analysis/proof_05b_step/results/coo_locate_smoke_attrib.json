@@ -1,0 +1,99 @@
+{
+ "source": "results/coo_locate_smoke.json",
+ "n": 4,
+ "rows": [
+  {
+   "program": "chained",
+   "position": 111,
+   "step": 3,
+   "op": "DIV",
+   "offset": 6,
+   "field": "AX0",
+   "want": 85,
+   "margin": -63438842.0,
+   "first_divergence": [
+    "L9.mlp",
+    [
+     [
+      "IMMB",
+      1
+     ]
+    ],
+    0.0625
+   ],
+   "coo_box_violation": 7.7500152587890625,
+   "coo_inside_decode_box": false
+  },
+  {
+   "program": "chained",
+   "position": 112,
+   "step": 3,
+   "op": "DIV",
+   "offset": 7,
+   "field": "AX1",
+   "want": 85,
+   "margin": -44729263.0,
+   "first_divergence": [
+    "L23.attn",
+    [
+     [
+      "CPAXB",
+      6
+     ]
+    ],
+    1.0042623281478882
+   ],
+   "coo_box_violation": 7.784099102020264,
+   "coo_inside_decode_box": false
+  },
+  {
+   "program": "chained",
+   "position": 113,
+   "step": 3,
+   "op": "DIV",
+   "offset": 8,
+   "field": "AX2",
+   "want": 85,
+   "margin": -17963144.0,
+   "first_divergence": [
+    "L23.attn",
+    [
+     [
+      "CPAXB",
+      2
+     ]
+    ],
+    1.0000019073486328
+   ],
+   "coo_box_violation": 7.7500152587890625,
+   "coo_inside_decode_box": false
+  },
+  {
+   "program": "chained",
+   "position": 216,
+   "step": 6,
+   "op": "MOD",
+   "offset": 6,
+   "field": "AX0",
+   "want": 0,
+   "margin": -21343476.0,
+   "first_divergence": [
+    "L9.mlp",
+    [
+     [
+      "IMMB",
+      1
+     ]
+    ],
+    0.0625
+   ],
+   "coo_box_violation": 7.75,
+   "coo_inside_decode_box": false
+  }
+ ],
+ "first_div_sublayer": {
+  "L9.mlp": 2,
+  "L23.attn": 2
+ },
+ "inside_box": 0
+}

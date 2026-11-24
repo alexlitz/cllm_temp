@@ -1,0 +1,411 @@
+{
+ "programs": 34,
+ "orders": {
+  "csr": {
+   "positions": 6089,
+   "wrong": 0,
+   "min_margin": 6510864.0,
+   "by_op": {},
+   "by_field": {},
+   "list": [],
+   "seconds": 110.5
+  },
+  "coo": {
+   "positions": 6089,
+   "wrong": 37,
+   "min_margin": -128249348.0,
+   "by_op": {
+    "DIV": 22,
+    "MOD": 15
+   },
+   "by_field": {
+    "AX0": 18,
+    "AX1": 9,
+    "AX2": 7,
+    "AX3": 3
+   },
+   "list": [
+    {
+     "program": "chained",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 85,
+     "margin": -63438842.0
+    },
+    {
+     "program": "chained",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 85,
+     "margin": -44729263.0
+    },
+    {
+     "program": "chained",
+     "position": 113,
+     "step": 3,
+     "op": "DIV",
+     "offset": 8,
+     "field": "AX2",
+     "want": 85,
+     "margin": -17963144.0
+    },
+    {
+     "program": "chained",
+     "position": 216,
+     "step": 6,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -21343476.0
+    },
+    {
+     "program": "div_carry",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 1,
+     "margin": -16208256.0
+    },
+    {
+     "program": "div_mixed",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 239,
+     "margin": -15845632.0
+    },
+    {
+     "program": "div_mixed",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 207,
+     "margin": -28586448.0
+    },
+    {
+     "program": "div_seventeen",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 15,
+     "margin": -63836295.5
+    },
+    {
+     "program": "div_seventeen",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 15,
+     "margin": -47187720.0
+    },
+    {
+     "program": "div_seventeen",
+     "position": 113,
+     "step": 3,
+     "op": "DIV",
+     "offset": 8,
+     "field": "AX2",
+     "want": 15,
+     "margin": -8531720.0
+    },
+    {
+     "program": "div_sixteen",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 255,
+     "margin": -63608218.0
+    },
+    {
+     "program": "div_sixteen",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 255,
+     "margin": -8769648.0
+    },
+    {
+     "program": "div_sixteen",
+     "position": 113,
+     "step": 3,
+     "op": "DIV",
+     "offset": 8,
+     "field": "AX2",
+     "want": 255,
+     "margin": -8763432.0
+    },
+    {
+     "program": "div_small15",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 17,
+     "margin": -95074260.0
+    },
+    {
+     "program": "div_small15",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 17,
+     "margin": -57538482.0
+    },
+    {
+     "program": "div_small15",
+     "position": 113,
+     "step": 3,
+     "op": "DIV",
+     "offset": 8,
+     "field": "AX2",
+     "want": 17,
+     "margin": -36995002.0
+    },
+    {
+     "program": "div_small255",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 1,
+     "margin": -79439760.0
+    },
+    {
+     "program": "div_small255",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 1,
+     "margin": -56951831.5
+    },
+    {
+     "program": "div_small255",
+     "position": 113,
+     "step": 3,
+     "op": "DIV",
+     "offset": 8,
+     "field": "AX2",
+     "want": 1,
+     "margin": -68898894.0
+    },
+    {
+     "program": "div_small255",
+     "position": 114,
+     "step": 3,
+     "op": "DIV",
+     "offset": 9,
+     "field": "AX3",
+     "want": 1,
+     "margin": -8807168.0
+    },
+    {
+     "program": "div_small3",
+     "position": 111,
+     "step": 3,
+     "op": "DIV",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -63951341.25
+    },
+    {
+     "program": "div_small3",
+     "position": 112,
+     "step": 3,
+     "op": "DIV",
+     "offset": 7,
+     "field": "AX1",
+     "want": 165,
+     "margin": -69625258.0
+    },
+    {
+     "program": "div_small3",
+     "position": 113,
+     "step": 3,
+     "op": "DIV",
+     "offset": 8,
+     "field": "AX2",
+     "want": 68,
+     "margin": -20329052.0
+    },
+    {
+     "program": "mod_boundary256",
+     "position": 112,
+     "step": 3,
+     "op": "MOD",
+     "offset": 7,
+     "field": "AX1",
+     "want": 0,
+     "margin": -21243028.0
+    },
+    {
+     "program": "mod_boundary256",
+     "position": 114,
+     "step": 3,
+     "op": "MOD",
+     "offset": 9,
+     "field": "AX3",
+     "want": 0,
+     "margin": -8537808.0
+    },
+    {
+     "program": "mod_carry",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -16253472.0
+    },
+    {
+     "program": "mod_mixed",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -63950976.0
+    },
+    {
+     "program": "mod_mixed",
+     "position": 112,
+     "step": 3,
+     "op": "MOD",
+     "offset": 7,
+     "field": "AX1",
+     "want": 0,
+     "margin": -55753638.5
+    },
+    {
+     "program": "mod_mixed",
+     "position": 113,
+     "step": 3,
+     "op": "MOD",
+     "offset": 8,
+     "field": "AX2",
+     "want": 0,
+     "margin": -45166185.0
+    },
+    {
+     "program": "mod_mixed",
+     "position": 114,
+     "step": 3,
+     "op": "MOD",
+     "offset": 9,
+     "field": "AX3",
+     "want": 0,
+     "margin": -35606058.0
+    },
+    {
+     "program": "mod_one",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -127894972.0
+    },
+    {
+     "program": "mod_remainder_byte2",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 120,
+     "margin": -16119008.0
+    },
+    {
+     "program": "mod_seventeen",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -48535150.0
+    },
+    {
+     "program": "mod_sixteen",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 15,
+     "margin": -38166392.0
+    },
+    {
+     "program": "mod_small15",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -128249348.0
+    },
+    {
+     "program": "mod_small255",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 0,
+     "margin": -61202682.0
+    },
+    {
+     "program": "mod_small3",
+     "position": 111,
+     "step": 3,
+     "op": "MOD",
+     "offset": 6,
+     "field": "AX0",
+     "want": 1,
+     "margin": -32476828.0
+    }
+   ],
+   "seconds": 132.0
+  },
+  "coo_rev": {
+   "positions": 6089,
+   "wrong": 0,
+   "min_margin": 6510864.0,
+   "by_op": {},
+   "by_field": {},
+   "list": [],
+   "seconds": 159.9
+  }
+ }
+}

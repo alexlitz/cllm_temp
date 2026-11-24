@@ -1,0 +1,16 @@
+{
+ "unit": "cmpzero:ge:1",
+ "contexts": [
+  {
+   "points": 65536,
+   "row": 94,
+   "own": 1,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 8763440.0,
+   "context": 0
+  }
+ ],
+ "seconds": 212.2
+}
