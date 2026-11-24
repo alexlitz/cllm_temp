@@ -13,13 +13,100 @@ Verdicts below come from the proof queue (`~/c4_runs/proof_queue/done/<id>.json`
 A queue id marked **queued** had not finished when this was written; its claim is
 not counted as proven here.
 
-__STATUS_TABLE__
+## Coverage
+
+| item | EXH | Z3 | LEAN | status |
+|---|---|---|---|---|
+| A: byte cell refines flat byte memory, any run of LI/SI/LC/SC (+PSH/JSR/ENT/I/O), any 32-bit address incl. overlap/unaligned/wrap, fp64 built constants | ✅ L1/L2/L7 all 2^32 (16 shards); L3-L5 full local domains; bounded whole-cell runs at the wrap and page windows | ✅ ZA, ZG, ZI step+base, ZD, ZO, ZC exactness; BMC ≤5 stores (ZS); compose-order lemmas and BMC ≤6 queued | ✅ refinement for every finite run | **PROVEN** by composition (L1-L7), assumptions below |
+| A at float32 | ❌ REFUTED (0x01000001) | ❌ REFUTED (Z3 models) | ➖ | **REFUTED** |
+| latest-wins margin, ordinal-key softmax (design, not built) | ➖ | ✅ M1 margin for all N; M2/M3 exact-rational bounds | ❌ | **PROVEN (design lemma)**; built T=40 supports N ≤ 3 rows |
+| B: bytecam shim refines flat memory, no-wrap domain | 🟡 bounded: ByteCells ≤4 stores × 4 windows; fp64 object ≤3; fp32 object ≤3; bulk seeding | ✅ invariant step on a transcription (every address, every n) | ❌ | **PROVEN for the transcription; bounded on the code** |
+| B on the full domain (2^32 wrap) | ❌ REFUTED (D1, D2) | ❌ REFUTED as written; ✅ modular-refresh fix | ❌ | **REFUTED**; fix proposed |
+
+## Queue verdicts (snapshot at time of writing)
+
+| queue id | method | verdict | wall s | claim (as submitted) |
+|---|---|---|---|---|
+| `bytemem-cellseq-page` | EXH | **PROVEN** | 130 | same as bytemem-cellseq-wrap at the 64K page boundary 0xFFFD..0x10002, every sequence of <=3 stores (24 choices per op) |
+| `bytemem-cellseq-wrap-f0of4` | EXH | **PROVEN** | 129 | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged/zero, byte tagged/zero; 16 choices per store) at addresses 2^32-2..1 (wrap) whose FIRST store has c |
+| `bytemem-cellseq-wrap-f1of4` | EXH | **PROVEN** | 118 | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged/zero, byte tagged/zero; 16 choices per store) at addresses 2^32-2..1 (wrap) whose FIRST store has c |
+| `bytemem-cellseq-wrap-f2of4` | EXH | **PROVEN** | 118 | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged/zero, byte tagged/zero; 16 choices per store) at addresses 2^32-2..1 (wrap) whose FIRST store has c |
+| `bytemem-cellseq-wrap-f3of4` | EXH | **PROVEN** | 123 | real ByteMemoryCAMCell on the real row log (_Lane audit: cell read_word vs shortcut, both vs independent dict memory): every sequence of <=4 stores (word tagged/zero, byte tagged/zero; 16 choices per store) at addresses 2^32-2..1 (wrap) whose FIRST store has c |
+| `bytemem-fp32` | other | **REFUTED** | 21 | the byte cell evaluated at float32 refines flat byte memory (expected REFUTED: decompose(0x01000001), row_addresses(0x01000001), read_word, address aliasing at 0x01000001) |
+| `bytemem-lean` | LEAN | **PROVEN** | 21 | Lean4 (core): for every finite sequence of word/byte stores over any address type with any offset map, last-match-over-append-only-row-log byte read == flat zero-filled byte memory, and the 4-read LE compose == flat LE word; plus compose_decompose (v<2^32), wo |
+| `bytemem-local` | EXH | **PROVEN** | 129 | built fp64 ByteMemoryCAMCell: E4 width gate on all 4 (wact,SC) pairs; E5 each nibble lane all 16x16 pairs scores 7+[eq] and keys are one-hot; E6 MemoryCAMCell.read returns the last equal-address row value or 0 for EVERY row list of length<=5 over 9 score class |
+| `bytemem-margin` | Z3 | **PROVEN** | 21 | DESIGN lemma (not the built select): ordinal-key softmax logit T*score+lam*j with sink 7T+lam(N+1) has winner margin >= lam for every N when T>=lam(N+1) (Z3, symbolic N); read error <1/2 for lam=lam_min(N) at the stated row counts; logit fp64/fp32 exactness ra |
+| `bytemem-shim-fp32` | EXH | **PROVEN** | 172 | fp32 package HalfLimbByteCoherentCAM (parent HalfLimbCAMMemory.read verbatim): read (two 16-bit halves) == flat LE word, every sequence <=3 stores (30 choices/op) in windows 0x1000..5 and 0xFFFD..0x10002 |
+| `bytemem-shim-objects` | EXH | **PROVEN** | 99 | fp64 ByteCoherentCAM (parent SortedWholeCAMMemory.read verbatim): read == flat LE word, every sequence <=3 stores (30 choices/op) in windows 0x1000..5 and 0xFFFD..0x10002; write() lane selection; bulk_load_pages: every placement of <=3 nonzero bytes in 0x1FFFA |
+| `bytemem-shim-w0-f0of8` | EXH | **PROVEN** | 55 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==0; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f1of8` | EXH | **PROVEN** | 60 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==1; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f2of8` | EXH | **PROVEN** | 55 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==2; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f3of8` | EXH | **PROVEN** | 60 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==3; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f4of8` | EXH | **PROVEN** | 49 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==4; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f5of8` | EXH | **PROVEN** | 50 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==5; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f6of8` | EXH | **PROVEN** | 50 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==6; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w0-f7of8` | EXH | **PROVEN** | 49 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0x1000..0x1007 whose FIRST store has choice index %8==7; reads at c<=2^32-4 within -4..+8 of the window; |
+| `bytemem-shim-w1-f0of8` | EXH | **PROVEN** | 50 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==0; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f1of8` | EXH | **PROVEN** | 49 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==1; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f2of8` | EXH | **PROVEN** | 50 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==2; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f3of8` | EXH | **PROVEN** | 49 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==3; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f4of8` | EXH | **PROVEN** | 44 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==4; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f5of8` | EXH | **PROVEN** | 44 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==5; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f6of8` | EXH | **PROVEN** | 50 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==6; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w1-f7of8` | EXH | **PROVEN** | 49 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 64K page boundary 0xFFFB..0x10002 whose FIRST store has choice index %8==7; reads at c<=2^32-4 within -4 |
+| `bytemem-shim-w2-f0of8` | EXH | **PROVEN** | 38 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==0; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f1of8` | EXH | **PROVEN** | 39 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==1; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f2of8` | EXH | **PROVEN** | 38 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==2; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f3of8` | EXH | **PROVEN** | 38 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==3; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f4of8` | EXH | **PROVEN** | 39 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==4; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f5of8` | EXH | **PROVEN** | 39 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==5; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f6of8` | EXH | **PROVEN** | 39 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==6; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w2-f7of8` | EXH | **PROVEN** | 38 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window 0..7 (reads at c<=2^32-4) whose FIRST store has choice index %8==7; reads at c<=2^32-4 within -4..+8 of  |
+| `bytemem-shim-w3-f0of8` | EXH | **PROVEN** | 27 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==0; r |
+| `bytemem-shim-w3-f1of8` | EXH | **PROVEN** | 22 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==1; r |
+| `bytemem-shim-w3-f2of8` | EXH | **PROVEN** | 17 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==2; r |
+| `bytemem-shim-w3-f3of8` | EXH | **PROVEN** | 22 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==3; r |
+| `bytemem-shim-w3-f4of8` | EXH | **PROVEN** | 22 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==4; r |
+| `bytemem-shim-w3-f5of8` | EXH | **PROVEN** | 28 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==5; r |
+| `bytemem-shim-w3-f6of8` | EXH | **PROVEN** | 22 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==6; r |
+| `bytemem-shim-w3-f7of8` | EXH | **PROVEN** | 16 | real bytecam.ByteCells read == flat LE word, every sequence of <=4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in window top 2^32-8..2^32-1, non-wrapping stores (reads at c<=2^32-4) whose FIRST store has choice index %8==7; r |
+| `bytemem-shim-wrap` | EXH | **REFUTED** | 16 | bytecam.ByteCells refines flat bytes on the full 32-bit domain incl. wrap (expected REFUTED: word store at 0xFFFFFFFD leaves cell 0 stale) |
+| `bytemem-shim-wrapfix` | EXH | **PROVEN** | 21 | PROPOSED bytecam_wrapfix.ByteCellsWrapFix read == flat LE word, every sequence of <=3 stores (40 choices/op) at 2^32-4..3 incl. wrap, reads at every address within -4..+8 |
+| `bytemem-sweep-00of16` | EXH | **PROVEN** | 341 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 0/16 of [0,2^32) (2^22-chunks c with c%16==0); the 16 sh |
+| `bytemem-sweep-01of16` | EXH | **PROVEN** | 346 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 1/16 of [0,2^32) (2^22-chunks c with c%16==1); the 16 sh |
+| `bytemem-sweep-02of16` | EXH | **PROVEN** | 346 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 2/16 of [0,2^32) (2^22-chunks c with c%16==2); the 16 sh |
+| `bytemem-sweep-03of16` | EXH | **PROVEN** | 346 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 3/16 of [0,2^32) (2^22-chunks c with c%16==3); the 16 sh |
+| `bytemem-sweep-04of16` | EXH | **PROVEN** | 346 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 4/16 of [0,2^32) (2^22-chunks c with c%16==4); the 16 sh |
+| `bytemem-sweep-05of16` | EXH | **PROVEN** | 341 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 5/16 of [0,2^32) (2^22-chunks c with c%16==5); the 16 sh |
+| `bytemem-sweep-06of16` | EXH | **PROVEN** | 362 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 6/16 of [0,2^32) (2^22-chunks c with c%16==6); the 16 sh |
+| `bytemem-sweep-07of16` | EXH | **PROVEN** | 367 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 7/16 of [0,2^32) (2^22-chunks c with c%16==7); the 16 sh |
+| `bytemem-sweep-08of16` | EXH | **PROVEN** | 367 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 8/16 of [0,2^32) (2^22-chunks c with c%16==8); the 16 sh |
+| `bytemem-sweep-09of16` | EXH | **PROVEN** | 367 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 9/16 of [0,2^32) (2^22-chunks c with c%16==9); the 16 sh |
+| `bytemem-sweep-10of16` | EXH | **PROVEN** | 362 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 10/16 of [0,2^32) (2^22-chunks c with c%16==10); the 16  |
+| `bytemem-sweep-11of16` | EXH | **PROVEN** | 367 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 11/16 of [0,2^32) (2^22-chunks c with c%16==11); the 16  |
+| `bytemem-sweep-12of16` | EXH | **PROVEN** | 362 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 12/16 of [0,2^32) (2^22-chunks c with c%16==12); the 16  |
+| `bytemem-sweep-13of16` | EXH | **PROVEN** | 357 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 13/16 of [0,2^32) (2^22-chunks c with c%16==13); the 16  |
+| `bytemem-sweep-14of16` | EXH | **PROVEN** | 362 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 14/16 of [0,2^32) (2^22-chunks c with c%16==14); the 16  |
+| `bytemem-sweep-15of16` | EXH | **PROVEN** | 362 | built fp64 cell constants: decompose (3 floor rounds, every intermediate exact) == LE bytes, compose (torch sum, l-to-r, r-to-l) == word, row/query address (a+k) mod 2^32 for k=0..3, for every v in shard 15/16 of [0,2^32) (2^22-chunks c with c%16==15); the 16  |
+| `bytemem-z3-fp32` | Z3 | **REFUTED** | 26 | the byte cell's decompose / compose / row-address ops are exact in IEEE binary32 (expected REFUTED: Z3 models for each) |
+| `bytemem-z3-fp64-zc-exact` | Z3 | **PROVEN** | 11 | ZC for every byte 4-tuple: the 4 products place[k]*b_k and the left-to-right partial sums are exact in binary64 (built place values) |
+| `bytemem-z3-fp64-zc-lr` | Z3 | **queued** |  | ZC for every byte 4-tuple: binary64 left-to-right sum of place[k]*b_k == LE word |
+| `bytemem-z3-fp64-zc-pw` | Z3 | **queued** |  | ZC for every byte 4-tuple: binary64 pairwise sum (t0+t1)+(t2+t3) == LE word |
+| `bytemem-z3-fp64-zc-rl` | Z3 | **queued** |  | ZC for every byte 4-tuple: binary64 right-to-left sum of place[k]*b_k == LE word |
+| `bytemem-z3-fp64-zd` | Z3 | **PROVEN** | 17 | ZD one decompose round in IEEE binary64 (RNE, floor=RTN) for every 32-bit x: load, x*inv256, floor, -256*nx, x+(-256*nx) all exact; byte == x&255 and carry-down == x>>8 (built constants) |
+| `bytemem-z3-fp64-zo` | Z3 | **PROVEN** | 44 | ZO for every 32-bit a and k=0..3: (a+k) - 2^32*floor((a+k)/2^32) has every intermediate exact in binary64 and equals (a+k) mod 2^32 (built offsets) |
+| `bytemem-z3-logic` | Z3 | **PROVEN** | 37 | Z3 unsat: ZA nibble-score==8 <=> a==q (BV32, all a,q); ZG gate; ZI one store preserves forall x cellread(x)==flat[x] (any address/value/width, wrap incl.) + base; ZH shim invariant step on the no-wrap domain (store a+n<=2^32, read c<=2^32-4) and with a modular |
+| `bytemem-z3-seq5` | BMC | **PROVEN** | 138 | Z3 unsat: for every sequence of 1..5 symbolic word/byte stores at any 32-bit addresses (overlap, unaligned, wrap) and values, last-match 4-byte compose == flat LE word at every q |
+| `bytemem-z3-seq6` | BMC | **queued** |  | Z3 unsat: for every sequence of 1..6 symbolic word/byte stores at any 32-bit addresses (overlap, unaligned, wrap) and values, last-match 4-byte compose == flat LE word at every q |
+| `bytemem-z3-shim-wrap` | Z3 | **REFUTED** | 16 | ByteCells as written preserves the view invariant on the full 32-bit domain (expected REFUTED by Z3 models for word and byte stores) |
+
+
 
 ## Artifacts
 
 | file | what |
 |---|---|
-| `analysis/proof_byte_memory.py --part P` | exhaustive checks against the built objects (parts: `local`, `sweep --shard i/8`, `fp32`, `cellseq-wrap`, `cellseq-page`, `shim`, `shim-wrap`, `shim-wrapfix`, `shim-objects`, `shim-fp32`) |
+| `analysis/proof_byte_memory.py --part P` | exhaustive checks against the built objects (parts: `local`, `sweep --shard i/16`, `fp32`, `cellseq-wrap`, `cellseq-page`, `shim`, `shim-wrap`, `shim-wrapfix`, `shim-objects`, `shim-fp32`) |
 | `analysis/proof_byte_memory_z3.py --group G` | Z3 lemmas (`logic`, `seq`, `fp64`, `fp32`, `shim-wrap`); constants read from the built cell |
 | `analysis/proof_byte_memory.lean` + `analysis/proof_byte_memory_lean_check.sh` | Lean 4 core refinement theorem (no Mathlib) |
 | `analysis/proof_byte_memory_margin.py` | latest-wins margin for a softmax select with write-ordinal keys (design lemma) |
@@ -28,7 +115,7 @@ __STATUS_TABLE__
 Each script ends with one `PROOF_RESULT:` line and exits 0 only for PROVEN.
 `--smoke` runs reduced bounds and always prints INCONCLUSIVE. Rerun any item with
 the `cmd` in its queue JSON, from `c4_release/` of the worktree, e.g.
-`python3 analysis/proof_byte_memory.py --part sweep --shard 3/8 --procs 2`.
+`python3 analysis/proof_byte_memory.py --part sweep --shard 3/16 --procs 2`.
 
 ## (a) The byte cell
 
@@ -56,7 +143,7 @@ read: `read_word` = Σ place[k] · byte read at `(q + offset[k]) mod 2^32`.
 
 | lemma | statement | method / artifact | queue id |
 |---|---|---|---|
-| L1 decompose | for every v in [0, 2^32): the 3 floor rounds give the LE bytes of v; every intermediate is exact | EXH over all 2^32 v (8 shards) + Z3 binary64 one-round lemma for every 32-bit x | `bytemem-sweep-{0..7}of8`, `bytemem-z3-fp64` |
+| L1 decompose | for every v in [0, 2^32): the 3 floor rounds give the LE bytes of v; every intermediate is exact | EXH over all 2^32 v (16 shards) + Z3 binary64 one-round lemma for every 32-bit x | `bytemem-sweep-{00..15}of16`, `bytemem-z3-fp64` |
 | L2 offsets | for every a in [0, 2^32), k = 0..3: the fp64 expression `(a+k) − 2^32·floor((a+k)/2^32)` equals (a+k) mod 2^32, every intermediate exact | EXH (same shards) + Z3 binary64 | same |
 | L3 width gate | rows 1..3 active ⇔ wact = 1 and SC = 0; row 0 active ⇔ wact = 1 | EXH (4 cases) + Z3 | `bytemem-local`, `bytemem-z3-logic` |
 | L4 match score | the score of query q against row address a is the number of equal nibbles; = 8 ⇔ a = q | EXH per lane (8×16×16, keys one-hot) + Z3 over all (a, q) in 2^32 × 2^32 | `bytemem-local`, `bytemem-z3-logic` |
@@ -83,14 +170,14 @@ covers every pattern of score classes for up to 5 rows.
 
 Direct cross-checks of the whole statement (not needed by the composition):
 
-- `bytemem-cellseq-wrap`, `bytemem-cellseq-page` (EXH, real code): the real cell on
+- `bytemem-cellseq-wrap-f{0..3}of4` (4 shards by first store), `bytemem-cellseq-page` (EXH, real code): the real cell on
   the real row log (`_Lane(audit=True)`: every word read evaluated through
   `read_word`, compared to the runtime shortcut and to an independent dict memory),
   every sequence of ≤ 4 stores (16 choices per store) at 2^32−2..1 (wrap) and of
   ≤ 3 stores (24 choices) at the 64 KiB page boundary 0xFFFD..0x10002, word reads
   at every address within 3 of the window. Bounded: this is a bounded exhaustion,
   not the general theorem.
-- `bytemem-z3-seq6` (bounded model check): every sequence of 1..6 symbolic word/byte
+- `bytemem-z3-seq5` / `bytemem-z3-seq6` (bounded model check): every sequence of 1..5 / 1..6 symbolic word/byte
   stores at any 32-bit addresses and values; the 4-read compose equals the flat LE
   word at every q.
 
@@ -173,7 +260,7 @@ no-wrap domain**: every store has a + n ≤ 2^32 and every read has c ≤ 2^32 �
 | item | method / artifact | queue id |
 |---|---|---|
 | B1 invariant step + base, no-wrap domain, every store size n | Z3 over a transcription of `ByteCells` (64-bit range arithmetic so the as-written integer loop bounds are modelled) | `bytemem-z3-logic` |
-| B2 the real `ByteCells` | EXH: every sequence of ≤ 4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in 4 windows (0x1000..7, 64 KiB page boundary 0xFFFB..0x10002, 0..7, top 2^32−8..−1 with non-wrapping stores), reads at c ≤ 2^32−4 within −4..+8 | `bytemem-shim` |
+| B2 the real `ByteCells` | EXH: every sequence of ≤ 4 stores (word tagged/zero, byte tagged/zero, 3-byte bulk; 40 choices per store) in 4 windows (0x1000..7, 64 KiB page boundary 0xFFFB..0x10002, 0..7, top 2^32−8..−1 with non-wrapping stores), reads at c ≤ 2^32−4 within −4..+8 | `bytemem-shim-w{0..3}-f{0..7}of8` (32 shards: window × first store) |
 | B3 the fp64 torch object the machine holds (`ByteCoherentCAM`, parent read verbatim) | EXH ≤ 3 stores, 2 windows; write-lane selection; `bulk_load_pages` with every placement of ≤ 3 nonzero bytes in a 12-byte page-crossing window, then a word store | `bytemem-shim-objects` |
 | B4 the fp32 package object (`HalfLimbByteCoherentCAM`) | EXH ≤ 3 stores, 2 windows | `bytemem-shim-fp32` |
 
@@ -205,7 +292,7 @@ says the same for the byte cell).
 the `bytemem-shim-objects` log). Same reach as D1. Fix: the same modular range.
 
 The byte cell (a) has neither defect: its addresses are reduced mod 2^32 by L2, and
-the wrap window is in `bytemem-cellseq-wrap` and in the symbolic `ZS`/`ZI` lemmas.
+the wrap window is in `bytemem-cellseq-wrap-f*` and in the symbolic `ZS`/`ZI` lemmas.
 
 ## What stays battery-only, and why
 
@@ -229,13 +316,13 @@ the wrap window is in `bytemem-cellseq-wrap` and in the symbolic `ZS`/`ZI` lemma
 ### B-mem. Byte-addressed memory — `docs/PROOF_BYTE_MEMORY.md`
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| byte cell decompose / compose / offsets (fp64, built constants) | __R_SWEEP__ | ➖ | ➖ | __R_Z3FP64__ | ➖ (integer lemma compose_decompose ✅) |
-| byte cell width gate, nibble match, last-match select | __R_LOCAL__ | ➖ | ➖ | __R_Z3LOGIC__ | ➖ |
-| byte cell refines flat memory (any run, overlap/unaligned/wrap) | __R_CELLSEQ__ bounded | ➖ | ➖ | __R_Z3LOGIC__ inductive step; __R_Z3SEQ__ BMC ≤6 | __R_LEAN__ any run |
+| byte cell decompose / compose / offsets (fp64, built constants) | ✅ all 2^32 (`bytemem-sweep-*of16`) | ➖ | ➖ | ✅ ZD/ZO/ZC-exact (`bytemem-z3-fp64-*`); ZC per-order queued | ➖ (integer lemma compose_decompose ✅) |
+| byte cell width gate, nibble match, last-match select | ✅ (`bytemem-local`) | ➖ | ➖ | ✅ (`bytemem-z3-logic`) | ➖ |
+| byte cell refines flat memory (any run, overlap/unaligned/wrap) | ✅ (`bytemem-cellseq-*`) bounded | ➖ | ➖ | ✅ (`bytemem-z3-logic`) inductive step; ✅ BMC ≤5 (`bytemem-z3-seq5`; ≤6 queued) | ✅ (`bytemem-lean`) any run |
 | byte cell at fp32 | ❌ REFUTED (0x01000001) | ➖ | ➖ | ❌ REFUTED (models) | ➖ |
-| ordinal-key softmax latest-wins margin (design) | ➖ | ➖ | ➖ | __R_MARGIN__ | ❌ |
-| bytecam shim refines flat memory, no-wrap domain | __R_SHIM__ bounded | ➖ | ➖ | __R_Z3LOGIC__ (transcription) | ❌ |
-| bytecam shim full domain | ❌ REFUTED (wrap, D1/D2); fix __R_WRAPFIX__ bounded | ➖ | ➖ | ❌ REFUTED as written; ✅ modular fix | ❌ |
+| ordinal-key softmax latest-wins margin (design) | ➖ | ➖ | ➖ | ✅ design (`bytemem-margin`) | ❌ |
+| bytecam shim refines flat memory, no-wrap domain | ✅ (`bytemem-shim-w*-f*`, `-objects`, `-fp32`) bounded | ➖ | ➖ | ✅ (`bytemem-z3-logic`) (transcription) | ❌ |
+| bytecam shim full domain | ❌ REFUTED (wrap, D1/D2); fix ✅ (`bytemem-shim-wrapfix`) bounded | ➖ | ➖ | ❌ REFUTED as written; ✅ modular fix | ❌ |
 ```
 
 ## Proposed text for the "Proofs" row of `docs/FEATURE_MATRIX.md` (not applied)
