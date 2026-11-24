@@ -1,0 +1,16 @@
+{
+ "unit": "marker:ge:20",
+ "contexts": [
+  {
+   "points": 256,
+   "row": 107,
+   "own": 208,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 8600058.0,
+   "context": 0
+  }
+ ],
+ "seconds": 4.2
+}

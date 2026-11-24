@@ -9,12 +9,13 @@ from c4_min import fast_qwen05b as FQ
 from c4_min import run_v2_program_gate as G
 from transformers import DynamicCache
 from transformers.models.qwen2.modeling_qwen2 import apply_rotary_pos_emb
-n, tok = int(sys.argv[1]), int(sys.argv[2])
+spec, tok = sys.argv[1], int(sys.argv[2])
+if ':' not in spec: spec = f'src:loop_sum:{spec}'
 A, V = FQ.load_A()
 sys.path.insert(0, str(FQ.PKG))
 from llmvm_qwen05b import api
 model = api.load_sparse(sys.argv[3] if len(sys.argv) > 3 else FQ.NPZ)
-code = G.program(f'src:loop_sum:{n}', A, V)
+code = G.program(spec, A, V)
 from c4_min import validate_autonomous_longrun as LRV
 tr = A.ref_steps(code, max_steps=4096)
 prompt = A.build_prompt(code); exp = LRV.expected_tokens(A, tr, True)

@@ -65,7 +65,7 @@
    "contexts": 426,
    "selections": 392,
    "max_ctx_set": 6,
-   "seconds": 3.1,
+   "seconds": 0.6,
    "counterexample": {
     "trace": [
      [
@@ -108,7 +108,7 @@
    "contexts": 42067,
    "selections": 37394,
    "max_ctx_set": 4,
-   "seconds": 3.1,
+   "seconds": 1.9,
    "counterexample": {
     "trace": [
      [
@@ -153,7 +153,7 @@
    "contexts": 5499,
    "selections": 3785,
    "max_ctx_set": 4,
-   "seconds": 1.3,
+   "seconds": 0.5,
    "counterexample": {
     "trace": [
      [
@@ -198,7 +198,7 @@
    "contexts": 372948,
    "selections": 336841,
    "max_ctx_set": 4,
-   "seconds": 28.7,
+   "seconds": 16.7,
    "counterexample": {
     "trace": [
      [
@@ -245,7 +245,7 @@
    "contexts": 1109866,
    "selections": 1023700,
    "max_ctx_set": 4,
-   "seconds": 97.5,
+   "seconds": 61.2,
    "counterexample": null
   }
  ],
