@@ -30,6 +30,7 @@ WHOLE = {
     "c4_min/autonomous_qwen05b_divmod_base.py": "autonomous_qwen05b_divmod_base.py",
     "c4_min/autonomous_qwen05b_divmod.py": "autonomous_qwen05b_divmod.py",
     "c4_min/autonomous_qwen05b_divmod_endpark.py": "autonomous_qwen05b_divmod_endpark.py",
+    "c4_min/autonomous_qwen05b_v2_fixes.py": "autonomous_qwen05b_v2_fixes.py",
 }
 # from the shipped fp64 package (the compiler the corpus validator uses)
 FP64 = {

@@ -31,14 +31,18 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=HERE / "weights" / "llmvm_qwen05b.sparse.npz")
     ap.add_argument("--dense", type=Path, default=None)
     ap.add_argument("--no-export", action="store_true")
+    ap.add_argument("--version", type=int, default=None, help="builder version (default: the package default)")
     a = ap.parse_args()
     t0 = time.time()
-    vm = api.build()
+    vm = api.build() if a.version is None else api.build(version=a.version)
     model = vm.model
     cfg = model.config
     tied = model.lm_head.weight.data_ptr() == model.model.embed_tokens.weight.data_ptr()
     manifest = dict(
-        build="END-park (autonomous_qwen05b_divmod_endpark, phase compensation on)",
+        build=f"v{vm.version}: END-park (autonomous_qwen05b_divmod_endpark.build(version={vm.version}), "
+              f"phase compensation horizon {vm.phase_compensation['horizon']}, divide step gain {vm.step_gain}"
+              + (", MNP-marker memory flags, END-row zero sinks" if vm.version >= 2 else "") + ")",
+        version=vm.version,
         config=dict(hidden_size=cfg.hidden_size, intermediate_size=cfg.intermediate_size,
                     num_hidden_layers=cfg.num_hidden_layers, num_attention_heads=cfg.num_attention_heads,
                     num_key_value_heads=cfg.num_key_value_heads, vocab_size=cfg.vocab_size,
