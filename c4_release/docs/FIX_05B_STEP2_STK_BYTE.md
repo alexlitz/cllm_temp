@@ -108,7 +108,28 @@ format unchanged.
 
 ## 6. Gate (genuine batched token-only AR loop, every token vs reference)
 
-RESULTS_PLACEHOLDER
+All through `validate_divmod_integrated.run_batch` (input_ids + KV cache only, forward
+guard, each member feeds its own argmax), every emitted token compared with the reference
+trace after generation; corpus88 through `validate_autonomous_corpus88.py --phase execute`.
+
+| set | build | device | programs | exact | tokens checked |
+|---|---|---|---|---|---|
+| 464 battery failures (232 pairs x DIV/MOD) | fixed `6b320d01` | CPU | 464 | **464** | 81,664 |
+| same | fixed | GPU b64 (twice, cuda:0 and cuda:1) | 464 | 455 | 81,664 |
+| fresh battery, seed 20261124: 800 uniform + 200 log-uniform + 256 top bytes x 2 | fixed | GPU b64 | 3,024 | **3,024** | 532,224 |
+| same fresh battery | canonical `5bccf8bb` | GPU b64 | 3,024 | 2,776 (248 fail, all step 2 STK) | 532,224 |
+| teacher-forced sweep, all 256 top bytes x 2 | fixed / canonical | CPU | 512 | 512 / 462 | full trace |
+| 88-program corpus (ctx 16,384) | fixed | GPU b4 | 88 | **88/88** | 130,218 |
+| 3 hand programs (step-2 trigger, JSR-first + SI/LI, PSH/SI/LI) | fixed | CPU teacher-forced | 3 | 3 | full trace |
+
+The 9 GPU misses on the failing set are a **separate, pre-existing GPU-only DIV/MOD
+fragility**, not caused by the fix: all are at step 3 (the DIV/MOD frame, AX bytes),
+they reproduce identically on both GPUs, the same programs pass on CPU (AR and
+teacher-forced, logit gaps ~1.6e7), and the canonical build shows the same kind of miss on
+the non-trigger twins of these pairs (top byte replaced by 0x2c: canonical and fixed both
+fail the identical 3 programs, `twin2c_*_gpu.jsonl`). The canonical build can't show
+it on the original pairs because step 2 fails first. Not investigated further here
+(e.g. `0x2c00b630 / 0xf04d`: DIV AX byte 0 gives 0xe2 where 0xe0 is right on GPU b64).
 
 ## Files
 
