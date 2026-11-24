@@ -25,6 +25,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PKG = "/home/alexlitz/Documents/misc/c4_release/hf_release/c4-vm-minflop"
 sys.path.insert(0, PKG)
 sys.path.insert(0, os.path.join(PKG, "tests"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault("PYTHONHASHSEED", "0")
 
 import torch  # noqa: E402
@@ -243,6 +244,12 @@ class VerifyLanes:
         from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM
         self.vm = Fp64WholeFullISAVM(instrs, B=B, device=device, mask=MASK, files={})
         _install_compiler_abi(self.vm)
+        # lock-step lanes of the shipped step() are unsound at I/O ops (lane 0's I/O
+        # decision is broadcast; PROOF_OPTIMIZATIONS O2): fail closed instead
+        import lockstep_guard
+        self._MixedIOBatch = lockstep_guard.MixedIOBatch
+        lockstep_guard.install_io_guard(self.vm)
+        self.io_refused = 0
         self.B = B
 
     def seed(self, lane, cp):
@@ -269,7 +276,13 @@ class VerifyLanes:
             if not live:
                 break
             vm.io._cur_sp = int(vm.SP[live[0]].round().item())
-            vm.step()
+            try:
+                vm.step()
+            except self._MixedIOBatch:
+                # a live lane is at an I/O op: nothing was committed; the rest of this
+                # round is NOT accepted (it must be verified serially at B=1)
+                self.io_refused += 1
+                break
             PCL = vm.PC.round().to(torch.int64).tolist()
             AXL = vm.AX.round().to(torch.int64).tolist()
             SPL = vm.SP.round().to(torch.int64).tolist()
