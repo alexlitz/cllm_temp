@@ -373,3 +373,29 @@ Snapshot of `~/c4_runs/proof_queue/done/` at the time of writing:
 | `05bstep-unit-bw-xor-1` | queued |
 | `05bstep-unit-bw-xor-2` | queued |
 | `05bstep-unit-bw-xor-3` | queued |
+
+## Addendum (after the first report): counterexample found by the hypothesis battery
+
+`05bstep-hyp-battery` finished (334 programs, 215,339 emitting rows). H_F held on every
+row: query and anchor deviation 0.0, other rows ≤ 2e-9. H_DEC was **violated on 4 rows of
+one random program**, and on those rows the teacher-forced argmax is **wrong**. Teacher
+forcing equals the literal AR loop up to the first error, so this is a real execution
+failure of the canonical model:
+
+```
+IMM 0; PSH; IMM 0xE9AFA682; OR; IMM 0x19C613BA; PSH; IMM 0x15; ADD (or NE); HALT
+```
+
+- **What goes wrong:** at step 6 (IMM 0x15), the frame's STK' bytes (offsets 21–24)
+  should be mem[0xFFFC] = 0x19C613BA. The model emits 0x00000000.
+- **What is involved:** address 0xFFFC was first written with 0, then overwritten with
+  0x19C613BA.
+- **Variants that pass:**
+  - the same program without the following pop instruction;
+  - the same program with the earlier OR operand changed to 5;
+  - the overwrite done through ADJ instead of OR.
+
+This is the STK' = mem[sp'] memory-read path, which is outside this target (long-range
+memory attention). It is still a counterexample to "the 0.5B executes every short
+program". It is not in any unit proven here. The reproducer is
+`analysis/proof_05b_step/p05b_defect_stk_repro.py`.
