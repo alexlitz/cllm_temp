@@ -1,0 +1,34 @@
+{
+ "machine": "fp64",
+ "files": {
+  "fp64_whole.py": "393ca377292f2f1f1a16938a9e14239d2d79a1e7b5bb7633520f829e234429ab",
+  "cells.py": "bffc7bebbfacba36f47053951aa2be3346a10f5448de30a7831b62a5eb3a45bb"
+ },
+ "N": 5,
+ "negative": false,
+ "Z": {
+  "lemma": "score==8 <=> a==q mod 2^32; else score<=7 (all int64 a,q)",
+  "z3": "unsat",
+  "ok": true
+ },
+ "E": {
+  "stats": {
+   "nodes": 813615,
+   "reads": 542410,
+   "writes": 542410
+  },
+  "fails": [],
+  "ok": true,
+  "sequences": 813615
+ },
+ "A": {
+  "stats": {
+   "nodes": 6174,
+   "reads": 6174,
+   "writes": 3087
+  },
+  "fails": [],
+  "ok": true
+ },
+ "seconds": 376.89473032951355
+}
