@@ -42,7 +42,7 @@ pending review\]*
 | **Self-host speed** *\[draft — AI-written, pending review\]* | blocked on the build | full chain **20.93M steps**, 4-way byte-exact; one-liner on-machine cc **19,815 steps / 45.4 s** measured | one-liner on-machine cc **19,815 steps / 463 s** measured (43 steps/s class); scales linearly with source size |
 | **Step anatomy** *\[draft — AI-written, pending review\]* | **35 tokens per VM step**, one forward per token; **KV cache measured 24.54 KB/token = 0.859 MB per step** (683 positions at halt — cache is small; horizon concerns are RoPE reach, not memory); complete output including final HALT checked by `validate_autonomous_qwen05b.py` | no token stream (runtime); the vanilla Qwen2 build will carry 35 tokens/step | same |
 | **Acceleration: incremental decode** *\[draft — AI-written, pending review\]* | KV-cache token-by-token loop (the plain `generate()` inner loop); several programs batched per forward in the validators | n/a (tensor runtime, one machine step per call) | n/a (same) |
-| **Acceleration: memory reads** *\[draft — AI-written, pending review\]* | none beyond attention itself (memory is content-addressed attention over emitted MEM rows) | runtime evaluates the designed softmax CAM through an exact sorted/dict lookup (an arithmetic shortcut checked equal to the cell) Byte-addressed variant built 2026-11-23 (`BYTECELL_MEMORY.md`): +11 stored weights (217→228), each word read becomes 4 byte reads; runs Doom's byte→word loads with no driver shim; not yet in the shipped package | same, on half-limbs |
+| **Acceleration: memory reads** *\[draft — AI-written, pending review\]* | none beyond attention itself (memory is content-addressed attention over emitted MEM rows) | runtime evaluates the designed CAM cell through an exact sorted/dict lookup (an arithmetic shortcut checked equal to the cell's code). Latest-write-wins and zero-on-miss come from the cell's code (exact address match + hard argmax picking the last matching row), not from a softmax over its 10 stored weights — a literal softmax averages duplicate writes and returns a wrong row's value on a miss [^mem] Byte-addressed variant built 2026-11-23 (`BYTECELL_MEMORY.md`): +11 stored weights (217→228), each word read becomes 4 byte reads; runs Doom's byte→word loads with no driver shim; not yet in the shipped package; its read is the same exact-match + hard-argmax select, not its softmax [^mem] | same, on half-limbs (same cell code [^mem]) |
 | **Acceleration: lane batching** *\[draft — AI-written, pending review\]* | not measured | lock-step batching does NOT scale on CPU (496 → 81 steps/s at B=256); segment-parallel lanes do (below) | same negative (43 → 20 steps/s at B=256) |
 | **Acceleration: draft → verify** *\[draft — AI-written, pending review\]* | teacher-forced verify being built and measured now (agent in flight) | checkpoint spec-decode: 13,777 accepted steps/s CPU; sync-free GPU core (device-resident state and bounded write-log memory, one readback per segment) 224–501K verify | same core: up to 660K verify / 252K end to end ✅ **FIXED 2026-11-23 (dbe81b77): sound acceptance (C0–C7) is now the default; all 6 adversarial drafts rejected; full corpus accepted per step; sound-rule verify throughput (contended) fp64 341K graph / 108K corpus GPU, fp32 48.6K / 16.2K — end-to-end 0.81–0.99× the old rule. History:** the earlier rule was UNSOUND against an arbitrary draft — memory reads and seam registers are draft-trusted; 6 constructed wrong drafts accepted (queue `fastpath-adversarial`). Throughput figures above are for that rule; a sound rule (checks C0–C7) is proven at control level (`fastpath-control-z3`) but not yet the shipped default or re-timed. `PROOF_FASTPATH_SOUNDNESS.md` (proof/fastpath-soundness) |
 | **Acceleration: CUDA graphs** *\[draft — AI-written, pending review\]* | not attempted | verify step captured and replayed: up to 1.44M accepted steps/s verify-only; end to end 140–346K, bound by the Python draft | captured without changes |
@@ -66,12 +66,28 @@ Doom title 57.8 fps), the 1096 compiler-DSL model.
 ## How the min-param runtimes execute (2026-11-18 audit) *\[draft — AI-written, pending review\]*
 
 The min-param machines are *defined* by designed weight cells (attention + softmax1, SiLU/SwiGLU
-MLPs, softmax memory) — those are what the census counts and the proofs cover. The runtimes
+MLPs, a CAM memory cell) — those are what the census counts and the proofs cover. The memory
+cell's latest-write-wins and zero-on-miss behaviour is in its selection code (exact address match,
+hard argmax over the last matching row), not in a softmax over its stored weights [^mem]. The runtimes
 evaluate the same functions with exact arithmetic shortcuts checked equal to the cells; only the
 fp64 divide (softmax1 sink) and bitwise (SiLU) units run as neural units on the step path. The
 browser WebGPU "min-flop verify" shader is a GPU interpreter with the fp32 machine's arithmetic, no
 weights. A fully vanilla implementation of each (a stock Qwen2 decoder, mostly zeros) is the fix
 in progress; the 0.5B-config one is to be canonical.
+
+[^mem]: *\[draft — AI-written, pending review; 2026-11-24, chore/shim-doompage-cleanups\]*
+    Memory on **llmvm-fp64 / llmvm-fp32** (and the byte-cell variant): the CAM cell stores 10
+    weights, but its read semantics — the latest write to an address wins, and an address never
+    written reads 0 — come from the cell's code: an exact-match gate on the address score
+    (score == 8 nibbles) and a hard argmax that takes the last matching row, falling back to 0.
+    Read as a literal softmax over those weights, the cell is wrong: two writes 5 then 7 to one
+    address read 6.0, and a query that matches no row reads 5 instead of 0
+    (`docs/PROOF_OPTIMIZATIONS.md` O1′, `analysis/proof_optimizations/results/cam_literal_softmax_cex.txt`). The byte cell's
+    softmax (temperature 40, no recency term) likewise reads 1.5 for writes 1 then 2; its built
+    read uses the hard argmax (`docs/PROOF_BYTE_MEMORY.md`, "The softmax and the latest-wins
+    margin"). A softmax realisation would need a write-ordinal key and a much higher temperature
+    (design lemma `bytemem-margin`, not built). This is **not** the case for
+    llmvm-qwen2.5-0.5b, whose memory is attention over emitted MEM rows in its stock weights.
 
 ## How they relate
 
