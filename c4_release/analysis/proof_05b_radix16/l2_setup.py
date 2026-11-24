@@ -49,6 +49,7 @@ def v2(p):
 vals = {ONE: [1.0], OD: [0.0, 1.0], OM: [0.0, 1.0], MID: [0.0, 1.0]}
 for j in range(32):
     vals[AZB + j] = [-1.5, 1.5]; vals[CMP + j] = [-1.5, 1.5]
+fma_bad = []
 for ui, (g, u, d) in enumerate(UN):
     for nm, w in (("gate", g), ("up", u)):
         if not w:
@@ -69,7 +70,24 @@ for ui, (g, u, d) in enumerate(UN):
         tot = sum(max(abs(p) for p in ps) for ps, _ in prods)
         if not tot < 2.0 ** (k + 24):
             fail(f"E unit {ui} {nm}: sum|prod| {tot} not < 2^{k+24}")
-notes.append("E: all gate/up dot products exact in any order")
+        # E-FMA: an FMA (GPU GEMM, CPU FMA kernels) adds the UNROUNDED product, so the
+        # rounded-product argument above does not cover it.  Require every exact product
+        # (fp32 weight x value, exact in float64) to be representable in fp32 itself, and
+        # bound the sum on the exact products: then FMA and mul-then-add agree and every
+        # partial sum is exact, in every order.
+        ex = [p for _, exs in prods for p in exs if p != 0]
+        bad = [p for p in ex if float(np.float32(p)) != p]
+        if bad:
+            fma_bad.append((ui, nm, len(bad), bad[0]))
+        elif ex:
+            ke = min(v2(p) for p in ex)
+            te = sum(max(abs(p) for p in exs) for _, exs in prods)
+            if not te < 2.0 ** (ke + 24):
+                fma_bad.append((ui, nm, 'sum', te))
+if fma_bad:
+    fail(f"E-FMA: {len(fma_bad)} gate/up dot products have an fp32-unrepresentable exact product "
+         f"or an inexact exact-product sum (first {fma_bad[:3]}): not exact under FMA")
+notes.append("E: all gate/up dot products exact in any order, with or without FMA (every product exactly representable)")
 
 # ---------------------------------------------------------------- F
 def run(b_list, a_list, od, om, mid):
@@ -183,7 +201,7 @@ for nline in notes:
     print(nline)
 sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
 if ok:
-    print("PROOF_RESULT: PROVEN L2 DIV/MOD setup (lemmas E any-order exact dot products; F flags for every b class and op/row incl. b=0; P operand packing all values; Z b=0 -> every div unit L3-L23 inert) -- " + "; ".join(notes) + f"; units.json sha {sha}")
+    print("PROOF_RESULT: PROVEN L2 DIV/MOD setup (lemmas E any-order exact dot products incl. FMA; F flags for every b class and op/row incl. b=0; P operand packing all values; Z b=0 -> every div unit L3-L23 inert) -- " + "; ".join(notes) + f"; units.json sha {sha}")
     sys.exit(0)
 print("PROOF_RESULT: REFUTED see COUNTEREXAMPLE lines")
 sys.exit(1)
