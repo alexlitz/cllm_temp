@@ -149,3 +149,93 @@ def apply_end_sink(vm, divmod):
     vm.end_sink = dict(layer=L, q_head=qh, kv_group=kv, entries=len(copied),
                        copied={f"{k}{lane}": val for (k, lane), val in copied.items()})
     return vm
+
+
+@torch.no_grad()
+def apply_fetch_phase_compensation(vm, divmod, phase_module):
+    """Fix 5: RoPE-compensate the instruction-fetch CAM (L2 fetch_op / fetch_imm).
+
+    The fetch CAM puts PC bit b (query, PCB) and index bit b (key, IDXB) on RoPE pair
+    24 + b % 8, real lane for b < 8 and imaginary lane for b >= 8, so its score carries
+    the relative phase theta_n * (p_query - p_key).  The memory CAM uses the same pairs
+    and cancels that phase by pre-rotating both sides by -theta_n * p (autonomous_phase_
+    compensation).  This applies the identical construction to the fetch:
+      * L0 FFN: the same spline (same design, same horizon as the memory compensation,
+        driven by the same L0 uniform-head scalar x = 1/(p+1)) writes cos/sin(theta_n p)
+        for n = 0..7 into QAXB[0:16]; QAXB is unwritten and unread before the L3 attention.
+      * L1 FFN: multiply each complex pair z_n = PCB[n] + i PCB[n+8] (and IDXB likewise)
+        by exp(-i theta_n p) with the SiLU(z)-SiLU(-z)=z product units, remove the
+        original pair through the residual, and clear the QAXB coefficients.
+    PCB and IDXB are written only by L1 attention and read only by L2 q/k (asserted),
+    so after RoPE the fetch score no longer depends on positions at all.
+    """
+    model, B = vm.model, vm.B
+    pc = vm.phase_compensation
+    scalar, horizon = pc['reciprocal_channel'], pc['horizon']
+    one = B.ONE[0]
+    phases = list(range(B.QAXB[0], B.QAXB[0] + 16))
+    layers = model.model.layers
+
+    def touches(L, lo, n):
+        a, f = layers[L].self_attn, layers[L].mlp
+        r = any(bool((w[:, lo:lo + n] != 0).any()) for w in (a.q_proj.weight, a.k_proj.weight,
+                a.v_proj.weight, f.gate_proj.weight, f.up_proj.weight))
+        w = any(bool((W[lo:lo + n] != 0).any()) for W in (a.o_proj.weight, f.down_proj.weight))
+        return r, w
+    for band in (B.PCB, B.IDXB):
+        for L in range(len(layers)):
+            r, w = touches(L, band[0], 16)
+            assert (r, w) == ((False, True) if L == 1 else (True, False) if L == 2 else (False, False)), (band, L, r, w)
+    for L in range(3):
+        assert touches(L, phases[0], 16) == (False, False), L
+    assert not bool((model.model.embed_tokens.weight[:, phases[0]:phases[0] + 16] != 0).any())
+
+    def allocate(L, count):
+        start = vm.ffn_units.get(L, 0)
+        assert start + count <= model.config.intermediate_size, (L, start, count)
+        mlp = layers[L].mlp
+        assert torch.count_nonzero(mlp.gate_proj.weight[start:start + count]) == 0
+        assert torch.count_nonzero(mlp.down_proj.weight[:, start:start + count]) == 0
+        vm.ffn_units[L] = start + count
+        return mlp, start
+
+    knots, gains, changes, intercept, slope = phase_module.spline_design(
+        horizon=horizon, theta=model.config.rope_theta)
+    count = len(knots)
+    mlp, start = allocate(0, count + 2)
+    rows = slice(start, start + count)
+    mlp.gate_proj.weight[rows, one] = torch.tensor(knots * gains, dtype=torch.float32)
+    mlp.gate_proj.weight[rows, scalar] = -torch.tensor(gains, dtype=torch.float32)
+    mlp.up_proj.weight[rows, one] = 1.
+    mlp.down_proj.weight[phases, rows] = torch.tensor((changes / gains[:, None]).T, dtype=torch.float32)
+    for index, source, coefficients in ((start + count, one, intercept), (start + count + 1, scalar, slope)):
+        mlp.gate_proj.weight[index, one] = 32.
+        mlp.up_proj.weight[index, source] = 1.
+        mlp.down_proj.weight[phases, index] = torch.tensor(coefficients, dtype=torch.float32) / 32
+
+    mlp, index = allocate(1, 160 + 16)
+    for band in (B.PCB, B.IDXB):
+        for n in range(8):
+            real, imag = band[0] + n, band[0] + n + 8
+            cosine, sine = phases[2 * n], phases[2 * n + 1]
+            for coefficient, source, destination, sign in (
+                    (cosine, real, real, 1), (sine, imag, real, 1),
+                    (cosine, imag, imag, 1), (sine, real, imag, -1)):
+                for gate_sign in (1, -1):
+                    mlp.gate_proj.weight[index, coefficient] = gate_sign
+                    mlp.up_proj.weight[index, source] = 1.
+                    mlp.down_proj.weight[destination, index] = sign * gate_sign
+                    index += 1
+            for channel in (real, imag):
+                mlp.gate_proj.weight[index, one] = 32.
+                mlp.up_proj.weight[index, channel] = 1.
+                mlp.down_proj.weight[channel, index] = -1 / 32
+                index += 1
+    for channel in phases:                      # clear the coefficients after their last read
+        mlp.gate_proj.weight[index, one] = 32.
+        mlp.up_proj.weight[index, channel] = 1.
+        mlp.down_proj.weight[channel, index] = -1 / 32
+        index += 1
+    vm.fetch_phase_compensation = dict(horizon=horizon, knots=count, coefficient_channels=phases,
+                                       spline_layer=0, rotation_layer=1, added_ffn_units={0: count + 2, 1: 176})
+    return vm

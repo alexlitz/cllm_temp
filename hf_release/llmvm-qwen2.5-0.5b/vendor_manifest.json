@@ -28,14 +28,14 @@
  "autonomous_qwen05b_divmod_endpark.py": {
   "rewrites": 1,
   "source": "c4_min/autonomous_qwen05b_divmod_endpark.py",
-  "source_sha256": "90ca6e7ba895d1308dcd18f5e9ca4ebe7c42916fdb2a85d4d445f87270e20b5e",
-  "vendored_sha256": "7003aa9a82dd9fbad1ee825990401e7aeea9854531b89a165b8b007802ce2cb5"
+  "source_sha256": "1e6b3ed19057481f17b503994611c3e78c71be0ca8b18e4478a4417094765ae4",
+  "vendored_sha256": "17f39a78af721abf4820b717f774f9d29fd4ed1985f5c657f946aae49b287f46"
  },
  "autonomous_qwen05b_v2_fixes.py": {
   "rewrites": 0,
   "source": "c4_min/autonomous_qwen05b_v2_fixes.py",
-  "source_sha256": "66eebac4f58355c68964071eb97b9c1d0eb578c066910cf23f4a5512f1e42292",
-  "vendored_sha256": "66eebac4f58355c68964071eb97b9c1d0eb578c066910cf23f4a5512f1e42292"
+  "source_sha256": "ebcce36c2f0baf7c0faa8ce8ca72eee7b88020fc74378b5d8778991e3a6c32cf",
+  "vendored_sha256": "ebcce36c2f0baf7c0faa8ce8ca72eee7b88020fc74378b5d8778991e3a6c32cf"
  },
  "byte_memory_oracle_divmod.py": {
   "rewrites": 0,

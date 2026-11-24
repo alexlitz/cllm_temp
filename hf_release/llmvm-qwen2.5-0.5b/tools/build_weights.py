@@ -41,7 +41,7 @@ def main() -> None:
     manifest = dict(
         build=f"v{vm.version}: END-park (autonomous_qwen05b_divmod_endpark.build(version={vm.version}), "
               f"phase compensation horizon {vm.phase_compensation['horizon']}, divide step gain {vm.step_gain}"
-              + (", exact L2 divide operand setup, MNP-marker memory flags, END-row zero sinks" if vm.version >= 2 else "") + ")",
+              + (", fetch CAM phase compensation, exact L2 divide operand setup, MNP-marker memory flags, END-row zero sinks" if vm.version >= 2 else "") + ")",
         version=vm.version,
         config=dict(hidden_size=cfg.hidden_size, intermediate_size=cfg.intermediate_size,
                     num_hidden_layers=cfg.num_hidden_layers, num_attention_heads=cfg.num_attention_heads,

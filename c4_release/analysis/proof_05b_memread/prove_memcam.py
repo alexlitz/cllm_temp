@@ -104,7 +104,10 @@ def structure(w):
             wx = np.isin(idx[:, 0], [xs]).sum()
             assert wx == (1 if (Ly, nm) == (0, "o_proj") else 0), (Ly, nm, wx)
             wp = np.isin(idx[:, 0], phase).any()
-            assert (not wp) or (Ly, nm) in {(3, "o_proj"), (4, "down_proj"), (8, "down_proj"), (9, "down_proj")}, (Ly, nm)
+            # v2 adds the fetch compensation: L0 spline -> QAXB[0:16], read and cleared by L1
+            # (all before the L3 attention's first QAXB write; p05b_fetch_lemma_comp checks it)
+            assert (not wp) or (Ly, nm) in {(0, "down_proj"), (1, "down_proj"), (3, "o_proj"),
+                                            (4, "down_proj"), (8, "down_proj"), (9, "down_proj")}, (Ly, nm)
             wm = np.isin(idx[:, 0], MQB + ADRB).any()
             assert (not wm) or (Ly, nm) in {(7, "down_proj"), (8, "down_proj"), (10, "down_proj")}, (Ly, nm)
     # L0 head 4: q = 0 (uniform), v lane 18 = BOS, o -> scalar weight 1

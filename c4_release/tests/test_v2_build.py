@@ -41,6 +41,9 @@ def test_v1_reproducible_and_v2_is_the_package():
     assert vm.phase_compensation['horizon'] == vm.model.config.max_position_embeddings - 1
     # fix 3: END rows carry exactly the BOS sink key/value in the memcam's kv group
     assert vm.end_sink['layer'] == 22 and vm.end_sink['entries'] == 11
+    # fix 5: fetch CAM phase-compensated with the same spline as the memory CAM
+    assert vm.fetch_phase_compensation['horizon'] == vm.phase_compensation['horizon']
+    assert vm.fetch_phase_compensation['added_ffn_units'] == {0: vm.phase_compensation['knots'] + 2, 1: 176}
     # fix 4: exact-zero OFF gates
     assert vm.step_gain == 512
     assert float(torch.nn.functional.silu(torch.tensor(-vm.step_gain / 4.))) == 0.0
