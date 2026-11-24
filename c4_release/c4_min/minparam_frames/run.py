@@ -1,0 +1,78 @@
+"""Run a framed min-param machine: program + seed as prompt tokens, then the plain
+greedy loop, one forward per token.  The host only feeds ids and takes argmax
+(inside Runner.feed); it never computes machine state."""
+from __future__ import annotations
+
+import time
+from typing import List, Optional
+
+from . import codec as C
+from .core import Runner
+
+_NETS = {}
+
+
+def get_net(kind: str = "fp64"):
+    if kind not in _NETS:
+        if kind == "fp64":
+            from . import fp64 as M
+        elif kind == "fp32":
+            from . import fp32 as M
+        else:
+            raise KeyError(kind)
+        spec = M.build()
+        _NETS[kind] = (spec, spec.compile())
+    return _NETS[kind]
+
+
+def generate(code, kind: str = "fp64", mode: str = "fast", max_tokens: int = 10 ** 7,
+             record: bool = False, net=None):
+    spec, comp = net if net is not None else get_net(kind)
+    run = Runner(comp, mode=mode, step_lane="ROLE_END_0", record=record)
+    prompt = C.build_prompt(code)
+    t0 = time.perf_counter()
+    nxt = None
+    for t in prompt:
+        nxt = run.feed(t - C.VBASE)
+    t1 = time.perf_counter()
+    emitted: List[int] = []
+    while len(emitted) < max_tokens:
+        tok = C.VBASE + nxt
+        emitted.append(tok)
+        if tok == C.T(C.L_HALT):
+            break
+        nxt = run.feed(nxt)
+    t2 = time.perf_counter()
+    return dict(emitted=emitted, prompt_tokens=len(prompt), prefill_s=t1 - t0,
+                decode_s=t2 - t1, forwards=run.n, runner=run)
+
+
+def reference_tokens(code, max_steps: int = 100000):
+    """0.5B reference stream: validate_autonomous_corpus88.reference + frame_tokens."""
+    from c4_min import validate_autonomous_corpus88 as V
+    ref = V.reference(code, max_steps, C.SP_INIT)
+    exp = [t for st in ref["trace"] for t in C.frame_tokens(st)]
+    if ref["status"] == "halted":
+        exp.append(C.T(C.L_HALT))
+    return ref, exp
+
+
+def compare(actual, expected):
+    bad = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b), None)
+    if bad is None and len(actual) != len(expected):
+        bad = min(len(actual), len(expected))
+    return dict(exact=bad is None, n_actual=len(actual), n_expected=len(expected),
+                first_bad=None if bad is None else dict(
+                    index=bad, step=bad // 35, offset=bad % 35,
+                    actual=actual[bad] if bad < len(actual) else None,
+                    expected=expected[bad] if bad < len(expected) else None))
+
+
+def check(code, kind="fp64", mode="fast", max_steps=100000, net=None):
+    ref, exp = reference_tokens(code, max_steps)
+    g = generate(code, kind, mode, max_tokens=len(exp) + 35, net=net)
+    cmp = compare(g["emitted"], exp)
+    cmp.update(steps=ref["steps"], status=ref["status"], exit=ref["exit"],
+               prompt_tokens=g["prompt_tokens"], forwards=g["forwards"],
+               prefill_s=g["prefill_s"], decode_s=g["decode_s"])
+    return cmp
