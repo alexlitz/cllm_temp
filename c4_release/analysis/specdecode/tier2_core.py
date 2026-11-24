@@ -50,10 +50,12 @@ class DraftResult:
     __slots__ = ("states", "cps", "halted", "io", "ax", "nsteps", "final_mem")
 
 
-def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000, base=0):
+def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000, base=0,
+                  ax0=0, bp0=None):
     """Run the draft. ``code``: list of (op, imm) ints. Returns DraftResult with
     states (n,4) int64 [pc, ax, sp, bp] AFTER each step and a checkpoint
-    (pc, ax, sp, bp, mem-dict) BEFORE every K-th step."""
+    (pc, ax, sp, bp, mem-dict) BEFORE every K-th step.  ``ax0``/``bp0`` resume the
+    draft from an arbitrary state (defaults = boot: AX 0, BP = SP)."""
     # opcode ids are the shared c4 ISA (identical in both shipped packages)
     LEA, IMM, JMP, JSR, BZ, BNZ, ENT, ADJ, LEV = 0, 1, 2, 3, 4, 5, 6, 7, 8
     LI, LC, SI, SC, PSH = 9, 10, 11, 12, 13
@@ -63,8 +65,9 @@ def machine_draft(code, mem0, K, pc0=0, sp0=0x400000, max_steps=20_000_000, base
     HALT, NOP = 38, 39
     M = MASK
     mem = dict(mem0 or {})
-    pc, ax = pc0, 0
-    sp = bp = sp0
+    pc, ax = pc0, ax0
+    sp = sp0
+    bp = sp0 if bp0 is None else bp0
     states = []
     cps = []
     n = len(code)
@@ -794,7 +797,10 @@ def verify_pack(pack, lanes, max_rounds=None, timing=None, memcheck=None,
                                 torch.full_like(lens_t, -1))
             # C3 seam memory, for interior segments whose own steps all passed
             sel = inter_t & ~lane_bad
-            c3 = seam_memory_equal(la, lv, lact, ba_i, bv_i, na_i, nv_i, sel)
+            # only the segment's own steps' writes (a lane keeps stepping to K; for a
+            # full interior segment valid is all-true, so this is the old behaviour --
+            # it matters for a SHORT segment given a seam, e.g. a stretch ending at I/O)
+            c3 = seam_memory_equal(la, lv, lact & valid, ba_i, bv_i, na_i, nv_i, sel)
             seam_bad = sel & ~c3
             first = torch.where(seam_bad, lens_t, first)
             fi = first.clamp(0, K - 1).unsqueeze(0)                    # label the FIRST failure
