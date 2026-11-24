@@ -1,0 +1,138 @@
+{
+ "stage": "long",
+ "model_source": {
+  "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/vm-specdecode/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce"
+ },
+ "device": "cuda:0",
+ "build_seconds": 25.098203420639038,
+ "gpu_state_start": [
+  {
+   "gpu": 0,
+   "mem_mib": 21832,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 22602,
+   "util_pct": 98
+  }
+ ],
+ "what": "teacher-forced verification of a reference-interpreter draft; throughput, not autonomous generation",
+ "runs": [
+  {
+   "id": 900,
+   "chunk": 4096,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 224.00 MiB. GPU 0 has a total capacity of 23.55 GiB of which 97.06 MiB is free. Process 3148522 has 612.00 MiB memory in use. Process 123813 has 3.56 GiB memory i",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21832,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22602,
+     "util_pct": 99
+    }
+   ]
+  },
+  {
+   "id": 900,
+   "chunk": 8192,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1.62 GiB. GPU 0 has a total capacity of 23.55 GiB of which 311.06 MiB is free. Process 3148522 has 612.00 MiB memory in use. Process 123813 has 3.56 GiB memory in",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21958,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22602,
+     "util_pct": 99
+    }
+   ]
+  },
+  {
+   "id": 900,
+   "chunk": 16384,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 1.62 GiB. GPU 0 has a total capacity of 23.55 GiB of which 311.06 MiB is free. Process 3148522 has 612.00 MiB memory in use. Process 123813 has 3.56 GiB memory in",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21958,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22602,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "chunk": 4096,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 224.00 MiB. GPU 0 has a total capacity of 23.55 GiB of which 35.06 MiB is free. Process 3148522 has 612.00 MiB memory in use. Process 123813 has 3.56 GiB memory i",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21958,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22602,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "chunk": 8192,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 3.50 GiB. GPU 0 has a total capacity of 23.55 GiB of which 1.67 GiB is free. Process 3148522 has 612.00 MiB memory in use. Process 123813 has 3.56 GiB memory in u",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21968,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22602,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "chunk": 16384,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 13.58 GiB. GPU 0 has a total capacity of 23.55 GiB of which 593.06 MiB is free. Process 3148522 has 612.00 MiB memory in use. Process 123813 has 3.56 GiB memory i",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 21996,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22602,
+     "util_pct": 100
+    }
+   ]
+  }
+ ],
+ "gpu_state_end": [
+  {
+   "gpu": 0,
+   "mem_mib": 22108,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 22602,
+   "util_pct": 100
+  }
+ ]
+}

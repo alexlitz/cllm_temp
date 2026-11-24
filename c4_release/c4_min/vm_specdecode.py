@@ -128,6 +128,10 @@ def load(model_source, device):
     torch.backends.cuda.matmul.allow_tf32 = False
     A, src = V.load_model_source(Path(model_source))
     t0 = time.time()
+    cap = os.environ.get('VMSD_GPU_CAP_GB')
+    if cap and str(device).startswith('cuda'):
+        total = torch.cuda.get_device_properties(device).total_memory
+        torch.cuda.set_per_process_memory_fraction(min(1.0, float(cap) * 2 ** 30 / total), device)
     vm = A.build(device=device)
     vm.model.eval()
     return A, vm, src, time.time() - t0

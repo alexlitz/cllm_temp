@@ -1,0 +1,142 @@
+{
+ "stage": "long",
+ "model_source": {
+  "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/vm-specdecode/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce"
+ },
+ "device": "cuda:0",
+ "build_seconds": 13.732824802398682,
+ "gpu_state_start": [
+  {
+   "gpu": 0,
+   "mem_mib": 22590,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 17456,
+   "util_pct": 99
+  }
+ ],
+ "what": "teacher-forced verification of a reference-interpreter draft; throughput, not autonomous generation",
+ "runs": [
+  {
+   "id": 900,
+   "chunk": 4096,
+   "steps": 149,
+   "positions": 5580,
+   "exact": false,
+   "accepted_steps": 26,
+   "first_bad": {
+    "index": 916,
+    "step": 26,
+    "offset": 6,
+    "field": "AX",
+    "actual": 100000,
+    "expected": 100134
+   },
+   "forward_seconds": 2.526090756058693,
+   "total_seconds": 2.5368696320801973,
+   "steps_per_s": 10.248851447159453,
+   "peak_alloc_mib": 4378.44140625,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 22590,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 17456,
+     "util_pct": 99
+    }
+   ]
+  },
+  {
+   "id": 900,
+   "chunk": 8192,
+   "steps": 149,
+   "positions": 5580,
+   "exact": false,
+   "accepted_steps": 26,
+   "first_bad": {
+    "index": 916,
+    "step": 26,
+    "offset": 6,
+    "field": "AX",
+    "actual": 100000,
+    "expected": 100134
+   },
+   "forward_seconds": 3.4328542463481426,
+   "total_seconds": 3.447650097310543,
+   "steps_per_s": 7.541368545573167,
+   "peak_alloc_mib": 6025.0537109375,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 17131,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 22322,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "chunk": 4096,
+   "steps": 451,
+   "positions": 16134,
+   "exact": true,
+   "accepted_steps": 451,
+   "first_bad": null,
+   "forward_seconds": 9.096662729978561,
+   "total_seconds": 9.126064604148269,
+   "steps_per_s": 49.41889188413121,
+   "peak_alloc_mib": 4570.58447265625,
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 17131,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 21162,
+     "util_pct": 100
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "chunk": 8192,
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 3.50 GiB. GPU 0 has a total capacity of 23.54 GiB of which 2.99 GiB is free. Process 563177 has 528.00 MiB memory in use. Process 1542521 has 12.90 GiB memory in ",
+   "gpu_state": [
+    {
+     "gpu": 0,
+     "mem_mib": 17131,
+     "util_pct": 100
+    },
+    {
+     "gpu": 1,
+     "mem_mib": 21166,
+     "util_pct": 100
+    }
+   ]
+  }
+ ],
+ "gpu_state_end": [
+  {
+   "gpu": 0,
+   "mem_mib": 17131,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 17810,
+   "util_pct": 100
+  }
+ ]
+}
