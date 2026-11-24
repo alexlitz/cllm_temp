@@ -1,0 +1,29 @@
+{
+ "unit": "reg:sc:11",
+ "contexts": [
+  {
+   "points": 256,
+   "row": 98,
+   "own": 260,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 16877968.0,
+   "context": 0
+  }
+ ],
+ "per_context": [
+  {
+   "source": [
+    "PREVB",
+    0,
+    3
+   ],
+   "b": 4,
+   "carry_values": [
+    null
+   ]
+  }
+ ],
+ "seconds": 3.7
+}

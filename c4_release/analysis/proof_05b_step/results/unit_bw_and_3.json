@@ -1,0 +1,26 @@
+{
+ "unit": "bw:and:3",
+ "contexts": [
+  {
+   "points": 65536,
+   "row": 96,
+   "own": 6,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 6492408.0,
+   "context": 0
+  },
+  {
+   "points": 65536,
+   "row": 96,
+   "own": 64,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 6483256.0,
+   "context": 1
+  }
+ ],
+ "seconds": 619.5
+}
