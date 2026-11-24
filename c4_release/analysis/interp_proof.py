@@ -239,7 +239,7 @@ def p7_mul_terms(full):
         g = half_gate_vec(i, gate)                      # (65536,)
         hs = silu(arg)                                  # exact by L1 for arg>=36
         dust_max = 0.0
-        CH = 4096
+        CH = 1024   # was 4096: 5 live (4096x65536) fp64 temporaries ~10 GB RSS -> queue KILLED_MEMORY; value-neutral (max over the same 2^32 pairs)
         vals = torch.arange(1 << 16, dtype=torch.int64)
         vs = vals.to(DT)
         for s in range(0, 1 << 16, CH):
@@ -294,7 +294,15 @@ def p9_reciprocal(full):
         x = torch.zeros(len(bt), 64, dtype=DT)
         return m.attn_sink(x, bt, torch.zeros_like(bt))[:, D["sinkval"]]
 
-    bs = [np.arange(1, (1 << 32) if full else (1 << 24), dtype=np.int64)]
+    # Lazily chunked range (was np.arange(1, 2^32): a 32 GB int64 array under
+    # --full -> queue KILLED_MEMORY). Same divisors, same 2^21 chunks.
+    class _LazyRange:
+        def __init__(self, lo, hi): self.lo, self.hi = lo, hi
+        def __len__(self): return self.hi - self.lo
+        def __getitem__(self, sl):
+            a = self.lo + sl.start; b = min(self.lo + sl.stop, self.hi)
+            return np.arange(a, b, dtype=np.int64)
+    bs = [_LazyRange(1, (1 << 32) if full else (1 << 24))]
     if not full:
         bs.append(np.concatenate([2 ** np.arange(32),
                                   (1 << 32) - 1 - 2 ** np.arange(32),
