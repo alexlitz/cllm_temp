@@ -318,13 +318,38 @@ touched. Its own checkpoint at translated step 41,500,000 was copied read-only.
 | 250K cross-check window | 250,000 | — | — | end digest `c3328b8f1e379a06` == the continuous serial run's own checkpoint at 41,750,000 |
 | plain: shipped machine + shim, B=1 | 20,000 | 46.8 s | 427 (this load; the continuous run logs ~575) | end registers == draft |
 
+**Whole program, boot → HALT, one run (2026-11-24, `doom_verify.py --boot`).**
+- **Start state.** It is built inside the verifier by the same code the serial runner uses
+  at step 0: `run_machine_bc.build`, the shipped machine plus shim loaded from the program
+  image. Its digest (`0c400719…`) must equal the plain-bytes reference's boot digest.
+- **No seeding.** No saved checkpoint and no digest-linked segments were used. It was one
+  `doom_verify` process: the draft in the main process plus 4 verifier worker processes,
+  1 thread each, CPU, load 93–98.
+
+| steps | wall | accepted steps/s | I/O steps executed by lanes | result |
+|---|---|---|---|---|
+| **97,552,051 (0 → HALT)** | **1,150 s** | **84,792** | 129,457 | all accepted, HALT verified; verified stdout (135,377 B, sha `f2a03561…`) == the reference's stdout; title-frame line sha256 **`2e883404c9eb…`** (== golden); worker RSS ≤ 570 MiB |
+
+The serial shipped machine runs at 427 steps/s under this load (~575 in the continuous
+run). Derived: the same 97.55M steps would take 63 h at 427/s and 47 h at 575/s.
+Result: `doom/results/boot_to_halt_cpu_w4.json`.
+
+**Looping E1M1 image: not run.** Two pieces of verifier work are missing:
+1. The signed-divide translated stream (`translate_signed.py`).
+2. The fd-0 input-feed and frame-drain state (`c4_min/doom_indefinite/common.py`) as
+   verified external state in both the draft and the lanes.
+
+The cost is also high. Derived, not run: the first frame comes after 155.3M doom
+instructions, which is ~228M translated steps at the measured 1.47 translated/doom ratio.
+At ~85K steps/s that is ~45 min before the first frame. Each later frame is ~19.1M steps,
+about 3.7 min.
+
 **Measured vs derived.**
 - Measured: the speculative verifier covered the remaining 56.05M steps in 608 s.
 - Derived: those 56.05M steps at the serial run's ~575 steps/s would take about 27.1 h
   (rate × steps, not run).
 - Not done: the first 41.5M steps were not re-verified speculatively.
-- Derived: at the measured 79.8–92.2K steps/s, the whole 97.55M-step program would take
-  about 18–20 min (rate × steps, not run).
+- The whole 97.55M-step program was then run from boot (above): 1,150 s, measured.
 - Pending: when the continuous run reaches 51.5M, its digest can be compared with the
   10M window's end digest `01867d51…`.
 

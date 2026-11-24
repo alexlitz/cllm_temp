@@ -474,15 +474,38 @@ def main():
     ap.add_argument("--tamper", default="",
                     help="negative control (window-relative step / segment): reg@STEP | "
                          "seedreg@SEG | mem@STEP | memnew@STEP | out@STEP | fdoff@SEG")
+    ap.add_argument("--boot", action="store_true",
+                    help="start at translated step 0 from the BOOT state the shipped machine "
+                         "itself constructs from the program image (run_machine_bc.build), "
+                         "not from a saved checkpoint")
     ap.add_argument("--json", required=True)
     a = ap.parse_args()
     a.json = os.path.abspath(a.json)
-    a.ckpt = os.path.abspath(a.ckpt)
+    if not a.boot:
+        a.ckpt = os.path.abspath(a.ckpt)
     import doom_draft as D
     t_all = time.perf_counter()
     h0 = host_state()
     tcode, _src, data = D.load_program()
-    ck = pickle.load(open(a.ckpt, "rb"))
+    if a.boot:
+        # C0 at boot: the start state is built HERE by the same code the serial run uses
+        # at step 0 (the shipped machine + shim, loaded from the program image), and must
+        # equal the plain-bytes reference's boot state digest
+        import run_machine_bc as RB
+        RB.use_machine("fp64")
+        vm0, ref0 = RB.build(tcode, data, mem="shim")
+        dg_m, dg_r = RB.machine_state_digest(vm0), RB.ref_state_digest(ref0)
+        if dg_m != dg_r:
+            raise SystemExit(f"C0 REJECT: machine boot digest {dg_m[:16]} != reference "
+                             f"boot digest {dg_r[:16]}")
+        ck = dict(regs=tuple(int(x) for x in RB.ADAPTER.regs(vm0)), halted=False,
+                  pages={k: bytes(v) for k, v in vm0.mem.core[0].snapshot_nonzero().items()},
+                  stdout=bytes(vm0.io.stdout), next_fd=int(vm0.io._next_fd), fds={},
+                  tsteps_abs=0, digest=dg_m)
+        a.ckpt = "BOOT (shipped machine built from the program image)"
+        del vm0, ref0
+    else:
+        ck = pickle.load(open(a.ckpt, "rb"))
     dg = ckpt_digest(ck)
     c0 = dg == ck["digest"]
     if not c0:
@@ -591,6 +614,10 @@ def main():
         halt_verified=bool(complete and halted),
         stdout_bytes=len(stdout), stdout_sha256=hashlib.sha256(bytes(stdout)).hexdigest(),
         draft_stdout_sha256=hashlib.sha256(bytes(dr.stdout)).hexdigest(),
+        verified_stdout_equals_reference_stdout=bytes(stdout) == bytes(dr.stdout),
+        title_frame_line_sha256_with_newline=[hashlib.sha256(ln + b"\n").hexdigest()
+                                              for ln in bytes(stdout).split(b"\n")
+                                              if len(ln) >= 100000],
         wall_s=wall, draft_s=t_draft, draft_loop_wall_s=t_draft_end,
         accepted_steps_per_s=acc / wall,
         draft_steps_per_s=done / max(t_draft, 1e-9),
