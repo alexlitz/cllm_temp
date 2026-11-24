@@ -54,7 +54,7 @@ runner's own argmax.
 | lean, steady state by context | CPU, 1 thread | 1 | 71.6 at 600 positions · 56.6 at 4,000 · 24.7 at 15,784 | 2.05 · 1.62 · 0.70 | timed tokens exact | 14.0 / 17.7 / 40.6 ms per token |
 | lean lanes | CPU, 1 thread | 11 | 190–208 | 5.4–5.9 | battery 11/11 | 26 ms per 11-lane forward |
 | lean lanes | CPU, 1 thread × 8 processes | 16 | 54.3–56.2 per process, **425 aggregate** (1,282,018 tokens in 3,019 s wall) | 12.1 aggregate | **1053/1053, 36,599 steps** | the 1,053 programs of the 1,096 corpus with ≤ 9,000 trace tokens; RSS ≤ 0.96 GB each; load average 148–182 |
-| lean lanes + CUDA graph, growing capacity | GPU 1 | 8 | @@GT9000_RATE@@ | | @@GT9000_GATE@@ | the 35 programs with 9,000 < trace tokens and prompt + trace ≤ 32,768 |
+| lean lanes + CUDA graph, growing capacity | GPU 1 | 8 | 109 · 75 · 57 · 47 · 22 per batch; 48.5 overall (500,970 tokens, 10,337 s) | | **29/35** (13,091/14,485 steps before first divergence) | the 35 programs with 9,000 < trace tokens and prompt + trace ≤ 32,768; GPU 1 at 100 % from other jobs. The 6 non-exact are discussed in §3a |
 | lean + compaction (`--stage longrun`) | CPU, 1 thread × 4 processes | 1 | 26.5–30.9 per process | | **88/88** with compaction forced every 20 frames | prefill after each compaction is included in the time |
 | lean + compaction, 9,000-token trigger | CPU, 1 thread × 5 processes | 1 | 26.2–42.2 per process | 0.75–1.2 | **8/8** 1,096 programs beyond the window, 1,030,408 tokens | rec_fib fib(8)–fib(12); the longest (293K tokens, 8,369 steps, 46 compactions) took 9,090 s |
 | lean + compaction, `loop_mix` n=60 | CPU, 1 thread | 1 | 27.7 | 0.79 | exact, 100,066 tokens | plain HF loop + compaction: 6,805 s on a shared GPU (14.7 tok/s); lean CPU 3,615 s |
@@ -62,7 +62,7 @@ runner's own argmax.
 | lean eager (`--linear dense`) | GPU 0 | 1 | 34.7 | 0.99 | 3/3 | same programs, 182.7 s — eager GPU is dispatch-bound, little gain |
 | lean lanes + CUDA graph | GPU 0 | 1 | **170** | **4.9** | 3/3 | same programs; 5.3–5.9 ms per token; GPU 31–100 % from other jobs |
 | lean lanes + CUDA graph, fixed capacity | GPU 0 | 22 | 812–908 on the three short batches; **123 over the whole 88** | 3.5 overall | **88/88, 130,218 tokens** | 1,060 s total vs 2,955 s for the plain validator run on a shared GPU. The last batch (22 longest, 16K positions, lanes of unequal length) ran at 65 ms per forward and 31 % useful lane slots; GPU 100 % from other jobs |
-| lean lanes + CUDA graph, growing capacity | GPU 0 | 22 | 772 · 1,957 · 1,706 on the three short batches (5.3–7.4 ms per forward) | | 66/66 | the fourth batch (22 longest) was not run: 2.9 GB did not become free on GPU 0 within 30 min. Rerun as 2 × 11 lanes: @@LONG22@@ |
+| lean lanes + CUDA graph, growing capacity | GPU 0 | 22 | 772 · 1,957 · 1,706 on the three short batches (5.3–7.4 ms per forward) | | 66/66 | the fourth batch (22 longest) was not run: 2.9 GB did not become free on GPU 0 within 30 min. Rerun as 2 × 11 lanes (growing capacity): **22/22**, 107,402 tokens in 808 s (505 and 115 tok/s per batch) vs 1,031 s for the same 22 at fixed capacity; growing capacity over the whole 88: **88/88** |
 | lean lanes + CUDA graph | GPU 0 | 88 | not run | | | 7.1 GB never became free on GPU 0 within 30 min (other jobs) |
 | teacher-forced draft→verify (other agent) | GPU 0 | 1, chunk 512 | 1,454–1,545 accepted | 41–44 accepted | 88/88, streams equal the recorded AR | not autonomous generation: verifies a reference draft |
 
@@ -123,7 +123,7 @@ wherever zeros were removed. This model is exact only at float32-ulp resolution
 | CPU, CSR, compact, B=1, chunked prefill + compaction | corpus88 88/88 (forced every 20); 1,096 programs beyond 32,768 tokens 8/8 |
 | CPU, dense sub-matrices, lanes 11 | battery 11/11 |
 | GPU, dense, eager B=1 | 3/3 identical to plain GPU `run_ar` |
-| GPU, dense, CUDA graph, B=1 / 8 / 22 | 3/3 · @@GT9000_GATE@@ (1,096 long programs, 8 lanes) · 88/88 (fixed capacity) and 66/66 + @@LONG22@@ (growing) |
+| GPU, dense, CUDA graph, B=1 / 8 / 22 | 3/3 · 29/35 (1,096 programs of 9K–32K tokens, 8 lanes; §3a) · 88/88 (fixed capacity) and 88/88 (growing: 66/66 at 22 lanes + 22/22 at 11) |
 | GPU, dense, CUDA graph + `torch.compile`, B=1 | 3/3 |
 
 Not gated: `--attn stock` beyond one 149-step program; `--head full` beyond the same
@@ -179,7 +179,7 @@ Columns: 0.5B · fp64 · fp32. Unchanged cells are marked "(keep)".
 
 **Acceleration: memory reads** — 0.5B: `attention itself (a host lookup would be a host-computed value); the lean runner restricts that attention to non-zero key dimensions, exact on the gated sets` · (keep) · (keep).
 
-**Acceleration: lane batching** — 0.5B: `measured 2026-11-23: per-lane-position lanes (different prompt lengths in one batch). CPU 16 lanes × 8 processes: 1,096 corpus programs with ≤ 9,000 trace tokens 1053/1053 token-exact, 425 tok/s aggregate; GPU CUDA-graph 22 lanes 772–1,957 tok/s on short batches, 88/88 token-exact over the 88 sample; 1,096 programs of 9,000–32,768 tokens @@GT9000_GATE@@ at 8 GPU lanes; all contended` · (keep) · (keep).
+**Acceleration: lane batching** — 0.5B: `measured 2026-11-23: per-lane-position lanes (different prompt lengths in one batch). CPU 16 lanes × 8 processes: 1,096 corpus programs with ≤ 9,000 trace tokens 1053/1053 token-exact, 425 tok/s aggregate; GPU CUDA-graph 22 lanes 772–1,957 tok/s on short batches, 88/88 token-exact over the 88 sample; 1,096 programs of 9,000–32,768 tokens 29/35 at 8 GPU lanes (the other 6 diverge at the same token on every lean configuration tried and pass under compaction); all contended` · (keep) · (keep).
 
 **Acceleration: draft → verify** — 0.5B: `teacher-forced verify (perf/vm-specdecode): 88/88 at batch 1 × chunk 512, 41–44 accepted steps/s on a shared GPU; other batch × chunk shapes flip DIV/MOD verdicts. Not autonomous generation` · (keep) · (keep).
 
