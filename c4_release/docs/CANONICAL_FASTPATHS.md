@@ -32,7 +32,7 @@ before this work; numbers cited, not re-run) · **not ported** · **n/a** (with 
 | Speculate-and-verify (reference VM drafts, model verifies every accepted step) | **exists**: 140–346K accepted steps/s end to end, 1096/1096 per-step | **exists**: up to 252K end to end, 1096/1096 per-step | **exists (other agent, `perf/vm-specdecode` `8dd6e4a4`)**: teacher-forced verify, 88/88 at batch 1 × chunk 512, 41–44 accepted steps/s (1,454–1,545 tok/s) on a shared GPU; larger batch × chunk shapes flip DIV/MOD verdicts (82/88, 77/88), so only the gated shape is usable. Not combined with the new runner |
 | Pipelined verify (draft and verify overlapped) | **not ported**: end-to-end is bound by the single Python draft (21.6 s draft vs 1.56 s verify in the 65,536-lane run) | **not ported**, same | **not ported** |
 | Step-fold (DRAWPATCH-style superinstructions) | n/a under the release rule — it adds opcodes, i.e. changes the stored model and the ISA; Doom-specific work is owned elsewhere | n/a, same | n/a, same |
-| Context compaction (long runs) | n/a — no context | n/a | **measured (ported to the lean runner)**: `--stage longrun` drives the landed loop (`autonomous_longrun.run_longrun`, `8889f499`) unchanged with the lean forward. Forced every 20 frames: corpus88 **88/88**, 130,218 tokens, 148 compactions. 1,096-corpus programs longer than the 32,768 window: @@LR1096@@. `loop_mix` n=60 (100,066 tokens): **exact**, 12 compactions, max context 8,969 (same as the plain run), 3,615 s on one contended CPU thread (27.7 tok/s) vs 6,805 s plain on a shared GPU. Host-side frame selection (see AUTONOMOUS_VM_LONGRUN.md) |
+| Context compaction (long runs) | n/a — no context | n/a | **measured (ported to the lean runner)**: `--stage longrun` drives the landed loop (`autonomous_longrun.run_longrun`, `8889f499`) unchanged with the lean forward. Forced every 20 frames: corpus88 **88/88**, 130,218 tokens, 148 compactions. 1,096-corpus programs longer than the 32,768 window (8, 42K–293K tokens): **8/8 exact**, 1,030,408 tokens, 29,440 steps, 151 compactions. `loop_mix` n=60 (100,066 tokens): **exact**, 12 compactions, max context 8,969 (same as the plain run), 3,615 s on one contended CPU thread (27.7 tok/s) vs 6,805 s plain on a shared GPU. Host-side frame selection (see AUTONOMOUS_VM_LONGRUN.md) |
 | fp16 / bf16 / quantised execution | n/a — one 32-bit value per float64 needs the 53-bit mantissa | n/a — float32 half-limbs need the 24-bit mantissa | **measured negative**: bfloat16 4/11 battery programs, float16 0/11. float64 passes 11/11 but is slower (9.4 vs 38.6 tok/s, dense CPU lanes) |
 | Per-opcode gather / activation-conditional sparsity (d3200 levers) | n/a | n/a | **not ported**: MLP gates are smooth SiLU, so skipping a unit for an "inactive" opcode drops a small non-zero term; needs its own exactness gate |
 | Many independent processes | **exists**: digest-linked segments (Doom title, 47 processes) | serial only | **measured**: 8 single-thread CPU processes ran the 88 gate at 193 tok/s aggregate |
@@ -56,6 +56,8 @@ runner's own argmax.
 | lean lanes | CPU, 1 thread × 8 processes | 16 | 54.3–56.2 per process, **425 aggregate** (1,282,018 tokens in 3,019 s wall) | 12.1 aggregate | **1053/1053, 36,599 steps** | the 1,053 programs of the 1,096 corpus with ≤ 9,000 trace tokens; RSS ≤ 0.96 GB each; load average 148–182 |
 | lean lanes + CUDA graph, growing capacity | GPU 1 | 8 | @@GT9000_RATE@@ | | @@GT9000_GATE@@ | the 35 programs with 9,000 < trace tokens and prompt + trace ≤ 32,768 |
 | lean + compaction (`--stage longrun`) | CPU, 1 thread × 4 processes | 1 | 26.5–30.9 per process | | **88/88** with compaction forced every 20 frames | prefill after each compaction is included in the time |
+| lean + compaction, 9,000-token trigger | CPU, 1 thread × 5 processes | 1 | 26.2–42.2 per process | 0.75–1.2 | **8/8** 1,096 programs beyond the window, 1,030,408 tokens | rec_fib fib(8)–fib(12); the longest (293K tokens, 8,369 steps, 46 compactions) took 9,090 s |
+| lean + compaction, `loop_mix` n=60 | CPU, 1 thread | 1 | 27.7 | 0.79 | exact, 100,066 tokens | plain HF loop + compaction: 6,805 s on a shared GPU (14.7 tok/s); lean CPU 3,615 s |
 | plain `run_ar` | GPU 0 | 1 | 25.0 | 0.71 | 3/3 identical to lean, 3/3 equal reference | 6,338 tokens in 253.5 s; GPU at 25–49 % from other jobs, 21–24 GB used |
 | lean eager (`--linear dense`) | GPU 0 | 1 | 34.7 | 0.99 | 3/3 | same programs, 182.7 s — eager GPU is dispatch-bound, little gain |
 | lean lanes + CUDA graph | GPU 0 | 1 | **170** | **4.9** | 3/3 | same programs; 5.3–5.9 ms per token; GPU 31–100 % from other jobs |
@@ -118,7 +120,7 @@ wherever zeros were removed. This model is exact only at float32-ulp resolution
 | CPU, CSR, grouped attention (all 64 dims), B=1 | 88/88 |
 | CPU, CSR, compact attention, B=1 | battery 11/11, 88/88; streams identical to plain `run_ar` on 3/3 (1 thread) and 5/5 (8 threads) |
 | CPU, CSR, compact, lanes (11, 16) | battery 11/11; 1,096 corpus 1053/1053 (all programs ≤ 9,000 trace tokens) |
-| CPU, CSR, compact, B=1, chunked prefill + compaction | corpus88 88/88 (forced every 20); 1,096 > 32,768: @@LR1096@@ |
+| CPU, CSR, compact, B=1, chunked prefill + compaction | corpus88 88/88 (forced every 20); 1,096 programs beyond 32,768 tokens 8/8 |
 | CPU, dense sub-matrices, lanes 11 | battery 11/11 |
 | GPU, dense, eager B=1 | 3/3 identical to plain GPU `run_ar` |
 | GPU, dense, CUDA graph, B=1 / 8 / 22 | 3/3 · @@GT9000_GATE@@ (1,096 long programs, 8 lanes) · 88/88 (fixed capacity) and 66/66 + @@LONG22@@ (growing) |
@@ -177,7 +179,7 @@ Columns: 0.5B · fp64 · fp32. Unchanged cells are marked "(keep)".
 
 **Acceleration: memory reads** — 0.5B: `attention itself (a host lookup would be a host-computed value); the lean runner restricts that attention to non-zero key dimensions, exact on the gated sets` · (keep) · (keep).
 
-**Acceleration: lane batching** — 0.5B: `measured 2026-11-23: per-lane-position lanes (different prompt lengths in one batch). CPU 1 thread 11 lanes 190–208 tok/s; GPU 22 lanes 812–908 tok/s on equal-length batches, 123 tok/s over the whole 88 sample (longest batch dominated), 88/88 token-exact; contended` · (keep) · (keep).
+**Acceleration: lane batching** — 0.5B: `measured 2026-11-23: per-lane-position lanes (different prompt lengths in one batch). CPU 16 lanes × 8 processes: 1,096 corpus programs with ≤ 9,000 trace tokens 1053/1053 token-exact, 425 tok/s aggregate; GPU CUDA-graph 22 lanes 772–1,957 tok/s on short batches, 88/88 token-exact over the 88 sample; 1,096 programs of 9,000–32,768 tokens @@GT9000_GATE@@ at 8 GPU lanes; all contended` · (keep) · (keep).
 
 **Acceleration: draft → verify** — 0.5B: `teacher-forced verify (perf/vm-specdecode): 88/88 at batch 1 × chunk 512, 41–44 accepted steps/s on a shared GPU; other batch × chunk shapes flip DIV/MOD verdicts. Not autonomous generation` · (keep) · (keep).
 
@@ -185,8 +187,10 @@ Columns: 0.5B · fp64 · fp32. Unchanged cells are marked "(keep)".
 
 **Acceleration: sparse / gathered kernels** — 0.5B: `measured 2026-11-23: lean runner executes the 881,546 non-zero weights without building the dense model (RSS 0.64 GB CPU): 81/336 heads, 27,988/116,736 MLP units, 309 distinct vocabulary rows. CPU 1 thread 70 tok/s vs 3.0 plain (23×), 88/88 token-exact. bf16/fp16 fail (4/11, 0/11)` · (keep) · (keep).
 
+**Acceleration: torch.compile** — 0.5B: `measured 2026-11-23, no gain: Inductor kernels inside the CUDA graph 3/3 token-exact, 5.9–6.5 ms vs 5.3–5.9 ms per token, 84–95 s compile per capacity` · fp64 / fp32: `not used (graph replay already removes dispatch)`.
+
 **Acceleration: model-change folds** — all three: `none; not applicable under the release rule (a fold adds opcodes to the stored model)`.
 
-**Acceleration: long runs** — 0.5B: `context compaction on feat/vm-longrun: 100,066 tokens / 2,859 steps, 12 compactions, token-exact (6,805 s, shared GPU); not yet combined with the lean runner` · (keep) · (keep).
+**Acceleration: long runs** — 0.5B: `context compaction by frame selection (8889f499), also under the lean runner (fast_qwen05b.py --stage longrun): 100,066-token loop_mix exact in 3,615 s CPU 1 thread vs 6,805 s plain GPU; corpus88 with compaction forced 88/88; the 8 corpus programs beyond the 32,768 window (42K–293K tokens) 8/8 token-exact, 26–42 tok/s per CPU process; all contended` · (keep) · (keep).
 
 **Speculation (draft→verify)** — 0.5B: same text as the draft → verify row · (keep) · (keep).

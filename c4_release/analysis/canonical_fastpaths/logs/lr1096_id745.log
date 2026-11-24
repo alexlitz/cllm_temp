@@ -1,0 +1,86 @@
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py:74: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  self.w = torch.sparse_csr_tensor(torch.from_numpy(crow), torch.from_numpy(c.astype(np.int64)),
+{"id": 745, "desc": "rec_fib_20: fib(10)", "prompt_tokens": 341, "steps": 3185, "tokens": 111476, "emitted": 111476, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 16, "max_context": 8985, "max_kept_frames": 63, "prefill_tokens": 37997, "forwards": 111476, "seconds": 2638.984367540106, "tokens_per_s": 42.24200846779205}
+{
+ "stage": "longrun",
+ "set": "corpus1096",
+ "config": {
+  "device": "cpu",
+  "dtype": "float32",
+  "linear": "csr",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 1,
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 0.7449060492217541,
+ "host_start": {
+  "loadavg": [
+   56.8466796875,
+   57.86474609375,
+   64.05712890625
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 19988,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 11163,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 1,
+ "exact": 1,
+ "steps": 3185,
+ "tokens": 111476,
+ "generate_seconds": 2638.984367540106,
+ "total_seconds": 2641.1372679341584,
+ "tokens_per_s": 42.24200846779205,
+ "compactions": 16,
+ "host_end": {
+  "loadavg": [
+   74.71533203125,
+   78.5166015625,
+   73.14892578125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 23731,
+    "util_pct": 99
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 21724,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 932.32421875,
+ "not_exact": []
+}
