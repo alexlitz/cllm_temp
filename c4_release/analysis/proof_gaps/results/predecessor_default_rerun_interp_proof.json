@@ -1,0 +1,96 @@
+{
+ "P1": {
+  "t": "17:12:38",
+  "title": "silu exact-linearity thresholds",
+  "threshold_positive": 36,
+  "threshold_negative": -1200,
+  "analytic_bound_53ln2": 37,
+  "threshold_negative_val": -1200,
+  "note": "silu(x)=x for x>=36; silu(x)=-0.0 exactly for x<=-1200 (exp underflow; the -SCALE neg-half units have arg<=-1e6, hence exactly -0.0)"
+ },
+ "P2": {
+  "t": "17:12:38",
+  "title": "\u00a7591 byte-column identities (exhaustive 2^16 per column)",
+  "add_dust": 5.684341886080802e-14,
+  "sub_dust": 5.684341886080802e-14,
+  "n_cases": 524288,
+  "verdict": "h/S rounds to the true byte sum for ALL byte pairs"
+ },
+ "P3": {
+  "t": "17:12:38",
+  "title": "\u00a7600 carry chain (exhaustive per-position 2^16 * carry)",
+  "per_position_cases": 131072,
+  "positions": 4,
+  "violations": 0,
+  "verdict": "chain exact for all byte triples; composition covers all 2^64 ADD pairs"
+ },
+ "P4": {
+  "t": "17:12:38",
+  "title": "weight-support purity (from the matrices)",
+  "mlp_write_dims": [
+   52,
+   53,
+   54,
+   57,
+   59
+  ],
+  "attn_write_dims": [
+   48
+  ],
+  "verdict": "bit lanes / images / one-hot / sinkval pass through x1 exactly"
+ },
+ "P5": {
+  "t": "17:12:38",
+  "title": "stream images exact over all 2^32 values",
+  "n_values": 4294967296,
+  "violations": 0,
+  "verdict": "a/b images, signed images, bit lanes exact for all 2^32 values"
+ },
+ "P6": {
+  "t": "17:49:00",
+  "title": "\u00a7593 bit products (exhaustive 2x2 x 32)",
+  "verdict": "AND/OR/XOR exact for all pairs by L4+L6+integer recombine"
+ },
+ "P7": {
+  "t": "17:49:00",
+  "title": "\u00a7593 half-pair dust (sampled)",
+  "per_term_dust": {
+   "mul_ll_pos": 4.76837158203125e-07,
+   "mul_lh_pos": 0.03125,
+   "mul_hl_pos": 0.03125
+  },
+  "sum_bound": 0.3125004768371582,
+  "margin": 0.5,
+  "sampled": false,
+  "verdict": "MUL proven for all 2^64 pairs: dust 0.3125 + rounding < 0.5 snap"
+ },
+ "P8": {
+  "t": "18:07:24",
+  "title": "\u00a7574 zd binary threshold",
+  "cases": 129,
+  "violations": 0,
+  "verdict": "EQ exact for all pairs (|d|>=1 args >= 4.3e13 >> 36 -> silu linear)"
+ },
+ "P9": {
+  "t": "18:07:25",
+  "title": "\u00a7653 reciprocal error (2^24 + adversarial)",
+  "eps_r": 1.9984014443252818e-15,
+  "n_divisors": 16777286,
+  "sampled": true,
+  "verdict": "|r*b-1| <= 1.998e-15 everywhere checked"
+ },
+ "P10": {
+  "t": "18:08:49",
+  "title": "DIV margin arithmetic",
+  "delta_qf": 1.0013580322265625e-05,
+  "spot_bad": 0,
+  "verdict": "DIV/MOD exact for all pairs given L9 (correctors fix +-1)"
+ },
+ "P11": {
+  "t": "18:08:50",
+  "title": "end-to-end fresh battery (200k rows)",
+  "n": 200000,
+  "linf": 0,
+  "verdict": "byte-exact"
+ }
+}

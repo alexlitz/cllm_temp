@@ -1,0 +1,27 @@
+{
+ "eps_r": 2.1094237467877974e-15,
+ "delta": 1.049041748046875e-05,
+ "rows": [
+  {
+   "name": "delta < 0.4",
+   "result": "unsat",
+   "sec": 0.0
+  },
+  {
+   "name": "L10' premise of div_round_exact: a < n*b+b and n*b < a+b",
+   "result": "unsat",
+   "sec": 0.03
+  },
+  {
+   "name": "L10'' 0 <= n <= 2^32 and n*b < 2^33 (int64-exact)",
+   "result": "unsat",
+   "sec": 0.01
+  },
+  {
+   "name": "SANITY D=0.6 admits a violation (sat expected)",
+   "result": "sat"
+  }
+ ],
+ "ok": true,
+ "p11_linf": 0
+}

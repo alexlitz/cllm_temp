@@ -1,0 +1,173 @@
+{
+ "H1a fl(+0 * y) is \u00b10 for every finite y": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.11
+ },
+ "H1a fl(-0 * y) is \u00b10 for every finite y": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.06
+ },
+ "H1b \u00b10 + \u00b10 is \u00b10 (induction step for a zero row's dot product)": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.03
+ },
+ "H1c fl(x + \u00b10) == x for every finite x (value identity)": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.09
+ },
+ "H1d fl(x + \u00b10) is BIT-identical to x unless x = -0": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.06
+ },
+ "H1e witness: bitwise form is false at x = -0 (sign of zero only)": {
+  "ok": true,
+  "z3": "sat",
+  "witness": "[x = -0.0,\n y = +0.0,\n fp.to_ieee_bv = [else -> fp.to_ieee_bv(Var(0))]]"
+ },
+ "H1f witness: premise 'finite activations' is necessary (0*inf = NaN)": {
+  "ok": true,
+  "z3": "sat",
+  "witness": "[y = +oo]"
+ },
+ "H2a reals, top-k=2: sum w_i = 1  =>  sum w_i*y == y": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.07
+ },
+ "H2a reals, top-k=3: sum w_i = 1  =>  sum w_i*y == y": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.05
+ },
+ "H2a reals, top-k=4: sum w_i = 1  =>  sum w_i*y == y": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.08
+ },
+ "H2a reals, top-k=8: sum w_i = 1  =>  sum w_i*y == y": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.03
+ },
+ "H2b float32: sum_k fl(y*w_k) != y for softmax-normalized weights (not bit-exact)": {
+  "ok": true,
+  "n": 200000,
+  "n_inexact": 66235,
+  "max_rel_err": 1.7749498226748983e-07,
+  "witness": {
+   "w": [
+    "0x1.a3575a0000000p-1",
+    "0x1.72a2960000000p-3"
+   ],
+   "y": "0x1.d5a01a0000000p+0",
+   "combined": "0x1.d5a0180000000p+0"
+  }
+ },
+ "H2c float32: fl(fl(y*0.5) + fl(y*0.5)) == y for every finite y with |y| >= 2^-125 or y = 0": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.21
+ },
+ "H2d witness: the |y| >= 2^-125 premise is necessary (subnormal halves round)": {
+  "ok": true,
+  "z3": "sat",
+  "witness": "[y = 1.49999988079071044921875*(2**-126)]"
+ },
+ "H2e softmax(0^8) -> topk 2 -> normalize is exactly (0.5, 0.5) in float32": {
+  "ok": true,
+  "weights": [
+   0.5,
+   0.5
+  ]
+ },
+ "H3a reals: zero-padded q/k with W_q*sqrt(hd/d) gives score q.k/sqrt(d) (d=8, hd=64)": {
+  "ok": true,
+  "method": "sympy simplify == 0"
+ },
+ "H3b reals: host RMSNorm (width H, weight sqrt(D/H)) == D-dim RMSNorm with eps' = eps*H/D": {
+  "ok": true,
+  "H": 768,
+  "D": 16,
+  "eps_factor": 48.0,
+  "method": "sympy (squares equal, common sign factor x0)"
+ },
+ "H3c the D-dim norm with the SAME eps is NOT equal (eps is rescaled by H/D)": {
+  "ok": true,
+  "value_at_x_all_ones_eps_1e6": -2.3499136409558237e-05
+ },
+ "H3d float32: the scale sqrt(64/8) is irrational -> fl(scale)^2 != 8 (identity only to rounding)": {
+  "ok": true,
+  "fl_scale": 2.8284270763397217,
+  "fl_scale_sq": 7.999999726171666,
+  "exact_alternative": "d = 16 or 4 active dims gives scale 2 or 4 (exact powers of two)"
+ },
+ "H3e float32: adding a zero-padded product leaves a finite partial dot product unchanged": {
+  "ok": true,
+  "z3": "unsat",
+  "sec": 0.03
+ },
+ "H4 vocab extension on a genuine tiny Qwen2ForCausalLM (random weights)": {
+  "ok": true,
+  "hidden_states_bitwise": true,
+  "carrier_logits_max_abs_diff": 0.0,
+  "extra_logits_are_h_dot_row_max_abs": 0.0,
+  "zeroed_rows_logits_exactly_zero": true,
+  "decode_agrees_iff_max_carrier_logit_ge_0": true,
+  "positions_with_negative_max": 0,
+  "positions": 92,
+  "note": "exact-arithmetic identity is row-independence of the tied head; the decode-agreement CONDITION is data-dependent (BATTERY 14/14 in the real host)"
+ },
+ "H1-host AI4PD/ProtGPT3-MSA: layers >= 6 are identity on the residual": {
+  "ok": true,
+  "max_abs_diff": 0.0,
+  "bitwise_identical": true,
+  "negative_zero_entries_last_input": 0,
+  "layer_comparisons": 4,
+  "tail_projections_bias_free": true,
+  "inputs": 2,
+  "note": "value identity for ALL finite inputs follows from H1a-c + bias-free structure; the inputs here only confirm the HF forward is that structure"
+ },
+ "H2-host AI4PD/ProtGPT3-MSA: identical experts, TRAINED gate vs dense expert (tolerance, not exact)": {
+  "ok": true,
+  "max_abs_diff": 2.86102294921875e-06,
+  "bitwise": false,
+  "rows": 416
+ },
+ "H2-host AI4PD/ProtGPT3-MSA: identical experts, ZERO gate == dense expert BITWISE (H2c premise checked)": {
+  "ok": true,
+  "max_abs_diff": 0.0,
+  "bitwise": true,
+  "min_abs_nonzero_output": 6.51925802230835e-08,
+  "rows": 416
+ },
+ "H1-host Azurro/APT3-275M-Base: layers >= 6 are identity on the residual": {
+  "ok": true,
+  "max_abs_diff": 0.0,
+  "bitwise_identical": true,
+  "negative_zero_entries_last_input": 0,
+  "layer_comparisons": 52,
+  "tail_projections_bias_free": true,
+  "inputs": 2,
+  "note": "value identity for ALL finite inputs follows from H1a-c + bias-free structure; the inputs here only confirm the HF forward is that structure"
+ },
+ "H3-host Azurro/APT3-275M-Base: padded head matches the manual d-dim formula to float rounding ONLY with eps' = eps_host*H/D (H3b); the published 4.1e-5 is the reference's eps mismatch (fp64 run still ~1e-7: the HF RMSNorm computes in float32)": {
+  "ok": true,
+  "fp32": {
+   "eps_host": 1e-06,
+   "vs_manual_eps_1e-5_as_published": 4.088878631591797e-05,
+   "vs_manual_eps_host": 5.054473876953125e-05,
+   "vs_manual_eps_prime=eps_host*H/D": 2.384185791015625e-07
+  },
+  "fp64": {
+   "eps_host": 1e-06,
+   "vs_manual_eps_1e-5_as_published": 4.06908299370734e-05,
+   "vs_manual_eps_host": 5.035853752866082e-05,
+   "vs_manual_eps_prime=eps_host*H/D": 1.2653321324052058e-07
+  }
+ }
+}
