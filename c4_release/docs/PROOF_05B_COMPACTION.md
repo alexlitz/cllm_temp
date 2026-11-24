@@ -63,7 +63,7 @@ K3 is G2 (early keys: a store frame is faithful, G1b, so its early key equals th
 one); K4 is G1c/G1d. Sinks are zero because every sink frame is a true non-store frame
 (G1a), whose MVAL tokens are 0. Hence the next frame is identical, and the step repeats.
 The step from "Closure" to the real code is Lemma B (bounded: n <= 12 indices — the only
-unbounded-length gap; see §5).
+unbounded-length gap; closed by code inspection in §3).
 
 ## 3. Results
 
