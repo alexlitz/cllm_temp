@@ -1,0 +1,29 @@
+{
+ "unit": "alu:add:0",
+ "contexts": [
+  {
+   "points": 65536,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 15102160.0,
+   "context": 0
+  },
+  {
+   "points": 65536,
+   "row": 93,
+   "own": 259,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 15102160.0,
+   "context": 1
+  }
+ ],
+ "carry_values": [
+  null
+ ],
+ "seconds": 648.7
+}

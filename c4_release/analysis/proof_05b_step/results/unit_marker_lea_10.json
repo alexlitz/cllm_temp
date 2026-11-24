@@ -1,0 +1,16 @@
+{
+ "unit": "marker:lea:10",
+ "contexts": [
+  {
+   "points": 256,
+   "row": 97,
+   "own": 208,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 7559358.5,
+   "context": 0
+  }
+ ],
+ "seconds": 2.5
+}

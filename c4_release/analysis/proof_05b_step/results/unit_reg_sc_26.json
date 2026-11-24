@@ -1,0 +1,29 @@
+{
+ "unit": "reg:sc:26",
+ "contexts": [
+  {
+   "points": 256,
+   "row": 113,
+   "own": 263,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 17263592.0,
+   "context": 0
+  }
+ ],
+ "per_context": [
+  {
+   "source": [
+    "CPSTKB",
+    0,
+    4
+   ],
+   "b": 0,
+   "carry_values": [
+    null
+   ]
+  }
+ ],
+ "seconds": 3.8
+}

@@ -46,6 +46,9 @@ def program(spec, A, V):
         name, n = rest.split(':')
         src = LRV.LONG_SOURCES[name].format(n=int(n))
         return V.compile_case(dict(id=-1, desc=spec, src=src, expected=0))[0]
+    if kind == 'c1096':
+        e = next(e for e in FQ.entries_for(V, 'corpus1096', A) if str(e['id']) == rest)
+        return e['code']
     if kind == 'base':
         return A._programs()[rest]
     raise ValueError(spec)

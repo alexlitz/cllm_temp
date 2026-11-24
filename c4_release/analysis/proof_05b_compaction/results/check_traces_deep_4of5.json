@@ -67,7 +67,7 @@
    "contexts": 0,
    "selections": 0,
    "max_ctx_set": 0,
-   "seconds": 0.1,
+   "seconds": 0.0,
    "counterexample": null
   },
   {
@@ -79,7 +79,7 @@
    "contexts": 0,
    "selections": 0,
    "max_ctx_set": 0,
-   "seconds": 0.1,
+   "seconds": 0.0,
    "counterexample": null
   },
   {
@@ -91,7 +91,7 @@
    "contexts": 156268,
    "selections": 140020,
    "max_ctx_set": 3,
-   "seconds": 18.5,
+   "seconds": 14.2,
    "counterexample": null
   }
  ],
