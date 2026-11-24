@@ -30,6 +30,9 @@ def main():
     ap.add_argument('--skip', nargs='*', default=['05b-compaction-lean-invariant'])
     ap.add_argument('--only', nargs='*', default=None, help='family prefixes to submit')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--suffix', default='-v2')
+    ap.add_argument('--skip-cmd', nargs='*', default=[],
+                    help='skip jobs whose command contains one of these (weight-independent checks)')
     a = ap.parse_args()
     dump_sha = hashlib.sha256(open(os.path.join(a.memread_dump, 'weights.npz'), 'rb').read()).hexdigest()
     outdir = Path.home() / 'c4_runs/rebuild_05b_v2/memread_out'
@@ -38,7 +41,7 @@ def main():
     for f in sorted(glob.glob(str(Q / 'done' / '*.json'))):
         j = json.load(open(f))
         jid = j['id']
-        if not jid.startswith(FAMILIES) or jid.endswith('-v2') or jid in a.skip:
+        if not jid.startswith(FAMILIES) or '-v2' in jid or jid in a.skip or any(x in j['cmd'] for x in a.skip_cmd):
             continue
         if a.only and not jid.startswith(tuple(a.only)):
             continue
@@ -53,7 +56,7 @@ def main():
         job = {key: j[key] for key in ('target', 'method', 'domain', 'threads', 'timeout_s', 'mem_gb') if key in j}
         if j.get('gpu'):
             job['gpu'] = True
-        job.update(id=jid + '-v2', cwd=new_cwd, cmd=cmd, author='rebuild-05b-v2',
+        job.update(id=jid + a.suffix, cwd=new_cwd, cmd=cmd, author='rebuild-05b-v2',
                    claim=f"[re-run on llmvm-qwen2.5-0.5b v2, state-dict sha256 {a.weights_sha[:8]}] " + j['claim'])
         n += 1
         if a.dry_run:
