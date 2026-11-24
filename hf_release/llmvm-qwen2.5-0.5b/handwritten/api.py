@@ -39,10 +39,10 @@ class RunResult:
     emitted_ids: List[int] = field(repr=False, default_factory=list)
 
 
-def build(device: Optional[str] = None, verbose: bool = False):
+def build(device: Optional[str] = None, verbose: bool = False, version: int = _M.DEFAULT_VERSION):
     """Construct the weights from code.  Returns the build object (``.model`` is a stock
-    ``Qwen2ForCausalLM``)."""
-    return _M.build(device=device, verbose=verbose)
+    ``Qwen2ForCausalLM``).  ``version=1`` rebuilds the first release (sha256 5bccf8bb...ee09)."""
+    return _M.build(device=device, verbose=verbose, version=version)
 
 
 def load_sparse(path, device: Optional[str] = None):

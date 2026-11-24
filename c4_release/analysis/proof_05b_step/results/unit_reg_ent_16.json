@@ -1,0 +1,29 @@
+{
+ "unit": "reg:ent:16",
+ "contexts": [
+  {
+   "points": 256,
+   "row": 103,
+   "own": 261,
+   "bad": [],
+   "nbad": 0,
+   "max_box_violation": -0.001,
+   "min_margin": 17032560.0,
+   "context": 0
+  }
+ ],
+ "per_context": [
+  {
+   "source": [
+    "CPSPB",
+    0,
+    4
+   ],
+   "b": 0,
+   "carry_values": [
+    null
+   ]
+  }
+ ],
+ "seconds": 4.0
+}

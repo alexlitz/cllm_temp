@@ -4,7 +4,7 @@
 [
 "B1 L3 digit2 k1",
 "unsat",
-0.0
+0.02
 ],
 [
 "B1 L3 digit2 k2",
@@ -19,17 +19,17 @@
 [
 "B1 L3 digit2 k4",
 "unsat",
-0.01
+0.02
 ],
 [
 "B1 L3 digit2 k5",
 "unsat",
-0.02
+0.03
 ],
 [
 "B1 L3 digit2 k6",
 "unsat",
-0.02
+0.03
 ],
 [
 "B1 L3 digit2 k7",
@@ -44,7 +44,7 @@
 [
 "B1 L3 digit2 k9",
 "unsat",
-0.03
+0.04
 ],
 [
 "B1 L3 digit2 k10",
@@ -54,12 +54,12 @@
 [
 "B1 L3 digit2 k11",
 "unsat",
-0.04
+0.05
 ],
 [
 "B1 L3 digit2 k12",
 "unsat",
-0.06
+0.08
 ],
 [
 "B1 L3 digit2 k13",
@@ -69,7 +69,7 @@
 [
 "B1 L3 digit2 k14",
 "unsat",
-0.06
+0.08
 ],
 [
 "B1 L3 digit2 k15",
@@ -79,82 +79,82 @@
 [
 "B2 L4 digit2 k0",
 "unsat",
-1.31
+0.83
 ],
 [
 "B2 L4 digit2 k1",
 "unsat",
-0.16
+0.15
 ],
 [
 "B2 L4 digit2 k2",
 "unsat",
-0.1
+0.15
 ],
 [
 "B2 L4 digit2 k3",
 "unsat",
-0.18
+0.14
 ],
 [
 "B2 L4 digit2 k4",
 "unsat",
-0.13
+0.18
 ],
 [
 "B2 L4 digit2 k5",
 "unsat",
-0.12
+0.22
 ],
 [
 "B2 L4 digit2 k6",
 "unsat",
-0.14
+0.2
 ],
 [
 "B2 L4 digit2 k7",
 "unsat",
-0.19
+0.23
 ],
 [
 "B2 L4 digit2 k8",
 "unsat",
-0.11
+0.23
 ],
 [
 "B2 L4 digit2 k9",
 "unsat",
-0.09
+0.17
 ],
 [
 "B2 L4 digit2 k10",
 "unsat",
-0.08
+0.17
 ],
 [
 "B2 L4 digit2 k11",
 "unsat",
-0.14
+0.86
 ],
 [
 "B2 L4 digit2 k12",
 "unsat",
-0.1
+0.17
 ],
 [
 "B2 L4 digit2 k13",
 "unsat",
-0.18
+0.15
 ],
 [
 "B2 L4 digit2 k14",
 "unsat",
-0.12
+0.16
 ],
 [
 "B2 L4 digit2 k15",
 "unsat",
-0.15
+0.1
 ],
 [
 "B3 L5 digit2 od1 q0",
@@ -169,7 +169,7 @@
 [
 "B3 L5 digit2 od1 q2",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L5 digit2 od1 q3",
@@ -179,7 +179,7 @@
 [
 "B3 L5 digit2 od1 q4",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L5 digit2 od1 q5",
@@ -229,17 +229,17 @@
 [
 "B3 L5 digit2 od1 q14",
 "unsat",
-0.0
+0.02
 ],
 [
 "B3 L5 digit2 od1 q15",
 "unsat",
-0.0
+0.05
 ],
 [
 "B3 L5 digit2 od0 q0",
 "unsat",
-0.0
+0.05
 ],
 [
 "B3 L5 digit2 od0 q1",
@@ -274,7 +274,7 @@
 [
 "B3 L5 digit2 od0 q7",
 "unsat",
-0.0
+0.04
 ],
 [
 "B3 L5 digit2 od0 q8",
@@ -284,7 +284,7 @@
 [
 "B3 L5 digit2 od0 q9",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L5 digit2 od0 q10",
@@ -309,7 +309,7 @@
 [
 "B3 L5 digit2 od0 q14",
 "unsat",
-0.0
+0.02
 ],
 [
 "B3 L5 digit2 od0 q15",
@@ -319,22 +319,22 @@
 [
 "B1 L6 digit3 k1",
 "unsat",
-0.01
+0.0
 ],
 [
 "B1 L6 digit3 k2",
 "unsat",
-0.02
+0.0
 ],
 [
 "B1 L6 digit3 k3",
 "unsat",
-0.02
+0.01
 ],
 [
 "B1 L6 digit3 k4",
 "unsat",
-0.02
+0.01
 ],
 [
 "B1 L6 digit3 k5",
@@ -354,7 +354,7 @@
 [
 "B1 L6 digit3 k8",
 "unsat",
-0.03
+0.04
 ],
 [
 "B1 L6 digit3 k9",
@@ -364,7 +364,7 @@
 [
 "B1 L6 digit3 k10",
 "unsat",
-0.03
+0.04
 ],
 [
 "B1 L6 digit3 k11",
@@ -374,102 +374,102 @@
 [
 "B1 L6 digit3 k12",
 "unsat",
-0.05
+0.09
 ],
 [
 "B1 L6 digit3 k13",
 "unsat",
-0.11
+0.05
 ],
 [
 "B1 L6 digit3 k14",
 "unsat",
-0.12
+0.2
 ],
 [
 "B1 L6 digit3 k15",
 "unsat",
-0.12
+0.2
 ],
 [
 "B2 L7 digit3 k0",
 "unsat",
-0.15
+7.8
 ],
 [
 "B2 L7 digit3 k1",
 "unsat",
-0.28
+0.37
 ],
 [
 "B2 L7 digit3 k2",
 "unsat",
-0.15
+0.28
 ],
 [
 "B2 L7 digit3 k3",
 "unsat",
-0.21
+0.29
 ],
 [
 "B2 L7 digit3 k4",
 "unsat",
-0.25
+0.23
 ],
 [
 "B2 L7 digit3 k5",
 "unsat",
-0.17
+0.16
 ],
 [
 "B2 L7 digit3 k6",
 "unsat",
-0.15
+0.16
 ],
 [
 "B2 L7 digit3 k7",
 "unsat",
-0.13
+0.3
 ],
 [
 "B2 L7 digit3 k8",
 "unsat",
-0.1
+0.21
 ],
 [
 "B2 L7 digit3 k9",
 "unsat",
-0.13
+0.22
 ],
 [
 "B2 L7 digit3 k10",
 "unsat",
-0.13
+0.23
 ],
 [
 "B2 L7 digit3 k11",
 "unsat",
-0.26
+0.53
 ],
 [
 "B2 L7 digit3 k12",
 "unsat",
-0.18
+0.2
 ],
 [
 "B2 L7 digit3 k13",
 "unsat",
-0.18
+0.11
 ],
 [
 "B2 L7 digit3 k14",
 "unsat",
-0.18
+0.17
 ],
 [
 "B2 L7 digit3 k15",
 "unsat",
-0.12
+0.14
 ],
 [
 "B3 L8 digit3 od1 q0",
@@ -484,7 +484,7 @@
 [
 "B3 L8 digit3 od1 q2",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L8 digit3 od1 q3",
@@ -564,7 +564,7 @@
 [
 "B3 L8 digit3 od0 q2",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L8 digit3 od0 q3",
@@ -659,7 +659,7 @@
 [
 "B1 L9 digit4 k6",
 "unsat",
-0.02
+0.03
 ],
 [
 "B1 L9 digit4 k7",
@@ -669,22 +669,22 @@
 [
 "B1 L9 digit4 k8",
 "unsat",
-0.05
+0.02
 ],
 [
 "B1 L9 digit4 k9",
 "unsat",
-0.04
+0.03
 ],
 [
 "B1 L9 digit4 k10",
 "unsat",
-0.04
+0.03
 ],
 [
 "B1 L9 digit4 k11",
 "unsat",
-0.04
+0.11
 ],
 [
 "B1 L9 digit4 k12",
@@ -694,77 +694,77 @@
 [
 "B1 L9 digit4 k13",
 "unsat",
-0.05
+0.04
 ],
 [
 "B1 L9 digit4 k14",
 "unsat",
-0.06
+0.1
 ],
 [
 "B1 L9 digit4 k15",
 "unsat",
-0.07
+0.1
 ],
 [
 "B2 L10 digit4 k0",
 "unsat",
-2.87
+0.39
 ],
 [
 "B2 L10 digit4 k1",
 "unsat",
-0.13
+0.18
 ],
 [
 "B2 L10 digit4 k2",
 "unsat",
-0.14
+0.22
 ],
 [
 "B2 L10 digit4 k3",
 "unsat",
-0.14
+0.22
 ],
 [
 "B2 L10 digit4 k4",
 "unsat",
-0.16
+0.12
 ],
 [
 "B2 L10 digit4 k5",
 "unsat",
-0.13
+0.19
 ],
 [
 "B2 L10 digit4 k6",
 "unsat",
-0.15
+0.17
 ],
 [
 "B2 L10 digit4 k7",
 "unsat",
-0.09
+0.15
 ],
 [
 "B2 L10 digit4 k8",
 "unsat",
-0.12
+0.1
 ],
 [
 "B2 L10 digit4 k9",
 "unsat",
-0.12
+0.09
 ],
 [
 "B2 L10 digit4 k10",
 "unsat",
-0.12
+0.18
 ],
 [
 "B2 L10 digit4 k11",
 "unsat",
-0.14
+0.21
 ],
 [
 "B2 L10 digit4 k12",
@@ -774,17 +774,17 @@
 [
 "B2 L10 digit4 k13",
 "unsat",
-0.15
+0.09
 ],
 [
 "B2 L10 digit4 k14",
 "unsat",
-0.14
+0.11
 ],
 [
 "B2 L10 digit4 k15",
 "unsat",
-0.12
+0.26
 ],
 [
 "B3 L11 digit4 od1 q0",
@@ -894,7 +894,7 @@
 [
 "B3 L11 digit4 od0 q5",
 "unsat",
-0.0
+0.02
 ],
 [
 "B3 L11 digit4 od0 q6",
@@ -949,12 +949,12 @@
 [
 "B1 L12 digit5 k1",
 "unsat",
-0.01
+0.0
 ],
 [
 "B1 L12 digit5 k2",
 "unsat",
-0.0
+0.01
 ],
 [
 "B1 L12 digit5 k3",
@@ -964,57 +964,57 @@
 [
 "B1 L12 digit5 k4",
 "unsat",
-0.01
+0.03
 ],
 [
 "B1 L12 digit5 k5",
 "unsat",
-0.01
+0.02
 ],
 [
 "B1 L12 digit5 k6",
 "unsat",
-0.02
+0.01
 ],
 [
 "B1 L12 digit5 k7",
 "unsat",
-0.03
+0.02
 ],
 [
 "B1 L12 digit5 k8",
 "unsat",
-0.03
+0.02
 ],
 [
 "B1 L12 digit5 k9",
 "unsat",
-0.03
+0.04
 ],
 [
 "B1 L12 digit5 k10",
 "unsat",
-0.03
+0.04
 ],
 [
 "B1 L12 digit5 k11",
 "unsat",
-0.03
+0.05
 ],
 [
 "B1 L12 digit5 k12",
 "unsat",
-0.07
+0.06
 ],
 [
 "B1 L12 digit5 k13",
 "unsat",
-0.05
+0.16
 ],
 [
 "B1 L12 digit5 k14",
 "unsat",
-0.06
+0.07
 ],
 [
 "B1 L12 digit5 k15",
@@ -1024,57 +1024,57 @@
 [
 "B2 L13 digit5 k0",
 "unsat",
-0.36
+0.39
 ],
 [
 "B2 L13 digit5 k1",
 "unsat",
-0.1
+0.12
 ],
 [
 "B2 L13 digit5 k2",
 "unsat",
-0.11
+0.15
 ],
 [
 "B2 L13 digit5 k3",
 "unsat",
-0.16
+0.1
 ],
 [
 "B2 L13 digit5 k4",
 "unsat",
-0.12
+0.11
 ],
 [
 "B2 L13 digit5 k5",
 "unsat",
-0.1
+0.12
 ],
 [
 "B2 L13 digit5 k6",
 "unsat",
-0.14
+0.18
 ],
 [
 "B2 L13 digit5 k7",
 "unsat",
-0.14
+0.17
 ],
 [
 "B2 L13 digit5 k8",
 "unsat",
-0.15
+0.27
 ],
 [
 "B2 L13 digit5 k9",
 "unsat",
-0.1
+0.24
 ],
 [
 "B2 L13 digit5 k10",
 "unsat",
-0.15
+0.2
 ],
 [
 "B2 L13 digit5 k11",
@@ -1084,22 +1084,22 @@
 [
 "B2 L13 digit5 k12",
 "unsat",
-0.11
+0.18
 ],
 [
 "B2 L13 digit5 k13",
 "unsat",
-0.16
+0.15
 ],
 [
 "B2 L13 digit5 k14",
 "unsat",
-0.29
+0.23
 ],
 [
 "B2 L13 digit5 k15",
 "unsat",
-0.15
+0.59
 ],
 [
 "B3 L14 digit5 od1 q0",
@@ -1109,7 +1109,7 @@
 [
 "B3 L14 digit5 od1 q1",
 "unsat",
-0.0
+0.02
 ],
 [
 "B3 L14 digit5 od1 q2",
@@ -1159,7 +1159,7 @@
 [
 "B3 L14 digit5 od1 q11",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L14 digit5 od1 q12",
@@ -1204,7 +1204,7 @@
 [
 "B3 L14 digit5 od0 q4",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L14 digit5 od0 q5",
@@ -1229,7 +1229,7 @@
 [
 "B3 L14 digit5 od0 q9",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L14 digit5 od0 q10",
@@ -1249,7 +1249,7 @@
 [
 "B3 L14 digit5 od0 q13",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L14 digit5 od0 q14",
@@ -1294,17 +1294,17 @@
 [
 "B1 L15 digit6 k7",
 "unsat",
-0.03
+0.02
 ],
 [
 "B1 L15 digit6 k8",
 "unsat",
-0.03
+0.02
 ],
 [
 "B1 L15 digit6 k9",
 "unsat",
-0.04
+0.05
 ],
 [
 "B1 L15 digit6 k10",
@@ -1314,7 +1314,7 @@
 [
 "B1 L15 digit6 k11",
 "unsat",
-0.05
+0.07
 ],
 [
 "B1 L15 digit6 k12",
@@ -1324,67 +1324,67 @@
 [
 "B1 L15 digit6 k13",
 "unsat",
-0.06
+0.07
 ],
 [
 "B1 L15 digit6 k14",
 "unsat",
-0.07
+0.09
 ],
 [
 "B1 L15 digit6 k15",
 "unsat",
-0.08
+0.12
 ],
 [
 "B2 L16 digit6 k0",
 "unsat",
-0.1
+0.52
 ],
 [
 "B2 L16 digit6 k1",
 "unsat",
-0.15
+0.09
 ],
 [
 "B2 L16 digit6 k2",
 "unsat",
-0.15
+0.17
 ],
 [
 "B2 L16 digit6 k3",
 "unsat",
-0.09
+0.18
 ],
 [
 "B2 L16 digit6 k4",
 "unsat",
-0.16
+0.17
 ],
 [
 "B2 L16 digit6 k5",
 "unsat",
-0.1
+0.21
 ],
 [
 "B2 L16 digit6 k6",
 "unsat",
-0.08
+0.15
 ],
 [
 "B2 L16 digit6 k7",
 "unsat",
-0.13
+0.16
 ],
 [
 "B2 L16 digit6 k8",
 "unsat",
-0.12
+0.14
 ],
 [
 "B2 L16 digit6 k9",
 "unsat",
-0.15
+0.17
 ],
 [
 "B2 L16 digit6 k10",
@@ -1394,7 +1394,7 @@
 [
 "B2 L16 digit6 k11",
 "unsat",
-0.09
+0.18
 ],
 [
 "B2 L16 digit6 k12",
@@ -1404,27 +1404,27 @@
 [
 "B2 L16 digit6 k13",
 "unsat",
-0.09
+0.35
 ],
 [
 "B2 L16 digit6 k14",
 "unsat",
-0.12
+0.2
 ],
 [
 "B2 L16 digit6 k15",
 "unsat",
-0.14
+0.3
 ],
 [
 "B3 L17 digit6 od1 q0",
 "unsat",
-0.07
+0.0
 ],
 [
 "B3 L17 digit6 od1 q1",
 "unsat",
-0.1
+0.0
 ],
 [
 "B3 L17 digit6 od1 q2",
@@ -1449,7 +1449,7 @@
 [
 "B3 L17 digit6 od1 q6",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L17 digit6 od1 q7",
@@ -1479,7 +1479,7 @@
 [
 "B3 L17 digit6 od1 q12",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L17 digit6 od1 q13",
@@ -1499,7 +1499,7 @@
 [
 "B3 L17 digit6 od0 q0",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L17 digit6 od0 q1",
@@ -1509,7 +1509,7 @@
 [
 "B3 L17 digit6 od0 q2",
 "unsat",
-0.02
+0.0
 ],
 [
 "B3 L17 digit6 od0 q3",
@@ -1544,27 +1544,27 @@
 [
 "B3 L17 digit6 od0 q9",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L17 digit6 od0 q10",
 "unsat",
-0.04
+0.0
 ],
 [
 "B3 L17 digit6 od0 q11",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L17 digit6 od0 q12",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L17 digit6 od0 q13",
 "unsat",
-0.02
+0.0
 ],
 [
 "B3 L17 digit6 od0 q14",
@@ -1574,12 +1574,12 @@
 [
 "B3 L17 digit6 od0 q15",
 "unsat",
-0.02
+0.0
 ],
 [
 "B1 L18 digit7 k1",
 "unsat",
-0.03
+0.0
 ],
 [
 "B1 L18 digit7 k2",
@@ -1589,52 +1589,52 @@
 [
 "B1 L18 digit7 k3",
 "unsat",
-0.02
+0.01
 ],
 [
 "B1 L18 digit7 k4",
 "unsat",
-0.03
+0.01
 ],
 [
 "B1 L18 digit7 k5",
 "unsat",
-0.02
+0.01
 ],
 [
 "B1 L18 digit7 k6",
 "unsat",
-0.04
+0.02
 ],
 [
 "B1 L18 digit7 k7",
 "unsat",
-0.04
+0.12
 ],
 [
 "B1 L18 digit7 k8",
 "unsat",
-0.07
+0.12
 ],
 [
 "B1 L18 digit7 k9",
 "unsat",
-0.08
+0.14
 ],
 [
 "B1 L18 digit7 k10",
 "unsat",
-0.08
+0.06
 ],
 [
 "B1 L18 digit7 k11",
 "unsat",
-0.06
+0.08
 ],
 [
 "B1 L18 digit7 k12",
 "unsat",
-0.07
+0.06
 ],
 [
 "B1 L18 digit7 k13",
@@ -1644,12 +1644,12 @@
 [
 "B1 L18 digit7 k14",
 "unsat",
-0.07
+0.04
 ],
 [
 "B1 L18 digit7 k15",
 "unsat",
-0.08
+0.05
 ],
 [
 "B2 L19 digit7 k0",
@@ -1659,37 +1659,37 @@
 [
 "B2 L19 digit7 k1",
 "unsat",
-0.02
+0.0
 ],
 [
 "B2 L19 digit7 k2",
 "unsat",
-0.02
+0.01
 ],
 [
 "B2 L19 digit7 k3",
 "unsat",
-0.02
+0.03
 ],
 [
 "B2 L19 digit7 k4",
 "unsat",
-0.0
+0.01
 ],
 [
 "B2 L19 digit7 k5",
 "unsat",
-0.0
+0.03
 ],
 [
 "B2 L19 digit7 k6",
 "unsat",
-0.0
+0.01
 ],
 [
 "B2 L19 digit7 k7",
 "unsat",
-0.0
+0.01
 ],
 [
 "B2 L19 digit7 k8",
@@ -1699,7 +1699,7 @@
 [
 "B2 L19 digit7 k9",
 "unsat",
-0.01
+0.0
 ],
 [
 "B2 L19 digit7 k10",
@@ -1789,7 +1789,7 @@
 [
 "B3 L20 digit7 od1 q11",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L20 digit7 od1 q12",
@@ -1804,12 +1804,12 @@
 [
 "B3 L20 digit7 od1 q14",
 "unsat",
-0.01
+0.0
 ],
 [
 "B3 L20 digit7 od1 q15",
 "unsat",
-0.02
+0.0
 ],
 [
 "B3 L20 digit7 od0 q0",
@@ -1829,7 +1829,7 @@
 [
 "B3 L20 digit7 od0 q3",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L20 digit7 od0 q4",
@@ -1859,12 +1859,12 @@
 [
 "B3 L20 digit7 od0 q9",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L20 digit7 od0 q10",
 "unsat",
-0.03
+0.0
 ],
 [
 "B3 L20 digit7 od0 q11",
@@ -1874,7 +1874,7 @@
 [
 "B3 L20 digit7 od0 q12",
 "unsat",
-0.0
+0.01
 ],
 [
 "B3 L20 digit7 od0 q13",
@@ -1889,7 +1889,7 @@
 [
 "B3 L20 digit7 od0 q15",
 "unsat",
-0.01
+0.0
 ],
 [
 "BA k0",
@@ -1904,12 +1904,12 @@
 [
 "BA k2",
 "unsat",
-0.0
+0.01
 ],
 [
 "BA k3",
 "unsat",
-0.0
+0.01
 ],
 [
 "BA k4",
@@ -1919,7 +1919,7 @@
 [
 "BA k5",
 "unsat",
-0.0
+0.01
 ],
 [
 "BA k6",
@@ -1934,7 +1934,7 @@
 [
 "BA k8",
 "unsat",
-0.0
+0.01
 ],
 [
 "BA k9",
@@ -1944,12 +1944,12 @@
 [
 "BA k10",
 "unsat",
-0.0
+0.01
 ],
 [
 "BA k11",
 "unsat",
-0.01
+0.0
 ],
 [
 "BA k12",
@@ -1979,7 +1979,7 @@
 [
 "S1 L3 digit0 k1",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L3 digit0 k2",
@@ -1994,7 +1994,7 @@
 [
 "S1 L3 digit0 k4",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L3 digit0 k5",
@@ -2004,7 +2004,7 @@
 [
 "S1 L3 digit0 k6",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L3 digit0 k7",
@@ -2014,7 +2014,7 @@
 [
 "S1 L3 digit0 k8",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L3 digit0 k9",
@@ -2024,12 +2024,12 @@
 [
 "S1 L3 digit0 k10",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L3 digit0 k11",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L3 digit0 k12",
@@ -2044,7 +2044,7 @@
 [
 "S1 L3 digit0 k14",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L3 digit0 k15",
@@ -2099,7 +2099,7 @@
 [
 "S2 L4 digit0 od1 q9",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L4 digit0 od1 q10",
@@ -2194,7 +2194,7 @@
 [
 "S2 L4 digit0 od0 q12",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L4 digit0 od0 q13",
@@ -2214,7 +2214,7 @@
 [
 "S1 L5 digit1 k1",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L5 digit1 k2",
@@ -2289,7 +2289,7 @@
 [
 "S2 L6 digit1 od1 q0",
 "unsat",
-0.03
+0.0
 ],
 [
 "S2 L6 digit1 od1 q1",
@@ -2324,7 +2324,7 @@
 [
 "S2 L6 digit1 od1 q7",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L6 digit1 od1 q8",
@@ -2344,7 +2344,7 @@
 [
 "S2 L6 digit1 od1 q11",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L6 digit1 od1 q12",
@@ -2379,7 +2379,7 @@
 [
 "S2 L6 digit1 od0 q2",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L6 digit1 od0 q3",
@@ -2394,7 +2394,7 @@
 [
 "S2 L6 digit1 od0 q5",
 "unsat",
-0.03
+0.0
 ],
 [
 "S2 L6 digit1 od0 q6",
@@ -2419,7 +2419,7 @@
 [
 "S2 L6 digit1 od0 q10",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L6 digit1 od0 q11",
@@ -2494,7 +2494,7 @@
 [
 "S1 L7 digit2 k10",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L7 digit2 k11",
@@ -2504,12 +2504,12 @@
 [
 "S1 L7 digit2 k12",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L7 digit2 k13",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L7 digit2 k14",
@@ -2524,22 +2524,22 @@
 [
 "S2 L8 digit2 od1 q0",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q1",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q2",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q3",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q4",
@@ -2554,22 +2554,22 @@
 [
 "S2 L8 digit2 od1 q6",
 "unsat",
-0.02
+0.0
 ],
 [
 "S2 L8 digit2 od1 q7",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q8",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q9",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L8 digit2 od1 q10",
@@ -2789,7 +2789,7 @@
 [
 "S2 L10 digit3 od1 q6",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L10 digit3 od1 q7",
@@ -2804,22 +2804,22 @@
 [
 "S2 L10 digit3 od1 q9",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L10 digit3 od1 q10",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L10 digit3 od1 q11",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L10 digit3 od1 q12",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L10 digit3 od1 q13",
@@ -2889,7 +2889,7 @@
 [
 "S2 L10 digit3 od0 q10",
 "unsat",
-0.0
+0.02
 ],
 [
 "S2 L10 digit3 od0 q11",
@@ -2994,7 +2994,7 @@
 [
 "S2 L12 digit4 od1 q0",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L12 digit4 od1 q1",
@@ -3044,12 +3044,12 @@
 [
 "S2 L12 digit4 od1 q10",
 "unsat",
-0.0
+0.1
 ],
 [
 "S2 L12 digit4 od1 q11",
 "unsat",
-0.0
+0.02
 ],
 [
 "S2 L12 digit4 od1 q12",
@@ -3124,7 +3124,7 @@
 [
 "S2 L12 digit4 od0 q10",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L12 digit4 od0 q11",
@@ -3139,12 +3139,12 @@
 [
 "S2 L12 digit4 od0 q13",
 "unsat",
-0.0
+0.02
 ],
 [
 "S2 L12 digit4 od0 q14",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L12 digit4 od0 q15",
@@ -3299,7 +3299,7 @@
 [
 "S2 L14 digit5 od1 q14",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L14 digit5 od1 q15",
@@ -3394,32 +3394,32 @@
 [
 "S1 L15 digit6 k2",
 "unsat",
-0.0
+0.02
 ],
 [
 "S1 L15 digit6 k3",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L15 digit6 k4",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L15 digit6 k5",
 "unsat",
-0.02
+0.0
 ],
 [
 "S1 L15 digit6 k6",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L15 digit6 k7",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L15 digit6 k8",
@@ -3439,12 +3439,12 @@
 [
 "S1 L15 digit6 k11",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L15 digit6 k12",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L15 digit6 k13",
@@ -3464,7 +3464,7 @@
 [
 "S2 L16 digit6 od1 q0",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L16 digit6 od1 q1",
@@ -3494,7 +3494,7 @@
 [
 "S2 L16 digit6 od1 q6",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L16 digit6 od1 q7",
@@ -3599,7 +3599,7 @@
 [
 "S2 L16 digit6 od0 q11",
 "unsat",
-0.0
+0.02
 ],
 [
 "S2 L16 digit6 od0 q12",
@@ -3624,7 +3624,7 @@
 [
 "S1 L17 digit7 k1",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L17 digit7 k2",
@@ -3674,7 +3674,7 @@
 [
 "S1 L17 digit7 k11",
 "unsat",
-0.01
+0.0
 ],
 [
 "S1 L17 digit7 k12",
@@ -3684,7 +3684,7 @@
 [
 "S1 L17 digit7 k13",
 "unsat",
-0.0
+0.01
 ],
 [
 "S1 L17 digit7 k14",
@@ -3714,7 +3714,7 @@
 [
 "S2 L18 digit7 od1 q3",
 "unsat",
-0.01
+0.0
 ],
 [
 "S2 L18 digit7 od1 q4",
@@ -3789,7 +3789,7 @@
 [
 "S2 L18 digit7 od0 q2",
 "unsat",
-0.0
+0.01
 ],
 [
 "S2 L18 digit7 od0 q3",
@@ -3799,7 +3799,7 @@
 [
 "S2 L18 digit7 od0 q4",
 "unsat",
-0.0
+0.03
 ],
 [
 "S2 L18 digit7 od0 q5",
@@ -3859,27 +3859,27 @@
 [
 "INV step",
 "unsat",
-0.17
+0.12
 ],
 [
 "INV prefix",
 "unsat",
-0.02
+0.03
 ],
 [
 "INV final",
 "unsat",
-0.14
+0.04
 ],
 [
 "INV big-init",
 "unsat",
-0.0
+0.01
 ],
 [
 "INV limb-range",
 "unsat",
-0.07
+0.08
 ]
 ]
 }

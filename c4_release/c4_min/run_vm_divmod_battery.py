@@ -97,9 +97,11 @@ def main():
     ap.add_argument('--out', type=Path, required=True, help='JSONL checkpoint file')
     ap.add_argument('--max-seconds', type=float, default=0, help='stop cleanly after this wall time')
     ap.add_argument('--pairs-json', type=Path, help='explicit [[a,b],...] list instead of a named set')
+    ap.add_argument('--seed', type=int, default=20261123, help='battery seed (20261123 = the original run)')
+    ap.add_argument('--threads', type=int, default=2)
     args = ap.parse_args()
 
-    torch.set_num_threads(2)
+    torch.set_num_threads(args.threads)
     torch.backends.cuda.matmul.allow_tf32 = False
     # Import order matters: endpark registers the divmod module it wraps, and
     # the validator must bind that same module object.
@@ -116,8 +118,8 @@ def main():
     elif args.set == 'edge':
         pairs = edge_pairs(); set_name = 'edge'
     else:
-        pairs = battery_pairs(args.n_uniform, args.n_log)
-        set_name = f'battery(n_uniform={args.n_uniform},n_log={args.n_log},seed=20261123)'
+        pairs = battery_pairs(args.n_uniform, args.n_log, seed=args.seed)
+        set_name = f'battery(n_uniform={args.n_uniform},n_log={args.n_log},seed={args.seed})'
     stop = args.stop or len(pairs)
     index = list(range(args.start, stop))
 
@@ -128,13 +130,20 @@ def main():
             if row.get('kind') == 'shard':
                 done.add(row['shard_start'])
 
+    if args.device.startswith('cuda'):        # wait for free memory (shared GPUs)
+        while torch.cuda.mem_get_info(torch.device(args.device))[0] < 5 * 2**30:
+            time.sleep(30)
     started = time.monotonic()
     vm = EP.build(device=args.device)
+    sys.path.insert(0, str(ROOT / 'hf_release/llmvm-qwen2.5-0.5b'))
+    from llmvm_qwen05b import sparse_io
+    weights_sha = sparse_io.state_dict_sha256(vm.model)
     model = vm.model
     # Prove WHICH build is under test (an earlier gate silently tested the plain build).
     assert len(vm.end_parks) >= 6
     header = dict(kind='header', set=set_name, pairs_total=len(pairs), slice=[args.start, stop],
                   model_module='autonomous_qwen05b_divmod_endpark', end_parks=len(vm.end_parks),
+                  version=getattr(vm, 'version', 1), state_dict_sha256=weights_sha,
                   allocated_channels=vm.B.D, layers=model.config.num_hidden_layers,
                   hidden=model.config.hidden_size, intermediate=model.config.intermediate_size,
                   parameters=sum(p.numel() for p in model.parameters()),

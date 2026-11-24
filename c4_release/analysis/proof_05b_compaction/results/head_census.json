@@ -1,7 +1,7 @@
 {
  "builder": "c4_min/autonomous_qwen05b_divmod_endpark.py",
  "hidden": 896,
- "channels_used": 894,
+ "channels_used": 895,
  "dataflow": {
   "D1_emission_depends_only_on_own_and_previous_frame": true,
   "D1_union": [
@@ -457,6 +457,7 @@
     "POS"
    ],
    "34": [
+    "frame0:34",
     "frame-1:1,2",
     "PROG",
     "POS"
@@ -869,7 +870,7 @@
     22
    ],
    "ov_src": "MID[5..6]",
-   "ov_dst": "ROLE[6], BIDX[0]",
+   "ov_dst": "ROLE[6], BIDX[0], NMNP",
    "gate_pairs": {
     "21": {
      "q": "MID[0..6]",
@@ -946,7 +947,7 @@
     22
    ],
    "ov_src": "MID[5..6]",
-   "ov_dst": "ROLE[6], BIDX[1]",
+   "ov_dst": "ROLE[6], BIDX[1], NMNP",
    "gate_pairs": {
     "21": {
      "q": "MID[0..6]",
@@ -1023,7 +1024,7 @@
     22
    ],
    "ov_src": "MID[5..6]",
-   "ov_dst": "ROLE[6], BIDX[2]",
+   "ov_dst": "ROLE[6], BIDX[2], NMNP",
    "gate_pairs": {
     "21": {
      "q": "MID[0..6]",
@@ -1100,7 +1101,7 @@
     22
    ],
    "ov_src": "MID[5..6]",
-   "ov_dst": "ROLE[6], BIDX[3]",
+   "ov_dst": "ROLE[6], BIDX[3], G_MNPE, NMNP",
    "gate_pairs": {
     "21": {
      "q": "MID[0..6]",
@@ -4326,16 +4327,16 @@
     30,
     31
    ],
-   "ov_src": "MID[10], MBYTE[0..7], G_MEME",
+   "ov_src": "MID[7..10], MBYTE[0..7], G_MEME",
    "ov_dst": "LMV[0..7], LMATCH",
    "gate_pairs": {
     "22": {
      "q": "ONE",
-     "k": "MID[10], G_MNPE"
+     "k": "MID[7..10], G_MNPE"
     },
     "23": {
      "q": "ONE, LMQ",
-     "k": "ONE, MID[10], G_MNPE, G_MEME"
+     "k": "ONE, MID[7..10], G_MNPE, G_MEME"
     }
    },
    "content_q": [
@@ -4345,7 +4346,7 @@
     "ADRB"
    ],
    "kind": "MEM",
-   "mem_k_cols": "ONE, ADRB[0..15], MID[10], G_MNPE, G_MEME"
+   "mem_k_cols": "ONE, ADRB[0..15], MID[7..10], G_MNPE, G_MEME"
   },
   {
    "layer": 23,

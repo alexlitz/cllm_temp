@@ -399,6 +399,10 @@ def main():
     for g in w_meme[3]:
         ops = [c - OPB0 for c in g if OPB0 <= c < OPB0 + 40]
         offs = [msel_of[c] for c in g if c in msel_of]
+        nmnp = getattr(B, "NMNP", (None,))[0]          # v2 (fix 1): MVAL-row keys gated off by NMNP
+        if nmnp is not None and nmnp in g:
+            assert 30 <= offs[0] <= 33 and g[nmnp] == -2.0 * g[OPB0 + ops[0]], g
+            g = {c: v for c, v in g.items() if c != nmnp}
         assert len(ops) == 1 and len(offs) == 1 and set(g) <= {B.ONE[0], OPB0 + ops[0], B.MSEL[0] + offs[0]}, g
         assert g[B.ONE[0]] == -1.5 * g[OPB0 + ops[0]] == -1.5 * g[B.MSEL[0] + offs[0]], g   # AND of both
         key_rules.add((ops[0], offs[0]))
@@ -412,9 +416,23 @@ def main():
     lst_ok = list(w_lst) == [2] and lst_ops == sorted((isa.PSH, isa.SI, isa.SC, isa.JSR, isa.ENT))
     w_mnpe = writers(B.G_MNPE[0])
     mn = w_mnpe.get(3, [{}])
-    sink_ok = (list(w_mnpe) == [3] and len(mn) == 1 and
-               set(mn[0]) == {B.ONE[0], B.MSEL[0] + 33, B.LST[0]} and
-               mn[0][B.MSEL[0] + 33] > 0 > mn[0][B.LST[0]])
+    if getattr(B, "NMNP", None) is None:          # v1: L3 unit(msel33 - LST)
+        sink_ok = (list(w_mnpe) == [3] and len(mn) == 1 and
+                   set(mn[0]) == {B.ONE[0], B.MSEL[0] + 33, B.LST[0]} and
+                   mn[0][B.MSEL[0] + 33] > 0 > mn[0][B.LST[0]])
+    else:
+        # v2: G_MNPE has no FFN writer; it is the MNP lane of L0 head mval8 (Delta 8 = row 33 of
+        # a frame whose emitted MEM marker is MNP), one o_proj entry.  Plus END-row sinks: the
+        # memcam key group's END column equals its BOS column (docs/REBUILD_05B_V2.md).
+        o0 = model.model.layers[0].self_attn.o_proj.weight[B.G_MNPE[0]]
+        nzo = torch.nonzero(o0).flatten().tolist()
+        mm = getattr(vm, "mnp_sink_fix", {})
+        es = getattr(vm, "end_sink", {})
+        k22 = model.model.layers[es.get("layer", 22)].self_attn.k_proj.weight
+        kv = es.get("kv_group", 1)
+        bos = B.MID[0] + A.MID_NAMES.index("BOS"); end = B.MID[0] + A.MID_NAMES.index("END")
+        sink_ok = (not w_mnpe and len(nzo) == 1 and float(o0[nzo[0]]) == 1.0 and bool(mm) and
+                   bool(torch.equal(k22[kv * 64:(kv + 1) * 64, end], k22[kv * 64:(kv + 1) * 64, bos])))
     # key address/value sources: the head writing VALB (address) and the unit writing MBYTE
     adr_heads = [r for recs in att for r in recs if r["kind"] == "FIXED"
                  and any(B.VALB[0] <= a < B.VALB[0] + 32 for a, _ in r["ov"])]

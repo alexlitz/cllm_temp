@@ -44,6 +44,9 @@ class Compiler:
     def __init__(self, compensate_linear=False):
         self.units = []
         self.compensate_linear = compensate_linear
+        # Indices of the paired-SiLU step units (see step()); a builder may
+        # rescale exactly these units' gates by a power of two (fp32-exact).
+        self.step_units = set()
 
     def unit(self, gate, up, writes):
         self.units.append((gate, up, writes))
@@ -63,6 +66,7 @@ class Compiler:
         for displacement, sign in ((-.25, 1.), (.25, -1.)):
             gate = {src: 128*value for src, value in terms.items()}
             gate[L.ONE] = gate.get(L.ONE, 0.)-128*(threshold+displacement)
+            self.step_units.add(len(self.units))
             self.unit(gate, {L.ONE: 1.}, {dst: sign*value/64 for dst, value in writes.items()})
 
     def gated(self, flag_terms, value_terms, writes):
@@ -85,6 +89,22 @@ class Compiler:
                 for dst, value in writes.items():
                     mlp.down_proj.weight[dst, index] = value
         return mlp
+
+
+def silu_exact_step_gain(base=128):
+    """Smallest power-of-two step gate scale >= base whose OFF gates are exact zeros.
+
+    step() pairs gates at gain*(d +- 1/4) for a half-integer margin d = +-1/2, so the
+    least negative OFF gate is -gain/4 (and -gain/2 for a single-unit predicate).  At
+    the base 128 that is silu(-32) = -4e-13, a per-step leak.  Scaling a whole gate row
+    by a power of two is exact in fp32 in every summation order, so ON outputs
+    (silu(x) == x exactly for x >= 17) are unchanged when the down weight is divided
+    by the same factor.  The returned gain is found by evaluating torch's fp32 SiLU.
+    """
+    gain = base
+    while float(torch.nn.functional.silu(torch.tensor(-gain/4., dtype=torch.float32))) != 0.:
+        gain *= 2
+    return gain
 
 
 def stage1():
