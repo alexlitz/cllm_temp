@@ -104,9 +104,40 @@ def adversarial_table():
     return "\n".join(rows)
 
 
+def ab_table():
+    """Interleaved A/B (serial chunks / native pipeline / python pipeline, 3 rounds)."""
+    import statistics as st
+    g = {}
+    for f, r in load("fp64_long_gpu_graph_b4096_k250_ab*_*.json"):
+        g.setdefault((r["program"], mode_name(r)), []).append(r)
+    rows = ["| program | path | runs | e2e acc/s min / median / max | verify-only acc/s median | load avg at start |",
+            "|---|---|---|---|---|---|"]
+    for (prog, m), rs in sorted(g.items()):
+        e = sorted(r["accepted_per_s_e2e"] for r in rs)
+        v = st.median(r["accepted"] / r["t_verify_s"] for r in rs)
+        loads = sorted(round(r["host_start"]["loadavg"][0]) for r in rs)
+        rows.append(f"| {prog} | {m} | {len(rs)} | {e[0]:,.0f} / **{st.median(e):,.0f}** / {e[-1]:,.0f} | "
+                    f"{v:,.0f} | {loads} |")
+    return "\n".join(rows)
+
+
+def pow2_table():
+    rows = ["| device | copy | SHL | SHR | OR | AND | XOR | DIV | MOD | (results differing from shipped-CPU, of N) |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
+    for f, r in load("fp64_pow2_copy_check_*.json"):
+        for lab in ("exact_table", "device_pow"):
+            vals = [r[f"{lab}/{fam}/{op}"] for fam, op in (("shift", "SHL"), ("shift", "SHR"),
+                    ("bitwise", "OR"), ("bitwise", "AND"), ("bitwise", "XOR"), ("divmod", "DIV"),
+                    ("divmod", "MOD"))]
+            rows.append(f"| {r['device']} | {lab} | " + " | ".join(str(v) for v in vals) + f" | N={r['cases']:,} |")
+    return "\n".join(rows)
+
+
 if __name__ == "__main__":
     for t, fn in (("Long battery", long_table), ("1,096 corpus", corpus_table),
                   ("Self-host", selfhost_table), ("Self-emulation", selfemu_table),
-                  ("Adversarial drafts", adversarial_table)):
+                  ("Adversarial drafts", adversarial_table),
+                  ("Interleaved A/B, fp64 GPU graph B=4096 K=250", ab_table),
+                  ("fp64 power-of-two ladder: tier-2 copy vs shipped CPU", pow2_table)):
         print(f"\n### {t}\n")
         print(fn())

@@ -261,7 +261,7 @@ def make_fp64(instrs, B, device):
     if PKG64 not in sys.path:
         sys.path.insert(0, PKG64)
     from c4vm_minflop import isa
-    from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM, _MASK32, DT
+    from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM, _MASK32, DT, _opt_flag
     from c4vm_minflop.vm_runtime import fp_mask
 
     class GraphFp64VM(Fp64WholeFullISAVM):
@@ -275,19 +275,64 @@ def make_fp64(instrs, B, device):
         def _hoist(self):
             dev = self.device
             self._two = torch.full((), 2.0, dtype=DT, device=dev)
+            # EXACT powers of two, computed on the CPU (where torch.pow(2.0, n) is exact)
+            # and copied once.  On CUDA, fp64 torch.pow(2.0, n) is NOT exact for
+            # n in {11, 21, 29, 31} (2^21 -> 2097151.9999999998; measured,
+            # analysis/speculation_all), which made GPU lanes disagree with the shipped
+            # CPU machine on SHL/SHR and on the bitwise place-value ladder.  Integer
+            # exponents use this table; anything else falls back to torch.pow, so on the
+            # CPU every result is bit-identical to the shipped method.
+            self._pow2tab = (2.0 ** torch.arange(0, 65, dtype=DT)).to(dev)
+            self._pow2_exact = os.environ.get("C4_T2_CUDA_POW", "0") != "1"
             self._pow16 = (16.0 ** torch.arange(8, dtype=DT)).to(dev)
             self._nib_sh = (4 * torch.arange(8, dtype=torch.int64)).to(dev)
+
+        def _p2(self, e):
+            p = torch.pow(self._two, e)
+            if not self._pow2_exact:
+                return p
+            ok = (e == e.round()) & (e >= 0) & (e <= 64)
+            tab = self._pow2tab[e.clamp(0, 64).round().to(torch.int64)]
+            return torch.where(ok, tab, p)
 
         def _shift_candidates(self, v, n):
             m = self.mask
             width_bits = int(m).bit_length()
             n_shl = torch.clamp(n, max=float(width_bits))
-            shl = fp_mask(v * torch.pow(self._two, n_shl), m)
+            shl = fp_mask(v * self._p2(n_shl), m)
             sign = float((m >> 1) + 1)
             v_signed = torch.where(v >= sign, v - float(m + 1), v)
             n_shr = torch.clamp(n, max=float(width_bits))
-            shr = fp_mask(torch.floor(v_signed / torch.pow(self._two, n_shr)), m)
+            shr = fp_mask(torch.floor(v_signed / self._p2(n_shr)), m)
             return {isa.SHL: shl, isa.SHR: shr}
+
+        def _bitwise_candidates(self, a, b):
+            """The shipped vectorised bit-explode method, with the place-value ladder
+            taken from the exact table (shipped: ``2.0 ** shifts``, exact on the CPU,
+            inexact on CUDA at 2^11/2^21/2^29/2^31)."""
+            if not self._pow2_exact:
+                return super()._bitwise_candidates(a, b)
+            import torch.nn.functional as F_
+            m = self.mask
+            nbits = int(m).bit_length()
+            S = 1.0e6
+            ai = fp_mask(a, m).round().to(torch.int64)
+            bi = fp_mask(b, m).round().to(torch.int64)
+            shifts = self._nbit_shifts[:nbits]
+            abits = ((ai.unsqueeze(-1) >> shifts) & 1).to(DT)
+            bbits = ((bi.unsqueeze(-1) >> shifts) & 1).to(DT)
+            if not _opt_flag("C4_OPT_MUL_LEAN"):
+                prod = (F_.silu(S * abits) + F_.silu(-S * abits)) * bbits / S
+            else:
+                prod = F_.silu(S * abits) * bbits / S
+            pw = self._pow2tab[:nbits]
+            out = {}
+            for op, (ca, cb, cp) in (("OR", (1.0, 1.0, -1.0)),
+                                     ("AND", (0.0, 0.0, 1.0)),
+                                     ("XOR", (1.0, 1.0, -2.0))):
+                rbits = ca * abits + cb * bbits + cp * prod
+                out[getattr(isa, op)] = fp_mask((rbits * pw).sum(-1), m)
+            return out
 
         def _recip(self, b):
             mm = (b.round().to(torch.int64) - 1) & _MASK32
@@ -321,6 +366,7 @@ def make_fp64(instrs, B, device):
 
     vm = GraphFp64VM(instrs, B=B, device=device, mask=_MASK32, files={})
     vm._hoist()
+    vm._nbit_shifts = torch.arange(64, device=vm.device)
     return vm
 
 
