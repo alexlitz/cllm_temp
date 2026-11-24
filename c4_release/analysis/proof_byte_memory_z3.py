@@ -40,9 +40,12 @@ sys.path.insert(0, os.path.join(C4R, "c4_min", "bytecell"))
 
 RES = {}
 TIMEOUT_MS = 600_000
+ONLY = None          # --only SUBSTR: run only lemmas whose name contains SUBSTR
 
 
 def check(name, constraints, expect="unsat", tactic=None):
+    if ONLY is not None and ONLY not in name:
+        return True
     s = z3.Solver() if tactic is None else z3.Then(*tactic).solver()
     s.set("timeout", TIMEOUT_MS)
     s.add(*constraints)
@@ -313,7 +316,10 @@ def main():
     ap.add_argument("--timeout", type=int, default=3000, help="per-lemma Z3 timeout, seconds")
     ap.add_argument("--smoke", action="store_true", help="timing only; never PROVEN")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--only", default=None, help="run only lemmas whose name contains this")
     args = ap.parse_args()
+    global ONLY
+    ONLY = args.only
     TIMEOUT_MS = args.timeout * 1000
     K = cell_constants()
     RES["constants"] = K
@@ -340,7 +346,10 @@ def main():
                  "partial sums exact), (a+k) mod 2^32 offsets, every 32-bit input, built constants")
     elif g == "fp32":
         fp_lemmas(K, z3.Float32(), "fp32", "sat")
+    if ONLY is not None:
+        claim = f"[only lemmas named *{ONLY}*] " + claim
     out = args.out or os.path.join(HERE, "results", f"proof_byte_memory_z3_{g}"
+                                   + (f"_{abs(hash(ONLY)) % 10**6}" if ONLY else "")
                                    + ("_smoke" if args.smoke else "") + ".json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
