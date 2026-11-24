@@ -1,0 +1,117 @@
+[
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 4096,
+  "K": 250,
+  "pipelined": false,
+  "accepted": 7200026,
+  "stopped": {
+   "chunk": 7,
+   "why": "halted_verified"
+  },
+  "chunks": 8,
+  "failures_by_check": {},
+  "wall_s": 30.426398042589426,
+  "setup_s": 0.9010898321866989,
+  "accepted_per_s_e2e": 236637.47479809294,
+  "accepted_per_s_after_setup": 243859.4696011741,
+  "t_verify_s": 10.326615108177066,
+  "t_wait_for_pack_s": 0.0,
+  "t_seed_s": 4.96840114146471,
+  "t_run_s": 5.055336616933346,
+  "t_compare_s": 0.2564601358026266,
+  "t_host_checks_s": 0.5872267615050077,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": true,
+  "draft_busy_s": 17.066385228186846,
+  "pack_busy_s": 2.1037215143442154,
+  "kind": "sound_tier2_chunked",
+  "program": "loop300k",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    32.119140625,
+    32.44970703125,
+    29.515625
+   ],
+   "gpus": [
+    "0, 634, 1",
+    "1, 6380, 27"
+   ],
+   "gpu_compute_procs": 4
+  },
+  "host_end": {
+   "loadavg": [
+    37.17578125,
+    33.56103515625,
+    29.99072265625
+   ],
+   "gpus": [
+    "0, 634, 0",
+    "1, 6940, 100"
+   ],
+   "gpu_compute_procs": 5
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 4096,
+  "K": 250,
+  "pipelined": true,
+  "accepted": 7200026,
+  "stopped": {
+   "chunk": 7,
+   "why": "halted_verified"
+  },
+  "chunks": 8,
+  "failures_by_check": {},
+  "wall_s": 12.115991801023483,
+  "setup_s": 0.14322403259575367,
+  "accepted_per_s_e2e": 594258.0779389258,
+  "accepted_per_s_after_setup": 601366.8801784094,
+  "t_verify_s": 7.825935520231724,
+  "t_wait_for_pack_s": 4.146582907065749,
+  "t_seed_s": 2.7879389747977257,
+  "t_run_s": 4.812088267877698,
+  "t_compare_s": 0.18776245415210724,
+  "t_host_checks_s": 0.5422981567680836,
+  "lane_builds": 1,
+  "M": 64,
+  "graph_captured": true,
+  "end": true,
+  "draft_busy_s": 7.930919235572219,
+  "pack_busy_s": 2.0217684116214514,
+  "kind": "sound_tier2_chunked",
+  "program": "loop300k",
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    37.17578125,
+    33.56103515625,
+    29.99072265625
+   ],
+   "gpus": [
+    "0, 634, 0",
+    "1, 6940, 100"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    35.9921875,
+    33.42626953125,
+    29.98583984375
+   ],
+   "gpus": [
+    "0, 634, 0",
+    "1, 6940, 100"
+   ],
+   "gpu_compute_procs": 5
+  }
+ }
+]

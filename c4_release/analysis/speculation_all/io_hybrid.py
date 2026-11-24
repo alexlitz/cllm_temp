@@ -340,10 +340,52 @@ def cmd_selfhost(a):
     return 0 if ok else 1
 
 
+def plain_selfhost(machine, src, seconds):
+    """The plain shipped runtime (B=1 step(), stdin through the shipped neural READ) on the
+    self-host compile of ``src``, for at most ``seconds``: steps/s and whether it halted."""
+    import torch
+    import run_tier2 as RT
+    api = RT.pkg(machine)
+    sp_json = json.load(open(api._SP_PATH))
+    code_i, mem = api._load_words(sp_json["code"], sp_json["data"], ["cc"])
+    stdin = api.link_stdlib(src).encode() + b"\0"
+    if machine == "fp64":
+        from c4vm_minflop.fp64_whole import Fp64WholeFullISAVM as VM
+        from c4vm_minflop.api import _install_compiler_abi
+        vm = VM(code_i, B=1, device="cpu", mask=MASK, files={}, stdin_bytes=stdin,
+                mem_init=mem, neural_stdin=True)
+        _install_compiler_abi(vm)
+        z = lambda v: torch.full((1,), float(v), dtype=vm.dtype)  # noqa: E731
+        vm.PC = z(0); vm.SP = z(api.STACK_TOP); vm.BP = z(api.STACK_TOP); vm.AX = z(0)
+        cur = lambda: int(vm.SP[0].round().item())  # noqa: E731
+    else:
+        from c4vm_minflop_fp32.fp32_limb import Fp32LimbFullISAVM as VM, _split32, _join32_int
+        from c4vm_minflop_fp32.api import _install_compiler_abi
+        vm = VM(code_i, B=1, device="cpu", mask=MASK, files={}, stdin_bytes=stdin,
+                mem_init=mem, neural_stdin=True)
+        _install_compiler_abi(vm)
+        vm.PChi, vm.PClo = _split32(0, 1, vm.device)
+        vm.SPhi, vm.SPlo = _split32(api.STACK_TOP, 1, vm.device)
+        vm.BPhi, vm.BPlo = _split32(api.STACK_TOP, 1, vm.device)
+        vm.AXhi, vm.AXlo = _split32(0, 1, vm.device)
+        cur = lambda: _join32_int(vm.SPhi, vm.SPlo)  # noqa: E731
+    t0 = time.perf_counter()
+    n = 0
+    while time.perf_counter() - t0 < seconds and not bool(vm.halted[0]):
+        vm.io._cur_sp = cur()
+        vm.step()
+        n += 1
+    dt = time.perf_counter() - t0
+    return dict(kind="plain_stock_step_B1_selfhost", machine=machine, steps=n, seconds=dt,
+                steps_per_s=n / dt, halted=bool(vm.halted[0]), stdout=bytes(vm.io.stdout).decode(),
+                host=P.host_state())
+
+
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["selfhost"])
+    ap.add_argument("cmd", choices=["selfhost", "plain"])
+    ap.add_argument("--seconds", type=float, default=120)
     ap.add_argument("--machine", default="fp64", choices=["fp64", "fp32"])
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--mode", default="eager", choices=["eager", "graph"])
@@ -358,6 +400,15 @@ def main():
     if a.fast_c3:
         import fast_c3
         fast_c3.install()
+    if a.cmd == "plain":
+        import torch
+        torch.set_num_threads(a.threads)
+        r = plain_selfhost(a.machine, SRCS[(a.only or ["oneliner"])[0]][0], a.seconds)
+        print(json.dumps(r))
+        os.makedirs(P.RESULTS, exist_ok=True)
+        json.dump(r, open(os.path.join(P.RESULTS, f"{a.machine}_selfhost_plain_{a.tag}.json"), "w"),
+                  indent=1)
+        return 0
     return {"selfhost": cmd_selfhost}[a.cmd](a)
 
 

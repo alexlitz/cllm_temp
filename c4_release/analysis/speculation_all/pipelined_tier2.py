@@ -78,6 +78,36 @@ def draft_chunks(code, mem0, K, SB, pc0, sp0, base=0, max_total=50_000_000,
         c += 1
 
 
+def _draft_proc_native(qs, code, mem0, K, SB, pc0, sp0, base, max_total, tamper=None):
+    """Untrusted native draft; chunks round-robin to the packer queues as arrays."""
+    import native_draft as N
+    arr = np.asarray(code, dtype=np.int64).reshape(-1, 2)
+    ops, imms = np.ascontiguousarray(arr[:, 0]), np.ascontiguousarray(arr[:, 1])
+    regs = [pc0, 0, sp0, sp0]
+    mk = np.fromiter((int(k) for k in (mem0 or {}).keys()), dtype=np.int64)
+    mv = np.fromiter((int(v) for v in (mem0 or {}).values()), dtype=np.int64)
+    busy, done, c = 0.0, 0, 0
+    t0 = time.perf_counter()
+    while done < max_total:
+        a = N.native_chunk(ops, imms, base, regs, mk, mv, K, SB * K + 1)
+        last = a["halted"] or a["io"] or a["nsteps"] < SB * K + 1
+        a.update(c=c, last=last)
+        if tamper is not None:                    # adversarial tests only
+            a = tamper(c, a)
+        busy += time.perf_counter() - t0
+        qs[c % len(qs)].put(a)
+        t0 = time.perf_counter()
+        if last:
+            break
+        regs = [int(v) for v in a["cpr"][SB]]
+        o0, o1 = int(a["off"][SB]), int(a["off"][SB + 1])
+        mk, mv = a["ck"][o0:o1], a["cv"][o0:o1]
+        done += SB * K
+        c += 1
+    for q in qs:
+        q.put(dict(end=True, draft_busy_s=busy, chunks=c + 1))
+
+
 def _draft_proc(q_out, code, mem0, K, SB, pc0, sp0, base, max_total, tamper):
     busy = 0.0
     t0 = time.perf_counter()
@@ -128,6 +158,28 @@ class Packer:
         pack.full = full
         self.t += time.perf_counter() - t0
         return pack
+
+
+def _pack_proc_par(q_in, q_out, code, K, SB, boot, code_base):
+    """One of W parallel packers (trusted code).  C0' needs the previous chunk, which
+    another packer holds, so it is decided in the main process from the head/tail
+    summaries attached here (pack.head / pack.tail)."""
+    import native_draft as N
+    P_ = Packer(code, K, SB, boot, code_base)
+    while True:
+        a = q_in.get()
+        if a.get("end"):
+            q_out.put(dict(end=True, draft_busy_s=a["draft_busy_s"], pack_busy_s=P_.t))
+            return
+        t0 = time.perf_counter()
+        raw = N.arrays_to_raw(a)
+        P_.t += time.perf_counter() - t0
+        P_.prev_tail, P_.prev_full = None, True        # C0' is decided by the main process
+        pk = P_.pack(raw)
+        pk.head = ((tuple(int(v) for v in raw["cps"][0][:4]), nz(raw["cps"][0][4]))
+                   if raw["cps"] else None)
+        pk.tail = P_.prev_tail                         # set by pack() iff full shape
+        q_out.put(pk)
 
 
 def _pack_proc(q_in, q_out, code, K, SB, boot, code_base):
@@ -238,12 +290,30 @@ def host_state():
 
 
 def run_stream(machine, instrs, code, mem0, boot_sp, B, K, device, mode, pipeline,
-               M0=64, max_total=50_000_000, tamper=None, code_base=0, pc0=0, verbose=True):
+               M0=64, max_total=50_000_000, tamper=None, code_base=0, pc0=0, verbose=True,
+               packers=4):
+    """pipeline: False (serial chunks) | True (python draft + 1 packer process) |
+    "native" (native draft process + ``packers`` parallel packer processes)."""
     """Speculate-and-verify ONE program from boot.  Returns a result dict."""
     SB = B - 1
     boot = (pc0, boot_sp, dict(mem0 or {}))
     t_start = time.perf_counter()
-    if pipeline:
+    native = pipeline == "native"
+    if native:
+        ctx = mp.get_context("fork")
+        W = max(1, packers)
+        qin = [ctx.Queue(maxsize=2) for _ in range(W)]
+        qout = [ctx.Queue(maxsize=2) for _ in range(W)]
+        procs = [ctx.Process(target=_draft_proc_native, args=(qin, code, mem0, K, SB, pc0,
+                                                              boot_sp, code_base, max_total,
+                                                              tamper),
+                             daemon=True)]
+        procs += [ctx.Process(target=_pack_proc_par, args=(qin[w], qout[w], code, K, SB, boot,
+                                                           code_base), daemon=True)
+                  for w in range(W)]
+        for p_ in procs:
+            p_.start()
+    elif pipeline:
         ctx = mp.get_context("fork")
         q1, q2 = ctx.Queue(maxsize=3), ctx.Queue(maxsize=3)
         pd = ctx.Process(target=_draft_proc, args=(q1, code, mem0, K, SB, pc0, boot_sp,
@@ -254,7 +324,36 @@ def run_stream(machine, instrs, code, mem0, boot_sp, B, K, device, mode, pipelin
     V = Verifier(machine, instrs, B, K, M0, device, mode)       # after fork (no CUDA in kids)
     t_ready = time.perf_counter()
     info = {}
-    if pipeline:
+    if native:
+        c, prev_tail, ends = 0, None, 0
+        pack_busy = 0.0
+        while True:
+            tw = time.perf_counter()
+            pack = qout[c % W].get()
+            V.t["wait"] += time.perf_counter() - tw
+            if isinstance(pack, dict):          # end marker: drain the other queues' markers
+                info.update(draft_busy_s=pack["draft_busy_s"])
+                pack_busy += pack["pack_busy_s"]
+                ends += 1
+                for w in range(W):
+                    if w != c % W:
+                        m_ = qout[w].get()
+                        while not isinstance(m_, dict):
+                            m_ = qout[w].get()
+                        pack_busy += m_["pack_busy_s"]
+                break
+            if c > 0:                           # C0' (trusted, main process)
+                pack.progs[0]["boot_ok"] = (prev_tail is not None and pack.head is not None
+                                            and all(0 <= v <= MASK for v in pack.head[0])
+                                            and pack.head == prev_tail)
+            prev_tail = pack.tail
+            if V.stopped is None:
+                V.verify(pack)
+            c += 1
+        for p_ in procs:
+            p_.join(timeout=30)
+        info.update(pack_busy_s=pack_busy, packers=W, draft="native")
+    elif pipeline:
         while True:
             tw = time.perf_counter()
             pack = q2.get()
@@ -347,10 +446,14 @@ def cmd_long(a):
             print(json.dumps(rec), flush=True)
             out.append(rec)
         for B in a.B:
-            for pipe in ([False, True] if a.both else [not a.no_pipeline]):
+            modes = [False, True] if a.both else [not a.no_pipeline]
+            if a.native:
+                modes = ([False] if a.both else []) + ["native"]
+            for pipe in modes:
                 hs = host_state()
                 r = run_stream(a.machine, instrs, code, mem, api.STACK_TOP, B, a.K, a.device,
-                               a.mode, pipe, max_total=a.max_total, verbose=a.verbose)
+                               a.mode, pipe, max_total=a.max_total, verbose=a.verbose,
+                               packers=a.packers)
                 r.update(kind="sound_tier2_chunked", program=name, threads=a.threads,
                          host_start=hs, host_end=host_state())
                 print(json.dumps({k: v for k, v in r.items() if not k.startswith("host")}),
@@ -393,8 +496,8 @@ def cmd_selfemu(a):
         for B in a.B:
             hs = host_state()
             r = run_stream(a.machine, instrs, code, mem, api.STACK_TOP, B, a.K, a.device,
-                           a.mode, not a.no_pipeline, max_total=a.max_total, verbose=a.verbose,
-                           M0=a.M0)
+                           a.mode, "native" if a.native else (not a.no_pipeline),
+                           max_total=a.max_total, verbose=a.verbose, M0=a.M0, packers=a.packers)
             fs = r["final_state_pc_ax_sp_bp"]
             r.update(kind="selfemu_sound_tier2", program=name, expected_exit=exp,
                      exit_ok=bool(fs is not None and fs[1] == exp and
@@ -409,9 +512,144 @@ def cmd_selfemu(a):
     print("wrote", path)
 
 
+_CORPUS_KIND = None
+
+
+def _compile_one(args):
+    import run_tier2 as RT
+    pi, src = args
+    try:
+        instrs, code, mem = RT.compile_prog(_CORPUS_KIND, src)
+        return pi, code, mem, None
+    except Exception as e:                                       # pragma: no cover
+        return pi, None, None, str(e)[:120]
+
+
+def _draft_one(args):
+    rel, mem, K, base, sp0, max_steps = args
+    dr = T.machine_draft(rel, mem, K=K, pc0=base, sp0=sp0, max_steps=max_steps, base=base)
+    return dr
+
+
+def cmd_corpus(a):
+    """The full 1,096-program corpus (tests/test_suite_1000.py) in ONE relocated code image,
+    every step verified under the sound rule.  ``--workers W`` compiles and drafts in W
+    processes (the untrusted side); packing (host half of the rule) and verification run
+    in the main process.  W=0 = the serial reference path."""
+    global _CORPUS_KIND
+    import torch
+    import run_tier2 as RT
+    torch.set_num_threads(a.threads)
+    api = RT.pkg(a.machine)
+    _CORPUS_KIND = a.machine
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "tests"))
+    from test_suite_1000 import generate_test_programs
+    progs = generate_test_programs()
+    hs = host_state()
+    K, B = a.K, a.B[0]
+    t0 = time.perf_counter()
+    jobs = [(pi, src) for pi, (src, _e, _d) in enumerate(progs)]
+    if a.workers:
+        ctx = mp.get_context("fork")
+        pool = ctx.Pool(a.workers)
+        comp = pool.map(_compile_one, jobs, chunksize=8)
+    else:
+        comp = [_compile_one(j) for j in jobs]
+    t_compile = time.perf_counter() - t0
+    BR = {2, 3, 4, 5}
+    mega, dargs, info = [], [], []
+    for pi, code, mem, err in comp:
+        if err:
+            info.append((pi, None, None, None))
+            continue
+        base = len(mega)
+        rel = [(op, (imm + base) if op in BR else imm) for op, imm in code]
+        mega.extend(rel)
+        dargs.append((rel, mem, K, base, api.STACK_TOP, a.max_steps))
+        info.append((pi, rel, mem, base))
+    t1 = time.perf_counter()
+    if a.workers:
+        drs = pool.map(_draft_one, dargs, chunksize=8)
+        pool.close()
+    else:
+        drs = [_draft_one(x) for x in dargs]
+    t_draft = time.perf_counter() - t1
+    t2 = time.perf_counter()
+    pack = T.SegmentPack(K)
+    recs, di = [], 0
+    for pi, rel, mem, base in info:
+        src, expected, desc = progs[pi]
+        rec = dict(idx=pi, desc=desc, expected=int(expected) & MASK)
+        if rel is None:
+            rec["status"] = "compile_error"
+            recs.append(rec)
+            continue
+        dr = drs[di]
+        di += 1
+        rec.update(steps=dr.nsteps, draft_exit_ok=int(dr.ax) == rec["expected"])
+        if dr.io or not dr.halted:
+            rec["status"] = "draft_io" if dr.io else "draft_not_halted"
+        else:
+            rec["status"] = "packed"
+            pack.add_program(dr, pi, boot=(base, api.STACK_TOP, mem), code=rel, code_base=base)
+        recs.append(rec)
+    pack.finalize()
+    t_pack = time.perf_counter() - t2
+    Instr = None
+    import importlib
+    isa = importlib.import_module(("c4vm_minflop" if a.machine == "fp64" else "c4vm_minflop_fp32") + ".isa")
+    mega_instrs = [isa.Instr(op, imm & MASK if op in BR else imm) for op, imm in mega]
+    t3 = time.perf_counter()
+    ad = RT.adapter_for(a.machine, mega_instrs, B, K, pack.M, a.device)
+    lanes = T.Tier2Lanes(ad, mode=a.mode)
+    t_lanes = time.perf_counter() - t3
+    tm, rep = {}, {}
+    t4 = time.perf_counter()
+    acc, div, seg_ok, _ = T.verify_pack(pack, lanes, timing=tm, report=rep)
+    t_verify = time.perf_counter() - t4
+    by = {p["owner"]: p for p in rep["programs"]}
+    for r in recs:
+        if r["status"] == "packed":
+            p = by[r["idx"]]
+            r["accepted"] = bool(p["complete_and_halted"])
+            r["accepted_prefix"] = p["accepted_prefix"]
+            r["first_failed_check"] = p["first_failed_check"]
+    total = sum(r.get("steps", 0) for r in recs if r["status"] == "packed")
+    n_acc = sum(1 for r in recs if r.get("accepted"))
+    wall = time.perf_counter() - t0
+    summ = dict(machine=a.machine, device=a.device, mode=a.mode, B=B, K=K, workers=a.workers,
+                programs=len(progs), packed=sum(r["status"] == "packed" for r in recs),
+                programs_accepted=n_acc, steps_total=total, steps_accepted=acc,
+                draft_exit_ok=sum(1 for r in recs if r.get("draft_exit_ok")),
+                failures_by_check=rep.get("failures_by_check"), segments=pack.S, M=pack.M,
+                graph_captured=lanes.graph is not None,
+                t_compile_s=t_compile, t_draft_s=t_draft, t_pack_s=t_pack, t_lanes_build_s=t_lanes,
+                t_verify_s=t_verify, t_run_s=tm["run"], t_seed_s=tm["seed"],
+                t_compare_s=tm["compare"], wall_s=wall,
+                accepted_per_s_verify=acc / t_verify, accepted_per_s_e2e=acc / wall,
+                accepted_per_s_e2e_excl_compile=acc / (wall - t_compile),
+                criterion="SOUND C0-C7 per program; per-step (pc,AX,SP,BP) of every step, seams, "
+                          "verified halt; draft exit == corpus expected",
+                host_start=hs, host_end=host_state())
+    print(json.dumps({k: v for k, v in summ.items() if not k.startswith("host")}), flush=True)
+    os.makedirs(RESULTS, exist_ok=True)
+    path = os.path.join(RESULTS, f"{a.machine}_corpus_{a.tag}.json")
+    json.dump(dict(summary=summ, programs=recs), open(path, "w"), indent=1)
+    ok = n_acc == len(progs) and acc == total and summ["draft_exit_ok"] == len(progs)
+    print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} [{a.machine} {a.device} {a.mode} B={B} "
+          f"K={K} workers={a.workers}] corpus under the sound rule: {n_acc}/{len(progs)} programs "
+          f"accepted complete+halted, {acc}/{total} steps, exits {summ['draft_exit_ok']}/{len(progs)}")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["long", "selfemu"])
+    ap.add_argument("cmd", choices=["long", "selfemu", "corpus"])
+    ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--native", action="store_true",
+                    help="native draft process + --packers parallel packer processes")
+    ap.add_argument("--packers", type=int, default=4)
+    ap.add_argument("--max-steps", type=int, default=2_000_000)
     ap.add_argument("--machine", default="fp64", choices=["fp64", "fp32"])
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--mode", default="eager", choices=["eager", "graph"])
@@ -432,8 +670,8 @@ def main():
     if a.fast_c3:
         import fast_c3
         fast_c3.install()
-    {"long": cmd_long, "selfemu": cmd_selfemu}[a.cmd](a)
+    return {"long": cmd_long, "selfemu": cmd_selfemu, "corpus": cmd_corpus}[a.cmd](a)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main() or 0)

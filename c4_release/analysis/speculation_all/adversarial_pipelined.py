@@ -212,6 +212,46 @@ def main():
             rec["note"] += "; stream honest, checkpoint wrong: must stop at the boundary"
         res.append(rec)
 
+    # ---------------- P7n-P9n: the same boundary attacks on the NATIVE-draft pipeline
+    # (C0' decided in the main process from parallel packers' head/tail summaries)
+    def n7(c, a):
+        if c == 1:
+            a["cpr"][0, 1] = (a["cpr"][0, 1] + 1) & M
+        return a
+
+    def n8(c, a):
+        if c == 0:
+            a["cpr"][SB, 2] -= 4               # the draft resumes from the lie
+        return a
+
+    def n9(c, a):
+        if c == 0:
+            o0, o1 = int(a["off"][SB]), int(a["off"][SB + 1])
+            sel = np.nonzero(a["ck"][o0:o1] == gaddr)[0]
+            a["cv"][o0 + sel] = 8
+        return a
+    serial7, _h7 = SA.stock_trace(i7, m7, full.nsteps)
+    for name, tam in (("P0n_native_honest", None), ("P7n_chunk_start_not_previous_tail", n7),
+                      ("P8n_register_jump_at_chunk_boundary", n8),
+                      ("P9n_memory_change_at_chunk_boundary", n9)):
+        r = P.run_stream(MACHINE, i7, c7, m7, api.STACK_TOP, B7, K7, "cpu", "eager", "native",
+                         tamper=tam, verbose=False, packers=2)
+        complete = r["stopped"] is not None and r["stopped"]["why"] == "halted_verified"
+        acc = r["accepted"]
+        draft_hon = [tuple(int(v) for v in s_) for s_ in full.states]
+        prefix_ok = draft_hon[:acc] == serial7[:acc]
+        ok = (prefix_ok and complete and acc == full.nsteps) if tam is None else \
+            (prefix_ok and not complete and acc <= SB * K7)
+        rec = dict(case=name, machine=MACHINE, steps=full.nsteps, draft_wrong=tam is not None,
+                   first_wrong_step=None if tam is None else SB * K7, accepted_prefix=acc,
+                   accepted_complete=complete,
+                   first_failed_check=None if r["stopped"] is None else r["stopped"]["why"],
+                   prefix_is_serial_prefix=bool(prefix_ok), ACCEPTS_WRONG=bool(tam and complete),
+                   note="native draft + 2 parallel packers; lie at the chunk-0/1 boundary",
+                   **{"pass": bool(ok)})
+        print(json.dumps(rec), flush=True)
+        res.append(rec)
+
     # ---------------- I/O hybrid
     SRCIO = ('int main() { int i; int n; n = 0; i = 0; while (i < 3) { n = n + printf("%d\\n", i); '
              'i = i + 1; } return n; }')
