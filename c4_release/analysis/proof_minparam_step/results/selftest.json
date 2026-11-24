@@ -1,0 +1,52 @@
+[
+ {
+  "mutation": "fp64: fp_mask := identity",
+  "machine": "fp64",
+  "op": "ADD",
+  "rejected": true,
+  "how": [
+   "m0p0:ax",
+   "m0:inv_ax"
+  ]
+ },
+ {
+  "mutation": "fp64: |SP|,|BP| <= 2^54 allowed",
+  "machine": "fp64",
+  "op": "PSH",
+  "rejected": true,
+  "how": [
+   "repr",
+   "repr"
+  ]
+ },
+ {
+  "mutation": "fp32: _sub32_halves without borrow",
+  "machine": "fp32",
+  "op": "PSH",
+  "rejected": true,
+  "how": [
+   "m0p0:sp",
+   "m0p0:write"
+  ]
+ },
+ {
+  "mutation": "fp32: signed compare := unsigned",
+  "machine": "fp32",
+  "op": "LT",
+  "rejected": true,
+  "how": [
+   "m0p2:ax",
+   "m0p3:ax"
+  ]
+ },
+ {
+  "mutation": "fp64: JSR return address masked to 0xFF (pre-G4)",
+  "machine": "fp64",
+  "op": "JSR",
+  "rejected": true,
+  "how": [
+   "m0p0:write"
+  ],
+  "mutation_site_hits": 1
+ }
+]
