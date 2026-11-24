@@ -643,6 +643,24 @@ mod wasm_api {
         machine().host.stdout.len()
     }
 
+    /// Drop the first `n` bytes of stdout (bytes the host has already consumed)
+    /// so the buffer stays bounded over a long session.  Never called by the
+    /// VM itself; a host that does not call it sees the old behaviour.
+    #[no_mangle]
+    pub extern "C" fn bd_stdout_drain(n: usize) {
+        let s = &mut machine().host.stdout;
+        let n = n.min(s.len());
+        s.drain(..n);
+    }
+    /// Drop the stdin bytes the VM has already read (same purpose).
+    #[no_mangle]
+    pub extern "C" fn bd_stdin_compact() {
+        let h = &mut machine().host;
+        let p = h.stdin_pos.min(h.stdin.len());
+        h.stdin.drain(..p);
+        h.stdin_pos = 0;
+    }
+
     // ---- direct framebuffer access (screens[0], 64000 bytes of palette idx) --
     // JS resolves screens[0] once (via bd_set_fb_addr) from the engine, then
     // reads 64000 bytes straight out of VM memory each frame -- no hex parse.

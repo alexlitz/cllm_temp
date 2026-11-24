@@ -89,6 +89,7 @@ async function fetchBytes(url) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+const USE_FOLD = new URLSearchParams(location.search).get("fold") === "1";
 let vm = null, palette = null;
 let inputQueue = []; // pending [type, keycode] records for the next tic
 
@@ -110,9 +111,25 @@ function loop() {
   inputQueue.length = 0;
   vm.feedSentinel();
 
-  // render-superinstruction fold + host-present (byte-exact BLIT/COPY/VPCLEAR).
-  const fb = vm.runToNextPresent(2_000_000);
+  // Default: the PLAIN path — every c4 instruction is interpreted and the frame
+  // is read from the VM's own hex output.  The render-superinstruction fold +
+  // host-present path (?fold=1) is faster but was measured (2026-11-23,
+  // analysis/doom_site_check) to trap with "memory access out of bounds" after
+  // 628 idle frames / 3,335 frames with keys, so it is opt-in.
+  let fb = null;
+  try {
+    fb = USE_FOLD ? vm.runToNextPresent(2_000_000) : vm.runToNextFrame(1_000_000);
+  } catch (e) {
+    statusEl.textContent = `VM fault at frame ${vm.frameCount}: ${e}`;
+    console.error("VM fault", e);
+    return;
+  }
   if (fb) drawFrame(fb);
+  if (fb && vm.frameCount === 1) {
+    statusEl.textContent = USE_FOLD
+      ? "running — render fold + host-present path (?fold=1)"
+      : "running — plain path: every c4 instruction interpreted by the WASM VM";
+  }
 
   fpsFrames++;
   const now = performance.now();

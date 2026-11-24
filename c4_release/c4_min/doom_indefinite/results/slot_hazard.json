@@ -1,0 +1,16 @@
+{
+ "first_difference": {
+  "translated_step": 83957939,
+  "doom_step": 58145414,
+  "doom_instruction": 320478,
+  "op": [
+   9,
+   0
+  ],
+  "byte_memory_ax": "0x4f4f5254",
+  "value_per_slot_ax": "0x54",
+  "frames_done": 0
+ },
+ "steps_compared": 83957940,
+ "doom_steps": 58145414
+}

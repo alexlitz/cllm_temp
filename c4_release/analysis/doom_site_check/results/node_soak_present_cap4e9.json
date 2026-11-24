@@ -1,0 +1,63 @@
+{
+ "mode": "present",
+ "cycle_cap": 4000000000,
+ "frames": 657,
+ "null_returns": 4,
+ "error": null,
+ "rows": [
+  {
+   "t_s": 1.661,
+   "frames": 1,
+   "cycle": 150000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 362.625,
+   "stdout_len": 1642
+  },
+  {
+   "t_s": 10.019,
+   "frames": 128,
+   "cycle": 892000000,
+   "halted": false,
+   "wasm_mem_mib": 285.5625,
+   "rss_mib": 368.125,
+   "stdout_len": 43094
+  },
+  {
+   "t_s": 20.028,
+   "frames": 285,
+   "cycle": 1822000000,
+   "halted": false,
+   "wasm_mem_mib": 285.6875,
+   "rss_mib": 375.625,
+   "stdout_len": 95768
+  },
+  {
+   "t_s": 30.045,
+   "frames": 444,
+   "cycle": 2750000000,
+   "halted": false,
+   "wasm_mem_mib": 285.9375,
+   "rss_mib": 384.125,
+   "stdout_len": 149566
+  },
+  {
+   "t_s": 40,
+   "frames": 603,
+   "cycle": 3678000000,
+   "halted": false,
+   "wasm_mem_mib": 285.9375,
+   "rss_mib": 372.265625,
+   "stdout_len": 203760
+  },
+  {
+   "t_s": 43.508,
+   "frames": 657,
+   "cycle": 4000000000,
+   "halted": false,
+   "wasm_mem_mib": 285.9375,
+   "rss_mib": 372.265625,
+   "stdout_len": 222167
+  }
+ ]
+}

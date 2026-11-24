@@ -1,0 +1,65 @@
+{
+ "wasm": "/tmp/oldwasm/browser_doom.wasm",
+ "mode": "present",
+ "input": "idle",
+ "cycle_cap": 9000000000000000,
+ "frames": 628,
+ "null_returns": 0,
+ "error": "RuntimeError: memory access out of bounds | pc=2096",
+ "rows": [
+  {
+   "t_s": 1.853,
+   "frames": 1,
+   "cycle": 150000000,
+   "halted": false,
+   "wasm_mem_mib": 285.4375,
+   "rss_mib": 366.6171875,
+   "stdout_len": 1632
+  },
+  {
+   "t_s": 10.015,
+   "frames": 117,
+   "cycle": 834000000,
+   "halted": false,
+   "wasm_mem_mib": 285.5625,
+   "rss_mib": 371.1171875,
+   "stdout_len": 38958
+  },
+  {
+   "t_s": 20.004,
+   "frames": 263,
+   "cycle": 1696000000,
+   "halted": false,
+   "wasm_mem_mib": 285.6875,
+   "rss_mib": 379.1171875,
+   "stdout_len": 87000
+  },
+  {
+   "t_s": 30.005,
+   "frames": 400,
+   "cycle": 2504000000,
+   "halted": false,
+   "wasm_mem_mib": 285.9375,
+   "rss_mib": 384.6171875,
+   "stdout_len": 132520
+  },
+  {
+   "t_s": 40.031,
+   "frames": 550,
+   "cycle": 3388000000,
+   "halted": false,
+   "wasm_mem_mib": 285.9375,
+   "rss_mib": 390.1171875,
+   "stdout_len": 182472
+  },
+  {
+   "t_s": 45.255,
+   "frames": 628,
+   "cycle": 3854000000,
+   "halted": false,
+   "wasm_mem_mib": 285.9375,
+   "rss_mib": 395.1171875,
+   "stdout_len": 208535
+  }
+ ]
+}

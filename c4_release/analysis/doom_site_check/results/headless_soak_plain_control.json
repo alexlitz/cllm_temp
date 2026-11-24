@@ -1,0 +1,357 @@
+{
+ "served_on": "http://127.0.0.1:34359",
+ "start_utc": "2026-11-23T23:03:35Z",
+ "browser": "158.0.8127.18",
+ "webgpu": {
+  "navigator_gpu": true,
+  "adapter": null,
+  "status": "doom1.wad not found on the server \u2014 drop it below.",
+  "hud": null
+ },
+ "soak": {
+  "seconds": 426.0,
+  "samples": [
+   {
+    "hud": "cycle 774,000,000 \u00b7 frame 48 \u00b7 5.9 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 8.132039070129395,
+    "t_s": 11.1,
+    "browser_rss_mib": 967.9,
+    "control_ticks": 113
+   },
+   {
+    "hud": "cycle 1,598,000,000 \u00b7 frame 111 \u00b7 6.7 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 12.115142822265625,
+    "t_s": 21.4,
+    "browser_rss_mib": 971.9,
+    "control_ticks": 216
+   },
+   {
+    "hud": "cycle 2,381,000,000 \u00b7 frame 171 \u00b7 6.1 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 1.2284059524536133,
+    "t_s": 31.8,
+    "browser_rss_mib": 965.3,
+    "control_ticks": 319
+   },
+   {
+    "hud": "cycle 3,138,000,000 \u00b7 frame 229 \u00b7 6.0 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 1.5304346084594727,
+    "t_s": 42.1,
+    "browser_rss_mib": 964.2,
+    "control_ticks": 423
+   },
+   {
+    "hud": "cycle 3,965,000,000 \u00b7 frame 290 \u00b7 7.0 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 5.378100395202637,
+    "t_s": 52.6,
+    "browser_rss_mib": 969.2,
+    "control_ticks": 527
+   },
+   {
+    "hud": "cycle 4,779,000,000 \u00b7 frame 350 \u00b7 5.7 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 9.16225528717041,
+    "t_s": 62.8,
+    "browser_rss_mib": 971.7,
+    "control_ticks": 629
+   },
+   {
+    "hud": "cycle 5,667,000,000 \u00b7 frame 418 \u00b7 5.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 13.510754585266113,
+    "t_s": 73.2,
+    "browser_rss_mib": 975.7,
+    "control_ticks": 733
+   },
+   {
+    "hud": "cycle 6,537,000,000 \u00b7 frame 485 \u00b7 6.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 17.73175811767578,
+    "t_s": 83.5,
+    "browser_rss_mib": 979.7,
+    "control_ticks": 837
+   },
+   {
+    "hud": "cycle 7,411,000,000 \u00b7 frame 552 \u00b7 6.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 21.98551368713379,
+    "t_s": 94.0,
+    "browser_rss_mib": 969.3,
+    "control_ticks": 941
+   },
+   {
+    "hud": "cycle 8,259,000,000 \u00b7 frame 617 \u00b7 7.2 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 26.08183479309082,
+    "t_s": 104.4,
+    "browser_rss_mib": 972.8,
+    "control_ticks": 1045
+   },
+   {
+    "hud": "cycle 9,060,000,000 \u00b7 frame 677 \u00b7 6.8 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 4.182486534118652,
+    "t_s": 114.7,
+    "browser_rss_mib": 950.7,
+    "control_ticks": 1148
+   },
+   {
+    "hud": "cycle 9,926,000,000 \u00b7 frame 741 \u00b7 5.6 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 8.217620849609375,
+    "t_s": 125.0,
+    "browser_rss_mib": 955.2,
+    "control_ticks": 1251
+   },
+   {
+    "hud": "cycle 10,789,000,000 \u00b7 frame 807 \u00b7 6.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 12.379461288452148,
+    "t_s": 135.5,
+    "browser_rss_mib": 960.7,
+    "control_ticks": 1356
+   },
+   {
+    "hud": "cycle 11,669,000,000 \u00b7 frame 874 \u00b7 6.7 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 16.600505828857422,
+    "t_s": 145.9,
+    "browser_rss_mib": 962.7,
+    "control_ticks": 1460
+   },
+   {
+    "hud": "cycle 12,538,000,000 \u00b7 frame 941 \u00b7 6.4 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 20.819990158081055,
+    "t_s": 156.2,
+    "browser_rss_mib": 966.1,
+    "control_ticks": 1563
+   },
+   {
+    "hud": "cycle 13,420,000,000 \u00b7 frame 1009 \u00b7 3.2 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 25.10270404815674,
+    "t_s": 166.5,
+    "browser_rss_mib": 970.6,
+    "control_ticks": 1666
+   },
+   {
+    "hud": "cycle 14,213,000,000 \u00b7 frame 1070 \u00b7 6.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 4.355915069580078,
+    "t_s": 177.1,
+    "browser_rss_mib": 950.0,
+    "control_ticks": 1773
+   },
+   {
+    "hud": "cycle 15,035,000,000 \u00b7 frame 1133 \u00b7 6.3 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 8.32437801361084,
+    "t_s": 187.4,
+    "browser_rss_mib": 954.5,
+    "control_ticks": 1876
+   },
+   {
+    "hud": "cycle 15,909,000,000 \u00b7 frame 1200 \u00b7 6.2 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 12.544469833374023,
+    "t_s": 197.8,
+    "browser_rss_mib": 958.5,
+    "control_ticks": 1979
+   },
+   {
+    "hud": "cycle 16,784,000,000 \u00b7 frame 1266 \u00b7 5.6 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 16.703267097473145,
+    "t_s": 208.2,
+    "browser_rss_mib": 961.9,
+    "control_ticks": 2083
+   },
+   {
+    "hud": "cycle 17,597,000,000 \u00b7 frame 1328 \u00b7 5.9 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 20.609294891357422,
+    "t_s": 218.7,
+    "browser_rss_mib": 965.4,
+    "control_ticks": 2188
+   },
+   {
+    "hud": "cycle 18,436,000,000 \u00b7 frame 1392 \u00b7 7.4 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 24.64109706878662,
+    "t_s": 229.0,
+    "browser_rss_mib": 970.9,
+    "control_ticks": 2291
+   },
+   {
+    "hud": "cycle 19,336,000,000 \u00b7 frame 1461 \u00b7 6.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 5.150022506713867,
+    "t_s": 239.4,
+    "browser_rss_mib": 952.2,
+    "control_ticks": 2395
+   },
+   {
+    "hud": "cycle 20,213,000,000 \u00b7 frame 1528 \u00b7 7.7 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 9.37050724029541,
+    "t_s": 249.7,
+    "browser_rss_mib": 957.2,
+    "control_ticks": 2498
+   },
+   {
+    "hud": "cycle 21,101,000,000 \u00b7 frame 1596 \u00b7 6.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 13.653663635253906,
+    "t_s": 260.1,
+    "browser_rss_mib": 961.7,
+    "control_ticks": 2603
+   },
+   {
+    "hud": "cycle 21,990,000,000 \u00b7 frame 1663 \u00b7 6.1 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 17.87543773651123,
+    "t_s": 270.5,
+    "browser_rss_mib": 965.1,
+    "control_ticks": 2708
+   },
+   {
+    "hud": "cycle 22,843,000,000 \u00b7 frame 1728 \u00b7 6.1 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 21.97020149230957,
+    "t_s": 281.0,
+    "browser_rss_mib": 970.1,
+    "control_ticks": 2811
+   },
+   {
+    "hud": "cycle 23,748,000,000 \u00b7 frame 1797 \u00b7 6.2 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 26.316590309143066,
+    "t_s": 291.3,
+    "browser_rss_mib": 975.1,
+    "control_ticks": 2914
+   },
+   {
+    "hud": "cycle 24,636,000,000 \u00b7 frame 1865 \u00b7 7.0 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 5.001995086669922,
+    "t_s": 301.6,
+    "browser_rss_mib": 954.1,
+    "control_ticks": 3019
+   },
+   {
+    "hud": "cycle 25,475,000,000 \u00b7 frame 1929 \u00b7 5.4 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 9.033736228942871,
+    "t_s": 312.1,
+    "browser_rss_mib": 958.1,
+    "control_ticks": 3122
+   },
+   {
+    "hud": "cycle 26,363,000,000 \u00b7 frame 1997 \u00b7 6.8 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 13.31684684753418,
+    "t_s": 322.4,
+    "browser_rss_mib": 963.1,
+    "control_ticks": 3226
+   },
+   {
+    "hud": "cycle 27,196,000,000 \u00b7 frame 2060 \u00b7 5.5 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 17.286553382873535,
+    "t_s": 332.6,
+    "browser_rss_mib": 967.6,
+    "control_ticks": 3328
+   },
+   {
+    "hud": "cycle 28,128,000,000 \u00b7 frame 2131 \u00b7 6.7 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 21.758892059326172,
+    "t_s": 343.1,
+    "browser_rss_mib": 972.6,
+    "control_ticks": 3432
+   },
+   {
+    "hud": "cycle 28,955,000,000 \u00b7 frame 2194 \u00b7 7.3 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 1.7143735885620117,
+    "t_s": 353.3,
+    "browser_rss_mib": 953.5,
+    "control_ticks": 3535
+   },
+   {
+    "hud": "cycle 29,846,000,000 \u00b7 frame 2262 \u00b7 6.6 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 5.997713088989258,
+    "t_s": 363.6,
+    "browser_rss_mib": 956.9,
+    "control_ticks": 3637
+   },
+   {
+    "hud": "cycle 30,735,000,000 \u00b7 frame 2329 \u00b7 7.0 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 10.219464302062988,
+    "t_s": 373.8,
+    "browser_rss_mib": 960.8,
+    "control_ticks": 3740
+   },
+   {
+    "hud": "cycle 31,650,000,000 \u00b7 frame 2399 \u00b7 4.9 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 14.628520965576172,
+    "t_s": 384.2,
+    "browser_rss_mib": 965.3,
+    "control_ticks": 3843
+   },
+   {
+    "hud": "cycle 32,457,000,000 \u00b7 frame 2460 \u00b7 3.0 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 18.481993675231934,
+    "t_s": 394.6,
+    "browser_rss_mib": 968.8,
+    "control_ticks": 3948
+   },
+   {
+    "hud": "cycle 33,315,000,000 \u00b7 frame 2526 \u00b7 5.3 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 22.631502151489258,
+    "t_s": 405.0,
+    "browser_rss_mib": 973.8,
+    "control_ticks": 4051
+   },
+   {
+    "hud": "cycle 34,133,000,000 \u00b7 frame 2589 \u00b7 7.1 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 26.592598915100098,
+    "t_s": 415.5,
+    "browser_rss_mib": 978.3,
+    "control_ticks": 4157
+   },
+   {
+    "hud": "cycle 35,062,000,000 \u00b7 frame 2660 \u00b7 6.3 fps",
+    "status": "running \u2014 plain path: every c4 instruction interpreted by the WASM VM",
+    "js_heap_mib": 5.282066345214844,
+    "t_s": 425.9,
+    "browser_rss_mib": 956.3,
+    "control_ticks": 4260
+   }
+  ]
+ },
+ "console": [
+  {
+   "page": "webgpu.html",
+   "type": "warning",
+   "text": "No available adapters."
+  },
+  {
+   "page": "webgpu.html",
+   "type": "warning",
+   "text": "No available adapters."
+  }
+ ],
+ "soak_page": "/index.html"
+}

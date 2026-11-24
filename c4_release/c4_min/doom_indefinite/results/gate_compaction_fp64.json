@@ -1,0 +1,161 @@
+{
+ "machine": "hf_release/c4-vm-minflop Fp64WholeFullISAVM (B=1, CPU, fp64) (own memory, no shim)",
+ "image_sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8",
+ "steps": 60000,
+ "initial_data_rows": 35280,
+ "stores": 23940,
+ "reads_checked": 360000,
+ "mismatches": 0,
+ "compact_every_rows": 2000,
+ "compactions": 29,
+ "rows_dropped_by_compaction": 31756,
+ "final": {
+  "full_log_rows": 59220,
+  "runtime_table_rows": 37530,
+  "compacted_log_rows": 27464
+ },
+ "curve": [
+  {
+   "step": 3000,
+   "full_log_rows": 36418,
+   "runtime_table_rows": 35372,
+   "compacted_log_rows": 25083,
+   "reads_checked": 18000
+  },
+  {
+   "step": 6000,
+   "full_log_rows": 37517,
+   "runtime_table_rows": 35415,
+   "compacted_log_rows": 26182,
+   "reads_checked": 36000
+  },
+  {
+   "step": 9000,
+   "full_log_rows": 38642,
+   "runtime_table_rows": 35466,
+   "compacted_log_rows": 25367,
+   "reads_checked": 54000
+  },
+  {
+   "step": 12000,
+   "full_log_rows": 39810,
+   "runtime_table_rows": 35536,
+   "compacted_log_rows": 26535,
+   "reads_checked": 72000
+  },
+  {
+   "step": 15000,
+   "full_log_rows": 41007,
+   "runtime_table_rows": 35632,
+   "compacted_log_rows": 25832,
+   "reads_checked": 90000
+  },
+  {
+   "step": 18000,
+   "full_log_rows": 42184,
+   "runtime_table_rows": 35728,
+   "compacted_log_rows": 25173,
+   "reads_checked": 108000
+  },
+  {
+   "step": 21000,
+   "full_log_rows": 43391,
+   "runtime_table_rows": 35862,
+   "compacted_log_rows": 26380,
+   "reads_checked": 126000
+  },
+  {
+   "step": 24000,
+   "full_log_rows": 44626,
+   "runtime_table_rows": 36072,
+   "compacted_log_rows": 25843,
+   "reads_checked": 144000
+  },
+  {
+   "step": 27000,
+   "full_log_rows": 45861,
+   "runtime_table_rows": 36289,
+   "compacted_log_rows": 27078,
+   "reads_checked": 162000
+  },
+  {
+   "step": 30000,
+   "full_log_rows": 46996,
+   "runtime_table_rows": 36394,
+   "compacted_log_rows": 26537,
+   "reads_checked": 180000
+  },
+  {
+   "step": 33000,
+   "full_log_rows": 48220,
+   "runtime_table_rows": 36530,
+   "compacted_log_rows": 25922,
+   "reads_checked": 198000
+  },
+  {
+   "step": 36000,
+   "full_log_rows": 49442,
+   "runtime_table_rows": 36642,
+   "compacted_log_rows": 27144,
+   "reads_checked": 216000
+  },
+  {
+   "step": 39000,
+   "full_log_rows": 50665,
+   "runtime_table_rows": 36753,
+   "compacted_log_rows": 26474,
+   "reads_checked": 234000
+  },
+  {
+   "step": 42000,
+   "full_log_rows": 51888,
+   "runtime_table_rows": 36864,
+   "compacted_log_rows": 27697,
+   "reads_checked": 252000
+  },
+  {
+   "step": 45000,
+   "full_log_rows": 53109,
+   "runtime_table_rows": 36975,
+   "compacted_log_rows": 27030,
+   "reads_checked": 270000
+  },
+  {
+   "step": 48000,
+   "full_log_rows": 54332,
+   "runtime_table_rows": 37086,
+   "compacted_log_rows": 26370,
+   "reads_checked": 288000
+  },
+  {
+   "step": 51000,
+   "full_log_rows": 55554,
+   "runtime_table_rows": 37197,
+   "compacted_log_rows": 27592,
+   "reads_checked": 306000
+  },
+  {
+   "step": 54000,
+   "full_log_rows": 56776,
+   "runtime_table_rows": 37308,
+   "compacted_log_rows": 26918,
+   "reads_checked": 324000
+  },
+  {
+   "step": 57000,
+   "full_log_rows": 57997,
+   "runtime_table_rows": 37419,
+   "compacted_log_rows": 28139,
+   "reads_checked": 342000
+  },
+  {
+   "step": 60000,
+   "full_log_rows": 59220,
+   "runtime_table_rows": 37530,
+   "compacted_log_rows": 27464,
+   "reads_checked": 360000
+  }
+ ],
+ "wall_s": 288.3,
+ "ok": true
+}
