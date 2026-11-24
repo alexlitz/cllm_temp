@@ -6,6 +6,14 @@ is unchanged. Results here belong to these combined weights. Earlier component
 results and broader 1,096-program reports, including the earlier phase-only
 build at main `64eef27c`, remain separate evidence.
 
+The frozen combined checkpoint passes the 169 regression and 88 corpus
+programs below. Broader operand coverage remains open, including a seed-memory
+sink defect identified in the shared DIV/MOD base on the END-park variant.
+That variant's 7,368/7,832 operand-battery result is not a measurement of this
+parking wrapper, but this wrapper does not repair the shared seed flag.
+The separate `fix/05b-step2-stk-byte` work remains incomplete; its candidate
+must not be promoted on the strength of these earlier passing gates.
+
 ## Construction and resource audit
 
 `autonomous_qwen05b_combined.build()` performs all wiring on CPU in this order:
