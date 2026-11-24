@@ -108,7 +108,8 @@ _orig_step, _orig_read = AM.step, AM.read_byte
 
 
 def _step(code, ctx):
-    PROBE.ctx = ctx
+    if PROBE is not None:
+        PROBE.ctx = ctx
     return _orig_step(code, ctx)
 
 
