@@ -1,0 +1,75 @@
+{
+ "what": "sound speculate-and-verify, Doom window on the shipped fp64 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "/home/alexlitz/c4_runs/speculation_doom/start.ckpt",
+  "tsteps_abs": 41500000,
+  "digest": "b5b7dc838762d3dac696df87812c2ff8f8f6cf8a53f08da68c54afee5f4dc04a",
+  "c0_digest_matches": true,
+  "source": "continuous fp64 run machine.ckpt (the machine's own state, full-memory-verified against the reference when written)"
+ },
+ "window": {
+  "start": 41500000,
+  "steps_drafted": 250000,
+  "end": 41750000
+ },
+ "B": 256,
+ "K": 200,
+ "workers": 2,
+ "rounds": 5,
+ "tamper": null,
+ "accepted_steps": 250000,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 0,
+ "draft_halted": false,
+ "halt_verified": false,
+ "stdout_bytes": 7128,
+ "stdout_sha256": "4be1f1d7d2e0a551313898d9b7b5e5be16fed072e2901423b2fd1d2e0def3b4f",
+ "draft_stdout_sha256": "4be1f1d7d2e0a551313898d9b7b5e5be16fed072e2901423b2fd1d2e0def3b4f",
+ "wall_s": 14.278145927935839,
+ "draft_s": 0.9431947898119688,
+ "draft_loop_wall_s": 2.427866404876113,
+ "accepted_steps_per_s": 17509.27615264554,
+ "draft_steps_per_s": 265056.59562627453,
+ "verify_cpu_s": [
+  3.358922256156802,
+  4.869730193167925
+ ],
+ "worker_peak_rss_mib": [
+  633.265625,
+  630.72265625
+ ],
+ "host_start": {
+  "loadavg": [
+   77.91552734375,
+   68.57080078125,
+   49.638671875
+  ],
+  "time": "2026-11-24T10:56:02",
+  "nvidia_smi": [
+   "0, 17892 MiB, 100 %",
+   "1, 17020 MiB, 100 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   80.5458984375,
+   69.74853515625,
+   50.33544921875
+  ],
+  "time": "2026-11-24T10:56:16",
+  "nvidia_smi": [
+   "0, 8924 MiB, 100 %",
+   "1, 17020 MiB, 100 %"
+  ]
+ },
+ "main_peak_rss_mib": 190.52734375,
+ "end_state_digest": "c3328b8f1e379a06002c3d1ed5dbb4d4b9400279d2f59ec6bbcacb8c4f88aacb",
+ "end_state_note": "registers / file table / stdout are the verified chain; pages = M0 (+) every segment delta, each checked equal to the lane's computed stores by C3",
+ "serial_crosscheck": {
+  "source": "~/c4_runs/doom_fp64_continuous/run.log line \"CHECKPOINT at translated step 41750000 (doom 29038627) digest c3328b8f1e379a06\" (the continuous serial machine, full-memory-verified against the reference at that step)",
+  "serial_digest_prefix": "c3328b8f1e379a06",
+  "speculative_end_state_digest": "c3328b8f1e379a06002c3d1ed5dbb4d4b9400279d2f59ec6bbcacb8c4f88aacb",
+  "equal": true
+ }
+}

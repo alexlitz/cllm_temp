@@ -1,0 +1,93 @@
+[
+ {
+  "kind": "selfhost_sound_tier2_io_hybrid",
+  "machine": "fp32",
+  "src": "oneliner",
+  "compile_run": {
+   "machine": "fp32",
+   "device": "cpu",
+   "mode": "eager",
+   "B": 64,
+   "K": 64,
+   "stretches": 34,
+   "io_steps_accepted": 33,
+   "accepted": 19815,
+   "stopped": {
+    "stretch": 33,
+    "why": "halted_verified"
+   },
+   "draft_steps": 19815,
+   "failures_by_check": {},
+   "segments": 329,
+   "M": 765,
+   "t_draft_s": 0.03928207978606224,
+   "t_pack_s": 0.1930183731019497,
+   "t_executor_s": 0.03272976167500019,
+   "t_lanes_build_s": 0.00712345726788044,
+   "t_verify_s": 18.158617172390223,
+   "t_run_s": 18.026686757802963,
+   "wall_s": 18.43083835206926,
+   "accepted_per_s_e2e": 1075.1003085963987,
+   "graph_captured": false,
+   "stdout_executor_equals_draft": true
+  },
+  "bytecode_equals_host": true,
+  "words": 5,
+  "compiled_program_run": {
+   "machine": "fp32",
+   "device": "cpu",
+   "mode": "eager",
+   "B": 64,
+   "K": 64,
+   "stretches": 1,
+   "io_steps_accepted": 0,
+   "accepted": 9,
+   "stopped": {
+    "stretch": 0,
+    "why": "halted_verified"
+   },
+   "draft_steps": 9,
+   "failures_by_check": {},
+   "segments": 1,
+   "M": 11,
+   "t_draft_s": 0.0001216009259223938,
+   "t_pack_s": 0.0003442913293838501,
+   "t_executor_s": 0.0,
+   "t_lanes_build_s": 0.0005211662501096725,
+   "t_verify_s": 3.2126489263027906,
+   "t_run_s": 3.209008751437068,
+   "wall_s": 3.2136644516140223,
+   "accepted_per_s_e2e": 2.8005412934383562,
+   "graph_captured": false,
+   "stdout_executor_equals_draft": true
+  },
+  "compiled_exit_ok": true,
+  "expected_exit": 42,
+  "gate_pass": true,
+  "wall_s": 21.66868850030005,
+  "host_start": {
+   "loadavg": [
+    81.869140625,
+    89.37841796875,
+    71.87890625
+   ],
+   "gpus": [
+    "0, 7324, 100",
+    "1, 8603, 1"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    81.0615234375,
+    88.69384765625,
+    72.02587890625
+   ],
+   "gpus": [
+    "0, 7366, 100",
+    "1, 9008, 21"
+   ],
+   "gpu_compute_procs": 6
+  }
+ }
+]

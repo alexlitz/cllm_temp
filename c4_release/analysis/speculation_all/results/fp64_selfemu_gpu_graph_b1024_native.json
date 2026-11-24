@@ -1,0 +1,471 @@
+[
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 14716,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1708,
+   15,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 4.050083290785551,
+  "setup_s": 1.015629943460226,
+  "accepted_per_s_e2e": 3633.505521597729,
+  "accepted_per_s_after_setup": 4849.637913521131,
+  "t_verify_s": 3.0233306121081114,
+  "t_wait_for_pack_s": 0.010320881381630898,
+  "t_seed_s": 2.330899629741907,
+  "t_run_s": 0.6053184550255537,
+  "t_compare_s": 0.05735493451356888,
+  "t_host_checks_s": 0.00711914524435997,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 0.006583819165825844,
+  "pack_busy_s": 0.021879980340600014,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "selfemu_depth2",
+  "expected_exit": 15,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    93.5,
+    89.552734375,
+    79.0400390625
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 5314, 4"
+   ],
+   "gpu_compute_procs": 4
+  },
+  "host_end": {
+   "loadavg": [
+    99.7861328125,
+    90.921875,
+    79.53955078125
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 6425, 1"
+   ],
+   "gpu_compute_procs": 5
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 1437850,
+  "stopped": {
+   "chunk": 5,
+   "why": "halted_verified"
+  },
+  "chunks": 6,
+  "final_state_pc_ax_sp_bp": [
+   27183,
+   15,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 41.23056724853814,
+  "setup_s": 0.4976912774145603,
+  "accepted_per_s_e2e": 34873.39845053866,
+  "accepted_per_s_after_setup": 35299.49618630718,
+  "t_verify_s": 32.026760660111904,
+  "t_wait_for_pack_s": 8.703976534307003,
+  "t_seed_s": 18.89802368544042,
+  "t_run_s": 3.3875416200608015,
+  "t_compare_s": 0.07098556868731976,
+  "t_host_checks_s": 8.406078765168786,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 3.806141346693039,
+  "pack_busy_s": 18.40876385755837,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "selfemu_depth3",
+  "expected_exit": 15,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    99.7861328125,
+    90.921875,
+    79.53955078125
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 6425, 1"
+   ],
+   "gpu_compute_procs": 5
+  },
+  "host_end": {
+   "loadavg": [
+    94.9150390625,
+    90.8291015625,
+    79.9931640625
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 6802, 2"
+   ],
+   "gpu_compute_procs": 6
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 2808,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1440,
+   14,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 3.4894261937588453,
+  "setup_s": 0.4440601337701082,
+  "accepted_per_s_e2e": 804.7168342526809,
+  "accepted_per_s_after_setup": 922.0566410365738,
+  "t_verify_s": 3.041832212358713,
+  "t_wait_for_pack_s": 0.0028254836797714233,
+  "t_seed_s": 2.1561644542962313,
+  "t_run_s": 0.8663332778960466,
+  "t_compare_s": 0.00471440888941288,
+  "t_host_checks_s": 0.0027482472360134125,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 0.05774548836052418,
+  "pack_busy_s": 0.005931379273533821,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "d2_div",
+  "expected_exit": 14,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    94.9150390625,
+    90.8291015625,
+    79.9931640625
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 7516, 1"
+   ],
+   "gpu_compute_procs": 6
+  },
+  "host_end": {
+   "loadavg": [
+    90.27685546875,
+    89.93505859375,
+    79.76220703125
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8796, 66"
+   ],
+   "gpu_compute_procs": 6
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 2814,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1440,
+   2,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 3.7640255615115166,
+  "setup_s": 0.40966993756592274,
+  "accepted_per_s_e2e": 747.6038496587638,
+  "accepted_per_s_after_setup": 838.9092617108989,
+  "t_verify_s": 3.3517079278826714,
+  "t_wait_for_pack_s": 0.0022653304040431976,
+  "t_seed_s": 2.465554390102625,
+  "t_run_s": 0.8714205045253038,
+  "t_compare_s": 0.005358139052987099,
+  "t_host_checks_s": 0.0019493196159601212,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 0.007417129352688789,
+  "pack_busy_s": 0.004541238769888878,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "d2_mod",
+  "expected_exit": 2,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    90.27685546875,
+    89.93505859375,
+    79.76220703125
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8796, 66"
+   ],
+   "gpu_compute_procs": 6
+  },
+  "host_end": {
+   "loadavg": [
+    94.4189453125,
+    90.7998046875,
+    80.0966796875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 59"
+   ],
+   "gpu_compute_procs": 6
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 2736,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1440,
+   4294967294,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 6.671380555257201,
+  "setup_s": 0.4929988235235214,
+  "accepted_per_s_e2e": 410.11001805975064,
+  "accepted_per_s_after_setup": 442.83440531801955,
+  "t_verify_s": 6.176571827381849,
+  "t_wait_for_pack_s": 0.0014269407838582993,
+  "t_seed_s": 5.450891155749559,
+  "t_run_s": 0.7092002592980862,
+  "t_compare_s": 0.005544615909457207,
+  "t_host_checks_s": 0.002280028536915779,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 0.008795114234089851,
+  "pack_busy_s": 0.0044774580746889114,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "d2_subneg",
+  "expected_exit": 4294967294,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    94.4189453125,
+    90.7998046875,
+    80.0966796875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 22"
+   ],
+   "gpu_compute_procs": 6
+  },
+  "host_end": {
+   "loadavg": [
+    95.2666015625,
+    91.03564453125,
+    80.23046875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 18"
+   ],
+   "gpu_compute_procs": 6
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 2712,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1440,
+   83810205,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 4.130873467773199,
+  "setup_s": 0.46426069363951683,
+  "accepted_per_s_e2e": 656.5197460434291,
+  "accepted_per_s_after_setup": 739.6472349444562,
+  "t_verify_s": 3.6481990832835436,
+  "t_wait_for_pack_s": 0.017993493005633354,
+  "t_seed_s": 2.908359767869115,
+  "t_run_s": 0.7175227385014296,
+  "t_compare_s": 0.0048236846923828125,
+  "t_host_checks_s": 0.006332701072096825,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 0.016017010435461998,
+  "pack_busy_s": 0.012662393972277641,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "d2_mul",
+  "expected_exit": 83810205,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    95.2666015625,
+    91.03564453125,
+    80.23046875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 26"
+   ],
+   "gpu_compute_procs": 6
+  },
+  "host_end": {
+   "loadavg": [
+    101.97216796875,
+    92.49609375,
+    80.76123046875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 100"
+   ],
+   "gpu_compute_procs": 6
+  }
+ },
+ {
+  "machine": "fp64",
+  "device": "cuda:0",
+  "mode": "graph",
+  "B": 1024,
+  "K": 250,
+  "pipelined": "native",
+  "accepted": 4732,
+  "stopped": {
+   "chunk": 0,
+   "why": "halted_verified"
+  },
+  "chunks": 1,
+  "final_state_pc_ax_sp_bp": [
+   1710,
+   2,
+   4194236,
+   4194288
+  ],
+  "failures_by_check": {},
+  "wall_s": 4.640879055485129,
+  "setup_s": 0.4255302418023348,
+  "accepted_per_s_e2e": 1019.6344148221604,
+  "accepted_per_s_after_setup": 1122.5642785812133,
+  "t_verify_s": 4.2064270712435246,
+  "t_wait_for_pack_s": 0.008543277159333229,
+  "t_seed_s": 3.4104382544755936,
+  "t_run_s": 0.7543060909956694,
+  "t_compare_s": 0.0046677421778440475,
+  "t_host_checks_s": 0.004390722140669823,
+  "lane_builds": 1,
+  "M": 8192,
+  "graph_captured": true,
+  "draft_busy_s": 0.00989113375544548,
+  "pack_busy_s": 0.009789861738681793,
+  "packers": 4,
+  "draft": "native",
+  "kind": "selfemu_sound_tier2",
+  "program": "d2_cmp",
+  "expected_exit": 2,
+  "exit_ok": true,
+  "threads": 2,
+  "host_start": {
+   "loadavg": [
+    101.97216796875,
+    92.49609375,
+    80.76123046875
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 100"
+   ],
+   "gpu_compute_procs": 6
+  },
+  "host_end": {
+   "loadavg": [
+    100.21240234375,
+    92.28857421875,
+    80.7568359375
+   ],
+   "gpus": [
+    "0, 10704, 100",
+    "1, 8800, 100"
+   ],
+   "gpu_compute_procs": 6
+  }
+ }
+]

@@ -232,9 +232,10 @@ class LeanVM:
         self.cap = cap
 
     @torch.no_grad()
-    def forward(self, ids):
+    def forward(self, ids, all_positions=False):
         """ids: [B][S] token ids appended at positions T..T+S-1.  Returns argmax ids [B] for the
-        last position (the next token)."""
+        last position (the next token); with ``all_positions`` the argmax at EVERY appended
+        position, [B][S] (used by the chunked draft-verify of c4_min/spec_qwen05b.py)."""
         B, S = len(ids), len(ids[0])
         assert B == self.B
         self._grow(self.T + S)
@@ -310,6 +311,11 @@ class LeanVM:
             gu = ly['gu'](h)
             x = x + ly['down'](F.silu(gu[:, :ly['nu']]) * gu[:, ly['nu']:])
         self.T = T1
+        if all_positions:
+            am = self.head(self.rms(x, self.norm)).argmax(dim=-1)          # [B*S]
+            if self.head_mode == 'dedup':
+                am = self.cand_t[am]
+            return am.view(B, S).tolist()
         last = x.view(B, S, D)[:, -1]
         logits = self.head(self.rms(last, self.norm))                     # [B, rows]
         am = logits.argmax(dim=-1)
