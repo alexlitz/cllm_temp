@@ -16,8 +16,8 @@
  "autonomous_qwen05b_divmod.py": {
   "rewrites": 1,
   "source": "c4_min/autonomous_qwen05b_divmod.py",
-  "source_sha256": "12e6eb4997788f835a10b1473027edd71edf5ec1781c3c49d8d8effba81c027b",
-  "vendored_sha256": "4299c2fa32acdfcaeb1e07e5d2c3899806fd82dcbf445929ee1469cee191857e"
+  "source_sha256": "da1209ef1c29033133bc410b4881da1a3777997e98caee87937d4359cfbfe757",
+  "vendored_sha256": "946f1a1fc0e2792b0450268c90056cf52d232dd8ba0c993280fa917b2e3b187c"
  },
  "autonomous_qwen05b_divmod_base.py": {
   "rewrites": 2,
@@ -28,8 +28,8 @@
  "autonomous_qwen05b_divmod_endpark.py": {
   "rewrites": 1,
   "source": "c4_min/autonomous_qwen05b_divmod_endpark.py",
-  "source_sha256": "c1698737c8dfb3442e63e2f0950860abca60a007ab6fec3173a84b179ccccd2d",
-  "vendored_sha256": "a124bdfa28a3ff0d38adcd8a838846202b9302e5ce6ba7cf4ba8fdc81a2921d4"
+  "source_sha256": "90ca6e7ba895d1308dcd18f5e9ca4ebe7c42916fdb2a85d4d445f87270e20b5e",
+  "vendored_sha256": "7003aa9a82dd9fbad1ee825990401e7aeea9854531b89a165b8b007802ce2cb5"
  },
  "autonomous_qwen05b_v2_fixes.py": {
   "rewrites": 0,

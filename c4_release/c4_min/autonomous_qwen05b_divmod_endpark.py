@@ -64,7 +64,8 @@ def _anchor_parks_on_end(vm):
 #   1. memory-row flags from the emitted MEM marker (step-2 STK zero-read),
 #   2. phase-compensation spline over every position the config admits,
 #   3. every frame's END row is a zero-value memcam sink,
-#   4. divide step units at the smallest gain whose OFF gates are exact fp32 zeros.
+#   4. divide step units at the smallest gain whose OFF gates are exact fp32 zeros, and an
+#      L2 operand setup whose products are exact in every summation order (GPU/COO fix).
 V1_HORIZON = 20000
 DEFAULT_VERSION = 2
 
@@ -74,7 +75,7 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION):
     from . import divide_radix16_feasibility as _R
     from . import autonomous_qwen05b_v2_fixes as _FX
     step_gain = 128 if version == 1 else _R.silu_exact_step_gain()
-    vm = _DIVMOD.build(device=None, verbose=verbose, step_gain=step_gain)
+    vm = _DIVMOD.build(device=None, verbose=verbose, step_gain=step_gain, exact_setup=version >= 2)
     vm.end_parks = _anchor_parks_on_end(vm)
     assert len(vm.end_parks) >= 6, vm.end_parks
     if phasecomp:

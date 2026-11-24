@@ -53,7 +53,10 @@ ASSUMPTIONS = dict(
     X_REL=4 * U,         # relative fp32 error of the L0 uniform-head scalar x = 1/(p+1)
     RMSNORM_IDENTITY=True,  # ONE == 1.0 exactly at every layer input (norm anchors), so RMSNorm is the identity
     FLAGS="(BOS,G_MNPE,G_MEME) in {(0,0,0),(1,0,0)@pos0,(0,1,0),(0,0,1),(0,0,4)@prompt}; LMQ=1 on load rows; zero phasors on non-key/non-load rows (|.|<=E_RAW)",
-    SINK_MIN_DELTA=7,    # sinks sit at frame offset 33, load queries at offsets 5..8/20..23 -> distance >= 7
+    SINK_MIN_DELTA=7,    # v1: sinks sit at frame offset 33, load queries at offsets 5..8/20..23 -> distance >= 7
+                         # (LEV's PC/BP load rows 0..3/15..18 are 2..5 / 17..20 from row 33).  v2 (END-row
+                         # sinks, detected from the weights in structure()): 1, the END row right before
+                         # load row 0; set in main().
     DECODE="downstream reads each LMV bit by sign (VBIT = LMV*8/3, copy_units mode patx4)",
 )
 W_DECODE = 0.25
@@ -73,9 +76,14 @@ def structure(w):
     MBYTE = [w.band("MBYTE", i) for i in range(8)]
     qcols = set(np.nonzero(np.abs(Q).sum(0))[0]); kcols = set(np.nonzero(np.abs(K).sum(0))[0])
     assert qcols == {ONE, LMQ, *MQB}, qcols
-    assert kcols == {ONE, BOS, MNPE, MEME, *ADRB}, kcols
+    END = w.mid("END")
+    end_sink = bool(K[:, END].any())
+    if end_sink:       # v2: every END row is a sink with exactly the BOS key and value
+        assert np.array_equal(K[:, END], K[:, BOS]) and np.array_equal(V[:, END], V[:, BOS])
+        assert np.array_equal(K[:, MNPE], K[:, BOS])
+    assert kcols == {ONE, BOS, MNPE, MEME, *ADRB} | ({END} if end_sink else set()), kcols
     vcols = set(np.nonzero(np.abs(V).sum(0))[0])
-    assert vcols == {BOS, MEME, *MBYTE}, vcols
+    assert vcols == {BOS, MEME, *MBYTE} | ({END} if end_sink else set()), vcols
     G = Q[24, MQB[0]]
     for n in range(8):
         for c in range(2):
@@ -87,7 +95,7 @@ def structure(w):
     nc_pairs = sorted(set(l % HALF for l in other))
     assert set(nc_pairs) <= {22, 23}, nc_pairs
     for j in range(8):          # value rows: MBYTE_j - 1.5 BOS, lane 63 = G_MEME
-        assert V[j, MBYTE[j]] == 1.0 and V[j, BOS] == -1.5 and np.count_nonzero(V[j]) == 2
+        assert V[j, MBYTE[j]] == 1.0 and V[j, BOS] == -1.5 and np.count_nonzero(V[j]) == 2 + end_sink
     # position scalar and phase-coefficient writers
     pc = w.meta["phase_compensation"]; xs = pc["reciprocal_channel"]; phase = pc["coefficient_channels"]
     for Ly in range(24):
@@ -105,7 +113,7 @@ def structure(w):
     assert np.count_nonzero(v0) == 1 and v0[BOS] == 1.0
     oi, ov = w.sparse(0, "o_proj"); s = oi[:, 0] == xs
     assert s.sum() == 1 and oi[s, 1][0] == 4 * 64 + pc["bos_value_lane"] and ov[s][0] == 1.0
-    return dict(Q=Q, K=K, G=float(G), ONE=ONE, LMQ=LMQ, BOS=BOS, MNPE=MNPE, MEME=MEME,
+    return dict(Q=Q, K=K, G=float(G), ONE=ONE, LMQ=LMQ, BOS=BOS, MNPE=MNPE, MEME=MEME, end_sink=end_sink,
                 MQB=MQB, ADRB=ADRB, xs=xs, phase=phase)
 
 
@@ -205,6 +213,11 @@ def main():
         print("PROOF_RESULT: INCONCLUSIVE weight dump sha256 %s != expected %s" % (sha, args.expect_sha)); sys.exit(1)
     w = W(args.weights)
     S = structure(w); l8_clear_and_l10_rotation(w, S)
+    if S["end_sink"]:
+        A = dict(A, SINK_MIN_DELTA=1,
+                 END_SINK="END rows (MID_END=1, no G_MEME/ADRB/MBYTE) are sink-class keys, K/V == BOS; "
+                          "the nearest END sink is <= 24 tokens before any load row (rows 0..8: previous END, "
+                          "rows 15..23: previous END)")
     G, Q, K = S["G"], S["Q"], S["K"]
     G2 = G * G
     E, Ecomp, zeta = spline_eps(w, S, A)          # [NPOS, 8]
@@ -375,7 +388,9 @@ def main():
     print("PROOF_RESULT: PROVEN " + json.dumps(dict(tier=args.tier, pq=[lo, hi], a_min_fail_age=summ["a_first_fail_min_age"],
           c_min_fail_sink=summ["c_first_fail_min_sink"], bos_only_first_fail=summ["c_bos_only_first_fail"],
           gap_ok=summ["gap_ok"], minhit=round(float(min_hit_margin), 1), minsink=round(float(min_sink_margin), 1),
-          maxE20k=summ["compensation"]["max_E_le_20000"], sha=sha[:12]), default=str))
+          maxE20k=summ["compensation"]["max_E_le_20000"], maxEall=summ["compensation"]["max_E_all"],
+          end_sink=S["end_sink"], c_zero_read_guaranteed_within_24=(s_star_global > 24) if S["end_sink"] else None,
+          sha=sha[:12]), default=str))
 
 
 if __name__ == "__main__":
