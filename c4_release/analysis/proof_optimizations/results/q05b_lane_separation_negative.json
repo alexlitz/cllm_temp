@@ -1,0 +1,9 @@
+{
+ "ok": false,
+ "why": "mean over the lane axis",
+ "runs": [],
+ "seconds": 0.8119921684265137,
+ "snapshot": "b470686bad62a550bcd80ffaa26d2691c5891f04418c546c47e72328e2620ad6",
+ "npz": "5937e1cb8dde6e66983ceb89ed61455b6191ac9254c118ab9a85e3bcd9a61c6c",
+ "torch": "2.10.0+cu128"
+}

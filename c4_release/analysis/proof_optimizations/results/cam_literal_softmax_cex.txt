@@ -1,0 +1,3 @@
+dup  cell.read 7  literal softmax 6.0
+miss cell.read 0  literal softmax 5.0
+uniq cell.read 7  literal softmax 7.0

@@ -1,0 +1,39 @@
+{
+ "program": "\nint main() {\n  int i; int s;\n  i = 0; s = 0;\n  while (i < 3) { printf(\"%d\\n\", i); s = s + i * 7; i = i + 1; }\n  return s;\n}\n",
+ "k": 1,
+ "serial_steps": 125,
+ "first_divergence": {
+  "step": 24,
+  "lane0_op": "13",
+  "lane1_op": "33",
+  "lane0": {
+   "batched": [
+    27,
+    4194272,
+    4194288,
+    0
+   ],
+   "serial": [
+    27,
+    4194272,
+    4194288,
+    0
+   ]
+  },
+  "lane1": {
+   "batched": [
+    28,
+    4194272,
+    4194288,
+    0
+   ],
+   "serial": [
+    28,
+    4194272,
+    4194288,
+    2
+   ]
+  }
+ },
+ "fp32_has_io_intercept": true
+}
