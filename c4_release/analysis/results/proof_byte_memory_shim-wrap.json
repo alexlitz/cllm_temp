@@ -1,0 +1,71 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "match_lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "match_temp": 40.0,
+  "dtype": "torch.float64",
+  "footprint": 21
+ },
+ "S1 ByteCells == flat bytes, all sequences len<=2, FULL domain incl. wrap: stores at 2^32-4..3, reads everywhere": {
+  "ok": false,
+  "sequences": 1641,
+  "reads": 32820,
+  "wrong": 1612,
+  "first": {
+   "len": 1,
+   "seq": [
+    [
+     "w",
+     "0xfffffffd",
+     "336794129"
+    ]
+   ],
+   "read": "0x0",
+   "got": "0x0",
+   "want": "0x14"
+  }
+ },
+ "S1 ByteCells == flat bytes, FULL domain incl. wrap": {
+  "ok": true,
+  "wrong": 1612,
+  "first": {
+   "len": 1,
+   "seq": [
+    [
+     "w",
+     "0xfffffffd",
+     "336794129"
+    ]
+   ],
+   "read": "0x0",
+   "got": "0x0",
+   "want": "0x14"
+  }
+ }
+}

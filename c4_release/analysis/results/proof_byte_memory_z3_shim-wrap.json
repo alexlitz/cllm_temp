@@ -1,0 +1,64 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "temp": 40.0
+ },
+ "z3_version": "5.4.1",
+ "ZH shim step, AS WRITTEN, full domain, word store (EXPECT-SAT: wrap defect)": {
+  "result": "sat",
+  "expect": "sat",
+  "ok": true,
+  "seconds": 0.41,
+  "model": {
+   "a": "0",
+   "c": "4294967295",
+   "P": "K(BitVec(32), True)",
+   "Mn": "K(BitVec(32), 0)",
+   "M": "Store(Store(Store(K(BitVec(32), 31), 0, 0), 4294967295, 0),\n      1,\n      255)",
+   "Cv": "K(BitVec(32), 536805376)",
+   "n": "4"
+  }
+ },
+ "ZH shim step, AS WRITTEN, full domain, byte store (EXPECT-SAT: wrap defect)": {
+  "result": "sat",
+  "expect": "sat",
+  "ok": true,
+  "seconds": 0.33,
+  "model": {
+   "a": "0",
+   "c": "4294967295",
+   "P": "K(BitVec(32), True)",
+   "Mn": "K(BitVec(32), 0)",
+   "M": "Store(K(BitVec(32), 0), 0, 2)",
+   "Cv": "K(BitVec(32), 512)",
+   "n": "1"
+  }
+ }
+}

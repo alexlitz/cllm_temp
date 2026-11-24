@@ -1,0 +1,51 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "match_lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "match_temp": 40.0,
+  "dtype": "torch.float64",
+  "footprint": 21
+ },
+ "E8 cell on the row log == flat bytes, all sequences len<=4, wrap window 2^32-2..1": {
+  "ok": true,
+  "window": [
+   "0xfffffffe",
+   "0xffffffff",
+   "0x0",
+   "0x1"
+  ],
+  "choices_per_op": 16,
+  "first_op_shard": "0/4",
+  "sequences": 17476,
+  "word_reads_through_cell": 174760,
+  "wrong": 0,
+  "first": null,
+  "seconds": 118.2
+ }
+}

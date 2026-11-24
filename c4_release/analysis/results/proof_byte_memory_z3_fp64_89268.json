@@ -1,0 +1,46 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "temp": 40.0
+ },
+ "z3_version": "5.4.1",
+ "ZO[fp64] (a+k) mod 2^32: every intermediate exact, k=0..3": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 14.76
+ },
+ "ZO[fp64] (a+k) mod 2^32 == BV add, k=0..3": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 22.63
+ }
+}

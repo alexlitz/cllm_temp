@@ -1,0 +1,76 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "temp": 40.0
+ },
+ "z3_version": "5.4.1",
+ "ZD[fp64] load x exact": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.06
+ },
+ "ZD[fp64] x*inv256 exact": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.16
+ },
+ "ZD[fp64] floor(x*inv256) == x>>8": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.46
+ },
+ "ZD[fp64] -256*nx exact": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.13
+ },
+ "ZD[fp64] x + (-256*nx) exact": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.48
+ },
+ "ZD[fp64] x - 256*floor(x/256) == x & 255": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 3.54
+ },
+ "ZD[fp64] one decompose round, unstaged: byte == x & 255 and carry-down == x >> 8": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 4.67
+ }
+}

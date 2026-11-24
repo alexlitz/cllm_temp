@@ -1,0 +1,88 @@
+{
+ "constants": {
+  "place": [
+   1.0,
+   256.0,
+   65536.0,
+   16777216.0
+  ],
+  "offset": [
+   0.0,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "inv256": 0.00390625,
+  "neg256": -256.0,
+  "gate": [
+   1.0,
+   -1.0
+  ],
+  "lanes": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "temp": 40.0
+ },
+ "z3_version": "5.4.1",
+ "ZA score == 8 <=> address equal (all a, q in 2^32)": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.01
+ },
+ "ZA score <= 8": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.0
+ },
+ "ZG rows 1..3 active (hi > 0.5) <=> wact=1 and SC=0": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.01
+ },
+ "ZI inductive step: (cellread(x) == flat[x]) is preserved by any store, any x": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.23
+ },
+ "ZI base: empty row log reads 0 == zero-filled flat memory": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.0
+ },
+ "ZH shim step, AS WRITTEN, no-wrap domain (store a+n <= 2^32, read c <= 2^32-4): invariant preserved": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 16.4
+ },
+ "ZH shim step with a MODULAR refresh range, full domain: invariant preserved": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 3.01
+ },
+ "ZH as-written refresh misses a cell only if the store wraps or the read window wraps": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 3.4
+ },
+ "ZH base: no cells, zero bytes": {
+  "result": "unsat",
+  "expect": "unsat",
+  "ok": true,
+  "seconds": 0.0
+ }
+}
