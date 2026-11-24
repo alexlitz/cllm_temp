@@ -1,7 +1,7 @@
 # Status map — tests and proofs for every claim (2026-11-23)
 *[draft — AI-written, pending review]*
 
-Snapshot **v4, 2026-11-23 21:20 local** (v1 18:30, v2 19:00, v3 21:10). Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
+Snapshot **v5, 2026-11-23 21:45 local** (v1 18:30 … v4 21:20). Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
 items, one table per canonical model. Packages tested ("current"):
 
 | model | package | build id |
@@ -21,7 +21,7 @@ TEST) · UNTESTED. **Proof:** PROVEN (method, domain) · QUEUED · BATTERY-only 
 |---|---|---|---|---|---|---|---|
 | llmvm-qwen2.5-0.5b | 23 | 12 | 2 | 4 (Q13 rerun 62%, all pass) | 0 | 5 | Q1, Q2, Q3 (smoke 5/5), Q4 (package battery 11/11) |
 | llmvm-fp64 | 25 | 22 | 1 | 1 | 1 | 0 | F1, F4, F5 (4 of 7), F6, F7, F16, F19 |
-| llmvm-fp32 | 20 | 15 | 0 | 0 | 1 | 4 | S1, S4, S5, S8, S15 (1096 + 88) |
+| llmvm-fp32 | 20 | 15 | 0 | 0 | 1 | 4 | S1, S4, S5, S8, S12, S15 (1096 + 88) |
 | cross-cutting | 4 | 1 | 0 | 0 | 1 | 2 | — |
 
 (Each row is counted once, by its most recent completed result; "re-run QUEUED" counts rows whose
@@ -107,7 +107,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | F2 | Full ISA incl. softmax1 log-sink divide | PASS via corpus (below) | own-forward emulator ≡ step PROVEN Z3 TV, 25 ops (DIV/MOD b≤32,768) [^p-fast]; composed step QUEUED [^p-step]; exhaustive divide (11-13) STALE re-run QUEUED [^p-gap] | — |
 | F3 | Vanilla carrier: 86/88 on 3 gates (0.5B engine retargeted) | PASS 11-23 a28384f7 (`loop_sum_0/1` fail at step 377) | NONE | re-vendor END-park engine |
 | F4 | Self-hosts: 20.93M steps 4-way; one-liner 19,815 steps | **PASS today** ×3: one-liner 19,815 steps; if/else 67,092 steps; while-loop 76,478 steps — bytecode == host mod 2^32, programs exit 42/10/45 [^f4]; 20.93M chain not re-run (~7 h) | NONE | — |
-| F5 | Emulation A own-forward 6/6 (loop gate) | PASS 11-23 9b9c9469; **re-PASS today** straightline, branch, cmpmix, callchain (queue); loopsum, array, divide RUNNING [^f5] | emulator ≡ machine PROVEN Z3 TV except 3 op corners — corners REFUTED concretely (`fastpath-ownforward-cex`, item 7) | add corner programs |
+| F5 | Emulation A own-forward 6/6 (loop gate) | PASS 11-23 9b9c9469; **re-PASS today** straightline, branch, cmpmix, callchain; **first-ever PASS of `divide`** (59 rows + 19 writes, 616,810 machine steps); loopsum, array RUNNING [^f5] | emulator ≡ machine PROVEN Z3 TV except 3 op corners — corners REFUTED concretely (`fastpath-ownforward-cex`, item 7) | add corner programs |
 | F6 | Emulation B depth 2 (14,716 steps, new emulator) | **re-PASS today** (`tests/test_selfemu.py` 5/5 incl. stage B machine, 38 s); first 11-23 32931275 | NONE | — |
 | F7 | Emulation C depth 3 (1,437,850 steps, exit 15) | **re-PASS today** (exit 15, 2,837 s, queue); first 11-23 32931275 | NONE | depth-3 ALU programs on machine UNTESTED |
 | F8 | Emulation D host-embed (placement mechanisms; 14/14 in 0.5B) | PASS 11-23 a28384f7 | host placement re-run QUEUED [^p-gap] | — |
@@ -144,7 +144,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | S9 | Emulation C depth 3 | UNTESTED (not attempted) | NONE | port rewritten emulator |
 | S10 | Emulation D host-embed: static fit only | UNTESTED (queued per matrix) | NONE | — |
 | S11 | SGD: "same family, not applied" | UNTESTED | NONE | — |
-| S12 | Doom: 100,000 translated steps exact (28.6/s, 32 threads) | PASS 11-21 9490844b; runner + limb hashes unchanged today (smoke 200 steps PASS, 12.7/s at 2 threads); QUEUED 100K | NONE | — |
+| S12 | Doom: 100,000 translated steps exact (28.6/s, 32 threads) | **re-PASS today** 100,000/100,000 steps, no divergence, stdout equal, 28.7 steps/s at 2 threads, 3,495 s (runner c229e6fe, limb cff4d9c3 — same as 11-21); first 11-21 9490844b | NONE | — |
 | S13 | Doom: byte shim window across doom step 22,050,000 (14,665 steps) | PASS 11-23 | fp32 shim proof QUEUED [^p-byte] | chain from step 0 |
 | S14 | Throughput 43.1–44.5 steps/s | PASS 11-18; not re-measurable under load | n/a | — |
 | S15 | Corpus 1096/1096 exit+stdout (2,307 s) | **re-PASS today** 1096/1096 (3,313 s) and 88/88; first 11-21 218b8934 | NONE | — |
@@ -195,13 +195,13 @@ CPU at 2 threads unless marked GPU; timeouts = measured rate × items with a ×2
 | fp64-ownforward-callchain | PASS 11-23 20:25 | 7,200 s | 638 s — fp64-ownforward-callchain passed (callchain: PASS (real 39 steps; emulator 283518 machine-steps, 630s wall; tr |
 | fp64-ownforward-loopsum | RUNNING | 21,600 s | 5,437 s unloaded |
 | fp64-ownforward-array | RUNNING | 43,200 s | 12,295 s unloaded |
-| fp64-ownforward-divide | RUNNING | 43,200 s | never run on fp64 |
+| fp64-ownforward-divide | PASS 11-23 21:16 | 43,200 s | 1163 s — fp64-ownforward-divide passed (divide: PASS (real 59 steps; emulator 616810 machine-steps, 1155s wall; trace = |
 | fp32-corpus88 | PASS 11-23 20:13 | 3,600 s | 203 s — fp32-corpus88 passed (1 passed in 195.83s (0:03:15)) |
 | fp32-corpus1096 | PASS 11-23 21:12 | 10,800 s | 3318 s — full corpus 1096/1096 exit+stdout exact vs reference; 3313s |
 | fp32-selfhost-oneliner | PASS 11-23 20:24 | 3,600 s | 889 s — fp32-selfhost passed (1 passed in 885.78s (0:14:45)) |
 | fp32-selfhost-ifelse | PASS 11-23 21:03 | 10,800 s | 2653 s — self-host ifelse: 67092 machine steps, bytecode == host (34 words mod 2^32), compiled program exits 10; 2646s |
 | fp32-selfemu-depth2 | PASS 11-23 21:08 | 21,600 s | 1096 s — fp32-selfemu-depth2 passed (4 passed in 1093.37s (0:18:13)) |
-| fp32-doom-100k | RUNNING | 21,600 s | 12.7 steps/s at 2 threads (smoke) -> ~7,900 s |
+| fp32-doom-100k | PASS 11-23 21:38 | 21,600 s | 3495 s — fp32-doom-100k passed (  "ok": true,) |
 | minparam-census | PASS 11-23 18:18 | 900 s | 42 s — census fp64 21/217/444, fp32 26/332/2418 |
 | q05b-smoke | PASS 11-23 20:14 | 5,400 s | 124 s — q05b-smoke passed (5 passed in 114.21s (0:01:54)) |
 | q05b-battery-gpu | PASS 11-23 21:12 | 7,200 s | 94 s — battery shard 0/1: 11 passed, 0 skipped of 11 (1820 frame tokens, 84s) on weights 5bccf8bbd5c2 |
