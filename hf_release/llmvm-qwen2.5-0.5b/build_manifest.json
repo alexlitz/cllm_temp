@@ -1,5 +1,5 @@
 {
- "build": "v2: END-park (autonomous_qwen05b_divmod_endpark.build(version=2), phase compensation horizon 32767, divide step gain 512, fetch CAM phase compensation, exact L2 divide operand setup, MNP-marker memory flags, END-row zero sinks)",
+ "build": "v2: END-park (autonomous_qwen05b_divmod_endpark.build(version=2), phase compensation horizon 32767, divide step gain 512, fetch CAM phase compensation + instruction-entry ROLE veto, exact L2 divide operand setup, MNP-marker memory flags, END-row zero sinks)",
  "version": 2,
  "config": {
   "hidden_size": 896,
@@ -16,17 +16,17 @@
  "dtype": "torch.float32",
  "channels_used": 895,
  "end_parks": 12,
- "state_dict_sha256": "51047f7a266a89f14eb4e72248b2e82388b9ea2bda8009be9af4a5d26450d2f0",
+ "state_dict_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
  "total": 494032768,
- "nonzero": 915989,
+ "nonzero": 915996,
  "torch": "2.10.0+cu128",
  "transformers": "4.57.6",
- "build_seconds": 21.7,
+ "build_seconds": 19.3,
  "sparse_export": {
   "path": "weights/llmvm_qwen05b.sparse.npz",
-  "bytes": 1671050,
-  "nonzero": 915989
+  "bytes": 1671065,
+  "nonzero": 915996
  },
  "sparse_reload_hash_matches": true,
- "peak_rss_mib": 3975.3
+ "peak_rss_mib": 3981.2
 }

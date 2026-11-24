@@ -44,6 +44,7 @@ def test_v1_reproducible_and_v2_is_the_package():
     # fix 5: fetch CAM phase-compensated with the same spline as the memory CAM
     assert vm.fetch_phase_compensation['horizon'] == vm.phase_compensation['horizon']
     assert vm.fetch_phase_compensation['added_ffn_units'] == {0: vm.phase_compensation['knots'] + 2, 1: 176}
+    assert len(vm.instruction_entry_role_veto['role_lanes']) == 7
     # fix 4: exact-zero OFF gates
     assert vm.step_gain == 512
     assert float(torch.nn.functional.silu(torch.tensor(-vm.step_gain / 4.))) == 0.0

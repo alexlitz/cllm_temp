@@ -67,6 +67,7 @@ def _anchor_parks_on_end(vm):
 #   4. divide step units at the smallest gain whose OFF gates are exact fp32 zeros, and an
 #      L2 operand setup whose products are exact in every summation order (GPU/COO fix).
 #   5. the instruction-fetch CAM RoPE-compensated like the memory CAM (fetch reach 32,767).
+#      plus a ROLE veto on the instruction-entry flag (no generated row is a fetch key).
 V1_HORIZON = 20000
 DEFAULT_VERSION = 2
 
@@ -86,6 +87,7 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION):
     if version >= 2:
         assert phasecomp
         _FX.apply_fetch_phase_compensation(vm, _DIVMOD, _PC)
+        _FX.apply_instruction_entry_role_veto(vm, _DIVMOD)
         _FX.apply_mnp_sink_fix(vm, _DIVMOD)
         _FX.apply_end_sink(vm, _DIVMOD)
     vm.version = version
