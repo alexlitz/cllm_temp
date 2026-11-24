@@ -20,12 +20,12 @@ TEST) · UNTESTED. **Proof:** PROVEN (method, domain) · QUEUED · BATTERY-only 
 | | rows | PASS | FAIL | STALE | RUNNING | UNTESTED / n.a. | of the PASS rows, re-confirmed today on the current package |
 |---|---|---|---|---|---|---|---|
 | llmvm-qwen2.5-0.5b | 23 | 12 | 2 | 4 (Q13 rerun 72%, all pass) | 0 | 5 | Q1, Q2, Q3 (smoke 5/5), Q4 (package battery 11/11), Q14 (package 88/88) |
-| llmvm-fp64 | 25 | 22 | 1 | 1 | 1 | 0 | F1, F4, F5 (4 of 7), F6, F7, F16, F19 |
+| llmvm-fp64 | 25 | 22 | 1 | 1 | 1 | 0 | F1, F4, F5 (6 of 7 gates incl. first `divide`), F6, F7, F16, F19 |
 | llmvm-fp32 | 20 | 15 | 0 | 0 | 1 | 4 | S1, S4, S5, S8, S12, S15 (1096 + 88) |
 | cross-cutting | 4 | 1 | 0 | 0 | 1 | 2 | — |
 
-(Each row is counted once, by its most recent completed result; "re-run QUEUED" counts rows whose
-PASS is being re-checked against the current package. Proof results are in the tables, not counted here.)
+(Each row is counted once, by its most recent completed result; the last column lists PASS rows
+whose backing test was re-run today against the current package. Proof results are in the tables, not counted here.)
 
 **FAIL / REFUTED / UNSOUND, all models:**
 
