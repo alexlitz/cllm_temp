@@ -73,9 +73,10 @@ Status legend as INTERP_PROOF_COVERAGE.md: ✅ done · 🟡 partial/battery-only
 |---|---|---|---|---|---|
 | G0-G5 (Z3) | the invariant lemmas of §2, each rule's necessity for Inv (sat counter-models), sanity model sat | unbounded histories; st/wr/lw/membership uninterpreted | Z3 | `compaction_z3.py` / `05b-compaction-z3-invariant` | ✅ PROVEN |
 | G0-G5 (Lean) | same lemmas, Lean 4 core, no sorry, no sorryAx | unbounded histories, any address type | LEAN | `compaction_lean.lean`, `run_lean.sh` / `05b-compaction-lean-invariant-r2` (the first record `...-lean-invariant` REFUTED rc=134 is the queue's address-space-limit bug: Lean could not create a thread) | ✅ PROVEN |
+| G6 sink distance (Lean) | the maximal store run ending at L and the non-store frame before it are in every Inv context (nearest zero sink at the same distance as in the full history) | unbounded histories | LEAN | `compaction_lean.lean` `sink_run_kept` / `05b-compaction-lean-invariant-r3` | ✅ PROVEN |
 | Lemma B (code ⇒ Closure) | the real `select_frames` never asserts, satisfies R1(tail>=2)/R2/R3/R4/seed, equals the block characterisation, idempotent | every context over indices 1..n, n <= 12, every {absent, non-store, stale, live} pattern satisfying J0-J2, tail 2 and 3: 5,322,240 contexts | EXH | `check_select.py` / `05b-compaction-select-closure-n12` | ✅ PROVEN (bounded n; unbounded by code inspection, below) |
 | trace BMC, real selection | reads at 13 byte addresses + HALT decision equal the full history, no Poison, J0-J3, for every compaction schedule | full symset (10 symbols, overlapping word/byte stores, SI/SC early keys) depth <= 7, tail 3 / tail 2 | BMC | `check_traces.py --part full3/full2` / `05b-compaction-bmc-traces-full-tail3`, `...-full-tail2` | FULL_STATUS |
-| trace BMC, deep | same property | 5 symbols depth <= 9, tails 3 and 2, 5 first-symbol shards; + R4 unnecessary without stores to bytes 0..3 | BMC | `check_traces.py --part deep --deep-depth 9 --shard i/5` / `05b-compaction-bmc-traces-deep9-{0..4}of5` | DEEP_STATUS |
+| trace BMC, deep | same property | 5 symbols depth <= 9, tails 3 and 2, 5 first-symbol shards; + R4 unnecessary without stores to bytes 0..3 | BMC | `check_traces.py --part deep --deep-depth 9 --shard i/5` / `05b-compaction-bmc-traces-deep9-{0..4}of5` | ✅ PROVEN (5/5 shards) |
 | checker teeth | tail=1, -R2, -R3, -R4 each produce a counterexample; seed clause reported | full symset depth <= 6 | BMC | `05b-compaction-bmc-traces-mutants` | ✅ PROVEN |
 | end-to-end, real driver | real `run_longrun` + real `select_frames`, absmachine as the model, emits exactly the ISA-oracle stream; 4 configs (compact every 1/2/3 frames, tail 2/3) | all 137,560 programs of 1..4 instructions over a 19-symbol alphabet (+HALT) — 102,821 halt within 40 steps; 411,284 runs, 248,486 compactions | EXH | `check_programs.py --mode exhaustive --max-len 4 --shard i/8` / `05b-compaction-programs-exh-len4-{0..7}of8` | ✅ PROVEN (8/8 shards) |
 | end-to-end, length 5 | same | all 2,613,659 programs of 1..5 instructions (1,811,438 halt within 40 steps; 7,245,752 runs, 7,810,376 compactions), 32 shards | EXH | `check_programs.py --max-len 5 --shard i/32` / `05b-compaction-programs-exh-len5-{00..31}of32` | ✅ PROVEN (32/32 shards) |
@@ -197,6 +198,28 @@ drives the real `run_longrun` code, so this bookkeeping is inside the checked do
 **Not covered.** Programs > 65,536 instructions (fetch aliasing); initial data
 segments / I/O opcodes (not in this build); the `tail` argument < 2 (refuted, §6).
 
+## 5b. Against the memory-read frontiers (docs/PROOF_05B_MEMORY_READ_PATH.md)
+
+The memory-read proof (branch `proof/05b-memory-read-path`, jobs `05b-memread-*`)
+proves the L22 MEM CAM only inside frontiers: (a) winning key age < 11,958 tokens
+(robust 11,392) at query positions < 20,066; (b) latest-wins only for same-byte keys
+>= 700 (robust 1,400) tokens apart; (c) an unwritten byte reads zero only while the
+nearest zero sink is < 1,231 (robust 1,181) tokens back; nothing past ~22,067. Does
+compaction keep reads inside them? `frontier_check.py` instruments every byte read of
+absmachine on the context the model actually sees, through the real driver, full
+history vs compacted (results/frontier_check.json):
+
+| frontier | preserved by compaction? | why / counterexample |
+|---|---|---|
+| (a) key age, query position, 22,067 horizon | **yes, with the default trigger** | the driver compacts before `ctx + 35 >= compact_tokens` and stops with `live_set_too_large` otherwise, so every context (hence every key age and query position) is < `compact_tokens` = 9,000 < 11,392. Not true if a caller sets `compact_tokens` > 11,392, nor in the testing mode with `compact_tokens=10**9`. Measured: `dup_gap_shrinks` full history max key age 9,840 → compacted 4,695, max context 8,969. |
+| (b) duplicate gap >= 700 | **no** | Selection removes frames *between* two kept stores, so two same-byte keys that were far apart can become close. Shape `dup_gap_shrinks`: `IMM 0x200; PSH; IMM 0x11223344; SI; NOP×25; IMM 0x200; PSH; IMM 0xAB; SC; NOP×280; IMM 0x200; LC; HALT`. The SI frame stays live (bytes 0x201-0x203) and the SC frame is live (0x200); the NOPs are dropped. Gap of the two 0x200 keys: 1,015 tokens in the full history → **140** after the default compaction at 9,000 tokens; the LC read is then outside the proven region. Short variant `dup_gap_short` (20 NOPs, compaction every 3 frames): 840 → 140. Real-weights run of the short variant: queue `05b-compaction-real-dupgap` (BATTERY) — DUPGAP_STATUS. Context: the *uncompacted* machine already produces sub-700 same-byte gaps in ordinary code (any store followed within 20 frames by another store to the same byte, e.g. `overlap`, 140 tokens), and the real model passes those (§6 battery). Compaction cannot produce a gap below 35 tokens (kept frames are whole 35-token blocks), which uncompacted runs also reach. So compaction adds no new *kind* of context, but it can move a given program's read from inside (b) to outside it. |
+| (c) nearest zero sink < 1,231 | **yes, exactly** | Lemma **G6** (`sink_run_kept`, Lean): in every Inv context the maximal run of store frames ending at the last frame, and the non-store frame before it, are all present, contiguous. So the distance from the next query back to the nearest zero sink (that frame's row 33, or the prompt/BOS when the run reaches frame 1) is identical to the full history's. Measured: identical maxima on all four shapes. The failing shape from the memory-read proof (`IMM 0x4FF; PSH×35; LC`, 1,227 tokens to the nearest sink in our position model) is a base-model limit; compaction neither causes nor fixes it. |
+
+So the theorem of §2 transfers to the real model only on contexts where (b) holds or
+where latest-wins at shorter gaps holds by battery; this is now an explicit
+assumption of the composition (N1-b). (a) and (c) need no extra assumption beyond the
+default trigger.
+
 ## 6. Adversarial search
 
 No counterexample to the real rules was found anywhere. Each weakening of the rules
@@ -246,7 +269,7 @@ Proposed section for `docs/INTERP_PROOF_COVERAGE.md`:
 ### X. `c4_min/autonomous_longrun.py` — 0.5B frame-selection compaction (docs/PROOF_05B_COMPACTION.md)
 | item | EXH | HYP | SUP | Z3 | LEAN |
 |---|---|---|---|---|---|
-| invariant G0-G5 (selection + append preserve Inv; reads equal full history), unbounded length | ➖ | ➖ | ➖ | ✅ 05b-compaction-z3-invariant | ✅ 05b-compaction-lean-invariant-r2 |
+| invariant G0-G5 (selection + append preserve Inv; reads equal full history), unbounded length | ➖ | ➖ | ➖ | ✅ 05b-compaction-z3-invariant | ✅ 05b-compaction-lean-invariant-r2, -r3 (+G6) |
 | real select_frames ⇒ Closure (Lemma B) | ✅ n<=12 (5.3M contexts); unbounded by code inspection | ➖ | ➖ | ➖ | ❌ |
 | trace BMC over all compaction schedules | ✅ depth<=7 full symset; depth<=9 deep symset (see doc for queue status) | ➖ | ➖ | ➖ | ➖ |
 | real driver end-to-end vs ISA oracle (absmachine as model) | ✅ all 2,613,659 programs <=5 instr (37 queue shards) | ➖ | ➖ | ➖ | ➖ |
