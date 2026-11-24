@@ -31,6 +31,20 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 ## Goal list (ordered)
 
 ### G1 — Autonomous 0.5B VM
+- **Frozen centered-parking composition (`b0e16c9b`, results `92014ee1`):
+  88/88 corpus programs byte-exact**, all 3,718 frames / 130,218 checked tokens,
+  63,764 physical forwards over 29 batches, 1,584.69 seconds generation time.
+  The separate retained-ISA/DIV/MOD gate passes **169/169** programs,
+  1,747 frames / 61,314 tokens. Both use the stock 24-layer, 494,032,768-parameter
+  model with 894 residual channels and at most 4,102 FFN units. This checkpoint
+  combines exact normalization, unsigned DIV/MOD, memory phase compensation,
+  and a parking-query rotation bounded to positions 0–20,000; its longest
+  measured corpus input plus output is 16,135 positions. All 71 original
+  baseline passes retain identical token streams; all 17 original nonpasses
+  now pass. Saved complete traces, dual-reference postrun checks, and source
+  manifests are in `AUTONOMOUS_COMBINED_VM.md` and `combined_completion.json`.
+  These results are separate from the newer END-park release and its operand
+  battery; they do not certify arbitrary operands or unbounded history.
 - **1,096-program full corpus (2026-11-21): 1,070/1,096 byte-exact (97.6%)**
   through the genuine AR loop on the phasecomp build — the same seeded
   generator as the fp64 (1,096/1,096, 175 s) and fp32 runs; 655,634 physical
