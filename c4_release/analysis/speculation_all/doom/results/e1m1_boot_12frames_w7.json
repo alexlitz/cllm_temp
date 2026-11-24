@@ -1,0 +1,187 @@
+{
+ "what": "sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) on the shipped fp64 machine from boot: signed-divide translated stream; lanes call CleverVM.step; I/O per lane through the serial boundary code + the interactive host rules as checked seam state",
+ "image": {
+  "n_code": 574721,
+  "n_data": 35280,
+  "data_base": 65536,
+  "stack_top": 268435456,
+  "mem_size": 269484032,
+  "n_argc": 125,
+  "sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8"
+ },
+ "boot_digest": "32099ee3a21748375f94b5e02f7cab6152023ff973ea2966c9e73a2bb8703b2c",
+ "translated_instructions": 894559,
+ "B": 256,
+ "K": 200,
+ "workers": 7,
+ "rounds": 8487,
+ "tamper": null,
+ "steps_drafted": 434534400,
+ "accepted_steps": 434534400,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 1541525,
+ "verified_stdout_bytes": 1540780,
+ "draft_stdout_bytes": 1540780,
+ "verified_stdout_equals_draft": true,
+ "frames_verified": 12,
+ "frames_equal_committed": 12,
+ "frames_with_committed_reference": 12,
+ "frames": [
+  {
+   "frame": 0,
+   "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "committed_c4vm32_sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "equals_committed": true,
+   "verified_by_wall_s": 1692.6,
+   "wall_since_previous_frame_s": 1692.6,
+   "verified_steps_at_round_end": 224512000
+  },
+  {
+   "frame": 1,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 1837.9,
+   "wall_since_previous_frame_s": 145.4,
+   "verified_steps_at_round_end": 243814400
+  },
+  {
+   "frame": 2,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 1984.6,
+   "wall_since_previous_frame_s": 146.7,
+   "verified_steps_at_round_end": 263065600
+  },
+  {
+   "frame": 3,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2133.1,
+   "wall_since_previous_frame_s": 148.5,
+   "verified_steps_at_round_end": 282009600
+  },
+  {
+   "frame": 4,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2278.3,
+   "wall_since_previous_frame_s": 145.2,
+   "verified_steps_at_round_end": 301056000
+  },
+  {
+   "frame": 5,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2423.6,
+   "wall_since_previous_frame_s": 145.4,
+   "verified_steps_at_round_end": 320000000
+  },
+  {
+   "frame": 6,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2573.7,
+   "wall_since_previous_frame_s": 150.1,
+   "verified_steps_at_round_end": 338892800
+  },
+  {
+   "frame": 7,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2731.2,
+   "wall_since_previous_frame_s": 157.6,
+   "verified_steps_at_round_end": 357836800
+  },
+  {
+   "frame": 8,
+   "sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c",
+   "committed_c4vm32_sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c",
+   "equals_committed": true,
+   "verified_by_wall_s": 2883.9,
+   "wall_since_previous_frame_s": 152.7,
+   "verified_steps_at_round_end": 377139200
+  },
+  {
+   "frame": 9,
+   "sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21",
+   "committed_c4vm32_sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21",
+   "equals_committed": true,
+   "verified_by_wall_s": 3044.0,
+   "wall_since_previous_frame_s": 160.1,
+   "verified_steps_at_round_end": 396236800
+  },
+  {
+   "frame": 10,
+   "sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724",
+   "committed_c4vm32_sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724",
+   "equals_committed": true,
+   "verified_by_wall_s": 3193.4,
+   "wall_since_previous_frame_s": 149.5,
+   "verified_steps_at_round_end": 415385600
+  },
+  {
+   "frame": 11,
+   "sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd",
+   "committed_c4vm32_sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd",
+   "equals_committed": true,
+   "verified_by_wall_s": 3341.6,
+   "wall_since_previous_frame_s": 148.1,
+   "verified_steps_at_round_end": 434534400
+  }
+ ],
+ "wall_s": 3352.772785162553,
+ "draft_s": 3123.110961534083,
+ "accepted_steps_per_s": 129604.48793995217,
+ "draft_steps_per_s": 139135.11410640215,
+ "verify_cpu_s": [
+  2753.237052993849,
+  2692.983243636787,
+  2719.088144674897,
+  2743.5257669240236,
+  2758.1463476978242,
+  2740.5861974172294,
+  2785.642952984199
+ ],
+ "worker_peak_rss_mib": [
+  588.8359375,
+  587.109375,
+  588.18359375,
+  596.75,
+  588.9609375,
+  596.51953125,
+  588.36328125
+ ],
+ "main_peak_rss_mib": 873.390625,
+ "host_start": {
+  "loadavg": [
+   87.91650390625,
+   95.095703125,
+   99.0546875
+  ],
+  "time": "2026-11-24T15:24:46",
+  "nvidia_smi": [
+   "0, 2130 MiB, 100 %",
+   "1, 12479 MiB, 40 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   93.73876953125,
+   111.083984375,
+   115.1474609375
+  ],
+  "time": "2026-11-24T16:20:39",
+  "nvidia_smi": [
+   "0, 5724 MiB, 42 %",
+   "1, 12479 MiB, 66 %"
+  ]
+ }
+}
