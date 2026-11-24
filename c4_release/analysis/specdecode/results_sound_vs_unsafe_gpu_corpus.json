@@ -1,0 +1,390 @@
+[
+ {
+  "tag": "corpus_fp64_gpu_graph_sound",
+  "args": "corpus --machine fp64 --device cuda:0 --mode graph --B 4096 --K 64 --gate",
+  "nvidia_smi_before": {
+   "time": "20:03:01",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 100,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 66.5576171875
+  },
+  "waited_for_gpu_s": 0,
+  "physical_gpu": 1,
+  "exit": 0,
+  "wall_s": 8.1,
+  "stdout_tail": [
+   " \"accepted_per_s_verify\": 107641.03322819203,",
+   " \"accepted_per_s_e2e\": 45698.28547833892,",
+   " \"trace_criterion\": \"SOUND C0-C7: boot, per-step (pc,AX,SP,BP), seam registers + seam memory tied to the previous lane, lane-executable ops inside the program, verified halt, canonical lane state; PC in mega-image coordinates (base-relocated)\"",
+   "}",
+   "wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-specverify-ownforward/c4_release/analysis/specdecode/results_tier2_corpus_sv_corpus_fp64_gpu_graph_sound.json",
+   "PROOF_RESULT: PROVEN [fp64 cuda:0 graph B=4096 K=64] honest drafts under the DEFAULT sound rule (C0-C7): 1096/1096 programs accepted complete+halted, 84908/84908 steps accepted, 0 rejected, draft exit == corpus expected on 1096/1096; failures_by_check {}; verify 107641 acc-steps/s"
+  ],
+  "stderr_tail": "",
+  "nvidia_smi_after": {
+   "time": "20:03:09",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 100,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 63.63037109375
+  },
+  "results": {
+   "machine": "fp64",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 4096,
+   "K": 64,
+   "acceptance_rule": "sound",
+   "failures_by_check": {},
+   "t_host_checks_s": 0.141755985096097,
+   "graph_captured": true,
+   "capture_error": null,
+   "programs": 1096,
+   "packed": 1096,
+   "programs_accepted": 1096,
+   "programs_diverged": 0,
+   "programs_other": {
+    "compile_error": 0,
+    "draft_io": 0,
+    "draft_not_halted": 0
+   },
+   "draft_exit_ok": 1096,
+   "total_steps": 84908,
+   "accepted_steps": 84908,
+   "divergent_steps": 0,
+   "segments": 2075,
+   "t_draft_pack_s": 1.0692058186978102,
+   "memcheck": null,
+   "t_seed_s": 0.16207332350313663,
+   "t_run_s": 0.3916887603700161,
+   "t_compare_s": 0.09328892640769482,
+   "accepted_per_s_verify": 107641.03322819203,
+   "accepted_per_s_e2e": 45698.28547833892,
+   "contention": {
+    "gpus": [
+     "0, 100, 23908",
+     "1, 100, 16680"
+    ],
+    "compute_apps": 9,
+    "self_pid": 3891192
+   },
+   "trace_criterion": "SOUND C0-C7: boot, per-step (pc,AX,SP,BP), seam registers + seam memory tied to the previous lane, lane-executable ops inside the program, verified halt, canonical lane state; PC in mega-image coordinates (base-relocated)"
+  }
+ },
+ {
+  "tag": "corpus_fp64_gpu_graph_unsafe",
+  "args": "corpus --machine fp64 --device cuda:0 --mode graph --B 4096 --K 64 --unsafe-register-only-acceptance",
+  "nvidia_smi_before": {
+   "time": "20:03:09",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 100,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 63.63037109375
+  },
+  "waited_for_gpu_s": 0,
+  "physical_gpu": 1,
+  "exit": 0,
+  "wall_s": 8.1,
+  "stdout_tail": [
+   " \"t_compare_s\": 0.04195081628859043,",
+   " \"accepted_per_s_verify\": 132041.12549869422,",
+   " \"accepted_per_s_e2e\": 51527.21412460347,",
+   " \"trace_criterion\": \"UNSAFE register-only: per-step (pc,AX,SP,BP) vs the draft; seams, boot, halt and I/O trusted from the draft\"",
+   "}",
+   "wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-specverify-ownforward/c4_release/analysis/specdecode/results_tier2_corpus_sv_corpus_fp64_gpu_graph_unsafe.json"
+  ],
+  "stderr_tail": "",
+  "nvidia_smi_after": {
+   "time": "20:03:18",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 93,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 62.45849609375
+  },
+  "results": {
+   "machine": "fp64",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 4096,
+   "K": 64,
+   "acceptance_rule": "UNSAFE_register_only",
+   "failures_by_check": null,
+   "t_host_checks_s": 0.0,
+   "graph_captured": true,
+   "capture_error": null,
+   "programs": 1096,
+   "packed": 1096,
+   "programs_accepted": 1096,
+   "programs_diverged": 0,
+   "programs_other": {
+    "compile_error": 0,
+    "draft_io": 0,
+    "draft_not_halted": 0
+   },
+   "draft_exit_ok": 1096,
+   "total_steps": 84908,
+   "accepted_steps": 84908,
+   "divergent_steps": 0,
+   "segments": 2075,
+   "t_draft_pack_s": 1.0047861877828836,
+   "memcheck": null,
+   "t_seed_s": 0.14725641161203384,
+   "t_run_s": 0.45383485220372677,
+   "t_compare_s": 0.04195081628859043,
+   "accepted_per_s_verify": 132041.12549869422,
+   "accepted_per_s_e2e": 51527.21412460347,
+   "contention": {
+    "gpus": [
+     "0, 100, 23908",
+     "1, 100, 16680"
+    ],
+    "compute_apps": 9,
+    "self_pid": 3893681
+   },
+   "trace_criterion": "UNSAFE register-only: per-step (pc,AX,SP,BP) vs the draft; seams, boot, halt and I/O trusted from the draft"
+  }
+ },
+ {
+  "tag": "corpus_fp32_gpu_graph_sound",
+  "args": "corpus --machine fp32 --device cuda:0 --mode graph --B 4096 --K 64 --gate",
+  "nvidia_smi_before": {
+   "time": "20:03:18",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 65,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 62.45849609375
+  },
+  "waited_for_gpu_s": 0,
+  "physical_gpu": 1,
+  "exit": 0,
+  "wall_s": 13.5,
+  "stdout_tail": [
+   " \"accepted_per_s_verify\": 16235.938695961686,",
+   " \"accepted_per_s_e2e\": 13334.091240764732,",
+   " \"trace_criterion\": \"SOUND C0-C7: boot, per-step (pc,AX,SP,BP), seam registers + seam memory tied to the previous lane, lane-executable ops inside the program, verified halt, canonical lane state; PC in mega-image coordinates (base-relocated)\"",
+   "}",
+   "wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-specverify-ownforward/c4_release/analysis/specdecode/results_tier2_corpus_sv_corpus_fp32_gpu_graph_sound.json",
+   "PROOF_RESULT: PROVEN [fp32 cuda:0 graph B=4096 K=64] honest drafts under the DEFAULT sound rule (C0-C7): 1096/1096 programs accepted complete+halted, 84908/84908 steps accepted, 0 rejected, draft exit == corpus expected on 1096/1096; failures_by_check {}; verify 16236 acc-steps/s"
+  ],
+  "stderr_tail": "",
+  "nvidia_smi_after": {
+   "time": "20:03:31",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 99,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 64.49853515625
+  },
+  "results": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 4096,
+   "K": 64,
+   "acceptance_rule": "sound",
+   "failures_by_check": {},
+   "t_host_checks_s": 0.13775119185447693,
+   "graph_captured": true,
+   "capture_error": null,
+   "programs": 1096,
+   "packed": 1096,
+   "programs_accepted": 1096,
+   "programs_diverged": 0,
+   "programs_other": {
+    "compile_error": 0,
+    "draft_io": 0,
+    "draft_not_halted": 0
+   },
+   "draft_exit_ok": 1096,
+   "total_steps": 84908,
+   "accepted_steps": 84908,
+   "divergent_steps": 0,
+   "segments": 2075,
+   "t_draft_pack_s": 1.1381050869822502,
+   "memcheck": null,
+   "t_seed_s": 0.10467009618878365,
+   "t_run_s": 4.89227082207799,
+   "t_compare_s": 0.09494084119796753,
+   "accepted_per_s_verify": 16235.938695961686,
+   "accepted_per_s_e2e": 13334.091240764732,
+   "contention": {
+    "gpus": [
+     "0, 99, 23908",
+     "1, 100, 16748"
+    ],
+    "compute_apps": 9,
+    "self_pid": 3896214
+   },
+   "trace_criterion": "SOUND C0-C7: boot, per-step (pc,AX,SP,BP), seam registers + seam memory tied to the previous lane, lane-executable ops inside the program, verified halt, canonical lane state; PC in mega-image coordinates (base-relocated)"
+  }
+ },
+ {
+  "tag": "corpus_fp32_gpu_graph_unsafe",
+  "args": "corpus --machine fp32 --device cuda:0 --mode graph --B 4096 --K 64 --unsafe-register-only-acceptance",
+  "nvidia_smi_before": {
+   "time": "20:03:32",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 99,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 64.49853515625
+  },
+  "waited_for_gpu_s": 0,
+  "physical_gpu": 1,
+  "exit": 0,
+  "wall_s": 12.7,
+  "stdout_tail": [
+   " \"t_compare_s\": 0.03576900623738766,",
+   " \"accepted_per_s_verify\": 16922.750711905926,",
+   " \"accepted_per_s_e2e\": 14556.514157920212,",
+   " \"trace_criterion\": \"UNSAFE register-only: per-step (pc,AX,SP,BP) vs the draft; seams, boot, halt and I/O trusted from the draft\"",
+   "}",
+   "wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fix-specverify-ownforward/c4_release/analysis/specdecode/results_tier2_corpus_sv_corpus_fp32_gpu_graph_unsafe.json"
+  ],
+  "stderr_tail": "",
+  "nvidia_smi_after": {
+   "time": "20:03:45",
+   "gpus": [
+    {
+     "index": 0,
+     "util": 62,
+     "used_mib": 23908,
+     "total_mib": 24564
+    },
+    {
+     "index": 1,
+     "util": 100,
+     "used_mib": 16357,
+     "total_mib": 24564
+    }
+   ],
+   "compute_apps": 8,
+   "loadavg": 66.24755859375
+  },
+  "results": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 4096,
+   "K": 64,
+   "acceptance_rule": "UNSAFE_register_only",
+   "failures_by_check": null,
+   "t_host_checks_s": 0.0,
+   "graph_captured": true,
+   "capture_error": null,
+   "programs": 1096,
+   "packed": 1096,
+   "programs_accepted": 1096,
+   "programs_diverged": 0,
+   "programs_other": {
+    "compile_error": 0,
+    "draft_io": 0,
+    "draft_not_halted": 0
+   },
+   "draft_exit_ok": 1096,
+   "total_steps": 84908,
+   "accepted_steps": 84908,
+   "divergent_steps": 0,
+   "segments": 2075,
+   "t_draft_pack_s": 0.815602270886302,
+   "memcheck": null,
+   "t_seed_s": 0.09116353839635849,
+   "t_run_s": 4.890455080196261,
+   "t_compare_s": 0.03576900623738766,
+   "accepted_per_s_verify": 16922.750711905926,
+   "accepted_per_s_e2e": 14556.514157920212,
+   "contention": {
+    "gpus": [
+     "0, 85, 23908",
+     "1, 100, 16748"
+    ],
+    "compute_apps": 9,
+    "self_pid": 3900472
+   },
+   "trace_criterion": "UNSAFE register-only: per-step (pc,AX,SP,BP) vs the draft; seams, boot, halt and I/O trusted from the draft"
+  }
+ }
+]

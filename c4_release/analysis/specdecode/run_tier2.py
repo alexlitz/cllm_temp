@@ -150,20 +150,32 @@ def bench(args):
             assert dr.halted and not dr.io, (name, dr.halted, dr.io)
             t0 = time.perf_counter()
             pack = T.SegmentPack(K)
-            pack.add_program(dr, 0)
+            pack.add_program(dr, 0, boot=(0, api.STACK_TOP, mem), code=code)
             pack.finalize()
-            t_pack = time.perf_counter() - t0
+            t_pack = time.perf_counter() - t0 - pack.t_host_checks
             for B in args.B:
+              for rule in rules_of(args):
                 ad = adapter_for(kind, instrs, B, K, pack.M, args.device)
                 lanes = T.Tier2Lanes(ad, mode=args.mode)
                 tm = {}
+                rep = {}
                 cont = T.gpu_contention() if args.device != "cpu" else {}
                 acc, div, seg_ok, _ = T.verify_pack(pack, lanes, timing=tm,
-                                                    max_rounds=args.max_rounds)
+                                                    max_rounds=args.max_rounds,
+                                                    unsafe_register_only=(rule != "sound"),
+                                                    report=rep)
                 frac = acc / max(1, dr.nsteps)
-                wall_v = tm["seed"] + tm["run"] + tm["compare"]
+                # verify wall: seed + lane run + compare (C1/C3/C6 on device) + the
+                # host-side draft checks (C0/C2/C4/C5/C7; 0 for the unsafe rule).  The
+                # host checks ran over the WHOLE draft; with --max-rounds only the
+                # verified fraction of segments is charged (they are linear per segment).
+                seg_frac = min(1.0, tm["rounds"] * B / max(1, pack.S))
+                tm["host_checks"] *= seg_frac
+                wall_v = tm["seed"] + tm["run"] + tm["compare"] + tm["host_checks"]
                 wall_e2e = wall_v + (t_draft + t_pack) * frac
                 rec = dict(machine=kind, program=name, B=B, K=K, mode=args.mode,
+                           acceptance_rule=rule, t_host_checks_s=tm["host_checks"],
+                           failures_by_check=rep.get("failures_by_check"),
                            graph_captured=lanes.graph is not None,
                            capture_error=lanes.capture_error, device=args.device,
                            program_steps=dr.nsteps, accepted=acc, divergences=div,
@@ -175,13 +187,14 @@ def bench(args):
                            ms_per_machine_step=1e3 * tm["run"] / max(1, tm["rounds"] * K),
                            contention=cont)
                 out.append(rec)
-                print(f"{kind} {name:9s} B={B:6d} K={K:4d} {args.mode:5s}"
+                print(f"{kind} {name:9s} {rule:22s} B={B:6d} K={K:4d} {args.mode:5s}"
                       f"{'' if rec['graph_captured'] or args.mode == 'eager' else '(CAPTURE FAILED)'}"
                       f": {acc:9d} acc {div} div | e2e {rec['accepted_per_s_e2e']:11.0f}/s "
                       f"verify {rec['accepted_per_s_verify']:11.0f}/s | "
                       f"{rec['ms_per_machine_step']:.3f} ms/step | draft {t_draft:.1f}s "
                       f"pack {t_pack:.1f}s seed {tm['seed']:.1f}s run {tm['run']:.1f}s "
-                      f"cmp {tm['compare']:.1f}s", flush=True)
+                      f"cmp {tm['compare']:.1f}s host-checks {tm['host_checks']:.2f}s",
+                      flush=True)
                 if lanes.capture_error:
                     print("   capture error:", lanes.capture_error, flush=True)
                 del lanes, ad
@@ -229,7 +242,8 @@ def corpus(args):
             rec["status"] = "draft_io" if dr.io else "draft_not_halted"
         else:
             rec["status"] = "packed"
-            pack.add_program(dr, pi)
+            pack.add_program(dr, pi, boot=(base, api.STACK_TOP, mem), code=rel,
+                             code_base=base)
         recs.append(rec)
     mega_instrs = [Instr(op, imm & T.MASK if op in BR else imm) for op, imm in mega_code]
     pack.finalize()
@@ -241,29 +255,43 @@ def corpus(args):
           f"{pack.S} segments (K={K}), base-mem M={pack.M}; draft+pack {t_draft:.1f}s",
           flush=True)
     B = args.B[0]
+    rule = rules_of(args)[0]
+    unsafe = rule != "sound"
     ad = adapter_for(kind, mega_instrs, B, K, pack.M, args.device)
     lanes = T.Tier2Lanes(ad, mode=args.mode)
     tm = {}
+    rep = {}
     cont = T.gpu_contention() if args.device != "cpu" else {}
     mc = {} if args.memcheck else None
-    acc, div, seg_ok, seg_first = T.verify_pack(pack, lanes, timing=tm, memcheck=mc)
+    acc, div, seg_ok, seg_first = T.verify_pack(pack, lanes, timing=tm, memcheck=mc,
+                                                unsafe_register_only=unsafe, report=rep)
     by = {}
-    for s, (owner, lo) in enumerate(pack.owner):
-        d = by.setdefault(owner, dict(ok=True, first=None))
-        if not seg_ok[s]:
-            d["ok"] = False
-            f = lo + int(seg_first[s])
-            d["first"] = f if d["first"] is None else min(d["first"], f)
+    if unsafe:
+        for s, (owner, lo) in enumerate(pack.owner):
+            d = by.setdefault(owner, dict(ok=True, first=None, why=None))
+            if not seg_ok[s]:
+                d["ok"] = False
+                f = lo + int(seg_first[s])
+                d["first"] = f if d["first"] is None else min(d["first"], f)
+    else:
+        for p in rep["programs"]:
+            by[p["owner"]] = dict(ok=p["complete_and_halted"],
+                                  first=(None if p["accepted_prefix"] == p["steps"]
+                                         else p["accepted_prefix"]),
+                                  why=p["first_failed_check"])
     for r in recs:
         if r["status"] == "packed":
-            d = by[r["idx"]]
+            d = by.get(r["idx"], dict(ok=True, first=None, why=None))
             r["accepted"] = bool(d["ok"])
             r["first_divergence_step"] = d["first"]
+            r["first_failed_check"] = d["why"]
             r["status"] = "accepted" if d["ok"] else "diverged"
-    wall_v = tm["seed"] + tm["run"] + tm["compare"]
+    wall_v = tm["seed"] + tm["run"] + tm["compare"] + tm["host_checks"]
     n_acc = sum(1 for r in recs if r["status"] == "accepted")
     summary = dict(
         machine=kind, device=args.device, mode=args.mode, B=B, K=K,
+        acceptance_rule=rule, failures_by_check=rep.get("failures_by_check"),
+        t_host_checks_s=tm["host_checks"],
         graph_captured=lanes.graph is not None, capture_error=lanes.capture_error,
         programs=len(progs), packed=len(packed), programs_accepted=n_acc,
         programs_diverged=sum(1 for r in recs if r["status"] == "diverged"),
@@ -280,13 +308,28 @@ def corpus(args):
         t_run_s=tm["run"], t_compare_s=tm["compare"],
         accepted_per_s_verify=acc / wall_v if wall_v else 0,
         accepted_per_s_e2e=acc / (wall_v + t_draft), contention=cont,
-        trace_criterion="per-step (pc,AX,SP,BP) of every program vs the draft; "
-                        "PC in mega-image coordinates (base-relocated)")
+        trace_criterion=("SOUND C0-C7: boot, per-step (pc,AX,SP,BP), seam registers + "
+                         "seam memory tied to the previous lane, lane-executable ops inside "
+                         "the program, verified halt, canonical lane state; PC in "
+                         "mega-image coordinates (base-relocated)" if not unsafe else
+                         "UNSAFE register-only: per-step (pc,AX,SP,BP) vs the draft; seams, "
+                         "boot, halt and I/O trusted from the draft"))
     print(json.dumps({k: v for k, v in summary.items() if k != "contention"}, indent=1))
     tag = args.tag or f"{kind}_{args.mode}_{args.device.replace(':', '_')}"
     path = os.path.join(HERE, f"results_tier2_corpus_{tag}.json")
     json.dump(dict(summary=summary, programs=recs), open(path, "w"), indent=1)
     print("wrote", path)
+    if args.gate:
+        ok = (not unsafe and n_acc == len(progs) == len(packed) and acc == total_steps
+              and summary["draft_exit_ok"] == len(progs) and div == 0)
+        print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} [{kind} {args.device} "
+              f"{args.mode} B={B} K={K}] honest drafts under the DEFAULT sound rule (C0-C7): "
+              f"{n_acc}/{len(progs)} programs accepted complete+halted, {acc}/{total_steps} "
+              f"steps accepted, {div} rejected, draft exit == corpus expected on "
+              f"{summary['draft_exit_ok']}/{len(progs)}; failures_by_check "
+              f"{summary['failures_by_check']}; verify {summary['accepted_per_s_verify']:.0f} "
+              f"acc-steps/s")
+        return 0 if ok else 1
 
 
 # -------------------------------------------------------------- corpus_stock
@@ -379,6 +422,15 @@ def corpus_stock(args):
     print("wrote", path)
 
 
+def rules_of(args):
+    """The acceptance rule(s) to run.  Default: the sound rule only."""
+    if args.unsafe_register_only_acceptance:
+        return ["UNSAFE_register_only"]
+    if args.measure_unsafe_baseline:
+        return ["sound", "UNSAFE_register_only"]
+    return ["sound"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["selftest", "bench", "corpus", "corpus_stock"])
@@ -393,11 +445,19 @@ def main():
     ap.add_argument("--max-steps", type=int, default=2_000_000)
     ap.add_argument("--tag", default=None)
     ap.add_argument("--memcheck", action="store_true")
+    ap.add_argument("--gate", action="store_true",
+                    help="corpus: print a PROOF_RESULT line (queue TEST job) and exit 1 on fail")
+    ap.add_argument("--unsafe-register-only-acceptance", action="store_true",
+                    help="UNSOUND: accept on per-step registers only, trusting the draft's "
+                         "checkpoints, halt claim and I/O (the pre-2026-11-23 rule)")
+    ap.add_argument("--measure-unsafe-baseline", action="store_true",
+                    help="bench: after each sound run, also time the UNSOUND register-only "
+                         "rule on the same pack (throughput comparison only)")
     args = ap.parse_args()
     torch.set_num_threads(1)
-    {"selftest": selftest, "bench": bench, "corpus": corpus,
-     "corpus_stock": corpus_stock}[args.cmd](args)
+    return {"selftest": selftest, "bench": bench, "corpus": corpus,
+            "corpus_stock": corpus_stock}[args.cmd](args) or 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

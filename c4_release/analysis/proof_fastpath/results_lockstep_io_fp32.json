@@ -1,0 +1,320 @@
+[
+ {
+  "machine": "fp32",
+  "k": 1,
+  "lane_ahead": 1,
+  "serial_steps": 125,
+  "unguarded_first_divergence": {
+   "step": 24,
+   "batched": [
+    [
+     27,
+     4194272,
+     4194288,
+     0
+    ],
+    [
+     28,
+     4194272,
+     4194288,
+     0
+    ]
+   ],
+   "serial": [
+    [
+     27,
+     4194272,
+     4194288,
+     0
+    ],
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ]
+   ]
+  },
+  "guard_raised": {
+   "step": 24,
+   "lanes": [
+    1
+   ],
+   "ops": [
+    33
+   ]
+  },
+  "guarded_states_before_raise_equal_serial": true,
+  "lane0_final_trace_equal_serial": true,
+  "lane0_stdout": "b'0\\n1\\n2\\n'",
+  "lane1_final_trace_equal_serial": true,
+  "lane1_stdout": "b'0\\n1\\n2\\n'",
+  "serial_stdout": "b'0\\n1\\n2\\n'",
+  "guarded_ok": true
+ },
+ {
+  "machine": "fp32",
+  "k": 1,
+  "lane_ahead": 0,
+  "serial_steps": 125,
+  "unguarded_first_divergence": {
+   "step": 24,
+   "batched": [
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ],
+    [
+     27,
+     4194272,
+     4194288,
+     2
+    ]
+   ],
+   "serial": [
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ],
+    [
+     27,
+     4194272,
+     4194288,
+     0
+    ]
+   ]
+  },
+  "guard_raised": {
+   "step": 24,
+   "lanes": [
+    0
+   ],
+   "ops": [
+    33
+   ]
+  },
+  "guarded_states_before_raise_equal_serial": true,
+  "lane0_final_trace_equal_serial": true,
+  "lane0_stdout": "b'0\\n1\\n2\\n'",
+  "lane1_final_trace_equal_serial": true,
+  "lane1_stdout": "b'0\\n1\\n2\\n'",
+  "serial_stdout": "b'0\\n1\\n2\\n'",
+  "guarded_ok": true
+ },
+ {
+  "machine": "fp32",
+  "k": 2,
+  "lane_ahead": 1,
+  "serial_steps": 125,
+  "unguarded_first_divergence": {
+   "step": 23,
+   "batched": [
+    [
+     26,
+     4194276,
+     4194288,
+     0
+    ],
+    [
+     28,
+     4194272,
+     4194288,
+     0
+    ]
+   ],
+   "serial": [
+    [
+     26,
+     4194276,
+     4194288,
+     0
+    ],
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ]
+   ]
+  },
+  "guard_raised": {
+   "step": 23,
+   "lanes": [
+    1
+   ],
+   "ops": [
+    33
+   ]
+  },
+  "guarded_states_before_raise_equal_serial": true,
+  "lane0_final_trace_equal_serial": true,
+  "lane0_stdout": "b'0\\n1\\n2\\n'",
+  "lane1_final_trace_equal_serial": true,
+  "lane1_stdout": "b'0\\n1\\n2\\n'",
+  "serial_stdout": "b'0\\n1\\n2\\n'",
+  "guarded_ok": true
+ },
+ {
+  "machine": "fp32",
+  "k": 2,
+  "lane_ahead": 0,
+  "serial_steps": 125,
+  "unguarded_first_divergence": {
+   "step": 23,
+   "batched": [
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ],
+    [
+     26,
+     4194272,
+     4194288,
+     2
+    ]
+   ],
+   "serial": [
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ],
+    [
+     26,
+     4194276,
+     4194288,
+     0
+    ]
+   ]
+  },
+  "guard_raised": {
+   "step": 23,
+   "lanes": [
+    0
+   ],
+   "ops": [
+    33
+   ]
+  },
+  "guarded_states_before_raise_equal_serial": true,
+  "lane0_final_trace_equal_serial": true,
+  "lane0_stdout": "b'0\\n1\\n2\\n'",
+  "lane1_final_trace_equal_serial": true,
+  "lane1_stdout": "b'0\\n1\\n2\\n'",
+  "serial_stdout": "b'0\\n1\\n2\\n'",
+  "guarded_ok": true
+ },
+ {
+  "machine": "fp32",
+  "k": 5,
+  "lane_ahead": 1,
+  "serial_steps": 125,
+  "unguarded_first_divergence": {
+   "step": 20,
+   "batched": [
+    [
+     23,
+     4194280,
+     4194288,
+     65536
+    ],
+    [
+     28,
+     4194272,
+     4194288,
+     0
+    ]
+   ],
+   "serial": [
+    [
+     23,
+     4194280,
+     4194288,
+     65536
+    ],
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ]
+   ]
+  },
+  "guard_raised": {
+   "step": 20,
+   "lanes": [
+    1
+   ],
+   "ops": [
+    33
+   ]
+  },
+  "guarded_states_before_raise_equal_serial": true,
+  "lane0_final_trace_equal_serial": true,
+  "lane0_stdout": "b'0\\n1\\n2\\n'",
+  "lane1_final_trace_equal_serial": true,
+  "lane1_stdout": "b'0\\n1\\n2\\n'",
+  "serial_stdout": "b'0\\n1\\n2\\n'",
+  "guarded_ok": true
+ },
+ {
+  "machine": "fp32",
+  "k": 5,
+  "lane_ahead": 0,
+  "serial_steps": 125,
+  "unguarded_first_divergence": {
+   "step": 20,
+   "batched": [
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ],
+    [
+     23,
+     4194272,
+     4194288,
+     2
+    ]
+   ],
+   "serial": [
+    [
+     28,
+     4194272,
+     4194288,
+     2
+    ],
+    [
+     23,
+     4194280,
+     4194288,
+     65536
+    ]
+   ]
+  },
+  "guard_raised": {
+   "step": 20,
+   "lanes": [
+    0
+   ],
+   "ops": [
+    33
+   ]
+  },
+  "guarded_states_before_raise_equal_serial": true,
+  "lane0_final_trace_equal_serial": true,
+  "lane0_stdout": "b'0\\n1\\n2\\n'",
+  "lane1_final_trace_equal_serial": true,
+  "lane1_stdout": "b'0\\n1\\n2\\n'",
+  "serial_stdout": "b'0\\n1\\n2\\n'",
+  "guarded_ok": true
+ }
+]

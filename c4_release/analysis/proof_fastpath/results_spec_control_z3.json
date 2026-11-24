@@ -1,0 +1,130 @@
+{
+ "bounded": [
+  {
+   "checks": "C1",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C0",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C2",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C3",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C0+C2",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C0+C3",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C2+C3",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1+C0+C2+C3",
+   "K1S2": "unsat",
+   "K2S2": "unsat",
+   "K2S3": "unsat",
+   "K3S3": "unsat",
+   "K4S3": "unsat",
+   "K3S4": "unsat"
+  }
+ ],
+ "prefix": [
+  {
+   "K": 2,
+   "S": 3,
+   "segments_checked": 1,
+   "result": "unsat"
+  },
+  {
+   "K": 2,
+   "S": 3,
+   "segments_checked": 2,
+   "result": "unsat"
+  },
+  {
+   "K": 2,
+   "S": 3,
+   "segments_checked": 3,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 1,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 2,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 3,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 4,
+   "result": "unsat"
+  }
+ ],
+ "induction": {
+  "lemma_A_step_preserves_lane_eq_serial": "unsat",
+  "lemma_B_seam_C1_C2_C3": "unsat",
+  "lemma_B_without_C3": "sat",
+  "lemma_B_without_C2": "sat",
+  "lemma_C_C1_gives_draft_eq_serial": "unsat",
+  "base_C0": "unsat"
+ },
+ "verdict": "PASS",
+ "wall_s": 1.3900904655456543
+}

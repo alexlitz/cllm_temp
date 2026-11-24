@@ -1,0 +1,2544 @@
+{
+ "package": "c4vm_minflop",
+ "T0b_operator_table": {
+  "+": {
+   "expected": "ADD",
+   "emitted": [
+    "ADD"
+   ],
+   "ok": true
+  },
+  "-": {
+   "expected": "SUB",
+   "emitted": [
+    "SUB"
+   ],
+   "ok": true
+  },
+  "*": {
+   "expected": "MUL",
+   "emitted": [
+    "MUL"
+   ],
+   "ok": true
+  },
+  "/": {
+   "expected": "DIV",
+   "emitted": [
+    "DIV"
+   ],
+   "ok": true
+  },
+  "%": {
+   "expected": "MOD",
+   "emitted": [
+    "MOD"
+   ],
+   "ok": true
+  },
+  "==": {
+   "expected": "EQ",
+   "emitted": [
+    "EQ"
+   ],
+   "ok": true
+  },
+  "!=": {
+   "expected": "NE",
+   "emitted": [
+    "NE"
+   ],
+   "ok": true
+  },
+  "<": {
+   "expected": "LT",
+   "emitted": [
+    "LT"
+   ],
+   "ok": true
+  },
+  ">": {
+   "expected": "GT",
+   "emitted": [
+    "GT"
+   ],
+   "ok": true
+  },
+  "<=": {
+   "expected": "LE",
+   "emitted": [
+    "LE"
+   ],
+   "ok": true
+  },
+  ">=": {
+   "expected": "GE",
+   "emitted": [
+    "GE"
+   ],
+   "ok": true
+  },
+  "control": [
+   "ADD",
+   "BZ",
+   "ENT",
+   "HALT",
+   "IMM",
+   "JMP",
+   "JSR",
+   "LEA",
+   "LI",
+   "NOP",
+   "PSH",
+   "SI",
+   "SUB"
+  ]
+ },
+ "machine_trace": {
+  "read_addresses": [
+   "mem[SP]",
+   "mem[AX]",
+   "mem[BP]",
+   "mem[BP+4]",
+   "mem[SP]",
+   "mem[AX]"
+  ],
+  "arithmetic_nodes": 118
+ },
+ "T5_fp64_exactness": {
+  "int": 56,
+  "scaled": 22,
+  "pow2": 2,
+  "stub": 6,
+  "failed": [],
+  "side_conditions": [
+   [
+    "pow(2, n): 0 <= n <= 64",
+    "PROVEN"
+   ],
+   [
+    "pow(2, n): 0 <= n <= 64",
+    "PROVEN"
+   ]
+  ],
+  "ok": true
+ },
+ "T6_canonical": {
+  "next_AX_in_0_2p32_all_ops": true,
+  "stored_value_in_0_2p32_all_ops": true,
+  "wact_is_0_or_1": true,
+  "ok": true
+ },
+ "programs": {
+  "straightline": {
+   "source_bytes": 10994,
+   "tokens": 3460,
+   "statements": 488,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 23,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "branch": {
+   "source_bytes": 11059,
+   "tokens": 3486,
+   "statements": 492,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 25,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "cmpmix": {
+   "source_bytes": 11516,
+   "tokens": 3686,
+   "statements": 520,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 39,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "array": {
+   "source_bytes": 12401,
+   "tokens": 4070,
+   "statements": 574,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 66,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "callchain": {
+   "source_bytes": 11345,
+   "tokens": 3610,
+   "statements": 510,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 34,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "loopsum": {
+   "source_bytes": 11649,
+   "tokens": 3745,
+   "statements": 528,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 43,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "divide": {
+   "source_bytes": 12404,
+   "tokens": 4072,
+   "statements": 574,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 66,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "shiftsign": {
+   "source_bytes": 11941,
+   "tokens": 3868,
+   "statements": 546,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 52,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  },
+  "divbig": {
+   "source_bytes": 11561,
+   "tokens": 3700,
+   "statements": 522,
+   "functions": [
+    "camread",
+    "divmod",
+    "main",
+    "shl",
+    "shr"
+   ],
+   "all_tokens_consumed": true,
+   "T1_prelude": {
+    "code_rows": 40,
+    "code_rows_bad": [],
+    "boot_registers_ok": true,
+    "nlog0_ncode_ok": true,
+    "ok": true
+   },
+   "step_text_identical_to_first": true
+  }
+ },
+ "step_text_sha": "d1af6e8742ad749fd577dc8719e4e6238e57fbbc664e9423902d4f9fe4995eeb",
+ "T3_camread": {
+  "init": "PROVEN",
+  "step": "PROVEN",
+  "exit": "PROVEN",
+  "ok": true
+ },
+ "T7_divmod": {
+  "0<d<2^32": {
+   "iterations_proven": 32,
+   "failed": [],
+   "ok": true
+  },
+  "d==0_gives_(0,0)": true,
+  "counterexample_d>32768": "unknown",
+  "unrolled_search_d>32768_ok": true,
+  "witness_70000_40000": {
+   "emulator_q": 1,
+   "emulator_r": 30000,
+   "true_q": 1,
+   "true_r": 30000
+  }
+ },
+ "T8_regressions": {
+  "cases": [
+   {
+    "op": "SHR",
+    "v": 4294967288,
+    "n": 1,
+    "machine": 4294967292,
+    "emulator": 4294967292,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 5,
+    "n": 4294967295,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 70000,
+    "n": 40000,
+    "machine": 30000,
+    "emulator": 30000,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 70000,
+    "n": 40000,
+    "machine": 1,
+    "emulator": 1,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 4109064068,
+    "n": 3547106304,
+    "machine": 1,
+    "emulator": 1,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 4109064068,
+    "n": 3547106304,
+    "machine": 561957764,
+    "emulator": 561957764,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483648,
+    "n": 31,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 4294967295,
+    "n": 0,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483649,
+    "n": 2147483648,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483647,
+    "n": 32,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "SHR",
+    "v": 2147483648,
+    "n": 33,
+    "machine": 4294967295,
+    "emulator": 4294967295,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 1,
+    "n": 31,
+    "machine": 2147483648,
+    "emulator": 2147483648,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 3,
+    "n": 32,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "SHL",
+    "v": 4294967295,
+    "n": 4294967264,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 4294967295,
+    "n": 4294967295,
+    "machine": 1,
+    "emulator": 1,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 4294967294,
+    "n": 4294967295,
+    "machine": 4294967294,
+    "emulator": 4294967294,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 4294967295,
+    "n": 65536,
+    "machine": 65535,
+    "emulator": 65535,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 4294967295,
+    "n": 65537,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "DIV",
+    "v": 5,
+    "n": 0,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   },
+   {
+    "op": "MOD",
+    "v": 5,
+    "n": 0,
+    "machine": 0,
+    "emulator": 0,
+    "ok": true
+   }
+  ],
+  "ok": true
+ },
+ "T2_T4_ops": {
+  "LEA": {
+   "name": "LEA",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "IMM": {
+   "name": "IMM",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "JMP": {
+   "name": "JMP",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "JSR": {
+   "name": "JSR",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "BZ": {
+   "name": "BZ",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "BNZ": {
+   "name": "BNZ",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "ENT": {
+   "name": "ENT",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "ADJ": {
+   "name": "ADJ",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "LEV": {
+   "name": "LEV",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "LI": {
+   "name": "LI",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "LC": {
+   "name": "LC",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "SI": {
+   "name": "SI",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "SC": {
+   "name": "SC",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "PSH": {
+   "name": "PSH",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "OR": {
+   "name": "OR",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 8388094,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "4"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 16777216,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "16777216"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "XOR": {
+   "name": "XOR",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 8388094,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "4"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 254,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 4294967295,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "4294967295"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "AND": {
+   "name": "AND",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 8388094,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "4"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 254,
+     "SP": 0,
+     "BP": 0,
+     "AX": 4294967295,
+     "imm": 0,
+     "stk": 4294967295,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "4294967295"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "EQ": {
+   "name": "EQ",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "NE": {
+   "name": "NE",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "LT": {
+   "name": "LT",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "GT": {
+   "name": "GT",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "LE": {
+   "name": "LE",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "GE": {
+   "name": "GE",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "SHL": {
+   "name": "SHL",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {
+    "n=0": "PROVEN",
+    "n=1": "PROVEN",
+    "n=2": "PROVEN",
+    "n=3": "PROVEN",
+    "n=4": "PROVEN",
+    "n=5": "PROVEN",
+    "n=6": "PROVEN",
+    "n=7": "PROVEN",
+    "n=8": "PROVEN",
+    "n=9": "PROVEN",
+    "n=10": "PROVEN",
+    "n=11": "PROVEN",
+    "n=12": "PROVEN",
+    "n=13": "PROVEN",
+    "n=14": "PROVEN",
+    "n=15": "PROVEN",
+    "n=16": "PROVEN",
+    "n=17": "PROVEN",
+    "n=18": "PROVEN",
+    "n=19": "PROVEN",
+    "n=20": "PROVEN",
+    "n=21": "PROVEN",
+    "n=22": "PROVEN",
+    "n=23": "PROVEN",
+    "n=24": "PROVEN",
+    "n=25": "PROVEN",
+    "n=26": "PROVEN",
+    "n=27": "PROVEN",
+    "n=28": "PROVEN",
+    "n=29": "PROVEN",
+    "n=30": "PROVEN",
+    "n=31": "PROVEN",
+    "32<=n<2^31": "PROVEN",
+    "n>=2^31": "PROVEN"
+   },
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "SHR": {
+   "name": "SHR",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {
+    "n=0,v>=0": "PROVEN",
+    "n=0,v<0": "PROVEN",
+    "n=1,v>=0": "PROVEN",
+    "n=1,v<0": "PROVEN",
+    "n=2,v>=0": "PROVEN",
+    "n=2,v<0": "PROVEN",
+    "n=3,v>=0": "PROVEN",
+    "n=3,v<0": "PROVEN",
+    "n=4,v>=0": "PROVEN",
+    "n=4,v<0": "PROVEN",
+    "n=5,v>=0": "PROVEN",
+    "n=5,v<0": "PROVEN",
+    "n=6,v>=0": "PROVEN",
+    "n=6,v<0": "PROVEN",
+    "n=7,v>=0": "PROVEN",
+    "n=7,v<0": "PROVEN",
+    "n=8,v>=0": "PROVEN",
+    "n=8,v<0": "PROVEN",
+    "n=9,v>=0": "PROVEN",
+    "n=9,v<0": "PROVEN",
+    "n=10,v>=0": "PROVEN",
+    "n=10,v<0": "PROVEN",
+    "n=11,v>=0": "PROVEN",
+    "n=11,v<0": "PROVEN",
+    "n=12,v>=0": "PROVEN",
+    "n=12,v<0": "PROVEN",
+    "n=13,v>=0": "PROVEN",
+    "n=13,v<0": "PROVEN",
+    "n=14,v>=0": "PROVEN",
+    "n=14,v<0": "PROVEN",
+    "n=15,v>=0": "PROVEN",
+    "n=15,v<0": "PROVEN",
+    "n=16,v>=0": "PROVEN",
+    "n=16,v<0": "PROVEN",
+    "n=17,v>=0": "PROVEN",
+    "n=17,v<0": "PROVEN",
+    "n=18,v>=0": "PROVEN",
+    "n=18,v<0": "PROVEN",
+    "n=19,v>=0": "PROVEN",
+    "n=19,v<0": "PROVEN",
+    "n=20,v>=0": "PROVEN",
+    "n=20,v<0": "PROVEN",
+    "n=21,v>=0": "PROVEN",
+    "n=21,v<0": "PROVEN",
+    "n=22,v>=0": "PROVEN",
+    "n=22,v<0": "PROVEN",
+    "n=23,v>=0": "PROVEN",
+    "n=23,v<0": "PROVEN",
+    "n=24,v>=0": "PROVEN",
+    "n=24,v<0": "PROVEN",
+    "n=25,v>=0": "PROVEN",
+    "n=25,v<0": "PROVEN",
+    "n=26,v>=0": "PROVEN",
+    "n=26,v<0": "PROVEN",
+    "n=27,v>=0": "PROVEN",
+    "n=27,v<0": "PROVEN",
+    "n=28,v>=0": "PROVEN",
+    "n=28,v<0": "PROVEN",
+    "n=29,v>=0": "PROVEN",
+    "n=29,v<0": "PROVEN",
+    "n=30,v>=0": "PROVEN",
+    "n=30,v<0": "PROVEN",
+    "n=31,v>=0": "PROVEN",
+    "n=31,v<0": "PROVEN",
+    "32<=n<2^31,v>=0": "PROVEN",
+    "32<=n<2^31,v<0": "PROVEN",
+    "n>=2^31,v>=0": "PROVEN",
+    "n>=2^31,v<0": "PROVEN"
+   },
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "ADD": {
+   "name": "ADD",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "SUB": {
+   "name": "SUB",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "MUL": {
+   "name": "MUL",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "DIV": {
+   "name": "DIV",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "MOD": {
+   "name": "MOD",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "OPEN": {
+   "name": "OPEN",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "READ": {
+   "name": "READ",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "CLOS": {
+   "name": "CLOS",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "PRTF": {
+   "name": "PRTF",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "MALC": {
+   "name": "MALC",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "FREE": {
+   "name": "FREE",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "MSET": {
+   "name": "MSET",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "MCMP": {
+   "name": "MCMP",
+   "in_emulator_op_set": false,
+   "outputs": {
+    "pc": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 1073741822,
+     "SP": 0,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "1073741823"
+    },
+    "sp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 2147483648,
+     "BP": 0,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "bp": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 2147483648,
+     "AX": 0,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "ax": {
+     "status": "COUNTEREXAMPLE",
+     "PC": 0,
+     "SP": 0,
+     "BP": 0,
+     "AX": 2147483648,
+     "imm": 0,
+     "stk": 0,
+     "liv": 0,
+     "lbp": 0,
+     "lpc": 0,
+     "emulator": "0",
+     "machine": "2147483648"
+    },
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "NOT-EQUAL"
+  },
+  "HALT": {
+   "name": "HALT",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  },
+  "NOP": {
+   "name": "NOP",
+   "in_emulator_op_set": true,
+   "outputs": {
+    "pc": "PROVEN",
+    "sp": "PROVEN",
+    "bp": "PROVEN",
+    "ax": "PROVEN",
+    "wact": "PROVEN",
+    "waddr": "PROVEN",
+    "wval": "PROVEN"
+   },
+   "cases": {},
+   "bookkeeping": {
+    "nlog+1": "PROVEN",
+    "nstep+1": "PROVEN",
+    "running": "PROVEN",
+    "trace_row_printed_exactly_once": "PROVEN",
+    "trace_row_is_(pc,sp,bp,ax)_after_commit": "PROVEN"
+   },
+   "reads": [
+    "Extract(31, 0, SP)",
+    "Extract(31, 0, AX)",
+    "Extract(31, 0, BP)",
+    "4 + Extract(31, 0, BP)"
+   ],
+   "verdict": "PROVEN"
+  }
+ },
+ "negative_controls": {
+  "LEV sp: bp + 8 -> bp + 4": {
+   "op": "LEV",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "LC: lcsel - 256 -> lcsel - 255": {
+   "op": "LC",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "JSR ret: pc + 1 -> pc + 2": {
+   "op": "JSR",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "camread: recency sign flipped": {
+   "verdict": {
+    "init": "PROVEN",
+    "step": "COUNTEREXAMPLE",
+    "exit": "PROVEN",
+    "ok": false
+   },
+   "rejected": true
+  },
+  "SHR: negative operand divided unsigned (old defect)": {
+   "op": "SHR",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "SHL: count >= 2^31 not saturated (old defect)": {
+   "op": "SHL",
+   "verdict": "NOT-EQUAL",
+   "rejected": true
+  },
+  "divmod: borrow dropped": {
+   "verdict": {
+    "0<d<2^32": {
+     "iterations_proven": 0,
+     "failed": [
+      [
+       31,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       30,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       29,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       28,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       27,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       26,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       25,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       24,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       23,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       22,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       21,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       20,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       19,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       18,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       17,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       16,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       15,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       14,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       13,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       12,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       11,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       10,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       9,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       8,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       7,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       6,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       5,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       4,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       3,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       2,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       1,
+       "COUNTEREXAMPLE"
+      ],
+      [
+       0,
+       "COUNTEREXAMPLE"
+      ]
+     ],
+     "ok": false
+    },
+    "d==0_gives_(0,0)": true,
+    "counterexample_d>32768": {
+     "v": 1302268993,
+     "d": 439263,
+     "emulator_q": 3071,
+     "emulator_r": 9784352,
+     "true_q": 2964,
+     "true_r": 293461
+    },
+    "unrolled_search_d>32768_ok": false
+   },
+   "rejected": true
+  }
+ },
+ "fp32_generator_emits_identical_source": true,
+ "wall_s": 653.7143743038177,
+ "summary": {
+  "ops_proven_equal_full_domain": [
+   "ADD",
+   "ADJ",
+   "BNZ",
+   "BZ",
+   "ENT",
+   "EQ",
+   "GE",
+   "GT",
+   "HALT",
+   "IMM",
+   "JMP",
+   "JSR",
+   "LC",
+   "LE",
+   "LEA",
+   "LEV",
+   "LI",
+   "LT",
+   "MUL",
+   "NE",
+   "NOP",
+   "PSH",
+   "SC",
+   "SHL",
+   "SHR",
+   "SI",
+   "SUB",
+   "DIV",
+   "MOD"
+  ],
+  "divmod_full_domain": "wiring proven (DIV/MOD candidates == divmod() results); divmod() == unsigned floor division / remainder for every v in [0,2^32), d in [1,2^32) (32-iteration invariant), d == 0 -> (0, 0): True",
+  "ops_in_set_not_equal": [],
+  "ops_outside_emulator_set_commit_zeros": [
+   "AND",
+   "CLOS",
+   "FREE",
+   "MALC",
+   "MCMP",
+   "MSET",
+   "OPEN",
+   "OR",
+   "PRTF",
+   "READ",
+   "XOR"
+  ]
+ }
+}
