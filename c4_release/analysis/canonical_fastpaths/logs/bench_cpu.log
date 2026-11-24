@@ -1,0 +1,8 @@
+arith          fp64  steps=      25 wall=    0.09s     293.8 steps/s  match=True
+arith          fp32  steps=      25 wall=    1.56s      16.0 steps/s  match=True
+loop_sum_1000  fp64  steps=   24029 wall=   66.42s     361.8 steps/s  match=True
+loop_sum_1000  fp32  steps=   24029 wall= 1426.18s      16.8 steps/s  match=True
+fib_15         fp64  steps=   35523 wall=   88.83s     399.9 steps/s  match=True
+fib_15         fp32  steps=   35523 wall= 2564.75s      13.9 steps/s  match=True
+sort_20        fp64  steps=   14641 wall=   66.45s     220.3 steps/s  match=True
+sort_20        fp32  steps=   14641 wall= 1140.73s      12.8 steps/s  match=True

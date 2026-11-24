@@ -1,0 +1,98 @@
+/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py:74: UserWarning: Sparse CSR tensor support is in beta state. If you miss a functionality in the sparse tensor support, please submit a feature request to https://github.com/pytorch/pytorch/issues. (Triggered internally at /pytorch/aten/src/ATen/SparseCsrTensorImpl.cpp:49.)
+  self.w = torch.sparse_csr_tensor(torch.from_numpy(crow), torch.from_numpy(c.astype(np.int64)),
+{"lanes": 16, "exact": 16, "cap_start": 331, "cap": 331, "graph_captures": 0, "setup_seconds": 1.3074211906641722, "run_seconds": 8.300666743889451, "token_forwards": 176, "useful_tokens": 2466, "lane_slots_computed": 2816, "useful_tokens_per_s": 256.65876673875033, "ms_per_token_forward": 47.162879226644606}
+{"lanes": 16, "exact": 16, "cap_start": 331, "cap": 331, "graph_captures": 0, "setup_seconds": 1.3911406211555004, "run_seconds": 7.068177470937371, "token_forwards": 176, "useful_tokens": 2816, "lane_slots_computed": 2816, "useful_tokens_per_s": 332.88735207063354, "ms_per_token_forward": 40.160099266689606}
+{"lanes": 16, "exact": 16, "cap_start": 460, "cap": 460, "graph_captures": 0, "setup_seconds": 2.913857873529196, "run_seconds": 11.98206659220159, "token_forwards": 281, "useful_tokens": 3656, "lane_slots_computed": 4496, "useful_tokens_per_s": 245.43626066384184, "ms_per_token_forward": 42.6408063779416}
+{"lanes": 16, "exact": 16, "cap_start": 605, "cap": 605, "graph_captures": 0, "setup_seconds": 3.071437595412135, "run_seconds": 20.673734113574028, "token_forwards": 386, "useful_tokens": 4636, "lane_slots_computed": 6176, "useful_tokens_per_s": 195.23969153887163, "ms_per_token_forward": 53.55889666729023}
+{"lanes": 16, "exact": 16, "cap_start": 701, "cap": 1402, "graph_captures": 0, "setup_seconds": 4.540273929014802, "run_seconds": 32.804636070504785, "token_forwards": 596, "useful_tokens": 8241, "lane_slots_computed": 9536, "useful_tokens_per_s": 220.6726432091017, "ms_per_token_forward": 55.04133568876642}
+{"lanes": 16, "exact": 16, "cap_start": 853, "cap": 1706, "graph_captures": 0, "setup_seconds": 6.774205069988966, "run_seconds": 60.894729455932975, "token_forwards": 876, "useful_tokens": 10726, "lane_slots_computed": 14016, "useful_tokens_per_s": 158.50700288315002, "ms_per_token_forward": 69.51453134238925}
+{"lanes": 16, "exact": 16, "cap_start": 853, "cap": 3412, "graph_captures": 0, "setup_seconds": 11.680808141827583, "run_seconds": 290.84346385113895, "token_forwards": 2626, "useful_tokens": 21191, "lane_slots_computed": 42016, "useful_tokens_per_s": 70.04727210943483, "ms_per_token_forward": 110.75531753661042}
+{"lanes": 16, "exact": 16, "cap_start": 877, "cap": 14032, "graph_captures": 0, "setup_seconds": 6.273934617638588, "run_seconds": 1801.3042381871492, "token_forwards": 7036, "useful_tokens": 78416, "lane_slots_computed": 112576, "useful_tokens_per_s": 43.381802889511135, "ms_per_token_forward": 256.0125409589467}
+{"lanes": 3, "exact": 3, "cap_start": 877, "cap": 14032, "graph_captures": 0, "setup_seconds": 4.271306458860636, "run_seconds": 602.5262518841773, "token_forwards": 8716, "useful_tokens": 24223, "lane_slots_computed": 26148, "useful_tokens_per_s": 39.91940914552284, "ms_per_token_forward": 69.12875767372388}
+{
+ "stage": "lanes",
+ "set": "corpus1096",
+ "config": {
+  "device": "cpu",
+  "dtype": "float32",
+  "linear": "csr",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 16,
+  "shard": [
+   5,
+   8
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 1.5537242069840431,
+ "host_start": {
+  "loadavg": [
+   195.90234375,
+   169.81689453125,
+   146.97412109375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21433,
+    "util_pct": 49
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 16977,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 131,
+ "exact": 131,
+ "steps": 4464,
+ "exact_steps": 4464,
+ "tokens": 156371,
+ "total_seconds": 2878.622349867597,
+ "tokens_per_s": 54.32147082690173,
+ "steps_per_s": 1.5507417984875032,
+ "run_only_tokens_per_s": 55.13013405181992,
+ "graph": false,
+ "compiled": false,
+ "sync": 35,
+ "host_end": {
+  "loadavg": [
+   139.11669921875,
+   158.658203125,
+   163.34375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 20966,
+    "util_pct": 21
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 20069,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 947.91796875,
+ "not_exact": []
+}

@@ -1,0 +1,718 @@
+{
+ "stage": "lanes",
+ "set": "corpus1096",
+ "config": {
+  "device": "cuda:0",
+  "dtype": "float32",
+  "linear": "dense",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 8,
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 3.5391058307141066,
+ "host_start": {
+  "loadavg": [
+   152.68798828125,
+   143.11669921875,
+   162.2314453125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 23231,
+    "util_pct": 0
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 21243,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 35,
+ "exact": 29,
+ "steps": 14485,
+ "exact_steps": 13091,
+ "tokens": 500970,
+ "total_seconds": 10336.64165247418,
+ "tokens_per_s": 48.465451047157835,
+ "steps_per_s": 1.4013255452783224,
+ "run_only_tokens_per_s": 48.489289671767594,
+ "graph": true,
+ "compiled": false,
+ "sync": 35,
+ "batches": [
+  {
+   "lanes": 8,
+   "exact": 8,
+   "cap_start": 861,
+   "cap": 13776,
+   "graph_captures": 5,
+   "setup_seconds": 2.4596245009452105,
+   "run_seconds": 714.0475171264261,
+   "token_forwards": 10369,
+   "useful_tokens": 78268,
+   "lane_slots_computed": 82952,
+   "useful_tokens_per_s": 109.235477851949,
+   "ms_per_token_forward": 68.863681852293,
+   "host": {
+    "loadavg": [
+     156.06298828125,
+     144.51416015625,
+     162.28466796875
+    ],
+    "torch_threads": 1,
+    "cpus": 64,
+    "gpus": [
+     {
+      "gpu": 0,
+      "mem_mib": 23231,
+      "util_pct": 27
+     },
+     {
+      "gpu": 1,
+      "mem_mib": 21243,
+      "util_pct": 99
+     }
+    ]
+   }
+  },
+  {
+   "lanes": 8,
+   "exact": 8,
+   "cap_start": 861,
+   "cap": 13776,
+   "graph_captures": 5,
+   "setup_seconds": 0.6587032694369555,
+   "run_seconds": 1196.384427729994,
+   "token_forwards": 12609,
+   "useful_tokens": 89153,
+   "lane_slots_computed": 100872,
+   "useful_tokens_per_s": 74.47768396245229,
+   "ms_per_token_forward": 94.88337122134936,
+   "host": {
+    "loadavg": [
+     167.623046875,
+     156.78076171875,
+     161.19482421875
+    ],
+    "torch_threads": 1,
+    "cpus": 64,
+    "gpus": [
+     {
+      "gpu": 0,
+      "mem_mib": 17122,
+      "util_pct": 84
+     },
+     {
+      "gpu": 1,
+      "mem_mib": 20069,
+      "util_pct": 100
+     }
+    ]
+   }
+  },
+  {
+   "lanes": 8,
+   "exact": 8,
+   "cap_start": 861,
+   "cap": 27552,
+   "graph_captures": 6,
+   "setup_seconds": 0.8236768711358309,
+   "run_seconds": 1985.0810195542872,
+   "token_forwards": 15235,
+   "useful_tokens": 113443,
+   "lane_slots_computed": 121880,
+   "useful_tokens_per_s": 57.12409069991851,
+   "ms_per_token_forward": 130.29740856936576,
+   "host": {
+    "loadavg": [
+     76.45458984375,
+     83.02880859375,
+     104.5048828125
+    ],
+    "torch_threads": 1,
+    "cpus": 64,
+    "gpus": [
+     {
+      "gpu": 0,
+      "mem_mib": 16585,
+      "util_pct": 31
+     },
+     {
+      "gpu": 1,
+      "mem_mib": 20311,
+      "util_pct": 100
+     }
+    ]
+   }
+  },
+  {
+   "lanes": 8,
+   "exact": 5,
+   "cap_start": 861,
+   "cap": 27552,
+   "graph_captures": 6,
+   "setup_seconds": 0.7623950242996216,
+   "run_seconds": 3083.076466610655,
+   "token_forwards": 24580,
+   "useful_tokens": 146384,
+   "lane_slots_computed": 196640,
+   "useful_tokens_per_s": 47.46810925211306,
+   "ms_per_token_forward": 125.43028749433097,
+   "host": {
+    "loadavg": [
+     65.4736328125,
+     76.7490234375,
+     87.0966796875
+    ],
+    "torch_threads": 1,
+    "cpus": 64,
+    "gpus": [
+     {
+      "gpu": 0,
+      "mem_mib": 22345,
+      "util_pct": 100
+     },
+     {
+      "gpu": 1,
+      "mem_mib": 11716,
+      "util_pct": 100
+     }
+    ]
+   }
+  },
+  {
+   "lanes": 3,
+   "exact": 0,
+   "cap_start": 853,
+   "cap": 27296,
+   "graph_captures": 6,
+   "setup_seconds": 0.3773683235049248,
+   "run_seconds": 3352.970453463495,
+   "token_forwards": 24580,
+   "useful_tokens": 73722,
+   "lane_slots_computed": 73740,
+   "useful_tokens_per_s": 21.98459686198419,
+   "ms_per_token_forward": 136.41051478696073,
+   "host": {
+    "loadavg": [
+     65.4638671875,
+     66.537109375,
+     63.43701171875
+    ],
+    "torch_threads": 1,
+    "cpus": 64,
+    "gpus": [
+     {
+      "gpu": 0,
+      "mem_mib": 19799,
+      "util_pct": 100
+     },
+     {
+      "gpu": 1,
+      "mem_mib": 15513,
+      "util_pct": 100
+     }
+    ]
+   }
+  }
+ ],
+ "not_exact": [
+  {
+   "id": 746,
+   "desc": "rec_fib_21: fib(6)",
+   "prompt_tokens": 341,
+   "steps": 449,
+   "tokens": 15716,
+   "emitted": 15786,
+   "exact": false,
+   "first_bad_token": 15596,
+   "exact_steps": 445
+  },
+  {
+   "id": 727,
+   "desc": "rec_fib_2: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 730,
+   "desc": "rec_fib_5: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 735,
+   "desc": "rec_fib_10: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 741,
+   "desc": "rec_fib_16: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 749,
+   "desc": "rec_fib_24: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  }
+ ],
+ "rows": [
+  {
+   "id": 459,
+   "desc": "loop_sum_9: sum(1..10)",
+   "prompt_tokens": 349,
+   "steps": 259,
+   "tokens": 9066,
+   "emitted": 9066,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 259
+  },
+  {
+   "id": 742,
+   "desc": "rec_fib_17: fib(5)",
+   "prompt_tokens": 341,
+   "steps": 269,
+   "tokens": 9416,
+   "emitted": 9416,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 269
+  },
+  {
+   "id": 774,
+   "desc": "rec_sum_24: sum(1..13)",
+   "prompt_tokens": 285,
+   "steps": 276,
+   "tokens": 9661,
+   "emitted": 9661,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 276
+  },
+  {
+   "id": 486,
+   "desc": "loop_countdown_11: countdown from 18",
+   "prompt_tokens": 245,
+   "steps": 285,
+   "tokens": 9976,
+   "emitted": 9976,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 285
+  },
+  {
+   "id": 491,
+   "desc": "loop_countdown_16: countdown from 18",
+   "prompt_tokens": 245,
+   "steps": 285,
+   "tokens": 9976,
+   "emitted": 9976,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 285
+  },
+  {
+   "id": 455,
+   "desc": "loop_sum_5: sum(1..11)",
+   "prompt_tokens": 349,
+   "steps": 283,
+   "tokens": 9906,
+   "emitted": 9906,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 283
+  },
+  {
+   "id": 464,
+   "desc": "loop_sum_14: sum(1..11)",
+   "prompt_tokens": 349,
+   "steps": 283,
+   "tokens": 9906,
+   "emitted": 9906,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 283
+  },
+  {
+   "id": 750,
+   "desc": "rec_sum_0: sum(1..14)",
+   "prompt_tokens": 285,
+   "steps": 296,
+   "tokens": 10361,
+   "emitted": 10361,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 296
+  },
+  {
+   "id": 754,
+   "desc": "rec_sum_4: sum(1..14)",
+   "prompt_tokens": 285,
+   "steps": 296,
+   "tokens": 10361,
+   "emitted": 10361,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 296
+  },
+  {
+   "id": 766,
+   "desc": "rec_sum_16: sum(1..14)",
+   "prompt_tokens": 285,
+   "steps": 296,
+   "tokens": 10361,
+   "emitted": 10361,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 296
+  },
+  {
+   "id": 772,
+   "desc": "rec_sum_22: sum(1..14)",
+   "prompt_tokens": 285,
+   "steps": 296,
+   "tokens": 10361,
+   "emitted": 10361,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 296
+  },
+  {
+   "id": 452,
+   "desc": "loop_sum_2: sum(1..12)",
+   "prompt_tokens": 349,
+   "steps": 307,
+   "tokens": 10746,
+   "emitted": 10746,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 307
+  },
+  {
+   "id": 456,
+   "desc": "loop_sum_6: sum(1..12)",
+   "prompt_tokens": 349,
+   "steps": 307,
+   "tokens": 10746,
+   "emitted": 10746,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 307
+  },
+  {
+   "id": 495,
+   "desc": "loop_countdown_20: countdown from 21",
+   "prompt_tokens": 245,
+   "steps": 330,
+   "tokens": 11551,
+   "emitted": 11551,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 330
+  },
+  {
+   "id": 453,
+   "desc": "loop_sum_3: sum(1..14)",
+   "prompt_tokens": 349,
+   "steps": 355,
+   "tokens": 12426,
+   "emitted": 12426,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 355
+  },
+  {
+   "id": 485,
+   "desc": "loop_countdown_10: countdown from 23",
+   "prompt_tokens": 245,
+   "steps": 360,
+   "tokens": 12601,
+   "emitted": 12601,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 360
+  },
+  {
+   "id": 493,
+   "desc": "loop_countdown_18: countdown from 23",
+   "prompt_tokens": 245,
+   "steps": 360,
+   "tokens": 12601,
+   "emitted": 12601,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 360
+  },
+  {
+   "id": 457,
+   "desc": "loop_sum_7: sum(1..15)",
+   "prompt_tokens": 349,
+   "steps": 379,
+   "tokens": 13266,
+   "emitted": 13266,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 379
+  },
+  {
+   "id": 497,
+   "desc": "loop_countdown_22: countdown from 25",
+   "prompt_tokens": 245,
+   "steps": 390,
+   "tokens": 13651,
+   "emitted": 13651,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 390
+  },
+  {
+   "id": 470,
+   "desc": "loop_sum_20: sum(1..16)",
+   "prompt_tokens": 349,
+   "steps": 403,
+   "tokens": 14106,
+   "emitted": 14106,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 403
+  },
+  {
+   "id": 477,
+   "desc": "loop_countdown_2: countdown from 27",
+   "prompt_tokens": 245,
+   "steps": 420,
+   "tokens": 14701,
+   "emitted": 14701,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 420
+  },
+  {
+   "id": 451,
+   "desc": "loop_sum_1: sum(1..17)",
+   "prompt_tokens": 349,
+   "steps": 427,
+   "tokens": 14946,
+   "emitted": 14946,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 427
+  },
+  {
+   "id": 473,
+   "desc": "loop_sum_23: sum(1..17)",
+   "prompt_tokens": 349,
+   "steps": 427,
+   "tokens": 14946,
+   "emitted": 14946,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 427
+  },
+  {
+   "id": 496,
+   "desc": "loop_countdown_21: countdown from 28",
+   "prompt_tokens": 245,
+   "steps": 435,
+   "tokens": 15226,
+   "emitted": 15226,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 435
+  },
+  {
+   "id": 746,
+   "desc": "rec_fib_21: fib(6)",
+   "prompt_tokens": 341,
+   "steps": 449,
+   "tokens": 15716,
+   "emitted": 15786,
+   "exact": false,
+   "first_bad_token": 15596,
+   "exact_steps": 445
+  },
+  {
+   "id": 450,
+   "desc": "loop_sum_0: sum(1..18)",
+   "prompt_tokens": 349,
+   "steps": 451,
+   "tokens": 15786,
+   "emitted": 15786,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 451
+  },
+  {
+   "id": 454,
+   "desc": "loop_sum_4: sum(1..18)",
+   "prompt_tokens": 349,
+   "steps": 451,
+   "tokens": 15786,
+   "emitted": 15786,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 451
+  },
+  {
+   "id": 466,
+   "desc": "loop_sum_16: sum(1..18)",
+   "prompt_tokens": 349,
+   "steps": 451,
+   "tokens": 15786,
+   "emitted": 15786,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 451
+  },
+  {
+   "id": 472,
+   "desc": "loop_sum_22: sum(1..19)",
+   "prompt_tokens": 349,
+   "steps": 475,
+   "tokens": 16626,
+   "emitted": 16626,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 475
+  },
+  {
+   "id": 474,
+   "desc": "loop_sum_24: sum(1..20)",
+   "prompt_tokens": 349,
+   "steps": 499,
+   "tokens": 17466,
+   "emitted": 17466,
+   "exact": true,
+   "first_bad_token": null,
+   "exact_steps": 499
+  },
+  {
+   "id": 727,
+   "desc": "rec_fib_2: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 730,
+   "desc": "rec_fib_5: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 735,
+   "desc": "rec_fib_10: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 741,
+   "desc": "rec_fib_16: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  },
+  {
+   "id": 749,
+   "desc": "rec_fib_24: fib(7)",
+   "prompt_tokens": 341,
+   "steps": 737,
+   "tokens": 25796,
+   "emitted": 24574,
+   "exact": false,
+   "first_bad_token": 16086,
+   "exact_steps": 459
+  }
+ ],
+ "host_end": {
+  "loadavg": [
+   50.5576171875,
+   60.19384765625,
+   62.7763671875
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 24084,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 11929,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 1283.078125
+}

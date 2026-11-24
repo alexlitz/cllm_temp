@@ -1,0 +1,214 @@
+gpu 0
+{
+ "stage": "gate",
+ "set": "corpus88",
+ "config": {
+  "device": "cuda:0",
+  "dtype": "float32",
+  "linear": "dense",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 1,
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 0.8353930972516537,
+ "host_start": {
+  "loadavg": [
+   185.7275390625,
+   178.59716796875,
+   134.71142578125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21005,
+    "util_pct": 49
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 20882,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 3,
+ "exact": 3,
+ "steps": 181,
+ "exact_steps": 181,
+ "tokens": 6338,
+ "generate_seconds": 202.40131247602403,
+ "total_seconds": 202.4022451750934,
+ "tokens_per_s": 31.314026191163084,
+ "steps_per_s": 0.8942629757968631,
+ "forwards": 6338,
+ "host_end": {
+  "loadavg": [
+   107.6357421875,
+   118.380859375,
+   125.15283203125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 23985,
+    "util_pct": 25
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 21242,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 3885.46875,
+ "not_exact": [],
+ "plain_compare": {
+  "device": "cuda:0",
+  "identical": 3,
+  "of": 3,
+  "plain_tokens": 6338,
+  "plain_seconds": 253.4602825436741,
+  "fast_seconds": 182.72908277995884
+ }
+}
+{"lanes": 1, "cap_start": 460, "cap": 460, "graph_captures": 1, "setup_seconds": 0.611987229436636, "run_seconds": 1.5056876577436924, "token_forwards": 284, "useful_tokens": 281, "lane_slots_computed": 284, "useful_tokens_per_s": 132.69270070730727, "ms_per_token_forward": 5.301717104731312}
+{"lanes": 1, "cap_start": 813, "cap": 1626, "graph_captures": 2, "setup_seconds": 0.17360159009695053, "run_seconds": 4.9885606579482555, "token_forwards": 844, "useful_tokens": 841, "lane_slots_computed": 844, "useful_tokens_per_s": 162.91622765605007, "ms_per_token_forward": 5.9106168933036205}
+{"lanes": 1, "cap_start": 877, "cap": 7016, "graph_captures": 4, "setup_seconds": 0.17511341720819473, "run_seconds": 29.84432444907725, "token_forwards": 5219, "useful_tokens": 5216, "lane_slots_computed": 5219, "useful_tokens_per_s": 173.75408637674866, "ms_per_token_forward": 5.718399013044118}
+{
+ "stage": "lanes",
+ "set": "corpus88",
+ "config": {
+  "device": "cuda:0",
+  "dtype": "float32",
+  "linear": "dense",
+  "head": "dedup",
+  "attn": "compact",
+  "threads": 1,
+  "batch": 1,
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "weights": {
+  "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+  "nonzero": 881546,
+  "total": 494032768
+ },
+ "census": {
+  "heads": 81,
+  "units": 27988,
+  "kdims": 226,
+  "vdims": 285,
+  "vocab_rows_distinct": 309,
+  "vocab_rows_generic": 151628
+ },
+ "load_seconds": 1.1433431468904018,
+ "host_start": {
+  "loadavg": [
+   103.42041015625,
+   117.32861328125,
+   124.77587890625
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21427,
+    "util_pct": 31
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 21242,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 3,
+ "exact": 3,
+ "steps": 181,
+ "exact_steps": 181,
+ "tokens": 6338,
+ "total_seconds": 37.29927500151098,
+ "tokens_per_s": 169.9228738291361,
+ "steps_per_s": 4.852641237468228,
+ "run_only_tokens_per_s": 174.41521550743974,
+ "graph": true,
+ "compiled": false,
+ "sync": 35,
+ "host_end": {
+  "loadavg": [
+   100.8037109375,
+   115.13720703125,
+   123.73876953125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21555,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 21242,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 1216.6875,
+ "not_exact": []
+}
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 768, in <module>
+    if not a.ids and len(prompt) + len(expected) <= a.min_total:
+^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 754, in main
+    r.logits = logits
+           ^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 685, in stage_lanes
+    cap = full if a.fixed_cap else min(full, max(len(w[1]) for w in bt) + 512)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 659, in wait_gpu
+    raise RuntimeError(f'no {need_mib} MiB free on {device} within {minutes} min')
+RuntimeError: no 7062.333557128906 MiB free on cuda:0 within 30 min
+{"lanes": 22, "exact": 22, "cap_start": 331, "cap": 331, "graph_captures": 1, "setup_seconds": 3.2041890304535627, "run_seconds": 1.176554536446929, "token_forwards": 179, "useful_tokens": 3382, "lane_slots_computed": 3938, "useful_tokens_per_s": 772.0150582547947, "ms_per_token_forward": 6.572930371211894}
+{"lanes": 22, "exact": 22, "cap_start": 605, "cap": 605, "graph_captures": 1, "setup_seconds": 0.9883078448474407, "run_seconds": 2.0633255671709776, "token_forwards": 389, "useful_tokens": 5972, "lane_slots_computed": 8558, "useful_tokens_per_s": 1956.984733644657, "ms_per_token_forward": 5.30417883591511}
+{"lanes": 22, "exact": 22, "cap_start": 797, "cap": 1594, "graph_captures": 2, "setup_seconds": 1.3880927115678787, "run_seconds": 6.546073654666543, "token_forwards": 879, "useful_tokens": 13532, "lane_slots_computed": 19338, "useful_tokens_per_s": 1705.5351974453652, "ms_per_token_forward": 7.4471827698140425}
+Traceback (most recent call last):
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 851, in <module>
+    rep['peak_rss_mib'] = rss_mib()
+    ^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 836, in main
+    ap.add_argument('--plain-device', default='cpu')
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 687, in stage_lanes
+    limits = [len(w[2]) + 70 for w in bt]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/canonical-fastpaths/c4_release/c4_min/fast_qwen05b.py", line 659, in wait_gpu
+    free, _tot = torch.cuda.mem_get_info(device)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: no 2890.5833892822266 MiB free on cuda:0 within 30 min
