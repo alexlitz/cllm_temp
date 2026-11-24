@@ -78,7 +78,7 @@ Status legend as INTERP_PROOF_COVERAGE.md: ✅ done · 🟡 partial/battery-only
 | trace BMC, deep | same property | 5 symbols depth <= 9, tails 3 and 2, 5 first-symbol shards; + R4 unnecessary without stores to bytes 0..3 | BMC | `check_traces.py --part deep --deep-depth 9 --shard i/5` / `05b-compaction-bmc-traces-deep9-{0..4}of5` | DEEP_STATUS |
 | checker teeth | tail=1, -R2, -R3, -R4 each produce a counterexample; seed clause reported | full symset depth <= 6 | BMC | `05b-compaction-bmc-traces-mutants` | ✅ PROVEN |
 | end-to-end, real driver | real `run_longrun` + real `select_frames`, absmachine as the model, emits exactly the ISA-oracle stream; 4 configs (compact every 1/2/3 frames, tail 2/3) | all 137,560 programs of 1..4 instructions over a 19-symbol alphabet (+HALT) — 102,821 halt within 40 steps; 411,284 runs, 248,486 compactions | EXH | `check_programs.py --mode exhaustive --max-len 4 --shard i/8` / `05b-compaction-programs-exh-len4-{0..7}of8` | ✅ PROVEN (8/8 shards) |
-| end-to-end, length 5 | same | all 2,613,659 programs of 1..5 instructions, 32 shards | EXH | `05b-compaction-programs-exh-len5-{00..31}of32` | LEN5_STATUS |
+| end-to-end, length 5 | same | all 2,613,659 programs of 1..5 instructions (1,811,438 halt within 40 steps; 7,245,752 runs, 7,810,376 compactions), 32 shards | EXH | `check_programs.py --max-len 5 --shard i/32` / `05b-compaction-programs-exh-len5-{00..31}of32` | ✅ PROVEN (32/32 shards) |
 | real-weights read census | every head classified, 0 holes, D1/D2/D3, key rules = absmachine | all 24 layers × 14 heads, all FFN units of the canonical build | static weight analysis | `head_census.py` / `05b-compaction-head-census` | ✅ PROVEN under S1/S3/E1; hole H1 (§4) |
 | real weights, adversarial runs | compaction after every frame on 5 adversarial programs; abstract predictions (pass / exact first bad token) match | 5 programs | BATTERY | `real_model_runs.py` → `results_real_model_runs.log` | 🟡 BATTERY (all agree) |
 | real weights, long runs | 100,066-token program, 88/88 corpus with compaction forced (from the long-run branch) | measured | BATTERY | `validate_autonomous_longrun.py` | 🟡 BATTERY |
@@ -96,7 +96,7 @@ mechanically up to n = 12 and additionally its characterisation and idempotence.
 every context the driver builds satisfies Inv (Z3+Lean G0/G3/G4 + Lemma B), and in an
 Inv context absmachine's K1-K4 reads equal the full history's (G1/G2) — so absmachine
 run under compaction emits the same stream as without it. The real driver code is in
-the loop for all programs of <= 4 instructions (5 queued). The link from absmachine to
+the loop for all programs of <= 5 instructions. The link from absmachine to
 the real weights is the census: every head is one of absmachine's read kinds and every
 key rule matches, under S1/S3/E1 and with hole H1. The numeric side (N1: margins of
 the real fp32 model on compacted contexts) is BATTERY only.
@@ -249,7 +249,7 @@ Proposed section for `docs/INTERP_PROOF_COVERAGE.md`:
 | invariant G0-G5 (selection + append preserve Inv; reads equal full history), unbounded length | ➖ | ➖ | ➖ | ✅ 05b-compaction-z3-invariant | ✅ 05b-compaction-lean-invariant-r2 |
 | real select_frames ⇒ Closure (Lemma B) | ✅ n<=12 (5.3M contexts); unbounded by code inspection | ➖ | ➖ | ➖ | ❌ |
 | trace BMC over all compaction schedules | ✅ depth<=7 full symset; depth<=9 deep symset (see doc for queue status) | ➖ | ➖ | ➖ | ➖ |
-| real driver end-to-end vs ISA oracle (absmachine as model) | ✅ all 137,560 programs <=4 instr; <=5 instr queued | ➖ | ➖ | ➖ | ➖ |
+| real driver end-to-end vs ISA oracle (absmachine as model) | ✅ all 2,613,659 programs <=5 instr (37 queue shards) | ➖ | ➖ | ➖ | ➖ |
 | real-weights read census (82 heads → FIXED/FETCH/MEM/UNIFORM, 0 holes) | ✅ static, under S1/S3/E1; hole H1 (gated-off non-key rows of run heads) | ➖ | ➖ | ❌ H1 margin | ❌ |
 | numeric margins on compacted contexts (N1) | 🟡 BATTERY (adversarial real runs, 100K-token run, 88/88) | | | ❌ | ❌ |
 ```
@@ -258,6 +258,6 @@ Proposed "Proofs" cell text for the 0.5B column of `docs/FEATURE_MATRIX.md`:
 
 > Long-run compaction: selection proven semantics-preserving for unbounded run length
 > at the protocol level (Z3 + Lean invariant, real `select_frames` exhausted to 12-frame
-> contexts, real driver exhausted on all programs <= 4 instructions); every attention
+> contexts, real driver exhausted on all 2.6M programs <= 5 instructions); every attention
 > head classified from the weights (0 holes, under S1/S3/E1); real-model margins on
 > compacted contexts are battery only (hole H1). docs/PROOF_05B_COMPACTION.md

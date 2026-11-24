@@ -174,6 +174,28 @@ theorem append_preserves {α : Type} {L : Nat} {st : Nat → Prop} {lw lw' : α 
     | inl h1 => exact Or.inr h1
     | inr h1 => rw [h1] at h ⊢; exact Or.inl (hI.j4 a h)
 
+
+/-- G6 (sink distance): the maximal run of store frames ending at the last frame L,
+together with the non-store frame p just before it, is entirely in an Inv context.
+Since kept frames are contiguous 35-token blocks, the distance from the next query
+to the nearest zero sink (row 33 of frame p, or BOS when p = 0) is the same as in
+the full history: compaction never moves the nearest sink further back. -/
+theorem sink_run_kept {α : Type} {L : Nat} {st : Nat → Prop} {lw : α → Nat}
+    {inX : Nat → Prop} (hI : Inv L st lw inX) (p : Nat) (hp : p ≤ L)
+    (hst : ∀ j, p < j → j ≤ L → st j) :
+    ∀ k, k ≤ L - p → 1 ≤ L - k → inX (L - k) := by
+  intro k
+  induction k with
+  | zero => intro _ h1; simpa using hI.j0l (by omega)
+  | succ k ih =>
+    intro hk h1
+    have hi : inX (L - k) := ih (by omega) (by omega)
+    have hs : st (L - k) := hst (L - k) (by omega) (by omega)
+    have h := hI.j2 (L - k) hi hs (by omega)
+    have e : L - k - 1 = L - (k + 1) := by omega
+    rw [e] at h
+    exact h
+
 /-- G0: the empty history satisfies the invariant. -/
 theorem base {α : Type} (st : Nat → Prop) (lw : α → Nat) (h0 : ∀ a, lw a = 0) :
     Inv 0 st lw (fun _ => False) where
@@ -191,4 +213,5 @@ theorem base {α : Type} (st : Nat → Prop) (lw : α → Nat) (h0 : ∀ a, lw a
 #print axioms read_equiv
 #print axioms append_preserves
 #print axioms base
+#print axioms sink_run_kept
 end Compaction

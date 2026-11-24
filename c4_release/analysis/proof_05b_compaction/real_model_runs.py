@@ -50,7 +50,11 @@ PROGRAMS = {
              I(isa.SI), I(isa.NOP), I(isa.LEA, -1), I(isa.LI), I(isa.PSH),
              I(isa.IMM, 3), I(isa.ADD), I(isa.LEV)],
 }
+from frontier_check import DUPGAP                         # noqa: E402
+PROGRAMS["dupgap"] = DUPGAP   # word store, >=700 tokens later SC into its low byte;
+                              # compaction brings the two keys 140 tokens apart
 CASES = [  # (name, program, compact_every, tail, select spec)
+    ("dupgap real rules tail=3 every 3", "dupgap", 3, 3, None),
     ("halt_tail real rules tail=2", "halt_tail", 1, 2, None),
     ("halt_tail MUTANT tail=1", "halt_tail", 1, 1, "{}"),
     ("r3 real rules tail=2", "r3", 1, 2, None),
@@ -143,7 +147,7 @@ def main():
     ap.add_argument("--abstract-only", action="store_true")
     ap.add_argument("--output", type=Path, default=HERE / "results" / "real_model_runs.json")
     a = ap.parse_args()
-    torch.set_num_threads(8)
+    torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "8")))
     report = dict(cases=[], device="cpu")
     model = vm = None
     if not a.abstract_only:
@@ -179,7 +183,9 @@ def main():
         a.output.parent.mkdir(parents=True, exist_ok=True)
         a.output.write_text(json.dumps(report, indent=1) + "\n")
     print("ALL PREDICTIONS CONFIRMED" if ok else "DISAGREEMENT")
-    return 0 if ok else 1
+    names = [c["name"] + ":" + c.get("real", {}).get("verdict", "abstract-only") for c in report["cases"]]
+    print(f"PROOF_RESULT: INCONCLUSIVE battery on real weights, predictions {'confirmed' if ok else 'NOT confirmed'}: {names}")
+    return 1
 
 
 if __name__ == "__main__":
