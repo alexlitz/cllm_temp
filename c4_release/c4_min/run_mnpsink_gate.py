@@ -58,7 +58,8 @@ def wait_gpu(device, need_mib=4500, minutes=120):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--set', choices=('failing', 'fresh'), required=True)
+    ap.add_argument('--set', choices=('failing', 'fresh', 'explicit'), required=True)
+    ap.add_argument('--pairs-json', type=Path, help='[[a,b],...] for --set explicit')
     ap.add_argument('--model', default='autonomous_qwen05b_divmod_endpark_mnpsink')
     ap.add_argument('--n-uniform', type=int, default=800)
     ap.add_argument('--seed', type=int, default=20261124)
@@ -76,6 +77,7 @@ def main():
     A = VD.A
     G.A = A
     pairs = ([tuple(p) for p in json.loads(FAILING.read_text())] if args.set == 'failing'
+             else [tuple(p) for p in json.loads(args.pairs_json.read_text())] if args.set == 'explicit'
              else fresh_pairs(args.n_uniform, args.seed))
     done = set()
     if args.out.exists():
