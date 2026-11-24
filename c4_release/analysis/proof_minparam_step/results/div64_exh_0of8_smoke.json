@@ -1,0 +1,22 @@
+{
+ "shard": "0/8",
+ "d_range": [
+  1,
+  4194305
+ ],
+ "n_divisors": 4194304,
+ "smoke_limit": 4194304,
+ "max_fp_err": 1.3322676295501878e-15,
+ "argmax_d": 661015,
+ "E_shard": 1.4432899320127035e-15,
+ "slack": 0.5000066757202148,
+ "nonfinite_or_nonpos": 0,
+ "bound_ok": true,
+ "correction_lemma": "unsat",
+ "edge_bad": [],
+ "src_hash": {
+  "divmod_logsink_batched": "045541e7658ed165",
+  "_divmod_candidates": "902fd9f8c2ef695e"
+ },
+ "wall_s": 6.5
+}

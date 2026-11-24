@@ -1,0 +1,106 @@
+{
+ "U-POW2": {
+  "ok": true,
+  "fp64_k": "0..32",
+  "fp32_n": "0..63",
+  "bad": [],
+  "method": "EXH real torch (CPU)",
+  "wall_s": 0.0
+ },
+ "U-GATE": {
+  "ok": true,
+  "byte_pairs": 65536,
+  "silu_saturation_points": 512,
+  "method": "EXH real torch (CPU)",
+  "wall_s": 0.0
+ },
+ "U-ALG": {
+  "ok": true,
+  "half_product": "unsat",
+  "limb_product": "unsat",
+  "restoring_step": "unsat",
+  "euclid_unique": "unsat",
+  "method": "Z3 NIA (validity by unsat)",
+  "wall_s": 0.2
+ },
+ "U-BRIDGE": {
+  "ok": true,
+  "lemmas": 35,
+  "method": "Z3 bit-vectors",
+  "wall_s": 0.1
+ },
+ "U-MASK": {
+  "ok": true,
+  "obligations": 202,
+  "failures": [],
+  "domain": "|x|<=2^53 ; v*2^k, v<2^32, k<=32",
+  "method": "Z3 via shipped fp_mask",
+  "wall_s": 0.6
+ },
+ "U-SHIFT64": {
+  "ok": true,
+  "counts": "0..32 each + all n>=33 (symbolic)",
+  "obligations": 473,
+  "failures": [],
+  "method": "Z3 via shipped _shift_candidates",
+  "wall_s": 0.7
+ },
+ "U-MUL64": {
+  "ok": true,
+  "obligations": 17,
+  "half_products": 3,
+  "failures": [],
+  "statement": "mul_direct_halves(a,b) == (al*bl + 2^16*(al*bh+ah*bl)) mod 2^32, every fp op exact; == a*b mod 2^32 by U-ALG half_product",
+  "method": "Z3 via shipped mul_direct_halves + U-ALG",
+  "wall_s": 0.0
+ },
+ "U-BIT64": {
+  "ok": true,
+  "lane_cases": 3072,
+  "mismatches": 0,
+  "method": "EXH per-lane domain through the shipped code (both C4_OPT_MUL_LEAN states) + lane-independence/sum-exactness argument (doc)",
+  "wall_s": 0.0
+ },
+ "U-MUL32": {
+  "ok": true,
+  "obligations": 160,
+  "byte_products": 16,
+  "failures": [],
+  "statement": "_mul_halves == halves(sum_ij a_i*b_j*256^(i+j) mod 2^32), all fp32 ops exact; == a*b mod 2^32 by U-ALG limb_product; byte products by U-GATE",
+  "method": "Z3 via shipped _mul_halves/_byte_limbs_of_halves/limb_mul_from_limbs",
+  "wall_s": 37.2
+ },
+ "U-DIV32": {
+  "ok": true,
+  "iterations": 32,
+  "obligations": 1460,
+  "failures": [],
+  "statement": "each loop iteration is the restoring step (q,rem) -> (2q+g, 2rem+bit-g*d), g=[2rem+bit>=d], all fp32 ops exact, range hypotheses re-established; entry (0,0) satisfies them; with U-ALG restoring_step + euclid_unique: (q,rem) == (v div d, v mod d) for d>0; epilogue zeros for d==0",
+  "method": "Z3 via the shipped loop body (AST-extracted) and primitives, i = 31..0",
+  "wall_s": 5.3
+ },
+ "U-SHR32": {
+  "ok": true,
+  "counts": "0..63",
+  "obligations": 4224,
+  "failures": [],
+  "method": "Z3 via shipped _shr_halves, every count, all v (given U-DIV32, U-POW2)",
+  "wall_s": 9.5
+ },
+ "U-BIT32": {
+  "ok": false,
+  "error": "RuntimeError: Z3 unknown on (4096*a +\n -8192*fl!1 +\n 4096*b +\n -8192*fl!2 +\n -1*\n If(b + -2*fl!2 == 1,\n    If(4096*a + -8192*fl!1 <= 0, 0, 4096*a + -8192*fl!1) +\n    If(-4096*a + 8192*fl!1 <= 0, 0, -4096*a + 8192*fl!1),\n    0) +\n 8192*fl!3 +\n -16384*fl!4 +\n 8192*fl!5 +\n -16384*fl!6 +\n -2*\n If(fl!5 + -2*fl!6 == 1,\n    If(4096*f",
+  "trace": "/proof_minparam_step/proof_units.py\", line 610, in main\n    ok = fn()\n         ^^^^\n  File \"/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/c4_release/analysis/proof_minparam_step/proof_units.py\", line 601, in <lambda>\n    (\"U-BIT32\", lambda: u_bit32(p32)), (\"U-FETCH\", lambda: u_fetch(p64, p32)),\n                        ^^^^^^^^^^^^\n  File \"/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/c4_release/analysis/proof_minparam_step/proof_units.py\", line 493, in u_bit32\n    c = ctx.valid(r.int_expr() == want) and not ctx.failures and ctx.satisfiable()\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/c4_release/analysis/proof_minparam_step/symtorch.py\", line 80, in valid\n    raise RuntimeError(f\"Z3 unknown on {str(phi)[:300]}\")\nRuntimeError: Z3 unknown on (4096*a +\n -8192*fl!1 +\n 4096*b +\n -8192*fl!2 +\n -1*\n If(b + -2*fl!2 == 1,\n    If(4096*a + -8192*fl!1 <= 0, 0, 4096*a + -8192*fl!1) +\n    If(-4096*a + 8192*fl!1 <= 0, 0, -4096*a + 8192*fl!1),\n    0) +\n 8192*fl!3 +\n -16384*fl!4 +\n 8192*fl!5 +\n -16384*fl!6 +\n -2*\n If(fl!5 + -2*fl!6 == 1,\n    If(4096*f\n",
+  "wall_s": 234.5
+ },
+ "meta": {
+  "all_ok": false,
+  "wall_s": 288.1,
+  "torch": "2.10.0+cu128",
+  "z3": "5.4.1",
+  "packages": {
+   "fp64": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/hf_release/c4-vm-minflop",
+   "fp32": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+  }
+ }
+}
