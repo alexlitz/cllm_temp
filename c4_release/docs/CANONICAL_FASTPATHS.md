@@ -9,7 +9,7 @@ package default path was changed; everything new is an opt-in runner
 (`c4_min/fast_qwen05b.py`).
 
 **All timings in this document were taken on a heavily loaded machine** (64 logical CPUs,
-load average 47–177 during the session; 2× 24 GB GPUs, both at 100 % utilisation and
+load average 47–182 during the session; 2× 24 GB GPUs, both at 100 % utilisation and
 17–24 GB used by other jobs for nearly all of it). They are labelled *contended*. No quiet
 GPU became available. Ratios between a plain and a fast run taken minutes apart on the same
 device are more reliable than the absolute rates. Nothing here is a projection: every rate
@@ -28,7 +28,7 @@ before this work; numbers cited, not re-run) · **not ported** · **n/a** (with 
 | Sorted / integer-CAM memory reads | **exists** in the shipped runtime (exact lookup checked equal to the softmax cell) and as the tier-2 bounded write-log | **exists**, same | n/a — memory reads ARE attention over emitted MEM rows; a host lookup would supply a host-computed value (forbidden). The exact analogue, attention restricted to non-zero key dimensions, is in the new runner |
 | Fused attention / fused emit / megakernel | **exists**: the tier-2 core is one fused step function | **exists**, same core | **partly (new, measured)**: q/k/v applied as one stacked map, gate/up as one, dead heads and dead MLP units dropped, vocabulary scored over its 309 distinct rows. A single hand-fused kernel is **not ported** |
 | CUDA graphs | **exists**: verify step replayed, up to 1.44M accepted steps/s verify-only | **exists**: 660K verify-only | **measured (new)**: one token for all lanes is a static sync-free graph; 5.3–5.9 ms per token at B=1 vs 40 ms plain (25.0 → 170 tok/s on the same GPU, same programs) |
-| `torch.compile` | not ported (graph replay already removes the dispatch cost in tier-2) | not ported | **measured, no gain**: GPU, `--graph --compile` (Inductor/Triton kernels captured in the CUDA graph) 3/3 programs token-exact, 5.9–6.5 ms per token vs 5.3–5.9 ms graph-only, plus 84–95 s of compilation per new KV capacity. Needs `LIBRARY_PATH` pointing at a `libgcc_s.so` symlink (the host lacks the dev link). CPU Inductor segfaults on this host (gcc 16.1, torch 2.7) |
+| `torch.compile` | not ported (graph replay already removes the dispatch cost in tier-2) | not ported | **measured, no gain**: GPU, `--graph --compile` (Inductor/Triton kernels captured in the CUDA graph) 3/3 programs token-exact, 5.9–6.5 ms per token (GPU 1) vs 5.3–5.9 ms graph-only (GPU 0, earlier; both GPUs shared), plus 84–95 s of compilation per new KV capacity. Needs `LIBRARY_PATH` pointing at a `libgcc_s.so` symlink (the host lacks the dev link). CPU Inductor segfaults on this host (gcc 16.1, torch 2.7) |
 | Speculate-and-verify (reference VM drafts, model verifies every accepted step) | **exists**: 140–346K accepted steps/s end to end, 1096/1096 per-step | **exists**: up to 252K end to end, 1096/1096 per-step | **exists (other agent, `perf/vm-specdecode` `8dd6e4a4`)**: teacher-forced verify, 88/88 at batch 1 × chunk 512, 41–44 accepted steps/s (1,454–1,545 tok/s) on a shared GPU; larger batch × chunk shapes flip DIV/MOD verdicts (82/88, 77/88), so only the gated shape is usable. Not combined with the new runner |
 | Pipelined verify (draft and verify overlapped) | **not ported**: end-to-end is bound by the single Python draft (21.6 s draft vs 1.56 s verify in the 65,536-lane run) | **not ported**, same | **not ported** |
 | Step-fold (DRAWPATCH-style superinstructions) | n/a under the release rule — it adds opcodes, i.e. changes the stored model and the ISA; Doom-specific work is owned elsewhere | n/a, same | n/a, same |
@@ -144,10 +144,12 @@ So every one of the 1,096 programs produced its reference token stream on a lean
 16,427) and `rec_fib_21: fib(6)` (15,716 tokens, first wrong token 15,596, step 445). They
 diverge at **the same token** on lean CPU CSR at batch 1 (`q05b_lean_cpu_id727.json`,
 `q05b_lean_cpu_id746.json`), lean GPU dense eager at batch 1 (id 727), and lean GPU
-CUDA-graph lanes — three different summation orders — which points at the model's
-positional reach rather than at the fast path (the END-anchored-park build was gated to
-16k contexts; the previous build's wall was at ~12.5K). Plain package `run_ar` on the same
-programs: @@PLAIN@@. The landed protocol (other agent, `agent-a7c54ce4…`) already routes
+CUDA-graph lanes — three different summation orders — consistent with a model property (the END-anchored-park build was gated to
+16k contexts; the previous build's wall was at ~12.5K). Plain package `run_ar` (stock HF forward, CPU 4 threads) on the same programs diverges
+at **the same tokens** (727: 16,086; 746: 15,596; `q05b_plain_cpu_id727_16200tok.json`,
+`q05b_plain_cpu_id746.json`, 3.7 and 4.3 tok/s): this is the canonical model's reach without
+compaction, not a fast-path error. The lean paths agree with the plain path token for token
+up to and including the divergence. The landed protocol (other agent, `agent-a7c54ce4…`) already routes
 programs longer than 257 steps through compaction.
 
 ## 4. How to run

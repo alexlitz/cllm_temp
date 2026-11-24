@@ -1,0 +1,1 @@
+{"id": 727, "device": "cpu", "tokens": 16200, "seconds": 4404.129003349692, "tokens_per_s": 3.6783663665797723, "first_bad_token": 16086, "first_bad_step": 459, "host": {"loadavg": [46.10791015625, 43.1376953125, 40.62451171875], "torch_threads": 4, "cpus": 64, "gpus": [{"gpu": 0, "mem_mib": 19274, "util_pct": 100}, {"gpu": 1, "mem_mib": 16348, "util_pct": 100}]}}
