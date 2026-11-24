@@ -1,7 +1,7 @@
 # Status map — tests and proofs for every claim (2026-11-23)
 *[draft — AI-written, pending review]*
 
-Snapshot **v3, 2026-11-23 21:10 local** (v1 18:30, v2 19:00). Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
+Snapshot **v4, 2026-11-23 21:20 local** (v1 18:30, v2 19:00, v3 21:10). Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
 items, one table per canonical model. Packages tested ("current"):
 
 | model | package | build id |
@@ -19,9 +19,9 @@ TEST) · UNTESTED. **Proof:** PROVEN (method, domain) · QUEUED · BATTERY-only 
 
 | | rows | PASS | FAIL | STALE | RUNNING | UNTESTED / n.a. | of the PASS rows, re-confirmed today on the current package |
 |---|---|---|---|---|---|---|---|
-| llmvm-qwen2.5-0.5b | 23 | 12 | 2 | 4 (Q13 rerun 62%, all pass) | 0 | 5 | Q1, Q2, Q3 (smoke 5/5) |
-| llmvm-fp64 | 25 | 22 | 1 | 1 | 1 | 0 | F1, F4, F5 (4 of 7), F6, F16, F19 |
-| llmvm-fp32 | 20 | 15 | 0 | 0 | 1 | 4 | S1, S4, S5, S15 (88) |
+| llmvm-qwen2.5-0.5b | 23 | 12 | 2 | 4 (Q13 rerun 62%, all pass) | 0 | 5 | Q1, Q2, Q3 (smoke 5/5), Q4 (package battery 11/11) |
+| llmvm-fp64 | 25 | 22 | 1 | 1 | 1 | 0 | F1, F4, F5 (4 of 7), F6, F7, F16, F19 |
+| llmvm-fp32 | 20 | 15 | 0 | 0 | 1 | 4 | S1, S4, S5, S8, S15 (1096 + 88) |
 | cross-cutting | 4 | 1 | 0 | 0 | 1 | 2 | — |
 
 (Each row is counted once, by its most recent completed result; "re-run QUEUED" counts rows whose
@@ -78,7 +78,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | Q1 | Stock Qwen2.5-0.5B shape; 494,032,768 total / 881,546 non-zero; hash `5bccf8bb` | PASS today: pkg `tests/test_smoke.py` 5/5 (queue, 114 s CPU, 3b550cc2) [^q1] | PROVEN EXH: proof dump == fresh build, 389 arrays [^p-mem] | — |
 | Q2 | Runs in vanilla `transformers`, real config, `input_ids` only | PASS today (smoke 5/5 incl. forward guard, `inputs_embeds` rejected) | NONE (structural) | — |
 | Q3 | 35 byte tokens / step, one forward per token; AR loop | PASS (every validator; today smoke) | decode PROVEN EXH (69,123 pairs, any fp32 order); fetch PROVEN EXH (2^16 PCs) [^p-step] | — |
-| Q4 | Whole ISA incl. in-model DIV/MOD: matrix says "not yet" | battery 11/11 (incl. DIV/MOD) PASS today, fast-path runners [^q4]; divmod gate 34/34 PASS 11-23 a9127801 | radix-16 digit arithmetic PROVEN Z3 (saturated semantics, not fp32); L2 setup PROVEN EXH (all 2^32 b); fp32 small-d QUEUED; per-step composition BATTERY-only | matrix cell outdated → propose "composed in 35-token frame" |
+| Q4 | Whole ISA incl. in-model DIV/MOD: matrix says "not yet" | package battery 11/11 **PASS today** (GPU, 1,820 tokens; NB the battery has **no** DIV/MOD program — imm…loop, despite the test_slow docstring); divmod gate 34/34 PASS 11-23 a9127801 | radix-16 digit arithmetic PROVEN Z3 (saturated semantics, not fp32); L2 setup PROVEN EXH (all 2^32 b); fp32 small-d: d2 REFUTED bit-exactness (item 11), rest QUEUED; per-step composition BATTERY-only | matrix cell outdated → propose "composed in 35-token frame" |
 | Q5 | Checklist A: composed DIV/MOD on a real operand battery | **FAIL** 7,368/7,832 (step-2 STK byte) [^d1] | — (stack/frame target unowned) | fix STK emission; finish battery (260K pairs) |
 | Q6 | Self-host | UNTESTED (blocked: program is 51,065 prompt tokens; READ/PRTF unwired) | NONE | after corpus 100% |
 | Q7 | Emulation A/B/C | n/a (not built) | NONE | after ISA complete |
@@ -109,7 +109,7 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | F4 | Self-hosts: 20.93M steps 4-way; one-liner 19,815 steps | **PASS today** ×3: one-liner 19,815 steps; if/else 67,092 steps; while-loop 76,478 steps — bytecode == host mod 2^32, programs exit 42/10/45 [^f4]; 20.93M chain not re-run (~7 h) | NONE | — |
 | F5 | Emulation A own-forward 6/6 (loop gate) | PASS 11-23 9b9c9469; **re-PASS today** straightline, branch, cmpmix, callchain (queue); loopsum, array, divide RUNNING [^f5] | emulator ≡ machine PROVEN Z3 TV except 3 op corners — corners REFUTED concretely (`fastpath-ownforward-cex`, item 7) | add corner programs |
 | F6 | Emulation B depth 2 (14,716 steps, new emulator) | **re-PASS today** (`tests/test_selfemu.py` 5/5 incl. stage B machine, 38 s); first 11-23 32931275 | NONE | — |
-| F7 | Emulation C depth 3 (1,437,850 steps, exit 15) | PASS 11-23 32931275 (55 min); re-run RUNNING (queue) | NONE | depth-3 ALU programs on machine UNTESTED |
+| F7 | Emulation C depth 3 (1,437,850 steps, exit 15) | **re-PASS today** (exit 15, 2,837 s, queue); first 11-23 32931275 | NONE | depth-3 ALU programs on machine UNTESTED |
 | F8 | Emulation D host-embed (placement mechanisms; 14/14 in 0.5B) | PASS 11-23 a28384f7 | host placement re-run QUEUED [^p-gap] | — |
 | F9 | SGD: full-ISA composed machine 1096/1096; wd>0 loses exactness ~16k steps | PASS 11-23 925c4567 (research construction, not the shipped cells) | NONE | — |
 | F10 | Doom: 1M steps regs exact (legacy) | PASS (older); superseded by F11/F12 | — | — |
@@ -140,14 +140,14 @@ owner. (`proof/minparam-composed-step` covers fp64/fp32 step; its jobs are queue
 | S5 | Self-host at scale (if/else 45,219; loop 76,657): bytecode == host mod 2^32 | PASS 11-23 b1ea3e3b; **re-PASS today** on this map's if/else (67,092 steps, 34 words == host, exit 10; 2,646 s) | NONE | — |
 | S6 | Emulation A own-forward 5/5 | PASS (11-21/22; array 36 h) | same harness corners (item 7) | — |
 | S7 | Checklist C: own-forward loopsum + divide gates | **RUNNING** (other agent, `gen_emulator_fp32 --only loopsum/divide`, since 13:31) | — | wait |
-| S8 | Emulation B depth 2: loop + 5 ALU programs | PASS 11-20 275eaafe; QUEUED `test-fp32-selfemu-depth2` | NONE | port new 27-op emulator |
+| S8 | Emulation B depth 2: loop + 5 ALU programs | **re-PASS today** (4/4 incl. stage B on machine, 1,093 s); first 11-20 275eaafe | NONE | port new 27-op emulator |
 | S9 | Emulation C depth 3 | UNTESTED (not attempted) | NONE | port rewritten emulator |
 | S10 | Emulation D host-embed: static fit only | UNTESTED (queued per matrix) | NONE | — |
 | S11 | SGD: "same family, not applied" | UNTESTED | NONE | — |
 | S12 | Doom: 100,000 translated steps exact (28.6/s, 32 threads) | PASS 11-21 9490844b; runner + limb hashes unchanged today (smoke 200 steps PASS, 12.7/s at 2 threads); QUEUED 100K | NONE | — |
 | S13 | Doom: byte shim window across doom step 22,050,000 (14,665 steps) | PASS 11-23 | fp32 shim proof QUEUED [^p-byte] | chain from step 0 |
 | S14 | Throughput 43.1–44.5 steps/s | PASS 11-18; not re-measurable under load | n/a | — |
-| S15 | Corpus 1096/1096 exit+stdout (2,307 s) | PASS 11-21 218b8934; 88-sample **re-PASS today** (196 s); full 1096 RUNNING (queue) | NONE | — |
+| S15 | Corpus 1096/1096 exit+stdout (2,307 s) | **re-PASS today** 1096/1096 (3,313 s) and 88/88; first 11-21 218b8934 | NONE | — |
 | S16 | Per-step 84,908/84,908 (tier-2 + stock step) | PASS 11-23 06c1a8f8 | tier-2 accept rule UNSOUND (item 6) | — |
 | S17 | HF: packaged, verified 88/88, not uploaded | PASS (package) | n/a | push = owner decision |
 | S18 | Spec-decode tier-2: 660K verify / 252K e2e | PASS 11-23 (shared GPU) | UNSOUND accept rule (item 6) | re-measure with `sound_verify` |
@@ -188,7 +188,7 @@ CPU at 2 threads unless marked GPU; timeouts = measured rate × items with a ×2
 | fp64-selfhost-ifelse | PASS 11-23 18:25 | 900 s | 244 s — self-host ifelse: 67092 machine steps, bytecode == host (34 words mod 2^32), compiled program exits 10; 236s |
 | fp64-selfhost-loop | PASS 11-23 18:46 | 1,200 s | 199 s — self-host loop: 76478 machine steps, bytecode == host (39 words mod 2^32), compiled program exits 45; 191s |
 | fp64-selfemu-depth2 | PASS 11-23 20:16 | 7,200 s | 38 s — fp64-selfemu-depth2 passed (5 passed in 33.74s) |
-| fp64-selfemu-depth3-machine | RUNNING | 14,400 s | 1,437,850 steps, 55 min unloaded |
+| fp64-selfemu-depth3-machine | PASS 11-23 21:09 | 14,400 s | 2837 s — fp64-depth3-machine passed (DEPTH-3 SELF-EMULATION PASS) |
 | fp64-ownforward-straightline | PASS 11-23 20:15 | 3,600 s | 250 s — fp64-ownforward-straightline passed (straightline: PASS (real 21 steps; emulator 108548 machine-steps, 242s wa |
 | fp64-ownforward-branch | PASS 11-23 20:14 | 3,600 s | 262 s — fp64-ownforward-branch passed (branch: PASS (real 21 steps; emulator 108204 machine-steps, 252s wall; trace == |
 | fp64-ownforward-cmpmix | PASS 11-23 20:21 | 5,400 s | 529 s — fp64-ownforward-cmpmix passed (cmpmix: PASS (real 35 steps; emulator 234124 machine-steps, 521s wall; trace == |
@@ -197,15 +197,15 @@ CPU at 2 threads unless marked GPU; timeouts = measured rate × items with a ×2
 | fp64-ownforward-array | RUNNING | 43,200 s | 12,295 s unloaded |
 | fp64-ownforward-divide | RUNNING | 43,200 s | never run on fp64 |
 | fp32-corpus88 | PASS 11-23 20:13 | 3,600 s | 203 s — fp32-corpus88 passed (1 passed in 195.83s (0:03:15)) |
-| fp32-corpus1096 | RUNNING | 10,800 s | 2,307 s (package log) |
+| fp32-corpus1096 | PASS 11-23 21:12 | 10,800 s | 3318 s — full corpus 1096/1096 exit+stdout exact vs reference; 3313s |
 | fp32-selfhost-oneliner | PASS 11-23 20:24 | 3,600 s | 889 s — fp32-selfhost passed (1 passed in 885.78s (0:14:45)) |
 | fp32-selfhost-ifelse | PASS 11-23 21:03 | 10,800 s | 2653 s — self-host ifelse: 67092 machine steps, bytecode == host (34 words mod 2^32), compiled program exits 10; 2646s |
-| fp32-selfemu-depth2 | RUNNING | 21,600 s | 29,341 steps + ALU battery at 13-43 steps/s |
+| fp32-selfemu-depth2 | PASS 11-23 21:08 | 21,600 s | 1096 s — fp32-selfemu-depth2 passed (4 passed in 1093.37s (0:18:13)) |
 | fp32-doom-100k | RUNNING | 21,600 s | 12.7 steps/s at 2 threads (smoke) -> ~7,900 s |
 | minparam-census | PASS 11-23 18:18 | 900 s | 42 s — census fp64 21/217/444, fp32 26/332/2418 |
 | q05b-smoke | PASS 11-23 20:14 | 5,400 s | 124 s — q05b-smoke passed (5 passed in 114.21s (0:01:54)) |
-| q05b-battery-gpu | QUEUED | 7,200 s | 1,831 tokens; GPU (CPU `api.check` 0.83 s/token) |
-| q05b-corpus88-gpu | QUEUED | 21,600 s | 130,218 tokens; CPU would be ~30 h, so GPU |
+| q05b-battery-gpu | PASS 11-23 21:12 | 7,200 s | 94 s — battery shard 0/1: 11 passed, 0 skipped of 11 (1820 frame tokens, 84s) on weights 5bccf8bbd5c2 |
+| q05b-corpus88-gpu | RUNNING | 21,600 s | 130,218 tokens; CPU would be ~30 h, so GPU |
 
 ## Footnotes
 
