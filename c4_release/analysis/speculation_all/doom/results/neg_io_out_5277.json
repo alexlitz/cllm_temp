@@ -1,0 +1,72 @@
+{
+ "what": "sound speculate-and-verify, Doom window on the shipped fp64 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "/home/alexlitz/c4_runs/speculation_doom/draft_61470000.ckpt",
+  "tsteps_abs": 61470000,
+  "digest": "ac1564ffb45714f31777884dfb4582fba419fd099d9421bd51d02418ac101137",
+  "c0_digest_matches": true,
+  "source": "continuous fp64 run machine.ckpt (the machine's own state, full-memory-verified against the reference when written)"
+ },
+ "window": {
+  "start": 61470000,
+  "steps_drafted": 60000,
+  "end": 61530000
+ },
+ "B": 256,
+ "K": 200,
+ "workers": 1,
+ "rounds": 2,
+ "tamper": "out@5277",
+ "accepted_steps": 5400,
+ "all_accepted": false,
+ "first_failure": {
+  "round": 0,
+  "window_step": 5400,
+  "abs_step": 61475400,
+  "check": "C3_seam_io",
+  "lane": 26,
+  "step_in_round": 5400
+ },
+ "io_steps_executed_by_lanes": 16,
+ "draft_halted": false,
+ "halt_verified": false,
+ "stdout_bytes": 7128,
+ "stdout_sha256": "4be1f1d7d2e0a551313898d9b7b5e5be16fed072e2901423b2fd1d2e0def3b4f",
+ "draft_stdout_sha256": "a7f7a38753a529940291e2e88003d32a4f449b87fdb24933587a6037648bc9e7",
+ "wall_s": 11.214909525588155,
+ "draft_s": 0.13605568185448647,
+ "draft_loop_wall_s": 1.2613189462572336,
+ "accepted_steps_per_s": 481.5018781631056,
+ "draft_steps_per_s": 440995.91565878794,
+ "verify_cpu_s": [
+  2.9162904787808657
+ ],
+ "worker_peak_rss_mib": [
+  812.89453125
+ ],
+ "host_start": {
+  "loadavg": [
+   76.07958984375,
+   85.30078125,
+   71.95849609375
+  ],
+  "time": "2026-11-24T11:09:38",
+  "nvidia_smi": [
+   "0, 6924 MiB, 100 %",
+   "1, 5719 MiB, 25 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   71.75537109375,
+   84.07177734375,
+   71.701171875
+  ],
+  "time": "2026-11-24T11:09:49",
+  "nvidia_smi": [
+   "0, 8944 MiB, 100 %",
+   "1, 5719 MiB, 12 %"
+  ]
+ },
+ "main_peak_rss_mib": 193.68359375
+}

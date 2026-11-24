@@ -1,0 +1,275 @@
+[
+ {
+  "kind": "selfhost_sound_tier2_io_hybrid",
+  "machine": "fp32",
+  "src": "oneliner",
+  "compile_run": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 1024,
+   "K": 64,
+   "stretches": 34,
+   "io_steps_accepted": 33,
+   "accepted": 19815,
+   "stopped": {
+    "stretch": 33,
+    "why": "halted_verified"
+   },
+   "draft_steps": 19815,
+   "failures_by_check": {},
+   "segments": 329,
+   "M": 765,
+   "t_draft_s": 0.048345619812607765,
+   "t_pack_s": 0.23016750067472458,
+   "t_executor_s": 0.03443502075970173,
+   "t_lanes_build_s": 2.904791323468089,
+   "t_verify_s": 3.345273658633232,
+   "t_run_s": 1.6234209537506104,
+   "wall_s": 6.5630964320153,
+   "accepted_per_s_e2e": 3019.15417596805,
+   "graph_captured": true,
+   "stdout_executor_equals_draft": true
+  },
+  "bytecode_equals_host": true,
+  "words": 5,
+  "compiled_program_run": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 1024,
+   "K": 64,
+   "stretches": 1,
+   "io_steps_accepted": 0,
+   "accepted": 9,
+   "stopped": {
+    "stretch": 0,
+    "why": "halted_verified"
+   },
+   "draft_steps": 9,
+   "failures_by_check": {},
+   "segments": 1,
+   "M": 11,
+   "t_draft_s": 0.00031621940433979034,
+   "t_pack_s": 0.0007450133562088013,
+   "t_executor_s": 0.0,
+   "t_lanes_build_s": 0.8770029358565807,
+   "t_verify_s": 1.548386538401246,
+   "t_run_s": 1.5269158519804478,
+   "wall_s": 2.4264785703271627,
+   "accepted_per_s_e2e": 3.7090787077449967,
+   "graph_captured": true,
+   "stdout_executor_equals_draft": true
+  },
+  "compiled_exit_ok": true,
+  "expected_exit": 42,
+  "gate_pass": true,
+  "wall_s": 9.110135421156883,
+  "host_start": {
+   "loadavg": [
+    131.033203125,
+    132.52099609375,
+    106.43798828125
+   ],
+   "gpus": [
+    "0, 11921, 100",
+    "1, 7123, 32"
+   ],
+   "gpu_compute_procs": 6
+  },
+  "host_end": {
+   "loadavg": [
+    129.78466796875,
+    132.20654296875,
+    106.6162109375
+   ],
+   "gpus": [
+    "0, 11921, 100",
+    "1, 7492, 100"
+   ],
+   "gpu_compute_procs": 7
+  }
+ },
+ {
+  "kind": "selfhost_sound_tier2_io_hybrid",
+  "machine": "fp32",
+  "src": "ifelse",
+  "compile_run": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 1024,
+   "K": 64,
+   "stretches": 182,
+   "io_steps_accepted": 181,
+   "accepted": 67092,
+   "stopped": {
+    "stretch": 181,
+    "why": "halted_verified"
+   },
+   "draft_steps": 67092,
+   "failures_by_check": {},
+   "segments": 1155,
+   "M": 990,
+   "t_draft_s": 0.2577439621090889,
+   "t_pack_s": 3.7078709304332733,
+   "t_executor_s": 0.6557755097746849,
+   "t_lanes_build_s": 1.1090039014816284,
+   "t_verify_s": 8.13274921104312,
+   "t_run_s": 3.1328907255083323,
+   "wall_s": 13.863459713757038,
+   "accepted_per_s_e2e": 4839.484615331844,
+   "graph_captured": true,
+   "stdout_executor_equals_draft": true
+  },
+  "bytecode_equals_host": true,
+  "words": 34,
+  "compiled_program_run": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 1024,
+   "K": 64,
+   "stretches": 1,
+   "io_steps_accepted": 0,
+   "accepted": 28,
+   "stopped": {
+    "stretch": 0,
+    "why": "halted_verified"
+   },
+   "draft_steps": 28,
+   "failures_by_check": {},
+   "segments": 1,
+   "M": 11,
+   "t_draft_s": 0.00019502826035022736,
+   "t_pack_s": 0.0005966294556856155,
+   "t_executor_s": 0.0,
+   "t_lanes_build_s": 1.1953685488551855,
+   "t_verify_s": 1.6697329059243202,
+   "t_run_s": 1.6489641908556223,
+   "wall_s": 2.865922551602125,
+   "accepted_per_s_e2e": 9.769977902699175,
+   "graph_captured": true,
+   "stdout_executor_equals_draft": true
+  },
+  "compiled_exit_ok": true,
+  "expected_exit": 10,
+  "gate_pass": true,
+  "wall_s": 17.61207665503025,
+  "host_start": {
+   "loadavg": [
+    129.78466796875,
+    132.20654296875,
+    106.6162109375
+   ],
+   "gpus": [
+    "0, 11921, 100",
+    "1, 7492, 33"
+   ],
+   "gpu_compute_procs": 7
+  },
+  "host_end": {
+   "loadavg": [
+    129.06005859375,
+    131.98828125,
+    107.0966796875
+   ],
+   "gpus": [
+    "0, 11921, 100",
+    "1, 7494, 100"
+   ],
+   "gpu_compute_procs": 7
+  }
+ },
+ {
+  "kind": "selfhost_sound_tier2_io_hybrid",
+  "machine": "fp32",
+  "src": "loop",
+  "compile_run": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 1024,
+   "K": 64,
+   "stretches": 208,
+   "io_steps_accepted": 207,
+   "accepted": 76478,
+   "stopped": {
+    "stretch": 207,
+    "why": "halted_verified"
+   },
+   "draft_steps": 76478,
+   "failures_by_check": {},
+   "segments": 1315,
+   "M": 1030,
+   "t_draft_s": 0.3862563166767359,
+   "t_pack_s": 5.0819852743297815,
+   "t_executor_s": 0.24694572389125824,
+   "t_lanes_build_s": 1.2129218075424433,
+   "t_verify_s": 6.175388356670737,
+   "t_run_s": 2.882679335772991,
+   "wall_s": 13.103939851745963,
+   "accepted_per_s_e2e": 5836.260000064798,
+   "graph_captured": true,
+   "stdout_executor_equals_draft": true
+  },
+  "bytecode_equals_host": true,
+  "words": 39,
+  "compiled_program_run": {
+   "machine": "fp32",
+   "device": "cuda:0",
+   "mode": "graph",
+   "B": 1024,
+   "K": 64,
+   "stretches": 1,
+   "io_steps_accepted": 0,
+   "accepted": 263,
+   "stopped": {
+    "stretch": 0,
+    "why": "halted_verified"
+   },
+   "draft_steps": 263,
+   "failures_by_check": {},
+   "segments": 5,
+   "M": 19,
+   "t_draft_s": 0.0005631577223539352,
+   "t_pack_s": 0.004446841776371002,
+   "t_executor_s": 0.0,
+   "t_lanes_build_s": 0.6701329033821821,
+   "t_verify_s": 1.2412174586206675,
+   "t_run_s": 1.2300221528857946,
+   "wall_s": 1.916377330198884,
+   "accepted_per_s_e2e": 137.2381085162939,
+   "graph_captured": true,
+   "stdout_executor_equals_draft": true
+  },
+  "compiled_exit_ok": true,
+  "expected_exit": 45,
+  "gate_pass": true,
+  "wall_s": 15.12904486618936,
+  "host_start": {
+   "loadavg": [
+    129.06005859375,
+    131.98828125,
+    107.0966796875
+   ],
+   "gpus": [
+    "0, 11921, 100",
+    "1, 7494, 100"
+   ],
+   "gpu_compute_procs": 7
+  },
+  "host_end": {
+   "loadavg": [
+    127.4169921875,
+    131.44287109375,
+    107.3154296875
+   ],
+   "gpus": [
+    "0, 11921, 100",
+    "1, 7494, 100"
+   ],
+   "gpu_compute_procs": 7
+  }
+ }
+]

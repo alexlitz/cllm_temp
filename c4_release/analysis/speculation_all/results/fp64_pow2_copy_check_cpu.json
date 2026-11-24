@@ -1,0 +1,19 @@
+{
+ "device": "cpu",
+ "cases": 200324,
+ "exact_table/shift/SHL": 0,
+ "exact_table/shift/SHR": 0,
+ "exact_table/bitwise/OR": 0,
+ "exact_table/bitwise/AND": 0,
+ "exact_table/bitwise/XOR": 0,
+ "exact_table/divmod/DIV": 0,
+ "exact_table/divmod/MOD": 0,
+ "device_pow/shift/SHL": 0,
+ "device_pow/shift/SHR": 0,
+ "device_pow/bitwise/OR": 0,
+ "device_pow/bitwise/AND": 0,
+ "device_pow/bitwise/XOR": 0,
+ "device_pow/divmod/DIV": 0,
+ "device_pow/divmod/MOD": 0,
+ "exact_table_bit_identical": true
+}

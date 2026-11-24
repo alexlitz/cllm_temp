@@ -1,0 +1,71 @@
+{
+ "what": "sound speculate-and-verify, Doom window on the shipped fp64 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "/home/alexlitz/c4_runs/speculation_doom/start.ckpt",
+  "tsteps_abs": 41500000,
+  "digest": "b5b7dc838762d3dac696df87812c2ff8f8f6cf8a53f08da68c54afee5f4dc04a",
+  "c0_digest_matches": true,
+  "source": "continuous fp64 run machine.ckpt (the machine's own state, full-memory-verified against the reference when written)"
+ },
+ "window": {
+  "start": 41500000,
+  "steps_drafted": 10000000,
+  "end": 51500000
+ },
+ "B": 256,
+ "K": 200,
+ "workers": 3,
+ "rounds": 196,
+ "tamper": null,
+ "accepted_steps": 10000000,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 0,
+ "draft_halted": false,
+ "halt_verified": false,
+ "stdout_bytes": 7128,
+ "stdout_sha256": "4be1f1d7d2e0a551313898d9b7b5e5be16fed072e2901423b2fd1d2e0def3b4f",
+ "draft_stdout_sha256": "4be1f1d7d2e0a551313898d9b7b5e5be16fed072e2901423b2fd1d2e0def3b4f",
+ "wall_s": 125.34683227539062,
+ "draft_s": 43.94248576462269,
+ "draft_loop_wall_s": 87.21566428244114,
+ "accepted_steps_per_s": 79778.64153782291,
+ "draft_steps_per_s": 227570.19376566133,
+ "verify_cpu_s": [
+  113.7253736089915,
+  114.28925883956254,
+  115.30191004835069
+ ],
+ "worker_peak_rss_mib": [
+  629.98828125,
+  629.07421875,
+  628.140625
+ ],
+ "host_start": {
+  "loadavg": [
+   94.787109375,
+   76.5615234375,
+   57.94287109375
+  ],
+  "time": "2026-11-24T11:01:13",
+  "nvidia_smi": [
+   "0, 5053 MiB, 0 %",
+   "1, 11362 MiB, 100 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   104.24609375,
+   86.13330078125,
+   63.79296875
+  ],
+  "time": "2026-11-24T11:03:19",
+  "nvidia_smi": [
+   "0, 5053 MiB, 1 %",
+   "1, 11304 MiB, 92 %"
+  ]
+ },
+ "main_peak_rss_mib": 301.0703125,
+ "end_state_digest": "01867d51831b903178a4d0371e7469e20b01b24d83b6aab70421969740e7b7bf",
+ "end_state_note": "registers / file table / stdout are the verified chain; pages = M0 (+) every segment delta, each checked equal to the lane's computed stores by C3"
+}
