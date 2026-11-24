@@ -8,36 +8,43 @@ Every constant comes from the real built weights and the real fp32 RoPE tables,
 read from a sparse dump (`~/c4_runs/proof_05b_memread/weights/`, weights.npz
 sha256 `89b2642e…`, sparse-weight sha256 `673e7d9a…`, 881,546 non-zeros).
 Queue job `05b-memread-dump-provenance` checks that the dump equals a fresh
-build, array for array: __PROV__.
+build, array for array: **PROVEN** (389 arrays, 72.6 s).
 
 ## Short answer
 
 * **The memory read is not correct over all 32,768 positions.** Within the
   frontiers below it is proven, and every frontier has a concrete program
   shape that breaks it. Three of the four frontiers fall inside 32,768.
-* **(c) A read of a never-written byte fails once the nearest zero sink is
-  1,232 or more tokens back**, which takes 35 consecutive store frames. Real
-  arithmetic on the real weights puts the frontier at sink distance 1,231/1,232.
-  The real model, run teacher-forced on CPU, matches this exactly:
+* **(c) A read of a never-written byte is guaranteed only while the nearest
+  zero sink is < 1,231 tokens back (real-arithmetic tier) or < 1,181 tokens
+  back (fp32 order-robust tier).** At query positions < 20,066 this holds for
+  every position. Reaching 1,231 takes about 35 consecutive store frames. The
+  real model, run teacher-forced on CPU, matches the frontier:
   `asm:pshgap34` (sink 1,197 back) is exact, and `asm:pshgap35` (sink 1,232
-  back) emits one wrong token. With the order-robust fp32 bound the guarantee
-  only holds for sink distance < 1,18x (see table).
-* **(a) A live write is forgotten** once it is older than about 11,400 tokens
-  (about 326 frames) and a zero sink sits 7 tokens before the load. The
-  recency lane's cosine falls below the 0.04·G² gap between a full match (8·G²)
-  and the sink (7.96·G²).
+  back) emits one wrong token. So this is an observed counterexample, not only
+  a lost guarantee.
+* **(a) A live exact-match write wins for every age < 11,958 tokens (real
+  tier) or < 11,392 (robust tier)**, at every query position < 20,066. Beyond
+  that age, a zero sink 7 tokens before the load can win. The recency lane's
+  cosine drop exceeds the 0.04·G² gap between a full match (8·G²) and the sink
+  (7.96·G²). This is a prediction; no program was run.
 * **The phase compensation is fitted only up to position 20,000.** Past that
   the spline extrapolates. The exhaustively computed per-nibble residual
   |g_n(p) − 1| goes from ≤ 1e-6 up to 20,000, to 6.1e-3 at 22,000, 3.4e-2 at
-  25,000, and 0.167 at 32,767. A one-nibble mismatch needs only about 0.076·G²
-  per nibble, so address discrimination starts to fail a little past 20,000.
+  25,000, and 0.167 at 32,767. The frontiers shrink from position ≈ 20,220
+  onwards. From query position **22,067 (robust) / 22,150 (real)** to 32,767,
+  not even an age-1 hit or a 7-token sink is guaranteed: a one-nibble
+  mismatch elsewhere may outscore it. That is a lost guarantee. The bound
+  does not show that such a failure actually occurs.
   The teacher-forced `src:loop_sum:34` trace (28,735 tokens, no compaction) is
   exact up to emitted token 24,661 and wrong from there on. That fits this
   frontier, but the frame has not been attributed.
-* **(b) Latest write wins** is proven for duplicates ≥ 70 tokens apart in the
-  real-arithmetic tier. It is not proven at the smallest admissible gap
-  (11 tokens) and not in the order-robust tier. There it rests on the battery
-  only.
+* **(b) Latest write wins** (an older same-address key with a different value
+  added to the wrong mass) is proven inside the (a) region for every gap ≥ 700
+  tokens (real tier) or ≥ 1,400 (robust tier). In the real tier, gaps ≥ 70
+  are also proven for query positions < 16,384, and gaps ≥ 140 for positions
+  < 20,066. The smallest admissible gap (11 tokens) is not proven in either
+  tier and rests on the battery.
 * **BOS-park / END-park:** for all 59 ONE-driven dead-query park heads, END
   re-anchoring keeps the park score ≥ 0.99999 of full at every one-frame
   distance and every position 0..32,767. The BOS-only park score first goes
@@ -110,11 +117,58 @@ and δ ∈ [1, 35]. It also reports the BOS-only first non-positive position.
 
 ## Results
 
-__RESULTS__
+Queue verdicts (all `PROVEN` = the frontier statement was computed over the
+whole shard, nothing sampled). Merged by `merge_memcam.py`; shards are
+contiguous over 0..32,767.
+
+| job ids | what |
+|---|---|
+| `05b-memread-dump-provenance` | dump == fresh build |
+| `05b-memread-parks` | park lemma, 59 heads |
+| `05b-memread-memcam-robust-{0..7}of8` | fp32 order-robust tier, pq ∈ [0,32768) |
+| `05b-memread-memcam-real-{0..7}of8` | real-arithmetic tier, pq ∈ [0,32768) |
+
+| quantity | real tier | robust tier |
+|---|---|---|
+| compensation residual max E_n(p), p ≤ 20,000 | 3.0e-6 | 1.9e-4 |
+| same, p ≤ 32,767 | 0.167 | 0.168 |
+| (a) max guaranteed age, all pq < 20,066 | 11,957 | 11,391 |
+| (a) frontier shrinks from pq | 20,222 | 20,218 |
+| (a) no age guaranteed from pq | 22,150 | 22,067 |
+| (c) max guaranteed sink distance, all pq < 20,066 | 1,230 | 1,180 |
+| (c) no sink distance guaranteed from pq | 22,091 | 22,005 |
+| (c) BOS-only (no sink) fails from pq | 1,231 | 1,184 |
+| (b) gaps proven on the whole (a) region | ≥ 700 | ≥ 1,400 |
+| smallest margin inside the proven region | 1.48 nats | 1.46 nats |
+
+The criterion is the wrong-row softmax mass W < 1/4, not a fixed logit
+margin. The frontiers are where W reaches 1/4, so the margin near a frontier
+is small by construction. Away from the frontiers, the hit-vs-everything
+margin is ≥ 1,098 nats for pq < 11,585 (real tier).
+
+Parks (`prove_parks.py`):
+* All 59 ONE-driven park heads have K[21,END] == K[21,BOS]. These are L1
+  g1, L2 g0, L3, L4, L5, L6 and L23 g0.
+* The END park score over δ ∈ [1,35] at every position 0..32,767 is
+  ≥ 0.99999127 of full.
+* The BOS-only score first goes ≤ 0 at position 13,603 for every one of the
+  59 heads.
+
 
 ## Coverage table
 
-__COVERAGE__
+| item | EXH | HYP | SUP | Z3 | LEAN |
+|---|---|---|---|---|---|
+| dump == built weights | ✅ `05b-memread-dump-provenance` | ➖ | ➖ | ➖ | ➖ |
+| L22 memcam structure (Q/K/V channels, L0 scalar, L8 clear, L9 spline inputs, L10 rotation pattern, write sets L0-L21) | ✅ asserted in every memcam job | ➖ | ➖ | ➖ | ❌ |
+| phase compensation residual ∀ p ≤ 32,767 | ✅ both tiers (horizon defect located) | ➖ | ➖ | ❌ | ❌ |
+| (a) live hit wins, ∀ pq, ∀ age | ✅ frontier: age < 11,958 / 11,392 for pq ≤ 20.2k; none past 22.1k | ➖ | ➖ | ❌ | ❌ |
+| (b) latest-write-wins | 🟡 gap ≥ 700 / 1,400 proven; 11-token gap BATTERY | | | ❌ | ❌ |
+| (c) zero read (sink/park wins) | ✅ frontier: sink < 1,231 / 1,181; counterexample pshgap35 (real model) | ➖ | ➖ | ❌ | ❌ |
+| END-park / BOS-park lane, 59 heads | ✅ `05b-memread-parks` | ➖ | ➖ | ➖ | ❌ |
+| full competitor analysis of L0-L6/L23 relay+park heads | ❌ `prove_heads.py` unfinished (over-coarse prompt model) | | | | |
+| input envelope (E_RAW, flags, RMSNorm identity) | 🟡 BATTERY (38 traces) | | | | |
+
 
 ## Assumptions (stated, not proven here)
 
@@ -151,9 +205,9 @@ __COVERAGE__
 
 | guarantee | first failure | program shape | confirmation |
 |---|---|---|---|
-| (c) zero read | nearest sink ≥ 1,232 tokens back (real tier; robust < 1,18x) | `IMM low-1; PSH ×n; LC; HALT`, n ≥ 35 (`capture_traces.asm_programs` pshgap*) | real model teacher-forced: n=34 exact, n=35/37/41/45/61 one wrong token |
-| (c) BOS-only | no sink at all and pq ≥ __BOSFAIL__ | a load of an unwritten byte with no non-store frame in the history | follows from (c) |
-| (a) live write | age ≥ __AGEFAIL__ tokens with a sink 7 tokens back | store x; > 326 non-store frames; load x | prediction only (no run) |
+| (c) zero read | nearest sink ≥ 1,231 tokens back (real-tier W ≥ 1/4; robust 1,181) | `IMM low-1; PSH ×n; LC; HALT`, n ≥ 35 (`capture_traces.asm_programs` pshgap*) | real model teacher-forced: n=34 exact, n=35/37/41/45/61 one wrong token |
+| (c) BOS-only | no sink at all and pq ≥ 1,231 (robust 1,184) | a load of an unwritten byte with no non-store frame in the history | follows from (c) |
+| (a) live write | age ≥ 11,958 (robust 11,392) tokens with a sink 7 tokens back | store x; ≥ 342 frames with a non-store frame just before the load; load x | prediction only (no run) |
 | compensation horizon | positions > 20,000: per-nibble error 6e-3 at 22k, 0.17 at 32,767 | any load whose key or query sits past ~21k | `src:loop_sum:34` wrong from emitted token 24,661 (consistent; not attributed) |
 
 **Proposed fix (not applied; would change stored weights).** Compile the
@@ -179,4 +233,24 @@ PYTHONPATH=. python analysis/proof_05b_memread/capture_traces.py OUT.npz asm:psh
 
 ## Proposed rows
 
-__PROPOSED__
+INTERP_PROOF_COVERAGE.md, new section:
+
+```
+### A?. llmvm-qwen2.5-0.5b memory read path (L22 memcam + parks) — docs/PROOF_05B_MEMORY_READ_PATH.md
+| item | EXH | HYP | SUP | Z3 | LEAN |
+|---|---|---|---|---|---|
+| dump == fresh build | ✅ 05b-memread-dump-provenance | ➖ | ➖ | ➖ | ➖ |
+| phase-compensation residual ∀ p<32768 | ✅ ≤3e-6 (real)/1.9e-4 (fp32-robust) to 20,000; 0.17 at 32,767 (horizon=20000 defect) | ➖ | ➖ | ❌ | ❌ |
+| (a) live hit ∀ pq, age | ✅ age<11,958 (real)/11,392 (robust) for pq≤20.2k; no guarantee past pq 22,150/22,067 | ➖ | ➖ | ❌ | ❌ |
+| (b) latest-write-wins | 🟡 gap≥700/1,400 proven; 11-token gap battery | | | ❌ | ❌ |
+| (c) zero read | ✅ sink<1,231/1,181; REFUTED beyond (pshgap35, real model) | ➖ | ➖ | ❌ | ❌ |
+| END/BOS park lane, 59 heads | ✅ END ≥0.99999 ∀ pos; BOS-only zero at 13,603 | ➖ | ➖ | ➖ | ❌ |
+| relay/park heads full competitor analysis | ❌ | | | | |
+```
+
+FEATURE_MATRIX.md "Proofs" row, 0.5B column, append:
+
+```
+Memory read path (L22 CAM + parks) proven exhaustively over all 32,768 positions from the real weights, with frontiers: zero-reads need a sink <1,231 tokens back (pshgap35 fails on the real model), live writes are guaranteed only below age ~11,958, and nothing is guaranteed past position ~22,100 because the phase-compensation spline stops at 20,000 (docs/PROOF_05B_MEMORY_READ_PATH.md)
+```
+
