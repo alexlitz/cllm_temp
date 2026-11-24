@@ -22,7 +22,7 @@ before this work; numbers cited, not re-run) · **not ported** · **n/a** (with 
 
 | technique | llmvm-fp64 | llmvm-fp32 | llmvm-qwen2.5-0.5b |
 |---|---|---|---|
-| Sparse / non-zero-support execution (never densify) | n/a — 217 stored weights; the runtime evaluates the cells directly | n/a — 332 stored weights | **measured (new)**: `LeanVM` runs from the 1.5 MB sparse file, 0.64–1.2 GB RSS, dense model never built. CPU 1 thread: 70 tok/s vs 3.0 plain on the same programs (23×) |
+| Sparse / non-zero-support execution (never densify) | n/a — 217 stored weights; the runtime evaluates the cells directly | n/a — 332 stored weights | **measured (new)**: `LeanVM` runs from the 1.5 MB sparse file, 0.64–1.2 GB RSS, dense model never built. CPU 1 thread: 70 tok/s vs 3.0 plain on the same programs (23×). Full 1,096 corpus token-exact on lean paths (1,082 uncompacted, 14 with compaction; §3a) |
 | KV-cache incremental decode | n/a — no token stream | n/a | **exists** in the plain loop (`run_ar`). New runner keeps its own preallocated cache holding only the K/V dimensions that can be non-zero (§3) — **measured** |
 | Batched execution across programs | **exists**: tier-2 core, B up to 65,536. Lock-step batching of the shipped `step()` is a measured negative (496 → 81 steps/s at B=256, CPU) | **exists**: tier-2 core; shipped `step()` negative (43 → 20 steps/s) | **measured (new)**: `LaneStepper`, per-lane positions so programs of different prompt length share a batch. CPU 11 lanes 190–208 tok/s on one thread; GPU 22 lanes 810–910 tok/s on equal-length batches. Validators previously batched ≤ 4 equal-length prompts, unmeasured |
 | Sorted / integer-CAM memory reads | **exists** in the shipped runtime (exact lookup checked equal to the softmax cell) and as the tier-2 bounded write-log | **exists**, same | n/a — memory reads ARE attention over emitted MEM rows; a host lookup would supply a host-computed value (forbidden). The exact analogue, attention restricted to non-zero key dimensions, is in the new runner |
@@ -129,6 +129,27 @@ wherever zeros were removed. This model is exact only at float32-ulp resolution
 Not gated: `--attn stock` beyond one 149-step program; `--head full` beyond the same
 program; any other lane count; any GPU other than the RTX A5000s here.
 
+## 3a. The full 1,096 corpus on the lean paths
+
+| programs (by trace length) | path | result |
+|---|---|---|
+| 1,053 with ≤ 9,000 trace tokens | CPU lanes, 16 per batch, 8 processes | 1053/1053 token-exact |
+| 35 with 9,000–32,768 tokens (prompt + trace) | GPU lanes + CUDA graph, 8 per batch | 29/35 token-exact |
+| 8 beyond the 32,768-position window (42K–293K tokens) | lean + compaction (9,000-token trigger) | 8/8 |
+| the 6 non-exact above, rerun | lean + compaction | 6/6 (144,696 tokens, 1–3 compactions each, ~52 tok/s per CPU process) |
+
+So every one of the 1,096 programs produced its reference token stream on a lean path,
+1,082 without compaction and 14 with it. The 6 uncompacted divergences are five copies of
+`rec_fib(7)` (25,796 tokens, first wrong token 16,086, step 459, at absolute position
+16,427) and `rec_fib_21: fib(6)` (15,716 tokens, first wrong token 15,596, step 445). They
+diverge at **the same token** on lean CPU CSR at batch 1 (`q05b_lean_cpu_id727.json`,
+`q05b_lean_cpu_id746.json`), lean GPU dense eager at batch 1 (id 727), and lean GPU
+CUDA-graph lanes — three different summation orders — which points at the model's
+positional reach rather than at the fast path (the END-anchored-park build was gated to
+16k contexts; the previous build's wall was at ~12.5K). Plain package `run_ar` on the same
+programs: @@PLAIN@@. The landed protocol (other agent, `agent-a7c54ce4…`) already routes
+programs longer than 257 steps through compaction.
+
 ## 4. How to run
 
 ```bash
@@ -142,6 +163,12 @@ python c4_min/fast_qwen05b.py --stage lanes --set corpus1096 --batch 16 --shard 
 # lanes on GPU with CUDA-graph replay (waits for free memory before allocating)
 CUDA_VISIBLE_DEVICES=0 python c4_min/fast_qwen05b.py --stage lanes --set corpus88 \
     --batch 22 --device cuda:0 --linear dense --graph
+# lean + context compaction: corpus programs beyond the window, or one long program
+python c4_min/fast_qwen05b.py --stage longrun --set corpus1096            # prompt+trace > 32,768
+python c4_min/fast_qwen05b.py --stage longrun --set corpus88 --min-total 0 --compact-every 20
+python c4_min/fast_qwen05b.py --stage longrun --set battery --source loop_mix 60
+# torch.compile inside the graph (GPU; needs a libgcc_s.so on LIBRARY_PATH on this host)
+LIBRARY_PATH=/path/with/libgcc_s.so python c4_min/fast_qwen05b.py --stage lanes ... --graph --compile
 # steady-state rate at given context lengths
 python c4_min/fast_qwen05b.py --stage bench --set corpus88 --ids 450 --contexts 600 4000 16000
 ```
@@ -160,8 +187,10 @@ fp64 / fp32 fast paths are unchanged: `analysis/specdecode/run_tier2.py`
   `perf/vm-specdecode`). Lean runner + compaction is combined, at batch 1 only (no lanes).
 * No quiet-GPU timing. The graph path's per-token time (5.3–5.9 ms at B=1) was taken while
   other jobs held the GPU; the uncontended figure is unknown.
-* Lanes of unequal length waste slots (31 % useful in the longest batch); there is no lane
-  refill.
+* Lanes of unequal length waste slots (31 % useful in the longest fixed-capacity batch;
+  growing capacity cut that batch from 1,031 s to 808 s); there is no lane refill.
+* Compaction runs at batch 1 only; lanes + compaction is not combined.
+* An 88-lane GPU batch never got its 7.1 GB on the shared GPUs and was not run.
 * CPU per-token time is dominated by PyTorch operator dispatch (about 1,700 small ops per
   token), not arithmetic; `torch.compile` could not be tried here and a hand-written kernel
   was not attempted because its float order would need its own gate.
