@@ -70,7 +70,7 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 ## C. llmvm-fp32 — full-data gaps
 
 - [ ] **Own-forward loopsum gate** — same opt-in skip as fp64 (5/5 excludes it)
-- [ ] **Own-forward divide-bearing machine gate** — was still running at last check
+- [x] **Own-forward divide-bearing machine gate** — PASS 2026-11-24 (fp32): 59/59 trace rows, 19/19 writes, 616,810 emulator machine-steps, 28,324 s (generator predates the SHL/SHR/DIVMOD fix; this program uses none of those cases)
   (5/5 counted without it — verify it landed before citing 6/6)
 - [x] **Full 1,096 per-step state traces** — same gap as fp64
   - **DONE 2026-11-23:** fp32: 1096/1096, 84,908/84,908 steps exact, same run
