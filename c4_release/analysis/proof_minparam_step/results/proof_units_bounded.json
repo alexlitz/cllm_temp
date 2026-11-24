@@ -1,0 +1,26 @@
+{
+ "U-FETCH": {
+  "ok": true,
+  "checks": 27050,
+  "mismatches": 0,
+  "method": "EXH real code, code length 1..5 x boundary immediates x in/out-of-range PCs (parametric in n by inspection: one clamp + one table index)",
+  "wall_s": 2.3
+ },
+ "U-CAM": {
+  "ok": true,
+  "reads_checked": 120072,
+  "mismatches": 0,
+  "method": "EXH real classes: every op sequence of length <= 3 over 25 ops (5 addresses incl. negative / >= 2^32 aliases, inactive writes) + 20,000 random logs (BATTERY part) + the inductive invariant argument in the doc",
+  "wall_s": 40.4
+ },
+ "meta": {
+  "all_ok": true,
+  "wall_s": 42.8,
+  "torch": "2.10.0+cu128",
+  "z3": "5.4.1",
+  "packages": {
+   "fp64": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/hf_release/c4-vm-minflop",
+   "fp32": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+  }
+ }
+}

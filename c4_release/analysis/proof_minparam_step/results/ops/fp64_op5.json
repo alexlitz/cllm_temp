@@ -1,0 +1,161 @@
+{
+ "cases": [
+  {
+   "machine": "fp64",
+   "op": 5,
+   "name": "BNZ",
+   "in_range": true,
+   "halted": false,
+   "machine_paths": 1,
+   "exactness_obligations": 412,
+   "ref_paths": 2,
+   "path_pairs": 2,
+   "checks": {
+    "m0p0:pc": true,
+    "m0p0:ax": true,
+    "m0p0:sp": true,
+    "m0p0:bp": true,
+    "m0p0:halted": true,
+    "m0p0:nowrite": true,
+    "m0p1:pc": true,
+    "m0p1:ax": true,
+    "m0p1:sp": true,
+    "m0p1:bp": true,
+    "m0p1:halted": true,
+    "m0p1:nowrite": true,
+    "m0:inv_ax": true,
+    "m0:inv_pc": true,
+    "m0:inv_write_val_u32": true,
+    "m0:inv_sp_growth": true,
+    "paths_cover_all_states": true
+   },
+   "failures": [],
+   "lemmas_used": {
+    "FETCH64": 2,
+    "CAM64": 7,
+    "BIT64": 1,
+    "SHIFT64": 1,
+    "DIV64": 1,
+    "MUL64": 1
+   },
+   "solver_queries": 149,
+   "ok": true,
+   "wall_s": 0.27
+  },
+  {
+   "machine": "fp64",
+   "op": 5,
+   "name": "BNZ",
+   "in_range": false,
+   "halted": false,
+   "machine_paths": 1,
+   "exactness_obligations": 412,
+   "checks": {
+    "frozen_pc": true,
+    "frozen_sp": true,
+    "frozen_bp": true,
+    "frozen_ax": true,
+    "frozen_nowrite": true,
+    "frozen_halted": true
+   },
+   "failures": [],
+   "lemmas_used": {
+    "FETCH64": 2,
+    "CAM64": 7,
+    "BIT64": 1,
+    "SHIFT64": 1,
+    "DIV64": 1,
+    "MUL64": 1
+   },
+   "solver_queries": 138,
+   "ok": true,
+   "wall_s": 0.16
+  },
+  {
+   "machine": "fp64",
+   "op": 5,
+   "name": "BNZ",
+   "in_range": true,
+   "halted": true,
+   "machine_paths": 1,
+   "exactness_obligations": 412,
+   "checks": {
+    "frozen_pc": true,
+    "frozen_sp": true,
+    "frozen_bp": true,
+    "frozen_ax": true,
+    "frozen_nowrite": true,
+    "frozen_halted": true
+   },
+   "failures": [],
+   "lemmas_used": {
+    "FETCH64": 2,
+    "CAM64": 7,
+    "BIT64": 1,
+    "SHIFT64": 1,
+    "DIV64": 1,
+    "MUL64": 1
+   },
+   "solver_queries": 138,
+   "ok": true,
+   "wall_s": 0.16
+  },
+  {
+   "machine": "fp64",
+   "op": 5,
+   "name": "BNZ",
+   "in_range": false,
+   "halted": true,
+   "machine_paths": 1,
+   "exactness_obligations": 412,
+   "checks": {
+    "frozen_pc": true,
+    "frozen_sp": true,
+    "frozen_bp": true,
+    "frozen_ax": true,
+    "frozen_nowrite": true,
+    "frozen_halted": true
+   },
+   "failures": [],
+   "lemmas_used": {
+    "FETCH64": 2,
+    "CAM64": 7,
+    "BIT64": 1,
+    "SHIFT64": 1,
+    "DIV64": 1,
+    "MUL64": 1
+   },
+   "solver_queries": 138,
+   "ok": true,
+   "wall_s": 0.18
+  }
+ ],
+ "lemmas": {
+  "FETCH64": "CodeCAM.fetch(PC) == (op[PC], imm[PC] mod 2^32, 0<=PC<n) for integer |PC|<2^53 [W5 exhaustive (proof_deployed) + U-FETCH (proof_units, real code, exhaustive small n)]",
+  "CAM64": "SortedWholeCAMMemory: read(a) == value of the latest active write to (a mod 2^32), else 0; keys/values are Python ints [U-CAM (proof_units) + W4/T1i]",
+  "MUL64": "mul_direct_halves(a,b,2^32-1) == (a*b) mod 2^32, a,b in [0,2^32) [T1c + W2c all 2^32 pairs/term (proof_deployed) + U-MUL64 (proof_units, Z3 through the code)]",
+  "DIV64": "_divmod_candidates(v,d) == (v//d mod 2^32, v%d) for d>0, (0,0) for d==0, v,d in [0,2^32) [W2d ALL 2^32-1 divisors + T1d/T1e (proof_deployed --full, re-run here)]",
+  "BIT64": "_bitwise_candidates(a,b) == (a|b, a&b, a^b), a,b in [0,2^32) [W2f + L1/L6 (proof_deployed) + U-BIT64 (proof_units)]",
+  "SHIFT64": "_shift_candidates(v,n): SHL == (v<<n) mod 2^32 for n<32 else 0; SHR == floor(signed(v)/2^n) mod 2^32 for n<32 else sign-fill; v,n in [0,2^32) [U-SHIFT64 (proof_units: Z3 through the shipped code, every n) ; T1f/W2b]",
+  "FETCH32": "Fp32LimbFullISAVM._fetch == (op[PC], halves(imm[PC] mod 2^32), 0<=PC<n) [U-FETCH (proof_units)]",
+  "CAM32": "HalfLimbCAMMemory: read(hi,lo) == halves of the latest active write to 65536*hi+lo, else (0,0), for integer halves in [0,65535] [U-CAM (proof_units) + L14]",
+  "MUL32": "_mul_halves(a,b) == halves((a*b) mod 2^32) [U-MUL32 (proof_units: columns/carries by Z3 through the shipped code + byte gate exhausted 65,536 pairs) ; L9]",
+  "DIV32": "_divmod_halves(v,d,2^32-1) == halves(v//d), halves(v%d) for d>0; zeros for d==0 [U-DIV32 (proof_units: 32 inductive steps by Z3 through the shipped primitives) ; L10]",
+  "BIT32": "BitSerialBitwise(a,b,op) == a op b for a,b in [0,65536) [U-BIT32 (proof_units) ; L7]",
+  "POW32": "_pow2_halves(n) == halves(2^n) for n in [0,31], (0,0) for n in [32,63] [U-POW32 (proof_units, real torch, all 64 n) ; L8]",
+  "SHR32": "_shr_halves(v,n,2^32-1) == halves(floor(signed(v)/2^n) mod 2^32), n in [0,31]; sign-fill for n in [32,63] [U-SHR32 (proof_units: Z3 through the shipped code, every n, given DIV32+POW32)]",
+  "POW2": "torch.pow(2.0, k) == 2^k exactly for the integer k reached (CPU) [U-POW2 (proof_units)]",
+  "BRIDGE": "definitional: F_MUL(a, 2^n) == F_SHL(a, n); F_AND/OR/XOR split over 16-bit halves [U-BRIDGE (proof_units, Z3 bit-vectors)]"
+ },
+ "packages": {
+  "fp64": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-minparam-step/hf_release/c4-vm-minflop",
+  "fp32": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+ },
+ "z3": "5.4.1",
+ "ref_loop_condition": "0 <= pc < len(code) and steps < max_steps",
+ "all_ok": true,
+ "wall_s": 0.8,
+ "n_cases": 4,
+ "n_ok": 4,
+ "total_exactness_obligations": 1648
+}
