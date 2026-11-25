@@ -90,10 +90,20 @@ DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 #          byte-2 scalar copy/decoder is gone).
 # LLMVM_05B_DIVIDE=v4b switches the default for tools that call build() with no argument.
 DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
+# Order-certification fixes (opt-in over version 4, docs/REBUILD_05B_ORDER_GAPS.md,
+# c4_min/autonomous_qwen05b_order_fixes.py): a comma list of
+#   'mul'  = exact MUL (predicate enable, conjunction products, integer-offset digit banks).
+# LLMVM_05B_FIXES switches the default for tools that call build() with no argument.
+ORDER_FIXES = ("mul",)
+DEFAULT_FIXES = tuple(f for f in _os.environ.get("LLMVM_05B_FIXES", "").split(",") if f)
 
 
-def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None):
+def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None,
+          fixes=None):
     assert version in (1, 2, 3, 4), version
+    fixes = tuple(DEFAULT_FIXES if fixes is None else fixes)
+    assert all(f in ORDER_FIXES for f in fixes), fixes
+    assert not fixes or version >= 4, "the order-certification fixes are defined over version 4"
     if version >= 4:
         # v4 is defined as v3 + the v4b divide; any other divide on version 4 would be ambiguous.
         assert divide in (None, "v4b"), divide
@@ -122,7 +132,11 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
         from . import autonomous_qwen05b_v3_fixes as _FX3
         _FX3.apply_memcam_recency_v3(vm, _DIVMOD)
         _FX3.apply_prompt_relay_gate_fix(vm, _DIVMOD)
+    if "mul" in fixes:
+        from . import autonomous_qwen05b_order_fixes as _OF
+        _OF.apply_exact_mul(vm, _DIVMOD)
     vm.version = version
+    vm.fixes = fixes
     vm.step_gain = step_gain
     if device:
         vm.model.to(device)
