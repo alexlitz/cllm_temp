@@ -84,8 +84,8 @@ frames. `R` is the resident set, and each entry is the same 8 tokens `build_prom
 
 | item | domain | method | job | status |
 |---|---|---|---|---|
-| real `run_paged` + real `Pager` + real `select_frames` (+R_Z, +prefetch) with the compaction abstract machine, which reads **only resident prompt entries** (non-resident fetch or alias = Poison), emits the byte-memory ISA-oracle stream | all 137,560 programs of 1..4 instructions over the 19-symbol alphabet × 7 configs (minimal residency with a miss on almost every new PC, forced rebuild every 1–2 frames, page 1–2, tail 2–3, R_Z, MRU + 3-page budget, prefetch 2) | EXH | `selfhost05b-paging-exh-len4-r2` | see §8 |
-| same, programs of 1..5 instructions | 2,613,659 bodies, 16 shards | EXH | `selfhost05b-paging-exh-len5-{00..15}of16-r2` | see §8 |
+| real `run_paged` + real `Pager` + real `select_frames` (+R_Z, +prefetch) with the compaction abstract machine, which reads **only resident prompt entries** (non-resident fetch or alias = Poison), emits the byte-memory ISA-oracle stream | all 137,560 programs of 1..4 instructions over the 19-symbol alphabet × 7 configs (minimal residency with a miss on almost every new PC, forced rebuild every 1–2 frames, page 1–2, tail 2–3, R_Z, MRU + 3-page budget, prefetch 2) | EXH | `selfhost05b-paging-exh-len4-r2` | PROVEN |
+| same, programs of 1..5 instructions | 2,613,659 bodies, 16 shards | EXH | `selfhost05b-paging-exh-len5-{00..15}of16-r2` | PROVEN |
 | checker teeth: a pager that drops one P1-required PC is caught (Poison) | programs ≤ 3 | EXH | `selfhost05b-paging-teeth-dropmin` | ✅ PROVEN |
 | real weights, corpus88 under paging (32-instruction budget, compaction every 8 frames, R_Z) | 88 programs | BATTERY | runs `c88_paged_*` | v2-reach: **88/88 token-exact and halted** (81 with page 4, the 7 needing more P1 room with page 2); 53 programs had ≥ 1 page miss, 116,631 tokens; v2 canonical: see §5 |
 
@@ -164,9 +164,9 @@ Battery: corpus88 88/88 under paging on v2-reach (§2.3). Age demonstration: §5
 
 | item | method | job | status |
 |---|---|---|---|
-| group lemma: `IMM a; PSH; IMM v; SI` from any sp/ax/memory (a aligned, word disjoint from the push slot) leaves sp, sets ax = v, memory = mem[sp−4..):=a then [a..a+4):=v | Z3 (bit-vectors + arrays, unsat) | `selfhost05b-init-section` | see §8 |
-| per image (3 compiles, 3 compiled programs, Doom): section lists every non-zero word once; reference execution yields the ABI initial memory on every byte outside [STACK_TOP−4, STACK_TOP+4) | EXH | same job | see §8 |
-| the 0.5B images halt with the same final PC (relocated), AX, SP, BP as the package compiler-ABI reference (`ref_trace_compiler_abi`, memory preloaded, SP = BP = 0x400000); the compiles return the same result memory as that reference and as the host compiler; the compiled programs exit 42/10/45 | EXH (complete executions) | `selfhost05b-abi-equivalence` | see §8 |
+| group lemma: `IMM a; PSH; IMM v; SI` from any sp/ax/memory (a aligned, word disjoint from the push slot) leaves sp, sets ax = v, memory = mem[sp−4..):=a then [a..a+4):=v | Z3 (bit-vectors + arrays, unsat) | `selfhost05b-init-section` | PROVEN |
+| per image (3 compiles, 3 compiled programs, Doom): section lists every non-zero word once; reference execution yields the ABI initial memory on every byte outside [STACK_TOP−4, STACK_TOP+4) | EXH | same job | PROVEN |
+| the 0.5B images halt with the same final PC (relocated), AX, SP, BP as the package compiler-ABI reference (`ref_trace_compiler_abi`, memory preloaded, SP = BP = 0x400000); the compiles return the same result memory as that reference and as the host compiler; the compiled programs exit 42/10/45 | EXH (complete executions) | `selfhost05b-abi-equivalence` | PROVEN |
 
 **Compiler variant** (`analysis/selfhost_05b/make_variant.py` → `system_prompt_mem.c`,
 bytecode in `system_prompt_mem.json`, 5,906 words + 312 data bytes):
@@ -252,7 +252,20 @@ steps or fps is projected.
 
 ## 8. Proof/test jobs
 
-JOBS_TABLE
+All in `~/c4_runs/proof_queue/done/`. **49 of 49 PROVEN.**
+
+| job(s) | method | verdict |
+|---|---|---|
+| `selfhost05b-paging-exh-len4-r2` (137,560 bodies × 7 configs) | EXH | PROVEN |
+| `selfhost05b-paging-exh-len5-{00..15}of16-r2` (2,613,659 bodies × 7 configs) | EXH | 16/16 PROVEN |
+| `selfhost05b-paging-exh-len4`, `-len5-{00..04}of16` (first checker, 6 configs, no prefetch; superseded by r2) | EXH | 6/6 PROVEN |
+| `selfhost05b-paging-teeth-dropmin` | EXH (mutant caught) | PROVEN |
+| `selfhost05b-reach-provenance` | EXH | PROVEN |
+| `selfhost05b-reach-memcam-real-{0..7}of8`, `-robust-{0..7}of8` | EXH | 16/16 PROVEN |
+| `selfhost05b-init-section` | Z3 + EXH | PROVEN |
+| `selfhost05b-abi-equivalence` | EXH | PROVEN |
+
+Refuted (local, recorded): P_SP premise of R_SP (`check_psp.py`), so R_SP is off.
 
 ## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (0.5B column)
 
