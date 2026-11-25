@@ -193,7 +193,7 @@ Weights label: runs before the −0.0 fix report `8cbf4668`; the sparse arrays a
 | `pshgap` 35 / 100 / 500 | **exact / exact / exact** (lean) | exact / exact / exact (package literal loop) |
 | > 30,000 tokens, no compaction: `loop_sum:37` (31,254), `loop_mix:19` (31,790), `loop_sum:38` (32,094) | **3/3 exact** (lean) | package literal loop: running |
 | corpus88 (lean lanes) | — | **88/88**, 130,218 tokens (CUDA graph) |
-| 1,096 corpus, prompt+trace ≤ 32,768, no compaction | shards 0–2: **408/408** so far (8 shards, running) | **1,053/1,053** (≤ 9k-token programs); long programs (35, including the six above) running |
+| 1,096 corpus, prompt+trace ≤ 32,768, no compaction | **1,088/1,088** (1,789,028 tokens; v2: 1,082/1,088) | **1,053/1,053** (≤ 9k-token programs); long programs (35, including the six above) running |
 | package `test_smoke` + `test_slow` (staged v3 package, literal loop) | **6 passed** (corpus sample deselected, as for v2) | queued after the literal-loop run |
 | A5 summation order (34-program divmod gate, teacher-forced; `05bstep-coo-locate-v3`) | **CSR 0, COO 0, reversed COO 0 of 6,089** | — |
 | real-model dupgap battery (`05b-compaction-real-dupgap-v3`) | pass | — |
