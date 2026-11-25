@@ -348,3 +348,137 @@ python -m c4_min.run_v5_gate --npz OUT.sparse.npz --hf --jump 10000000 base:si_l
 python analysis/rebuild_05b_v5/prove_readout.py --npz OUT.sparse.npz --which memory --range 33:16777216
 python analysis/rebuild_05b_v5/prove_memcam_v5.py --npz OUT.sparse.npz
 ```
+
+## 10. v5b (second round): I/O composition, full fp32 range, signed DIV/MOD, rebasing, self-host
+
+*[draft — AI-written, pending review]*
+
+### 10.1 Builds
+
+| build | what | sha256 |
+|---|---|---|
+| v5e | v5c + selector-bank weights (2, ½, 1, 2) on pairs 0..3 (77 FIXED queries, power-of-two rescale) | `8f33c583…` |
+| v5f | v5e + anchors moved to VBASE+900 + an exact anchor flag lane + fetch readout moved to L1 q-head 6 | `cc06df19…` (no I/O), `0937a158…` (+ I/O neural) |
+| v5g | v5f + signed DIV/MOD (`signed_divmod=True`, feat/signed-divmod) | `41bcf9b6…` (no I/O), `32636db8…` (+ I/O neural) |
+| **v5h (candidate)** | v5g + I/O + the wrapper's own FIXED head (L7 char route) on the same bank weights | **`04b4999c…`** |
+
+Build: `LLMVM_SIGNED_DIVMOD=1 LLMVM_05B_SELW=2,0.5,1,2 PYTHONPATH=. python analysis/rebuild_05b_v5/build_v5_io.py OUT --io neural`.
+The two research switches select the v5b options; with neither set, `build(version=5)` is still v5c.
+
+### 10.2 Making the I/O wrapper compose with v5 (`autonomous_qwen05b_io.build_io(version=5)`)
+
+* **Token ids.** The anchors moved from VBASE+308… to VBASE+900…, clear of the wrapper's
+  VBASE+320–855.
+* **Attention head.** The fetch readout moved from L0 q-head 5 to L1 q-head 6 (kv group 0). L0
+  q-head 5 and L0 g0's pair-31 lane are left to the wrapper's input counter.
+  * At L1 the anchors' AK lanes are still exact: no layer before L9 writes them.
+  * The L1 FFN that rotates PCB/IDXB is the same layer, so the readout feeds it directly.
+* **The counter must not count anchors.** The wrapper's counter keys every row without ONE as
+  "in class", and anchors have no ONE. So the anchors carry an exact flag lane, and the counter's
+  K gets −16 on it.
+* **Signed DIV/MOD channels.** Signed DIV/MOD takes channels 86/87, which are inside the
+  wrapper's CH_IO = 86..93. When they are taken, the wrapper uses the first eight free channels.
+  The v2–v4 I/O builds are unchanged, because the condition never triggers there.
+* **Prompt.** `build_prompt_io(code, input, v5=True)` lays out BOS, 32 anchors, program, input
+  section, SEED, seed frame.
+* **Eviction.** The runner registers every input row as a one-byte store key in the
+  latest-writer map, at 0x10000 + i, 0xC00000 + i or 0xE00000 + i. Later stores supersede them.
+* **Long prompts** use a chunked prefill, with eviction between chunks. During the prefill L0 g0
+  keeps the input rows for the counter.
+
+**Not done: mid-run input requests (T_TOOL_CALL).** The v1–v4 host answers a request by
+appending input rows and re-prefilling. v5 has no re-prefill, and the wrapper's index counter
+only sees rows present in L0 g0. Appending rows mid-run would need the input rows kept in L0 g0
+forever and a counter whose out-of-class suppression holds at any distance; neither is built.
+Interactive programs, tool mode and Doom (which reads its WAD through tool calls) are therefore
+not run.
+
+**The 1,024-row input limit is not lifted.** The wrapper's fine bank costs 2 FFN units per index
+step at L2: 1,920 units for 1,024 rows. The bank cannot leave L2: coarse bank at L0, sharpen at
+L1, fine bank at L2, phase stage at L3, and ADRB is first read at L4. So the same design stops at
+roughly (4,864 − 427) / 2 ≈ 2,200 rows.
+
+The position-based addressing derived in §7 needs two pieces, both unbuilt:
+* a fine-phase readout on the fast pairs;
+* a phase-to-nibble decoder.
+
+Neither the design nor its proof were done in this round.
+
+### 10.3 Full fp32 range (< 2^24): selector weights (2, ½, 1, 2)
+
+* **How the weights were chosen.** I searched weight vectors with the exhaustive bank script
+  (20k-position windows), then ran the instruction-0 relay check (`base:imm` at position 0).
+* **Why the earlier v5d weights failed.** v5d used (4, ¼, 1, 1). Its pair-0 near-return at
+  Δ = ±6 scored 2.77 against v5c's −0.65, which broke the relay. With (2, ½, 1, 2) the bank keeps
+  0.18 G² at 16.7M and 1.18 G² at small N.
+* **Proof.** `05b-v5e-selbank-{00..15}of16` is **PROVEN 16/16**. The margin is ≥ 0.0968 G² for
+  every N < 2^24, every d ≤ 68 and every δ' ≤ 104, with the bank weights read from the real
+  weights.
+* **Jump gates at 16.7M:** v5e 182/182, v5h __V5H_J167__.
+  * v5c failed 30/91 at 16M.
+  * Compare v5c (bank weights 1,1,1,1): proven only below 12.58M.
+* **So positions are now proven and measured exact over the whole stock-fp32 range
+  [0, 2^24).**
+
+### 10.4 Past 2^24: what limits it, and rebasing
+
+**The limit.** HF computes `position_ids.float()`. Positions p ≥ 2^24 round to even, so two
+consecutive tokens get the same RoPE angle. No weight can separate them, and this is a property
+of the stock fp32 path.
+
+**Rebasing** (`BoundedVM.rebase`, `--rebase-above P --rebase-to P0`).
+* The runner keeps every cached row's pre-RoPE key next to its rotated key. At an eviction point
+  it subtracts Δ from every row's position and re-rotates all cached keys from their pre-RoPE
+  values at the new positions.
+* This is what the stock forward would have produced for a run started Δ positions earlier.
+  The pre-RoPE key of a row does not depend on its absolute position: the hidden states depend
+  on positions only through relative angles.
+* Relative distances are unchanged; only the fp32 magnitudes shrink.
+* It is a host-side RoPE application to the model's own keys. Under the owner's "no host-computed
+  values" rule this needs a ruling. It is not re-prefill: no hidden state is recomputed.
+* With HF's `DynamicCache`, which stores only rotated keys, the host would rotate the cached keys
+  by −θΔ directly. That is equal to rebasing only up to fp32 rounding, and was not tested.
+
+**Measured (lean runner):**
+
+| run | result |
+|---|---|
+| `loop_mix:610` (1,024,066 tokens), rebasing whenever a frame ends above position 200,000 | exact, 6 rebases, last position 124,621 |
+| jump emulation to absolute 1.6·10^7, 10^8, 10^9, 4·10^9 (past 2^32), rebased to 10^5 before the seed | 7/7 short programs at each |
+| corpus sample, absolute 1.6·10^7 and 10^9 | 91/91 and 91/91 |
+
+**What remains with rebasing.**
+* The oldest rows (anchors, prompt, old live keys) drift to large negative positions. Their
+  angles on the slow content pairs then carry fp32 error θ_n·|p|·2^-24.
+* This reaches the readout's 1e-3 tolerance at |p| ≈ 10^9 on pair 24. That is an estimate, not
+  measured.
+* With rebasing, the run length is limited by that error rather than by 2^24.
+
+### 10.5 Signed DIV/MOD
+
+* **Composition.** `build(version=5, signed_divmod=True)` composes. Every v5 structure assert
+  passes. The only collision, channels 86/87 with the I/O wrapper, is resolved as in §10.2.
+* **Control.** Signed pairs (negative dividends and divisors, INT_MIN/−1) are exact 10/10 against
+  the signed reference (`LLMVM_SIGNED_DIVMOD=1`) and 2/10 against the unsigned one.
+* **Gates on v5h** (signed reference): 464 __V5H_464__, fresh 5,200 __V5H_5200__, edge
+  __V5H_EDGE__.
+
+### 10.6 Gates on v5h (every token vs the reference; eviction + speculation; no compaction, no re-prefill)
+
+| gate | result |
+|---|---|
+| 1,096 corpus (signed reference) | __V5H_CORPUS__ |
+| asm I/O battery (data, flag, stdin loads, PRTF) | __V5H_ASM__ (the request case is skipped, §10.2) |
+| C stdout set (hello, print_ints, print_chars, print_loop_sum, print_strings, print_widths): stdout vs reference and gcc | __V5H_PRINT__ |
+| C stdin set (echo, upper, read_buffer, sum_numbers, count_lines; interactive skipped) | __V5H_STDIN__ |
+| argv | __V5H_ARGV__ |
+| **self-host L1, original READ/PRTF compiler, one-liner** | v5f+io: **exact, 929,741 tokens / 26,564 steps, stdout == reference, listing == host compiler (5 words, data equal)**. The whole 7,125-instruction compiler is the prompt (57,560 tokens): no code paging, no compaction, no rebuilds. Max 16,980 cached rows, 1,459 live bytes; 2,442 s at 381 tok/s on 1 CPU thread. v5h: __V5H_ONELINER__ |
+| **self-host L1, if/else** (working set 1,018 kept frames, which did not fit any window before) | v5f+io: __IFELSE__ |
+| Doom boot | not run: needs mid-run tool-call input (§10.2) |
+
+On v5f+io the stdout C programs also matched: hello, print_ints and more exact; stdout equal to
+the reference and to gcc; argv 1/1; stdin echo, upper, sum_numbers exact.
+
+### 10.7 Proofs on v5h (queue)
+
+__V5H_PROOFS__
