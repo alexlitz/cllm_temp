@@ -350,7 +350,32 @@ The order_free checker can then be pointed at the MUL units in the same way.
 * GPU: v4b and v3+v4b 464 / 5,200 / edge, plus v3+v4b corpus88 (`~/c4_runs/v4_divide/gates/`).
 * The v4 CPU 5,200 / edge shards were withdrawn as superseded.
 
-__V4B_RESULTS__
+**Results.** Queue job ids are in `~/c4_runs/proof_queue/done/`; GPU gates are in
+`~/c4_runs/v4_divide/gates/`.
+
+| item | v4b eb37ad3c | v3+v4b 3528187f |
+|---|---|---|
+| npz provenance | PROVEN `v4bdiv-npz-provenance` | PROVEN `v3v4bdiv-npz-provenance` (built in the v3-merged tree) |
+| units provenance / order-free / ses-z3 / l2-setup / decoders / fp32-small | all PROVEN (`v4bdiv-*`) | same MLP tensors (array check) |
+| order-cex posfirst / negfirst (34 programs, 108 matrices) | — | PASS: 0 of 6,089 tokens change in each |
+| A5 orders CSR / COO / COO_rev | — | PASS: 0/0/0 |
+| CIF divgate | mod_below, mod_high, mod_remainder_byte2 certified (local) | shards 0/4 and 2/4 PROVEN; 1/4 INCONCLUSIVE (`chained`, below); 3/4 INCONCLUSIVE (`mul_wrap`) |
+| CIF divmod edge grid (128 programs) | — | **all 8 shards PROVEN** (v4: the MOD-big programs were not certifiable) |
+| GPU 464 / 5,200 / edge | 464/464, 5,200/5,200, 20,402/20,402 | 464/464, 5,200/5,200, 20,402/20,402 |
+| GPU corpus88 (lean, no CUDA graph) | — | 88/88, 130,218 tokens |
+| CPU 464 / 5,200 / edge | — | queued `v3v4bdiv-cpu-*-r2`. The first submission ran in the v4b-only tree, built eb37ad3c, and its hash check correctly REFUTED it; that run was withdrawn |
+
+**The two remaining CIF failures are outside the divide. Both fail identically on v2, v4 and v3+v4b.**
+
+* **`mul_wrap`:** the MUL operand snap and carry chain (above).
+* **`chained`** (DIV; PSH; IMM; MOD): positions 196–199 are the STK bytes of the step right after
+  the PSH of the quotient. In the CIF trace of row 296, the divide lanes are exact. Lanes 361..365
+  get radius 1.5 only at L23, from a read of the just-pushed stack value. This is consistent with
+  the open short-gap latest-wins case of the memory read (PROOF_COMPLETE_ALL item 4: gaps 8–14
+  OPEN). Not localized further.
+
+The CUDA-graph corpus88 run in the v3 tree's `fast_qwen05b` hit "operation not permitted when
+stream is capturing" in `torch.sparse.mm`. That is a runner issue; the no-graph run is exact.
 
 ## 7. Files and rerun
 
