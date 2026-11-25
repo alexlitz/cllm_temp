@@ -72,7 +72,18 @@ Not covered here: the vendored `run_machine.py` hard-codes the package path of t
 
 ## 4. E1M1 verifier: interactive host rules as checked seam state
 
-*(filled from the e1m1 sub-run; see §5 for the verdicts)*
+| # | claim | domain / assumptions | status |
+|---|---|---|---|
+| E1 | **Host rules = serial host.** Checked by AST on the real source. `LiteHost.read_stdin` equals `common.Host.read_stdin` up to the `on_read` logging callback. The two `dispatch` methods differ only in the argument to `after_output`. Executor stdout is write-only (PRTF/PUTCHAR), and every write is followed by `after_output`, so the serial host's stdout drain is not visible to the program. Every `LiteHost` transition and every READ result depends only on `state()`. `loop_script` is the default `True` at every call site. Checked by exhaustion: every event sequence of length ≤ 6 (reads, 1–2-byte outputs, lane restarts at a seam). The frame constants are rewritten to 4 small (length, prefix) pairs. After every event the serial host's mapped state equals `LiteHost.state()`, and every READ result is equal. | Event sequences of length ≤ 6, frame constants reduced (shards T1P1–T4P2) | **PROVEN on that domain** (`ca-verify-e1m1-hostequiv-T1P1/-T2P1/-T3P2/-T4P2`, 61–100 min each; negative control `-neg` PROVEN) |
+| E2 | **Lean `seam_sound`.** For any lane and serial steps with G(abs s) = abs(F s): boot (C0), the per-step register check (C1) and seam equality of (memory, external state) imply that every accepted step equals the serial interactive run. **`seam_needed`**: dropping the seam check is unsound. | Unbounded | **PROVEN** (`ca-verify-e1m1-lean-seam`, core Lean, no sorry) |
+| E3 | **Defect (any draft): short rounds.** In `doom_verify.LaneVerifier.verify_round`, which `e1m1_verify` inherits, the last lane of a round whose length is not a multiple of K keeps stepping up to K. Its extra stores go into `own` and are compared against the draft delta, so a draft can copy them into the delta. The next round then starts from memory that holds stores the serial machine has not made yet. | Real code. Round lengths 11 then 2, K=8. | **REFUTED** (`ca-verify-e1m1-shortround-cex`): both rounds are accepted, and at step 12 AX is 7 where the serial machine has 0. The recorded honest runs (Doom boot→HALT, E1M1 12 frames) used only full non-final rounds, so they are not affected. Fix proposal: mask lane writes for t ≥ that lane's length, or require every non-final round to be full. This also applies to `doom_verify` (§3). |
+| E4 | **Defect: incomplete fd seam state.** The seam keeps only (fd, basename, offset), so a file opened as `sub/x` is re-opened as `WAD_DIR/x`. | Real code | **REFUTED** (`ca-verify-e1m1-fdext-cex`). E1M1 opened only `./doom1.wad` in an 11.85M-step probe (a sample, not a proof), which is safe. Fix: keep the resolved path. |
+| E5 | **Defect: a frame-shaped line that is not valid hex.** The serial host raises (the run aborts), while `LiteHost` counts it as a frame. | Real code | **REFUTED** (`ca-verify-e1m1-fromhex-cex`). All 12 recorded frames decoded, so the recorded run is not affected. |
+
+Assumptions not proven here: lane memory reads equal the shim's (this is §3 D1–D3, on C6's
+domain); the lane's I/O commit equals the I/O branch of `FullISACleverVM.step` (code
+reading). Separately, `run_loop.py` runs the unsigned `translate_doom` stream, not the
+signed stream that `e1m1_verify` checks.
 
 ## 5. Queue jobs
 
@@ -83,7 +94,33 @@ Not covered here: the vendored `run_machine.py` hard-codes the package path of t
 | ca-verify-pipe-exh | EXH (2^14 drafts) | PROVEN | 143 s |
 | ca-verify-lane-devicelog-z3 | Z3 (symbolic code) | PROVEN | 32 s |
 | ca-verify-lane-memo | TEST | PASS | 109 s |
+| ca-verify-lane-c3-z3 | Z3 (symbolic code) | PROVEN | 37 s |
+| ca-verify-lane-ops | TEST (op trace) | PASS | 32 s |
+| ca-verify-io-stdout-cex | concrete cex (expected REFUTED) | REFUTED | 16 s |
+| ca-verify-pipe-adv-regress-fp64 / -fp64-r2 / -fp32 | TEST (after the fixes) | PASS / PASS / PASS | 255 / 182 / 1451 s |
+| ca-verify-shim-symexec | Z3 | PROVEN | 888 s |
+| ca-verify-shim-bulkload / -c6cover | Z3 / taint | PROVEN / PROVEN | — |
+| ca-verify-shim-provenance | TEST | PASS | 6 s |
+| ca-verify-shim-resume-cex | concrete cex | REFUTED | 48 s |
+| ca-verify-e1m1-hostequiv-T1P1 / T2P1 / T3P2 / T4P2 / -neg | EXH + AST | PROVEN ×5 | 61–100 min |
+| ca-verify-e1m1-lean-seam | LEAN | PROVEN | 21 s |
+| ca-verify-e1m1-shortround-cex / -fdext-cex / -fromhex-cex | concrete cex | REFUTED ×3 | 6–88 s |
 
 ## 6. Open
 
+- V3 covers a finite draft family. For all drafts, the code-to-model step rests on V2 + V4 + L1 + code reading of `verify_pack`'s prefix reduction. That reduction is not symbolically executed: it is numpy with data-dependent loops.
+- V4: the padding trim in `seam_memory_equal` is argued, not machine-checked.
+- fp32: lane datapath = `Fp32LimbFullISAVM.step` is BATTERY only. Value-independence of the fp32 op sequence was not AST-scanned (L2, L3 hold on traced paths only).
+- The I/O hybrid's executor commit is retyped, and the Lean model has no executor block.
+- E1 is exhaustive only up to length-6 event sequences, with reduced frame constants. Not proven for unbounded sequences.
+- E3 (short rounds), E4, E5 and D5 (resume) are defects with fixes proposed but not applied (doom/e1m1 code was left unchanged).
+
 ## 7. Proposed rows (for the coordinator; shared files not edited)
+
+FEATURE_MATRIX, fp64/fp32 "Speculation" cell, append: `soundness: pipelined verifier
+Lean-proven for any F and any draft (PipelineSound.lean); C3 and per-lane DeviceLog Z3-proven
+on the real code (symbolic sizes); two harness defects found and fixed (draft-chosen chunk
+index → replay accepted; I/O hybrid returned unaccepted stdout) — docs/PROOF_CA_verify.md`.
+Doom/E1M1 cell: `shim word-cell invariant Z3-proven for unbounded store sequences on C6's
+domain; E1M1 host-seam Lean + EXH(≤6 events); open defects: short-round lane stores
+(REFUTED, honest runs unaffected), resume-path stale cells, fd basename, non-hex frame line`.
