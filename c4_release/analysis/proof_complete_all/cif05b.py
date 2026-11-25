@@ -517,7 +517,7 @@ class CIF:
         stats[f"attn{L}"] = info
         return OC, OR
 
-    def forward(self, ids, log=None):
+    def forward(self, ids, log=None, record=None):
         """ids: list of ORIGINAL token ids (one stream).  Returns head-logit boxes [T, 309]."""
         T = len(ids)
         red = np.array([PM.to_reduced(t) for t in ids])
@@ -526,6 +526,8 @@ class CIF:
         cos, sin = self.rope_tables(T)
         stats = {}
         for L, d in enumerate(self.layers):
+            if record is not None:
+                record[("pre", L)] = (C.copy(), R.copy())
             hC, hR = san(*rmsnorm(C, R, d["n1"]))
             if d["heads"]:
                 qC, qR = d["q_proj"](hC, hR, stats)
