@@ -96,7 +96,7 @@ in fp32), plus per-query dictionary lookups for the CAM heads. A GPU would pay a
 launch per call instead. Bit-identity of the fp64 reciprocal path would also need its
 rows on the CPU. Nothing was measured, so no claim is made.
 
-## 2. Gates (proof queue, TEST jobs; frozen worktree at `fd4ab502`)
+## 2. Gates (proof queue, TEST jobs; frozen worktree at `fd4ab502`): 30/30 PROVEN
 
 Every emitted token of every speculative run is compared with the reference stream. That
 is the stream the plain decoder of the same build fingerprint was gated equal to
@@ -115,13 +115,15 @@ Verdicts are copied in `analysis/spec_frames/queue_verdicts/`; per-program JSONs
 | full 1,096 corpus, drafts honest + corrupt, 2,819,436 tokens per draft (`specf-*-c1096-{0,1}of2`) | **1096/1096** | **1096/1096** | **1096/1096** | **1096/1096** | **1096/1096** | **1096/1096** |
 | I/O sets asm + argv + stdin through `run_io` (incl. interactive re-prefills), drafts honest / io_tamper / corrupt, + plain FrameEngine tokens (`specf-*-neural-io-small`) | — | — | **36/36** (12/12 == plain) | — | **36/36** (12/12 == plain) | — |
 | I/O set print (612,856 tokens), same drafts + plain (`specf-*-neural-io-print`) | — | — | **18/18** (6/6 == plain) | — | **18/18** (6/6 == plain) | — |
-| tool sets asm + tool + argv incl. tool_cat_file (22 re-prefills), same drafts + plain (`specf-*-tool-io-all`) | — | — | — | **18/18** (6/6 == plain; tool_cat_file: spec 138 s vs plain 7,616 s in the same job) | — | @@TOOL32@@ |
+| tool sets asm + tool + argv incl. tool_cat_file (22 re-prefills), same drafts + plain (`specf-*-tool-io-all`) | — | — | — | **18/18** (6/6 == plain; tool_cat_file: spec 138 s vs plain 7,616 s in the same job) | — | **18/18** (6/6 == plain; tool_cat_file: spec 144 s vs plain 10,185 s in the same job) |
 
 The fp32 tool_cat_file was also run locally, speculative only, with drafts honest /
 io_tamper / corrupt: **3/3 exact**, honest in 153 s, against 6,099 s for the merged plain
 run (`gates/io_fp32-tool_catfile_speconly.json`).
 
-The I/O rows also require stdout == reference, requests (and the tool log) == reference,
+(The PROOF_RESULT line of the I/O-set jobs says "+ plain decode & residuals". For I/O
+sets only the tokens are compared with the plain FrameEngine; residuals are compared in
+the corpus jobs.) The I/O rows also require stdout == reference, requests (and the tool log) == reference,
 and no replay inconsistency across re-prefills.
 
 **Adversarial drafts cost time, never tokens.**
