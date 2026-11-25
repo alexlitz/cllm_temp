@@ -217,6 +217,8 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
         out.max_kept_frames = max(out.max_kept_frames, len(context))
         out.max_resident = max(out.max_resident, len(res))
         prompt_len[0] = len(prompt)
+        if hasattr(engine, "sync"):                 # schedule simulators only (RefEngine)
+            engine.sync(len(out.emitted))
         nxt = engine.prefill(ids)
         out.prefill_seconds += time.monotonic() - t0
         if logf and (log_every and out.rebuilds % log_every == 0):
@@ -297,12 +299,15 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
             continue
         n = len(out.emitted)
         d = draft(n, S - 1) if draft else []
+        if hasattr(engine, "sync"):
+            engine.sync(n)
         new = engine.advance(out.emitted[-1], d)
         out.rounds += 1
         ctx_len += len(new)
         out.max_context = max(out.max_context, ctx_len)
         pending = list(new)
     out.wall_seconds = time.monotonic() - t_start
+    out.memory = value                    # byte -> latest value, decoded from emitted store frames
     return out
 
 
@@ -310,13 +315,19 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
 class LeanEngine:
     """fast_qwen05b.LeanVM through the speculative decoder (B=1)."""
 
-    def __init__(self, vm, cap: int = 32768 + 256):
+    def __init__(self, vm, cap: int = 32768 + 256, chunk: int = 1024):
         from .spec_qwen05b import SpecDecoder
         self.dec = SpecDecoder(vm)
-        self.cap = cap
+        self.vm, self.cap, self.chunk = vm, cap, chunk
 
     def prefill(self, ids):
-        return self.dec.prefill(ids, cap=self.cap)
+        """Chunked prefill (KV cache of the earlier chunks + the next chunk, causal): bounds
+        the attention-score memory at long contexts; same tokens, same positions."""
+        self.vm.reset(1, cap=self.cap)
+        nxt = None
+        for a in range(0, len(ids), self.chunk):
+            nxt = self.vm.forward([ids[a:a + self.chunk]])[0]
+        return nxt
 
     def advance(self, last, draft):
         return self.dec.advance(last, draft)
@@ -351,3 +362,20 @@ class HFEngine:
             j += 1
         self.cache.crop(n0 + j + 1)
         return preds[:j + 1]
+
+
+class RefEngine:
+    """Schedule simulator: a perfect model that returns the reference tokens (no weights).
+    Used only to measure rebuild/page-miss/prefill schedules before a real run."""
+
+    def __init__(self, get, chunk: int = 35 * 8):
+        self.get, self.n, self.chunk = get, 0, chunk
+
+    def sync(self, n):
+        self.n = n
+
+    def prefill(self, ids):
+        return self.get(self.n, 1)[0]
+
+    def advance(self, last, draft):
+        return self.get(self.n, self.chunk)
