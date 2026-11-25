@@ -29,7 +29,7 @@ head. Opt-in: `autonomous_qwen05b_divmod_endpark.build(version=3)` (default stay
 * **KV eviction** was re-proven on v3. Store keys are no longer age-droppable, which is the
   correctness change itself.
 * **The I/O wrapper** builds and gates on v3.
-* **Package**: __PKGSTATE__
+* **Package**: swapped to v3 in the pkg-05b worktree (`release/llmvm-qwen05b` db038496). v2 stays recoverable (tag `llmvm-qwen05b-v2`, manifest + weights copies). Not uploaded.
 * **Still open, not caused by v3:** the divide's L21 decoder bank is not exact under adversarial
   summation orders (proof/complete-all counterexample, localised in §5). Fixing it needs a
   divide redesign.
@@ -288,7 +288,7 @@ two cannot be combined further: both edit the same three lanes.
 | pshgap 35/100/500 and loop_sum:37/38, loop_mix:19 (lean) | **6/6 exact** | — |
 | corpus88 (lean lanes) | — | **88/88** |
 | 464 former step-2 DIV/MOD failures | **464/464** | **464/464** |
-| fresh DIV/MOD battery, seed 20261125, 5,200 | __CPU5200__ | **5,200/5,200** |
+| fresh DIV/MOD battery, seed 20261125, 5,200 | **5,200/5,200** | **5,200/5,200** |
 | package `test_smoke` + `test_slow` (staged v3 package) | **6 passed** (corpus sample deselected) | **7 passed** |
 | self-host one-liner compile (paging + compaction + spec) | — | **exact, 543,831 tokens, bytecode == host, exit 42** |
 | I/O wrapper on v3: `build_io('neural'/'tool')` | builds (all capacity asserts pass); asm battery **5/5 lean, 5/5 stock HF** | — |
@@ -395,18 +395,34 @@ that takes the base version from `LLMVM_05B_VERSION` and writes the exports to
 
 ## 8. Package
 
-__PKG__
+All gates in §5a passed, so the package was swapped. This is the pkg-05b worktree, branch
+`release/llmvm-qwen05b`, commit db038496, not pushed or uploaded.
+
+* **v2 kept recoverable:**
+  * local tag `llmvm-qwen05b-v2` on 906e88d1;
+  * `build_manifest.v2.json`;
+  * `weights/v2/llmvm_qwen05b.v2.sparse.npz` (loads with hash 8306321d);
+  * `api.build(version=2)` rebuilds 8306321d byte for byte (checked).
+* **v3:**
+  * `autonomous_qwen05b_v3_fixes.py` re-vendored; `tools/vendor.py` gains the file and a rewrite
+    that pins the package default to `DEFAULT_VERSION = 3`;
+  * the sparse weights are e7aad237 and `api.build()` reproduces the hash;
+  * the README card covers what changed, the measured results and the remaining limits.
+* **Package tests on e7aad237:** smoke + slow 7 passed on GPU and 6 passed on CPU (staged copy);
+  `test_smoke` 5 passed in pkg-05b after the swap.
+* The research builder's default stays v2 (`build(version=3)` is opt-in). Proposed: flip
+  `DEFAULT_VERSION` to 3 when this branch merges.
 
 ## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
 FEATURE_MATRIX, 0.5B column (replaces the v2 "Remaining limit" sentence):
 
-> v3 weights (sha256 664819cd…; v2 8306321d… kept recoverable). The memory CAM's recency lane is
+> v3 weights (sha256 e7aad237…, 915,992 non-zeros; v2 8306321d… kept recoverable). The memory CAM's recency lane is
 > re-derived (docs/REBUILD_05B_V3.md). A stored value is now proven readable at **every age up to
 > 32,767 tokens**, at every query position, in both the real and the fp32 any-order tier. The
 > six deep-recursion corpus programs that needed compaction under v1/v2 (rec_fib 727/730/735/741/
-> 746/749) run exact without it (CPU lean runner 6/6, measured; GPU: see §5). Latest-write-wins is proven for duplicate gaps ≥ 50 tokens
-> (real) / ≥ 7,000 (any order). Gaps of 11–49 tokens remain battery-only, and a proof-model
+> 746/749) run exact without it (CPU lean 6/6 and the package literal loop on GPU 6/6). Full 1,096 without compaction 1,088/1,088 on CPU and GPU. Instructions anywhere in a ≤ 32,767-token prompt are fetched correctly (prompt-entry relays proven exact; v2 failed from prompt 12,477). Latest-write-wins is proven for duplicate gaps ≥ 25 tokens
+> (real tier, correlated bound) / ≥ 7,000 (any order). Gaps of 11–49 tokens remain battery-only, and a proof-model
 > bound shows no recency construction on this head can certify them together with full-horizon
 > reads.
 
