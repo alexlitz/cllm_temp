@@ -90,24 +90,25 @@ def main():
     roleu = units_by_role(spec, {"role"})
     types = F.TYPES
     n_chk = 0
-    chunk = 1 << 22
-    for t_active in types + [None]:
-        for start in range(0, args.dist_max, chunk):
-            dist = np.arange(start, min(start + chunk, args.dist_max), dtype=np.int64)
-            P = (dist + 1000).astype(dt)          # any P with P - PM = dist, PM = 1000
-            X = {"P": P, "PM": np.full_like(P, dt(1000))}
+    chunk = 1 << 19
+    for start in range(0, args.dist_max, chunk):
+        dist = np.arange(start, min(start + chunk, args.dist_max), dtype=np.int64)
+        # the detectors read P - PM only; float32 positions are exact below 2^24, so
+        # PM = 0, P = dist covers every (P, PM) pair with PM <= P < dist_max
+        P = dist.astype(dt)
+        X0 = {"P": P, "PM": np.zeros_like(P)}
+        D = {}
+        for u in det.values():
+            o = eval_unit(u, idx, X0, dt)
+            for l, w in u.out:
+                D[l] = D.get(l, 0) + dt(w) * o
+        for d in range(9):
+            if not np.array_equal(D[f"D_{d}"], (dist == d).astype(dt)):
+                fails.append(("E2", "D", d, start))
+        for t_active in types + [None]:
+            X = dict(D)
             for t in types:
-                X["LT_" + t] = np.full_like(P, dt(1.0 if t == t_active else 0.0))
-            D = {}
-            for u in det.values():
-                o = eval_unit(u, idx, X, dt)
-                for l, w in u.out:
-                    D[l] = D.get(l, 0) + dt(w) * o
-            X.update(D)
-            for d in range(9):
-                want = (dist == d).astype(dt)
-                if not np.array_equal(D[f"D_{d}"], want):
-                    fails.append(("E2", "D", d, start))
+                X["LT_" + t] = dt(1.0 if t == t_active else 0.0)
             for u in roleu:
                 o = eval_unit(u, idx, X, dt)
                 (lane, w), = u.out
@@ -115,7 +116,7 @@ def main():
                 want = ((dist == int(d)) & (t_active == t)).astype(dt)
                 if not np.array_equal(dt(w) * o, want):
                     fails.append(("E2", lane, t_active, start))
-            n_chk += len(dist)
+        n_chk += len(dist)
     print("E2 role decode: dists", args.dist_max, "x types", len(types) + 1, "fails", len(fails),
           flush=True)
     # ---------------------------------------------------------------- E3 --

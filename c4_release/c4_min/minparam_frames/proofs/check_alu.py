@@ -81,11 +81,12 @@ def spec_step(op, R, n5=None):
                     "LE": sa <= sb, "GE": sa >= sb}[op]
             out["AX"] = z3.If(cond, 1, 0)
         elif op in ("AND", "OR", "XOR"):
+            # a&b = sum 2^i max(0, a_i + b_i - 1) on bits; a|b = a + b - a&b;
+            # a^b = a + b - 2 a&b  (identities proven in bitwise_identities())
             ba, bb = bits(a), bits(b)
-            f = {"AND": lambda x, y: z3.If(x + y == 2, 1, 0),
-                 "OR": lambda x, y: z3.If(x + y >= 1, 1, 0),
-                 "XOR": lambda x, y: z3.If(x + y == 1, 1, 0)}[op]
-            out["AX"] = sum((2 ** i) * f(ba[i], bb[i]) for i in range(32))
+            andv = sum((2 ** i) * z3.If(ba[i] + bb[i] - 1 > 0, ba[i] + bb[i] - 1, 0)
+                       for i in range(32))
+            out["AX"] = {"AND": andv, "OR": a + b - andv, "XOR": a + b - 2 * andv}[op]
         elif op == "SHL":
             out["AX"] = z3.If(b >= 32, 0, (a * (2 ** n5)) % M)
         elif op == "SHR":
@@ -116,10 +117,47 @@ def spec_step(op, R, n5=None):
     return out
 
 
+def _consts(e, out):
+    stack, seen = [e], set()
+    while stack:
+        x = stack.pop()
+        if x.get_id() in seen:
+            continue
+        seen.add(x.get_id())
+        if z3.is_const(x) and x.decl().kind() == z3.Z3_OP_UNINTERPRETED:
+            out.add(str(x))
+        stack.extend(x.children())
+    return out
+
+
+_CONST_CACHE = {}
+
+
+def relevant(goal, extra):
+    """Keep only the side constraints whose symbols reach the goal (transitively);
+    unrelated product definitions only slow the solver down."""
+    info = []
+    for e in extra:
+        k = (e.get_id(), id(e.ctx))
+        if k not in _CONST_CACHE:
+            _CONST_CACHE[k] = (e, _consts(e, set()))
+        info.append(_CONST_CACHE[k])
+    need = _consts(goal, set())
+    keep, changed = set(), True
+    while changed:
+        changed = False
+        for i, (e, cs) in enumerate(info):
+            if i not in keep and cs & need:
+                keep.add(i)
+                need |= cs
+                changed = True
+    return [info[i][0] for i in sorted(keep)]
+
+
 def prove(goal, extra=(), timeout=600):
     s = z3.Solver()
     s.set("timeout", timeout * 1000)
-    for e in extra:
+    for e in relevant(goal, list(extra)):
         s.add(e)
     s.add(z3.Not(goal))
     r = s.check()
@@ -240,14 +278,26 @@ def setup(spec, fp32, op):
     return inp, W, cons, units, gran, div
 
 
-def prod_defs(model, div):
+BOOL_GATES = {"pw_step", "shr_sign", "shift_big", "div_fix", "div_zero", "barrel", "div_sel",
+              "dispatch"}
+
+
+def prod_defs(model, div, base=()):
     """Definitions of abstracted products (kept linear where possible)."""
     ex = []
     for v, G, up in model.products:
-        if div and str(v).startswith("prod_") and _is_c1(model, v):
+        if div and model.prod_roles.get(str(v)) == "div_qb":
             a, b, r, d = div["a"], div["b"], div["r"], div["d"]
             db = z3.If(d == -1, -b, z3.If(d == 0, 0, b))
             ex.append(z3.If(b == 0, v == 0, v == z3.ToReal(a - r + db)))
+        elif model.prod_roles.get(str(v)) in ("mul_half", "mul_byte", "square"):
+            # kept abstract: the MUL claim is linear in these products; each product is
+            # matched to its operand pair separately (check_generic) and the schoolbook
+            # identity is proven over abstract products (mul_identity)
+            continue
+        elif model.prod_roles.get(str(v)) in BOOL_GATES:
+            # gate is 0/1 (proven once in check_exactness): the product is a case split
+            ex.append(v == z3.If(G == 0, 0, up))
         else:
             ex.append(v == G * up)
     return ex
@@ -262,8 +312,11 @@ def check_exactness(spec, fp32, mant, rlim, timeout):
     inp, W, cons, units, gran, div = setup(spec, fp32, None)
     model = S.Z3Model(spec, units, inp, abstract_prod=True, gran=gran, mant=mant,
                       round_lim=rlim, exactness=True)
-    ex = cons + prod_defs(model, div)
+    ex = cons + prod_defs(model, div, cons)
     obl = model.obligations + model.exact_obl
+    for v, G, up in model.products:
+        if model.prod_roles.get(str(v)) in BOOL_GATES:
+            obl.append((f"{v}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
     bad = []
     for desc, ob in obl:
         v, m = prove(ob, ex, timeout)
@@ -369,18 +422,140 @@ def side_obligations(model, extra, timeout):
     return None
 
 
+def bit_lemmas(model, W, fp32, which=("a", "b"), upto=32):
+    """bit lanes == the operand's bits (fp64: of the word; fp32: of its bytes)."""
+    goals = []
+    src = {"a": "STK", "b": "AX"}
+    for t in which:
+        for i in range(upto):
+            want = (W[src[t]] / (2 ** i)) % 2
+            goals.append((f"bit{t}_{i}", model.get(f"bit{t}_{i}") == z3.ToReal(want)))
+    return goals
+
+
+def prove_chain(goals, ex, timeout):
+    """Prove goals in order, each with the earlier ones as assumptions."""
+    ex = list(ex)
+    for name, g in goals:
+        v, m = prove(g, ex, timeout)
+        if v != "proven":
+            return v, name, m
+        ex.append(g)
+    return "proven", None, ex
+
+
 def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
     model = S.Z3Model(spec, units, inp, abstract_prod=True)
-    ex = list(extra) + prod_defs(model, div)
+    ex = list(extra) + prod_defs(model, div, extra)
     # round-tie / gate-integrality obligations are op-independent: proven once in
     # check_exactness with a symbolic opcode (which covers every concrete opcode)
-    g, sp = claims_common(model, W, op, n5, expect_ax=(op not in ("MUL", "DIV", "MOD")), fp32=fp32)
+    # Two-level proof: (1) intermediate lanes (operand bits; fp64 shifts: 2^n, 2^-n)
+    # equal their specification, each proven separately on the real cells; (2) the
+    # claims are proven on the slice cut at those lanes, with the specification
+    # substituted (sound: by (1) the cut lanes carry exactly those values).
+    lv1, lv2 = {}, {}
+    if op in ("AND", "OR", "XOR", "LT", "GT", "LE", "GE", "EQ", "NE", "SHL", "SHR"):
+        nb = 32 if (op in ("AND", "OR", "XOR") or (fp32 and op in ("SHL", "SHR"))) else 0
+        for i in range(nb):
+            lv1[f"bita_{i}"] = (W["STK"] / 2 ** i) % 2
+            if op in ("AND", "OR", "XOR"):
+                lv1[f"bitb_{i}"] = (W["AX"] / 2 ** i) % 2
+        lv1["bita_31"] = (W["STK"] / 2 ** 31) % 2
+        lv1["bitb_31"] = (W["AX"] / 2 ** 31) % 2
+        if op in ("SHL", "SHR"):
+            for i in range(5):
+                lv1[f"bitb_{i}"] = (W["AX"] / 2 ** i) % 2
+            if not fp32:
+                lv2["PW_5"] = z3.RealVal(2 ** n5)
+                lv2["PI_5"] = z3.RealVal(str(Fr(1, 2 ** n5)))
+    for lane, want in lv1.items():
+        v, m = prove(model.get(lane) == z3.ToReal(want), ex, timeout)
+        if v != "proven":
+            return dict(verdict=v, why=f"lemma {lane}", model=str(m)[:300])
+    absbits = op in ("AND", "OR", "XOR") or (fp32 and op in ("SHL", "SHR"))
+    xa = [z3.Int(f"xa{i}") for i in range(32)]
+    xb = [z3.Int(f"xb{i}") for i in range(32)]
+    if lv1:
+        inp1 = dict(inp)
+        for lane, want in lv1.items():
+            inp1[lane] = z3.ToReal(want)
+        if absbits:
+            # bits as fresh 0/1 variables (each lane == its bit by the lemmas above); the
+            # bit-form specification below is then related to the word ISA by BV identities
+            for lane in lv1:
+                t, i = lane[3], int(lane.split("_")[1])
+                inp1[lane] = z3.ToReal((xa if t == "a" else xb)[i])
+            if op in ("SHL", "SHR"):
+                for i in range(5):
+                    inp1[f"bitb_{i}"] = z3.RealVal((n5 >> i) & 1)
+            extra = list(extra) + [z3.Or(x == 0, x == 1) for x in xa + xb]
+        targets = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
+        targets += ["STORE", "HALT_NEXT"] + (["BP4_lo", "BP4_hi"] if fp32 else [])
+        u1, _ = S.slice_units(spec, targets, stop=set(lv1) | ({"Q0"} if not fp32 else set()))
+        model = S.Z3Model(spec, u1, inp1, abstract_prod=True)
+        ex = list(extra) + prod_defs(model, div, extra)
+        for lane, want in lv2.items():
+            v, m = prove(model.get(lane) == want, ex, timeout)
+            if v != "proven":
+                return dict(verdict=v, why=f"lemma {lane}", model=str(m)[:300])
+        if lv2:
+            inp2 = dict(inp1)
+            inp2.update(lv2)
+            u2, _ = S.slice_units(spec, targets, stop=set(lv1) | set(lv2) | {"Q0"})
+            model = S.Z3Model(spec, u2, inp2, abstract_prod=True)
+            ex = list(extra) + prod_defs(model, div, extra)
+    g, sp = claims_common(model, W, op, n5, expect_ax=(op not in ("MUL", "DIV", "MOD") and not absbits),
+                          fp32=fp32)
     if op in ("DIV", "MOD"):
         want = z3.If(div["b"] == 0, 0, div["q"] if op == "DIV" else div["r"])
         g.append(word_claim(model, "AXN", want, fp32))
         v, m = prove(z3.And(*g), ex, timeout)
         return dict(verdict=v, why=None if v == "proven" else "claims", model=str(m)[:400],
                     note="given check_recip: q0 = floor(a/b) + {-1,0,1}")
+    if absbits:
+        g = [c for c in g]                    # common claims (AX handled below)
+        R = lambda e: z3.ToReal(e)
+        if op in ("AND", "OR", "XOR"):
+            rel = [z3.If(R(xa[i]) + R(xb[i]) - 1 > 0, R(xa[i]) + R(xb[i]) - 1, 0) for i in range(32)]
+            def half(v, h):
+                return sum((2 ** (i - 16 * h)) * v[i] for i in range(16 * h, 16 * h + 16))
+            if fp32:
+                for h, nm in ((0, "lo"), (1, "hi")):
+                    A_, B_ = model.get(f"STK_{nm}"), model.get(f"AX_{nm}")
+                    andh = half(rel, h)
+                    want = {"AND": andh, "OR": A_ + B_ - andh, "XOR": A_ + B_ - 2 * andh}[op]
+                    g.append(model.get(f"AXN_{nm}") == want)
+            else:
+                andv = sum((2 ** i) * rel[i] for i in range(32))
+                A_, B_ = model.get("W_STK"), model.get("W_AX")
+                want = {"AND": andv, "OR": A_ + B_ - andv, "XOR": A_ + B_ - 2 * andv}[op]
+                g.append(model.get("AXN") == want)
+            ident = bitwise_identities(timeout)
+        else:                                  # fp32 SHL / SHR on abstract bits, count n5
+            if op == "SHL":
+                r = [R(xa[i - n5]) if i >= n5 else z3.RealVal(0) for i in range(32)]
+            else:
+                r = [R(xa[i + n5]) if i + n5 <= 31 else R(xa[31]) for i in range(32)]
+            big = model.get("BIG32")
+            for h, nm in ((0, "lo"), (1, "hi")):
+                v = sum((2 ** (i - 16 * h)) * r[i] for i in range(16 * h, 16 * h + 16))
+                bigv = 0 if op == "SHL" else R(xa[31]) * 65535
+                g.append(model.get(f"AXN_{nm}") == z3.If(big == 1, bigv, v))
+            g.append(big == z3.ToReal(z3.If(W["AX"] >= 32, 1, 0)))
+            ident = shift_identity(op, n5, timeout)
+        for c in g:
+            v, m = prove(c, ex, timeout)
+            if v != "proven":
+                return dict(verdict=v, why="claims", model=str(m)[:400])
+        return dict(verdict=ident, note="lanes == operand bits (lemmas); cell == bit-form "
+                    "spec on abstract bits; bit-form == ISA (BV identities)")
+    if op in ("AND", "OR", "XOR"):
+        for c in g:
+            v, m = prove(c, ex, timeout)
+            if v != "proven":
+                return dict(verdict=v, why="claims", model=str(m)[:400])
+        return dict(verdict=bitwise_identities(timeout),
+                    note="cell == relu-bit form; relu-bit form == a&b; OR/XOR identities (BV)")
     if op == "MUL":
         # The products are kept as uninterpreted variables v = G*up; each is matched to
         # its operand pair by proving G and up equal the expected linear forms; the claim
@@ -414,6 +589,16 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
         for key, (x, y) in pairs.items():
             ex.append(pv[key] == z3.ToReal(z3.ToInt(pv[key])))
             ex.append(z3.And(pv[key] >= 0, pv[key] <= (65535 * 65535 if not fp32 else 255 * 255)))
+        if fp32:
+            col = [sum(z3.ToInt(pv[(i, j)]) for (i, j) in pairs if i + j == k) for k in range(4)]
+            chain = []
+            for k in range(4):
+                Sk = sum(col[i] * 256 ** i for i in range(k + 1))
+                chain.append((f"MR_{k}", model.get(f"MR_{k}") == z3.ToReal((Sk / 256 ** k) % 256)))
+            vv, name, mm = prove_chain(chain, ex, timeout)
+            if vv != "proven":
+                return dict(verdict=vv, why=f"lemma {name}", model=str(mm)[:300])
+            ex = mm
         g.append(word_claim(model, "AXN", want, fp32))
         v, m = prove(z3.And(*g), ex, timeout)
         if v != "proven":
@@ -421,10 +606,38 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
         v2_ = mul_identity(fp32, timeout)
         return dict(verdict=v2_, note="cell == schoolbook formula over its products; "
                                       "formula == a*b mod 2^32 (Z3 ring identity + LIA)")
-    v, m = prove(z3.And(*g), ex, timeout)
-    if v != "proven":
-        return dict(verdict=v, why="claims", model=str(m)[:400])
+    for c in g:
+        v, m = prove(c, ex, timeout)
+        if v != "proven":
+            return dict(verdict=v, why="claims", model=str(m)[:400])
     return dict(verdict="proven")
+
+
+def bitwise_identities(timeout):
+    """BV: for 32-bit a, b: sum_i 2^i max(0, a_i + b_i - 1) == a & b, and the OR/XOR
+    identities (in 34-bit arithmetic, no wrap)."""
+    a, b = z3.BitVec("a", 34), z3.BitVec("b", 34)
+    dom = [z3.Extract(33, 32, a) == 0, z3.Extract(33, 32, b) == 0]
+    bitsum = sum(z3.If(z3.ZeroExt(1, z3.Extract(i, i, a)) + z3.ZeroExt(1, z3.Extract(i, i, b)) == 2,
+                       z3.BitVecVal(2 ** i, 34), z3.BitVecVal(0, 34)) for i in range(32))
+    r = [prove(bitsum == (a & b), dom, timeout)[0],
+         prove((a | b) == a + b - (a & b), dom, timeout)[0],
+         prove((a ^ b) == a + b - 2 * (a & b), dom, timeout)[0]]
+    return "proven" if all(x == "proven" for x in r) else "unknown"
+
+
+def shift_identity(op, n, timeout):
+    """BV: the bit-form shift (bits moved by n, sign fill for SHR) equals the ISA shift
+    for count n (0 <= n < 32)."""
+    a = z3.BitVec("a", 32)
+    bit = lambda i: z3.ZeroExt(31, z3.Extract(i, i, a))
+    if op == "SHL":
+        form = sum((bit(i - n) << i) for i in range(n, 32)) if n < 32 else z3.BitVecVal(0, 32)
+        isa_ = a << n
+    else:
+        form = sum((bit(min(i + n, 31)) << i) for i in range(32))
+        isa_ = a >> n                      # arithmetic shift in Z3 BV
+    return prove(form == isa_, (), timeout)[0]
 
 
 def mul_identity(fp32, timeout):
