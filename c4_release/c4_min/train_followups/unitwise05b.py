@@ -264,12 +264,68 @@ def collect(args):
                    seconds=time.time() - t0), open(RES / "collect.json", "w"), indent=1)
 
 
+def augment(args):
+    """CEGIS from a proof counterexample: run the canonical teacher on the given programs
+    (OP:a:b -> IMM a; PSH; IMM b; OP; HALT) and append every new distinct read vector to
+    every read group's domain (the cap does not apply to counterexample rows)."""
+    from c4_min import fast_qwen05b as FQ
+    z, info = load_npz()
+    assert info["state_dict_sha256"] == V4_SHA
+    A, V = FQ.load_A()
+    vm = FQ.LeanVM(npz=V4_NPZ, device="cpu", linear="csr")
+    seqs = []
+    for spec in args.progs.split(","):
+        op, a, b = spec.split(":")
+        code = A.isa.assemble([("IMM", int(a)), ("PSH", 0), ("IMM", int(b)), (op, 0), ("HALT", 0)])
+        prompt, expected, ref = FQ.draft(A, V, code, 100)
+        seqs.append((spec, list(map(int, prompt)) + list(map(int, expected))))
+    hs = {L: [] for L in range(NL)}
+    ln2 = {id(ly["ln2"]): L for L, ly in enumerate(vm.layers)}
+    orig = vm.rms
+
+    def rms(x, w):
+        h = orig(x, w)
+        L = ln2.get(id(w))
+        if L is not None:
+            hs[L].append(h.numpy().copy())
+        return h
+    vm.rms = rms
+    for name, s in seqs:
+        vm.reset(1, cap=len(s) + 8)
+        vm.forward([s[:-1]])
+    added = {}
+    for L in range(NL):
+        dz = dict(np.load(OUT / f"domain_L{L}.npz"))
+        H = np.concatenate(hs[L])
+        n_add = 0
+        for k in [k for k in dz if k.startswith("c")]:
+            gi = k[1:]
+            cols = dz[k]
+            x = np.ascontiguousarray(H[:, cols])
+            cur = dz[f"x{gi}"]
+            allx = np.concatenate([cur, x])
+            v = allx.view(np.dtype((np.void, allx.dtype.itemsize * allx.shape[1])))[:, 0]
+            _, first = np.unique(v, return_index=True)
+            first.sort()
+            new = allx[first]
+            n_add += new.shape[0] - cur.shape[0]
+            dz[f"x{gi}"] = new
+        np.savez_compressed(OUT / f"domain_L{L}.npz", **dz)
+        added[L] = int(n_add)
+    log(f"augment {args.progs}: rows added per layer {added}")
+    RES.mkdir(parents=True, exist_ok=True)
+    rec = json.load(open(RES / "augment.json")) if (RES / "augment.json").exists() else []
+    rec.append(dict(progs=args.progs, rows_added=added))
+    json.dump(rec, open(RES / "augment.json", "w"), indent=1)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=["collect"], required=True)
+    ap.add_argument("--stage", choices=["collect", "augment"], required=True)
+    ap.add_argument("--progs", default="")
     ap.add_argument("--n-random", type=int, default=300)
     ap.add_argument("--n-corpus", type=int, default=160)
     ap.add_argument("--threads", type=int, default=3)
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
-    {"collect": collect}[args.stage](args)
+    {"collect": collect, "augment": augment}[args.stage](args)

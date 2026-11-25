@@ -856,12 +856,18 @@ def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
         tz = np.load(U.OUT / f"trained_L{L}.npz")
         for k, i in enumerate(tz["ids"].tolist()):
             trained[i] = (tz["g"][k], tz["u"][k], tz["d"][k])
+        dropped = 0
         for i in range(H):
-            if old[i]["exact"]:
+            if old[i]["exact"] and i in trained and P.exact_unit(i, *trained[i])[0]:
                 res[i] = old[i]
                 res[i]["from_previous_pass"] = True
             else:
+                if old[i]["exact"]:
+                    dropped += 1          # exact before, fails on the augmented domain
+                    res[i]["cegis_dropped"] = True
+                trained.pop(i, None)
                 res[i]["hist"] = old[i].get("hist", [])
+        log(f"L{L} repair: {dropped} previously exact units fail on the augmented domain")
         todo = [i for i in todo if i not in trained]
         log(f"L{L} repair: {len(trained)} kept, {len(todo)} to retrain")
     for rs in range(restarts):

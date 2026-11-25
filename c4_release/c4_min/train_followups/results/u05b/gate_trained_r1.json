@@ -1,0 +1,293 @@
+{
+ "variant": "trained_r1",
+ "gate": {
+  "full62": {
+   "programs": 62,
+   "exact": 0,
+   "tokens": 11017,
+   "seconds": 2.4067156314849854,
+   "not_exact": [
+    {
+     "id": "div_zero",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_zero",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_one",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_one",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_small3",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_small3",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_small15",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_small15",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_sixteen",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_sixteen",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_small255",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_small255",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_boundary256",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_boundary256",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_seventeen",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_seventeen",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_carry",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_carry",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_high",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_high",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_below",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_below",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_equal",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_equal",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_mixed",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_mixed",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_near_third",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_near_third",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "div_remainder_byte2",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mod_remainder_byte2",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mul_wrap",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "shr_sign",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "cmp_signed",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "add_0",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "add_1",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "sub_0",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "sub_1",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mul_0",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "mul_1",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    },
+    {
+     "id": "and_0",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 0,
+     "emitted": 1
+    }
+   ]
+  }
+ }
+}
