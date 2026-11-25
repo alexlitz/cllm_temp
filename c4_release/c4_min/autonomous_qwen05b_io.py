@@ -218,11 +218,11 @@ class _Units:
 
 
 @torch.no_grad()
-def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool = False):
+def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool = False, version=None):
     assert mode in MODES, mode
-    # base weights: EP.DEFAULT_VERSION (research default 2; LLMVM_05B_VERSION=3 selects the v3
-    # candidate, docs/REBUILD_05B_V3.md).  The wrapper only needs v2's structure, which v3 keeps.
-    vm = EP.build(version=EP.DEFAULT_VERSION)
+    # base weights: EP.DEFAULT_VERSION unless given (version=5: the v5 candidate,
+    # docs/REBUILD_05B_V5_UNBOUNDED.md; its prompts carry the anchor header, build_prompt_io(v5=True)).
+    vm = EP.build(version=EP.DEFAULT_VERSION if version is None else version)
     assert vm.version >= 2
     model, B = vm.model, vm.B
     E = model.model.embed_tokens.weight
@@ -232,6 +232,12 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     U = _Units(vm)
 
     # ------------------------------------------------------------------ channels
+    CH_IO = globals()['CH_IO']
+    if not all(_channel_free(model, c) for c in CH_IO):
+        # signed DIV/MOD (docs/SIGNED_DIVMOD.md) takes channels 86/87; v5 builds with it use the
+        # first eight channels left free by the base (asserted below).  v2/v3/v4 I/O hashes unchanged.
+        taken = {CH_IN_RECIP, CH_INB, CH_INS, CH_INMARK, CH_D}
+        CH_IO = tuple([c for c in range(model.config.hidden_size) if c not in taken and _channel_free(model, c)][:8])
     for c in (CH_IN_RECIP, CH_INB, CH_INS, CH_INMARK, CH_D) + CH_IO:
         assert _channel_free(model, c), c
     # scratch for the nibble one-hots (48 lanes): ANIB (32) + BNIB[0:16]
@@ -295,6 +301,8 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     att.k_proj.weight[kr, one] = -COUNT_KG
     for c in (CH_INB, CH_INS, CH_INMARK, MID("BOS")):
         att.k_proj.weight[kr, c] = COUNT_KG
+    if getattr(vm, 'anchor_tokens', None):        # v5: the anchor tokens carry no ONE; exclude them
+        att.k_proj.weight[kr, vm.anchor_tokens['flag_lane']] = -COUNT_KG
     att.o_proj.weight[CH_IN_RECIP, h * HD + bos_lane] = 1.0
 
     # ------------------------------------------------------------------ 2. threshold banks
@@ -416,17 +424,37 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     vm.io = io
     vm.io_bank = bank
     vm.io_mode = mode
+    sr = getattr(vm, 'selector_reweight', None)
+    if sr:      # v5 selector re-weighting: the wrapper's own FIXED heads get the same bank weights
+        import math as _m
+        w = sr['weights']
+        for L, lay in enumerate(model.model.layers):
+            Wq = lay.self_attn.q_proj.weight
+            for h in range(Wq.shape[0] // HD):
+                blk = Wq[h * HD:(h + 1) * HD]
+                cols = torch.nonzero(blk[[0, 1, 2, 3, 32, 33, 34, 35]].abs().sum(0)).flatten().tolist()
+                for c in cols:
+                    amp = [_m.hypot(float(blk[j, c]), float(blk[j + 32, c])) for j in range(4)]
+                    if amp[2] > 0 and abs(amp[0] / amp[2] - 1) < 1e-6:
+                        for j in range(4):
+                            blk[j, c] *= w[j]
+                            blk[j + 32, c] *= w[j]
     if device:
         model.to(device)
     return vm
 
 
 # ---------------------------------------------------------------------- prompt
-def build_prompt_io(code: List[isa.Instr], input_tokens: List[int]) -> List[int]:
-    """[BOS] program [input section] [SEED] seed-frame.  ``input_tokens`` are T_IB/T_IE/T_IEOF."""
+def build_prompt_io(code: List[isa.Instr], input_tokens: List[int], v5: bool = False) -> List[int]:
+    """[BOS] program [input section] [SEED] seed-frame.  ``input_tokens`` are T_IB/T_IE/T_IEOF.
+    v5=True: the v5 prompt (BOS, 32 anchor tokens, program, ...)."""
     assert all(t in INPUT_IDS for t in input_tokens)
     assert len(input_tokens) <= N_MAX, "input section beyond the bank's N_MAX rows"
-    base = EP.build_prompt(code)
+    if v5:
+        from . import autonomous_qwen05b_v5_fixes as FX5
+        base = FX5.build_prompt(EP, code)
+    else:
+        base = EP.build_prompt(code)
     cut = len(base) - EP.FRAME - 1                    # index of the first T_SEED
     assert base[cut] == EP.T_SEED
     return base[:cut] + list(input_tokens) + base[cut:]

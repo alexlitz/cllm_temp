@@ -45,6 +45,8 @@ def main():
     ap.add_argument('--pairs-json', type=Path)
     ap.add_argument('--slice', type=int, nargs=2, default=None, help='pair index range [lo, hi)')
     ap.add_argument('--hf', action='store_true', help='stock transformers Qwen2ForCausalLM + DynamicCache (literal loop)')
+    ap.add_argument('--rebase-above', type=int, default=0)
+    ap.add_argument('--rebase-to', type=int, default=100000)
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     os.environ['LLMVM_05B_NPZ'] = a.npz
@@ -72,6 +74,12 @@ def main():
         vm = FQ.LeanVM(npz=a.npz, device=a.device)
         bvm = UB.BoundedVM(vm, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
     bvm.progress = a.log_every > 0
+    bvm.rebase_above, bvm.rebase_to = a.rebase_above, a.rebase_to
+    # fetch readout location: v5c/v5e builds (anchors at VBASE+308) read it at L0 g0, later builds at L1 g0
+    _meta = json.loads(open(a.npz + '.json').read()) if os.path.exists(a.npz + '.json') else {}
+    _fr = (_meta.get('fetch_readout') or {})
+    bvm.readout_group = (int(_fr.get('layer', 1)), int(_fr.get('kv_group', 0)))
+    bvm.readout_layer = bvm.readout_group[0]
     jobs = []
     for spec in a.specs:
         jobs.append((spec, G.program(spec, A, V)))
@@ -114,7 +122,7 @@ def main():
                          last_position=bvm.position(len(prompt) + len(expected) - 1),
                          max_cached_rows=bvm.max_cached, end_cached_rows=bvm.cached_rows(),
                          end_cached_floats=bvm.cached_floats(), live_bytes=len(bvm.latest),
-                         seconds=round(dt, 1), tok_s=round(len(out) / max(dt, 1e-9), 1),
+                         rebases=getattr(bvm, 'rebases', 0), seconds=round(dt, 1), tok_s=round(len(out) / max(dt, 1e-9), 1),
                          got=None if bad is None or bad >= len(out) else out[bad],
                          want=None if bad is None or bad >= len(expected) else expected[bad],
                          timeline=bvm.timeline or None))

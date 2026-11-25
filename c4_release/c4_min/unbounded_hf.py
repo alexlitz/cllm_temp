@@ -26,6 +26,8 @@ class HFBounded(UB.BoundedVM):
         self.T_MST = A.T_MST
         self.record = None
         self.bos_early = False
+        self.readout_layer = 1
+        self.rebase_above, self.rebase_to = 0, 0
         self.device = next(model.parameters()).device
 
     def reset(self, prompt, code):
@@ -38,6 +40,7 @@ class HFBounded(UB.BoundedVM):
         self.rows = [np.zeros(0, np.int64) for _ in range(self.model.config.num_hidden_layers)]
         self.tokens, self.latest, self.dead_keys, self.key_addr = [], {}, set(), {}
         self.frames_done, self.max_cached, self.timeline = 0, 0, []
+        self.base, self.rebases = 0, 0
 
     @torch.no_grad()
     def forward(self, ids, all_positions=False):
@@ -81,7 +84,7 @@ class HFBounded(UB.BoundedVM):
             anchors = (r >= 1) & (r <= N_ANCHORS)
             if L == 9:
                 keep = anchors
-            elif L == 0:
+            elif L == self.readout_layer:
                 keep |= anchors
             elif L == 2:
                 keep |= np.isin(r, self.entry_rows)
