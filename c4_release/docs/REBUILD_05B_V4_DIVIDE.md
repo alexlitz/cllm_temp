@@ -377,6 +377,36 @@ The order_free checker can then be pointed at the MUL units in the same way.
 The CUDA-graph corpus88 run in the v3 tree's `fast_qwen05b` hit "operation not permitted when
 stream is capturing" in `torch.sparse.mm`. That is a runner issue; the no-graph run is exact.
 
+## 9. v4 = v3 + v4b (built 2026-11-25 after v3 landed)
+
+* **Builder.** This branch merges minflop-canonical 193ab3731, where v3 has landed.
+  `build(version=4)` = v3 fixes + `divide='v4b'`. Version 4 rejects any other divide.
+  * `build(version=4)` → `3528187f…` (913,351 non-zeros). That is the same state dict as the
+    v3+v4b candidate, so every gate run on 3528187f is a v4 gate.
+  * The same builder reproduces v2 `8306321d` and v3 `e7aad237`.
+* **Package.** pkg-05b, branch `release/llmvm-qwen05b`, commit 29530e9ab. **Not uploaded.**
+  * `tools/vendor.py` vendors `divide_radix16_v4.py` and pins `DEFAULT_VERSION = 4`; the
+    research-only `DEFAULT_DIVIDE` switch is pinned off.
+  * `tools/build_weights.py` gives 3528187f, byte-identical to the research export.
+  * `api.build(version=3)` = e7aad237 and `version=2` = 8306321d.
+  * v3 is kept recoverable: tag `llmvm-qwen05b-v3`, `build_manifest.v3.json`,
+    `weights/v3/llmvm_qwen05b.v3.sparse.npz`.
+
+| v4 gate (3528187f) | result |
+|---|---|
+| GPU 464 / 5,200 / edge (as v3+v4b) | 464/464, 5,200/5,200, 20,402/20,402 |
+| GPU corpus88 lean | 88/88 |
+| order-cex posfirst / negfirst; A5 orders | 0/6,089 each; 0/0/0 |
+| CIF divmod edge grid | 8/8 shards PROVEN |
+| prompt-reach probe N = 1500…4000 (prompt ≤ 32,077), GPU | **9/9 exact** |
+| I/O wrapper on v4: `build_io('neural')` 4e34b665, `build_io('tool')` decd848c | both build; asm 5/5 lean, 5/5 stock HF; tool_hello + tool_missing 2/2 (stdout = reference = gcc) |
+| package smoke + slow | **CPU 6 passed** (corpus sample deselected). GPU: first run 5 passed, 2 CUDA OOM at setup (contention); re-run queued (`gates_v4/gpu_C2.sh`) |
+| self-host one-liner, lean 1,096 short/long, plain literal-loop set (pshgap, rec_fib six, loops > 30K) | running (`~/c4_runs/v4_divide/gates_v4/`) |
+| rec_fib six without compaction, CPU lean | queued `v4-recfib-lean-cpu-{a,b}` |
+| npz provenance (version=4) | queued `v4-npz-provenance` |
+| CIF corpus88 | short shards queued `v4-cif-c88-short-{0..7}of8`. The long programs (> ~5K tokens) are not attempted: the CIF holds whole-trace interval state, beyond the 8 GB queue cap |
+| CPU 464 / 5,200 / edge | queued `v3v4bdiv-cpu-*-r2` (same weights) |
+
 ## 7. Files and rerun
 
 * `c4_min/divide_radix16_v4.py`: istep/relu compilers and the v4 stage/decoder unit lists.

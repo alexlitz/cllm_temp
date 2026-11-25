@@ -72,6 +72,9 @@ def _anchor_parks_on_end(vm):
 #   (autonomous_qwen05b_v3_fixes.apply_memcam_recency_v3): exact hits beat the zero sink at
 #   every age up to the horizon; and four prompt-entry relays stop reading the shared gate lane
 #   (apply_prompt_relay_gate_fix): fetch keys are exact at every prompt position <= 32,767.
+# v4 (candidate, docs/REBUILD_05B_V4_DIVIDE.md) = v3 + the order-free exact radix-16 divide 'v4b'
+#   (integer-offset steps, clamped candidate residue, IMM_ENT clear, two-layer MOD decoder into
+#   ARITH_BITS): every divide accumulator is exact in every fp32 summation order.
 V1_HORIZON = 20000
 # Research tree: LLMVM_05B_VERSION selects the default for tools that call build() without
 # arguments (proof extractors, provenance checks); unset = 2.  The vendored package
@@ -90,7 +93,11 @@ DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
 
 
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None):
-    assert version in (1, 2, 3), version
+    assert version in (1, 2, 3, 4), version
+    if version >= 4:
+        # v4 is defined as v3 + the v4b divide; any other divide on version 4 would be ambiguous.
+        assert divide in (None, "v4b"), divide
+        divide = "v4b"
     divide = DEFAULT_DIVIDE if divide is None else divide
     assert divide in ("v2", "v4", "v4b"), divide
     assert divide == "v2" or version >= 2, "the v4 divide needs the v2 exact setup"
