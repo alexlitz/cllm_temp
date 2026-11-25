@@ -28,7 +28,7 @@ def __getattr__(name):
     return getattr(_BASE,name)
 
 
-def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=False):
+def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=False,divide='v2'):
     _BASE.NORM_K=ANCHORS[0]
     vm=_BASE.build(device=None,verbose=verbose)
     model=vm.model
@@ -57,13 +57,13 @@ def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=
     vm.norm_anchor_channels=anchor_channels
     vm.norm_anchor_values=ANCHORS
     vm.norm_anchor_gain=NORM_GAIN
-    _wire_divmod(vm,step_gain=step_gain,exact_setup=exact_setup)
+    _wire_divmod(vm,step_gain=step_gain,exact_setup=exact_setup,divide=divide)
     if device:
         model.to(device)
     return vm
 
 
-def _wire_divmod(vm,step_gain=128,exact_setup=False):
+def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
     """Six three-layer large digits or eight two-layer small digits, then MOD.
 
     New result reads occur at L23 attention. L22 low-remainder scalars are
@@ -86,9 +86,25 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False):
     of step_gain/2 in any summation order, with or without FMA: one unit per
     operand bit writes bit*2^i*S, and the 'b < 256' / 'b == 0' tests are
     conjunctions of the bit literals (1.5*E - sum AZB at its extreme).
+
+    divide='v4' (opt-in, needs exact_setup): the digit stages and decoders come from
+    divide_radix16_v4 (integer-offset steps, clamped candidate high residue; every
+    accumulator exact in every summation order, docs/REBUILD_05B_V4_DIVIDE.md), and L2 also
+    clears the IMM_ENT scratch band (BORROW/NEXT_LOW) exactly, as it already clears IMMB.
     """
     from . import divide_radix16_feasibility as R
     from . import divide_radix16_divmod as D
+    assert divide in ('v2','v4'),divide
+    if divide=='v4':
+        assert exact_setup
+        from . import divide_radix16_v4 as V
+        STG=V
+    else:
+        V=None
+        STG=type('STG',(),dict(stage1=staticmethod(R.stage1),stage2=staticmethod(R.stage2),
+                 stage3=staticmethod(R.stage3),small_stage1=staticmethod(D.small_stage1),
+                 small_stage2=staticmethod(D.small_stage2),decoder_small=staticmethod(D.decoder_small),
+                 decoder_big=staticmethod(D.decoder_big)))
     B=vm.B;one=B.ONE[0]
     B.DIV_EN=B._a('DIV_EN',1);B.DIV_BIG=B._a('DIV_BIG',1);B.D=B._off
     assert B.D<=896
@@ -186,6 +202,8 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False):
             conj(2,(om,mid),hi24,{mb:-1.,ms:1.})
             conj(2,(om,mid),all32,{ms:-1.})
             for j in range(32):setup({B.IMMB[0]+j:-1.},{B.IMMB[0]+j:1.})   # single-term up: exact
+            if divide=='v4':
+                for j in range(32):setup({B.IMM_ENT[0]+j:-1.},{B.IMM_ENT[0]+j:1.})
             for op in (od,om):
                 for i in range(16):
                     conj(2,(op,mid),{azb+i:1},{BL:S*(1<<i)})
@@ -219,21 +237,24 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False):
         predicate(8,{om:1.,B.MSEL[0]+7:1.},1.5,{m2:1.})
 
         for digit in range(2,8):
-            for stage,compiler in enumerate((R.stage1(),R.stage2(digit),R.stage3(digit))):
+            for stage,compiler in enumerate((STG.stage1(),STG.stage2(digit),STG.stage3(digit))):
                 wire(3+3*(digit-2)+stage,compiler,big)
         for digit in range(8):
-            wire(3+2*digit,D.small_stage1(),small)
-            wire(4+2*digit,D.small_stage2(digit),small)
-        wire(19,D.decoder_small()[0],ms)
-        for index,compiler in enumerate(D.decoder_big()):
+            wire(3+2*digit,STG.small_stage1(),small)
+            wire(4+2*digit,STG.small_stage2(digit),small)
+        wire(19,STG.decoder_small()[0],ms)
+        for index,compiler in enumerate(STG.decoder_big()):
             wire(21+index,compiler,mb,lowbyte=index==2)
         # Later byte2 cannot read QBIT16..23 written in L23. Its L23 attention
         # instead copies the scalar prepared at L22, then this FFN decodes it.
         att=vm.model.model.layers[23].self_attn
         att.v_proj.weight[33,mapping[R.L.BORROW+3]]=1.
         att.o_proj.weight[mapping[R.L.NEXT_LOW],2*_BASE.HD+33]=1.
-        extra=R.Compiler();D.byte_bits(extra,R.L.NEXT_LOW,D.RB)
+        if V is not None:extra=V.byte2_decoder()
+        else:extra=R.Compiler();D.byte_bits(extra,R.L.NEXT_LOW,D.RB)
         wire(23,extra,m2,byte2=True)
     vm.ffn_units=counts
     vm.div_added_units={i:counts[i]-original[i] for i in range(24)}
+    vm.divide=divide
+    vm.div_unit_ranges={i:(original[i],counts[i]) for i in range(24)}
     vm.div_scratch_contract='unsigned DIV/MOD; strict35 frame; final residue scalar gather'

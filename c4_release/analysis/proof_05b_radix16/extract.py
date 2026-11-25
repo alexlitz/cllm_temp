@@ -23,7 +23,8 @@ def wrapped(vm, **kw):
     orig_wire(vm, **kw)
     rec["after"] = dict(vm.ffn_units)
 DM._wire_divmod = wrapped
-vm = EP.build(device=None)
+_DIV = os.environ.get("RADIX16_DIVIDE")          # v4: RADIX16_DIVIDE=v4 RADIX16_UNITS=.../units_v4.json
+vm = EP.build(device=None, **({"divide": _DIV} if _DIV else {}))
 model, B = vm.model, vm.B
 layers = model.model.layers
 
@@ -89,7 +90,13 @@ out["l23_o_nextlow"] = nz(att.o_proj.weight[lay["NEXT_LOW"]])
 out["feasibility_layout"] = {k: getattr(R.L, k) for k in ("BL","BH","UL","UH","A","BORROW","NEXT_LOW","NEXT_HIGH","VALID","QBIT")}
 out["RB"] = D.RB; out["SCALE"] = R.SCALE; out["FLAG_SCALE"] = R.FLAG_SCALE
 blob = json.dumps(out, sort_keys=True)
-out_path = os.path.join(HERE, "units.json")
+out_path = os.environ.get("RADIX16_UNITS", os.path.join(HERE, "units.json"))
+if _DIV:
+    out["divide"] = vm.divide
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "hf_release", "llmvm-qwen2.5-0.5b"))
+    from llmvm_qwen05b import sparse_io
+    out["state_dict_sha256"] = sparse_io.state_dict_sha256(model)
+    blob = json.dumps(out, sort_keys=True)
 if "--verify" in sys.argv:
     have = hashlib.sha256(open(out_path, "rb").read()).hexdigest()
     got = hashlib.sha256(blob.encode()).hexdigest()

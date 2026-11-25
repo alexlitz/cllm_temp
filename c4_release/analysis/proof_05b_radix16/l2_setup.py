@@ -199,7 +199,7 @@ notes.append(f"Z b=0: all div units L3-L23 inert (shapes {shape})")
 
 for nline in notes:
     print(nline)
-sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
+sha = hashlib.sha256(open(UNITS_FILE, "rb").read()).hexdigest()[:16]
 if ok:
     print("PROOF_RESULT: PROVEN L2 DIV/MOD setup (lemmas E any-order exact dot products incl. FMA; F flags for every b class and op/row incl. b=0; P operand packing all values; Z b=0 -> every div unit L3-L23 inert) -- " + "; ".join(notes) + f"; units.json sha {sha}")
     sys.exit(0)

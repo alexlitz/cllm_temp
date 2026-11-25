@@ -114,7 +114,7 @@ x = blank(len(v), f32, [M2]); x[:, NLO] = v.astype(f32) * Sf
 y = run((23,), x)
 check("D-byte2", y, {VBIT + i: 8.0 * ((v >> i) & 1) for i in range(8)})
 
-sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
+sha = hashlib.sha256(open(UNITS_FILE, "rb").read()).hexdigest()[:16]
 if smoke:
     print(f"PROOF_RESULT: INCONCLUSIVE smoke slice; ok={ok} devs={res}")
     sys.exit(2)
