@@ -17,7 +17,7 @@ WC = os.path.abspath(os.path.join(ROOT, "..", "web_canonical"))
 which = sys.argv[1]
 W = sys.argv[sys.argv.index("--workers") + 1] if "--workers" in sys.argv else "3"
 T = os.environ.get("CARGO_TARGET_DIR", "/tmp/doom_rt_target_q")
-env = dict(os.environ, CARGO_TARGET_DIR=T)
+env = dict(os.environ, CARGO_TARGET_DIR=T, DOOM_RT=os.path.join(T, "release", "doom_rt"))
 fails, notes = [], []
 
 
