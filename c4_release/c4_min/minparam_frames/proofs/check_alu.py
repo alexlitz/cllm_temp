@@ -952,15 +952,37 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
             bad["round"] = i
             return bad
         rp = 2 * r + bit
-        ge = z3.If(rp >= b, 1, 0)
-        rn = rp - ge * b
-        goals = [model.get(ge_l) == z3.ToReal(ge),
-                 z3.Implies(b > 0, z3.And(model.get(lo_l) == z3.ToReal(rn % 65536),
-                                          model.get(hi_l) == z3.ToReal(rn / 65536)))]
-        for g_ in goals:
-            v, m = prove(g_, ex, timeout)
+        # two-level: the round's two floor cells are floors (lemmas, stated as the floor
+        # inequalities), then the selection cells are checked with those lanes replaced by
+        # integers satisfying them; goals avoid div/mod: lo + 2^16 hi == r', 0 <= lo < 2^16
+        tpl = [u for u in sub if u.role == "div_tp"]
+        ttl = [u for u in sub if u.role == "div_tt"]
+        assert len(tpl) == 1 and len(ttl) == 1, (len(tpl), len(ttl))
+        tp_l, tt_l = tpl[0].out[0][0], ttl[0].out[0][0]
+        tpv, ttv = z3.Int(f"tp{i}"), z3.Int(f"tt{i}")
+        xs = {tp_l: (tpv, 2 * rlo + bit), tt_l: (ttv, 2 * rlo + bit - blo)}
+        for lane, (var, xval) in xs.items():
+            lane_e = model.get(lane)
+            fl = z3.And(65536 * lane_e <= z3.ToReal(xval), z3.ToReal(xval) < 65536 * lane_e + 65536,
+                        lane_e == z3.ToReal(z3.ToInt(lane_e)))
+            v, m = prove(fl, ex, timeout)
             if v != "proven":
-                return dict(verdict=v, why=f"round {i}", model=str(m)[:300])
+                return dict(verdict=v, why=f"round {i} floor lemma", model=str(m)[:300])
+        rin2 = dict(rin)
+        rin2.update({lane: z3.ToReal(var) for lane, (var, _) in xs.items()})
+        sub2, _ = S.slice_units(spec, [lo_l, hi_l, ge_l], stop=stop | set(xs))
+        model = S.Z3Model(spec, sub2, rin2)
+        ex = ex + [z3.And(65536 * var <= xval, xval < 65536 * var + 65536) for var, xval in xs.values()]
+        for cond, gev in ((rp >= b, 1), (rp < b, 0)):
+            rn = rp - gev * b
+            lo_e, hi_e = model.get(lo_l), model.get(hi_l)
+            goals = [model.get(ge_l) == gev,
+                     z3.Implies(b > 0, z3.And(lo_e + 65536 * hi_e == z3.ToReal(rn),
+                                              lo_e >= 0, lo_e < 65536))]
+            for g_ in goals:
+                v, m = prove(g_, ex + [cond], timeout)
+                if v != "proven":
+                    return dict(verdict=v, why=f"round {i} (ge={gev})", model=str(m)[:300])
         ge_lanes.append(ge_l)
         prev = (lo_l, hi_l)
     # assembly: quotient bits -> halves; final remainder; b == 0 -> 0
