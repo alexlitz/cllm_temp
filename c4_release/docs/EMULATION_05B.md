@@ -1,0 +1,262 @@
+# Emulation on llmvm-qwen2.5-0.5b (kinds A–D)
+
+*[draft — AI-written, pending review]*
+
+Branch `feat/05b-emulation` (off `minflop-canonical` `5ddb8078`, v2 merged). Weights: **v2**,
+state dict `8306321d…` (915,996 non-zeros). The runners assert this hash on load. Every
+gate compares every emitted token with the reference VM, and every rate below is a finished
+run's tokens (or steps) divided by its wall time. GPUs were shared with other jobs and the CPU
+load average was 28–100 on 64 logical CPUs, so all timings are *contended*.
+
+Code: `c4_min/emulation05b/`. Results: `~/c4_runs/emulation05b/*.json` (copied to
+`analysis/emulation05b/`).
+
+| kind | what runs | status on the 0.5B |
+|---|---|---|
+| **A own-forward** | a c4 program ON the 0.5B computes the 0.5B's next tokens from a token context | **mechanism form: RESULT_A**. Literal float forward: **does not fit** (§A.3) |
+| **B ISA depth 2** | the 0.5B runs a C interpreter of its own compiled bytecode | **6/6 programs, every token exact** (§B) |
+| **C ISA depth 3** | interpreter interpreting the interpreter | **blocked**: the program is 179,213 prompt tokens (window 32,768) and leaves 1,942 live words (horizon ≈ 150) (§C) |
+| **D host-embed** | the 0.5B VM inside the real Qwen2.5-1.5B, one stock Qwen2 config | **VM: 11/11 battery + 88/88 corpus88 token-exact; host: wikitext-2 perplexity 10.3591 → 10.3591, top-1 agreement 99.965 %** (§D) |
+
+## Running long emulation programs on the 0.5B
+
+All emulation programs keep state alive far longer than the 0.5B's read limit (a live value
+read more than ~11,958 tokens after it was written can lose to the zero sink;
+REBUILD_05B_V2.md §2, PROOF_05B_MEMORY_READ_PATH (a)). They are therefore run through the
+sound speculative long-run loop: `spec_qwen05b.spec_longrun`, i.e. greedy draft→verify on the
+lean runner plus frame-selection compaction (rules R1–R4, AUTONOMOUS_VM_LONGRUN.md). The
+draft is the reference trace, but the draft only decides how many tokens one forward yields;
+every emitted token is the model's own argmax (SPECULATION_ALL_MODELS.md §2.1). Configuration
+used for every 0.5B run here: GPU, dense linear maps applied in zero-padded blocks of exactly
+140 rows (`--rowblock 140`, so every GEMM has one shape), chunk S = 140, prefill in causal
+chunks of 512 tokens (the lean long-run's own prefill shape), compaction trigger =
+prompt length + 9,000 tokens (B) or + 11,000 tokens (A).
+
+**Reads older than ~12K tokens (lemma G6 / read-path (a)).** Census of the uncompacted
+reference streams (`read_ages.py`; reads = LI address, every pop, LEV, and the STK field each
+frame carries):
+
+| program | steps | reads | oldest read (tokens) | reads older than 11,958 tokens |
+|---|---|---|---|---|
+| depth 1 (the target programs run directly) | 17–139 | 18–185 | 245–700 | **0** |
+| depth 2, ALU programs (div/mod/mul/subneg) | 2,115–2,217 | 1,976–2,044 | 66,885–70,455 | 82–85 each |
+| depth 2, cmp | 4,135 | 3,882 | 137,585 | 195 |
+| depth 2, sum | 14,119 | 13,375 | 487,025 | 751 |
+| own-step (A), `pshli` | 44,818 | 61,664 | 1,565,410 | 2,388 |
+| own-step (A), `addsi` | 74,302 | 102,348 | 2,597,070 | 5,158 |
+
+So every emulation run depends on compaction: without it hundreds to thousands of reads are
+past the limit (and every run is also longer than the 32,768-position window). With it, every
+kept key lies inside the current context after the prompt, so a key's age is at most
+max context − prompt length. That is ≤ 9,000 (B) / ≤ 11,000 (A) tokens by the trigger, and
+the measured maxima are in the tables below. That is the condition of read-path (a) that
+PROOF_05B_COMPACTION.md §(a) checks. Zero reads: v2 has an END sink in every frame and every
+selection keeps the last frames (lemma G6, Lean `sink_run_kept`, `05b-compaction-lean-invariant-r3`),
+so the nearest zero sink is within 24 tokens. The instruction fetch reads the prompt. v2 proves
+it for every distance and position ≤ 32,767 (fix 5/5b, `05bstep-fetch-lemma-comp-*-v2d`), and
+the largest context here is under 32,767.
+
+NEGATIVE_CONTROL_COMPACTION
+
+## A. Own-forward
+
+### A.1 What the program computes
+
+`ownstep_emulator.py` generates a c4 program that is given a token context of the 0.5B (the
+prompt of a target program P, as token ids, packed 3 per word) and repeatedly computes the
+0.5B's **next tokens** from that context, feeding them back, until it emits `T_HALT`. It
+works on tokens, the way the network's mechanisms do. It does not work on a VM state:
+
+* **frame clock** — the next token's frame offset is (context length − seed start) mod 35, and
+  the previous frame is the 35 tokens before the current one (the network's distance-35 reads);
+* **instruction fetch** — a scan over the prompt rows `[MIN, idx_lo, idx_hi, OP, imm0..3]`
+  scoring an exact match against the previous frame's PC bytes, taking the arg-max (the fetch
+  CAM);
+* **memory read** — per byte address, a scan over every emitted frame whose marker token is
+  `MST`. Each frame's address range is matched exactly; the width is 1 for SC and 4 otherwise,
+  taken from the opcode fetched through *that* frame's predecessor's PC, as the network does.
+  The latest match wins (recency) and no match reads 0 (the zero sink). The STK field
+  forwards the same frame's own store, as the network does (its STK bytes precede its MEM row);
+* **datapath** — next PC/AX/SP/BP, STK, MEM row, serialised as the 35 frame tokens; `T_HALT`
+  after a HALT frame.
+
+This is the designed-mechanism form, the same level as the fp64/fp32 own-forward emulators
+(OWNFORWARD_SELFEMU.md: CAM score/arg-max + sink, one-hot commit), at the 0.5B's token
+interface. It is **not** the float Qwen2 forward; see A.3.
+
+Not covered: LC/SC values (the target programs use word memory only); I/O ops (the 0.5B has
+none).
+
+### A.2 Gate and result
+
+`run_ownstep.py`:
+1. the real 0.5B (lean runner, greedy) runs P and its stream is checked against the reference;
+2. the emulator E is compiled for the 0.5B standalone adapter and run on the 0.5B through
+   the long-run loop, and every token of that run is checked against the reference trace of E;
+3. E's output context is decoded from the MEM rows **the 0.5B itself emitted** while running E,
+   and its continuation after P's prompt must equal the real 0.5B's stream for P, token for token.
+
+Target `pshli` = `IMM 7; PSH; IMM 65532; LI; HALT`. It exercises the fetch every step, a store
+with same-frame STK forwarding, and an LI that reads an emitted MST row through the byte CAM.
+It is 5 steps, 176 tokens. Emulator: 2,171 instructions (17,405 prompt tokens), 44,818 steps,
+1,568,631 tokens on the 0.5B.
+
+RESULT_A_TABLE
+
+On the reference engine only (no 0.5B run), the same emulator on the 7-step `addsi`
+(`IMM 300; PSH; IMM 42; SI; IMM 300; LI; HALT`, adds an SI store through a popped address)
+also reproduces the reference stream (74,302 emulator steps).
+
+### A.3 The literal float forward does not fit the 0.5B
+
+"Own-forward" in the strict sense is a c4 program computing the Qwen2 forward (RMSNorm, RoPE,
+softmax attention, SiLU MLP, tied head) in software float32 on the 0.5B's own sparse weights.
+Counted from the v2 sparse export (`weights/llmvm_qwen05b.sparse.npz`):
+
+* the forward needs ~304K weight values from the layers alone (gate 132,197, down 86,388,
+  up 37,070, norms 43,904, q/k/v/o 5,254), plus 4,671 non-zeros in the 308 VM embedding rows.
+  There are 26,041 distinct values;
+* the 0.5B holds program **data** only as live memory words, at ~35–70 context tokens per live
+  word under compaction. The measured long-run kept sets are 54–89 frames (B), so the
+  horizon is on the order of 150 live words, and a data segment does not exist in this adapter.
+  The weights would have to be written by code: ≥ 1 instruction per value, i.e. a prompt of
+  > 300K instructions against a fetch window of 32,768 positions (4,095 instructions at 8
+  tokens each, minus the trace).
+
+Both limits are more than three orders of magnitude short. No encoding of the weights fixes this
+(26K distinct values alone exceed the horizon ~170×). A literal own-forward needs a machine
+with a much larger live memory (option (b) of AUTONOMOUS_VM_LONGRUN.md, an in-model memory
+sweep, or a longer-reach CAM) **and** a program-fetch path that does not hold the program in
+context. It is not attempted here. The mechanism form above is what fits.
+
+## B. ISA depth 2
+
+`isa_emulator.py` reuses the fp64/fp32 emulator unchanged: `_BODIES`/`_dispatch` from
+`hf_release/c4-vm-minflop/tests/test_selfemu.py`, the complete 27-opcode compiler-ABI
+interpreter. Only the 0.5B adapter changes: no `malloc` (MALC is an I/O syscall on the 0.5B),
+so the op/imm tables and the emulated memory sit at fixed addresses (0x100000, 0x200000,
+0x400000); there is no data segment; `main()` takes no arguments. Programs: the same `SRC`
+(sum 1..5 = 15) and the five ALU programs as the fp64 gate. The gate is every token of the
+0.5B's run equal to the reference trace of the emulator program, HALT, and exit (final AX) ==
+the emulated program's expected value.
+
+RESULT_B_TABLE
+
+Baseline, same path, the target program directly (depth 1): `sum` 139 steps, 4,866 tokens,
+exact, exit 15; 34.0 s on 1 CPU thread (4.09 steps/s; `depth1_sum_cpu.json`).
+
+## C. ISA depth 3 — blocked, measured
+
+E2 = emulator(emulator(SRC)) compiled for the 0.5B adapter (`run_isa_emulation.py --depth 3
+--plan`):
+
+| | E1 = emulator(SRC) | E2 = emulator(E1) |
+|---|---|---|
+| instructions | 1,563 | **22,397** |
+| prompt tokens | 12,541 | **179,213** (window 32,768; v2 fetch proven to 32,767) |
+| reference run | 14,119 steps, exit 15 | **1,375,488 steps, exit 15** (48.1M tokens) |
+| distinct words written | 69 | **1,942** |
+
+Two independent blockers:
+
+1. **Program size.** The prompt alone is 5.5× the position range. The bulk is E1's bytecode,
+   which E2 must load as data: 1,563 instructions × (op, imm) stores.
+2. **Live memory.** Any depth-3 run must keep E1's code readable for the whole run. That is at
+   least one live word per E1 instruction (1,563, or ~780 if two are packed per word) against a
+   horizon of ~150 words.
+
+Compaction does not help either one: it bounds run length, not program size or live memory.
+Depth 3 needs the same machine changes as the literal own-forward (A.3). It was not run on the
+0.5B. The depth-3 reference run is exact (exit 15).
+
+## D. Host-embed: the 0.5B VM inside Qwen2.5-1.5B
+
+`host_embed.py`. Host: the real **Qwen2.5-1.5B** checkpoint (hidden 1,536, 28 layers, 12q/2kv
+heads of 128, FFN 8,960, vocabulary 151,936, tied, θ = 1e6). Combined model: **one stock Qwen2
+config**, novel shape, with every layer the stock `Qwen2DecoderLayer`:
+
+| | value |
+|---|---|
+| hidden | 3,584 (= 4 × 896): host dims 0–1,535, VM dims 1,536–2,431, 2,432–3,583 zero |
+| layers | 52: **0–23 the VM's layers**, **24–51 the host's layers** |
+| heads | 14 q / 2 kv, head_dim 128 (host: q heads 0–5 → kv 0, 7–12 → kv 1; 6 and 13 unused) |
+| FFN | 8,960 (VM uses units 0–4,863 in its layers) |
+| vocabulary | 152,244 = the host's 151,936 + 308 new ids for the VM's tokens (VBASE + k → 151,936 + k), tied |
+| RoPE / eps | θ 1e6, eps 1e-6 (both models' values) |
+
+Why the stacking. The VM has no q/k/v biases, so on text positions (VM dims 0) its layers add
+**exact zeros**. The host does have biases, so if both ran in the same layers the host would
+write into the residual at VM positions and change the VM's RMSNorm. Putting the VM first and
+the host after it keeps the VM's residual untouched until its last layer. The host then writes
+only host dims, and the final logits for VM ids are VM-row · VM-dims over a positive common
+normaliser.
+
+What is exact and what is not:
+* RMSNorm now averages over 3,584 = 4 × 896 dims, so the VM's norm weights are halved, a
+  power of two (exact as long as eps is negligible against the VM's anchored mean square).
+* The VM's 64-dim heads sit in 128-dim heads with dim i → 2i and i+32 → 2i+64. Those carry the
+  identical RoPE frequency (θ^(−i/32)), and the cos/sin tables are bit-identical.
+* The score scale 1/√128 vs 1/√64 is folded into q_proj as ×√2. **This is not exact** (each q
+  weight is rounded); the gate decides.
+* The host's norm weights are scaled by √(1536/3584) (**not exact**: rounding, and eps no
+  longer scales). It is measured below.
+
+Execution. This is literally transformers 4.57's `Qwen2DecoderLayer` / `Qwen2RMSNorm` /
+`Qwen2RotaryEmbedding` with dense fp32 combined weights. The layers are materialised one at a
+time on the GPU (all 52 dense would be ~23 GB), the whole batch passes through layer L before
+layer L+1 is built, SDPA uses the memory-efficient kernel with the causal mask written out,
+and TF32 is off. The VM gate is **teacher-forced**: the argmax at every position of prompt +
+reference trace must equal the next reference token. That is the full-chunk verify rule (equal
+to greedy generation, with the same float-shape caveat as SPECULATION_ALL_MODELS §2.1). The
+VM's prompt and frames use only the new ids.
+
+| gate | result |
+|---|---|
+| VM, builder battery | **11/11 programs, 1,831/1,831 tokens exact** |
+| VM, corpus88 | **88/88 programs, 130,218/130,218 tokens exact** (454 s, one shared GPU) |
+| VM id vs best host-text id, at every VM position | min margin **792,130** logits; VM top-1 vs top-2 min gap 440,079 |
+| host, wikitext-2-raw test, 64 windows × 1,024 tokens (65,472 scored), vs the unmodified fp32 host | **perplexity 10.35913 → 10.35907; top-1 agreement 65,513 / 65,536 = 99.965 %; mean KL 7.2e-7; max \|Δ log p\| 0.118**; a VM id never comes near the top on text (best VM id ≥ 11.2 logits below the host's top) |
+
+NEGATIVE_CONTROLS_D
+
+The 23 top-1 flips on text are host near-ties moved by the norm rescale and the wider GEMMs.
+The VM layers add exact zeros on text, so they are not the cause.
+
+Not done: an autoregressive KV-cache generation loop on the combined model (the dense combined
+model does not fit the GPU; a block-sparse runner would be a different float order, so it would
+need its own gate); hosts other than 1.5B; text benchmarks other than wikitext-2.
+
+## Proposed FEATURE_MATRIX text (0.5B column)
+
+* **Emulation A — own-forward:** `Mechanism form (2026-11-24, v2): a c4 program ON the 0.5B
+  computes the 0.5B's next tokens from a token context (frame clock, fetch-CAM scan, byte
+  MEM-row CAM latest-wins + zero sink, datapath) and reproduces the real 0.5B's stream for a
+  5-step target (RESULT_A_SHORT). Literal float forward does not fit: ~304K weight values vs a
+  ~150-word live-memory horizon and a 32,768-position program window. EMULATION_05B.md`
+* **Emulation B — ISA depth 2:** `yes (2026-11-24, v2): the fp64 27-opcode emulator (malloc
+  replaced by fixed addresses) on the 0.5B, 6/6 programs (sum + 5 ALU), every token exact,
+  HALT, exits correct; RESULT_B_SHORT; sound speculation + compaction on one shared GPU.
+  Every run needs compaction: 82–751 reads per program are older than the ~12K-token limit.`
+* **Emulation C — ISA depth 3:** `blocked, measured: E2 is 22,397 instructions = 179,213 prompt
+  tokens (5.5x the window) and keeps 1,942 words live (horizon ~150); reference run exact
+  (1,375,488 steps, exit 15).`
+* **Emulation D — host-embed:** `yes (2026-11-24): the v2 VM inside the real Qwen2.5-1.5B as one
+  stock Qwen2 config (hidden 3,584, 52 layers: VM 0–23 then host 24–51, 14q/2kv x 128,
+  vocab +308). VM teacher-forced token-exact 11/11 battery + 88/88 corpus88 (130,218 tokens);
+  host wikitext-2 perplexity 10.3591 vs 10.3591 unmodified, top-1 agreement 99.965 %.`
+
+## Proposed STATUS_MAP text
+
+> 0.5B emulation (feat/05b-emulation): B depth-2 6/6 token-exact on v2 under sound
+> speculation + compaction; D host-embed into Qwen2.5-1.5B, VM 88/88 corpus88 exact, host
+> perplexity preserved (10.3591/10.3591); A own-step mechanism form RESULT_A_SHORT, literal
+> float forward and C depth-3 blocked by the 0.5B's live-memory horizon and program window.
+
+## Files
+
+* `c4_min/emulation05b/isa_emulator.py` — depth-2/3 emulator source (reuses test_selfemu).
+* `c4_min/emulation05b/run_isa_emulation.py` — B/C driver (`--plan` for sizes, `--depth`).
+* `c4_min/emulation05b/ownstep_emulator.py`, `run_ownstep.py` — A.
+* `c4_min/emulation05b/host_embed.py` — D (`--stage vm|host`, `EMU05B_ABLATE`).
+* `c4_min/emulation05b/read_ages.py` — the read-age census.
+* `analysis/emulation05b/` — result JSONs.
