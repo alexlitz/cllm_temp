@@ -31,8 +31,8 @@ ROLE_SET = [(r, d) for r in C.REGS for d in range(5)] + [("MEM", d) for d in ran
 # head families: (T, rho).  Margins are checked by proofs/check_frame_heads.py.
 HEADS64 = dict(marker=(2.0 ** 15, 1024.0), frame=(2.0 ** 13, 32.0), prog=(2.0 ** 12, 128.0),
                fetch=(2.0 ** 12, 0.0), cam=(2.0 ** 40, 32.0), emit=(2.0 ** 13, 32.0))
-HEADS32 = dict(marker=(2.0 ** 12, 256.0), frame=(2.0 ** 10, 8.0), prog=(2.0 ** 10, 32.0),
-               fetch=(2.0 ** 10, 0.0), cam=(2.0 ** 22, 8.0), emit=(2.0 ** 10, 8.0))
+HEADS32 = dict(marker=(2.0 ** 12, 128.0), frame=(2.0 ** 10, 8.0), prog=(2.0 ** 10, 32.0),
+               fetch=(2.0 ** 10, 0.0), cam=(2.0 ** 30, 16.0), emit=(2.0 ** 10, 8.0))
 BIG_LOGIT = 2.0 ** 20
 
 
@@ -77,7 +77,7 @@ def build_frame_front(c: Cells, heads: Dict) -> Dict:
         c.is_eq(dist, d, f"D_{d}", role="distdet")
     for (t, d) in ROLE_SET:
         c.and2("LT_" + t, f"D_{d}", role(t, d), role="role")
-    s.lanes_alias = {"IS_STEP": role("END", 0)}
+    s.step_lane = role("END", 0)
     # ---- step-row gathers: previous frame -------------------------------
     T, rho = heads["frame"]
     for r in C.REGS:

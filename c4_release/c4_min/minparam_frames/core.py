@@ -30,6 +30,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
+import bisect
+
 import numpy as np
 
 Lin = List[Tuple[str, float]]          # [(lane, weight)]
@@ -79,6 +81,7 @@ class Spec:
         self.unembed: Dict[int, Tuple[Lin, float]] = {}
         self.out_ids: List[int] = []        # local ids covered by the unembedding
         self.read_at: Dict[str, int] = {}   # lane -> earliest sublayer that reads it
+        self.step_lane: Optional[str] = None  # step-scoped cells are scheduled after it
 
     # ------------------------------------------------------------ building --
     def lane(self, name: str, ready: int = -1) -> str:
@@ -103,7 +106,8 @@ class Spec:
                 [l for kw, _ in u.keys for l, _ in kw]
         for r in reads:
             assert r in self.lanes, (u.name, r)
-        s = self._slot(reads, attn=False)
+        dep = reads + ([self.step_lane] if u.step and self.step_lane else [])
+        s = self._slot(dep, attn=False)
         self.sub[s].append(u)
         self._note(reads, out_lanes, s, u.name)
         for ol in out_lanes:
@@ -117,7 +121,8 @@ class Spec:
                 [l for d in h.v for l, _ in d]
         for r in reads:
             assert r in self.lanes, (h.name, r)
-        s = self._slot(reads, attn=True)
+        dep = reads + ([self.step_lane] if h.step and self.step_lane else [])
+        s = self._slot(dep, attn=True)
         self.sub[s].append(h)
         self._note(reads, out_lanes, s, h.name)
         for ol in out_lanes:
@@ -195,6 +200,22 @@ class Spec:
                     groups=dict(sorted(groups.items())),
                     stored_groups=dict(sorted(stored_groups.items())))
 
+    def fingerprint(self) -> str:
+        """sha256 over every weight, lane name, sublayer placement and constant."""
+        import hashlib, json
+        def ser(c):
+            d = dict(c.__dict__)
+            return json.dumps(d, sort_keys=True, default=str)
+        h = hashlib.sha256()
+        h.update(json.dumps([str(self.dtype), self.vocab, self.round_c, self.lanes,
+                             sorted(self.embed.items()), self.pos_lane,
+                             sorted(self.unembed.items()), self.out_ids],
+                            sort_keys=True, default=str).encode())
+        for i, L in enumerate(self.sub):
+            for c in L:
+                h.update(f"{i}:".encode() + ser(c).encode())
+        return h.hexdigest()
+
     # -------------------------------------------------------------- compile --
     def compile(self):
         return Compiled(self)
@@ -237,38 +258,26 @@ class Compiled:
                             O[idx[l], j] += w
                     heads.append(dict(h=h, Q=Q, qb=qb, K=K, kb=kb, V=V, O=O,
                                       rho=dt(h.rho)))
+                if heads:
+                    qo = np.cumsum([0] + [hd["Q"].shape[0] for hd in heads])
+                    ko = np.cumsum([0] + [hd["K"].shape[0] for hd in heads])
+                    vo = np.cumsum([0] + [hd["V"].shape[0] for hd in heads])
+                    for i, hd in enumerate(heads):
+                        hd["qs"], hd["ks"], hd["vs"] = (slice(qo[i], qo[i + 1]),
+                                                        slice(ko[i], ko[i + 1]),
+                                                        slice(vo[i], vo[i + 1]))
+                    heads = dict(heads=heads, Q=np.concatenate([hd["Q"] for hd in heads]),
+                                 qb=np.concatenate([hd["qb"] for hd in heads]),
+                                 K=np.concatenate([hd["K"] for hd in heads]),
+                                 kb=np.concatenate([hd["kb"] for hd in heads]),
+                                 V=np.concatenate([hd["V"] for hd in heads]))
+                else:
+                    heads = dict(heads=[])
                 self.layers.append(("attn", heads))
             else:
-                units = layer
-                H = len(units)
-                Win = np.zeros((H, D), dtype=dt)
-                bin_ = np.zeros(H, dtype=dt)
-                Wg = np.zeros((H, D), dtype=dt)
-                bg = np.zeros(H, dtype=dt)
-                Wout = np.zeros((D, H), dtype=dt)
-                kinds = []
-                step = np.array([u.step for u in units], dtype=bool)
-                sinks = []
-                for i, u in enumerate(units):
-                    for l, w in u.w:
-                        Win[i, idx[l]] += w
-                    bin_[i] = u.b
-                    for l, w in u.gw:
-                        Wg[i, idx[l]] += w
-                    bg[i] = u.gb
-                    for l, w in u.out:
-                        Wout[idx[l], i] += w
-                    kinds.append(u.kind)
-                    if u.kind == "sink":
-                        Ks = np.stack([_vec(D, kw, idx, dt) for kw, _ in u.keys])
-                        kbs = np.array([kb for _, kb in u.keys], dtype=dt)
-                        sinks.append((i, Ks, kbs))
-                kinds = np.array(kinds)
-                self.layers.append(("ffn", dict(Win=Win, b=bin_, Wg=Wg, bg=bg, Wout=Wout,
-                                                relu=kinds == "relu", sw=kinds == "swiglu",
-                                                rnd=kinds == "round", lin=kinds == "lin",
-                                                sinks=sinks, step=step,
-                                                nonstep=~step)))
+                ns = [u for u in layer if not u.step]
+                self.layers.append(("ffn", dict(all=_pack(layer, D, idx, dt),
+                                                ns=_pack(ns, D, idx, dt))))
         U = np.zeros((len(spec.out_ids), D), dtype=dt)
         ub = np.zeros(len(spec.out_ids), dtype=dt)
         for j, tok in enumerate(spec.out_ids):
@@ -278,6 +287,37 @@ class Compiled:
             ub[j] = b
         self.U, self.ub = U, ub
         self.out_ids = np.array(spec.out_ids)
+
+
+def _pack(units, D, idx, dt):
+    H = len(units)
+    Win = np.zeros((H, D), dtype=dt)
+    bin_ = np.zeros(H, dtype=dt)
+    Wg = np.zeros((H, D), dtype=dt)
+    bg = np.zeros(H, dtype=dt)
+    Wout = np.zeros((D, H), dtype=dt)
+    kinds = []
+    sinks = []
+    for i, u in enumerate(units):
+        for l, w in u.w:
+            Win[i, idx[l]] += w
+        bin_[i] = u.b
+        for l, w in u.gw:
+            Wg[i, idx[l]] += w
+        bg[i] = u.gb
+        for l, w in u.out:
+            Wout[idx[l], i] += w
+        kinds.append(u.kind)
+        if u.kind == "sink":
+            Ks = np.stack([_vec(D, kw, idx, dt) for kw, _ in u.keys])
+            kbs = np.array([kb for _, kb in u.keys], dtype=dt)
+            sinks.append((i, Ks, kbs))
+    kinds = np.array(kinds, dtype=object)
+    sw = kinds == "swiglu"
+    return dict(H=H, Win=Win, b=bin_, Wg=Wg[sw], bg=bg[sw], Wout=Wout,
+                relu=np.nonzero(kinds == "relu")[0], sw=np.nonzero(sw)[0],
+                rnd=np.nonzero(kinds == "round")[0], lin=np.nonzero(kinds == "lin")[0],
+                sinks=sinks)
 
 
 def silu(z):
@@ -307,7 +347,7 @@ class Runner:
         for kind, layer in net.layers:
             if kind == "attn":
                 lc = []
-                for hd in layer:
+                for hd in layer["heads"]:
                     dk, dv = hd["K"].shape[0], hd["V"].shape[0]
                     lc.append(dict(K=np.zeros((cap, dk), self.dt), V=np.zeros((cap, dv), self.dt),
                                    flag_rows=[], cam={}))
@@ -329,6 +369,7 @@ class Runner:
 
     def feed(self, tok: int) -> int:
         net, dt = self.net, self.dt
+        fast = self.mode == "fast"
         if self.n >= self.cap:
             self._grow()
         r = self.n
@@ -336,32 +377,40 @@ class Runner:
         if net.pos is not None:
             x[net.pos] += dt(r)
         self.pos[r] = r
-        is_step = None
         for li, (kind, layer) in enumerate(net.layers):
             if kind == "attn":
-                if is_step is None and self.step_idx is not None:
-                    pass
-                delta = np.zeros_like(x)
-                for hi, hd in enumerate(layer):
+                delta = None
+                step_row = None
+                if not layer["heads"]:
+                    continue
+                kall = layer["K"] @ x + layer["kb"]
+                vall = layer["V"] @ x
+                qall = None
+                for hi, hd in enumerate(layer["heads"]):
                     c = self.cache[li][hi]
                     h = hd["h"]
-                    k = hd["K"] @ x + hd["kb"]
-                    v = hd["V"] @ x
+                    k = kall[hd["ks"]]
+                    v = vall[hd["vs"]]
                     c["K"][r] = k
                     c["V"][r] = v
-                    if self.mode == "fast":
-                        if h.support in ("flag", "cam") and k[h.flag_dim] != 0:
-                            if h.support == "flag":
-                                c["flag_rows"].append(r)
-                            else:
-                                key = tuple(k[list(h.cam_dims)].tolist())
-                                c["cam"].setdefault(key, []).append(r)
-                    if h.step and self.mode == "fast" and not self._is_step(x):
-                        continue
-                    q = hd["Q"] @ x + hd["qb"]
-                    if self.mode == "dense" or h.support == "dense":
-                        rows = slice(0, r + 1)
-                        K = c["K"][rows]; V = c["V"][rows]; P = self.pos[rows]
+                    if fast and h.support in ("flag", "cam") and k[h.flag_dim] != 0:
+                        if k[h.flag_dim] != 1:
+                            raise AssertionError(f"{h.name}: support flag {k[h.flag_dim]} != 1")
+                        if h.support == "flag":
+                            c["flag_rows"].append(r)
+                        else:
+                            key = tuple(k[list(h.cam_dims)].tolist())
+                            c["cam"].setdefault(key, []).append(r)
+                    if h.step and fast:
+                        if step_row is None:
+                            step_row = self._is_step(x)
+                        if not step_row:
+                            continue
+                    if qall is None:
+                        qall = layer["Q"] @ x + layer["qb"]
+                    q = qall[hd["qs"]]
+                    if not fast or h.support == "dense":
+                        K = c["K"][:r + 1]; V = c["V"][:r + 1]; P = self.pos[:r + 1]
                     else:
                         if h.support == "flag":
                             idx = c["flag_rows"]
@@ -370,36 +419,40 @@ class Runner:
                             idx = c["cam"].get(tuple(qa.tolist()), [])
                         if not idx:
                             continue          # softmax1: only the sink -> output exactly 0
-                        idx = np.asarray(idx)
+                        idx = self._window(idx, h, c)
                         K = c["K"][idx]; V = c["V"][idx]; P = self.pos[idx]
                     logits = K @ q - hd["rho"] * (dt(r) - P)
                     m = max(dt(0.0), logits.max())
                     e = np.exp(logits - m)
                     den = np.exp(-m) + e.sum()
                     out = (e / den) @ V
-                    delta += hd["O"] @ out
-                x = x + delta
+                    if delta is None:
+                        delta = hd["O"] @ out
+                    else:
+                        delta += hd["O"] @ out
+                if delta is not None:
+                    x = x + delta
             else:
-                L = layer
-                if self.mode == "fast" and not self._is_step(x):
-                    rows = L["nonstep"]
-                else:
-                    rows = None
+                L = layer["all"]
+                if fast and not self._is_step(x):
+                    L = layer["ns"]
+                if L["H"] == 0:
+                    continue
                 pre = L["Win"] @ x + L["b"]
                 h = np.zeros_like(pre)
-                h[L["relu"]] = np.maximum(pre[L["relu"]], 0)
-                h[L["lin"]] = pre[L["lin"]]
-                if L["rnd"].any():
+                if len(L["relu"]):
+                    h[L["relu"]] = np.maximum(pre[L["relu"]], 0)
+                if len(L["lin"]):
+                    h[L["lin"]] = pre[L["lin"]]
+                if len(L["rnd"]):
                     h[L["rnd"]] = (pre[L["rnd"]] + self.C) - self.C
-                if L["sw"].any():
-                    g = L["Wg"][L["sw"]] @ x + L["bg"][L["sw"]]
+                if len(L["sw"]):
+                    g = L["Wg"] @ x + L["bg"]
                     h[L["sw"]] = silu(g) * pre[L["sw"]]
                 for (i, Ks, kbs) in L["sinks"]:
                     lg = Ks @ x + kbs
                     m = max(dt(0.0), lg.max())
                     h[i] = np.exp(-m) / (np.exp(-m) + np.exp(lg - m).sum())
-                if rows is not None:
-                    h = np.where(rows, h, 0)
                 x = x + L["Wout"] @ h
         if self.record:
             self.residuals.append(x.copy())
@@ -407,6 +460,21 @@ class Runner:
         logits = net.U @ x + net.ub
         self.n += 1
         return int(net.out_ids[int(np.argmax(logits))])
+
+    def _window(self, idx, h, c):
+        """Support rows whose weight can be non-zero.  Every support row has flag
+        value exactly 1 (asserted), so its logit is T/2 - rho*dist (+ an exact-match
+        content term that is 0 on the support); a row more than WINDOW/rho positions
+        behind the latest support row trails it by > 800 logits and its exp()
+        underflows to exactly 0.0 in both float64 and float32."""
+        if h.rho > 0 and len(idx) > 1:
+            last = idx[-1]
+            lim = last - int(800.0 / float(h.rho)) - 1
+            lo = bisect.bisect_left(idx, lim)
+            sel = idx[lo:]
+        else:
+            sel = idx
+        return np.asarray(sel)
 
     def _is_step(self, x) -> bool:
         return self.step_idx is not None and x[self.step_idx] != 0

@@ -60,7 +60,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", choices=["88", "1096"], default="88")
     ap.add_argument("--kind", choices=["fp64", "fp32"], default="fp64")
-    ap.add_argument("--mode", choices=["fast", "dense"], default="fast")
+    ap.add_argument("--mode", choices=["fast", "dense", "both"], default="fast")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--max-steps", type=int, default=100000)
     ap.add_argument("--only", type=int, nargs="*")
@@ -74,10 +74,11 @@ def main():
     build_s = time.time() - t0
     report = dict(corpus=args.corpus, kind=args.kind, mode=args.mode, shard=args.shard,
                   census={k: v for k, v in census.items() if k not in ("groups", "stored_groups")},
-                  build_s=build_s, programs={})
+                  build_s=build_s, fingerprint=net[0].fingerprint(), programs={})
     if args.out.exists():
         prev = json.loads(args.out.read_text())
-        if prev.get("kind") == args.kind and prev.get("mode") == args.mode:
+        if (prev.get("kind") == args.kind and prev.get("mode") == args.mode
+                and prev.get("fingerprint") == report["fingerprint"]):
             report["programs"] = prev.get("programs", {})
     n = 0
     for k, (pid, desc, expected, code, reasons) in enumerate(programs(args.corpus)):
@@ -93,9 +94,18 @@ def main():
             if ref["status"] != "halted":
                 row.update(verdict="reference_" + ref["status"])
             else:
-                g = R.generate(code, args.kind, args.mode, max_tokens=len(exp) + 35, net=net)
+                both = args.mode == "both"
+                g = R.generate(code, args.kind, "dense" if both else args.mode,
+                               max_tokens=len(exp) + 35, net=net, record=both)
                 cmp = R.compare(g["emitted"], exp)
                 ok = cmp["exact"] and ref["exit"] == expected
+                if both:
+                    gf = R.generate(code, args.kind, "fast", max_tokens=len(exp) + 35, net=net,
+                                    record=True)
+                    eq = R.residuals_equal(net[0], g["runner"], gf["runner"])
+                    row["fast_equal"] = eq
+                    row["fast_decode_s"] = round(gf["decode_s"], 3)
+                    ok = ok and gf["emitted"] == g["emitted"] and eq["equal"]
                 row.update(verdict="pass" if ok else "token_mismatch", steps=ref["steps"],
                            checked_tokens=len(g["emitted"]), expected_tokens=len(exp),
                            prompt_tokens=g["prompt_tokens"], forwards=g["forwards"],

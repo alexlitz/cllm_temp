@@ -76,3 +76,38 @@ def check(code, kind="fp64", mode="fast", max_steps=100000, net=None):
                prompt_tokens=g["prompt_tokens"], forwards=g["forwards"],
                prefill_s=g["prefill_s"], decode_s=g["decode_s"])
     return cmp
+
+
+def step_only_lanes(spec):
+    """Lanes written only by step-scoped cells (the fast evaluator leaves them 0 on
+    non-step rows; dense computes values there that no later computation uses)."""
+    from .core import Head
+    w_any, w_step = set(), set()
+    for L in spec.sub:
+        for c in L:
+            outs = [l for od in c.o for l, _ in od] if isinstance(c, Head) else [l for l, _ in c.out]
+            for l in outs:
+                (w_step if c.step else w_any).add(l)
+    return w_step - w_any
+
+
+def residuals_equal(spec, rd, rf):
+    """Fast == dense: every lane on step rows; every non-step-only lane on all rows;
+    bitwise (np.array_equal on float bits)."""
+    import numpy as np
+    so = step_only_lanes(spec)
+    keep = np.array([l not in so for l in spec.lanes], dtype=bool)
+    si = spec.lanes[spec.step_lane]
+    n = min(len(rd.residuals), len(rf.residuals))
+    bad = None
+    for i in range(n):
+        a, b = rd.residuals[i], rf.residuals[i]
+        if a[si] != 0:
+            same = np.array_equal(a.view(np.uint8), b.view(np.uint8))
+        else:
+            same = np.array_equal(a[keep].view(np.uint8), b[keep].view(np.uint8))
+        if not same:
+            bad = i
+            break
+    return dict(equal=bad is None and len(rd.residuals) == len(rf.residuals), rows=n,
+                first_bad_row=bad, step_only_lanes=len(so))
