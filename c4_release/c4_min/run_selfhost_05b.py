@@ -65,6 +65,7 @@ class Expected:
         self.buf, self.base, self.done, self.keep = [], 0, False, keep
         self.last = None
         self.steps = 0
+        self.unwired = None
 
     def _fill(self, upto):
         while not self.done and self.base + len(self.buf) < upto:
@@ -72,6 +73,9 @@ class Expected:
                 st = next(self.gen)
             except StopIteration:
                 self.done = True
+                break
+            except NotImplementedError as e:        # first op the 0.5B does not wire (I/O)
+                self.done, self.unwired = True, str(e)
                 break
             self.steps += 1
             self.last = st
