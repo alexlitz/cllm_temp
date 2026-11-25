@@ -1,0 +1,1 @@
+PROOF_RESULT: PROVEN fp64 signed-divmod structure cell exact on source hashes + xor table (shipped code; {"signed_divmod_cells": "1598975a90433355", "_divmod_candidates": "fb74aca8d797a197", "divmod_logsink_batched": "045541e7658ed165"}); 0s

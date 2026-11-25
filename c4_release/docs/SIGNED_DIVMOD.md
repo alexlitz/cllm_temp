@@ -126,14 +126,14 @@ the base emission writers (the open CIF item of §3.2 there); the new terms are 
 
 | gate | result |
 |---|---|
-| package fp64 v3 corpus 1,096 (exit + stdout vs reference and expected) | (§7) |
-| package fp32 v2 corpus 1,096 | (§7) |
-| package battery: 52×52-style edge grid + random pairs, machine == reference == gcc -m32; b=0 and INT_MIN/−1 == ISA definition; unsigned predecessor as control | fp64 v3 local: 676 pairs (507 negative), 676/676 == reference, 649/649 == gcc, 27/27 corners; control v2: 36/40 differ from gcc. Queue (600 random): (§7) |
+| package fp64 v3 corpus 1,096 (exit + stdout vs reference and expected) | **1,096/1,096** (`sdm-pkg-fp64-corpus1096`) |
+| package fp32 v2 corpus 1,096 | queued |
+| package battery: 52×52-style edge grid + random pairs, machine == reference == gcc -m32; b=0 and INT_MIN/−1 == ISA definition; unsigned predecessor as control | fp64 v3 local: 676 pairs (507 negative), 676/676 == reference, 649/649 == gcc, 27/27 corners; control v2: 36/40 differ from gcc. Queue (600 random): 1,276/1,276, gcc 1,233/1,233 (`sdm-pkg-fp64-battery`); fp32 queued |
 | Rust port of the v3 cell (doom_rt) vs the package `_divmod_candidates` | **2,002,704 / 2,002,704 bit-identical** (52×52 edge grid + 2M random) |
 | frames signed quick check (DIV/MOD × 11 corner pairs incl. INT_MIN/−1, b=0) | fp64 22/22, fp32 22/22 |
-| frames signed battery / corpus 1,096 | (§7) |
+| frames signed corpus 1,096 | fp64 shards 0–1 of 8: 274/274; rest queued |
 | 0.5B signed, genuine token loop (CPU): 16 pairs × DIV/MOD incl. (−7,2), (7,−2), (−7,−2), (INT_MIN,−1), (INT_MIN,1), (5,0), (−5,0), (INT_MIN,INT_MIN), (−1,INT_MIN), (12345,−1), (−123456789,−256), (INT_MAX,−255), (−65536,3), (100,256) | **32/32**, every emitted token == signed reference |
-| 0.5B signed: edge set 20,402, battery 5,200, the 464, corpus88 (GPU); CPU battery 320 | (§7) |
+| 0.5B signed: edge set 20,402, battery 5,200, the 464, corpus88 (GPU); CPU battery 320 | queued (not run) |
 
 ## 5. Doom without the signed-divide bridge
 
@@ -190,7 +190,40 @@ services (READ, OPEN, LSEEK, FSTAT, PUTCHAR, PRTF, fd-0 input rules), and the st
 
 ## 7. Queue verdicts (snapshot)
 
-(filled from `~/c4_runs/proof_queue/done/sdm-*.json`; see §7 table below)
+Snapshot 2026-11-25 evening. The queue was saturated by other agents' 6–8 h jobs; one or two
+`sdm-*` jobs ran at a time. Four package proofs were withdrawn from the queue and run locally
+instead (same command, 2 threads; logs `analysis/signed_divmod/results/local_pkg_*.log`).
+
+| job | verdict | wall s | detail |
+|---|---|---|---|
+| local fp64 v3 mag (all 2^32 words) | PROVEN | 909 | shipped `sign_magnitude_cell` |
+| local fp64 v3 restore (all 2^32 words × n) | PROVEN | 2,082 | shipped `sign_restore_cell` |
+| local fp64 / fp32 structure | PROVEN | 0 | hashes `1598975a…` / `c3a83fac…`; unsigned divider `045541e7…` == DIV64's |
+| sdm-pkg-fp32-mag | PROVEN | 1,319 | all 2^32 words |
+| sdm-pkg-fp32-restore | PROVEN | 2,410 | all 2^32 words × n |
+| sdm-pkg-fp64-corpus1096 | PASS | 348 | 1,096/1,096 exit + stdout == reference == expected |
+| sdm-pkg-fp64-battery | PASS | 169 | 1,276 pairs (922 negative): == reference 1,276/1,276, == gcc -m32 1,233/1,233, corners 43/43; control v2 differs |
+| sdm-pkg-fp64-tests | PASS | 273 | test_corpus (88), test_selfemu --machine, example.py |
+| sdm-frames-fp64-c1096-0of8, -1of8 | PASS | 744, 953 | 137 + 137 programs pass, 0 fail (748,609 tokens), build `dee00d9b` |
+| sdm-frames-{fp64,fp32}-heads | PROVEN | 5 | every head one-hot (signed builds) |
+| sdm-frames-{fp64,fp32}-embed-unembed | PROVEN | 275 / 89 | |
+| sdm-frames-fp64-recip | PROVEN | 5 | reciprocal bound, all a, b < 2^32 |
+| sdm-05b-l12 | PROVEN | 42 | NEG cells, all signs × ops, build `c92176ac` |
+
+Run locally only (not queue): fp64 frames DIV and MOD step core PROVEN (`check_alu --signed
+--ops MOD,DIV`, 12 s / 7 s) plus both negative controls refuted; 0.5B `--part l23 --kmax 1`
+(bytes 0–1 exhaustive) PROVEN; 0.5B `--part l2` on shard 2048/4096 PROVEN. fp32 frames
+DIV/MOD: the magnitude lemmas and the signed assembly pass locally; one long-division round
+obligation (round 24, `div_sel#718` gate product — a cell the unsigned proof also checks) hit
+the 300/600 s per-obligation timeout on this loaded host (INCONCLUSIVE locally); the queue job
+uses 900 s.
+
+**Still queued** (ids in `~/c4_runs/proof_queue/pending/`): `sdm-frames-fp64-stepcore` (all 30
+ops), `sdm-frames-fp32-stepcore-{divmod,nodiv}`, `sdm-frames-{fp64,fp32}-battery`,
+`sdm-frames-fp64-c1096-{2..7}of8`, `sdm-frames-fp32-c1096-{0..7}of8`,
+`sdm-pkg-fp32-{corpus1096,battery,tests}`, `sdm-05b-l2-{0..31}of32`, `sdm-05b-l23`,
+`sdm-05b-gpu-{edge,battery5200,464,corpus88}`, `sdm-05b-cpu-battery`,
+`sdm-doom-pkg-title`, `sdm-doom-pkg-e1m1`.
 
 ## 8. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
