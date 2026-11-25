@@ -207,9 +207,12 @@ def main():
         print("PROOF_RESULT: REFUTED" if any(results[o]["verdict"] == "cex" for o in fails)
               else "PROOF_RESULT: INCONCLUSIVE", {o: results[o] for o in fails})
         return 1
-    print(f"PROOF_RESULT: PROVEN {args.kind} step core: {len(results)} opcodes "
-          f"({','.join(results)}) equal the reference step for all 32-bit inputs; float "
-          f"certificate clean; no round ties; gates integral")
+    ops = [k for k in results if k not in ("byte-cells", "negative-controls")]
+    print(f"PROOF_RESULT: PROVEN {args.kind} step core: {len(ops)} opcodes ({','.join(ops)}) "
+          f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
+          f"evaluation exact on live cells (no round ties, gates integral)"
+          + ("; negative controls refuted: " + ",".join(results["negative-controls"])
+             if "negative-controls" in results else ""))
     return 0
 
 
@@ -472,7 +475,9 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
             else:
                 ivs[l] = S.Interval(0, 255, 1)
         special = {"C1": S.Interval(0, 2 * M, 1)} if not fp32 else {}
-        viol, _ = S.exact_fp(spec, uB, ivs, mant, rlim, special=special, zero_units=deadB)
+        # only live cells and zero-gated cells matter (the latter contribute exactly 0)
+        uB_live = [u for u in uB if u.name in liveB or u.name in deadB]
+        viol, _ = S.exact_fp(spec, uB_live, ivs, mant, rlim, special=special, zero_units=deadB)
         need_z3 = {v[0] for v in viol}
         oblB = []
         for d, o in mB.obligations + mB.exact_obl:

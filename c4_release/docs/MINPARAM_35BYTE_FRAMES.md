@@ -183,8 +183,8 @@ RoPE reach limit (memory horizon above).
 |---|---|---|
 | `mpframes-fp64-embed-unembed-exh-r2` | PROOF_E64 | §3 |
 | `mpframes-fp32-embed-unembed-exh-r2` | PROOF_E32 | (first submission REFUTED: the check used positions up to 2^24 + 1000, beyond float32's exact range; the check now uses P − PM with P < 2^24 — no weight changed; local re-run PROVEN) |
-| `mpframes-fp64-heads`, `mpframes-fp32-heads` | PROOF_H | 45 heads each |
-| `mpframes-fp64-recip-bound` | PROOF_R | log-sink reciprocal bound |
+| `mpframes-fp64-heads`, `mpframes-fp32-heads` | **PROVEN** (5 s each) | 45 heads each select exactly one row; underflow U = 747.7 (fp64) / 104.3 (fp32); content heads exact on all 256×256 byte-term pairs; memory latest-wins horizon 1.7·10^10 rows (fp64) / 3.4·10^7 rows (fp32) |
+| `mpframes-fp64-recip-bound` | **PROVEN** | stored-constant error 2.9·10⁻¹⁴, dot error 3.2·10⁻¹², RECIP relative error ≤ 1.3·10⁻¹¹, \|a·RECIP − a/b\| ≤ 0.055 < ½ for all a, b < 2^32; b = 0 → Q0 = 0 |
 | `mpframes-fp64-stepcore-z3`, `mpframes-fp32-stepcore-z3` | PROOF_S | 30 opcodes each + negative controls |
 
 Negative controls (in the step-core jobs): ADD specified as SUB, PSH without its store,

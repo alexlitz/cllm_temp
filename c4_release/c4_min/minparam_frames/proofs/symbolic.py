@@ -99,6 +99,13 @@ class Interval:
         return f"[{float(self.lo)},{float(self.hi)}]/{self.g}"
 
 
+def _f(x):
+    try:
+        return float(x)
+    except OverflowError:
+        return float("inf")
+
+
 def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
              special: Dict[str, Interval] = None, zero_units=()):
     """Propagate intervals; return list of violations (empty == certificate holds)."""
@@ -122,7 +129,7 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
         g = min(gs) if gs else None
         tot = sum(max(abs(p[0]), abs(p[1])) for p in parts)
         if g is not None and tot / g >= Fr(2) ** mant:
-            bad.append(("accumulate " + l, "accumulate", float(tot), g))
+            bad.append(("accumulate " + l, "accumulate", _f(tot), g))
         env[l] = Interval(lo, hi, g)
         return env[l]
 
@@ -139,10 +146,10 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
             if x.absmax() != 0 and x.g is not None:
                 gs.append(v2(w) * x.g)
                 if mant_bits(w) + int((x.absmax() / x.g)).bit_length() > mant:
-                    bad.append((tag, "product", l, float(w)))
+                    bad.append((tag, "product", l, _f(w)))
         g = min(gs) if gs else None
         if g is not None and tot / g >= Fr(2) ** mant:
-            bad.append((tag, "affine", float(tot), g))
+            bad.append((tag, "affine", _f(tot), g))
         return Interval(lo, hi, g)
 
     for u in units:
@@ -165,7 +172,7 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
             h = Interval(max(z.lo, 0), max(z.hi, 0), z.g)
         elif u.kind == "round":
             if z.absmax() >= round_lim:
-                bad.append((u.name, "round range", float(z.absmax())))
+                bad.append((u.name, "round range", _f(z.absmax())))
             import math
             h = Interval(math.floor(z.lo), math.ceil(z.hi), 1)
         elif u.kind == "swiglu":
@@ -180,9 +187,9 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
                 hg = hg * v2(G.lo)                 # constant gate scales the grid
             h = Interval(min(cands), max(cands), hg)
             if h.g is not None and h.absmax() / h.g >= Fr(2) ** mant:
-                bad.append((u.name, "gate product", float(h.absmax())))
+                bad.append((u.name, "gate product", _f(h.absmax())))
             if uu.g is not None and z.g is not None and z.absmax() / z.g >= Fr(2) ** mant:
-                bad.append((u.name, "gate up", float(z.absmax())))
+                bad.append((u.name, "gate up", _f(z.absmax())))
         else:
             raise NotImplementedError(u.kind)
         for l, w in u.out:
@@ -192,7 +199,7 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
             acc.setdefault(l, []).append((min(a, c), max(a, c), gg))
             if h.g is not None and h.absmax() != 0 and \
                     mant_bits(w) + int(h.absmax() / h.g).bit_length() > mant:
-                bad.append((u.name, "out product", float(w)))
+                bad.append((u.name, "out product", _f(w)))
     for l in list(acc):
         get(l)
     return bad, env
