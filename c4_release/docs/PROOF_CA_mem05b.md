@@ -21,8 +21,8 @@ They reuse `prove_memcam.structure / l8_clear_and_l10_rotation / spline_eps` and
 | census "PROVEN … with hole H1" | **PROVEN** (static `05b-compaction-head-census-v2d` + numeric H1 above) | The census's one open read is now machine-checked on v2. Remaining hypotheses: S1/S3/E1 (as before) and the H1 hypotheses of §1. |
 | `05b-compaction-head-census-v2` NO_RESULT_LINE | superseded, nothing to resubmit | It crashed on an assertion (`head_census.py:402`, the NMNP gate channel 894 was not yet accepted). The fixed script is PROVEN as `-v2r` (candidate 2a1b0264) and `-v2d` (final 8306321d). |
 | short-gap grammar lemma | derived (§2) | The closest a different-valued same-address key can sit behind the newest one is **8 tokens**. Gaps 1..7 cannot occur. Feasible gaps < 70: 8..14, 32..38, 43..49, 67..69. |
-| latest-wins, gaps ≥ g* (correlated bound) | QUEUED `ca-mem05b-latestwins-real-{0..3}of4` | See §3. Smoke results: g* = 24 for pq < 300 and 23 at pq ≈ 30,000, holding up to the (a) frontier. Real tier only. |
-| latest-wins, gaps 8..14 | not proven (E_RAW-limited); BATTERY `ca-mem05b-short-dupgap-battery` | See §3–4. |
+| latest-wins, gaps ≥ 24 (correlated bound) | **PROVEN** `ca-mem05b-latestwins-real-{0..3}of4` (real tier) | ∀ pq ∈ [0, 32768) and ∀ target age a below the no-duplicate (a) frontier (11,956). The older same-address keys with a different value are placed at EVERY offset ≥ a + 24, on top of all the memcam (a) wrong rows. Result: W < 1/4. Gap 23 also holds, but only for pq ≥ 17,600. This covers the feasible gaps 32..38, 43..49 and 67..69 (before: only ≥ 70). REAL tier: exact real arithmetic on the fp32 weights and tables, with E_RAW = 2e-6. It is not order-robust. |
+| latest-wins, gaps 8..14 | not proven (E_RAW-limited); **BATTERY: 10/10 programs exact** `ca-mem05b-short-dupgap-battery` (INCONCLUSIVE by design) | Every gap from 8 to 14 is realised by a program and run on the real v2 weights. Measured s_T − s_D runs from 7.88 nats (gap 8) to 13.66 nats (gap 14). Wrong-key mass ≤ 3.8e-4. No counterexample. See §4. |
 | `05b-compaction-real-dupgap` (140-token gap) | covered by a proof in the **real tier** | The memcam-real-v2d shards prove gaps ≥ 70 on the whole (a) region at every pq (`gap_ok["70"] = True` in all 8 real shards). The compacted dupgap context is < 9,000 tokens, so ages are below the 11,956 frontier. The **robust** tier still needs gaps ≥ 1,400, so it does not cover gap 140. The battery job stays a battery (it passes). |
 
 ## 1. Hole H1
@@ -111,11 +111,35 @@ provable from E_RAW = 2e-6. Proving them would need either:
 
 The order-robust tier cannot help at small gaps: uncorrelated spline rounding is ~1e-4 per nibble, ≈ 1,000 nats.
 
-Results: (filled from the queue below)
+Results: 4 shards, all PROVEN, 523–1,545 s each.
+* The no-duplicate (a) frontier is 11,956, the same as memcam real-v2d.
+* The smallest gap proven up to that frontier, at every pq, is **24**. Gap 23 holds for pq ≥ 17,600.
+* Gaps 1..22 fail at age 1 everywhere. The cause is the 2E_RAW term.
+* The printed minimum margins are small (0.01–1.3 nats). That is only because they are taken over ages right up to the frontier, where W → 1/4 by construction.
 
 ## 4. Short-gap battery on the real weights
 
-(filled from the queue below)
+Job `ca-mem05b-short-dupgap-battery`: TEST, 515 s, CPU.
+* Weights: the package weights. The manifest hash 8306321d was asserted.
+* The script's own state-dict digest is 75a6d2e6…. It uses a different hashing convention (name + bytes in state-dict order), so it does not match 8306321d directly. The L22 head-7 Q/K were asserted equal to the v2 dump.
+* 10 programs. **Every emitted token is exact.**
+* Gaps exercised: 8..14 and 32..38.
+
+| gap | program(s) | age | s_T − s_D (nats) | wrong-key mass |
+|---|---|---|---|---|
+| 8 | sisi3, sisc3 | 17 | 7.88 | 3.8e-4 |
+| 9 | sisi2, sisc2 | 16 | 8.72 | 1.6e-4 |
+| 10 | sisi1, sisc1 | 15 | 9.63 | 6.6e-5 |
+| 11 | entsi | 14 | 10.69 | 2.3e-5 |
+| 12 | scsi1 | 14 | 11.60 | 9.2e-6 |
+| 13 | scsi2 | 14 | 12.63 | 3.3e-6 |
+| 14 | scsi3 | 14 | 13.66 | 1.2e-6 |
+
+**Measured key-phasor differences.**
+* Max |k̂_D,n − k̂_T,n| over all duplicate pairs is **8.5e-7**. The proof assumes up to 2·E_RAW = 4e-6.
+* Amplitude error ≤ 1.5e-7.
+
+*Derived, not proven.* If the per-pair difference were bounded by 8.5e-7, the content term would be ≈ 4.1 nats. Against the ≈ 7.8 nats of recency at gap 8, that would close gap 8. Proving such a bound needs the upstream input envelope (G_MEME / MSEL / VALB / KCARRY) on key rows.
 
 ## Proposed ledger rows (coordinator merges)
 
@@ -123,5 +147,5 @@ Results: (filled from the queue below)
 |---|---|---|
 | H1 non-key rows vs END sink / live keys, ∀ pq ≤ 32,767 | ✅ `ca-mem05b-h1-nonkey-margin` (≥ 25,367 nats; hyp: flags ≤ 1e-3, ADRB amp ≤ 1+E_RAW) | |
 | census (82 heads, 0 holes) incl. H1 | ✅ census-v2d + H1 | E1 |
-| latest-wins gap ≥ g* | see §3 | |
-| latest-wins gap 8..14 (min feasible 8) | ❌ (E_RAW-limited) | see §4 |
+| latest-wins gap ≥ 24 (real tier) | ✅ `ca-mem05b-latestwins-real-{0..3}of4` | |
+| latest-wins gap 8..14 (min feasible 8; 1..7 impossible) | ❌ (E_RAW-limited) | 🟡 10/10 exact, margins 7.9–13.7 nats |
