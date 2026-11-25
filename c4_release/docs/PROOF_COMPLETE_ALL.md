@@ -134,4 +134,74 @@ follows from CIF(τ_p) and the membership of both runners in F:
 | bf16 / fp16 | not in F | UNSOUND (measured 4/11, 0/11) |
 | compaction | changes the context (not a re-ordering) | owned by the compaction proofs (§4) |
 
-<!-- REST -->
+## 3. 0.5B unit lemmas: lift to all contexts, MUL/SHL/SHR, markers (`units05b`, PROOF_CA_UNITS05B.md)
+
+| item | status | job(s) |
+|---|---|---|
+| H_NOM: every enabled operand-gathering FIXED head (75 heads, layers 0–6, 23) copies its designed row bit-exactly, every context ∈ C, every distance, positions ≤ 32,767 (903 roles SELECT, 670 ZERO) | **PROVEN** | `ca-units05b-selector-all-r3` |
+| enable lanes (MSEL one-hot ±1.63e-5, G_INSTRE ≈ 0 on generated rows) from layer 0 | **PROVEN** | `ca-units05b-msel-lemma` |
+| SHL / SHR datapath, all 2^64 operands (per-count exhaustion + Z3 SH1), result bits ±0.0019 | **PROVEN** cond. N, H_ISO(1e-4) | `ca-units05b-arith-shl(-r3)`, `-shr(-r3)`, `ca-units05b-arith-z3` |
+| MUL: 528 bit-products → column sums (\|MUL_COL − S_c/128\| ≤ 1.4e-3, all 2^64) + Z3 column recurrence ⇒ A·B mod 2^32 | **PROVEN** up to the column-digit stage | `ca-units05b-arith-mul-p01(-r3)`, `ca-units05b-arith-z3` |
+| MUL column-digit thresholds (P2) | **OPEN**: needs near-grid inputs (sum of ~1,000 cancelling terms); adversarial-order search found no flip (max 0.014) | `ca-units05b-mul-order-search` (INCONCLUSIVE, test) |
+| MUL/SHL/SHR AX-byte emission (12 units) | **PROVEN** cond. H_ROW | `ca-units05b-arith-emit-*` |
+| H_ROW, the last link of the context lift: other lanes of the row cannot change the token | **OPEN** for all contexts (needs a per-row interval forward). Closed **per trace** by CIF (§2). | — |
+| 251 no-claim roles (L0 min7/gidx on generated rows, prevb at marker targets, iop beyond the first record), L1 h0/h1 ROLE keys, dead-query BOS parking past 12.8k–13.5k | **OPEN** | — |
+| markers batches | the earlier failures were environment faults; **PROVEN** on v2 as `05bstep-markers-{a,b,c}-v2d` | — |
+
+## 4. 0.5B memory CAM and compaction (`mem05b`, PROOF_CA_mem05b.md)
+
+| item | status | job |
+|---|---|---|
+| Hole H1: gated-off non-key rows (worst-case ADRB, all positions ≤ 32,767, any fp32 order) score ≥ 25,367 nats below the worst END sink; mass vs a live key ≤ e^-100 for every age < 18,810. The census claim "with hole H1" is now PROVEN (under S1/S3/E1) | **PROVEN** | `ca-mem05b-h1-nonkey-margin` + `05b-compaction-head-census-v2d` |
+| the hand-computed 1.09M margin | **corrected**: it is only the zero-distance case. The true worst case is at the farthest offset (recency term turns positive); the margin is still large | same |
+| short-gap grammar: a different-valued same-address key is ≥ 8 tokens behind the newest. Gaps 1–7 are impossible; feasible gaps < 70 are 8–14, 32–38, 43–49, 67–69 | derived from the census | — |
+| latest-wins, gaps ≥ 24 (correlated bound), every position, every age < 11,956 | **PROVEN** (real-arithmetic tier, not order-robust) | `ca-mem05b-latestwins-real-{0..3}of4` |
+| latest-wins, gaps 8–14 (so the requested 11 is open; 1 is impossible; 35 is proven) | **OPEN** (E_RAW-limited) · BATTERY 10/10 exact | `ca-mem05b-short-dupgap-battery` |
+| short gaps under any summation order | **OPEN** in general (uncorrelated rounding ~1,000 nats at those score magnitudes). **PROVEN per trace** by CIF where certified (e.g. `si_li`: a store/load pair, all 246 tokens) | §2 |
+| live reads older than ~12K tokens | **design limit** (REBUILD_05B_V2 §3; PROOF_05B_MEMORY_READ_PATH): (a) frontier 11,956 real tier / 11,121 robust tier | — |
+
+## 5. fp64 / fp32 composed step, units, fetch and CAM (`mpstep`, PROOF_CA_mpstep.md)
+
+| item | status | job(s) |
+|---|---|---|
+| **composition theorem** (compose_check.py): the composed min-param machine equals the reference trace under α (registers mod 2^32, halted flag, memory as latest-write-wins Z_2^32 → [0,2^32), zero fill). **fp32: for every number of steps** from any I_fp32 state. **fp64: for the first 524,285 steps** from boot (524,286 is not covered by the argument). Lean 4 core induction (`MinParamCompose.sim_all`, `fp64_trace`); constants are checked against the shipped STACK_TOP, growth and bound; every cited verdict must be PROVEN | **PROVEN** | `ca-mpstep-compose` |
+| per-step lemma fp64 / fp32: 36 opcodes × {in range, out} × {halted, not} × I/O argc 0..7; every fp op exact | **PROVEN** (172/172 each; 83,218 / 189,734 exactness obligations) | `ca-mpstep-step-fp64`, `ca-mpstep-step-fp32`, `ca-mpstep-step-selftest` (5/5 mutants rejected) |
+| fp32 PRTF (Z3 unknown before) | **PROVEN** inside `-step-fp32`: argc 7 = 729 paths. The earlier REFUTED was a harness fault (fresh memory symbols per path in one solver); the printf `strings` payload is now compared too | `ca-mpstep-step-fp32` |
+| unit lemmas incl. U-BIT32 (earlier "REFUTED" was Z3 unknown): decomposed per bit round (real-tensor exhaustion of `_peel_bit` over 2^16×32, plus Z3 per round and recombination) | **PROVEN** (12 lemmas) | `ca-mpstep-units` |
+| fetch and key-value memory beyond the bounded scopes: `CodeCAM.fetch` / `_fetch` for every code length ≥ 1; `SortedWholeCAMMemory` / `HalfLimbCAMMemory` inductive invariant (construction, every write, every read): every read = latest active write to the key (fp64 key mod 2^32), else 0, for every finite op sequence; `MemoryCAMCell.read` over logs of every length = last matching row | **PROVEN** (Z3 over the shipped code on symbolic state) | `ca-mpstep-camfetch-r3` (+ `-mut`: 5/8 mutants refuted concretely, 3/8 only via "unknown") |
+| O1 "≤ 5 symbols covers every address" argument | **replaced** by the unbounded CAM invariant + cell lemma above | same |
+| fp64 step horizon `ADJ -1; JMP 0` | **REFUTED (expected, real limit)**: first divergence at step 4,194,305 | `minparam-x4-long` |
+| empty program (n = 0) | out of domain: `CodeCAM.fetch` raises IndexError (fails loudly) | — |
+| U-BIT64 lane independence; programs with bounded SP/BP beyond 524,285 steps (fp64) | **OPEN** (argument only / needs a program-class invariant) | — |
+
+## 6. Verification machinery: pipelined sound verify, lane memory, Doom shim, E1M1 seam (`verify`, PROOF_CA_verify.md)
+
+| item | status | job(s) |
+|---|---|---|
+| **Defect V1**: pipelined `Packer` took the chunk index from the draft. A replay of chunk 0 labelled 0 passed C0 instead of C0′, giving 1,035 accepted steps and `halted_verified` for a 987-step program (serial-chunks and python modes) | **REFUTED → fixed** (Packer counts chunks itself, cd336041) | `ca-verify-pipe-label-cex` |
+| pipelined sound verify, control **and** data: every accepted row = serial row, and its memory write and I/O request are the serial ones (any F, G, K, SB, C, any draft). Also proven: relabel-replay unsoundness | **PROVEN** (Lean core) | `ca-verify-pipe-lean` |
+| real code path vs the Lean model: every draft of a 14-lie family (16,384 drafts) | **PROVEN** (finite family). For arbitrary drafts this step rests on code reading of `verify_pack`'s prefix reduction | `ca-verify-pipe-exh` |
+| C3 seam-memory check = memory equality (symbolic K, M, N, B) | **PROVEN** (Z3). The padding trim before the core is argued, not machine-checked | `ca-verify-lane-c3-z3` |
+| **Defect V5**: the I/O hybrid returned stdout of I/O steps it never accepted | **REFUTED → fixed** (accepted output only) | `ca-verify-io-stdout-cex` |
+| lane-batching memory log: `DeviceLog` / `HalfDeviceLog` give every lane exactly its own serial memory, every K, B, M (unbounded) | **PROVEN** (Z3 on the real code objects) | `ca-verify-lane-devicelog-z3` |
+| read memo never stale; no cross-lane op in the whole lane step | PASS (TEST; fp64 all inputs by value-independence, fp32 traced paths) | `ca-verify-lane-memo`, `ca-verify-lane-ops` |
+| fp32 lane datapath (`Fp32Adapter`) = `Fp32LimbFullISAVM.step` | **BATTERY** (84,908 corpus steps) | — |
+| Doom shim: "a 4-byte cell is stored as the word composed from its bytes" = INV(c): word view = LE word of the flat bytes and key index = cell set, for unbounded store sequences | **PROVEN** on the verifier's address domain: vendored shim no-wrap (⊇ C6 domain), fixed shim full 32-bit | `ca-verify-shim-symexec`, `-bulkload`, `-c6cover`, `-provenance` |
+| **Defect D5**: `--resume` keeps stale shim cells (0 on the real Doom checkpoint, no completed run affected) | **REFUTED** (fix proposed, not applied) | `ca-verify-shim-resume-cex` |
+| E1M1 interactive seam state: host equivalence | **PROVEN** for event sequences ≤ 6 with reduced frame constants (4 configurations + negative control) | `ca-verify-e1m1-hostequiv-{T1P1,T2P1,T3P2,T4P2,neg}` |
+| E1M1 seam soundness (Lean) | **PROVEN** | `ca-verify-e1m1-lean-seam` |
+| **Defects** in the shared Doom/E1M1 lane verifier: (a) short rounds (length not a multiple of K) let the last lane's extra stores enter the draft (AX 7 vs 0); (b) the fd seam state keeps only the basename; (c) a non-hex frame line aborts the serial host but counts as a frame on the lanes | **REFUTED** (not fixed; fix proposals in the doc). The recorded boot→HALT and 12-frame runs used only full rounds | `ca-verify-e1m1-shortround-cex`, `-fdext-cex`, `-fromhex-cex` |
+
+## 7. Stale re-runs
+
+| artifact | status | job |
+|---|---|---|
+| A1 `interp_proof.py --full` + round-DIV premise. Memory fix: P7 chunked, P9 divisor range lazy (it was a 32 GB `np.arange`); value-neutral | <!-- a1 --> | `ca-stale-a1-interp-proof-rerun-and-div-round` |
+| opt passes MF1–MF6, ML1–ML4, MEM_ORD on the fp64 package (r3 timed out at 18,000 s inside ML-1) | <!-- opt --> | `ca-stale-optpasses-fp64pkg-r2` |
+| GPU fused verify cells, sorted-KV CUDA arm, gather-FFN (STALE since W-O) | <!-- fused --> | `ca-stale-fused-cells-gpu`, `ca-stale-sorted-kv-gpu`, `ca-stale-gather-ffn-gpu` |
+| `gaps-stale-deployed-fp64pkg`, `gaps-stale-limbs-fp32pkg`, `gaps-host-placement-r3` | **PROVEN** (earlier) | — |
+
+## 8. Proposed FEATURE_MATRIX / STATUS_MAP text
+
+<!-- PROPOSED -->
+
