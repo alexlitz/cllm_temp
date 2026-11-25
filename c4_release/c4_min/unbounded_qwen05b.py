@@ -210,8 +210,6 @@ class BoundedVM:
                     continue
                 r = c.rows[:c.n]
                 keep = now - r <= self.w_tail
-                if now <= self.P + 2 * FRAME:             # BOS parks prompt rows and frame 1
-                    keep |= r == 0
                 if (L, g) == (9, 0):
                     keep = (r >= 1) & (r <= N_ANCHORS)
                 elif (L, g) == (0, 0):
@@ -302,11 +300,18 @@ class BoundedVM:
                           f'cached_rows={cr} live_bytes={len(self.latest)} t={_t.time():.0f}', file=_s.stderr, flush=True)
 
     def _prefill(self, prompt):
+        """Prefill, then evict once before frame 1: BOS (the prompt rows' park target) and every prompt
+        row outside the policy go, so frame 1's dead queries park on the seed's T_SEED rows and its
+        selectors see only the tail, exactly like every later frame."""
         if self.jump:
             self.forward(prompt[:self.seed0])
             self.evict(late=True)
-            return [self.forward(prompt[self.seed0:])]
-        return [self.forward(prompt)]
+            out = [self.forward(prompt[self.seed0:])]
+        else:
+            out = [self.forward(prompt)]
+        if self.evict_on:
+            self.evict()
+        return out
 
     # ------------------------------------------------------------------ loops
     def run(self, prompt, code, max_new, halt, log_every=0):

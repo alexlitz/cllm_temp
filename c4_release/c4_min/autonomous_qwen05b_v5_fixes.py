@@ -549,9 +549,40 @@ def apply_l2_entry_selector_veto(vm, divmod):
     return vm
 
 
+# Selector-bank re-weighting (v5d).  Every FIXED head scores sum_j w_j cos(theta_j (delta - d)) over
+# pairs 0..3.  Under the stock fp32 RoPE the angle fl32(theta_j fl32(N)) carries an absolute error up to
+# ulp/2 of theta_j N: 0 for pair 0 (theta_0 = 1, exact for N < 2^24), up to 0.5 rad per side for pair 1
+# near N = 2^24.  w = (4, 1/4, 1, 1) leans on the exact pair and the two slower ones; pair 1 keeps only
+# enough weight to break pair 0's near-returns.  Measured EXH (analysis/rebuild_05b_v5/
+# prove_selector_bank.py): the bank's positional gap over the tail stays >= 0.087 G^2 up to 2^24
+# (w = 1,1,1,1: negative from ~14M on).  Powers of two: the rescale is exact.
+SEL_WEIGHTS = (4.0, 0.25, 1.0, 1.0)
+
+
+@torch.no_grad()
+def apply_selector_reweight(vm, divmod, weights=SEL_WEIGHTS):
+    model = vm.model
+    heads = 0
+    for L, lay in enumerate(model.model.layers):
+        Wq = lay.self_attn.q_proj.weight
+        for h in range(Wq.shape[0] // HD):
+            blk = Wq[h * HD:(h + 1) * HD]
+            if not bool((blk[list(divmod.SEL_PAIRS) + [j + HD // 2 for j in divmod.SEL_PAIRS]] != 0).any()):
+                continue
+            heads += 1
+            for j, w in zip(divmod.SEL_PAIRS, weights):
+                blk[j] *= w
+                blk[j + HD // 2] *= w
+    assert heads == 77, heads
+    vm.selector_reweight = dict(weights=list(weights), heads=heads)
+    return vm
+
+
 def apply_v5(vm, divmod):
     apply_seed_park_and_sink(vm, divmod)
     apply_anchor_tokens(vm, divmod)
     apply_l2_entry_selector_veto(vm, divmod)
     apply_memcam_no_recency(vm, divmod)
+    # apply_selector_reweight is NOT part of v5 (v5d experiment, docs §7): it raises pair 0's near-returns
+    # (cos 6 = 0.96) and breaks a prompt relay of instruction 0 next to the anchor block (base:imm token 1).
     return vm

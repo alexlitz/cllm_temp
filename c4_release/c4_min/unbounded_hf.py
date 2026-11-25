@@ -75,8 +75,6 @@ class HFBounded(UB.BoundedVM):
         for L in range(len(self.rows)):
             r = self.rows[L]
             keep = now - r <= self.w_tail
-            if now <= self.P + 2 * FRAME:
-                keep |= r == 0
             anchors = (r >= 1) & (r <= N_ANCHORS)
             if L == 9:
                 keep = anchors
