@@ -1,0 +1,21 @@
+{
+ "kind": "fp64",
+ "which": "alu:mod",
+ "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4",
+ "guest_instructions": 19,
+ "guest_steps": 17,
+ "guest_exit": 2,
+ "emulator_instructions": 646,
+ "emulator_steps": 1941,
+ "emulator_exit_reference": 2,
+ "expected_exit": 2,
+ "prompt_tokens": 5205,
+ "emitted_tokens": 67936,
+ "token_exact": true,
+ "first_bad": null,
+ "decode_s": 311.3059105016291,
+ "prefill_s": 9.208379665389657,
+ "wall_s": 320.56629514694214,
+ "stream_sha256": "31a8c06409480484d63820debe877efbe8fed273009635512a9d9b9408a95821",
+ "pass": true
+}

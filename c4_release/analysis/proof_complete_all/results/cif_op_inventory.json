@@ -1,0 +1,733 @@
+{
+ "program": "add32",
+ "report": {
+  "lean csr/compact run_ar": {
+   "classes": {
+    "exact": [
+     "zerosx642",
+     "lift_fresh(f)x6",
+     "arangex6",
+     "unsqueeze(f)x12",
+     "catx204",
+     "onesx1",
+     "trilx1",
+     "bitwise_notx1",
+     "t(f)x984",
+     "slice(f)x1794",
+     "view(f)x690",
+     "transpose(f)x630",
+     "select(f)x582",
+     "index_select(f)x768",
+     "copy_(f)x576",
+     "tx16",
+     "repeatx16",
+     "unsqueezex208",
+     "index_put_(f)x96",
+     "argmax(f)x6",
+     "indexx6"
+    ],
+    "rounded-2op": [
+     "mul(f)x1518",
+     "add(f)x690",
+     "neg(f)x198"
+    ],
+    "trig": [
+     "cos(f)x6",
+     "sin(f)x6"
+    ],
+    "pow2": [
+     "pow[2](f)x294"
+    ],
+    "mean": [
+     "mean(f)x294"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x294"
+    ],
+    "linear-sum": [
+     "_sparse_addmm(f)x492",
+     "bmm(f)x192"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x16"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x96"
+    ],
+    "silu": [
+     "silu(f)x144"
+    ]
+   },
+   "unmodelled": []
+  },
+  "lean csr/grouped run_ar": {
+   "classes": {
+    "exact": [
+     "zerosx540",
+     "lift_fresh(f)x6",
+     "arangex6",
+     "unsqueeze(f)x12",
+     "catx204",
+     "onesx1",
+     "trilx1",
+     "bitwise_notx1",
+     "t(f)x984",
+     "slice(f)x1614",
+     "view(f)x778",
+     "transpose(f)x492",
+     "copy_(f)x288",
+     "index_select(f)x96",
+     "expand(f)x384",
+     "_unsafe_view(f)x200",
+     "select(f)x492",
+     "stackx54",
+     "clone(f)x8",
+     "argmax(f)x6"
+    ],
+    "rounded-2op": [
+     "mul(f)x1374",
+     "add(f)x690",
+     "neg(f)x198"
+    ],
+    "trig": [
+     "cos(f)x6",
+     "sin(f)x6"
+    ],
+    "pow2": [
+     "pow[2](f)x294"
+    ],
+    "mean": [
+     "mean(f)x294"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x294"
+    ],
+    "linear-sum": [
+     "_sparse_addmm(f)x492",
+     "bmm(f)x192"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x16"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x96"
+    ],
+    "silu": [
+     "silu(f)x144"
+    ]
+   },
+   "unmodelled": []
+  },
+  "lean csr/sdpa run_ar": {
+   "classes": {
+    "exact": [
+     "zerosx540",
+     "lift_fresh(f)x6",
+     "arangex6",
+     "unsqueeze(f)x12",
+     "catx204",
+     "onesx10",
+     "trilx10",
+     "bitwise_notx1",
+     "t(f)x984",
+     "slice(f)x1422",
+     "view(f)x430",
+     "transpose(f)x405",
+     "copy_(f)x288",
+     "index_select(f)x108",
+     "scalar_tensorx18",
+     "where(f)x9",
+     "expand(f)x36",
+     "_unsafe_view(f)x26",
+     "clone(f)x8",
+     "select(f)x6",
+     "argmax(f)x6"
+    ],
+    "rounded-2op": [
+     "mul(f)x1152",
+     "add(f)x699",
+     "neg(f)x198"
+    ],
+    "trig": [
+     "cos(f)x6",
+     "sin(f)x6"
+    ],
+    "pow2": [
+     "pow[2](f)x294"
+    ],
+    "mean": [
+     "mean(f)x294"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x294"
+    ],
+    "linear-sum": [
+     "_sparse_addmm(f)x492",
+     "bmm(f)x18"
+    ],
+    "exp/softmax": [
+     "_safe_softmax(f)x9"
+    ],
+    "silu": [
+     "silu(f)x144"
+    ],
+    "sdpa": [
+     "_scaled_dot_product_flash_attention_for_cpu(f)x45"
+    ]
+   },
+   "unmodelled": []
+  },
+  "lean dense/compact run_ar": {
+   "classes": {
+    "exact": [
+     "zerosx150",
+     "lift_fresh(f)x6",
+     "arangex6",
+     "unsqueeze(f)x12",
+     "catx204",
+     "onesx1",
+     "trilx1",
+     "bitwise_notx1",
+     "t(f)x492",
+     "slice(f)x1794",
+     "view(f)x690",
+     "transpose(f)x630",
+     "select(f)x582",
+     "index_select(f)x768",
+     "copy_(f)x576",
+     "tx16",
+     "repeatx16",
+     "unsqueezex208",
+     "index_put_(f)x96",
+     "argmax(f)x6",
+     "indexx6"
+    ],
+    "rounded-2op": [
+     "mul(f)x1518",
+     "add(f)x690",
+     "neg(f)x198"
+    ],
+    "trig": [
+     "cos(f)x6",
+     "sin(f)x6"
+    ],
+    "pow2": [
+     "pow[2](f)x294"
+    ],
+    "mean": [
+     "mean(f)x294"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x294"
+    ],
+    "linear-sum": [
+     "mm(f)x492",
+     "bmm(f)x192"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x16"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x96"
+    ],
+    "silu": [
+     "silu(f)x144"
+    ]
+   },
+   "unmodelled": []
+  },
+  "lean dense/grouped run_ar": {
+   "classes": {
+    "exact": [
+     "zerosx48",
+     "lift_fresh(f)x6",
+     "arangex6",
+     "unsqueeze(f)x12",
+     "catx204",
+     "onesx1",
+     "trilx1",
+     "bitwise_notx1",
+     "t(f)x492",
+     "slice(f)x1614",
+     "view(f)x778",
+     "transpose(f)x492",
+     "copy_(f)x288",
+     "index_select(f)x96",
+     "expand(f)x384",
+     "_unsafe_view(f)x200",
+     "select(f)x492",
+     "stackx54",
+     "clone(f)x8",
+     "argmax(f)x6"
+    ],
+    "rounded-2op": [
+     "mul(f)x1374",
+     "add(f)x690",
+     "neg(f)x198"
+    ],
+    "trig": [
+     "cos(f)x6",
+     "sin(f)x6"
+    ],
+    "pow2": [
+     "pow[2](f)x294"
+    ],
+    "mean": [
+     "mean(f)x294"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x294"
+    ],
+    "linear-sum": [
+     "mm(f)x492",
+     "bmm(f)x192"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x16"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x96"
+    ],
+    "silu": [
+     "silu(f)x144"
+    ]
+   },
+   "unmodelled": []
+  },
+  "lean dense/sdpa run_ar": {
+   "classes": {
+    "exact": [
+     "zerosx48",
+     "lift_fresh(f)x6",
+     "arangex6",
+     "unsqueeze(f)x12",
+     "catx204",
+     "onesx1",
+     "trilx1",
+     "bitwise_notx1",
+     "t(f)x492",
+     "slice(f)x1422",
+     "view(f)x402",
+     "transpose(f)x396",
+     "copy_(f)x288",
+     "index_select(f)x108",
+     "select(f)x6",
+     "argmax(f)x6"
+    ],
+    "rounded-2op": [
+     "mul(f)x1134",
+     "add(f)x690",
+     "neg(f)x198"
+    ],
+    "trig": [
+     "cos(f)x6",
+     "sin(f)x6"
+    ],
+    "pow2": [
+     "pow[2](f)x294"
+    ],
+    "mean": [
+     "mean(f)x294"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x294"
+    ],
+    "linear-sum": [
+     "mm(f)x492"
+    ],
+    "sdpa": [
+     "_scaled_dot_product_flash_attention_for_cpu(f)x54"
+    ],
+    "silu": [
+     "silu(f)x144"
+    ]
+   },
+   "unmodelled": []
+  },
+  "LaneStepper B=3 step": {
+   "classes": {
+    "exact": [
+     "index_select(f)x195",
+     "_to_copyx3",
+     "unsqueeze(f)x108",
+     "catx102",
+     "viewx6",
+     "maxx3",
+     "_local_scalar_densex3",
+     "unsqueezex108",
+     "slicex3",
+     "gtx3",
+     "t(f)x492",
+     "zerosx273",
+     "slice(f)x609",
+     "view(f)x198",
+     "expandx99",
+     "select(f)x96",
+     "scatter_(f)x96",
+     "transpose(f)x96",
+     "index_put_(f)x48",
+     "argmax(f)x3",
+     "copy_x3",
+     "scatter_x3"
+    ],
+    "rounded-2op": [
+     "mul(f)x663",
+     "add(f)x345",
+     "neg(f)x99",
+     "add_x6"
+    ],
+    "trig": [
+     "cos(f)x3",
+     "sin(f)x3"
+    ],
+    "pow2": [
+     "pow[2](f)x147"
+    ],
+    "mean": [
+     "mean(f)x147"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x147"
+    ],
+    "linear-sum": [
+     "_sparse_addmm(f)x246",
+     "bmm(f)x96"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x48"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x48"
+    ],
+    "silu": [
+     "silu(f)x72"
+    ]
+   },
+   "unmodelled": []
+  },
+  "SpecLanes S=35 rowblock=0 attn=bmm": {
+   "classes": {
+    "exact": [
+     "unsqueezex150",
+     "slicex6",
+     "gatherx6",
+     "catx70",
+     "viewx4",
+     "index_select(f)x130",
+     "_to_copyx6",
+     "unsqueeze(f)x6",
+     "maxx2",
+     "_local_scalar_densex2",
+     "gtx4",
+     "t(f)x164",
+     "slice(f)x406",
+     "view(f)x196",
+     "transpose(f)x210",
+     "expandx64",
+     "select(f)x64",
+     "scatter_(f)x64",
+     "zerosx18",
+     "repeatx32",
+     "index_put_(f)x32",
+     "argmax(f)x2",
+     "eqx6",
+     "cumprodx2",
+     "sumx2",
+     "anyx2",
+     "argmaxx2",
+     "full_likex2",
+     "wherex6",
+     "minimumx6",
+     "clampx8",
+     "ltx2",
+     "bitwise_orx2",
+     "scatter_x2",
+     "squeezex2",
+     "copy_x4",
+     "bitwise_andx2"
+    ],
+    "rounded-2op": [
+     "addx12",
+     "mul(f)x442",
+     "add(f)x230",
+     "neg(f)x66",
+     "subx4",
+     "mulx2",
+     "add_x6"
+    ],
+    "trig": [
+     "cos(f)x2",
+     "sin(f)x2"
+    ],
+    "pow2": [
+     "pow[2](f)x98"
+    ],
+    "mean": [
+     "mean(f)x98"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x98"
+    ],
+    "linear-sum": [
+     "mm(f)x164",
+     "bmm(f)x64"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x32"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x32"
+    ],
+    "silu": [
+     "silu(f)x48"
+    ]
+   },
+   "unmodelled": []
+  },
+  "SpecLanes S=35 rowblock=0 attn=sdpa": {
+   "classes": {
+    "exact": [
+     "unsqueezex152",
+     "slicex6",
+     "gatherx6",
+     "catx70",
+     "viewx4",
+     "index_select(f)x130",
+     "_to_copyx6",
+     "unsqueeze(f)x70",
+     "maxx2",
+     "_local_scalar_densex2",
+     "gtx4",
+     "bitwise_notx2",
+     "transposex2",
+     "t(f)x164",
+     "slice(f)x406",
+     "view(f)x236",
+     "transpose(f)x178",
+     "expandx64",
+     "select(f)x64",
+     "scatter_(f)x64",
+     "zerosx18",
+     "expand(f)x192",
+     "scalar_tensorx64",
+     "where(f)x32",
+     "_unsafe_view(f)x88",
+     "clone(f)x24",
+     "index_put_(f)x32",
+     "argmax(f)x2",
+     "eqx6",
+     "cumprodx2",
+     "sumx2",
+     "anyx2",
+     "argmaxx2",
+     "full_likex2",
+     "wherex6",
+     "minimumx6",
+     "clampx8",
+     "ltx2",
+     "bitwise_orx2",
+     "scatter_x2",
+     "squeezex2",
+     "copy_x4",
+     "bitwise_andx2"
+    ],
+    "rounded-2op": [
+     "addx12",
+     "mul(f)x506",
+     "add(f)x262",
+     "neg(f)x66",
+     "subx4",
+     "mulx2",
+     "add_x6"
+    ],
+    "trig": [
+     "cos(f)x2",
+     "sin(f)x2"
+    ],
+    "pow2": [
+     "pow[2](f)x98"
+    ],
+    "mean": [
+     "mean(f)x98"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x98"
+    ],
+    "linear-sum": [
+     "mm(f)x164",
+     "bmm(f)x64"
+    ],
+    "exp/softmax": [
+     "_safe_softmax(f)x32"
+    ],
+    "silu": [
+     "silu(f)x48"
+    ]
+   },
+   "unmodelled": []
+  },
+  "SpecLanes S=35 rowblock=35 attn=bmm": {
+   "classes": {
+    "exact": [
+     "unsqueezex150",
+     "slicex6",
+     "gatherx6",
+     "catx234",
+     "viewx4",
+     "index_select(f)x130",
+     "_to_copyx6",
+     "unsqueeze(f)x6",
+     "maxx2",
+     "_local_scalar_densex2",
+     "gtx4",
+     "slice(f)x734",
+     "t(f)x328",
+     "view(f)x196",
+     "transpose(f)x210",
+     "expandx64",
+     "select(f)x64",
+     "scatter_(f)x64",
+     "zerosx18",
+     "repeatx32",
+     "index_put_(f)x32",
+     "argmax(f)x2",
+     "eqx6",
+     "cumprodx2",
+     "sumx2",
+     "anyx2",
+     "argmaxx2",
+     "full_likex2",
+     "wherex6",
+     "minimumx6",
+     "clampx8",
+     "ltx2",
+     "bitwise_orx2",
+     "scatter_x2",
+     "squeezex2",
+     "copy_x4",
+     "bitwise_andx2"
+    ],
+    "rounded-2op": [
+     "addx12",
+     "mul(f)x442",
+     "add(f)x230",
+     "neg(f)x66",
+     "subx4",
+     "mulx2",
+     "add_x6"
+    ],
+    "trig": [
+     "cos(f)x2",
+     "sin(f)x2"
+    ],
+    "pow2": [
+     "pow[2](f)x98"
+    ],
+    "mean": [
+     "mean(f)x98"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x98"
+    ],
+    "linear-sum": [
+     "mm(f)x328",
+     "bmm(f)x64"
+    ],
+    "mask": [
+     "masked_fill[-inf](f)x32"
+    ],
+    "exp/softmax": [
+     "_softmax(f)x32"
+    ],
+    "silu": [
+     "silu(f)x48"
+    ]
+   },
+   "unmodelled": []
+  },
+  "SpecLanes S=35 rowblock=35 attn=sdpa": {
+   "classes": {
+    "exact": [
+     "unsqueezex152",
+     "slicex6",
+     "gatherx6",
+     "catx234",
+     "viewx4",
+     "index_select(f)x130",
+     "_to_copyx6",
+     "unsqueeze(f)x70",
+     "maxx2",
+     "_local_scalar_densex2",
+     "gtx4",
+     "bitwise_notx2",
+     "transposex2",
+     "slice(f)x734",
+     "t(f)x328",
+     "view(f)x236",
+     "transpose(f)x178",
+     "expandx64",
+     "select(f)x64",
+     "scatter_(f)x64",
+     "zerosx18",
+     "expand(f)x192",
+     "scalar_tensorx64",
+     "where(f)x32",
+     "_unsafe_view(f)x88",
+     "clone(f)x24",
+     "index_put_(f)x32",
+     "argmax(f)x2",
+     "eqx6",
+     "cumprodx2",
+     "sumx2",
+     "anyx2",
+     "argmaxx2",
+     "full_likex2",
+     "wherex6",
+     "minimumx6",
+     "clampx8",
+     "ltx2",
+     "bitwise_orx2",
+     "scatter_x2",
+     "squeezex2",
+     "copy_x4",
+     "bitwise_andx2"
+    ],
+    "rounded-2op": [
+     "addx12",
+     "mul(f)x506",
+     "add(f)x262",
+     "neg(f)x66",
+     "subx4",
+     "mulx2",
+     "add_x6"
+    ],
+    "trig": [
+     "cos(f)x2",
+     "sin(f)x2"
+    ],
+    "pow2": [
+     "pow[2](f)x98"
+    ],
+    "mean": [
+     "mean(f)x98"
+    ],
+    "rsqrt": [
+     "rsqrt(f)x98"
+    ],
+    "linear-sum": [
+     "mm(f)x328",
+     "bmm(f)x64"
+    ],
+    "exp/softmax": [
+     "_safe_softmax(f)x32"
+    ],
+    "silu": [
+     "silu(f)x48"
+    ]
+   },
+   "unmodelled": []
+  }
+ },
+ "unmodelled": [],
+ "torch": "2.10.0+cu128"
+}

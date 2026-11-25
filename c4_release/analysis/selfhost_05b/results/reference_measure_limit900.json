@@ -1,0 +1,95 @@
+{
+ "oneliner": {
+  "program_instructions": 6282,
+  "image": {
+   "stub": 2,
+   "init": 128,
+   "prologue": 4,
+   "body": 6148,
+   "init_words": 32,
+   "init_bytes": 103
+  },
+  "steps": 15716,
+  "halted": true,
+  "exit_ax": 0,
+  "bytecode_equal": true,
+  "ncode": 5,
+  "ndata": 0,
+  "tokens": 550060,
+  "distinct_pcs": 2585,
+  "store_frames": 3981,
+  "sc_frames": 27,
+  "written_bytes": 1047,
+  "latest_writer_frames_at_exit": 282,
+  "compaction": {
+   "limit_frames": 900,
+   "verdict": "ok",
+   "at_step": 15716,
+   "max_kept": 565,
+   "compactions": 30
+  },
+  "seconds": 0.2
+ },
+ "ifelse": {
+  "program_instructions": 6338,
+  "image": {
+   "stub": 2,
+   "init": 184,
+   "prologue": 4,
+   "body": 6148,
+   "init_words": 46,
+   "init_bytes": 161
+  },
+  "steps": 47856,
+  "halted": true,
+  "exit_ax": 0,
+  "bytecode_equal": true,
+  "ncode": 34,
+  "ndata": 0,
+  "tokens": 1674960,
+  "distinct_pcs": 2973,
+  "store_frames": 11510,
+  "sc_frames": 28,
+  "written_bytes": 1312,
+  "latest_writer_frames_at_exit": 349,
+  "compaction": {
+   "limit_frames": 900,
+   "verdict": "ok",
+   "at_step": 47856,
+   "max_kept": 713,
+   "compactions": 141
+  },
+  "seconds": 0.3
+ },
+ "loop": {
+  "program_instructions": 6346,
+  "image": {
+   "stub": 2,
+   "init": 192,
+   "prologue": 4,
+   "body": 6148,
+   "init_words": 48,
+   "init_bytes": 170
+  },
+  "steps": 54550,
+  "halted": true,
+  "exit_ax": 0,
+  "bytecode_equal": true,
+  "ncode": 39,
+  "ndata": 0,
+  "tokens": 1909250,
+  "distinct_pcs": 2942,
+  "store_frames": 13144,
+  "sc_frames": 29,
+  "written_bytes": 1357,
+  "latest_writer_frames_at_exit": 361,
+  "compaction": {
+   "limit_frames": 900,
+   "verdict": "ok",
+   "at_step": 54550,
+   "max_kept": 730,
+   "compactions": 168
+  },
+  "seconds": 0.6
+ }
+}

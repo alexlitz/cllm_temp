@@ -467,37 +467,114 @@ def u_shr32(p32):
 
 
 def u_bit32(p32):
+    """BitSerialBitwise.forward on 16-bit halves, decomposed per bit-serial round.
+
+    (P) U-PEEL, EXH real torch fp32: the shipped ``_peel_bit(x, k)`` == (x >> k) & 1 for
+        EVERY x in [0, 2^16) and every k in 0..width-1 (2^16 x 32 evaluations, fp32
+        tensors exactly as the machine passes them: ``_fold16`` halves).
+    (Z) Z3 via code: the shipped ``forward`` runs on symtorch values with a, b given by
+        16 free bit variables each (a = sum a_k 2^k); ``_peel_bit`` is replaced by lemma
+        (P) (returns the bit variable, 0 for k >= 16), SiLU by U-GATE.  Every fp32 op of
+        the per-bit cell and of the place-value recombination discharges an exactness
+        obligation; result == sum_k op(a_k, b_k) 2^k for all 2^32 (a, b) per op.
+    (The earlier undecomposed form asked Z3 to reason about floor(a / 2^k) over 32
+    rounds and returned unknown, which proof_units reported as REFUTED.)"""
     VF = p32["vm_fullisa"]
+    real_cell = VF.BitSerialBitwise(32, torch.float32)
+    width = real_cell.width
+    # ---- (P) the peel lemma, exhaustive on the real code ----
+    x = torch.arange(1 << 16, dtype=torch.float32)
+    xi = torch.arange(1 << 16, dtype=torch.int64)
+    peel_bad = 0
+    for k in range(width):
+        got = VF.BitSerialBitwise._peel_bit(x, k)
+        peel_bad += int(got.dtype != torch.float32)
+        peel_bad += int((got.to(torch.int64) != ((xi >> k) & 1)).sum())
+        peel_bad += int((got != got.round()).sum())
+    peel_ok = peel_bad == 0
     cell = VF.BitSerialBitwise.__new__(VF.BitSerialBitwise)
-    for k, val in (("width", 32), ("use_swiglu_product", True)):
+    for k, val in (("width", width), ("use_swiglu_product", real_cell.use_swiglu_product)):
         object.__setattr__(cell, k, val)
-    ok, nob, fails = True, 0, []
+    assert real_cell.use_swiglu_product is True
+    ok, nob, fails = peel_ok, 0, []
+    orig_peel = VF.BitSerialBitwise.__dict__["_peel_bit"]
     for name, tt in (("OR", lambda x, y: z3.If(z3.Or(x == 1, y == 1), 1, 0)),
                      ("AND", lambda x, y: z3.If(z3.And(x == 1, y == 1), 1, 0)),
                      ("XOR", lambda x, y: z3.If(x != y, 1, 0))):
         with Sess(24, f"U-BIT32/{name}") as ctx:
-            a, b = _halfvars(ctx, "a", "b")
+            abits = [z3.Int(f"a_{k}") for k in range(16)]
+            bbits = [z3.Int(f"b_{k}") for k in range(16)]
+            for v in abits + bbits:
+                ctx.assume(z3.Or(v == 0, v == 1))
+            A = SymT(z3.Sum([abits[k] * (1 << k) for k in range(16)]), what="a")
+            Bv = SymT(z3.Sum([bbits[k] * (1 << k) for k in range(16)]), what="b")
+            peel_calls = []
 
-            def silu(x):
-                """Lemma U-GATE: silu(±4096*bit) == max(x, 0) exactly."""
-                e = x.int_expr()
+            def peel(xx, k):
+                """Lemma U-PEEL (exhausted above): bit k of the 16-bit operand."""
+                ctx.use("U-PEEL")
+                bits = abits if xx is A else bbits if xx is Bv else None
+                assert bits is not None, "peel called on a value that is not an operand"
+                peel_calls.append(k)
+                return SymT(bits[k] if k < 16 else z3.IntVal(0), 0, what="bit")
+
+            def silu(xx):
+                """Lemma U-GATE: silu(+-4096*bit) == max(x, 0) exactly."""
+                e = xx.int_expr()
                 assert ctx.valid(z3.Or(e == 0, e == 4096, e == -4096)), "silu outside the exhausted table"
                 return SymT(z3.If(e > 0, e, 0), 0, what="silu")
+            # per-round cut: the shipped _bit_op output r_k is proven == op(a_k, b_k) in {0,1}
+            # (a 2-variable query), then handed on as a fresh 0/1 variable t_k, so the
+            # recombination (out + r_k * 2^k, shipped code) is checked as the linear identity
+            # out == sum_k t_k 2^k (Z3 cannot see the 16-term ite sum directly: unknown).
+            orig_bit_op = VF.BitSerialBitwise.__dict__["_bit_op"]
+            tvars, round_ok = [], []
+
+            def bit_op(self_, op_, ak, bk):
+                rk = orig_bit_op(self_, op_, ak, bk)
+                kk = len(tvars)
+                abit, bbit = ak.int_expr(), bk.int_expr()
+                round_ok.append(ctx.valid(rk.int_expr() == tt(abit, bbit)) and
+                                ctx.valid(z3.Or(rk.int_expr() == 0, rk.int_expr() == 1)))
+                ttv = z3.simplify(tt(abit, bbit))
+                if z3.is_int_value(ttv):            # rounds k >= 16: both bits are the constant 0
+                    tvars.append((ttv, abit, bbit))
+                    return SymT(ttv, 0, what="bit-op")
+                t = z3.Int(f"t_{kk}")
+                ctx.assume(z3.Or(t == 0, t == 1))
+                tvars.append((t, abit, bbit))
+                return SymT(t, 0, what="bit-op")
             st.FAKE.nn.functional.silu = staticmethod(silu)
+            setattr(VF.BitSerialBitwise, "_peel_bit", staticmethod(peel))
+            setattr(VF.BitSerialBitwise, "_bit_op", bit_op)
             try:
                 with st.patched(VF):
-                    r = VF.BitSerialBitwise.forward(cell, SymT(a), SymT(b), name)
+                    r = VF.BitSerialBitwise.forward(cell, A, Bv, name)
             finally:
                 st.FAKE.nn.functional.silu = staticmethod(st._Functional.silu)
-            want = sum(tt((a / (1 << k)) % 2, (b / (1 << k)) % 2) * (1 << k) for k in range(16))
-            c = ctx.valid(r.int_expr() == want) and not ctx.failures and ctx.satisfiable()
+                setattr(VF.BitSerialBitwise, "_peel_bit", orig_peel)
+                setattr(VF.BitSerialBitwise, "_bit_op", orig_bit_op)
+            rounds_ok = (sorted(peel_calls) == sorted(list(range(width)) * 2) and len(tvars) == width
+                         and all(round_ok))
+            # round k (in call order) used bits (a_k, b_k) (0 for k >= 16)
+            rounds_ok = rounds_ok and all(
+                z3.eq(z3.simplify(ab), z3.simplify(abits[k] if k < 16 else z3.IntVal(0))) and
+                z3.eq(z3.simplify(bb), z3.simplify(bbits[k] if k < 16 else z3.IntVal(0)))
+                for k, (_, ab, bb) in enumerate(tvars))
+            recomb = z3.Sum([t * (1 << k) for k, (t, _, _) in enumerate(tvars)])
+            c = rounds_ok and ctx.valid(r.int_expr() == recomb) and not ctx.failures and ctx.satisfiable()
             ok = ok and c
             nob += ctx.n_oblig
             if not c:
-                fails.append((name, ctx.failures[:2]))
+                fails.append((name, rounds_ok, ctx.failures[:2]))
     return record("U-BIT32", ok, ops="OR AND XOR", obligations=nob, failures=fails,
-                  statement="BitSerialBitwise.forward(a,b,op) == sum_k op(a_k,b_k) 2^k for a,b in [0,65536)",
-                  method="Z3 via shipped BitSerialBitwise.forward (32 bit-rounds) + U-GATE")
+                  peel_cases=(1 << 16) * width, peel_mismatches=peel_bad,
+                  statement="BitSerialBitwise.forward(a,b,op) == sum_k op(a_k,b_k) 2^k for ALL a,b in [0,65536) "
+                            "(round k: shipped _bit_op output == op(a_k,b_k) in {0,1}; recombination == "
+                            "sum_k r_k 2^k exactly)",
+                  method="EXH real torch fp32 for the per-round bit peel (U-PEEL, all 2^16 x 32) + Z3 via "
+                         "shipped BitSerialBitwise.forward over 16+16 free bits (32 bit-rounds, every fp32 op "
+                         "exactness-checked) + U-GATE")
 
 
 # --------------------------------------------------------------------------- #

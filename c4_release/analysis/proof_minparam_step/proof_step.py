@@ -293,8 +293,11 @@ class Mem32Stub:
         key = self._half(qhi, "qhi") * H16 + self._half(qlo, "qlo")
         v = z3.Select(self.M, key)
         self.ctx.assume(v >= 0, v < W32)
-        hi, lo = self.ctx.fresh("mh"), self.ctx.fresh("ml")
-        self.ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == v)
+        def make():
+            hi, lo = self.ctx.fresh("mh"), self.ctx.fresh("ml")
+            self.ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == v)
+            return hi, lo
+        hi, lo = self.ctx.memo_fresh(("mhl", key.sexpr()), make)
         return SymT(hi, 0, what="mem-hi"), SymT(lo, 0, what="mem-lo")
 
     def write(self, ahi, alo, vhi, vlo, active):
@@ -315,8 +318,11 @@ def _join(hi: SymT, lo: SymT):
 
 def _split(ctx, e):
     """Fresh halves (hi, lo) of an Int term known to lie in [0, 2^32)."""
-    hi, lo = ctx.fresh("h"), ctx.fresh("l")
-    ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == e)
+    def make():
+        hi, lo = ctx.fresh("h"), ctx.fresh("l")
+        ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == e)
+        return hi, lo
+    hi, lo = ctx.memo_fresh(("split", z3.simplify(e).sexpr()), make)
     return SymT(hi, 0, what="half"), SymT(lo, 0, what="half")
 
 
@@ -444,6 +450,11 @@ def load_packages():
 # --------------------------------------------------------------------------- #
 SP_BOUND_64 = (1 << 53) - (1 << 35)          # |SP|,|BP| bound of the fp64 invariant
 SP_GROWTH_64 = (1 << 34) + 8                 # max growth of max(|SP|,|BP|) per step
+# fp64 invariant variant.  "bounded": the shipped v1 machine (SP/BP unwrapped,
+# |SP|,|BP| <= SP_BOUND_64, congruent to the reference).  "wrapped": the v2 machine
+# with the SP/BP pointer-wrap cell (fix/fp64-horizon): SP, BP in [0, 2^32), EQUAL
+# to the reference's, and preserved by every step (no step bound).
+FP64_INV = os.environ.get("C4_FP64_INV", "bounded")
 
 
 def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
@@ -466,8 +477,11 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
 
     if machine == "fp64":
         PC, SP, BP, AX = z3.Ints("PC SP BP AX")
-        ctx.assume(AX >= 0, AX < W32, SP >= -SP_BOUND_64, SP <= SP_BOUND_64,
-                   BP >= -SP_BOUND_64, BP <= SP_BOUND_64)
+        if FP64_INV == "wrapped":
+            ctx.assume(AX >= 0, AX < W32, SP >= 0, SP < W32, BP >= 0, BP < W32)
+        else:
+            ctx.assume(AX >= 0, AX < W32, SP >= -SP_BOUND_64, SP <= SP_BOUND_64,
+                       BP >= -SP_BOUND_64, BP <= SP_BOUND_64)
         if in_range:
             ctx.assume(PC >= 0, PC <= W32 - 2)                # 0 <= PC < n <= 2^32-1
         else:
@@ -506,6 +520,7 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
         o["calls"] = io_calls
         return o
     mpaths = st.explore(machine_once)
+    mdec = list(st.Fork.history)
     res["machine_paths"] = len(mpaths)
     res["exactness_obligations"] = ctx.n_oblig
 
@@ -524,8 +539,10 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
         # ---- run the SHIPPED reference loop body, all paths ----
         ns_fn = (lambda mem: io_ref_ns(pk, ctx, mem)) if op in IO_OPS else None
         rpaths = run_ref(ctx, pk["abi"], isa, body_code, op, ref_state, IMMRAW, ns_fn)
+        rdec = list(st.Fork.history)
         res["ref_paths"] = len(rpaths)
     covered = []
+    implied_all = True                 # every machine path matched by implication?
     for mi, (m_cond, out) in enumerate(mpaths):
         wact, wkey, wval, wraw = out["write"]
         ctx.path = list(m_cond)
@@ -536,16 +553,39 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
             chk("frozen_nowrite", z3.Not(wact.e))
             chk("frozen_halted", out["halted"].e)
             continue
-        for i, (r_cond, r) in enumerate(rpaths):
+        # Pairing.  Both sides run the same marshalling code (abi), so the machine
+        # path with decision vector d normally lies inside the reference path with
+        # the same vector: if C_m(d) => C_r(d) is VALID, that single pair covers
+        # every state of machine path d (no other pair is feasible-and-needed).
+        # Otherwise fall back to every satisfiable pair.  Either way the final
+        # paths_cover_all_states check is still run.
+        cand = None
+        same = [i for i, d in enumerate(rdec) if d == mdec[mi]]
+        if len(same) == 1:
+            ctx.path = list(m_cond)
+            try:
+                if ctx.valid(z3.And(*(list(rpaths[same[0]][0]) + [z3.BoolVal(True)]))):
+                    cand = same
+            except RuntimeError:
+                cand = None
+        if cand is None:
+            implied_all = False
+            cand = range(len(rpaths))
+        for i in cand:
+            r_cond, r = rpaths[i]
             ctx.path = list(m_cond) + list(r_cond)
-            if not ctx.satisfiable():
+            if len(cand) > 1 and not ctx.satisfiable():
                 continue                                   # this (machine, reference) path pair is empty
             covered.append((mi, i))
             t = f"m{mi}p{i}:"
             chk(t + "pc", out["pc"] == r["pc"])
             chk(t + "ax", out["ax"] == r["ax"])
-            chk(t + "sp", out["sp"] % W32 == r["sp"])
-            chk(t + "bp", out["bp"] % W32 == r["bp"])
+            if machine == "fp64" and FP64_INV == "wrapped":
+                chk(t + "sp", out["sp"] == r["sp"])            # equal, not just congruent
+                chk(t + "bp", out["bp"] == r["bp"])
+            else:
+                chk(t + "sp", out["sp"] % W32 == r["sp"])
+                chk(t + "bp", out["bp"] % W32 == r["bp"])
             chk(t + "halted", out["halted"].e == z3.BoolVal(r["halted"]))
             if len(r["writes"]) == 0:
                 chk(t + "nowrite", z3.Not(wact.e))
@@ -560,7 +600,10 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
         chk(f"m{mi}:inv_ax", z3.And(out["ax"] >= 0, out["ax"] < W32))
         chk(f"m{mi}:inv_pc", z3.And(out["pc"] >= 0, out["pc"] < W32))
         chk(f"m{mi}:inv_write_val_u32", z3.Implies(wact.e, z3.And(wraw >= 0, wraw < W32)))
-        if machine == "fp64":
+        if machine == "fp64" and FP64_INV == "wrapped":
+            chk(f"m{mi}:inv_sp_bp_u32", z3.And(out["sp"] >= 0, out["sp"] < W32,
+                                               out["bp"] >= 0, out["bp"] < W32))
+        elif machine == "fp64":
             mx = lambda e: z3.If(e >= 0, e, -e)                         # noqa: E731
             pre_m = z3.If(mx(pre["sp"]) >= mx(pre["bp"]), mx(pre["sp"]), mx(pre["bp"]))
             chk(f"m{mi}:inv_sp_growth", z3.And(mx(out["sp"]) <= pre_m + SP_GROWTH_64,
@@ -570,8 +613,14 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
     ctx.path = []
     if alive:
         # the feasible (machine path, reference path) pairs cover the whole state space
-        cover = z3.Or(*[z3.And(*(list(mpaths[a][0]) + list(rpaths[b][0]) + [z3.BoolVal(True)]))
-                        for (a, b) in covered]) if covered else z3.BoolVal(False)
+        if implied_all and len(covered) == len(mpaths):
+            # each machine path implies its paired reference path: the pairs cover
+            # exactly the union of the machine path conditions
+            cover = z3.Or(*[z3.And(*(list(mpaths[a][0]) + [z3.BoolVal(True)])) for (a, b) in covered])
+        else:
+            cover = z3.Or(*[z3.And(*(list(mpaths[a][0]) + list(rpaths[b][0]) + [z3.BoolVal(True)]))
+                            for (a, b) in covered]) if covered else z3.BoolVal(False)
+        res["pairing"] = "implication" if implied_all else "satisfiable-pairs"
         chk("paths_cover_all_states", cover)
         res["path_pairs"] = len(covered)
 
@@ -682,7 +731,21 @@ def io_equal(mcalls, rcalls):
             return z3.And(len(x) == len(y), *[eq(u, v) for u, v in zip(x, y)]) if len(x) == len(y) \
                 else z3.BoolVal(False)
         if isinstance(x, dict):
-            return z3.BoolVal(True)          # 'strings': derived from args + memory (equal by the above)
+            # 'strings': {str(arg): read_cstring(mem, arg) if 0 < arg < 2^24 else ""};
+            # keys are the printed symbolic args (side-specific text), so compare the
+            # values in insertion (= argument) order: same string token or both "".
+            xv, yv = list(x.values()), list(y.values())
+            if len(xv) != len(yv):
+                return z3.BoolVal(False)
+            cs = []
+            for u, v in zip(xv, yv):
+                if isinstance(u, _SymStr) and isinstance(v, _SymStr):
+                    cs.append(u.tok == v.tok)
+                elif u == "" and v == "":
+                    cs.append(z3.BoolVal(True))
+                else:
+                    cs.append(z3.BoolVal(False))
+            return z3.And(*cs) if cs else z3.BoolVal(True)
         return st._pe(x) == st._pe(y)
     for kk in a.args:
         conj.append(eq(a.args[kk], b.args[kk]))
@@ -692,7 +755,7 @@ def io_equal(mcalls, rcalls):
 # --------------------------------------------------------------------------- #
 def selftest(p64, p32):
     """The method must REJECT broken machines / over-wide domains (mutation tests)."""
-    global SP_BOUND_64
+    global SP_BOUND_64, FP64_INV
     out = []
     b64, _ = build_ref_body(p64["abi"])
     b32, _ = build_ref_body(p32["abi"])
@@ -711,12 +774,13 @@ def selftest(p64, p32):
         expect_fail("fp64: fp_mask := identity", "fp64", p64, b64, isa.ADD)
     finally:
         VR.fp_mask = orig
-    old = SP_BOUND_64
+    old, old_inv = SP_BOUND_64, FP64_INV
     SP_BOUND_64 = 1 << 54                             # M2: state domain beyond the fp64 integer range
+    FP64_INV = "bounded"                              # (M2 is a statement about the bounded domain)
     try:
         expect_fail("fp64: |SP|,|BP| <= 2^54 allowed", "fp64", p64, b64, isa.PSH)
     finally:
-        SP_BOUND_64 = old
+        SP_BOUND_64, FP64_INV = old, old_inv
     FL = p32["fp32_limb"]
     orig = FL._sub32_halves
 
@@ -756,6 +820,20 @@ def selftest(p64, p32):
     if hits["n"] == 0:
         out[-1]["rejected"] = False
         out[-1]["how"] = ["mutation site not reached: selftest itself is broken"]
+    # M6 (wrapped invariant only): remove the SP/BP pointer-wrap cell -> the
+    # v1 behaviour must be rejected under the wrapped invariant (ADJ and ENT).
+    FW = p64["fp64_whole"].Fp64WholeFullISAVM
+    if FP64_INV == "wrapped" and hasattr(FW, "_wrap_ptr_candidates"):
+        orig_w = FW.__dict__["_wrap_ptr_candidates"]
+        FW._wrap_ptr_candidates = staticmethod(lambda c: dict(c))
+        try:
+            expect_fail("fp64: SP/BP pointer-wrap cell removed", "fp64", p64, b64, isa.ADJ)
+            expect_fail("fp64: SP/BP pointer-wrap cell removed", "fp64", p64, b64, isa.ENT)
+        finally:
+            FW._wrap_ptr_candidates = orig_w
+    elif FP64_INV == "wrapped":
+        out.append({"mutation": "fp64: SP/BP pointer-wrap cell removed", "rejected": False,
+                    "how": ["package has no _wrap_ptr_candidates: wrong package for C4_FP64_INV=wrapped"]})
     return out
 
 
@@ -765,20 +843,22 @@ def main():
     ap.add_argument("--ops", default="")
     ap.add_argument("--json", default=os.path.join(HERE, "results", "proof_step.json"))
     ap.add_argument("--max-argc", type=int, default=5)
+    ap.add_argument("--argc", default="", help="only these I/O argument counts (comma list); default 0..max-argc")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
     p64, p32 = load_packages()
     if args.selftest:
         r = selftest(p64, p32)
         print(json.dumps(r, indent=1))
-        with open(os.path.join(HERE, "results", "selftest.json"), "w") as f:
+        name = "selftest.json" if FP64_INV == "bounded" else "selftest_wrapped.json"
+        with open(os.path.join(HERE, "results", name), "w") as f:
             json.dump(r, f, indent=1)
         ok = all(x["rejected"] for x in r)
         print(("PROOF_RESULT: PROVEN " if ok else "PROOF_RESULT: REFUTED ") +
               f"mutation selftest: {sum(x['rejected'] for x in r)}/{len(r)} seeded defects rejected by the step-proof method")
         return 0 if ok else 1
     out = {"cases": [], "lemmas": LEMMAS,
-           "packages": {"fp64": FP64_PKG, "fp32": FP32_PKG},
+           "packages": {"fp64": FP64_PKG, "fp32": FP32_PKG}, "fp64_invariant": FP64_INV,
            "z3": z3.get_version_string()}
     allok = True
     T0 = time.time()
@@ -797,6 +877,8 @@ def main():
                 argcs = [None]
                 if op in IO_OPS and in_range and not halted:
                     argcs = list(range(0, args.max_argc + 1))
+                    if args.argc:
+                        argcs = [int(a) for a in args.argc.split(",")]
                 for argc in argcs:
                     if argc is not None:
                         IO_NARGS[0] = max(argc - 1, 0)
@@ -835,7 +917,8 @@ def main():
         json.dump(out, f, indent=1, default=str)
     print(f"\n{out['n_ok']}/{out['n_cases']} cases proven; obligations "
           f"{out['total_exactness_obligations']}; wall {out['wall_s']}s -> {args.json}")
-    scope = f"machine={args.machine} ops={args.ops or 'all 0..39 except 34..37'} io_argc<= {args.max_argc}"
+    scope = (f"machine={args.machine} ops={args.ops or 'all 0..39 except 34..37'} "
+             f"io_argc={args.argc if args.argc else '0..' + str(args.max_argc)} fp64_invariant={FP64_INV}")
     if allok:
         print(f"PROOF_RESULT: PROVEN composed step == reference loop body, {out['n_ok']}/{out['n_cases']} "
               f"(op x in_range x halted[x argc]) cases, {out['total_exactness_obligations']} fp-exactness "

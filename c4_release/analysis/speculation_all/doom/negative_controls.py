@@ -5,7 +5,8 @@ draft over the same window must be accepted in full.  Also C0: a tampered checkp
 must be refused before any step is accepted."""
 import json, os, pickle, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "results")
+OUT = os.environ.get("NEG_OUT", os.path.join(HERE, "results"))   # NEG_OUT: rerun elsewhere
+os.makedirs(OUT, exist_ok=True)
 CK = "/home/alexlitz/c4_runs/speculation_doom/start.ckpt"
 N, K, B = 300_000, 200, 256
 cases = [  # (tamper, expected accepted prefix, expected check)

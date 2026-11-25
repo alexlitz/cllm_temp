@@ -1,0 +1,89 @@
+{
+ "runs": [
+  {
+   "machine": "fp64",
+   "program": "loop_global",
+   "B": 7,
+   "K": 3,
+   "M": 19,
+   "steps": 5,
+   "ops": 2455,
+   "op_kinds": 44,
+   "unknown_constant_shapes": [],
+   "unknown_with_lane_sized_dim": [],
+   "state_axes_ok": true,
+   "ok": true
+  },
+  {
+   "machine": "fp64",
+   "program": "calls_alu",
+   "B": 7,
+   "K": 3,
+   "M": 21,
+   "steps": 5,
+   "ops": 2455,
+   "op_kinds": 44,
+   "unknown_constant_shapes": [],
+   "unknown_with_lane_sized_dim": [],
+   "state_axes_ok": true,
+   "ok": true
+  },
+  {
+   "machine": "fp64",
+   "program": "arrays",
+   "B": 7,
+   "K": 3,
+   "M": 38,
+   "steps": 5,
+   "ops": 2455,
+   "op_kinds": 44,
+   "unknown_constant_shapes": [],
+   "unknown_with_lane_sized_dim": [],
+   "state_axes_ok": true,
+   "ok": true
+  },
+  {
+   "machine": "fp32",
+   "program": "loop_global",
+   "B": 7,
+   "K": 3,
+   "M": 19,
+   "steps": 5,
+   "ops": 54335,
+   "op_kinds": 40,
+   "unknown_constant_shapes": [],
+   "unknown_with_lane_sized_dim": [],
+   "state_axes_ok": true,
+   "ok": true
+  },
+  {
+   "machine": "fp32",
+   "program": "calls_alu",
+   "B": 7,
+   "K": 3,
+   "M": 21,
+   "steps": 5,
+   "ops": 54335,
+   "op_kinds": 40,
+   "unknown_constant_shapes": [],
+   "unknown_with_lane_sized_dim": [],
+   "state_axes_ok": true,
+   "ok": true
+  },
+  {
+   "machine": "fp32",
+   "program": "arrays",
+   "B": 7,
+   "K": 3,
+   "M": 38,
+   "steps": 5,
+   "ops": 54335,
+   "op_kinds": 40,
+   "unknown_constant_shapes": [],
+   "unknown_with_lane_sized_dim": [],
+   "state_axes_ok": true,
+   "ok": true
+  }
+ ],
+ "negative_control": "detected: flip along the lane axis"
+}

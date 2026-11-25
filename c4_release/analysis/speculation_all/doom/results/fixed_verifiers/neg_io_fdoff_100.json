@@ -1,0 +1,74 @@
+{
+ "what": "sound speculate-and-verify, Doom window on the shipped fp64 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "/home/alexlitz/c4_runs/speculation_doom/draft_61470000.ckpt",
+  "tsteps_abs": 61470000,
+  "digest": "ac1564ffb45714f31777884dfb4582fba419fd099d9421bd51d02418ac101137",
+  "c0_digest_matches": true,
+  "source": "continuous fp64 run machine.ckpt (the machine's own state, full-memory-verified against the reference when written)"
+ },
+ "window": {
+  "start": 61470000,
+  "steps_drafted": 60000,
+  "end": 61530000
+ },
+ "B": 256,
+ "K": 200,
+ "workers": 1,
+ "rounds": 2,
+ "tamper": "fdoff@100",
+ "accepted_steps": 20000,
+ "all_accepted": false,
+ "first_failure": {
+  "round": 0,
+  "window_step": 20000,
+  "abs_step": 61490000,
+  "check": "C3_seam_io",
+  "lane": 99,
+  "step_in_round": 20000
+ },
+ "io_steps_executed_by_lanes": 16,
+ "draft_halted": false,
+ "halt_verified": false,
+ "stdout_bytes": 7314,
+ "stdout_sha256": "36438ca777f18f3091abea7edc8540b5f2c8dff31bad4fc6bb42bd72e66b8629",
+ "draft_stdout_sha256": "a7f7a38753a529940291e2e88003d32a4f449b87fdb24933587a6037648bc9e7",
+ "verified_stdout_equals_reference_stdout": false,
+ "title_frame_line_sha256_with_newline": [],
+ "wall_s": 58.56664563342929,
+ "draft_s": 0.3635542169213295,
+ "draft_loop_wall_s": 3.342501275241375,
+ "accepted_steps_per_s": 341.4913007854455,
+ "draft_steps_per_s": 165037.2824941914,
+ "verify_cpu_s": [
+  25.579606590792537
+ ],
+ "worker_peak_rss_mib": [
+  824.76171875
+ ],
+ "host_start": {
+  "loadavg": [
+   234.388671875,
+   217.64892578125,
+   175.7080078125
+  ],
+  "time": "2026-11-24T19:49:34",
+  "nvidia_smi": [
+   "0, 22427 MiB, 100 %",
+   "1, 19324 MiB, 100 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   223.92529296875,
+   217.904296875,
+   178.4375
+  ],
+  "time": "2026-11-24T19:50:33",
+  "nvidia_smi": [
+   "0, 22427 MiB, 100 %",
+   "1, 19324 MiB, 98 %"
+  ]
+ },
+ "main_peak_rss_mib": 194.53125
+}

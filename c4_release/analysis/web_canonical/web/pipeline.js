@@ -13,6 +13,23 @@ import { batchForFrame } from "./doom_io.js";
 const HEX = new Int8Array(256).fill(-1);
 for (let i = 0; i < 10; i++) HEX[48 + i] = i;
 for (let i = 0; i < 6; i++) HEX[97 + i] = 10 + i;
+const HEXU = HEX.slice();                     // bytes.fromhex digits: also A-F
+for (let i = 0; i < 6; i++) HEXU[65 + i] = 10 + i;
+const FH_WS = new Uint8Array(256);
+for (const c of [9, 10, 11, 12, 13, 32]) FH_WS[c] = 1;
+// bytes.fromhex(line) (whitespace between pairs, upper/lower digits); null if it raises
+function fromhexBytes(line) {
+  const out = new Uint8Array(line.length >> 1);
+  let m = 0, i = 0;
+  while (i < line.length) {
+    const c = line[i];
+    if (FH_WS[c]) { i++; continue; }
+    if (i + 1 >= line.length || HEXU[c] < 0 || HEXU[line[i + 1]] < 0) return null;
+    out[m++] = (HEXU[c] << 4) | HEXU[line[i + 1]];
+    i += 2;
+  }
+  return out.subarray(0, m);
+}
 
 export class Pipeline {
   // opts: spawn() -> {postMessage(m, transfer), onmessage=fn(data), terminate()},
@@ -231,9 +248,11 @@ export class Pipeline {
   }
   _frame(L) {
     const line = this.line.subarray(0, L);
-    const px = new Uint8Array(L >> 1);
-    for (let i = 0; i < px.length; i++) px[i] = (HEX[line[2 * i]] << 4) | HEX[line[2 * i + 1]];
-    const sha = sha256hex(px);
+    // decoded as the serial host does (bytes.fromhex).  In e1m1 mode a line it rejects never
+    // reaches here (the lane's host aborts -> the step is rejected); in title mode (no host)
+    // such a line is reported with sha256 null.
+    const px = fromhexBytes(line);
+    const sha = px === null ? null : sha256hex(px);
     const withNl = new Uint8Array(L + 1); withNl.set(line); withNl[L] = 0x0a;
     const lineSha = sha256hex(withNl);
     const f = { k: this.frames.length, sha256: sha, lineSha256: lineSha, pixels: px,

@@ -1,0 +1,150 @@
+{
+ "source_sha256_16": {
+  "tier2_core.py": "08c7063a2d916087",
+  "tier2_fp32.py": "6360665f3a971ba6"
+ },
+ "obligations": [
+  {
+   "obligation": "fp64[M1] R reset",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M1] W write frame (any j)",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M1] I invariant preserved (0<=j<K)",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M1] L1 read = latest active log row of lane b",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M1] L2 no log hit -> last base row of lane b",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M1] L3 no hit -> 0",
+   "result": "unsat",
+   "s": 0.12,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M1] R reset",
+   "result": "unsat",
+   "s": 0.19,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M1] W write frame (any j)",
+   "result": "unsat",
+   "s": 0.07,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M1] L1 read = latest active log row of lane b",
+   "result": "unsat",
+   "s": 0.17,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M1] L2 no log hit -> last base row of lane b",
+   "result": "unsat",
+   "s": 0.19,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M1] L3 no hit -> 0",
+   "result": "unsat",
+   "s": 0.19,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M2plus] R reset",
+   "result": "unsat",
+   "s": 0.02,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M2plus] W write frame (any j)",
+   "result": "unsat",
+   "s": 0.01,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M2plus] I invariant preserved (0<=j<K)",
+   "result": "unsat",
+   "s": 0.05,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M2plus] L1 read = latest active log row of lane b",
+   "result": "unsat",
+   "s": 0.04,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M2plus] L2 no log hit -> last base row of lane b",
+   "result": "unsat",
+   "s": 0.01,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp64[M2plus] L3 no hit -> 0",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M2plus] R reset",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M2plus] W write frame (any j)",
+   "result": "unsat",
+   "s": 0.0,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M2plus] L1 read = latest active log row of lane b",
+   "result": "unsat",
+   "s": 0.01,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M2plus] L2 no log hit -> last base row of lane b",
+   "result": "unsat",
+   "s": 0.03,
+   "premises_sat": "sat"
+  },
+  {
+   "obligation": "fp32[M2plus] L3 no hit -> 0",
+   "result": "unsat",
+   "s": 0.03,
+   "premises_sat": "sat"
+  }
+ ],
+ "negative_control_L1": [
+  {
+   "obligation": "fp64[M2plus] L1 read = latest active log row of lane b",
+   "result": "sat",
+   "s": 0.13,
+   "model": "[i0 = 0,\n m0 = 0,\n B = 1,\n b0 = 0,\n j = 1,\n M = 10452,\n K = 32286,\n k!1298 = [else ->\n           If(0 <= Var(0),\n              If(1 <= Var(0),\n                 If(32285 <= Var(0), 32285, 1),\n                 0),\n              -1)],\n A = [else -> If(k!1298(Var(0)) == 0, 3, 8)],\n C = [else -> k!1298(Var(0)) == 0],\n V = [(0, 0) -> 5, else -> 4],\n argmax_24 = [else -> 0],\n Q = [else -> 3],\n argmax_27 = [else -> 0],\n BA = [else ->\n       If(And(0 <= Var(0),\n              9708 <= Var(0),\n              Not(10451 <= Var(0))),\n          3,\n          If(And(0 <= Var(0),\n                 9708 <= Var(0),\n                 10451 <= Var(0)),\n             2,\n             If(And(0 <= Var(0), Not(9708 <= Var(0))), 3, 7)))]]",
+   "premises_sat": "sat"
+  }
+ ],
+ "wall_s": 19.47185254096985
+}

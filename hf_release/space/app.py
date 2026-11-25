@@ -136,7 +136,8 @@ def _run_c_minparam(program: str) -> str:
             f"./c4    : {ref}\n"
             f"byte-exact: {'YES (VM == golden)' if ok else 'NO — MISMATCH'}\n\n"
             f"(min-param d64 CleverVM interpreter: one-hot dispatch commit, "
-            f"softmax1-CAM memory — byte-exact per-step machine state vs ./c4.)")
+            f"memory = a CAM cell: exact address match, newest matching write wins, "
+            f"0 if none — byte-exact per-step machine state vs ./c4.)")
 
 
 # ============================================================================= #

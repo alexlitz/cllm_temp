@@ -276,7 +276,7 @@
   "first_failed_check": "C0pp_post_io_state",
   "prefix_is_serial_prefix": true,
   "ACCEPTS_WRONG": false,
-  "stdout": "0\n1\n2\n",
+  "stdout": "",
   "io_steps_accepted": 0,
   "pass": true
  },
@@ -291,7 +291,7 @@
   "first_failed_check": "C3_end_memory_at_io",
   "prefix_is_serial_prefix": true,
   "ACCEPTS_WRONG": false,
-  "stdout": "0\n1\n2\n",
+  "stdout": "0\n",
   "io_steps_accepted": 1,
   "pass": true
  }
