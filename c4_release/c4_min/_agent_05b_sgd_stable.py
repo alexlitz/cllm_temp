@@ -112,8 +112,23 @@ def build(variant, device="cpu"):
 # --------------------------------------------------------------------------- #
 #  mechanism classes (element level)                                            #
 # --------------------------------------------------------------------------- #
-def mechanism_masks(vm, sup):
-    """For every support item: {class: bool mask over its non-zero entries}."""
+def divide_unit_ranges():
+    """[start, end) of the units _wire_divmod appended, per layer (the later v2 fixes
+    append after them, so the ranges are read off a divmod-only build)."""
+    from c4_min import divide_radix16_feasibility as R
+    import gc
+    d = E._DIVMOD.build(device=None, step_gain=R.silu_exact_step_gain(), exact_setup=True)
+    rng = {L: (d.ffn_units[L] - n, d.ffn_units[L]) for L, n in d.div_added_units.items() if n}
+    del d
+    gc.collect()
+    return rng
+
+
+def mechanism_masks(vm, sup, split="gain"):
+    """For every support item: {class: bool mask over its non-zero entries}.
+    split='gain': FFN units by gate gain / role; split='divide': FFN units appended by the
+    radix-16 DIV/MOD wiring vs all other FFN units."""
+    div_rng = divide_unit_ranges() if split == "divide" else {}
     B = vm.B
     m = vm.model
     anchors = set(vm.norm_anchor_channels)
@@ -136,6 +151,9 @@ def mechanism_masks(vm, sup):
         for u in range(g.shape[0]):
             if not bool(uses[u]):
                 cls.append(None)
+            elif split == "divide":
+                a, b = div_rng.get(li, (0, 0))
+                cls.append("ffn_divide" if a <= u < b else "ffn_non_divide")
             elif li == 23 and u in cancel:
                 cls.append("ffn_anchor_cancel")
             elif bool(spl[u]):
@@ -200,7 +218,7 @@ def perturb_masked(sup, frac, seed, masks, cls):
 
 
 def stage_mech(vm, sup, fast, args, res):
-    masks = mechanism_masks(vm, sup)
+    masks = mechanism_masks(vm, sup, split=args.mech_split)
     counts = defaultdict(int)
     for mk in masks:
         for c, v in mk.items():
@@ -211,6 +229,8 @@ def stage_mech(vm, sup, fast, args, res):
     for frac in args.mech_fracs:
         o = out.setdefault(f"{frac:g}", {})
         for c in sorted(counts):
+            if args.mech_classes and c not in args.mech_classes:
+                continue
             if c in o:
                 continue
             passes, moved, failed = [], [], []
@@ -305,8 +325,61 @@ def stage_recover(vm, sup, ex, fast, args, res):
     A5.save_json(args.report, res)
 
 
+def stage_static_n(vm, sup, fast, args, res):
+    """A5's static sweep for a gate of fast.n programs (same perturbation draws)."""
+    out = res.setdefault(f"static_{args.mode}_{args.gate}", {})
+    width = 0.0
+    for sigma in A5.SIGMAS:
+        rows = []
+        for seed in range(args.seeds):
+            sup.perturb(sigma, seed, mode=args.mode)
+            changed = sup.count_changed()
+            ok, fb, _ = fast(vm)
+            sup.restore()
+            rows.append(dict(seed=seed, passed=sum(ok.values()), weights_changed=changed,
+                             failed=sorted(k for k, v in ok.items() if not v)))
+            print(f"  [{args.mode} {args.gate}] sigma={sigma:g} seed={seed}: "
+                  f"{rows[-1]['passed']}/{fast.n} ({changed} weights changed)")
+        o = out[f"{sigma:g}"] = dict(sigma=sigma, trials=rows,
+                                     mean_pass=sum(r["passed"] for r in rows) / len(rows),
+                                     all_frac=sum(r["passed"] == fast.n for r in rows) / len(rows))
+        print(f"  => sigma={sigma:g}: mean {o['mean_pass']:.1f}/{fast.n}, all-pass in "
+              f"{o['all_frac']*100:.0f}% of seeds")
+        A5.save_json(args.report, res)
+        if o["mean_pass"] == 0 and args.stop_at_zero:
+            break
+    for sigma in A5.SIGMAS:
+        o = out.get(f"{sigma:g}")
+        if o and o["all_frac"] == 1.0:
+            width = sigma
+        else:
+            break
+    out["width_all_seeds"] = width
+    assert sup.check_restored()
+    A5.save_json(args.report, res)
+
+
+def nodiv_cases():
+    """A second gate with NO DIV/MOD: the 14 two-operand ALU/compare ops of the VM, each on
+    two fixed 32-bit operand pairs (IMM a; PSH; IMM b; OP; HALT).  Expected AX comes from the
+    reference interpreter (A.ref_steps), so the program set is the only choice made here."""
+    A = A5.V.A
+    P = A.isa.assemble
+    pairs = [(0xDEADBEEF, 0x01234567), (0x80000001, 0x0000001F)]
+    out = {}
+    for op in ("ADD", "SUB", "MUL", "AND", "OR", "XOR", "SHL", "SHR",
+               "EQ", "NE", "LT", "GT", "LE", "GE"):
+        for i, (a, b) in enumerate(pairs):
+            if op in ("SHL", "SHR"):
+                b &= 31
+            code = P([("IMM", a), ("PSH", 0), ("IMM", b), (op, 0), ("HALT", 0)])
+            out[f"{op.lower()}_{i}"] = (code, A.ref_steps(code)[len(code) - 1]["ax"])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--gate", default="divmod34", choices=["divmod34", "nodiv28"])
     ap.add_argument("--variant", default="canonical", choices=["canonical", "bounded_decode"])
     ap.add_argument("--stage", default="static",
                     choices=["baseline", "static", "mech", "attrib", "recover", "margins"])
@@ -316,6 +389,8 @@ def main():
     ap.add_argument("--attrib-seeds", type=int, default=2)
     ap.add_argument("--attrib-sigmas", type=float, nargs="*", default=[1.0])
     ap.add_argument("--attrib-kinds", nargs="*", default=["family", "layer"])
+    ap.add_argument("--mech-split", default="gain", choices=["gain", "divide"])
+    ap.add_argument("--mech-classes", nargs="*", default=None)
     ap.add_argument("--mech-fracs", type=float, nargs="*", default=[1.0])
     ap.add_argument("--stop-at-zero", action="store_true")
     ap.add_argument("--rec-sigma", type=float, default=1e-3)
@@ -330,6 +405,8 @@ def main():
     args = ap.parse_args()
     torch.set_num_threads(args.threads)
     res = A5.load_json(args.report)
+    if args.gate == "nodiv28":
+        A5.V.cases = nodiv_cases
     A5.SIGMAS = list(args.sigmas)
     t0 = time.time()
     vm, info = build(args.variant)
@@ -361,8 +438,10 @@ def main():
     A5.save_json(args.report, res)
     if args.stage == "baseline":
         return
-    assert sum(ok.values()) == 34
-    if args.stage == "static":
+    assert sum(ok.values()) == fast.n
+    if args.stage == "static" and fast.n != 34:
+        stage_static_n(vm, sup, fast, args, res)
+    elif args.stage == "static":
         A5.stage_static(vm, sup, fast, args, res)
     elif args.stage == "mech":
         stage_mech(vm, sup, fast, args, res)
