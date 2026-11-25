@@ -1,0 +1,135 @@
+{
+ "variant": "diag",
+ "npz": "/home/alexlitz/c4_runs/train_followups/u05b/composed_diag.sparse.npz",
+ "compose": {
+  "0": {
+   "trained": 0,
+   "removed": 0,
+   "units": 1349
+  },
+  "1": {
+   "trained": 189,
+   "removed": 0,
+   "units": 205
+  },
+  "2": {
+   "trained": 42,
+   "removed": 0,
+   "units": 427
+  },
+  "3": {
+   "trained": 0,
+   "removed": 0,
+   "units": 4101
+  },
+  "4": {
+   "trained": 691,
+   "removed": 0,
+   "units": 1902
+  },
+  "5": {
+   "trained": 78,
+   "removed": 0,
+   "units": 265
+  },
+  "6": {
+   "trained": 251,
+   "removed": 0,
+   "units": 317
+  },
+  "7": {
+   "trained": 0,
+   "removed": 0,
+   "units": 1664
+  },
+  "8": {
+   "trained": 198,
+   "removed": 0,
+   "units": 2238
+  },
+  "9": {
+   "trained": 0,
+   "removed": 0,
+   "units": 2105
+  },
+  "10": {
+   "trained": 0,
+   "removed": 0,
+   "units": 1262
+  },
+  "11": {
+   "trained": 0,
+   "removed": 0,
+   "units": 1780
+  },
+  "12": {
+   "trained": 374,
+   "removed": 0,
+   "units": 499
+  },
+  "13": {
+   "trained": 625,
+   "removed": 0,
+   "units": 908
+  },
+  "14": {
+   "trained": 307,
+   "removed": 0,
+   "units": 614
+  },
+  "15": {
+   "trained": 484,
+   "removed": 0,
+   "units": 878
+  },
+  "16": {
+   "trained": 0,
+   "removed": 0,
+   "units": 1297
+  },
+  "17": {
+   "trained": 492,
+   "removed": 0,
+   "units": 993
+  },
+  "18": {
+   "trained": 419,
+   "removed": 0,
+   "units": 1266
+  },
+  "19": {
+   "trained": 325,
+   "removed": 0,
+   "units": 556
+  },
+  "20": {
+   "trained": 121,
+   "removed": 0,
+   "units": 433
+  },
+  "21": {
+   "trained": 1027,
+   "removed": 0,
+   "units": 1086
+  },
+  "22": {
+   "trained": 0,
+   "removed": 0,
+   "units": 2552
+  },
+  "23": {
+   "trained": 0,
+   "removed": 0,
+   "units": 856
+  }
+ },
+ "gate": {
+  "full62": {
+   "programs": 8,
+   "exact": 8,
+   "tokens": 1408,
+   "seconds": 26.368542194366455,
+   "not_exact": []
+  }
+ }
+}

@@ -109,9 +109,24 @@ def gate(npz, sets=("full62", "corpus88"), threads=3, limit=0):
         rows = []
         t0 = time.time()
         for name, prompt, expected in work:
-            s = vm.run_batch([prompt], [len(expected) + 70], A.T_HALT)[0]
-            bad = FQ.first_diff(s, expected)
-            rows.append(dict(id=name, exact=bad is None, tokens=len(expected), first_bad=bad))
+            # literal greedy AR loop (token input only); the run stops at the first token that
+            # differs from the reference (the verdict is then final), or after HALT
+            vm.reset(1, cap=max(1024, len(prompt) + len(expected) + 80))
+            nxt = vm.forward([prompt])[0]
+            s, bad = [], None
+            while True:
+                s.append(nxt)
+                k = len(s) - 1
+                if k >= len(expected) or nxt != expected[k]:
+                    bad = k
+                    break
+                if nxt == A.T_HALT or len(s) >= len(expected):
+                    break
+                nxt = vm.forward([[nxt]])[0]
+            if bad is None and len(s) != len(expected):
+                bad = len(s)
+            rows.append(dict(id=name, exact=bad is None, tokens=len(expected), first_bad=bad,
+                             emitted=len(s)))
         res[st] = dict(programs=len(rows), exact=sum(r["exact"] for r in rows),
                        tokens=sum(r["tokens"] for r in rows), seconds=time.time() - t0,
                        not_exact=[r for r in rows if not r["exact"]][:40])
