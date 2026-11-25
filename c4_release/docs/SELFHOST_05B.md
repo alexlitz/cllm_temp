@@ -186,15 +186,69 @@ reference as untrusted draft, chunked prefill). The opt-in last-dim softmax layo
 (`LeanVM.softmax_lastdim`, same math, 17× faster at 32K context: 1.84 s → 0.106 s per
 140-token forward) is on for all runs below.
 
-RESULTS_TABLE
+| gate | weights | config | result |
+|---|---|---|---|
+| **on-machine compile, one-liner** `int main(){ return 6*7; }` | v2-reach `a822f1a4` | GPU 0 (shared), frames ≤ 22,000 tokens, code ≤ 10,400 tokens (page 8, prefetch 2), R_Z | **exact: 543,831 tokens / 15,538 steps, HALT; bytecode decoded from the model's own store frames == host compiler (5 words)**; 257 rebuilds (238 page misses), max context 32,490, max 469 kept frames, ≤ 1,296 resident instructions; 1,627 s wall (1,265 s prefill), 334 tok/s, 9.55 steps/s |
+| compiled one-liner run on the machine | v2-reach | same driver | **exact, 806 tokens, exit 42** |
+| on-machine compile, if/else | v2-reach | frames ≤ 24,000, code ≤ 8,400 (page 4, prefetch 3), R_Z | IFELSE_ROW |
+| on-machine compile, loop | v2-reach | same | LOOP_ROW |
+| corpus88 under paging (budget 32 instructions, compaction every 8 frames, R_Z) | v2 canonical `8306321d` | GPU, page 2 | **88/88 token-exact and halted**, 130,218 tokens, 82 programs with ≥ 1 page miss |
+| same | v2-reach | GPU, page 4 (81) + page 2 (the 7 whose P1 set exceeded 8 pages of 4) | **88/88 token-exact and halted** |
+| age demonstration (`--task agegap`): store a word, a 4-frame store-bearing countdown loop, then load it; no compaction | v2 / v2-reach | CPU lean | load age ≈ 16.9K tokens (120 iterations): **v2 wrong** at token 17,016 (LI's AX byte 0: 0x00 instead of 0x12, the zero sink won, as the 11,956 frontier predicts), **v2-reach exact**; age ≈ 23.2K (165 iterations): **v2 wrong** at token 23,316, **v2-reach exact** |
+
+Speeds are measured on GPUs shared with other jobs at 100 % utilisation; rebuild prefills
+(contexts up to 32.5K tokens) dominate (78 % of the one-liner's wall time).
 
 ## 6. Doom on the 0.5B
 
-DOOM_SECTION
+Image: `c4_min/doom_image_05b.py` (the fp64 runs' image: 553,730 Doom instructions →
+863,695 translated + 16,520 initial-memory instructions (4,130 non-zero data words) + stub
+= 880,217 instructions, 13.4× the 16-bit fetch index range, paged alias-free per P2).
+
+Measured run (v2-reach, GPU 1, sound speculation + compaction + paging, frames ≤ 24,000,
+code ≤ 8,400, page 4, prefetch 2, R_Z): **1,048 steps (36,680 tokens), every token exact,
+then `code_set_too_large`**, 275.6 s wall, **3.8 steps/s** (prefill 250.4 s of it). This is
+still inside the initial-memory loader (word 262 of 4,130). The loader is straight-line, so
+every live word's store frame has a distinct fetch PC, and P1 needs those PCs resident. The
+kept PCs (1,048) fill the 8,400-token code budget. The schedule simulator
+(`simulate_schedule.py --task doom`) reproduces the stop at the same step. Independently,
+the live set alone (two frames per live word) passes the 24,000-token proven read reach at
+about 340 live words. Doom's 4,130 initial words, before any WAD data or zone heap, are
+~12× that.
+
+**Verdict.** Doom boot→HALT on the 0.5B is not reachable with this memory representation
+(one 35-token store frame per live word, kept by compaction). The first I/O step is also
+unreachable: the 0.5B has no OPEN/READ/PRTF, and the image needs WAD reads. No number of
+steps or fps is projected.
 
 ## 7. What remains and why
 
-REMAINS_SECTION
+* **if/else and loop compiles**: see §5 rows (runs in progress when written; the
+  schedule simulator predicts both fit: max 627 / 646 kept frames ≤ 24,000 tokens).
+* **88-corpus compiled on-machine: not attempted.** Each compile is 15–55K steps
+  (0.5–1.9M tokens) plus 250–2,000 rebuild prefills of up to 32.5K tokens. At the measured
+  ~330 tok/s plus prefill on a shared GPU, that is tens of GPU-hours. A real-weights
+  speed-up exists but is not built: prefix-KV reuse of the unchanged code region at a rebuild.
+* **Live memory is the binding limit**, not program size. Paging makes program size
+  irrelevant to positions. Memory still costs one 35-token frame per live word (plus the
+  predecessor frame), so ~340 live words fit the proven reach. The compiler fits only with
+  v2-reach + R_Z + inlined opcode constants. Anything larger (Doom, the compiler on large
+  sources) needs a denser memory representation: an in-model sweep (AUTONOMOUS_VM_LONGRUN
+  option (b)) or a memory frame carrying more than one word.
+* **v2-reach is a weight change.** It is proposed as a new opt-in weight set, not a package
+  swap. The canonical small-gap latest-wins margin weakens (proven gap 70 → 140 real tier,
+  1,400 → 3,500 robust). Before any swap it needs the canonical gate set: full 1,096
+  corpus, DIV/MOD battery, step proofs (only L22 q-head 7 changed, so the step/fetch/divide
+  proofs that do not read the memory CAM are unaffected).
+* **R_SP** (dropping popped stack) is refuted (STK reads stale locals after `ENT n`). It
+  stays off.
+* **I/O.** `feat/05b-io` (WIP `4bc87bdb`: input-section memory rows, putc/TOOL_CALL frames)
+  is not integrated. The original READ/PRTF compiler needs it. The memory-I/O variant
+  stands in.
+* **Paging proof scope.** EXH over all programs ≤ 5 instructions on the abstract machine,
+  plus the fetch lemma and head census on the real weights. The real-weights link for
+  paged prompts (H_F on non-contiguous entries) is structural plus BATTERY (corpus88 both
+  builds, one-liner compile), not a separate exhaustive check.
 
 ## 8. Proof/test jobs
 
@@ -202,7 +256,29 @@ JOBS_TABLE
 
 ## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (0.5B column)
 
-MATRIX_TEXT
+Self-hosts (0.5B column), proposed:
+
+> **on-machine compile of the one-liner, exact** (2026-11-24, opt-in v2-reach weights
+> `a822f1a4` + code paging + compaction, feat/05b-selfhost-paging): the memory-I/O variant
+> of the system-prompt compiler (6,040 instructions, 6.5× the position range as a full
+> prompt) runs 15,538 steps / 543,831 tokens. Every token equals the byte-memory
+> reference. The bytecode the model wrote to memory equals the host compiler's, and the
+> compiled program runs on the machine to exit 42 (every token exact). if/else, loop:
+> IFELSE_LOOP_SUMMARY. READ/PRTF not used (source/result via memory); 88-corpus
+> on-machine compile not run (docs/SELFHOST_05B.md).
+
+Doom (0.5B column), proposed:
+
+> attempted under paging + compaction + sound speculation: 1,048 steps exact (3.8 steps/s),
+> stops inside the 4,130-word initial-memory loader (code/live-set budget); boot→HALT not
+> reachable with one frame per live word and no I/O opcodes (docs/SELFHOST_05B.md §6)
+
+Proofs (0.5B column), append:
+
+> ; code paging: real driver + pager EXH on the abstract machine (all programs ≤ 5
+> instructions, 7 configs) on top of the phase-compensated fetch lemma; initial-memory
+> section Z3 + per-image EXH; v2-reach memory CAM: live hit proven to age 24,638 (robust) /
+> 26,123 (real) at every position (16 shards)
 
 ## 10. Files
 
