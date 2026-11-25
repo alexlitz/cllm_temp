@@ -1,0 +1,358 @@
+//! Native driver: one untrusted draft thread + W verifier threads (llmvm-fp64 step, sound
+//! rule C0-C7) + the trusted orchestrator on the main thread.  The same structure as
+//! web/pipeline.js + web/worker.js, with OS threads instead of workers.
+//! *[draft -- AI-written, pending review]*
+//!
+//!   doom_rt --mode title --workers 6 --json out.json
+//!   doom_rt --mode e1m1 --frames 12 --workers 6 --json out.json
+//!   doom_rt ... --tamper reg@1234567      (negative control: must be REJECTED)
+//!   doom_rt --mode e1m1 --draft-only --steps 500000000   (draft speed alone)
+
+use doom_rt::draft::Draft;
+use doom_rt::io::{Files, InputLog};
+use doom_rt::json;
+use doom_rt::pipeline::{Dedup, Scanner, Tamper};
+use doom_rt::program::{load_c4img, translate, translation_bytes};
+use doom_rt::sha256::sha256_hex;
+use doom_rt::verifier::{Res, Verifier};
+use doom_rt::Round;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::mpsc::{channel, sync_channel, Sender};
+use std::sync::Arc;
+use std::time::Instant;
+
+enum Up {
+    Round(Round, f64),
+    DraftEnd(Option<String>),
+    Result(usize, Res, f64),
+}
+enum Down {
+    Verify(usize, Arc<Round>),
+    ApplyComposed(Arc<(Vec<u32>, Vec<u8>)>),
+    ApplyRaw(Arc<Round>),
+}
+
+fn arg(args: &HashMap<String, String>, k: &str, d: &str) -> String {
+    args.get(k).cloned().unwrap_or_else(|| d.to_string())
+}
+
+fn jstr(s: &str) -> String {
+    let mut o = String::new();
+    json::write_str(&mut o, s.as_bytes());
+    o
+}
+
+fn loadavg() -> String {
+    std::fs::read_to_string("/proc/loadavg").unwrap_or_default().trim().to_string()
+}
+
+fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    let mut args = HashMap::new();
+    let mut i = 1;
+    while i < argv.len() {
+        if let Some(k) = argv[i].strip_prefix("--") {
+            if i + 1 < argv.len() && !argv[i + 1].starts_with("--") {
+                args.insert(k.to_string(), argv[i + 1].clone());
+                i += 2;
+            } else {
+                args.insert(k.to_string(), "1".to_string());
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    let here = env!("CARGO_MANIFEST_DIR");
+    let mode = arg(&args, "mode", "e1m1");
+    let workers: usize = arg(&args, "workers", "6").parse().unwrap();
+    let k: usize = arg(&args, "K", "8192").parse().unwrap();
+    let s: usize = arg(&args, "S", "32").parse().unwrap();
+    let cells_all = arg(&args, "cells", "sel") == "all";
+    let max_steps: u64 = args.get("steps").map(|x| x.parse().unwrap()).unwrap_or(u64::MAX);
+    let max_frames: usize = args.get("frames").map(|x| x.parse().unwrap()).unwrap_or(usize::MAX);
+    let inflight: usize = arg(&args, "inflight", &(2 * workers + 2).to_string()).parse().unwrap();
+    let apply_mode = arg(&args, "apply", "composed");
+    let quiet = args.contains_key("quiet");
+    let img_path = args.get("img").cloned().unwrap_or_else(|| {
+        if mode == "title" {
+            format!("{here}/../web_canonical/web/doom_title.c4img")
+        } else {
+            format!("{here}/../browser_webgpu/web/doom_interactive_level32.c4img")
+        }
+    });
+    let wad_path = arg(&args, "wad", &format!("{here}/../browser_webgpu/web/doom1.wad"));
+    let ref_path = arg(&args, "ref", &format!("{here}/../browser_webgpu/web/doom_interactive_level32_ref.json"));
+    let img_bytes = std::fs::read(&img_path).expect("image");
+    let img = load_c4img(&img_bytes).expect("c4img");
+    let prog = Arc::new(translate(&img, mode == "e1m1").expect("translate"));
+    let tsha = sha256_hex(&translation_bytes(&prog));
+    let wad = std::fs::read(&wad_path).expect("wad");
+    let mut fm = HashMap::new();
+    fm.insert(b"doom1.wad".to_vec(), Arc::new(wad));
+    let files: Files = Arc::new(fm);
+    let log = if mode == "e1m1" { InputLog::Script } else { InputLog::None };
+    let want: BTreeMap<usize, String> = if mode == "e1m1" {
+        let r = json::parse(&std::fs::read(&ref_path).expect("ref")).expect("ref json");
+        r.get("frames")
+            .and_then(|f| f.arr())
+            .map(|a| a.iter().filter_map(|f| Some((f.get("frame")?.int()? as usize, String::from_utf8(f.get("sha256")?.str()?.to_vec()).ok()?))).collect())
+            .unwrap_or_default()
+    } else {
+        BTreeMap::new()
+    };
+
+    if args.contains_key("translation-only") {
+        println!("{{\"mode\":{},\"translated\":{},\"translated_sha256\":\"{}\",\"c4img_sha256\":\"{}\"}}", jstr(&mode), prog.n, tsha, sha256_hex(&img_bytes));
+        return;
+    }
+
+    if args.contains_key("draft-only") {
+        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        let t0 = Instant::now();
+        let mut total = 0u64;
+        let mut sc = Scanner::new();
+        loop {
+            let r = d.run_round(s, k, max_steps - total).expect("draft");
+            total += r.n as u64;
+            for o in &r.outs {
+                sc.scan(o, total, t0.elapsed().as_secs_f64());
+            }
+            if r.n == 0 || r.halted || total >= max_steps || sc.frames.len() >= max_frames {
+                break;
+            }
+        }
+        let dt = t0.elapsed().as_secs_f64();
+        let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{},\"steps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s)).collect();
+        let out = format!("{{\"what\":\"draft only (UNTRUSTED interpreter, nothing verified)\",\"mode\":{},\"steps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"loadavg\":{}}}", jstr(&mode), total, dt, total as f64 / dt, sc.stdout_hash.hex(), frames.join(","), jstr(&loadavg()));
+        println!("{out}");
+        if let Some(j) = args.get("json") {
+            std::fs::write(j, &out).unwrap();
+        }
+        return;
+    }
+
+    // ---------------- threads ----------------
+    let (up_tx, up_rx) = channel::<Up>();
+    let (tok_tx, tok_rx) = sync_channel::<()>(inflight + 1);
+    for _ in 0..inflight {
+        tok_tx.send(()).unwrap();
+    }
+    let t_build = Instant::now();
+    // verifiers (each builds its own memory from the image -- C0's boot state)
+    let mut vtx: Vec<Sender<Down>> = Vec::new();
+    for _w in 0..workers {
+        let (tx, rx) = channel::<Down>();
+        vtx.push(tx);
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        std::thread::spawn(move || {
+            let img = load_c4img(&img_b).unwrap();
+            let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            drop(img_b);
+            while let Ok(m) = rx.recv() {
+                match m {
+                    Down::Verify(r, rd) => {
+                        let t0 = Instant::now();
+                        let res = v.verify(&rd, r == 0);
+                        let dt = t0.elapsed().as_secs_f64();
+                        if up.send(Up::Result(r, res, dt)).is_err() {
+                            return;
+                        }
+                    }
+                    Down::ApplyComposed(c) => v.apply(&c.0, &c.1),
+                    Down::ApplyRaw(rd) => v.apply(&rd.d_addr, &rd.d_val),
+                }
+            }
+        });
+    }
+    // draft
+    {
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        std::thread::spawn(move || {
+            let img = load_c4img(&img_b).unwrap();
+            let mut d = Draft::new(prog, &img, files, log);
+            let mut drafted = 0u64;
+            loop {
+                if tok_rx.recv().is_err() {
+                    return;
+                }
+                let t0 = Instant::now();
+                match d.run_round(s, k, max_steps - drafted) {
+                    Ok(r) => {
+                        let dt = t0.elapsed().as_secs_f64();
+                        drafted += r.n as u64;
+                        let end = r.n == 0 || r.halted || drafted >= max_steps;
+                        if up.send(Up::Round(r, dt)).is_err() {
+                            return;
+                        }
+                        if end {
+                            let _ = up.send(Up::DraftEnd(None));
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = up.send(Up::DraftEnd(Some(e)));
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    drop(up_tx);
+
+    // ---------------- trusted orchestrator ----------------
+    let mut tamper = args.get("tamper").and_then(|t| Tamper::parse(t));
+    let mut dedup = Dedup::new();
+    let mut scanner = Scanner::new();
+    let mut results: BTreeMap<usize, Res> = BTreeMap::new();
+    let (mut next_r, mut consume_r) = (0usize, 0usize);
+    let mut drafted: u64 = 0;
+    let mut accepted: u64 = 0;
+    let mut io_steps: u64 = 0;
+    let mut halt_verified = false;
+    let mut draft_done = false;
+    let mut draft_err: Option<String> = None;
+    let mut rejected: Option<String> = None;
+    let mut prev_end: Option<([f64; 4], String)> = None;
+    let (mut draft_s, mut verify_s, mut orch_s) = (0.0f64, 0.0f64, 0.0f64);
+    let t_start = Instant::now();
+    let mut last_print = 0.0;
+    let mut frames_json: Vec<String> = Vec::new();
+    let mut equal_committed = 0usize;
+    let (mut composed_bytes, mut raw_delta_bytes) = (0u64, 0u64);
+    let mut with_committed = 0usize;
+    'outer: while let Ok(m) = up_rx.recv() {
+        let tm = Instant::now();
+        match m {
+            Up::Round(mut rd, dt) => {
+                draft_s += dt;
+                if rd.n > 0 {
+                    let r = next_r;
+                    next_r += 1;
+                    // C2 across rounds: seed with the previous round's last proposed state / seam state
+                    if let Some((st, ex)) = &prev_end {
+                        rd.start = *st;
+                        rd.ext0 = ex.clone();
+                    }
+                    if let Some(t) = tamper.as_mut() {
+                        t.apply(r, &mut rd, drafted);
+                    }
+                    let l = rd.n;
+                    prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
+                    drafted += l as u64;
+                    let wi = r % workers;
+                    raw_delta_bytes += rd.d_addr.len() as u64;
+                    let rd = Arc::new(rd);
+                    if workers > 1 {
+                        if apply_mode == "raw" {
+                            for (i, tx) in vtx.iter().enumerate() {
+                                if i != wi {
+                                    tx.send(Down::ApplyRaw(rd.clone())).unwrap();
+                                }
+                            }
+                        } else {
+                            let c = Arc::new(dedup.compose(&rd.d_addr, &rd.d_val));
+                            composed_bytes += c.0.len() as u64;
+                            for (i, tx) in vtx.iter().enumerate() {
+                                if i != wi {
+                                    tx.send(Down::ApplyComposed(c.clone())).unwrap();
+                                }
+                            }
+                        }
+                    }
+                    vtx[wi].send(Down::Verify(r, rd)).unwrap();
+                } else {
+                    let _ = tok_tx.try_send(());
+                }
+            }
+            Up::DraftEnd(e) => {
+                draft_done = true;
+                draft_err = e;
+            }
+            Up::Result(r, res, dt) => {
+                verify_s += dt;
+                results.insert(r, res);
+                while let Some(res) = results.remove(&consume_r) {
+                    accepted += res.prefix as u64;
+                    io_steps += res.io_steps;
+                    let wall = t_start.elapsed().as_secs_f64();
+                    for chunk in &res.stdout {
+                        let before = scanner.frames.len();
+                        scanner.scan(chunk, accepted, wall);
+                        for f in &scanner.frames[before..] {
+                            let eq = want.get(&f.k).map(|w| Some(w.as_str()) == f.sha256.as_deref());
+                            if eq == Some(true) {
+                                equal_committed += 1;
+                            }
+                            if eq.is_some() {
+                                with_committed += 1;
+                            }
+                            if !quiet {
+                                eprintln!("frame {} sha {} line {} committed {:?} at {} steps, {:.2} s", f.k, f.sha256.as_deref().unwrap_or("null").get(..16).unwrap_or(""), &f.line_sha256[..8], eq, f.accepted_steps, f.wall_s);
+                            }
+                            frames_json.push(format!("{{\"k\":{},\"sha256\":{},\"lineSha256\":\"{}\",\"equalsCommitted\":{},\"acceptedSteps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), f.line_sha256, eq.map(|x| x.to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s));
+                        }
+                    }
+                    if res.halt_verified {
+                        halt_verified = true;
+                    }
+                    if res.why.is_some() || res.prefix < res.n {
+                        let w = res.why.clone();
+                        rejected = Some(match w {
+                            Some(w) => format!("{{\"round\":{},\"acceptedSteps\":{},\"check\":{},\"seg\":{},\"step\":{}}}", consume_r, accepted, jstr(&w.check), w.seg, w.step),
+                            None => format!("{{\"round\":{consume_r},\"acceptedSteps\":{accepted},\"check\":\"short\"}}"),
+                        });
+                        break 'outer;
+                    }
+                    consume_r += 1;
+                    let _ = tok_tx.try_send(());
+                    if scanner.frames.len() >= max_frames {
+                        break 'outer;
+                    }
+                }
+                let el = t_start.elapsed().as_secs_f64();
+                if !quiet && el - last_print > 5.0 {
+                    last_print = el;
+                    eprintln!("  accepted {accepted} drafted {drafted} {:.1}M steps/s frames {}", accepted as f64 / el / 1e6, scanner.frames.len());
+                }
+            }
+        }
+        orch_s += tm.elapsed().as_secs_f64();
+        if draft_done && consume_r == next_r {
+            break;
+        }
+    }
+    let wall = t_start.elapsed().as_secs_f64();
+    let all_accepted = rejected.is_none() && accepted == drafted && draft_err.is_none();
+    let title_line = scanner.frames.iter().any(|f| f.line_sha256.starts_with("2e883404"));
+    let stdout_sha = scanner.stdout_hash.hex();
+    // fps over the frames after the first (steady gameplay rate)
+    let fps = if scanner.frames.len() >= 2 {
+        let a = &scanner.frames[0];
+        let b = scanner.frames.last().unwrap();
+        Some((scanner.frames.len() - 1) as f64 / (b.wall_s - a.wall_s))
+    } else {
+        None
+    };
+    let host = format!("{{\"cpus\":{},\"loadavg\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()));
+    let out = format!(
+        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"rawDeltaBytes\":{},\"composedBytes\":{},\"textTail\":{},\"host\":{}}}",
+        jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
+        args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
+        draft_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
+        scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
+        fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()),
+        title_line, stdout_sha.starts_with("f2a03561"), halt_verified, accepted == 97552051,
+        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, verify_s, orch_s, raw_delta_bytes, composed_bytes,
+        jstr(&scanner.text_tail.chars().rev().take(600).collect::<Vec<_>>().into_iter().rev().collect::<String>()), host
+    );
+    println!("{out}");
+    if let Some(j) = args.get("json") {
+        std::fs::write(j, &out).unwrap();
+    }
+    std::process::exit(0);
+}

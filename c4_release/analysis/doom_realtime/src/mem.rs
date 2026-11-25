@@ -1,0 +1,135 @@
+//! Byte-addressed paged memory (64 KiB pages over the 32-bit space); port of web/mem.js.
+//! *[draft -- AI-written, pending review]*
+
+pub const PAGE: usize = 1 << 16;
+
+pub struct PagedMem {
+    pub pages: Vec<Option<Box<[u8]>>>,
+}
+
+impl Default for PagedMem {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PagedMem {
+    pub fn new() -> Self {
+        let mut pages = Vec::with_capacity(PAGE);
+        pages.resize_with(PAGE, || None);
+        PagedMem { pages }
+    }
+    #[inline(always)]
+    pub fn page(&mut self, p: usize) -> &mut [u8] {
+        let slot = unsafe { self.pages.get_unchecked_mut(p & 0xffff) };
+        if slot.is_none() {
+            *slot = Some(vec![0u8; PAGE].into_boxed_slice());
+        }
+        slot.as_mut().unwrap()
+    }
+    #[inline(always)]
+    pub fn get_byte(&self, a: u32) -> u8 {
+        match unsafe { self.pages.get_unchecked((a >> 16) as usize) } {
+            None => 0,
+            Some(pg) => unsafe { *pg.get_unchecked((a & 0xffff) as usize) },
+        }
+    }
+    #[inline(always)]
+    pub fn set_byte(&mut self, a: u32, v: u8) {
+        let pg = self.page((a >> 16) as usize);
+        unsafe { *pg.get_unchecked_mut((a & 0xffff) as usize) = v };
+    }
+    /// little-endian word of bytes a..a+3 (addresses mod 2^32)
+    #[inline(always)]
+    pub fn word(&self, a: u32) -> u32 {
+        let off = (a & 0xffff) as usize;
+        if off <= 0xfffc {
+            match unsafe { self.pages.get_unchecked((a >> 16) as usize) } {
+                None => 0,
+                Some(pg) => u32::from_le_bytes(unsafe { [*pg.get_unchecked(off), *pg.get_unchecked(off + 1), *pg.get_unchecked(off + 2), *pg.get_unchecked(off + 3)] }),
+            }
+        } else {
+            (self.get_byte(a) as u32)
+                | (self.get_byte(a.wrapping_add(1)) as u32) << 8
+                | (self.get_byte(a.wrapping_add(2)) as u32) << 16
+                | (self.get_byte(a.wrapping_add(3)) as u32) << 24
+        }
+    }
+    pub fn write_bytes_raw(&mut self, a: u32, bytes: &[u8]) {
+        for (i, &b) in bytes.iter().enumerate() {
+            self.set_byte(a.wrapping_add(i as u32), b);
+        }
+    }
+    pub fn clone_deep(&self) -> PagedMem {
+        PagedMem { pages: self.pages.clone() }
+    }
+}
+
+/// The draft's memory: one flat lazily-zeroed array over [0, flat_len) plus paged memory
+/// for anything outside it.  Same byte semantics as PagedMem (the draft is untrusted, so
+/// its representation is free).
+pub struct FlatMem {
+    pub flat: Vec<u8>,
+    pub other: PagedMem,
+}
+
+impl FlatMem {
+    pub fn new(flat_len: usize) -> Self {
+        FlatMem { flat: vec![0u8; flat_len], other: PagedMem::new() }
+    }
+    pub fn from_paged(p: &PagedMem, flat_len: usize) -> Self {
+        let mut m = FlatMem::new(flat_len);
+        for (i, pg) in p.pages.iter().enumerate() {
+            if let Some(pg) = pg {
+                for (o, &b) in pg.iter().enumerate() {
+                    if b != 0 {
+                        m.set_byte(((i << 16) | o) as u32, b);
+                    }
+                }
+            }
+        }
+        m
+    }
+    #[inline(always)]
+    pub fn get_byte(&self, a: u32) -> u8 {
+        match self.flat.get(a as usize) {
+            Some(&b) => b,
+            None => self.other.get_byte(a),
+        }
+    }
+    #[inline(always)]
+    pub fn set_byte(&mut self, a: u32, v: u8) {
+        match self.flat.get_mut(a as usize) {
+            Some(b) => *b = v,
+            None => self.other.set_byte(a, v),
+        }
+    }
+    #[inline(always)]
+    pub fn word(&self, a: u32) -> u32 {
+        let i = a as usize;
+        if i + 4 <= self.flat.len() {
+            u32::from_le_bytes(unsafe { *(self.flat.as_ptr().add(i) as *const [u8; 4]) })
+        } else {
+            (self.get_byte(a) as u32)
+                | (self.get_byte(a.wrapping_add(1)) as u32) << 8
+                | (self.get_byte(a.wrapping_add(2)) as u32) << 16
+                | (self.get_byte(a.wrapping_add(3)) as u32) << 24
+        }
+    }
+    #[inline(always)]
+    pub fn set_word(&mut self, a: u32, v: u32) {
+        let i = a as usize;
+        if i + 4 <= self.flat.len() {
+            unsafe { *(self.flat.as_mut_ptr().add(i) as *mut [u8; 4]) = v.to_le_bytes() };
+        } else {
+            for k in 0..4u32 {
+                self.set_byte(a.wrapping_add(k), (v >> (8 * k)) as u8);
+            }
+        }
+    }
+    pub fn write_bytes_raw(&mut self, a: u32, bytes: &[u8]) {
+        for (i, &b) in bytes.iter().enumerate() {
+            self.set_byte(a.wrapping_add(i as u32), b);
+        }
+    }
+}
