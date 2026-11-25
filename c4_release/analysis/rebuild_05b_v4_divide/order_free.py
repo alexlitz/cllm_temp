@@ -159,6 +159,7 @@ class Checker:
         self.nq = 0
         self.verbose = verbose
         self.solver_cache = {}
+        self.no_refine = False
 
     def note(self, fam, ratio, detail):
         r = self.rows.get(fam)
@@ -310,7 +311,7 @@ class Checker:
             e = min(t[2] for t in on)
             tot = sum(t[1] for t in on)
             ratio = float(tot / Fr(2) ** (e + 24))
-            if ratio > 1:
+            if ratio > 1 and not self.no_refine:
                 print(f"  refine {case.name} ch{ch} coarse {ratio:.4f} n={len(on)}", flush=True)
                 tot = self.refine(case, on, L, ch)
                 ratio = float(tot / Fr(2) ** (e + 24))
@@ -575,9 +576,10 @@ def main():
     ap.add_argument("--layers", default="2:24")
     ap.add_argument("--json")
     ap.add_argument("--cases", default="big,small,b0")
+    ap.add_argument("--no-refine", action="store_true", help="interval bounds only (fast; may over-report)")
     a = ap.parse_args()
     lo, hi = map(int, a.layers.split(":"))
-    ck = Checker()
+    ck = Checker(); ck.no_refine = a.no_refine
     t0 = time.time()
     for L in range(lo, hi):
         if L == 2:
