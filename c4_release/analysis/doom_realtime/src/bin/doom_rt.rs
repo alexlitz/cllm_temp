@@ -107,6 +107,52 @@ fn main() {
         return;
     }
 
+    if args.contains_key("bench-verify") {
+        // one verifier thread alone on the first --steps drafted steps (rounds pre-drafted)
+        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        let mut rounds = Vec::new();
+        let mut total = 0u64;
+        let lim = if max_steps == u64::MAX { 50_000_000 } else { max_steps };
+        while total < lim {
+            let r = d.run_round(s, k, lim - total).expect("draft");
+            if r.n == 0 { break; }
+            total += r.n as u64;
+            let h = r.halted;
+            rounds.push(r);
+            if h { break; }
+        }
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        let t0 = Instant::now();
+        let mut acc = 0u64;
+        for (i, r) in rounds.iter().enumerate() {
+            let res = v.verify(r, i == 0);
+            acc += res.prefix as u64;
+            if res.why.is_some() { eprintln!("rejected {:?}", res.why); break; }
+        }
+        let dt = t0.elapsed().as_secs_f64();
+        println!("{{\"benchVerify\":true,\"mode\":{},\"steps\":{},\"accepted\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"loadavg\":{}}}", jstr(&mode), total, acc, dt, acc as f64 / dt, jstr(&loadavg()));
+        return;
+    }
+    if args.contains_key("hist") {
+        // dynamic opcode histogram over the first --steps steps (draft trajectory, untrusted)
+        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        let mut h = vec![0u64; 256];
+        let mut total = 0u64;
+        while total < max_steps {
+            let r = d.run_round(1, k, max_steps - total).expect("draft");
+            if r.n == 0 { break; }
+            let mut pc = r.start[0] as usize;
+            for t in 0..r.n {
+                h[(prog.ops[pc] & 0xff) as usize] += 1;
+                pc = r.states[4 * t] as usize;
+            }
+            total += r.n as u64;
+            if r.halted { break; }
+        }
+        let v: Vec<String> = h.iter().enumerate().filter(|x| *x.1 > 0).map(|(o, c)| format!("\"{o}\":{c}")).collect();
+        println!("{{\"steps\":{total},\"hist\":{{{}}}}}", v.join(","));
+        return;
+    }
     if args.contains_key("draft-only") {
         let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
         let t0 = Instant::now();

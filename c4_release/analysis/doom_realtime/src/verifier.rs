@@ -17,27 +17,37 @@
 
 use crate::fp64::{is_u32, rhe, u32i, Lane, Prog, StepMem, HI_OK};
 use crate::io::{boot_ext, is_io_op, DoomIO, Files, InputLog, IoMem};
-use crate::mem::PagedMem;
+use crate::mem::FlatMem;
 use crate::program::Img;
 use crate::Round;
 use std::sync::Arc;
 
+/// Lane memory: base pages written in place, with an undo log of (address, old byte)
+/// packed as (address << 8) | old.
 pub struct LaneMem {
-    pub pm: PagedMem,
-    pub ua: Vec<u32>,
-    pub uv: Vec<u8>,
+    pub pm: FlatMem,
+    pub undo: Vec<u64>,
     pub bad: bool,
 }
 
 impl LaneMem {
     #[inline(always)]
     fn set(&mut self, a: u32, v: u8) {
-        let pg = self.pm.page((a >> 16) as usize);
-        let o = (a & 0xffff) as usize;
-        let old = unsafe { *pg.get_unchecked(o) };
-        unsafe { *pg.get_unchecked_mut(o) = v };
-        self.ua.push(a);
-        self.uv.push(old);
+        let old = self.pm.replace(a, v);
+        self.undo.push(((a as u64) << 8) | old as u64);
+    }
+    /// four bytes a..a+3 (mod 2^32), little-endian v: the same as four `set` calls in order
+    #[inline(always)]
+    fn set4(&mut self, a: u32, v: u32) {
+        if let Some(old) = self.pm.replace4(a, v) {
+            let a64 = (a as u64) << 8;
+            self.undo.extend_from_slice(&[a64 | old[0] as u64, (a64 + 256) | old[1] as u64, (a64 + 512) | old[2] as u64, (a64 + 768) | old[3] as u64]);
+        } else {
+            self.set(a, v as u8);
+            self.set(a.wrapping_add(1), (v >> 8) as u8);
+            self.set(a.wrapping_add(2), (v >> 16) as u8);
+            self.set(a.wrapping_add(3), (v >> 24) as u8);
+        }
     }
 }
 
@@ -71,10 +81,7 @@ impl StepMem for LaneMem {
             self.set(a, v as u8);
             return;
         }
-        self.set(a, v as u8);
-        self.set(a.wrapping_add(1), (v >> 8) as u8);
-        self.set(a.wrapping_add(2), (v >> 16) as u8);
-        self.set(a.wrapping_add(3), (v >> 24) as u8);
+        self.set4(a, v);
     }
 }
 
@@ -139,7 +146,7 @@ pub struct Verifier {
     pub mem: LaneMem,
     pub lane: Lane,
     pub boot_regs: [f64; 4],
-    boot_ext: String,
+    boot_ext: Option<String>,
     pc_ok: Vec<u8>,
     stamps: Vec<Option<Box<[u32]>>>,
     gen: u32,
@@ -160,7 +167,9 @@ const POP_OPS: [bool; 64] = {
 
 impl Verifier {
     pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog, cells_all: bool, k: Option<usize>) -> Verifier {
-        let mut pm = PagedMem::new();
+        // flat over [0, max(mem_size, stack_top) + 8): the image's whole address range; any
+        // other address goes to the paged part (same byte semantics everywhere)
+        let mut pm = FlatMem::new((img.mem_size as usize).max(img.stack_top as usize) + 8);
         pm.write_bytes_raw(img.data_base, &img.data);
         let mut ok = [0u8; 256];
         for o in 0..30 {
@@ -173,7 +182,6 @@ impl Verifier {
             ok[o] = 1;
         }
         let pc_ok = prog.ops.iter().map(|&o| if (0..256).contains(&o) { ok[o as usize] } else { 0 }).collect();
-        let boot_ext = boot_ext(&log);
         let mut stamps = Vec::with_capacity(65536);
         stamps.resize_with(65536, || None);
         Verifier {
@@ -182,18 +190,22 @@ impl Verifier {
             log,
             k,
             cells_all,
-            mem: LaneMem { pm, ua: Vec::with_capacity(1 << 16), uv: Vec::with_capacity(1 << 16), bad: false },
+            mem: LaneMem { pm, undo: Vec::with_capacity(1 << 16), bad: false },
             lane: Lane::default(),
             boot_regs: [0.0, 0.0, img.stack_top as f64, img.stack_top as f64],
-            boot_ext,
+            boot_ext: None,
             pc_ok,
             stamps,
             gen: 2,
             verified_steps: 0,
         }
     }
-    pub fn boot_ext(&self) -> &str {
-        &self.boot_ext
+    /// computed on first use (as web/verifier.js: keys mode adds input batch 0 after construction)
+    pub fn boot_ext(&mut self) -> String {
+        if self.boot_ext.is_none() {
+            self.boot_ext = Some(boot_ext(&self.log));
+        }
+        self.boot_ext.clone().unwrap()
     }
     pub fn add_input(&mut self, k: u32, bytes: Vec<u8>) {
         if let InputLog::Keys(m) = &mut self.log {
@@ -269,7 +281,7 @@ impl Verifier {
         if round0 {
             let b = self.boot_regs;
             let s = r.start;
-            if s[0] != b[0] || s[1] != b[1] || s[2] != b[2] || s[3] != b[3] || r.ext0 != self.boot_ext {
+            if s[0] != b[0] || s[1] != b[1] || s[2] != b[2] || s[3] != b[3] || r.ext0 != self.boot_ext() {
                 res.why = Some(Why { check: "C0_boot".into(), seg: 0, step: 0 });
                 return res;
             }
@@ -291,8 +303,7 @@ impl Verifier {
             let ext_seed: &str = if i == 0 { &r.ext0 } else { &r.seg_ext[i] };
             let ext_next: &str = if i < s_count - 1 { &r.seg_ext[i + 1] } else { &r.end_ext };
             let mut lane = Lane { pc: seed[0], ax: seed[1], sp: seed[2], bp: seed[3], halted: false, op: -1, alive: false };
-            self.mem.ua.clear();
-            self.mem.uv.clear();
+            self.mem.undo.clear();
             let mut io: Option<DoomIO> = None;
             let mut fail_t: Option<usize> = None;
             let mut why = "";
@@ -405,16 +416,17 @@ impl Verifier {
                 *self.stamp(a) = g;
             }
             if c3 {
-                let un = self.mem.ua.len();
+                let un = self.mem.undo.len();
                 for j in 0..un {
-                    let a = self.mem.ua[j];
+                    let e = self.mem.undo[j];
+                    let a = (e >> 8) as u32;
                     let st = self.stamp(a);
                     let s = *st;
                     if s == g || s == gs {
                         continue;
                     }
                     *st = gs;
-                    if self.mem.pm.get_byte(a) != self.mem.uv[j] {
+                    if self.mem.pm.get_byte(a) != e as u8 {
                         c3 = false;
                         break;
                     }

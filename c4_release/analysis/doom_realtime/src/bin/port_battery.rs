@@ -30,7 +30,7 @@ impl StepMem for WM {
 }
 
 fn main() {
-    let base = std::env::args().nth(1).unwrap_or_else(|| format!("{}/../web_canonical/results/port_battery", env!("CARGO_MANIFEST_DIR")));
+    let base = std::env::args().nth(1).filter(|s| !s.is_empty()).unwrap_or_else(|| format!("{}/../web_canonical/results/port_battery", env!("CARGO_MANIFEST_DIR")));
     let inp = rd(&format!("{base}_in.f64"));
     let words = rd(&format!("{base}_words.f64"));
     let out = rd(&format!("{base}_out.f64"));

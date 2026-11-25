@@ -69,13 +69,36 @@ impl PagedMem {
 /// for anything outside it.  Same byte semantics as PagedMem (the draft is untrusted, so
 /// its representation is free).
 pub struct FlatMem {
-    pub flat: Vec<u8>,
+    pub flat: &'static mut [u8],
     pub other: PagedMem,
+}
+
+/// A zero-filled region that is never written until used: on wasm32 fresh pages from
+/// memory.grow (zero by definition; the allocator's calloc would memset them), natively
+/// alloc_zeroed (lazily zeroed pages from the kernel).  Leaked: these live as long as the
+/// worker / process.
+pub fn zeroed_region(bytes: usize) -> *mut u8 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let pages = bytes.div_ceil(65536).max(1);
+        let old = core::arch::wasm32::memory_grow(0, pages);
+        if old == usize::MAX {
+            panic!("wasm memory.grow failed");
+        }
+        (old * 65536) as *mut u8
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    unsafe {
+        let p = std::alloc::alloc_zeroed(std::alloc::Layout::from_size_align(bytes.max(8), 4096).unwrap());
+        assert!(!p.is_null());
+        p
+    }
 }
 
 impl FlatMem {
     pub fn new(flat_len: usize) -> Self {
-        FlatMem { flat: vec![0u8; flat_len], other: PagedMem::new() }
+        let p = zeroed_region(flat_len);
+        FlatMem { flat: unsafe { std::slice::from_raw_parts_mut(p, flat_len) }, other: PagedMem::new() }
     }
     pub fn from_paged(p: &PagedMem, flat_len: usize) -> Self {
         let mut m = FlatMem::new(flat_len);
@@ -130,6 +153,29 @@ impl FlatMem {
     pub fn write_bytes_raw(&mut self, a: u32, bytes: &[u8]) {
         for (i, &b) in bytes.iter().enumerate() {
             self.set_byte(a.wrapping_add(i as u32), b);
+        }
+    }
+    /// set byte a to v, returning the old byte
+    #[inline(always)]
+    pub fn replace(&mut self, a: u32, v: u8) -> u8 {
+        match self.flat.get_mut(a as usize) {
+            Some(b) => std::mem::replace(b, v),
+            None => {
+                let old = self.other.get_byte(a);
+                self.other.set_byte(a, v);
+                old
+            }
+        }
+    }
+    /// bytes a..a+3 <- v (little-endian), returning the old bytes, if all four are flat
+    #[inline(always)]
+    pub fn replace4(&mut self, a: u32, v: u32) -> Option<[u8; 4]> {
+        let i = a as usize;
+        if i + 4 <= self.flat.len() {
+            let p = unsafe { self.flat.as_mut_ptr().add(i) as *mut [u8; 4] };
+            Some(unsafe { std::ptr::replace(p, v.to_le_bytes()) })
+        } else {
+            None
         }
     }
 }

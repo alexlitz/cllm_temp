@@ -37,12 +37,14 @@ fn u32f(x: f64) -> u32 {
 /// draft.
 pub struct Delta {
     pub addrs: Vec<u32>,
-    stamp: Vec<u32>,
+    stamp: &'static mut [u32],
     gen: u32,
 }
 impl Delta {
     pub fn new(flat_len: usize) -> Delta {
-        Delta { addrs: Vec::with_capacity(1 << 16), stamp: vec![0u32; flat_len / 4 + 1], gen: 1 }
+        let n = flat_len / 4 + 1;
+        let p = crate::mem::zeroed_region(4 * n) as *mut u32;
+        Delta { addrs: Vec::with_capacity(1 << 16), stamp: unsafe { std::slice::from_raw_parts_mut(p, n) }, gen: 1 }
     }
     #[inline(always)]
     pub fn new_segment(&mut self) {
