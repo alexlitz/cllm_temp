@@ -131,7 +131,10 @@ class Sources:
 _VM_HDIM = torch.tensor([2 * d if d < 32 else 2 * (d - 32) + 64 for d in range(G_HD)])
 # host q head h (0..11, kv h//6) -> combined q head (kv group of 7): 0..5 -> 0..5, 6..11 -> 7..12
 _HOST_QHEAD = [h if h < 6 else h + 1 for h in range(H_NQ)]
-Q_SCALE = math.sqrt(2.0)
+# negative controls (EMU05B_ABLATE=no_qscale | no_normhalf): the gate must catch each
+ABLATE = os.environ.get('EMU05B_ABLATE', '')
+Q_SCALE = 1.0 if ABLATE == 'no_qscale' else math.sqrt(2.0)
+VM_NORM = 1.0 if ABLATE == 'no_normhalf' else 0.5
 
 
 def vm_rows_q(nheads):
@@ -147,8 +150,8 @@ def build_layer(src, L, layer):
     gs = slice(G_OFF, G_OFF + G_D)
     if L < G_L:                                          # ---------------- VM layer
         p = f'model.layers.{L}.'
-        sd['input_layernorm.weight'][gs] = src.vm(p + 'input_layernorm.weight') * 0.5
-        sd['post_attention_layernorm.weight'][gs] = src.vm(p + 'post_attention_layernorm.weight') * 0.5
+        sd['input_layernorm.weight'][gs] = src.vm(p + 'input_layernorm.weight') * VM_NORM
+        sd['post_attention_layernorm.weight'][gs] = src.vm(p + 'post_attention_layernorm.weight') * VM_NORM
         rq, rk = vm_rows_q(G_NQ).to(dev), vm_rows_q(G_NKV).to(dev)
         sd['self_attn.q_proj.weight'][rq, gs] = src.vm(p + 'self_attn.q_proj.weight') * Q_SCALE
         sd['self_attn.k_proj.weight'][rk, gs] = src.vm(p + 'self_attn.k_proj.weight')
@@ -196,7 +199,7 @@ def build_embed_and_norm(src):
     E[H_V:, G_OFF:G_OFF + G_D] = src.vm_embed_rows()
     nw = torch.zeros(D, device=src.device)
     nw[:H_D] = src.host('model.norm.weight') * math.sqrt(H_D / D)
-    nw[G_OFF:G_OFF + G_D] = src.vm('model.norm.weight') * 0.5
+    nw[G_OFF:G_OFF + G_D] = src.vm('model.norm.weight') * VM_NORM
     return E, nw
 
 
@@ -372,7 +375,7 @@ def main():
         rep = dict(config=config().to_dict())
     else:
         rep = dict(vm=stage_vm, host=stage_host)[a.stage](a)
-    rep.update(stage=a.stage, device=a.device, host_checkpoint=str(HOST_DIR), vm_sha=V2_SHA,
+    rep.update(ablate=ABLATE, stage=a.stage, device=a.device, host_checkpoint=str(HOST_DIR), vm_sha=V2_SHA,
                combined=dict(hidden=D, layers=L_TOT, q_heads=NQ, kv_heads=NKV, head_dim=HD,
                              ffn=FF, vocab=VOCAB, vm_layers='0..23', host_layers='24..51',
                              vm_dims=f'{G_OFF}..{G_OFF + G_D - 1}', host_dims=f'0..{H_D - 1}'),

@@ -70,6 +70,7 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     if a.rowblock:
         R.install_rowblock(FQ, a.rowblock)
+    R.install_chunked_prefill(SQ, 512)
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 3500)
     vm = FQ.LeanVM(device=a.device, linear='csr' if a.device == 'cpu' else 'dense')

@@ -91,6 +91,19 @@ def install_rowblock(FQ, R):
     FQ.Lin.__call__ = call
 
 
+def install_chunked_prefill(SQ, chunk=512):
+    """Prefill in causal chunks of `chunk` tokens (the lean long-run loop's own prefill shape,
+    CANONICAL_FASTPATHS 'chunked prefill + compaction'); a one-shot prefill of a 20K-token
+    context needs a 20K x 7*20K score matrix per kv group."""
+    def prefill(self, ids, cap):
+        self.vm.reset(1, cap=cap)
+        nxt = None
+        for i in range(0, len(ids), chunk):
+            nxt = self.vm.forward([ids[i:i + chunk]])[0]
+        return nxt
+    SQ.SpecDecoder.prefill = prefill
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--program', default='sum', choices=sorted(programs()))
@@ -123,6 +136,7 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     if a.rowblock:
         install_rowblock(FQ, a.rowblock)
+    install_chunked_prefill(SQ, 512)
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 3000)
     vm = FQ.LeanVM(device=a.device, linear='csr' if a.device == 'cpu' else 'dense')
