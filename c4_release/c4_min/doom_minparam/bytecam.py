@@ -360,11 +360,21 @@ def make_machine_classes():
                 self.core[b].write_word(addr, v)
 
         def bulk_load_pages(self, pages):
-            """Seed from {page_index: bytes} (checkpoint start): set the byte
-            ground truth, then build every cell whose window is nonzero."""
+            """Seed from {page_index: bytes} (checkpoint start): REPLACE the byte
+            ground truth, then build every cell whose window is nonzero.
+
+            The CAM is reset first (pages and cells cleared in place), so the result
+            does not depend on what was stored before: run_machine_bc --resume calls
+            this on a CAM that build() has already loaded with the data image, and
+            the old overlay kept stale cells of data-image windows that are zero in
+            the checkpoint (proof job ca-verify-shim-resume-cex; regression
+            analysis/speculation_all/soundness_regress/shim_resume.py)."""
             for b in range(self.B):
                 core = self.core[b]
                 cells = self._map[b]
+                core.pages.clear()
+                cells.clear()
+                self._key[b][:] = []
                 for k, blob in pages.items():
                     core.pages[k] = bytearray(blob)
                 for k, blob in pages.items():
@@ -491,9 +501,12 @@ def make_machine_classes_fp32():
                 self.core[b].write_word(addr, v)
 
         def bulk_load_pages(self, pages):
+            """REPLACE the lane state with {page_index: bytes} (see the fp64 shim:
+            pages are cleared first, the cell lists are rebuilt from scratch)."""
             for b in range(self.B):
                 core = self.core[b]
                 cells = {}
+                core.pages.clear()
                 for k, blob in pages.items():
                     core.pages[k] = bytearray(blob)
                 for k, blob in pages.items():

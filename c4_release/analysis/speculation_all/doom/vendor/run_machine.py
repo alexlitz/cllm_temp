@@ -26,8 +26,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/"
-                   "speculation-all/hf_release/c4-vm-minflop")
+# this checkout's package (was a hard-coded path into the since-removed worktree
+# speculation-all): vendor -> doom -> speculation_all -> analysis -> c4_release -> repo
+sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "..",
+                                                "hf_release", "c4-vm-minflop")))
 
 from translate import translate_doom  # noqa: E402
 import m2_probe  # noqa: E402

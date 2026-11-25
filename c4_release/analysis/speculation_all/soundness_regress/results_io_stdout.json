@@ -1,0 +1,24 @@
+{
+ "fixed": {
+  "tampered_stdout": "0\n1\n",
+  "honest_stdout": "0\n1\n2\n",
+  "ok": true
+ },
+ "honest": {
+  "stopped": {
+   "stretch": 3,
+   "why": "halted_verified"
+  },
+  "io_accepted": 3,
+  "stdout": "0\n1\n2\n"
+ },
+ "tampered": {
+  "stopped": {
+   "stretch": 2,
+   "why": "C3_end_memory_at_io"
+  },
+  "io_accepted": 2,
+  "accepted": 88,
+  "stdout": "0\n1\n3\n"
+ }
+}
