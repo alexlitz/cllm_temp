@@ -60,7 +60,10 @@ def frame_tokens(st) -> list:
 class Expected:
     """The reference token stream, generated lazily (bounded memory for very long runs)."""
 
-    def __init__(self, code, max_steps, sp0=SH.SEED_SP, keep=1 << 20):
+    def __init__(self, code, max_steps, sp0=SH.SEED_SP, keep=1 << 24):
+        # keep: tokens held for the post-run compare (run_code re-reads from token 0).  Was
+        # 1 << 20: runs past 2 * keep tokens (e.g. own-step addsi, 2.6M) failed the compare
+        # with "draft request behind the buffer" after a complete run.  16M tokens ~ 0.6 GB.
         self.gen = SH.ref_stream(code, max_steps, sp0)
         self.buf, self.base, self.done, self.keep = [], 0, False, keep
         self.last = None

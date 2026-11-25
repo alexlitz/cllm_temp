@@ -1,0 +1,4 @@
+{"target": "addsi", "ops": "full", "frame_tokens": 11000, "rz": "1", "frames": 66649, "halted": false, "termination": "live_set_too_large", "max_kept_frames": 313, "max_context": 19272}
+{"target": "addsi", "ops": "full", "frame_tokens": 18000, "rz": "1", "frames": 74386, "halted": true, "termination": "halt", "max_kept_frames": 320, "max_context": 26272}
+{"target": "addsi", "ops": "full", "frame_tokens": 22000, "rz": "1", "frames": 74386, "halted": true, "termination": "halt", "max_kept_frames": 320, "max_context": 30262}
+{"target": "addsi", "ops": "full", "frame_tokens": 24000, "rz": "1", "frames": 74386, "halted": true, "termination": "halt", "max_kept_frames": 320, "max_context": 32257}

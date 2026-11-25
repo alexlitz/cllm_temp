@@ -29,6 +29,10 @@ TARGETS = {
     'pshli': [('IMM', 7), ('PSH', 0), ('IMM', 65532), ('LI', 0), ('HALT', 0)],
     'addsi': [('IMM', 300), ('PSH', 0), ('IMM', 42), ('SI', 0), ('IMM', 300), ('LI', 0),
               ('HALT', 0)],
+    # larger targets (SELFHOST_05B_LEVELS.md, L5a frontier): a store-bearing countdown loop
+    'cnt2': [('IMM', 2), ('PSH', 0), ('IMM', 1), ('SUB', 0), ('BNZ', 1), ('HALT', 0)],
+    'cnt3': [('IMM', 3), ('PSH', 0), ('IMM', 1), ('SUB', 0), ('BNZ', 1), ('HALT', 0)],
+    'cnt5': [('IMM', 5), ('PSH', 0), ('IMM', 1), ('SUB', 0), ('BNZ', 1), ('HALT', 0)],
 }
 
 

@@ -85,11 +85,14 @@ def entry_ids(A, i: int, ins: isa.Instr) -> List[int]:
             + [A.T_BYTE((int(ins.imm) >> (8 * j)) & 0xFF) for j in range(4)])
 
 
-def paged_prompt(A, code: Sequence[isa.Instr], resident: Sequence[int]) -> List[int]:
+def paged_prompt(A, code: Sequence[isa.Instr], resident: Sequence[int],
+                 input_tokens: Optional[Sequence[int]] = None) -> List[int]:
+    """``input_tokens`` (I/O build, docs/IO_05B.md): the input section, placed between the
+    program entries and SEED exactly as autonomous_qwen05b_io.build_prompt_io places it."""
     ids = [A.T_BOS]
     for i in sorted(resident):
         ids += entry_ids(A, i, code[i])
-    return ids + [A.T_SEED] + A.seed_frame_ids()
+    return ids + list(input_tokens or []) + [A.T_SEED] + A.seed_frame_ids()
 
 
 def _word(A, ids, start):
@@ -167,8 +170,19 @@ class Pager:
 
 def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_frames: int,
               draft: Optional[Callable[[int, int], List[int]]] = None, S: int = 140,
-              max_seconds: float = 1e12, log_every: int = 0, logf=None) -> PagedRun:
-    """draft(n, k): proposed tokens for emitted positions n .. n+k-1 (may be wrong/short)."""
+              max_seconds: float = 1e12, log_every: int = 0, logf=None,
+              input_tokens: Optional[List[int]] = None, input_mem: Optional[Dict[int, int]] = None,
+              request_token: Optional[int] = None,
+              on_request: Optional[Callable[[int], List[int]]] = None) -> PagedRun:
+    """draft(n, k): proposed tokens for emitted positions n .. n+k-1 (may be wrong/short).
+
+    I/O build (opt-in; all None = the plain paged driver): ``input_tokens`` is the input
+    section (a list the driver extends in place), ``input_mem`` the byte memory those rows
+    write (byte -> value; R_Z keeps a zero writer when a non-zero input row holds its byte,
+    else the row would answer instead of the sink).  A frame ending in ``request_token``
+    (T_TOOL_CALL) is a request: ``on_request(frame_index)`` returns the tokens the host
+    appends to the input section, and the context is rebuilt (same rule as a page miss)."""
+    input_mem = input_mem if input_mem is not None else {}
     out = PagedRun()
     t_start = time.monotonic()
     pager = Pager(len(code), cfg, code)
@@ -185,7 +199,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
         def needed(b):
             if cfg.drop_popped_stack and min_sp[0] <= b < cur_sp and b < cfg.stack_hi:
                 return False
-            if cfg.drop_zero_bytes and value.get(b, 1) == 0:
+            if cfg.drop_zero_bytes and value.get(b, 1) == 0 and input_mem.get(b, 0) == 0:
                 return False
             return True
         return {w for b, w in writer.items() if needed(b)}
@@ -230,7 +244,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
             return None, "code_set_too_large"
         pager.resident = pages
         res = pager.indices(pages)
-        prompt = paged_prompt(A, code, res)
+        prompt = paged_prompt(A, code, res, input_tokens)
         ids = prompt + [t for m in context for t in m.ids]
         if FRAME * len(context) + FRAME >= cfg.frame_tokens and not cfg.compact_every:
             return None, "live_set_too_large"
@@ -305,11 +319,17 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
             full = (ctx_len - len(pending) + 1 + FRAME - prompt_len[0] >= cfg.frame_tokens
                     or ctx_len - len(pending) + 1 + 2 * FRAME >= cfg.max_positions)
             forced = bool(cfg.compact_every) and since >= cfg.compact_every
-            if miss or full or forced:
+            req = request_token is not None and meta.ids[-1] == request_token
+            if req:
+                out.requests = getattr(out, "requests", 0) + 1
+                add = list(on_request(k) if on_request else [])
+                input_tokens.extend(add)
+            if miss or full or forced or req:
                 out.page_misses += int(miss)
                 out.discarded_tokens += len(pending)
                 pending = []
-                r, err = rebuild(cur_sp, "miss" if miss else ("full" if full else "forced"))
+                r, err = rebuild(cur_sp, "request" if req else
+                                 ("miss" if miss else ("full" if full else "forced")))
                 if err:
                     out.termination, stop = err, True
                     break
