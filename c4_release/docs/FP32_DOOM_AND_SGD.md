@@ -2,13 +2,15 @@
 
 *[draft — AI-written, pending review]*
 
-Branch `feat/fp32-doom-and-sgd` (worktree `.claude/worktrees/fp32-doom-sgd`, off
-`minflop-canonical` `33b9847f`), 2026-11-24. No stored weight of any canonical package was
+Branch `feat/fp32-doom-and-sgd` (worktree `.claude/worktrees/fp32-doom-sgd`), 2026-11-24/25.
+The branch was started off `minflop-canonical` `33b9847f`. On 2026-11-25 it was **rebased onto
+`628abd6b`**, which contains the speculation-verifier soundness fix (`c2f067ff`,
+`FIX_SPEC_VERIFIER_SOUNDNESS.md`). No stored weight of any canonical package was
 changed. fp32 package used: `release/llmvm-fp32` checkout (`pkg-fp32` worktree, commit
 `218b8934`), `fp32_limb.py` sha256 prefix `cff4d9c3f77cfd8b`.
 
 **Conditions.** One shared workstation (64 logical CPUs, 2× RTX A5000). CPU load average
-was 30–70 throughout (other agents' jobs). Every number below is from a run that
+was 50–160 throughout (other agents' jobs). Every number below is from a run that
 finished; result JSONs record loadavg. Nothing is projected; derived numbers are labelled.
 
 ## 1. llmvm-fp32 Doom under sound speculation
@@ -36,6 +38,38 @@ batched `Fp32LimbFullISAVM` (the shipped fp32 package) in place of the fp64 mach
 - This is the driver-side shim that passed the fp32 gates. The designed fp32 byte cell is
   wrong from 2^24+1 and is not used.
 
+**Verifier versions (which code each run used).**
+
+| verifier | code | runs |
+|---|---|---|
+| **pre-fix** | fp32 port on `33b9847f` (pre-rebase commits `d1286a8f` / `2cc995d3`) | 1a/1c "pre-fix" rows; first negative controls |
+| **fixed** | fp32 port re-applied onto the soundness-fixed verifier (rebased `40f7fb8e`); verifier files unchanged through `55d21bdc` | 1a/1c "fixed" rows (**the verified results**); `-fixedverif` negative controls; `short_round_fp32` |
+
+The pre-fix verifier had the six holes of `FIX_SPEC_VERIFIER_SOUNDNESS.md`. All drafts
+were honest, and both pre-fix runs produced the same accepted steps, I/O steps, stdout,
+title line, frame hashes and end digest as the fixed re-runs. They are kept as records
+only.
+
+**The fixes as applied to the fp32 port:**
+- `LayeredByteMemFp32.write` honours the short-round store mask (`live`).
+- The lane loop sets `live` before every step and turns an I/O-dispatch exception into
+  `C4_io_abort`.
+- The fd seam state uses `fd_path` / `fd_reopen`.
+- `LiteHost` carries the fromhex state.
+- `bytecam.HalfLimbByteCoherentCAM.bulk_load_pages` replaces the lane state instead of
+  overlaying it (fixed upstream).
+
+**New regression: `soundness_regress/short_round_fp32.py`.** It is the fp64 short-round
+regression on `LaneVerifierFp32`, with the shipped fp32 machine + shim as serial truth.
+PASS:
+- The attack is rejected in round 0 (`C3_seam_mem`).
+- Honest short rounds are accepted, 13/13 == serial.
+- The unmasked control accepts the attack and diverges at step 12. So **the pre-fix fp32
+  port did have the hole.**
+
+The fp64 `short_round`, `fromhex` and `fd_ext` regressions still pass on the ported
+`doom_verify.py` / `e1m1_verify.py`.
+
 **Checks.** C0–C6 as for fp64, plus one fp32 addition to C6. A lane's register halves
 must be integers in [0, 2^16) after every step, and so must the address and value halves
 of every store. Without it, `lo = 65536, hi = 0` would compare equal to `hi = 1, lo = 0` in
@@ -46,21 +80,22 @@ always holds the word composed from its bytes. Here the wrap-fixed `bytecam.py` 
 (D1/D2 of `PROOF_BYTE_MEMORY.md`; the C6 domain keeps every access away from the wrap
 anyway).
 
-### 1a. Whole program, boot → HALT, one process (2026-11-24)
+### 1a. Whole program, boot → HALT, one process
 
 `doom_verify.py --machine fp32 --boot --B 1024 --K 200 --workers 8`; CPU, 8 verifier
-processes + the draft in the main process, 1 thread each; load average 53 → 156 during
-the run.
+processes + the draft in the main process, 1 thread each.
 
-| steps | wall | accepted steps/s | I/O steps executed by lanes | result |
-|---|---|---|---|---|
-| **97,552,051 (0 → HALT)** | **1,726 s** | **56,510** | 129,457 | all accepted, HALT verified. Verified stdout (135,377 B, sha `f2a03561…`) == the reference's. Title-frame line sha256 **`2e883404c9eb…`** (== golden). End-state digest `d82cfee4…` == the fp64 run's end-state digest. Worker RSS ≤ 675 MiB, main 1.58 GB |
+| verifier | steps | wall | accepted steps/s | lane I/O steps | result |
+|---|---|---|---|---|---|
+| **fixed (2026-11-25)** | **97,552,051 (0 → HALT)** | **1,393 s** | **70,009** | 129,457 | **all accepted, HALT verified.** Verified stdout (135,377 B, sha `f2a03561…`) == the reference's. Title-frame line sha256 **`2e883404c9eb…`** (== golden). End-state digest `d82cfee4…` == the fp64 run's. Load 77 → 100. Worker RSS ≤ 678 MiB. Verdict line `PROOF_RESULT: PROVEN (TEST)` |
+| pre-fix (2026-11-24, record only) | 97,552,051 | 1,726 s | 56,510 | 129,457 | identical outcome; load 53 → 156 |
 
 - **Start state (C0).** Built by `run_machine_bc.build` with the fp32 adapter: the shipped
   fp32 machine plus shim, loaded from the program image. Its digest `0c400719…` equals the
   plain-bytes reference's boot digest.
 - No checkpoint and no segment seeding.
-- Result: `results_fp32/boot_to_halt_cpu_w8.json`.
+- Results: `results_fp32/fixed_verifier/boot_to_halt_cpu_w8.json` (+ `.log`). Pre-fix:
+  `results_fp32/boot_to_halt_cpu_w8.json`.
 
 Before this run, the longest fp32 Doom executions were 100,000 translated steps (unshimmed)
 and a 14,665-step shimmed window. Derived, not run: at the serial machine's measured
@@ -70,7 +105,10 @@ and a 14,665-step shimmed window. Derived, not run: at the serial machine's meas
 3,909 steps/s. B=1,024: 9,970 steps/s. About 60% of the time is the package's bit-serial
 bitwise and half-limb divmod cells, which run for every op every step.
 
-### 1b. Negative controls (queue `fp32doom-negative-controls`: PASS, 655 s)
+### 1b. Negative controls
+
+Fixed verifier: queue `fp32doom-negative-controls-fixedverif`, PASS, 667 s. Pre-fix:
+`fp32doom-negative-controls`, PASS, 655 s.
 
 The same eight cases as fp64. Windows: the 41.5M checkpoint (300K steps) and the 61.47M
 I/O checkpoint (60K steps). Each tamper is rejected at the predicted step and check:
@@ -86,18 +124,20 @@ I/O checkpoint (60K steps). Each tamper is rejected at the predicted step and ch
 | wrong file offset | C3 I/O at 20,000 |
 | tampered checkpoint | refused (C0) |
 
-Both honest windows were accepted in full. `results_fp32/negative_controls.json`.
+Both honest windows were accepted in full on both verifiers.
+`results_fp32/fixed_verifier/negative_controls.json` (pre-fix: `results_fp32/negative_controls.json`).
 
 ### 1c. E1M1 gameplay (looping image) from boot
 
-Two runs from boot used the same signed-divide translated stream and the same
-input-feed / frame-drain host rules (checked seam state) as the fp64 E1M1 run. Both ran
-on CPU with 10 verifier workers, B = 1024, K = 200.
+All runs start from boot. They use the same signed-divide translated stream and the
+same input-feed / frame-drain host rules (checked seam state, now including the fromhex
+state) as the fp64 E1M1 run. CPU, 10 verifier workers, B = 1024, K = 200.
 
-| run | steps (from boot) | wall | accepted steps/s | lane I/O steps | frames | result |
-|---|---|---|---|---|---|---|
-| **`--frames 12`** | **434,585,600** | **4,832 s** | **89,937** | 1,541,525 | **12** | all accepted; **12/12 frame hashes == the committed c4vm32 reference**; verified stdout == draft |
-| `--frames 16 --max-draft-wall 5400` (earlier) | 359,014,400 | 5,451 s | 65,866 | 1,028,557 | 8 | all accepted; 8/8 == committed; draft stopped by its wall budget |
+| verifier | run | steps (from boot) | wall | accepted steps/s | lane I/O steps | frames | result |
+|---|---|---|---|---|---|---|---|
+| **fixed (2026-11-25)** | **`--frames 12`** | **434,585,600** | **4,759 s** | **91,327** | 1,541,525 | **12** | **all accepted; 12/12 frame hashes == the committed c4vm32 reference**; verified stdout == draft; load 77 → 116 |
+| pre-fix (record only) | `--frames 12` | 434,585,600 | 4,832 s | 89,937 | 1,541,525 | 12 | identical outcome |
+| pre-fix (record only) | `--frames 16 --max-draft-wall 5400` | 359,014,400 | 5,451 s | 65,866 | 1,028,557 | 8 | all accepted; 8/8 == committed; the draft stopped at its wall budget |
 
 - **The 12 frames are the fp64 run's 12 frames, with the same hashes:**
   - Frame 0 is `615cc11b…`.
@@ -106,16 +146,18 @@ on CPU with 10 verifier workers, B = 1024, K = 200.
     after key input.
 
   So the check covers 6 distinct pictures, 4 of them after input.
-- **Timing (12-frame run, wall time at which a frame's round was verified):** frame 0 at
-  2,345 s (224.7M steps). Later frames followed every 180–385 s, about 19.1M steps each.
-- **Conditions.** Load average 81 → 145. The single Python draft ran at 147K steps/s and
-  was close to the verifier rate. Worker RSS ≤ 596 MiB.
+- **Timing (fixed run):** frame 0's round was verified at 2,497 s (224.7M steps); each
+  later frame took about 19.1M steps.
+- **Conditions.** The single Python draft ran at 135K steps/s, close to the verifier rate.
+  Worker RSS ≤ 753 MiB.
 - **Boot state.** Built by the fp32 adapter; its digest equals the reference's
   (`32099ee3…`).
-- Results: `results_fp32/e1m1_boot_12frames_w10.json` and `e1m1_boot_frames_w10.json`
-  (each with a `.log`).
+- Results: `results_fp32/fixed_verifier/e1m1_boot_12frames_w10.json` (+ `.log`). Pre-fix:
+  `results_fp32/e1m1_boot_12frames_w10.json` and `e1m1_boot_frames_w10.json`.
 
-**E1M1 negative controls** (queue `fp32doom-e1m1-negative-controls`: PASS, 1,278 s). The
+**E1M1 negative controls.** Fixed verifier: queue
+`fp32doom-e1m1-negative-controls-fixedverif`, PASS, 842 s. Pre-fix:
+`fp32doom-e1m1-negative-controls`, PASS, 1,278 s. The
 first 1M steps from boot are accepted when honest. Each tamper is rejected at the
 predicted step and check:
 
@@ -125,7 +167,8 @@ predicted step and check:
 | wrong pending input byte at a seam | C3_seam_io at 600,000 |
 | wrong frame count at a seam | C3_seam_io at 800,000 |
 
-These are the same rejections as fp64. Result: `results_fp32/e1m1_negative_controls.json`.
+These are the same rejections as fp64, on both verifiers. Result:
+`results_fp32/fixed_verifier/e1m1_negative_controls.json`.
 
 ## 2. llmvm-fp32: the SGD-stable construction on the limb machine
 
@@ -243,18 +286,20 @@ PLACEHOLDER_05B
 *Proposals only; the shared files were not edited.*
 
 **FEATURE_MATRIX, row "Doom", llmvm-fp32 cell — append:**
-> **2026-11-24: whole Doom program from boot to HALT in ONE process under sound
-> speculate-and-verify: 97,552,051 steps, all accepted by the shipped fp32 machine**
+> **2026-11-25 (fixed verifier, after `c2f067ff`): whole Doom program from boot to HALT in
+> ONE process under sound speculate-and-verify: 97,552,051 steps, all accepted by the
+> shipped fp32 machine**
 > (`Fp32LimbFullISAVM._fetch/_neural_step` per lane). HALT verified. Stdout (135,377 B,
 > sha `f2a03561`) == reference. Title line `2e883404`. End-state digest == the fp64 run's.
-> 1,726 s wall (56.5K accepted steps/s, CPU, 8 workers, load 53–156). Byte-coherent memory
+> 1,393 s wall (70.0K accepted steps/s, CPU, 8 workers, load 77–100). Byte-coherent memory
 > per lane (driver-side shim; one shim assumption argued, not proven).
 > `results_fp32/boot_to_halt_cpu_w8.json`.
 >
 > **GAMEPLAY — the looping E1M1 image from boot, 12 frames**, every step verified by the
 > fp32 machine: 434,585,600 steps, 12/12 frames == committed c4vm32 hashes (frames 8–11
-> after key input), stdout equal, 4,832 s (89.9K steps/s, CPU, 10 workers, load 81–145). Negative controls PASS (queues `fp32doom-negative-controls`,
-> `fp32doom-e1m1-negative-controls`). `FP32_DOOM_AND_SGD.md` §1.
+> after key input), stdout equal, 4,759 s (91.3K steps/s, CPU, 10 workers, load 77–116).
+> Negative controls PASS on the fixed verifier (queues
+> `fp32doom-negative-controls-fixedverif`, `fp32doom-e1m1-negative-controls-fixedverif`). `FP32_DOOM_AND_SGD.md` §1.
 
 **FEATURE_MATRIX, row "SGD-stable", llmvm-fp32 cell — replace "same construction family,
 not yet applied" with:**
