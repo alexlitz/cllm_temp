@@ -26,3 +26,7 @@ rc=0 2026-11-25T11:03:52-05:00 q05b_v3_c88_3prog_b1_vs_package_gpu
 === 2026-11-25T11:03:52-05:00 q05b_v3v4b_c88_3prog_b1_vs_package_gpu (try 1): --stage gate --set corpus88 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --ids 425 1046 775 --batch 1 --graph --S 140 --compare-plain 3 --plain-device cuda:0 --compare-lean 3
 rc=0 2026-11-25T11:12:10-05:00 q05b_v3v4b_c88_3prog_b1_vs_package_gpu
 === 2026-11-25T11:12:10-05:00 q05b_v2_c1096_beyondwindow_longrun_gpu (try 1): --stage longrun --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --S 140 --compact-tokens 9000 --max-steps 20000 --verbose
+rc=0 2026-11-25T11:58:28-05:00 q05b_v2_c1096_beyondwindow_longrun_gpu
+=== 2026-11-25T11:58:28-05:00 q05b_v3_c1096_beyondwindow_longrun_gpu (try 1): --stage longrun --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --S 140 --compact-tokens 9000 --max-steps 20000 --verbose
+rc=0 2026-11-25T12:45:10-05:00 q05b_v3_c1096_beyondwindow_longrun_gpu
+=== 2026-11-25T12:45:10-05:00 q05b_v3v4b_c1096_beyondwindow_longrun_gpu (try 1): --stage longrun --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --S 140 --compact-tokens 9000 --max-steps 20000 --verbose
