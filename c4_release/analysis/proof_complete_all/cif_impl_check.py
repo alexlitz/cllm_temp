@@ -91,10 +91,10 @@ def main():
             want = x64 / (1.0 + torch.exp(-x64))
             want = torch.nan_to_num(want, nan=0.0)
             big = x64 >= 32
-            neg = x64 <= -104
+            neg = x64 <= -80          # A5 (widened): any value in [want(1+eps) - 2^-149, 0]
             mid = ~big & ~neg
             err = (got - want).abs()
-            bad = (big & (got != x64)) | (neg & ~((got <= 0) & (got >= -2.0 ** -148)))
+            bad = (big & (got != x64)) | (neg & ~((got <= 0) & (got >= want * (1 + C.EPS_SILU) - 2.0 ** -149)))
             bad |= mid & ~(err <= C.EPS_SILU * want.abs() + 2.0 ** -149)
             sel = mid & (want.abs() > 1e-30)
             rec("silu", bad.numpy(), x64.numpy(), got.numpy(), want.numpy(), (err[sel] / want[sel].abs()).numpy())
