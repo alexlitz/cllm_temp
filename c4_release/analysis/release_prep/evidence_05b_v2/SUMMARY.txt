@@ -1,0 +1,20 @@
+Summary recomputed 2026-11-25 from ~/c4_runs/rebuild_05b_v2/gates4 (v2 weights 8306321d).
+lean 1096 shards (no compaction): 1082/1088 runs exact, 1088 distinct programs, 1,789,028 tokens, longest 25,796
+lean longrun beyond window (compaction): 8/8 runs exact, 8 distinct programs, 1,030,408 tokens, longest 292,916
+lean age-limit 6 (compaction): 6/6 runs exact, 6 distinct programs, 144,696 tokens, longest 25,796
+literal-loop sample: 338/338 runs exact, 176 distinct programs, 174,603 tokens, longest 3,886
+lean corpus88 CPU: 88/88 runs exact, 88 distinct programs, 130,218 tokens, longest 15,786
+  728 rec_fib_3: fib(10): exact=True tokens=111,476 compactions=16 max_context=8985
+  738 rec_fib_13: fib(8): exact=True tokens=42,176 compactions=5 max_context=8985
+  732 rec_fib_7: fib(10): exact=True tokens=111,476 compactions=16 max_context=8985
+  743 rec_fib_18: fib(9): exact=True tokens=68,636 compactions=9 max_context=8985
+  734 rec_fib_9: fib(12): exact=True tokens=292,916 compactions=46 max_context=8985
+  745 rec_fib_20: fib(10): exact=True tokens=111,476 compactions=16 max_context=8985
+  737 rec_fib_12: fib(10): exact=True tokens=111,476 compactions=16 max_context=8985
+  747 rec_fib_22: fib(11): exact=True tokens=180,776 compactions=27 max_context=8985
+  727 rec_fib_2: fib(7): exact=True tokens=25,796 compactions=3 max_context=8985
+  730 rec_fib_5: fib(7): exact=True tokens=25,796 compactions=3 max_context=8985
+  735 rec_fib_10: fib(7): exact=True tokens=25,796 compactions=3 max_context=8985
+  741 rec_fib_16: fib(7): exact=True tokens=25,796 compactions=3 max_context=8985
+  746 rec_fib_21: fib(6): exact=True tokens=15,716 compactions=1 max_context=8985
+  749 rec_fib_24: fib(7): exact=True tokens=25,796 compactions=3 max_context=8985
