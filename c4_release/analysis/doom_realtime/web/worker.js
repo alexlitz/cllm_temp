@@ -2,19 +2,25 @@
 // *[draft -- AI-written, pending review]*
 import { loadC4img, translate } from "./program.js";
 import { Draft as JsDraft } from "./draft.js";
-import { Draft as WasmDraft } from "./draft_wasm.js";
-import { Verifier } from "./verifier.js"; // WebAssembly (doom_rt.wasm)
 import { batchForFrame } from "./doom_io.js";
 
+// Browser: the WebAssembly modules load with top-level await, and a message that arrives
+// before self.onmessage is set would be lost -- so buffer from the first moment and import
+// the wasm-backed modules dynamically.
+const early = [];
 let post, onMsg;
 if (typeof self !== "undefined" && typeof self.postMessage === "function" && typeof window === "undefined") {
+  self.onmessage = (e) => early.push(e.data);
   post = (m, t) => self.postMessage(m, t || []);
-  onMsg = (f) => { self.onmessage = (e) => f(e.data); };
+  onMsg = (f) => { self.onmessage = (e) => f(e.data); for (const m of early.splice(0)) f(m); };
 } else {
   const { parentPort } = await import("node:worker_threads");
   post = (m, t) => parentPort.postMessage(m, t || []);
   onMsg = (f) => parentPort.on("message", f);
 }
+
+const { Draft: WasmDraft } = await import("./draft_wasm.js");
+const { Verifier } = await import("./verifier.js"); // WebAssembly (doom_rt.wasm)
 
 let role = null, draft = null, ver = null, cfg = null;
 let inputLog = new Map();
