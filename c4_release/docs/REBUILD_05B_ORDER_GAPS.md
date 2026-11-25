@@ -16,7 +16,32 @@ The weight fixes are **opt-in**:
 
 ## Short answer
 
-@@SHORT@@
+* **Gap 1, MUL: fixed and proven.**
+  * The operand bits were never the problem; they are exact. The radius is born in the soft MUL_EN
+    and the soft products, and the carry chain doubles it.
+  * Fix `mul` re-expresses the L8/L10/L11–L18 MUL units as the v4 divide's exact predicates and
+    integer-offset steps, in the same slots.
+  * `ogmul-mul-order-free` **PROVEN**: every MUL accumulator is exact in every fp32 order incl. FMA,
+    and a·b mod 2^32 is correct for all 32-bit a, b. `ogmul-npz-provenance` **PROVEN**.
+  * `mul_wrap` and `mul_0` now certify.
+* **Gap 3, prompt-row blow-up: certifier looseness, closed.**
+  * The source is the L2 `fetch_imm` CAM on prompt rows. It is a near-tie soft mix, which the
+    interval rule did not bound by its convex hull.
+  * New sound CIF lemma HULL. `if_var_0` (425) goes from 491/491 failing to 489/491 certified;
+    `div_1` (151) is certified.
+* **Gap 2, `chained` 196–199: localised. Not certifiable on v4's memory CAM, and the cause is real.**
+  * It is a latest-wins read at gap 105 between two same-address store keys. The decision rests on
+    the key address phases.
+  * Lemmas UNI and CLR plus the weight fix `memkey` cut the key-phase radius about 70×, from 1e-3
+    to 1.4e-5.
+  * What remains is the summation-order freedom of the 1,305-term L9 position spline, about ±250
+    nats per key score against about 100 nats of recency. That is a genuine sensitivity of F, not
+    certifier looseness.
+  * Closing it needs v5's exact phase codes or eviction. No token flip is known (memory battery exact).
+* **Proposed next version:** `build(version=4, fixes=('mul',))`, a7339143. Gates so far: 464/464,
+  5,200/5,200, edge 20,402/20,402, corpus88 88/88, I/O 5/5 + 5/5 + 2/2, rec_fib 2/2 so far. Corpus
+  1,096, the remaining rec_fib/loop programs and the self-host one-liner are still running (§5).
+  `memkey` stays a research opt-in: it closes no gap by itself.
 
 ## 1. Gap 1 — MUL (`mul_wrap`): localised, fixed, proven
 
@@ -61,7 +86,7 @@ Here t = 128·MUL_COL[c] + 128·MUL_CARRY[c−1] is an exact integer.
 |---|---|---|
 | `ogmul-npz-provenance` | **PROVEN** (80 s) | `og_mul.sparse.npz` == a fresh `build(version=4, fixes=('mul',))`, 581 arrays |
 | `ogmul-mul-order-free` | **PROVEN** (227 s) | every MUL accumulator is exact in every fp32 summation order incl. FMA, and the recurrence gives a·b mod 2^32, for all 32-bit a, b (details below) |
-| `ogmul-tf-mul-orders` | @@TFMUL@@ | teacher-forced MUL battery (225 edge pairs, 256 random, a MUL/SHL/SHR chain) under CSR / COO / reversed COO (BATTERY) |
+| `ogmul-tf-mul-orders` | queued | teacher-forced MUL battery (225 edge pairs, 256 random, a MUL/SHL/SHR chain) under CSR / COO / reversed COO (BATTERY) |
 | local CIF `mul_wrap` | **certified** (min margin 7.56e6; 176/176 positions; v4: 65 positions failed) | `results` in `~/c4_runs/order_gaps/cif_mulwrap_og.json` |
 
 `mul_order_free.py` reads every unit from the sparse export (nothing retyped) and checks:
@@ -243,11 +268,54 @@ sums are about 1.
 
 ## 4. Certification results on the fixed build
 
-@@CERT@@
+CIF certifier at commit f95c72f3, which has lemmas UNI, CLR and HULL; opt-outs are
+`CIF_NO_UNIFORM_EXACT`, `CIF_NO_EXACT_CLEAR` and `CIF_NO_HULL`. Weights a7339143.
+
+**Local runs** (per-program; not queue jobs):
+
+| program | positions | result |
+|---|---|---|
+| divgate `mul_wrap` | 176 | **certified** (v4: 65 failed) |
+| divgate `chained` | 281 | 277 certified; 196–199 fail (memory read, §3) |
+| corpus88 100 `mul_0` | 176 | **certified** (v2: 111–112 failed) |
+| corpus88 151 `div_1` | 176 | **certified** |
+| corpus88 425 `if_var_0` | 491 | 489 certified; 336–337 fail (memory read) |
+| corpus88 875 `expr_mod_0` | 281 | 280 certified; 196 fails (memory read) |
+| corpus88 550 `func_identity_0` (v4 + mul + memkey) | 386 | 342 certified; 44 fail (STK memory reads) |
+| box check (psh_add, si_li × CSR/COO/reversed COO) | all residuals and logits | **inside the boxes** (TEST) |
+
+**Queue jobs** (submitted; all use weights a7339143 and the certifier above):
+
+* `ogmul-cif-divgate-{0..3}of4` — the 34-program divide gate;
+* `ogmul-cif-divmod-{0..7}of8` — the 128-program edge grid;
+* `ogmul-cif-c88-short-{0..15}of16` — corpus88 ≤ 5,000 tokens;
+* `ogmul-cif-box-check` (TEST).
+
+At the time of writing they are still pending in the shared queue (about 120 jobs ahead). The
+per-program results will be in `analysis/rebuild_05b_order_gaps/results/` and in the job logs.
+
+For comparison: v2 r3 certified 21/34 divgate, 78/128 edge grid and 31/48 logged corpus88 programs.
+On v4 the CIF certifies the 128-program edge grid in all 8 shards; the remaining divgate failures
+there were `mul_wrap` (fixed here) and `chained` (memory read).
 
 ## 5. Gates on the fixed build
 
-@@GATES@@
+All gates run on `og_mul.sparse.npz` = `build(version=4, fixes=('mul',))`, sha a7339143. Every
+emitted token is compared with the reference VM. Outputs are in `~/c4_runs/order_gaps/gates/` and
+`~/c4_runs/order_gaps/io/`.
+
+| gate | result |
+|---|---|
+| GPU 464 former step-2 failures (`run_vm_divmod_battery`, header records `fixes: [mul]`) | **464/464** |
+| GPU fresh battery seed 20261125 (2,000 uniform + 600 log-uniform × DIV/MOD) | **5,200/5,200** |
+| GPU edge set (10,201 pairs × DIV/MOD) | **20,402/20,402** |
+| GPU corpus88, lean lanes runner | **88/88**, 130,218 tokens, 3,718/3,718 steps |
+| teacher-forced MUL battery (242 programs, CSR) | **42,907/42,907 positions** (local); 3-order queue job `ogmul-tf-mul-orders` queued |
+| I/O on top: `build_io('neural')` 80880163, `build_io('tool')` e8e76e64 | both build; asm **5/5** lean and **5/5** stock HF; tool_hello + tool_missing **2/2** (stdout = reference) |
+| GPU corpus 1,096 lean, short (≤ 9,000 tokens) / long | running (`~/c4_runs/order_gaps/gates/gpu_A.sh` → `lean_1096_short_gpu.json`, `lean_1096_long_gpu.json`) |
+| rec_fib six + pshgap + loops > 30K, literal lean loop without compaction (GPU) | running (`~/c4_runs/order_gaps/gates/gpu_B.sh` → `programs_lean_gpu.json`); so far c1096:727 and c1096:730 exact (25,796 tokens each). The CPU variants are queued as `ogmul-recfib-lean-cpu-{a,b}` |
+| self-host one-liner compile | queued after the 1,096 run in `~/c4_runs/order_gaps/gates/gpu_A.sh` (`cc_oneliner_gpu.json`) |
+| v4 reproduces: `build(version=4)` with no fixes | `3528187f` (unchanged) |
 
 ## 6. Coordination with v5 (`rebuild/05b-v5-unbounded`)
 
