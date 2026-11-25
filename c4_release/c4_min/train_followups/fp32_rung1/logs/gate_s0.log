@@ -1,0 +1,2 @@
+{"programs": 137, "ok": 137, "steps": 9797, "steps_exact": 9797, "cam_cell_ok": true, "wall_s": 1396.3, "n_fails": 0, "PASS": true, "theta": "rung1fp32_masked_seed0.json", "shard": "0/8"}
+PROOF_RESULT: PROVEN 137/137 programs (shard 0/8), 9797/9797 steps equal to the shipped fp32 machine
