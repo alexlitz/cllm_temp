@@ -1063,7 +1063,8 @@ def main():
                 ok, info = fn()
             except Exception as e:
                 ok, info = False, {"error": str(e)[:200]}
-            return {"mutant": name, "rejected": not ok}
+            how = info.get("error") or str({k: v for k, v in info.items() if k != "wall_s"})[:300]
+            return {"mutant": name, "rejected": not ok, "how": how}
         muts = []
         W64, R64 = FW.SortedWholeCAMMemory.write, FW.SortedWholeCAMMemory.read
         muts.append(neg("fp64 first-write-wins", lambda: prove_cam64(
