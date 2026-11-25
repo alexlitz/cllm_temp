@@ -189,7 +189,7 @@ RoPE reach limit (memory horizon above).
 | `mpframes-fp64-recip-bound` | **PROVEN** | stored-constant error 2.9·10⁻¹⁴, dot error 3.2·10⁻¹², RECIP relative error ≤ 1.3·10⁻¹¹, \|a·RECIP − a/b\| ≤ 0.055 < ½ for all a, b < 2^32; b = 0 → Q0 = 0 |
 | `mpframes-fp64-stepcore-z3-r3` | **PROVEN** (905 s) | all 30 wired opcodes equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells; negative controls ADD-as-SUB, PSH-no-store, LT-unsigned, JSR-ret-pc refuted. (Earlier submissions withdrawn while the checker was being completed; the weights never changed.) |
 | `mpframes-fp32-stepcore-z3-r3` | INCONCLUSIVE overall; **28/30 opcodes PROVEN** (every opcode except DIV, MOD) with float32 exactness (6,148 s) | the DIV/MOD round goals timed out (Z3 `unknown`, round 4/5) |
-| `mpframes-fp32-stepcore-z3-r5-divmod` | PROOF_R5 | DIV and MOD: every one of the 32 rounds (floor lemmas + div-free goals, case split on the compare), assembly, dispatch, float32 exactness; negative controls. Same weights; only the DIV/MOD checker changed. Local run: PROVEN (DIV 438 s, MOD 540 s) |
+| `mpframes-fp32-stepcore-z3-r5-divmod` | **PROVEN** (1278 s) | DIV and MOD: every one of the 32 rounds (floor lemmas + div-free goals, case split on the compare), assembly, dispatch, float32 exactness; negative controls. Same weights; only the DIV/MOD checker changed. Together with r3: all 30 opcodes PROVEN for fp32. |
 
 Negative controls (in the step-core jobs): ADD specified as SUB, PSH without its store,
 LT unsigned, JSR storing PC instead of PC+1 — each must produce a counterexample.

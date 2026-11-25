@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp32-stepcore-z3-r5-divmod",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp32 machine (commit b3cac10f; weights identical to build 6844352e): DIV and MOD step-row cells give the reference next frame for ALL 32-bit inputs: each of the 32 long-division rounds proven for every normalised remainder r < b (float32 exactness obligations included), assembly proven (DIV = b==0 ? 0 : q, MOD = b==0 ? 0 : r), dispatch and other frame fields proven with float32 exactness on live cells; negative controls refuted. Complements mpframes-fp32-stepcore-z3-r3 (the other 28 opcodes PROVEN there; only the DIV/MOD checker changed since)",
+ "method": "Z3",
+ "domain": "all 2^32 values of every register/immediate/memory read; DIV and MOD",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-b3cac10f/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_alu.py --kind fp32 --ops DIV,MOD --timeout 600 --negative",
+ "threads": 1,
+ "timeout_s": 3600,
+ "mem_gb": 5,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp32 step core: 2 opcodes (DIV,MOD) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral); negative controls refuted: ADD-as-SUB,PSH-no-store,LT-unsigned,JSR-ret-pc",
+ "exit": 0,
+ "wall_s": 1277.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp32-stepcore-z3-r5-divmod.log",
+ "finished": "2026-11-25 01:53:06"
+}
