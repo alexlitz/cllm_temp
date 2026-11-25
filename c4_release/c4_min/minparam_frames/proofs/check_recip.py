@@ -44,9 +44,10 @@ def gamma(n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.parse_args()
+    ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
+    args = ap.parse_args()
     from c4_min.minparam_frames import fp64 as M
-    spec = M.build()
+    spec = M.build(io=args.io) if args.io else M.build()
     units = [u for L in spec.sub[1::2] for u in L]
     pwl = [u for u in units if u.role == "ln_pwl"]
     sink = [u for u in units if u.role == "recip_sink"]
