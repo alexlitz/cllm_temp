@@ -219,6 +219,23 @@ def _ge_s32_halves(ahi, alo, bhi, blo):
 # (works per-lane) and composes to CUDA.  The half-keyed compare (no >2^17 scalar)
 # is unchanged, so the datapath stays fp32-EXACT.
 # =========================================================================== #
+def sign_magnitude_halves(hi, lo):
+    """(s, |x| hi, |x| lo) for a 32-bit word as halves: s = [hi >= 2^15] (bit 31), |x| =
+    s ? (0 - x) mod 2^32 : x via the half-limb borrow subtractor (2^31 -> 2^31).  fp32-exact
+    (every intermediate a half < 2^17)."""
+    z = torch.zeros_like(hi)
+    s = hi >= 32768.0
+    nh, nl = _sub32_halves(z, z, hi, lo)
+    return s, torch.where(s, nh, hi), torch.where(s, nl, lo)
+
+
+def sign_restore_halves(hi, lo, n):
+    """n ? (0 - y) mod 2^32 : y for a word y as halves (n a bool lane), same subtractor."""
+    z = torch.zeros_like(hi)
+    nh, nl = _sub32_halves(z, z, hi, lo)
+    return torch.where(n, nh, hi), torch.where(n, nl, lo)
+
+
 class HalfLimbCAMMemory:
     """Per-lane address-keyed KV write-log with 32-bit addrs/vals as 16-bit halves.
 
@@ -797,19 +814,11 @@ class Fp32LimbFullISAVM:
         fold is the unsigned cell."""
         vhi = _fold16(vhi); vlo = _fold16(vlo)
         dhi = _fold16(dhi); dlo = _fold16(dlo)
-        z = torch.zeros_like(vhi)
-        sv = vhi >= 32768.0
-        sd = dhi >= 32768.0
-        nvh, nvl = _sub32_halves(z, z, vhi, vlo)
-        ndh, ndl = _sub32_halves(z, z, dhi, dlo)
-        avh, avl = torch.where(sv, nvh, vhi), torch.where(sv, nvl, vlo)
-        adh, adl = torch.where(sd, ndh, dhi), torch.where(sd, ndl, dlo)
+        sv, avh, avl = sign_magnitude_halves(vhi, vlo)
+        sd, adh, adl = sign_magnitude_halves(dhi, dlo)
         qh, ql, rh, rl = self._divmod_halves(avh, avl, adh, adl, _MASK32)
-        nq = sv ^ sd
-        nqh, nql = _sub32_halves(z, z, qh, ql)
-        nrh, nrl = _sub32_halves(z, z, rh, rl)
-        qh, ql = torch.where(nq, nqh, qh), torch.where(nq, nql, ql)
-        rh, rl = torch.where(sv, nrh, rh), torch.where(sv, nrl, rl)
+        qh, ql = sign_restore_halves(qh, ql, sv ^ sd)
+        rh, rl = sign_restore_halves(rh, rl, sv)
         qmh, qml = _mask_halves(qh, ql, m)
         rmh, rml = _mask_halves(rh, rl, m)
         return qmh, qml, rmh, rml
