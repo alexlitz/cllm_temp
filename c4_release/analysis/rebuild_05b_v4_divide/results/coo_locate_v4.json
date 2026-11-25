@@ -1,0 +1,32 @@
+{
+ "programs": 34,
+ "orders": {
+  "csr": {
+   "positions": 6089,
+   "wrong": 0,
+   "min_margin": 6510864.0,
+   "by_op": {},
+   "by_field": {},
+   "list": [],
+   "seconds": 58.4
+  },
+  "coo": {
+   "positions": 6089,
+   "wrong": 0,
+   "min_margin": 6510864.0,
+   "by_op": {},
+   "by_field": {},
+   "list": [],
+   "seconds": 53.5
+  },
+  "coo_rev": {
+   "positions": 6089,
+   "wrong": 0,
+   "min_margin": 6510864.0,
+   "by_op": {},
+   "by_field": {},
+   "list": [],
+   "seconds": 58.5
+  }
+ }
+}
