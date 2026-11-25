@@ -203,7 +203,7 @@ def main():
     ap.add_argument("--eval-long", action="store_true")
     args = ap.parse_args()
     dev = torch.device(args.device)
-    tag = f"{args.arm}_seed{args.seed}" + (f"_L{args.layers}H{args.hidden}" if args.arm == "proxy" else "") + ("_cpu" if args.device == "cpu" else "")
+    tag = f"{args.arm}_seed{args.seed}" + (f"_L{args.layers}H{args.hidden}" if args.arm == "proxy" else "") + ("_cpu" if args.device == "cpu" else "") + (f"_lr{args.lr:g}" if args.lr and args.arm == "masked" else "")
     outj = HERE / "results" / f"rung2_{tag}.json"
     ckpt = Path(os.environ.get("C4_RUNG2_CKPT", "/home/alexlitz/c4_runs/train_from_random")) / f"{tag}.pt"
     ckpt.parent.mkdir(parents=True, exist_ok=True)

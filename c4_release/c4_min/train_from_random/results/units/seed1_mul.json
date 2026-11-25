@@ -1,0 +1,103 @@
+{
+ "units": {
+  "mul": {
+   "unit": "mul",
+   "exact": true,
+   "restarts_used": 4,
+   "rounds": 6,
+   "wall_s": 80.9,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.9266124566570432,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart1",
+     "loss": 0.9227996710565846,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart2",
+     "loss": 0.991834311593437,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart3",
+     "loss": 1.4771335464610341e-05,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r3-snap_refit0",
+     "ok": true,
+     "tries": 453
+    },
+    {
+     "phase": "r3-cegis0",
+     "ste_loss": 1.6552363411177816e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "mul.wH": 65536.0,
+  "mul.wd": 0.0625,
+  "mul.wg": 0.25,
+  "mul.wu": 64.0
+ },
+ "init": {
+  "mul.wu": 0.5221342316351255,
+  "mul.wg": 0.5709635879706714,
+  "mul.wd": -0.4169670711732042,
+  "mul.wH": 1.3932484396370568
+ },
+ "log": [
+  {
+   "t": 16.0,
+   "msg": "mul: restart 0 continuous done",
+   "loss": 0.9266124566570432,
+   "exact_without_snap": false
+  },
+  {
+   "t": 29.1,
+   "msg": "mul: restart 1 continuous done",
+   "loss": 0.9227996710565846,
+   "exact_without_snap": false
+  },
+  {
+   "t": 44.6,
+   "msg": "mul: restart 2 continuous done",
+   "loss": 0.991834311593437,
+   "exact_without_snap": false
+  },
+  {
+   "t": 56.1,
+   "msg": "mul: restart 3 continuous done",
+   "loss": 1.4771335464610341e-05,
+   "exact_without_snap": false
+  },
+  {
+   "t": 80.6,
+   "msg": "mul: snap-refit (rooted DFS) found",
+   "tries": 453
+  },
+  {
+   "t": 80.8,
+   "msg": "mul: snap-refit (DFS) exact",
+   "tries": 453
+  },
+  {
+   "t": 80.9,
+   "msg": "mul: restart 3 CEGIS round 0",
+   "ste_loss": 1.6552363411177816e-05,
+   "exact": true
+  },
+  {
+   "t": 80.9,
+   "msg": "UNIT mul: exact=True rounds=6"
+  }
+ ]
+}

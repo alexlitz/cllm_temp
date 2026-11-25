@@ -1,0 +1,102 @@
+{
+ "units": {
+  "bit": {
+   "unit": "bit",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "wall_s": 99.0,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 4.092108607373095e-30,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 8559
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 3.0025641645861856e-08,
+     "snapped": true,
+     "exact": true
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "bit.comb": [
+   [
+    1.0,
+    1.0,
+    -1.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    -2.0
+   ]
+  ],
+  "bit.w2": 2.0,
+  "bit.wd": 0.015625,
+  "bit.wu": 64.0
+ },
+ "init": {
+  "bit.wu": -1.3549889690831756,
+  "bit.wd": 0.3572615009679505,
+  "bit.comb": [
+   [
+    -0.8487343904182386,
+    -0.1477990979966748,
+    0.6691124544358105
+   ],
+   [
+    1.3247520916807163,
+    0.0940412089104846,
+    1.5794968358456334
+   ],
+   [
+    -1.7906566371663875,
+    0.5345481379936496,
+    -0.7501631155371398
+   ]
+  ],
+  "bit.w2": -0.16753414813590356
+ },
+ "log": [
+  {
+   "t": 21.3,
+   "msg": "bit: restart 0 continuous done",
+   "loss": 4.092108607373095e-30,
+   "exact_without_snap": false
+  },
+  {
+   "t": 99.0,
+   "msg": "bit: snap-refit (rooted DFS) found",
+   "tries": 8559
+  },
+  {
+   "t": 99.0,
+   "msg": "bit: snap-refit (DFS) exact",
+   "tries": 8559
+  },
+  {
+   "t": 99.1,
+   "msg": "bit: restart 0 CEGIS round 0",
+   "ste_loss": 3.0025641645861856e-08,
+   "exact": true
+  },
+  {
+   "t": 99.1,
+   "msg": "UNIT bit: exact=True rounds=3"
+  }
+ ]
+}
