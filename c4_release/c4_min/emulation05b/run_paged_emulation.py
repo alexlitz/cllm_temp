@@ -53,7 +53,7 @@ def main():
     isa = V.isa
     kind, name, *rest = a.what.split(':')
     info = dict(what=a.what)
-    if kind in ('depth1', 'depth2'):
+    if kind in ('depth1', 'depth2', 'depth3'):
         case = R.build_case(A, V, name, int(kind[-1]), 3_000_000)
         code = case['code']
         info.update(expected_exit=case['expected_exit'], inner_steps=case['inner_steps'],
@@ -82,7 +82,7 @@ def main():
     if r.halted:
         last = r.emitted[-36:-1]
         halt_ax = word(A, last, A.OFF['AX'] + 1)
-    if kind in ('depth1', 'depth2'):
+    if kind in ('depth1', 'depth2', 'depth3'):
         row['exit'] = halt_ax
         row['exit_ok'] = halt_ax == info['expected_exit']
         row['emulated_steps_per_s'] = info['inner_steps'] / row['wall_seconds'] if r.halted else None

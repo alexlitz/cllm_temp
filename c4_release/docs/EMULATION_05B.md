@@ -2,7 +2,7 @@
 
 *[draft — AI-written, pending review]*
 
-Branch `feat/05b-emulation` (off `minflop-canonical` `5ddb8078`, v2 merged). Weights: **v2**,
+Branch `feat/05b-emulation` (off `minflop-canonical` `5ddb8078`, with v2; `minflop-canonical` `8bd1302b`, code paging, merged in). Weights: **v2**,
 state dict `8306321d…` (915,996 non-zeros). The runners assert this hash on load. Every
 gate compares every emitted token with the reference VM, and every rate below is a finished
 run's tokens (or steps) divided by its wall time. GPUs were shared with other jobs and the CPU
@@ -15,7 +15,7 @@ Code: `c4_min/emulation05b/`. Results: `~/c4_runs/emulation05b/*.json` (copied t
 |---|---|---|
 | **A own-forward** | a c4 program ON the 0.5B computes the 0.5B's next tokens from a token context | **mechanism form: PASS on a 5-step target**: 1,571,571 tokens exact, and the output equals the real 0.5B's stream; 0.0027 emulated steps/s. Literal float forward: **does not fit** (§A.3) |
 | **B ISA depth 2** | the 0.5B runs a C interpreter of its own compiled bytecode | **6/6 programs, 942,766 tokens exact, exits correct**; sum: 0.264 emulated steps/s vs 63.9 direct (§B) |
-| **C ISA depth 3** | interpreter interpreting the interpreter | **blocked**: the program is 179,213 prompt tokens (window 32,768) and leaves 1,942 live words (horizon ≈ 150) (§C) |
+| **C ISA depth 3** | interpreter interpreting the interpreter | **blocked**: under paging the 0.5B ran 1,230 frames (43,050 tokens exact), then hit `code_set_too_large`/live set; 1,942 live words needed vs ~150–340 (§C) |
 | **D host-embed** | the 0.5B VM inside the real Qwen2.5-1.5B, one stock Qwen2 config | **VM: 11/11 battery + 88/88 corpus88 token-exact; host: wikitext-2 perplexity 10.3591 → 10.3591, top-1 agreement 99.965 %** (§D) |
 
 ## Running long emulation programs on the 0.5B
@@ -212,7 +212,7 @@ Second configuration, unpaged (`spec_longrun`, rowblock 140, chunked prefill, on
 `depth2_{div,mod,mul,subneg}_gpu.json`): div/mod/mul/subneg 4/4 exact with exits correct,
 748–833 tok/s. cmp and sum fail on that path because of the prompt-reach limit above.
 
-## C. ISA depth 3 — blocked, measured
+## C. ISA depth 3: blocked, measured (paging attempted)
 
 E2 = emulator(emulator(SRC)) compiled for the 0.5B adapter (`run_isa_emulation.py --depth 3
 --plan`):
@@ -243,10 +243,20 @@ holds only resident pages. It does not touch blocker 2:
 * that is more than the 32,768-position window, and 2.8× the v2-reach proven read reach
   (24,638 tokens ≈ 340 live words, SELFHOST_05B.md §3.2; v2: 11,121–11,956).
 
-This is the same wall that stops Doom in SELFHOST_05B.md §6. So depth 3 was **not attempted**
-on the 0.5B, under paging or without it. It needs a denser memory representation: an in-model
-memory sweep, or a frame that carries more than one word. The depth-3 reference run is exact
-(exit 15).
+**Attempted on the 0.5B under paging** (`run_paged_emulation.py --what depth3:sum`: sound
+speculation, R_Z, frames ≤ 11,000, code ≤ 8,000). The run emitted **1,230 frames = 43,050 tokens,
+every one exact**, then stopped `code_set_too_large` (41.9 s; `paged_depth3_sum.json`). That is
+0.09 % of the 1,375,488 steps, and the run is still inside E2's straight-line loader of E1's code:
+* each live store frame's fetch PC must stay resident (paging rule P1);
+* the loader's PCs are all distinct, so the code budget fills.
+
+The schedule simulator (`simulate_depth3_schedule.py`, the same driver on the reference engine)
+stops at the same frame. With code ≤ 12,000 (the most that the v2 prompt-reach limit above
+allows) it gets to frame 1,705 and then stops `live_set_too_large` at 313 kept frames.
+
+This is the wall that stops Doom in SELFHOST_05B.md §6. Depth 3 needs a denser memory
+representation: an in-model memory sweep, or a frame that carries more than one word. The
+depth-3 reference run is exact (exit 15).
 
 ## D. Host-embed: the 0.5B VM inside Qwen2.5-1.5B
 
@@ -311,10 +321,16 @@ VM's prompt and frames use only the new ids.
 |---|---|
 | VM, builder battery | **11/11 programs, 1,831/1,831 tokens exact** |
 | VM, corpus88 | **88/88 programs, 130,218/130,218 tokens exact** (454 s, one shared GPU) |
-| VM id vs best host-text id, at every VM position | min margin **792,130** logits; VM top-1 vs top-2 min gap 440,079 |
+| VM, 1,096 corpus: every program with prompt + trace ≤ 9,500 tokens | **1,054/1,054 programs, 1,291,084 tokens exact** (incl. DIV/MOD; 15,968 s on a shared GPU, 4 programs per layer pass) |
+| VM id vs best host-text id, at every VM position | min margin **791,677** logits; VM top-1 vs top-2 min gap 439,827 (over all 1,054 + 88 + 11 programs) |
 | host, wikitext-2-raw test, 64 windows × 1,024 tokens (65,472 scored), vs the unmodified fp32 host | **perplexity 10.35913 → 10.35907; top-1 agreement 65,513 / 65,536 = 99.965 %; mean KL 7.2e-7; max \|Δ log p\| 0.118**; a VM id never comes near the top on text (best VM id ≥ 11.2 logits below the host's top) |
 
-NEGATIVE_CONTROLS_D
+Negative controls (battery, `EMU05B_ABLATE`):
+* without the ×½ VM norm compensation: **0/11** (every program wrong at its first token). The
+  gate has teeth;
+* without the ×√2 q scale: **11/11**. The VM's attention is hard enough that the √2 temperature
+  change does not move any argmax on the battery, so the inexact ×√2 rounding is not load-bearing
+  there.
 
 The 23 top-1 flips on text are host near-ties moved by the norm rescale and the wider GEMMs.
 The VM layers add exact zeros on text, so they are not the cause.
