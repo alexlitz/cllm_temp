@@ -229,8 +229,10 @@ class Combined:
                     pid = torch.arange(n, device=self.device)[None]
                     pos[n] = (pid, self.rot(h, pid))
                 pid, pe = pos[n]
-                out = self.layer(h, attention_mask=None, position_ids=pid,
-                                 position_embeddings=pe, use_cache=False)
+                from torch.nn.attention import sdpa_kernel, SDPBackend
+                with sdpa_kernel([SDPBackend.EFFICIENT_ATTENTION]):
+                    out = self.layer(h, attention_mask=None, position_ids=pid,
+                                     position_embeddings=pe, use_cache=False)
                 hs[i] = out[0] if isinstance(out, tuple) else out
             if log:
                 log(f'layer {L} {time.time() - t0:.1f}s')
