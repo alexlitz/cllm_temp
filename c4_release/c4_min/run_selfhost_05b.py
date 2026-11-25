@@ -142,7 +142,8 @@ def last_ax(emitted):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", choices=["compile", "corpus88", "doom", "image"], required=True)
+    ap.add_argument("--task", choices=["compile", "corpus88", "doom", "image", "agegap"], required=True)
+    ap.add_argument("--gap-iters", type=int, default=120)
     ap.add_argument("--src", default="oneliner")
     ap.add_argument("--ids", nargs="*", type=int, default=[])
     ap.add_argument("--npz", type=Path, default=None, help="sparse export (default: package v2)")
@@ -221,6 +222,17 @@ def main():
         code = [isa.Instr(int(o), int(i) & 0xFFFFFFFF) for o, i in d["code"]]
         row, r, _ = run_code(code, engine, cfg, label=str(a.image_json.name), **common)
         rep["rows"].append(row)
+    elif a.task == "agegap":
+        # a word stored once, then a store-bearing countdown loop of 4 frames per iteration,
+        # then the word is loaded: the load's key age is ~140 * iters tokens (no compaction).
+        P = isa.assemble
+        code = P([("IMM", 0x5000), ("PSH", 0), ("IMM", 0xABCDEF12), ("SI", 0),
+                  ("IMM", a.gap_iters),
+                  ("PSH", 0), ("IMM", 1), ("SUB", 0), ("BNZ", 5),
+                  ("IMM", 0x5000), ("LI", 0), ("HALT", 0)])
+        row, r, _ = run_code(code, engine, cfg, label=f"agegap:{a.gap_iters}", **common)
+        rep["rows"].append(row)
+        print(json.dumps(row), flush=True)
     elif a.task == "doom":
         from c4_min import doom_image_05b as DI
         code, info = DI.load()

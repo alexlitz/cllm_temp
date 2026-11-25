@@ -32,9 +32,11 @@ from check_programs import ALPHABET, materialise, expected, frame_ids, decode   
 # (page, code pages budget, compact_every, tail, drop_zero_bytes, mru).  mru=False: the
 # resident set is exactly the pages rule P1 requires (minimal residency, a miss on nearly
 # every new PC); mru=True with a tight budget exercises the LRU fill and alias-free choice.
+# A 7th field is the pager's static-successor prefetch depth (default 0).
 CONFIGS = [(1, 99, None, 3, False, False), (1, 99, 1, 3, False, False),
            (1, 99, 2, 2, False, False), (2, 99, None, 3, False, False),
-           (1, 99, 1, 3, True, False), (1, 3, 3, 3, True, True)]
+           (1, 99, 1, 3, True, False), (1, 3, 3, 3, True, True),
+           (1, 3, None, 3, True, True, 2)]
 
 
 class PromptCode:
@@ -92,9 +94,10 @@ class AbsPagedEngine:
         return [self._next()]
 
 
-def run_one(code, exp, steps, page, pages, ce, tail, rz, mru):
+def run_one(code, exp, steps, page, pages, ce, tail, rz, mru, prefetch=0):
     cfg = PL.PagedConfig(frame_tokens=10**9, code_tokens=8 * page * pages, page=page, tail=tail,
-                         compact_every=ce, drop_zero_bytes=rz, max_positions=10**9, mru=mru)
+                         compact_every=ce, drop_zero_bytes=rz, max_positions=10**9, mru=mru,
+                         prefetch=prefetch)
     try:
         r = PL.run_paged(A, AbsPagedEngine(), code, cfg, max_frames=steps + 4)
     except AM.Poison as e:
@@ -212,7 +215,7 @@ def main():
           f"({tot['halting']} of {tot['programs']}): the real paged driver (run_paged, Pager, "
           f"select_frames; R_Z where configured) with the abstract machine reading only the "
           f"resident prompt entries emits exactly the ISA-oracle stream under every config "
-          f"(page, budget pages, compact_every, tail, R_Z, MRU) in {CONFIGS}; {tot['runs']} runs, "
+          f"(page, budget pages, compact_every, tail, R_Z, MRU[, prefetch]) in {CONFIGS}; {tot['runs']} runs, "
           f"{tot['rebuilds']} rebuilds, {tot['misses']} page misses, {tot['na']} runs stopped "
           f"with code_set_too_large (no output claimed for those)")
     return 0
