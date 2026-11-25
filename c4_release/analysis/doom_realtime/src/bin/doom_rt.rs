@@ -160,7 +160,7 @@ fn main() {
         d
     };
     if args.contains_key("translation-only") {
-        println!("{{\"mode\":{},\"translated\":{},\"translated_sha256\":\"{}\",\"c4img_sha256\":\"{}\"}}", jstr(&mode), prog.n, tsha, sha256_hex(&img_bytes));
+        println!("{{\"signedDivmod\":{},\"mode\":{},\"translated\":{},\"translated_sha256\":\"{}\",\"c4img_sha256\":\"{}\"}}", doom_rt::fp64::signed_divmod(), jstr(&mode), prog.n, tsha, sha256_hex(&img_bytes));
         return;
     }
 
@@ -470,8 +470,8 @@ fn main() {
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()));
     let out = format!(
-        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"textTail\":{},\"host\":{}}}",
-        jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
+        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"signedDivmod\":{},\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"textTail\":{},\"host\":{}}}",
+        doom_rt::fp64::signed_divmod(), jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,

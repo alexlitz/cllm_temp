@@ -33,3 +33,7 @@ lto = true
 codegen-units = 1
 panic = "abort"
 debug = false
+
+[[bin]]
+name = "sdiv_port_check"
+path = "src/bin/sdiv_port_check.rs"

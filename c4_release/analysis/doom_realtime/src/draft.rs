@@ -195,6 +195,7 @@ impl Draft {
         let mut need_input: Option<u32> = None;
         let (mut pc, mut ax, mut sp, mut bp) = (self.pc as i32, self.ax as i32, self.sp as i32, self.bp as i32);
         let mut halted = self.halted;
+        let sdm = crate::fp64::signed_divmod();
         let mut d_val: Vec<u8> = Vec::new();
         if let Some(p) = self.prof.as_mut() {
             p[3] += tp.elapsed().as_secs_f64();
@@ -369,12 +370,24 @@ impl Draft {
                         }
                         28 => {
                             let d = ax as u32;
-                            ax = if d == 0 { 0 } else { ((rd!(sp) as u32) / d) as i32 };
+                            ax = if d == 0 {
+                                0
+                            } else if sdm {
+                                rd!(sp).wrapping_div(ax) // C truncating; INT_MIN / -1 wraps
+                            } else {
+                                ((rd!(sp) as u32) / d) as i32
+                            };
                             sp = sp.wrapping_add(4);
                         }
                         29 => {
                             let d = ax as u32;
-                            ax = if d == 0 { 0 } else { ((rd!(sp) as u32) % d) as i32 };
+                            ax = if d == 0 {
+                                0
+                            } else if sdm {
+                                rd!(sp).wrapping_rem(ax) // sign of the dividend; INT_MIN % -1 = 0
+                            } else {
+                                ((rd!(sp) as u32) % d) as i32
+                            };
                             sp = sp.wrapping_add(4);
                         }
                         38 => halted = true,

@@ -161,8 +161,20 @@ fn signed_helper(op: i32, base: i64) -> Vec<(i32, i64)> {
         .collect()
 }
 
-/// signed=false: translate.translate_doom; signed=true: translate_signed.translate_doom_signed
+/// signed=false: translate.translate_doom; signed=true: translate_signed.translate_doom_signed,
+/// except on the signed-DIV/MOD machine (LLMVM_SIGNED_DIVMOD=1, llmvm-fp64 version 3): there
+/// DIV/MOD stay plain machine DIV/MOD (no __sdiv/__smod bridge; docs/SIGNED_DIVMOD.md).
 pub fn translate(img: &Img, signed: bool) -> Result<Prog, String> {
+    // LLMVM_DOOM_NO_BRIDGE=1 drops the bridge on an unsigned machine too (negative control:
+    // the unsigned DIV/MOD then diverges from the native signed-c4vm32 frame hashes)
+    let no_bridge = std::env::var("LLMVM_DOOM_NO_BRIDGE").map(|v| v == "1").unwrap_or(false);
+    translate_opts(img, signed, signed && !crate::fp64::signed_divmod() && !no_bridge)
+}
+
+/// e1m1: the looping image's ABI (LEA/ENT/ADJ immediates must be word-aligned);
+/// bridge: rewrite DIV/MOD into calls of the signed helpers (unsigned-DIV/MOD machines only).
+pub fn translate_opts(img: &Img, e1m1: bool, bridge: bool) -> Result<Prog, String> {
+    let signed = bridge;
     let ops = &img.ops;
     let imms = &img.imms;
     let n = ops.len();
@@ -216,7 +228,7 @@ pub fn translate(img: &Img, signed: bool) -> Result<Prog, String> {
             out.push((JSR, st(imm)?));
             out.push((ADJ, 2));
         } else if op == LEA || op == ENT || op == ADJ {
-            if signed && imm % 4 != 0 {
+            if e1m1 && imm % 4 != 0 {
                 return Err("unaligned imm".into());
             }
             out.push((op, imm.div_euclid(4)));
