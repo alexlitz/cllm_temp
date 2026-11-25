@@ -79,6 +79,11 @@ _orig_masks = S.mechanism_masks
 
 
 DIVBAND = [False]
+DIVTIGHT = [False]
+# the accumulator rows at >= 0.93 of the fp32 exact range in the v4 order-free proof
+# (analysis/rebuild_05b_v4_divide/order_free_v4_result.json): UH ch619 (L5..L17),
+# BORROW_15 ch141 (L3..L18), the MOD decoder ch126 (L21)
+TIGHT_CH = (619, 141, 126)
 
 
 def mechanism_masks(vm, sup, split="gain"):
@@ -87,6 +92,25 @@ def mechanism_masks(vm, sup, split="gain"):
     if not (split == "divide" and DIVBAND[0]):
         return _orig_masks(vm, sup, split)
     masks = _orig_masks(vm, sup, "divide")
+    if DIVTIGHT[0]:
+        tight_units = {}
+        for it in sup.items:
+            if ".mlp.down_proj" in it["name"]:
+                W = it["p"].data
+                cols = torch.nonzero(W[list(TIGHT_CH)] != 0)[:, 1].unique().tolist()
+                tight_units[it["layer"]] = set(int(c) for c in cols)
+        for it, mk in zip(sup.items, masks):
+            if "ffn_divide" not in mk:
+                continue
+            p_ = it["p"]
+            units = ((it["idx"] % p_.shape[1]) if "down_proj" in it["name"]
+                     else (it["idx"] // p_.shape[1])).tolist()
+            tu = tight_units.get(it["layer"], set())
+            t = torch.tensor([u in tu for u in units], dtype=torch.bool)
+            d = mk.pop("ffn_divide")
+            mk["div_tight"] = d & t
+            mk["div_loose"] = d & ~t
+        return masks
     for it, mk in zip(sup.items, masks):
         if "ffn_divide" in mk:
             li = it["layer"]
@@ -102,6 +126,10 @@ if __name__ == "__main__":
     if "--mech-split" in sys.argv and sys.argv[sys.argv.index("--mech-split") + 1] == "divband":
         sys.argv[sys.argv.index("--mech-split") + 1] = "divide"
         DIVBAND[0] = True
+    if "--mech-split" in sys.argv and sys.argv[sys.argv.index("--mech-split") + 1] == "divtight":
+        sys.argv[sys.argv.index("--mech-split") + 1] = "divide"
+        DIVBAND[0] = True
+        DIVTIGHT[0] = True
     if "--gate" in sys.argv and sys.argv[sys.argv.index("--gate") + 1] == "full62":
         i = sys.argv.index("--gate")
         sys.argv[i + 1] = "nodiv28"          # route through the n-program static path ...

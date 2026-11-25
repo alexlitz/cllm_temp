@@ -239,7 +239,7 @@ def resid(h_g, Xu, Y, u, d):
     return float((((p - Y) / sc) ** 2).mean())
 
 
-def snap_unit(P, i, gw, uw, dw, budget=48):
+def snap_unit(P, i, gw, uw, dw, budget=16):
     """B: gauge search + codebook snap for unit i, starting from continuous (gw, uw, dw).
     Returns (gv, uv, dv) fp32 arrays padded like P.gv[i] or None, and tries."""
     gm, um, dm = P.gmask[i], P.umask[i], P.dmask[i]
@@ -518,7 +518,7 @@ def _joint_gauge(P, g, u, d, top=8):
     return out
 
 
-def nullspace_snap(P, i, gw, uw, dw, iters=6, max_checks=64):
+def nullspace_snap(P, i, gw, uw, dw, iters=6, max_checks=24):
     """B'' : the exact-on-ON solution set of the gate (relu limit) is base + null(X_on);
     enumerate its codebook points (gauge x null-space), refit (u, d), snap, check."""
     gm, um, dm = P.gmask[i], P.umask[i], P.dmask[i]
@@ -595,7 +595,7 @@ def invert_silu(s, z0, iters=60):
     return z
 
 
-def invert_snap(P, i, gw, uw, dw, iters=6, max_checks=48):
+def invert_snap(P, i, gw, uw, dw, iters=6, max_checks=16):
     """B3: (u, d) from the gauge search; then the gate pre-activation of EVERY row with a
     non-zero canonical output is recovered by inverting silu (the OFF-row leaks of
     silu(z < 0) determine z), g = least squares over all those rows, snapped to the
@@ -667,6 +667,116 @@ def invert_snap(P, i, gw, uw, dw, iters=6, max_checks=48):
     return None, checks
 
 
+def milp_snap(P, i, gw, uw, dw, iters=6, max_combos=6, z_off=110.0, k_near=48, cuts=4):
+    """B4: codebook assignment as a small MILP.  (u, d) gauge from the codebooks as in
+    invert_snap; then every gate weight picks ONE codebook value (binary choice) such that
+    rows with a non-zero canonical output reproduce their gate pre-activation (recovered by
+    inverting silu) within a tolerance, and rows whose canonical output is exactly 0 (with
+    a non-zero up value) have gate <= -z_off.  Solved with HiGHS (scipy.optimize.milp);
+    a candidate that is tolerance-feasible but not bit-exact is excluded by a no-good cut."""
+    from scipy.optimize import milp, LinearConstraint, Bounds
+    gm, um, dm = P.gmask[i], P.umask[i], P.dmask[i]
+    X32 = P.gX[P.grp[i]]
+    X = X32.astype(np.float64)
+    Xg = X[:, P.gpos[i][gm]]; Xu = X[:, P.upos[i][um]]
+    Y = P.teacher_unit(i, X32).astype(np.float64)
+    ymax = np.abs(Y).max()
+    if ymax == 0:
+        return None, 0
+    on = np.abs(Y).max(1) > 1e-6 * ymax
+    g, u, d = gw[gm].astype(np.float64), uw[um].astype(np.float64), dw[dm].astype(np.float64)
+    for _ in range(iters):
+        zu_ = Xu[on] @ u
+        A = Xg[on] * zu_[:, None]
+        Wg = np.linalg.lstsq(A, Y[on], rcond=None)[0]
+        g, d = _rank1(Wg)
+        if (Xg[on] @ g).mean() < 0:
+            g, d = -g, -d
+        h = F.silu(torch.from_numpy(Xg @ g)).numpy()
+        Wu = np.linalg.lstsq(Xu * h[:, None], Y, rcond=None)[0]
+        u, d = _rank1(Wu)
+    c = int(np.argmax(np.abs(d))); ju = int(np.argmax(np.abs(u)))
+    if u[ju] == 0 or d[c] == 0:
+        return None, 0
+    cu, cd, cg = P.cb["u"], P.cb["d"], P.cb["g"]
+    n = Xg.shape[1]
+    # candidate values per gate weight
+    if len(cg) <= k_near:
+        cand = [cg for _ in range(n)]
+    else:
+        lcg = np.log(np.abs(cg))
+        cand = []
+        for k in range(n):
+            ref = np.log(abs(g[k]) + 1e-30)
+            cand.append(cg[np.argsort(np.abs(lcg - ref))[:k_near]])
+    combos = 0
+    checks = 0
+    cu_s = cu[np.sign(cu) == np.sign(u[ju])]
+    cu_s = cu_s[np.argsort(np.abs(np.log(np.abs(cu_s / u[ju]))))]
+    cd_s = cd[np.sign(cd) == np.sign(d[c])]
+    for vu in cu_s:
+        us_c = u * (vu / u[ju]); us = _snap_vec(cu, us_c)
+        if not np.allclose(us, us_c, rtol=1e-4, atol=0):
+            continue
+        zu = Xu @ us
+        for vd in cd_s:
+            dd = d * (vd / d[c]); ds = _snap_vec(cd, dd)
+            if not np.allclose(ds, dd, rtol=1e-4, atol=0):
+                continue
+            combos += 1
+            if combos > max_combos:
+                return None, checks
+            with np.errstate(divide="ignore", invalid="ignore"):
+                sv = Y[:, c] / (ds[c] * zu)
+            nzr = np.isfinite(sv) & (Y[:, c] != 0) & (zu != 0)
+            offr = (np.abs(Y).max(1) == 0) & (zu != 0)
+            z = invert_silu(sv[nzr], np.where(on[nzr], 1.0, -30.0)) if nzr.any() else np.zeros(0)
+            okz = np.isfinite(z)
+            Aeq = Xg[nzr][okz]; zeq = z[okz]
+            Aoff = np.unique(Xg[offr], axis=0) if offr.any() else np.zeros((0, n))
+            if Aeq.shape[0]:
+                Aeq, ui = np.unique(np.round(Aeq, 12), axis=0, return_index=True)
+                zeq = zeq[ui]
+            # binaries x[k, v]
+            sizes = [len(cv) for cv in cand]
+            off = np.cumsum([0] + sizes)
+            nv = off[-1]
+            rows, lo, hi = [], [], []
+            for k in range(n):                                 # one value per weight
+                r = np.zeros(nv); r[off[k]:off[k + 1]] = 1; rows.append(r); lo.append(1); hi.append(1)
+            def lin(a):                                        # a . g as a row over x
+                r = np.zeros(nv)
+                for k in range(n):
+                    r[off[k]:off[k + 1]] = a[k] * cand[k]
+                return r
+            for a_, z_ in zip(Aeq, zeq):
+                tol = 1e-4 * max(1.0, abs(z_))
+                rows.append(lin(a_)); lo.append(z_ - tol); hi.append(z_ + tol)
+            for a_ in Aoff:
+                rows.append(lin(a_)); lo.append(-np.inf); hi.append(0.0)
+            A_ = np.array(rows)
+            cons = [LinearConstraint(A_, np.array(lo), np.array(hi))]
+            # objective: stay near the continuous estimate (log distance)
+            cost = np.concatenate([np.abs(np.log(np.abs(cand[k]) + 1e-30) - np.log(abs(g[k]) + 1e-30)) * 1e-3
+                                   for k in range(n)])
+            for _cut in range(cuts):
+                res = milp(cost, constraints=cons, integrality=np.ones(nv), bounds=Bounds(0, 1),
+                           options=dict(time_limit=5.0))
+                if res.x is None:
+                    break
+                xb = np.round(res.x).astype(bool)
+                gs = np.array([cand[k][np.argmax(xb[off[k]:off[k + 1]])] for k in range(n)])
+                checks += 1
+                gv = np.zeros_like(P.gv[i]); gv[gm] = gs
+                uv = np.zeros_like(P.uv[i]); uv[um] = us
+                dv = np.zeros_like(P.dv[i]); dv[dm] = ds
+                if P.exact_unit(i, gv, uv, dv)[0]:
+                    return (gv, uv, dv), checks
+                cut = xb.astype(float)
+                cons.append(LinearConstraint(cut[None], -np.inf, n - 1))
+    return None, checks
+
+
 def relation(P, i, gv, uv, dv):
     if (np.array_equal(gv, P.gv[i]) and np.array_equal(uv, P.uv[i]) and np.array_equal(dv, P.dv[i])):
         return "identical"
@@ -682,6 +792,7 @@ def relation(P, i, gv, uv, dv):
 
 REFIT_FALLBACK = [False]
 REPAIR = [False]
+MILP = [False]
 
 
 def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
@@ -740,6 +851,9 @@ def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
                     out, tries = nullspace_snap(P, i, gw[k], uw[k], dw[k])
                     if out is None:
                         out, t0_ = invert_snap(P, i, gw[k], uw[k], dw[k])
+                        tries += t0_
+                    if out is None and MILP[0]:
+                        out, t0_ = milp_snap(P, i, gw[k], uw[k], dw[k])
                         tries += t0_
                     if out is None:
                         out, t1 = lsq_snap(P, i, gw[k], uw[k], dw[k])
@@ -803,9 +917,11 @@ if __name__ == "__main__":
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--refit-fallback", action="store_true")
     ap.add_argument("--repair", action="store_true")
+    ap.add_argument("--milp", action="store_true")
     a = ap.parse_args()
     REFIT_FALLBACK[0] = a.refit_fallback
     REPAIR[0] = a.repair
+    MILP[0] = a.milp
     torch.set_num_threads(a.threads)
     for L in a.layers:
         run_layer(L, rounds=a.rounds, restarts=a.restarts, limit=a.limit)
