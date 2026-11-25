@@ -1,0 +1,96 @@
+{
+ "units": {
+  "add": {
+   "unit": "add",
+   "exact": true,
+   "restarts_used": 3,
+   "rounds": 5,
+   "wall_s": 598.5,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.31952279012126056,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart1",
+     "loss": 0.39838104987992706,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart2",
+     "loss": 1.6127637696595013e-08,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r2-snap_refit0",
+     "ok": true,
+     "tries": 89
+    },
+    {
+     "phase": "r2-cegis0",
+     "ste_loss": 5.95833080337359e-07,
+     "snapped": true,
+     "exact": true
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "add.mb": 256.0,
+  "add.rad": 256.0,
+  "add.wa": 256.0,
+  "add.wb": 256.0,
+  "add.wc": 256.0,
+  "add.wd": 0.00390625
+ },
+ "init": {
+  "add.wa": 0.31845011883619906,
+  "add.wb": -1.3951616172714356,
+  "add.wc": 0.38635183479678514,
+  "add.wd": -0.28618891796208445,
+  "add.mb": -6.4732347025961126,
+  "add.rad": -1.9704185649255734
+ },
+ "log": [
+  {
+   "t": 117.5,
+   "msg": "add: restart 0 continuous done",
+   "loss": 0.31952279012126056,
+   "exact_without_snap": false
+  },
+  {
+   "t": 293.7,
+   "msg": "add: restart 1 continuous done",
+   "loss": 0.39838104987992706,
+   "exact_without_snap": false
+  },
+  {
+   "t": 438.3,
+   "msg": "add: restart 2 continuous done",
+   "loss": 1.6127637696595013e-08,
+   "exact_without_snap": false
+  },
+  {
+   "t": 598.6,
+   "msg": "add: snap-refit (rooted DFS) found",
+   "tries": 89
+  },
+  {
+   "t": 598.6,
+   "msg": "add: snap-refit (DFS) exact",
+   "tries": 89
+  },
+  {
+   "t": 598.6,
+   "msg": "add: restart 2 CEGIS round 0",
+   "ste_loss": 5.95833080337359e-07,
+   "exact": true
+  },
+  {
+   "t": 598.6,
+   "msg": "UNIT add: exact=True rounds=5"
+  }
+ ]
+}

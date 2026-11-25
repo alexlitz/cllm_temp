@@ -1,0 +1,70 @@
+{
+ "units": {
+  "mul": {
+   "unit": "mul",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "wall_s": 29.5,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 6.800653665034794e-06,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 269
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 4.4120219425241185e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "mul.wu": 64.0,
+  "mul.wg": 4.0,
+  "mul.wd": 0.00390625,
+  "mul.wH": 65536.0
+ },
+ "init": {
+  "mul.wu": 3.2440145937927096,
+  "mul.wg": 11.19995783316326,
+  "mul.wd": -0.4746188439173795,
+  "mul.wH": -0.3423453529145928
+ },
+ "log": [
+  {
+   "t": 20.8,
+   "msg": "mul: restart 0 continuous done",
+   "loss": 6.800653665034794e-06,
+   "exact_without_snap": false
+  },
+  {
+   "t": 29.4,
+   "msg": "mul: snap-refit (rooted DFS) found",
+   "tries": 269
+  },
+  {
+   "t": 29.4,
+   "msg": "mul: snap-refit (DFS) exact",
+   "tries": 269
+  },
+  {
+   "t": 29.5,
+   "msg": "mul: restart 0 CEGIS round 0",
+   "ste_loss": 4.4120219425241185e-05,
+   "exact": true
+  },
+  {
+   "t": 29.5,
+   "msg": "UNIT mul: exact=True rounds=3"
+  }
+ ]
+}
