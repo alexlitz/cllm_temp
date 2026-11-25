@@ -62,7 +62,7 @@ every token.
 latest committed support row of the same head (for content heads, of the same key) −
 800/ρ − 1" lies outside every later query's window, so the fast evaluator never reads it
 again. Prune drops these rows. The host is evicting entries the network gives weight
-exactly 0; it computes no value. On the depth-3 run this kept the cache at 30–80K rows
+exactly 0; it computes no value. On the depth-3 run this kept the cache at 24–85K rows
 while 39M rows were dropped.
 
 **Drafters** (`spec_run`). Any callable `drafter(pos, n) -> ids` works:
@@ -155,7 +155,7 @@ plain runs took 44 min to 4.3 h each; the speculative runs take 1–5 min. Files
 
 Depth 3 is new on the frame path. It was streamed with `generate_stream`: every token is
 checked on the fly against the reference trace, and the stream is hashed. Pruning held
-the cache at 30–80K rows. File: `analysis/spec_frames/selfemu3_fp64_sum_spec.json`.
+the cache at 24–85K rows. File: `analysis/spec_frames/selfemu3_fp64_sum_spec.json`.
 
 ### 4.3 Doom on the frame networks: blocked before step 0 (measured)
 
@@ -188,4 +188,35 @@ driver-side shim would be required.
 `DOOM_ON_MINPARAM_SHIPPED.md`). At 35 tokens per step that is 3.41G tokens. At the
 25–30K tok/s measured on the depth-3 run, that is about 32–38 h in one process.
 
-@@PROPOSE@@
+## 5. What remains, and why
+
+* **Doom on frames** (§4.3) needs a new build with 24-bit fetch and four more syscall
+  opcodes. That is a codec and build change, not a speculation change, and is not done.
+* **fp32 depth 3** is beyond fp32's exact-position limit (2^24 tokens); it would need
+  position rebasing or eviction-aware positions. Not done.
+* **GPU / threaded evaluator**: not built (§1).
+* **Adversarial drafts on the full 1,096**: run for honest and corrupted drafts only. The
+  empty, shift and random drafts cost about as much as plain decoding (1–2 rows per
+  emitted token), so they were run on the 88 corpus and the I/O sets.
+
+## 6. Proposed FEATURE_MATRIX / STATUS_MAP text (the owner decides; shared files not edited)
+
+* **Speculation / draft-verify** (fp64, fp32 frame builds): "Chunked verify on the
+  35-byte frame networks (`perf/spec-frames`, `SPEC_FRAMES.md`). A drafted chunk is
+  evaluated in one batched causal pass. The longest prefix equal to the network's argmax
+  is accepted, plus the network's own next token, so the output equals plain greedy
+  decoding for any draft. Gated token-identical on 88 / 1,096 / the I/O sets on all six
+  builds, with residuals equal to the per-token evaluator. 29–41× plain tokens/s at
+  1 thread (≈10–18K tok/s); depth-3 self-emulation (46.8M tokens) in 2,011 s."
+* **Self-hosts** (fp64, fp32), frame-path clause: append "with chunked verify: one-liner /
+  if-else / loop in 66 / 257 / 294 s (fp64) and 60 / 223 / 269 s (fp32), vs 44 min–4.3 h
+  plain."
+* **Self-emulation** (fp64, fp32), frame-path clause: "depth 2 in 20–27 s (fp64/fp32);
+  **depth 3 through the frame path: fp64, 1,337,090 steps, 46,798,151 tokens all equal to
+  the reference, exit 15, 2,011 s**; fp32 depth 3 exceeds the 2^24 position limit."
+* **Doom** (fp64, fp32), frame-path clause: "frame builds cannot load Doom: 863,695
+  translated instructions vs the prompt's 65,536-instruction (16-bit) fetch range, plus
+  four syscall opcodes outside the frame vocabulary (measured, `doom_probe.json`)."
+* STATUS_MAP: "frame-path speculation DONE (gates §2); Doom-on-frames BLOCKED on a
+  24-bit-fetch build."
+
