@@ -21,6 +21,25 @@ L_OP0 = 266                  # opcode o -> 266 + o, o < 40
 L_SEED, L_HALT = 306, 307
 REGS = ["PC", "AX", "SP", "BP", "STK"]
 
+# I/O protocol of the 0.5B I/O build (docs/IO_05B.md); local ids = token id - VBASE
+VOCAB_IO = 856
+L_IB0, L_IE, L_IEOF = 320, 576, 577
+L_THEND, L_THSTART, L_TOOL = 578, 579, 580
+L_IS0 = 600
+IN_BASE, STDIN_BASE, FLAG_BASE = 0x10000, 0x00C00000, 0x00E00000
+
+
+def check_io_codec_matches_05b():
+    import importlib
+    IO = importlib.import_module("c4_min.autonomous_qwen05b_io")
+    assert IO.T_IB0 == T(L_IB0) and IO.T_IS0 == T(L_IS0) and IO.T_IE == T(L_IE)
+    assert IO.T_IEOF == T(L_IEOF) and IO.T_THINK_END == T(L_THEND)
+    assert IO.T_THINK_START == T(L_THSTART) and IO.T_TOOL_CALL == T(L_TOOL)
+    assert (IO.IN_BASE, IO.STDIN_BASE, IO.FLAG_BASE) == (IN_BASE, STDIN_BASE, FLAG_BASE)
+    assert IO.FLAG_IE == 1 and IO.FLAG_EOF == 2
+    assert max(IO.NEW_IDS) < T(VOCAB_IO)
+    return True
+
 
 def T(local: int) -> int:
     return VBASE + local

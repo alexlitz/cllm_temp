@@ -24,7 +24,7 @@ def main():
         unsup = sum(r_["verdict"] == "unsupported" for r_ in rows)
         bad = [r_ for r_ in rows if r_["verdict"] not in ("pass", "unsupported")]
         eqn = sum(1 for r_ in rows if r_.get("fast_equal", {}).get("equal"))
-        msg = (f"{rep['kind']} corpus{rep['corpus']} shard {rep['shard']} mode {rep['mode']}: "
+        msg = (f"{rep['kind']}{' io-' + rep['io'] if rep.get('io') else ''} corpus{rep['corpus']} shard {rep['shard']} mode {rep['mode']}: "
                f"{npass} pass, {unsup} unsupported, {len(bad)} fail; tokens {rep['checked_tokens']}; "
                f"fast==dense residuals {eqn}; build {rep['fingerprint'][:12]}")
     else:

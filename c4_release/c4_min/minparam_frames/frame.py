@@ -30,9 +30,11 @@ ROLE_SET = [(r, d) for r in C.REGS for d in range(5)] + [("MEM", d) for d in ran
 
 # head families: (T, rho).  Margins are checked by proofs/check_frame_heads.py.
 HEADS64 = dict(marker=(2.0 ** 15, 1024.0), frame=(2.0 ** 13, 32.0), prog=(2.0 ** 12, 128.0),
-               fetch=(2.0 ** 12, 0.0), cam=(2.0 ** 40, 32.0), emit=(2.0 ** 13, 32.0))
+               fetch=(2.0 ** 12, 0.0), cam=(2.0 ** 40, 32.0), emit=(2.0 ** 13, 32.0),
+               instart=(2.0 ** 32, 128.0))
 HEADS32 = dict(marker=(2.0 ** 12, 128.0), frame=(2.0 ** 10, 8.0), prog=(2.0 ** 10, 32.0),
-               fetch=(2.0 ** 10, 0.0), cam=(2.0 ** 30, 16.0), emit=(2.0 ** 10, 8.0))
+               fetch=(2.0 ** 10, 0.0), cam=(2.0 ** 30, 16.0), emit=(2.0 ** 10, 8.0),
+               instart=(2.0 ** 28, 32.0))
 BIG_LOGIT = 2.0 ** 20
 
 
@@ -40,8 +42,10 @@ def role(t, d):
     return f"ROLE_{t}_{d}"
 
 
-def build_frame_front(c: Cells, heads: Dict) -> Dict:
-    """Embedding, roles, step-row gathers, program-entry gathers.  Returns lane names."""
+def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
+    """Embedding, roles, step-row gathers, program-entry gathers.  Returns lane names.
+    io (None | "neural" | "tool"): the 0.5B I/O protocol (input-section rows, think/tool tokens,
+    byte-coherent memory keyed on emitted value-byte rows and input rows)."""
     s = c.s
     s.lane("X"); s.lane("P"); s.pos_lane = "P"
     for t in TYPES + ["BOS"]:
@@ -62,6 +66,17 @@ def build_frame_front(c: Cells, heads: Dict) -> Dict:
     s.embed[C.L_BOS] = [("TY_BOS", 1.0)]
     for o in range(NOPS):
         s.embed[C.L_OP0 + o] = [(f"OP_{o}", 1.0)]
+    if io:
+        for l in ("INROW", "KB_IB", "KB_IS", "KB_F"):
+            s.lane(l)
+        for v in range(256):
+            s.embed[C.L_IB0 + v] = ([("X", float(v))] if v else []) + [("INROW", 1.0), ("KB_IB", 1.0)]
+            s.embed[C.L_IS0 + v] = ([("X", float(v))] if v else []) + [("INROW", 1.0), ("KB_IS", 1.0)]
+        s.embed[C.L_IE] = [("X", 1.0), ("INROW", 1.0), ("KB_F", 1.0)]
+        s.embed[C.L_IEOF] = [("X", 2.0), ("INROW", 1.0), ("KB_F", 1.0)]
+        s.embed[C.L_THEND] = [("TY_MEM", 1.0)]          # sits where the MEM marker sits
+        s.embed[C.L_THSTART] = []                       # a plain row (role (MEM, 2))
+        s.embed[C.L_TOOL] = [("TY_END", 1.0)]           # replaces END: frame ends here
     # ---- latest marker ---------------------------------------------------
     T, rho = heads["marker"]
     from .core import Head
@@ -89,8 +104,9 @@ def build_frame_front(c: Cells, heads: Dict) -> Dict:
     for j in range(4):
         c.recency_head(role("MEM", 1 + j), [[("X", 1.0)]], [[(f"GA_b{j}", 1.0)]], T, rho,
                        role="gather_byte", step=False)
-        c.recency_head(role("MEM", 5 + j), [[("X", 1.0)]], [[(f"GV_b{j}", 1.0)]], T, rho,
-                       role="gather_byte", step=False)
+        if not io:
+            c.recency_head(role("MEM", 5 + j), [[("X", 1.0)]], [[(f"GV_b{j}", 1.0)]], T, rho,
+                           role="gather_byte", step=False)
     c.recency_head(role("PC", 0), [[("TY_PC", 1.0)]], [[("VALID", 1.0)]], T, rho,
                    role="gather_flag", step=True)
     # ---- program-entry gathers (all rows; keys used at (MIN,7) rows) ----
@@ -104,11 +120,48 @@ def build_frame_front(c: Cells, heads: Dict) -> Dict:
                        role="prog_byte")
     c.prod([("I0", 1.0)], 0, [("I0", 1.0)], 0, [("I0SQ", 1.0)], role="square")
     c.prod([("I1", 1.0)], 0, [("I1", 1.0)], 0, [("I1SQ", 1.0)], role="square")
+    if io:
+        return dict(step=role("END", 0))
     # memory key flag: step row whose previous frame stored
     c.and2(role("END", 0), "STORE_PREV", "CAMFLAG", role="and")
     for j in range(4):
         c.prod([(f"GA_b{j}", 1.0)], 0, [(f"GA_b{j}", 1.0)], 0, [(f"GA_sq{j}", 1.0)], role="square")
     return dict(step=role("END", 0))
+
+
+def io_key_flags(c: Cells, heads):
+    """Byte-memory key flags (I/O builds).  A row is a memory key if it is (a) an input-section
+    row, or (b) the row whose input is value byte j of a store frame (role (MEM, 5+j)), j = 0
+    always, j >= 1 only for word stores (SC writes one byte).  The store flag is the frame's MST
+    marker token; the byte-store flag is the frame's opcode, read early from the step row."""
+    T, rho = heads["emit"]
+    c.recency_head(role("END", 0), [[(f"OPC_{12}", 1.0)]], [[("BYTEF_E", 1.0)]], T, rho,
+                   role="emit", step=False)
+    c.and2(role("MEM", 5), "STORE_PREV", "KF", role="and")
+    for j in range(1, 4):
+        c.relu([(role("MEM", 5 + j), 1.0), ("STORE_PREV", 1.0), ("BYTEF_E", -1.0)], -1.0,
+               [("KF", 1.0)], role="and3")
+    c.lin("JOFF", [(role("MEM", 5 + j), float(j)) for j in range(1, 4)], role="joff")
+    # input row index i = P - P(last program row) - 1: a long-reach recency head finds the last
+    # program-entry row (role (MIN,7)); the section follows the program directly
+    T2, rho2 = heads["instart"]
+    c.recency_head(role("MIN", 7), [[("P", 1.0)]], [[("PIN", 1.0)]], T2, rho2, role="instart")
+    c.lin("INIDX", [("P", 1.0), ("PIN", -1.0)], b=-1.0, role="in_addr")
+    c.lin("IA", [("INIDX", 1.0), ("KB_IB", float(C.IN_BASE)),
+                 ("KB_IS", float(C.STDIN_BASE)), ("KB_F", float(C.FLAG_BASE))], role="in_addr")
+    c.lin("MKFLAG", [("KF", 1.0), ("INROW", 1.0)], role="keyflag")
+
+
+def mem_read_byte(c: Cells, heads, q_bytes: Sequence[str], out: str, tag: str):
+    """Byte read (I/O builds): exact-match latest-write head over the byte keys."""
+    sq = []
+    for j in range(4):
+        l = f"{tag}_sq{j}"
+        c.prod([(q_bytes[j], 1.0)], 0, [(q_bytes[j], 1.0)], 0, [(l, 1.0)], role="square", step=True)
+        sq.append(l)
+    T, rho = heads["cam"]
+    c.match_head(q_bytes, sq, [f"MK_b{j}" for j in range(4)], [f"MK_sq{j}" for j in range(4)],
+                 "MKFLAG", [[("X", 1.0)]], [[(out, 1.0)]], T, rho, role="memory", step=True)
 
 
 def fetch(c: Cells, heads, pc_bytes: Sequence[str], imm_out: Callable):
@@ -140,8 +193,10 @@ def mem_read(c: Cells, heads, addr_bytes: Sequence[str], val_v: List, val_o: Lis
                  role="memory", step=True)
 
 
-def build_emit(c: Cells, heads, next_bytes: Dict[str, Sequence[str]], store: str, halt_next: str):
-    """Emission: latest step row's next-frame bytes -> per-role select -> unembedding."""
+def build_emit(c: Cells, heads, next_bytes: Dict[str, Sequence[str]], store: str, halt_next: str,
+               io_flags: Dict[str, str] = None):
+    """Emission: latest step row's next-frame bytes -> per-role select -> unembedding.
+    io_flags: {"PRT": lane, "REQ": lane} (I/O builds: output and request frames)."""
     s = c.s
     T, rho = heads["emit"]
     fields = C.REGS + ["MA", "MV"]
@@ -151,6 +206,9 @@ def build_emit(c: Cells, heads, next_bytes: Dict[str, Sequence[str]], store: str
             v.append([(next_bytes[f][j], 1.0)]); o.append([(f"EB_{f}_{j}", 1.0)])
     v += [[(store, 1.0)], [(halt_next, 1.0)]]
     o += [[("STOREF", 1.0)], [("HALTF", 1.0)]]
+    if io_flags:
+        v += [[(io_flags["PRT"], 1.0)], [(io_flags["REQ"], 1.0)]]
+        o += [[("PRTF_F", 1.0)], [("REQ_F", 1.0)]]
     c.recency_head(role("END", 0), v, o, T, rho, role="emit")
     # HALT status of the frame that just ended (read at its last row)
     Tf, rf = heads["frame"]
@@ -167,7 +225,15 @@ def build_emit(c: Cells, heads, next_bytes: Dict[str, Sequence[str]], store: str
     for rl, eb in sel:
         c.relu([(eb, 1.0), (rl, 256.0)], -256.0, [("XO", 1.0)], role="emit_select")
     c.and2(role("STK", 4), "STOREF", "G_MST", role="and")
-    c.and2(role("STK", 4), "STOREF", "G_MNP", role="and", neg_b=True)
+    if io_flags:
+        c.relu([(role("STK", 4), 1.0), ("STOREF", -1.0), ("PRTF_F", -1.0)], 0.0, [("G_MNP", 1.0)],
+               role="andn2")
+        c.and2(role("STK", 4), "PRTF_F", "G_THEND", role="and")
+        c.and2(role("MEM", 1), "PRTF_F", "G_THSTART", role="and")
+        c.and2(role("MEM", 8), "REQ_F", "G_END", role="and", neg_b=True)
+        c.and2(role("MEM", 8), "REQ_F", "G_TOOL", role="and")
+    else:
+        c.and2(role("STK", 4), "STOREF", "G_MNP", role="and", neg_b=True)
     c.and2(role("END", 0), "HALT_IN", "G_HALT", role="and")
     c.and2(role("END", 0), "HALT_IN", "G_PCM", role="and", neg_b=True)
     # unembedding
@@ -177,6 +243,9 @@ def build_emit(c: Cells, heads, next_bytes: Dict[str, Sequence[str]], store: str
              C.L_REG["BP"]: role("SP", 4), C.L_REG["STK"]: role("BP", 4),
              C.L_MST: "G_MST", C.L_MNP: "G_MNP", C.L_END: role("MEM", 8),
              C.L_HALT: "G_HALT", C.L_REG["PC"]: "G_PCM"}
+    if io_flags:
+        gains.update({C.L_END: "G_END", C.L_THEND: "G_THEND", C.L_THSTART: "G_THSTART",
+                      C.L_TOOL: "G_TOOL"})
     for tok, lane in gains.items():
         s.unembed[tok] = ([(lane, BIG_LOGIT)], -1.0)
     s.out_ids = sorted(s.unembed.keys())
