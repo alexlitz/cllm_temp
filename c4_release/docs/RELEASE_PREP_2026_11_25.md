@@ -10,10 +10,10 @@ weight changed.
 
 | package (local dir) | HF repo | state | upload decision |
 |---|---|---|---|
-| `hf_release/llmvm-qwen2.5-0.5b` (v2, `8306321d…`) | `llmvm-qwen2.5-0.5b` | STATE_05B | owner |
+| `hf_release/llmvm-qwen2.5-0.5b` (v2, `8306321d…`) | `llmvm-qwen2.5-0.5b` | release-ready locally: clean-copy smoke 5/5 + example + battery 11/11 + deterministic rebuild PASS; GPU slow suite GPU05B | owner |
 | `hf_release/c4-vm-minflop` (v1, the uploaded one) | `llmvm-fp64` | unchanged; tests pass; card has 2 stale claims (§3) | keep, or replace by v2 |
-| `hf_release/c4-vm-minflop-v2` (SP/BP wrap) | `llmvm-fp64` (proposed swap) | STATE_V2 | owner (swap) |
-| `hf_release/c4-vm-minflop-fp32` | `llmvm-fp32` | STATE_FP32 | owner |
+| `hf_release/c4-vm-minflop-v2` (SP/BP wrap) | `llmvm-fp64` (proposed swap) | release-ready locally; every published v1 result re-run on v2 passes except 3 still queued (depth-3 self-emu, own-forward `array`, `ADJ -1; JMP 0` long run) | owner (swap) |
+| `hf_release/c4-vm-minflop-fp32` | `llmvm-fp32` | release-ready locally: memory wording re-vendored, clean-copy tests 5/5 PASS | owner |
 
 ## 1. Method (same for every package)
 
@@ -62,9 +62,19 @@ What changed in the package on this branch:
 
 Tests from the clean copy:
 
-T05B
+| queue job | what | result |
+|---|---|---|
+| `rp-05b-smoke-cpu` | `tests/test_smoke.py` + `example.py`, CPU | **PASS**: 5 passed (416 s); example exit 42, exact (241 s) |
+| `rp-05b-build-determinism-r2` | `tools/build_weights.py` v2 and `--version 1` from a clean copy, compared with the manifests and the shipped `.npz` | sha256 `8306321d…` / `5bccf8bb…`, non-zeros, channels and **every sparse array equal**. The job printed REFUTED only because `build_manifest.v1.json` (written before versioning) has no `version` key; that field was compared and is absent, nothing else differs. Builds: 47 s / 44 s, RSS 3.96 GB |
+| `rp-05b-battery-cpu` | `tests/test_slow.py -k battery`, CPU | **PASS**: 11/11 programs exact (2,137 s) |
+| `rp-05b-slow-gpu` | `tests/test_slow.py` (battery + 88-program sample through the literal loop), GPU | GPU05B |
 
-Hygiene: FILES05B. Pattern hits: none; the only hit was the example namespace in the
+The first `rp-05b-build-determinism` attempt failed because `tools/build_weights.py`
+records `--out` relative to the package directory, so an `--out` outside the package
+raises `ValueError`. This is a small package-tool limitation and was left unchanged, so
+the tested code equals the shipped code. Write the export inside the package.
+
+Hygiene: 32 uploaded files, 3.44 MB; largest `weights/llmvm_qwen05b.sparse.npz` 1,671,065 B and `weights/v1/…v1.sparse.npz` 1,516,235 B. Pattern hits: none; the only hit was the example namespace in the
 removed `push.sh`.
 
 **Card claims corrected because they could not be traced:**
@@ -91,7 +101,7 @@ removed `push.sh`.
 
 ## 3. llmvm-fp64: shipped v1 (`c4-vm-minflop`) and proposed v2 (`c4-vm-minflop-v2`)
 
-**v1, unchanged.** Clean-copy tests: TV1. Hygiene: FILESV1.
+**v1, unchanged.** Clean-copy tests: `rp-fp64v1-tests-r2` **PASS**: corpus sample 88/88 (26 s), `tests/test_selfemu.py` default stages, `example.py` (on-machine compile + run). The first attempt (`rp-fp64v1-tests`) failed on `example.py` because of a harness bug (a script's directory was not on `sys.path`); the harness was fixed and the job re-run. Hygiene: 35 files, 0.64 MB, no pattern hits. A `SHA256SUMS` was added to the directory; nothing else changed.
 
 Two claims in the uploaded v1 card are not supported by the current record:
 * "567 nonzero weights by the strict count". The census (STATUS_MAP F1, queue
@@ -114,9 +124,24 @@ corrected in the v2 card.
 
 v2 against every published v1 result:
 
-TV2
+| v1 card result | v2 evidence | verdict |
+|---|---|---|
+| corpus sample 88/88 | `rp-fp64v2-tests` (clean copy) | **pass** |
+| full corpus 1,096/1,096 exit + stdout | `fp64h-corpus-perstep-s0..s3` | **pass** (274 ×4) |
+| per-step trace 84,908 steps | same jobs: 18,875 + 20,292 + 24,739 + 21,002 = 84,908 steps, every step raw-equal, memory cells equal | **pass** |
+| on-machine compiler == host | `fp64h-selfhost-{oneliner,ifelse,loop}` | **pass** 3/3 |
+| self-emulation depth 2 + 5 ALU programs (machine) | `fp64h-selfemu-d2`, `rp-fp64v2-tests` | **pass** (14,716 steps, identical to v1) |
+| self-emulation depth 3 on the machine | `fp64h-selfemu-d3` | **queued** (other agent's job, timeout 21,600 s) |
+| own-forward self-emulation: straightline, branch, cmpmix, callchain, divide | `rp-fp64v2-ownforward-*` | **pass** 5/5 |
+| own-forward: array | `rp-fp64v2-ownforward-array` | **queued** (8,817 s on v1) |
+| Doom to title + HALT | `fp64h-doom-boot-halt`: 97,552,051 steps all accepted, halt verified, title sha `2e883404…` | **pass** (stronger: one continuous verified run rather than 47 segments; driver-side shim as before) |
+| Doom 1M plain `step()` | not re-run as a plain loop; those steps are checked in the run above | covered by verification, not by a plain loop |
+| `example.py` (`chat()`, on-machine compile) | `rp-fp64v2-example` | **pass** |
+| speed | FIX_FP64_HORIZON §2: fib(12) 238 vs 238 steps/s back to back | equal |
+| step theorem | `fp64h-op-fp64-*` 36/36, `fp64h-units-fp64`, `fp64h-step-selftest` 7/7 mutants, `fp64h-compose-v2` | **PROVEN**, no step bound (fetch/CAM bounded-exhaustive) |
+| (new) `ADJ -1; JMP 0` long run | `fp64h-x4-long-v2` | **queued** |
 
-Hygiene: FILESV2.
+Hygiene: 37 uploaded files, 0.67 MB, no pattern hits. The `detail` text in `tests/v2_regate_2026_11_24.txt` had absolute paths stripped.
 
 **Proposed swap.** `UPLOAD_CHECKLIST.md` in `c4-vm-minflop-v2`:
 1. tag the remote `v1`;
@@ -143,7 +168,7 @@ Locally this is a directory rename. Owner decision.
 * **Removed:** `push.sh`. It ran `hf repo create` **without `--private`**, which creates a
   public repo when none exists.
 
-Tests from the clean copy: TFP32. Hygiene: FILESFP32.
+Tests from the clean copy: `rp-fp32-tests` **PASS** 5/5: corpus sample 88/88 (311 s), self-emulation A+C (18 s), self-host one-liner bytecode == host (1,217 s), `example.py`, `tools/census.py` (2,418 unrolled / 332 stored / 26 distinct; 39-op 2,498 / 412, matching the card). Hygiene: 37 uploaded files, 0.70 MB, no pattern hits.
 
 Not carried over from the 2026-11-23 card patch:
 * the loop self-host figure (76,657 steps, FEATURE_MATRIX), which has no queue verdict;
@@ -165,3 +190,22 @@ Not carried over from the 2026-11-23 card patch:
 * **STATUS_MAP Q16 / F18 / S17.** Point to this doc and the per-package
   `UPLOAD_CHECKLIST.md`.
 * **fp64 Parameters row.** Note that the uploaded v1 card's "567" is stale.
+
+## 6. What remains (and why)
+
+* **Queued jobs not finished at hand-off.** `fp64h-selfemu-d3` and `fp64h-x4-long-v2`
+  (fix branch) and `rp-fp64v2-ownforward-array`. The queue is shared and ran 14 long
+  jobs at load ~100. The v2 card says "queued" for these three rows. When they land:
+  1. update the rows;
+  2. re-run `analysis/release_prep/make_v2_regate_list.py
+     hf_release/c4-vm-minflop-v2/tests/v2_regate_2026_11_24.txt`;
+  3. re-run `write_sha256sums.py` on the package.
+* **0.5B speculation on v2** (the rowblock/S re-gate) and **0.5B literal-loop 1,096 on
+  v2** were not run. The card labels both as v1-only.
+* **HF repos.** According to `hf_release/README.md`, `llmvm-qwen2.5-0.5b` holds a
+  placeholder. Its checklist lists the remote files and offers `--delete "*"` to mirror
+  the directory exactly.
+* **No LICENSE file is added.** Cards carry `license: mit` metadata and a License
+  section. A LICENSE file would carry the owner's name as copyright holder, which is the
+  owner's call.
+* **Owner decisions.** All uploads, and the fp64 v1 → v2 swap.
