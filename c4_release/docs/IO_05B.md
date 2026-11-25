@@ -13,7 +13,34 @@ The model keeps the stock Qwen2.5-0.5B config. It is causal, takes `input_ids` o
 the literal greedy loop. The 35-token step frame is unchanged except for the I/O tokens
 described below.
 
-GATES_AND_PROOFS
+## 0. Status at hand-back (2026-11-24)
+
+Measured: every emitted token is compared with the reference VM (`io05b_oracle`), stdout is
+compared with the reference and with gcc, and every re-prefill replay is consistent.
+
+* asm I/O battery, neural mode, 5/5 on the lean CPU runner and 5/5 on the plain stock-HF
+  loop. It covers data-segment loads, flag reads, stdin loads, putc frames, and a READ request
+  answered by re-prefill.
+* C programs, neural: `hello` passes (1 compaction) and `echo` passes (4 compactions).
+* C programs, tool: `tool_hello` passes. The asm `flag_read` passes.
+* The remaining print/stdin/tool programs were still running at hand-back; results go to
+  `~/c4_runs/io05b/gates/`.
+* 1,096 corpus with I/O on, GPU lanes, `io05b_corpus.py`: 960/960 exact when last read, still
+  running.
+* Not yet run: the programs longer than 32K tokens (`--stage long`), and the GPU I/O gates
+  (queued as TEST jobs `io05b-gpu-gate-{neural,tool}`).
+* Probe over all 1,024 input rows, one context: ADRB error 8.8e-8; G_MEME and MBYTE exact;
+  MSEL, ROLE and G_MNPE ≤ 4e-9.
+
+Proven (queue, EXH, on the real exported weights):
+
+* `io05b-p1-offset-bank-{neural-c188dc7f,tool-61f0c8ad}`: offset recovery for all 1,024 rows
+  and all 3 kinds.
+* `io05b-p2-putc-route-neural-c188dc7f`: char-head margin of 53 nats over every distance up
+  to 32,767; route units correct for all 256 bytes × 64 gate assignments.
+* `io05b-p3-token-decode-{neural,tool}`: weight diff against v2, exact embeddings, readers and
+  writers of the new lanes, and the L23 emission lane for every one-hot assignment.
+
 
 ## 1. Token protocol
 
@@ -179,7 +206,15 @@ printed. The lite printf is 639 instructions (5.1K prompt tokens); the full one 
 * **argv** is not wired (the corpus adapter runs `main()` without arguments).
 * `printf` output is bounded by VM speed: 29 steps per character, 35 tokens per step.
 
-PROPOSED_TEXT
+Proposed FEATURE_MATRIX text (0.5B column, I/O row):
+
+> Opt-in I/O build (`build_io`; default v2 weights unchanged). Neural stdout uses
+> `</think>`/byte/`<think>` frames; printf runs in transformer-executed bytecode. Stdin and the
+> data segment are input-section memory rows whose offsets the model recovers itself, proven
+> for 1,024 rows. Tool-call mode uses TOOL_CALL frames for OPEN/READ/CLOS/PRTF, with results
+> returned as tokens. Gated against the reference VM and gcc (see IO_05B.md). Limits: 1,024
+> input rows; one re-prefill per request.
+
 
 ## 5. Files
 
