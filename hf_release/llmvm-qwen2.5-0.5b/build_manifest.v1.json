@@ -1,0 +1,31 @@
+{
+ "build": "END-park (autonomous_qwen05b_divmod_endpark, phase compensation on)",
+ "config": {
+  "hidden_size": 896,
+  "intermediate_size": 4864,
+  "num_hidden_layers": 24,
+  "num_attention_heads": 14,
+  "num_key_value_heads": 2,
+  "vocab_size": 151936,
+  "rope_theta": 1000000.0,
+  "max_position_embeddings": 32768,
+  "tie_word_embeddings": true
+ },
+ "tied_embeddings": true,
+ "dtype": "torch.float32",
+ "channels_used": 894,
+ "end_parks": 12,
+ "state_dict_sha256": "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09",
+ "total": 494032768,
+ "nonzero": 881546,
+ "torch": "2.10.0+cu128",
+ "transformers": "4.57.6",
+ "build_seconds": 56.8,
+ "sparse_export": {
+  "path": "weights/llmvm_qwen05b.sparse.npz",
+  "bytes": 1516235,
+  "nonzero": 881546
+ },
+ "sparse_reload_hash_matches": true,
+ "peak_rss_mib": 3769.6
+}
