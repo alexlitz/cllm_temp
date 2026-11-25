@@ -684,12 +684,28 @@ def main():
         rep["end_state_note"] = ("registers / file table / stdout are the verified chain; "
                                  "pages = M0 (+) every segment delta, each checked "
                                  "equal to the lane's computed stores by C3")
+    _pk = sys.modules.get("c4vm_minflop")
+    rep["fp64_package"] = os.path.dirname(os.path.dirname(_pk.__file__)) if _pk else None
+    _fw = sys.modules.get("c4vm_minflop.fp64_whole")
+    rep["fp64_has_pointer_wrap_cell"] = bool(_fw and hasattr(_fw.Fp64WholeFullISAVM,
+                                                             "_wrap_ptr_candidates"))
     print(json.dumps({k: v for k, v in rep.items() if k not in ("host_start", "host_end")},
                      indent=1))
     os.makedirs(os.path.dirname(a.json), exist_ok=True)
     json.dump(rep, open(a.json, "w"), indent=1)
     if a.tamper:
         print("NEGATIVE CONTROL", "REJECTED" if not complete else "ACCEPTED (BAD)")
+    else:   # queue TEST verdict line (fix/fp64-horizon)
+        good = bool(complete and rep.get("all_accepted"))
+        if a.boot and rep.get("draft_halted"):
+            good = good and bool(rep.get("halt_verified")) and bool(
+                rep.get("verified_stdout_equals_reference_stdout"))
+        print(("PROOF_RESULT: PROVEN (TEST) " if good else "PROOF_RESULT: REFUTED ")
+              + f"doom_verify accepted={rep.get('accepted_steps')} all_accepted="
+              f"{rep.get('all_accepted')} halt_verified={rep.get('halt_verified')} "
+              f"title_sha={rep.get('title_frame_line_sha256_with_newline')} pkg={rep['fp64_package']}")
+        if not good:
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

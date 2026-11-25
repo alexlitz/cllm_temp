@@ -26,10 +26,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-# this checkout's package (was a hard-coded path into the since-removed worktree
-# speculation-all): vendor -> doom -> speculation_all -> analysis -> c4_release -> repo
-sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", "..",
-                                                "hf_release", "c4-vm-minflop")))
+# package path: C4_FP64_PKG overrides (fix/fp64-horizon; the original value pointed at
+# the since-removed speculation-all worktree's copy of hf_release/c4-vm-minflop)
+sys.path.insert(0, os.environ.get(
+    "C4_FP64_PKG", os.path.abspath(os.path.join(HERE, *[".."] * 5, "hf_release", "c4-vm-minflop"))))
 
 from translate import translate_doom  # noqa: E402
 import m2_probe  # noqa: E402

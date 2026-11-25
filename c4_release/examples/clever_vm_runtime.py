@@ -47,10 +47,13 @@ MEMORY MODEL — one write-log, three roles (stack / heap / code)
 The stack (PSH/pop/JSR/ENT/LEV) and the program stores (SI/SC) are the SAME kind
 of address-keyed write — the reference's unification.  Both go into ONE per-lane
 write-log ``(addr, val)``; a read resolves the query address to the LATEST
-matching write (0 / ZFOD if unwritten) — the byte-exact host collapse of the
-softmax1+ALiBi latest-write-wins CAM (``softmax_cam_read``), i.e. the O(1)
-``gather_value`` mechanism.  The CODE segment is a separate address-keyed table
-(unique keys, no recency needed).
+matching write (0 / ZFOD if unwritten).  Latest-write-wins and zero-on-miss
+come from this memory cell's own selection code -- an exact address match plus a
+hard argmax that takes the newest matching row, and 0 when no row matches -- not
+from a softmax over stored weights (a literal softmax would average duplicate
+keys and return some other row's value on a miss).  The token-stream 0.5B model
+realises the same rule with attention; this machine does not.  The CODE segment
+is a separate address-keyed table (unique keys, no recency needed).
 
 Golden ``174ece66`` untouched (NEW file, off every model build path).
 
@@ -117,8 +120,8 @@ def commit_onehot(onehot: torch.Tensor, candidates: torch.Tensor) -> torch.Tenso
 # =========================================================================== #
 # THE MEMORY MODEL — one per-lane write-log, latest-write-wins (the direct-CAM).
 #   Batched, fp32 addresses/values.  A write appends (addr,val); a read resolves
-#   the LATEST matching write.  This is the byte-exact host collapse of the
-#   softmax1+ALiBi CAM (softmax_cam_read) == DirectCAMReadHead.gather_value.
+#   the LATEST matching write by exact address match + newest-first hard select
+#   (0 if none).  The rule lives in this code, not in a softmax over weights.
 # =========================================================================== #
 class DirectCAMMemory:
     """Per-lane address-keyed KV write-log (stack + heap unified), fp32.
