@@ -81,7 +81,9 @@ Result file: `analysis/selfhost_05b_levels/results/l1io_oneliner_v3b.json`.
 
 Same compile with the source delivered in **two** stdin blocks (T_IE after the first; the
 compiler's `read` loop issues a READ request frame ending in T_TOOL_CALL; the host appends the
-second block + T_IEOF and rebuilds): __TWOBLOCK__
+second block + T_IEOF and rebuilds): **PASS**, 1 request, 935,796 tokens / 26,737 steps exact, stdout
+== reference, listing == host, compiled program exit 42; 631 rebuilds, max 565 kept frames,
+4,614.8 s (`results/l1io_oneliner_2blocks_v3b.json`, stream `ede1bbc1…`).
 
 **Why v3 and not v2.** The kept frame region peaks at 565 frames = 19.8K tokens, so reads of
 values written ~20K tokens earlier occur. v2's live hit is proven only to age 11,121 (robust)
