@@ -372,6 +372,16 @@ def unit_of(desc):
     return desc.split(":")[0].split(" ")[0].split(".")[0]
 
 
+def keep_obligation(desc, live, dead, units):
+    """Obligations of live cells (accumulations: of lanes a live cell writes); a
+    zero-gated cell keeps only its gate obligations."""
+    if desc.startswith("accumulate "):
+        lane = desc.split(" ", 1)[1]
+        return any(u.name in live and any(l == lane for l, _ in u.out) for u in units)
+    u = unit_of(desc)
+    return u in live and (u not in dead or desc.startswith(u + ".gate"))
+
+
 def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
     """Float exactness + round no-tie + gate integrality, for the cells that are live
     for this opcode (concrete one-hot; zero-gated value paths excluded)."""
@@ -385,17 +395,104 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
     targets += ["STORE", "HALT_NEXT"] + [f"NB_{f}_{j}" for f in list(FIELDS) for j in range(4)]
     targets += [f"BP4_b{j}" for j in range(4)]
     live, dead = S.live_units(model, targets)
+    # bound facts for the integer products (each proven by itself, then assumed)
+    PB = {"mul_half": 65535 * 65535, "mul_byte": 255 * 255, "square": 255 * 255}
+    for v_, G, up in model.products:
+        bnd = PB.get(model.prod_roles.get(str(v_)))
+        if bnd is not None:
+            f_ = z3.And(v_ >= 0, v_ <= bnd)
+            r_, _ = prove(f_, ex, timeout)
+            if r_ != "proven":
+                return dict(verdict=r_, why=f"product bound {v_}")
+            ex = ex + [f_]
     # a zero-gated unit's value side may be anything finite: keep only its gate obligations
-    obl = [(d, o) for d, o in model.obligations + model.exact_obl if unit_of(d) in live
-           and (unit_of(d) not in dead or d.startswith(unit_of(d) + ".gate"))]
+    obl = [(d, o) for d, o in model.obligations + model.exact_obl
+           if keep_obligation(d, live, dead, model.units)]
     for v_, G, up in model.products:
         if model.prod_roles.get(str(v_)) in BOOL_GATES and str(v_)[len("prod_"):].split(")")[0] in live:
             obl.append((f"{v_}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
-    for desc, ob in obl:
+    # Bits: prove every live bit lane is 0 or 1 (model A).  Cells downstream of the bit
+    # lanes are then checked on model B, where the bit lanes are free 0/1 variables
+    # (sound: B's obligations hold for every 0/1 assignment, the actual one included).
+    bitlanes = [f"bit{t}_{i}" for t in "ab" for i in range(32)]
+    written = {l for u in model.units if u.name in live for l, _ in u.out}
+    live_bits = [l for l in bitlanes if l in written]
+    for lane in live_bits:
+        v, m = prove(z3.Or(model.get(lane) == 0, model.get(lane) == 1), ex, timeout)
+        if v != "proven":
+            return dict(verdict=v, why=f"exactness fact {lane} in {{0,1}}")
+    downstream = set()
+    if live_bits:
+        d_units, _ = S.slice_units(spec, targets, stop=set(live_bits) | ({"Q0"} if not fp32 else set()))
+        downstream = {u.name for u in d_units} & live
+    def owner_down(d):
+        if d.startswith("accumulate "):
+            lane = d.split(" ", 1)[1]
+            ws = [u.name for u in model.units if u.name in live and any(l == lane for l, _ in u.out)]
+            return bool(ws) and all(w in downstream for w in ws)
+        return unit_of(d) in downstream
+    upstream_obl = [(d, o) for d, o in obl if not owner_down(d)]
+    for desc, ob in upstream_obl:
         v, m = prove(ob, ex, timeout)
         if v != "proven":
             return dict(verdict=v, why="exactness " + desc, model=str(m)[:300])
-    return dict(verdict="proven", obligations=len(obl), live_cells=len(live))
+    n_down = 0
+    if downstream:
+        xb = {l: z3.Int("x_" + l) for l in live_bits}
+        inpB = dict(inp)
+        inpB.update({l: z3.ToReal(x) for l, x in xb.items()})
+        if case is not None:
+            # count bits are fixed by the case (lemma: bitb_i == bit i of AX, AX % 32 == case)
+            for i in range(5):
+                if f"bitb_{i}" in inpB:
+                    inpB[f"bitb_{i}"] = z3.RealVal((case >> i) & 1)
+                    xb.pop(f"bitb_{i}", None)
+        granB = dict(gran)
+        granB.update({l: Fr(1) for l in live_bits})
+        uB, _ = S.slice_units(spec, targets, stop=set(live_bits) | ({"Q0"} if not fp32 else set()))
+        mB = S.Z3Model(spec, uB, inpB, abstract_prod=True, gran=granB, mant=mant, round_lim=rlim,
+                       exactness=True)
+        exB = cons + [z3.Or(x == 0, x == 1) for x in xb.values()] + \
+            prod_defs(mB, div, cons, defs_all=True)
+        liveB, deadB = S.live_units(mB, targets)
+        # magnitude/granularity: interval certificate first (bits are [0,1] inputs here, so
+        # intervals are tight); cells it cannot certify fall back to Z3 obligations
+        ivs = {}
+        for l, e in inpB.items():
+            e_ = z3.simplify(e)
+            if z3.is_rational_value(e_):
+                v_ = Fr(str(e_.as_fraction()))
+                ivs[l] = S.Interval(v_, v_, 1)
+            elif l in live_bits:
+                ivs[l] = S.Interval(0, 1, 1)
+            elif l.startswith("RD_") or (l.startswith("R") and l[-3:] in ("_lo", "_hi")):
+                ivs[l] = S.Interval(0, (M - 1) if not fp32 else 65535, 1)
+            elif l == "Q0":
+                ivs[l] = S.Interval(0, M, 1)
+            else:
+                ivs[l] = S.Interval(0, 255, 1)
+        special = {"C1": S.Interval(0, 2 * M, 1)} if not fp32 else {}
+        viol, _ = S.exact_fp(spec, uB, ivs, mant, rlim, special=special, zero_units=deadB)
+        need_z3 = {v[0] for v in viol}
+        oblB = []
+        for d, o in mB.obligations + mB.exact_obl:
+            if not keep_obligation(d, liveB, deadB, mB.units):
+                continue
+            magnitude = d not in [x for x, _ in mB.obligations]
+            if magnitude and unit_of(d) not in need_z3 and not (
+                    d.startswith("accumulate ") and d in need_z3):
+                continue
+            oblB.append((d, o))
+        for v_, G, up in mB.products:
+            if mB.prod_roles.get(str(v_)) in BOOL_GATES and str(v_)[len("prod_"):] in liveB:
+                oblB.append((f"{v_}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
+        for desc, ob in oblB:
+            v, m = prove(ob, exB, timeout)
+            if v != "proven":
+                return dict(verdict=v, why="exactness(B) " + desc, model=str(m)[:300])
+        n_down = len(oblB)
+    return dict(verdict="proven", obligations=len(upstream_obl) + n_down, live_cells=len(live),
+                static_no_tie=model.static_ties)
 
 
 def check_op(spec, op, fp32, mant, rlim, timeout):

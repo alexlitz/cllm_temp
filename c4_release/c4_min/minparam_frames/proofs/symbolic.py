@@ -100,7 +100,7 @@ class Interval:
 
 
 def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
-             special: Dict[str, Interval] = None):
+             special: Dict[str, Interval] = None, zero_units=()):
     """Propagate intervals; return list of violations (empty == certificate holds)."""
     env: Dict[str, Interval] = dict(inputs)
     acc: Dict[str, List] = {}
@@ -122,11 +122,11 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
         g = min(gs) if gs else None
         tot = sum(max(abs(p[0]), abs(p[1])) for p in parts)
         if g is not None and tot / g >= Fr(2) ** mant:
-            bad.append((l, "accumulate", float(tot), g))
+            bad.append(("accumulate " + l, "accumulate", float(tot), g))
         env[l] = Interval(lo, hi, g)
         return env[l]
 
-    def affine(terms, b):
+    def affine(terms, b, tag=""):
         lo = hi = Fr(b)
         tot = abs(Fr(b))
         gs = [v2(b)] if b else []
@@ -139,14 +139,18 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
             if x.absmax() != 0 and x.g is not None:
                 gs.append(v2(w) * x.g)
                 if mant_bits(w) + int((x.absmax() / x.g)).bit_length() > mant:
-                    bad.append((l, "product", float(w)))
+                    bad.append((tag, "product", l, float(w)))
         g = min(gs) if gs else None
         if g is not None and tot / g >= Fr(2) ** mant:
-            bad.append(("affine", float(tot), g))
+            bad.append((tag, "affine", float(tot), g))
         return Interval(lo, hi, g)
 
     for u in units:
         if u.kind == "sink":
+            continue
+        if u.name in zero_units:          # gate is the constant 0: output exactly 0
+            for l, w in u.out:
+                acc.setdefault(l, []).append((Fr(0), Fr(0), None))
             continue
         if any(l in special for l, _ in u.out):
             # output range supplied by a separate argument (e.g. C1 = Q0*b <= a + b)
@@ -154,7 +158,7 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
             if sp.g is not None and sp.absmax() / sp.g >= Fr(2) ** mant:
                 bad.append((u.name, "special range", sp))
             continue
-        z = affine(u.w, u.b)
+        z = affine(u.w, u.b, u.name)
         if u.kind == "lin":
             h = z
         elif u.kind == "relu":
@@ -165,14 +169,17 @@ def exact_fp(spec, units, inputs: Dict[str, Interval], mant: int, round_lim: Fr,
             import math
             h = Interval(math.floor(z.lo), math.ceil(z.hi), 1)
         elif u.kind == "swiglu":
-            g = affine(u.gw, u.gb)
+            g = affine(u.gw, u.gb, u.name)
             G = Interval(g.lo / 64, g.hi / 64, g.g / 64 if g.g else None)
             if G.lo < 0 or (G.g is not None and G.g < 1 and G.hi != 0):
                 bad.append((u.name, "gate not a non-negative integer", G))
             uu = Interval(z.lo * 64, z.hi * 64, z.g * 64 if z.g else None)   # u.w carry 1/64
             cands = [G.lo * uu.lo, G.lo * uu.hi, G.hi * uu.lo, G.hi * uu.hi, Fr(0)]
-            h = Interval(min(cands), max(cands), uu.g)
-            if uu.g is not None and h.absmax() / uu.g >= Fr(2) ** mant:
+            hg = uu.g
+            if hg is not None and G.lo == G.hi and G.lo != 0:
+                hg = hg * v2(G.lo)                 # constant gate scales the grid
+            h = Interval(min(cands), max(cands), hg)
+            if h.g is not None and h.absmax() / h.g >= Fr(2) ** mant:
                 bad.append((u.name, "gate product", float(h.absmax())))
             if uu.g is not None and z.g is not None and z.absmax() / z.g >= Fr(2) ** mant:
                 bad.append((u.name, "gate up", float(z.absmax())))
@@ -241,6 +248,7 @@ class Z3Model:
         self.gacc: Dict[str, list] = {}
         self.mant, self.rlim, self.exactness = mant, round_lim, exactness
         self.gate_val = {}
+        self.static_ties = 0
         self.units = list(units)
         for u in units:
             self._unit(u)
@@ -257,6 +265,9 @@ class Z3Model:
         self.env[l] = z3.simplify(e)
         gs = [g for _, g, _ in parts if g is not None]
         self.gran[l] = min(gs) if gs else None
+        if z3.is_rational_value(self.env[l]):         # a constant lane: its exact grid
+            cv = Fr(str(self.env[l].as_fraction()))
+            self.gran[l] = v2(cv) if cv != 0 else None
         if self.exactness and self.gran[l] is not None:
             tot = sum(zabs(m) for _, _, m in parts)
             self.exact_obl.append((f"accumulate {l}",
@@ -298,7 +309,20 @@ class Z3Model:
             elif u.kind == "relu":
                 h, gh = z3.If(z > 0, z, 0), gz
             elif u.kind == "round":
-                self.obligations.append((f"{u.name}: no tie", (z - z3.ToReal(z3.ToInt(z))) != Fr(1, 2)))
+                # static no-tie: the terms are multiples of g (granularity), so z = g*k + b
+                # with k integer; if 2(b - 1/2)/g is an odd integer, z - 1/2 is never an
+                # integer.  Otherwise leave the obligation to Z3.
+                gt = [v2(Fr(w)) * self.gran[l] for l, w in u.w if self.gran.get(l) is not None]
+                static = False
+                if gt and len(gt) == len(u.w):
+                    g_ = min(gt)
+                    q = 2 * (Fr(u.b) - Fr(1, 2)) / g_
+                    static = q.denominator == 1 and q.numerator % 2 == 1
+                if not static:
+                    self.obligations.append((f"{u.name}: no tie",
+                                             (z - z3.ToReal(z3.ToInt(z))) != Fr(1, 2)))
+                else:
+                    self.static_ties += 1
                 if self.exactness:
                     self.exact_obl.append((f"{u.name}: round range", zabs(z) < z3.RealVal(str(self.rlim))))
                 h, gh = z3.ToReal(z3.ToInt(z + Fr(1, 2))), Fr(1)
@@ -308,6 +332,8 @@ class Z3Model:
                 self.gate_val[u.name] = G
                 up = z3.simplify(z * 64)
                 gh = gz * 64 if gz is not None else None
+                if gh is not None and z3.is_rational_value(G) and G.as_fraction() != 0:
+                    gh = gh * v2(Fr(str(G.as_fraction())))     # constant gate scales the grid
                 if z3.is_rational_value(G):
                     gv = Fr(str(G.as_fraction()))
                     assert gv == 0 or gv.denominator == 1, (u.name, gv)
