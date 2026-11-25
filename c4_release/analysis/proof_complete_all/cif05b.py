@@ -533,24 +533,33 @@ class CIF:
                         # Lemma UNI (rebuild/05b-order-gaps): every unmasked score is EXACTLY equal (q.k exact,
                         # same value), so every execution in F has e_j = exp(0) = 1 exactly (A4; online
                         # rescale factors are exp(0) = 1 too), sum_j e_j = n exactly (n < 2^24 ones, any tree),
-                        # and p_j = fl(1/n) (or the unnormalised form, divided once by n).  If, in an output dim,
-                        # every unmasked v_j is exact and at most one is non-zero, and that one is a power of
-                        # two, then sum_j p_j v_j has one non-zero term in every tree and equals
-                        # fl(1/n) * v = fl(v / n) exactly (v a power of two): radius 0.
-                        for k_, row_ in enumerate(np.nonzero(eq)[0]):
+                        # and p_j = fl(1/n) (or the unnormalised form sum_j e_j v_j, divided once by n).  In an
+                        # output dim let v* be the largest |v_j| (exact, R = 0, a power of two) and let every other
+                        # unmasked v_j satisfy pert = (1+u)^(n+1) sum_{j != *} (|v_j| + r_j) + 2n 2^-149 < half the
+                        # fp32 gaps at v*/n and at v*.  Every term p v_j (j != *) is <= |v_j| + r_j in magnitude, so in every
+                        # summation tree (normalised or not, fused or not) each node holding the v* term rounds back
+                        # to that term (lemma SNAP, single good term), and the result is fl(1/n) v* = fl(v*/n),
+                        # exactly (v* a power of two: no rounding in the scaling).  Radius 0.
+                        for row_ in np.nonzero(eq)[0]:
                             i_ = idx[row_]
                             um = ~m_s[row_]
                             vv, vrr = vc[um], vr[um]
-                            nz = (vv != 0).sum(0)
-                            exact_dim = (vrr.max(0) == 0) & (nz <= 1)
-                            vsum = vv.sum(0)
-                            m_, e_ = np.frexp(np.abs(vsum))
-                            pow2 = (vsum == 0) | (m_ == 0.5)
-                            ok_ = exact_dim & pow2
+                            n_ = float(um.sum())
+                            jm = np.abs(vv).argmax(0)
+                            vstar = vv[jm, np.arange(vv.shape[1])]
+                            rstar = vrr[jm, np.arange(vv.shape[1])]
+                            rest = (np.abs(vv) + vrr).sum(0) - np.abs(vstar) - rstar
+                            pert = up64((1 + U) ** (n_ + 1) * rest + 2 * n_ * SUB)
+                            mant_, _ = np.frexp(np.abs(vstar))
+                            pow2 = (vstar != 0) & (mant_ == 0.5) & (rstar == 0)
+                            p32 = float(np.float32(1.0) / np.float32(n_))   # correctly rounded fp32 division
+                            res = p32 * vstar
+                            lo_g, hi_g = f32_cell(np.where(pow2, res, 1.0))        # normalised form: node = p v*
+                            lo_v, hi_v = f32_cell(np.where(pow2, vstar, 1.0))      # unnormalised form: node = v*
+                            gap_ = np.minimum(np.minimum(lo_g, hi_g), np.minimum(lo_v, hi_v))
+                            ok_ = pow2 & (pert < gap_) & is_f32(res)
                             if ok_.any():
-                                n_ = float(um.sum())
-                                p32 = float(np.float32(1.0) / np.float32(n_))   # correctly rounded fp32 division
-                                hC[i_, ok_] = p32 * vsum[ok_]
+                                hC[i_, ok_] = res[ok_]
                                 hR[i_, ok_] = 0.0
                                 info["uniform_exact"] = info.get("uniform_exact", 0) + int(ok_.sum())
                 hR = np.where(badrow[:, None], np.inf, hR)
