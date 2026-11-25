@@ -1330,50 +1330,50 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
         ge_lanes.append(ge_l)
         prev = (lo_l, hi_l)
     # assembly: quotient bits -> halves; final remainder; b == 0 -> 0
+    # (signed build: per sign case, the sign-bit lanes are the constants sa, sb)
     gs = [z3.Int(f"ge{i}") for i in range(32)]
-    flo, fhi = z3.Int("flo"), z3.Int("fhi")
-    sa_, sb_ = z3.Int("sa"), z3.Int("sb")
+    flo0, fhi0 = z3.Int("flo"), z3.Int("fhi")
     stop = set(ge_lanes) | set(prev) | {"AX_lo", "AX_hi"} | ({"bita_31", "bitb_31"} if sgn else set())
     outs = ["DIV_lo", "DIV_hi", "MOD_lo", "MOD_hi"]
     sub, free = S.slice_units(spec, outs, stop=stop)
-    rin = {l: z3.ToReal(gs[i]) for i, l in enumerate(ge_lanes)}
-    rin.update({prev[0]: z3.ToReal(flo), prev[1]: z3.ToReal(fhi),
-                "AX_lo": z3.ToReal(blo), "AX_hi": z3.ToReal(bhi)})
-    if sgn:
-        rin.update({"bita_31": z3.ToReal(sa_), "bitb_31": z3.ToReal(sb_)})
-    if set(free) - set(rin):
-        return dict(verdict="unknown", why=f"assembly inputs {sorted(set(free) - set(rin))[:4]}")
-    model = S.Z3Model(spec, sub, rin, gran={l: Fr(1) for l in rin}, mant=24,
-                      round_lim=Fr(2) ** 22, exactness=True)
-    model.obligations += [(d, o) for d, o in model.exact_obl]
-    ex = [z3.Or(g_ == 0, g_ == 1) for g_ in gs] + [0 <= blo, blo < 65536, 0 <= bhi, bhi < 65536,
-                                                  0 <= flo, flo < 65536, 0 <= fhi, fhi < 65536]
-    if sgn:
-        ex += [z3.Or(sa_ == 0, sa_ == 1), z3.Or(sb_ == 0, sb_ == 1)]
-    bad = side_obligations(model, ex, timeout)
-    if bad:
-        return bad
-    qlo = sum(gs[i] * 2 ** (31 - i) for i in range(32) if 31 - i < 16)
-    qhi = sum(gs[i] * 2 ** (31 - i - 16) for i in range(32) if 31 - i >= 16)
-    z = (blo + bhi == 0)
-    if sgn:
-        # signed: q, r here are of the magnitudes (rounds read |a| bits and |b| halves:
-        # check_signed_magnitudes32); restore q's sign when exactly one operand is negative
-        # (sign bits = bit 31 of the operand words; their values are free 0/1 here), r's sign
-        # from the dividend; b == 0 (AX halves 0) -> 0
-        qv, rv = qlo + 65536 * qhi, flo + 65536 * fhi
-        sq = z3.If(sa_ + sb_ == 1, (M - qv) % M, qv)
-        sr = z3.If(sa_ == 1, (M - rv) % M, rv)
-        qlo, qhi = sq % 65536, sq / 65536
-        flo, fhi = sr % 65536, sr / 65536
-    goals = [model.get("DIV_lo") == z3.ToReal(z3.If(z, 0, qlo)),
-             model.get("DIV_hi") == z3.ToReal(z3.If(z, 0, qhi)),
-             model.get("MOD_lo") == z3.ToReal(z3.If(z, 0, flo)),
-             model.get("MOD_hi") == z3.ToReal(z3.If(z, 0, fhi))]
-    for g_ in goals:
-        v, m = prove(g_, ex, timeout)
-        if v != "proven":
-            return dict(verdict=v, why="assembly", model=str(m)[:300])
+    for sa_, sb_ in ((0, 0), (0, 1), (1, 0), (1, 1)) if sgn else ((0, 0),):
+        flo, fhi = flo0, fhi0
+        rin = {l: z3.ToReal(gs[i]) for i, l in enumerate(ge_lanes)}
+        rin.update({prev[0]: z3.ToReal(flo), prev[1]: z3.ToReal(fhi),
+                    "AX_lo": z3.ToReal(blo), "AX_hi": z3.ToReal(bhi)})
+        if sgn:
+            rin.update({"bita_31": z3.RealVal(sa_), "bitb_31": z3.RealVal(sb_)})
+        if set(free) - set(rin):
+            return dict(verdict="unknown", why=f"assembly inputs {sorted(set(free) - set(rin))[:4]}")
+        model = S.Z3Model(spec, sub, rin, gran={l: Fr(1) for l in rin}, mant=24,
+                          round_lim=Fr(2) ** 22, exactness=True)
+        model.obligations += [(d, o) for d, o in model.exact_obl]
+        ex = [z3.Or(g_ == 0, g_ == 1) for g_ in gs] + [0 <= blo, blo < 65536, 0 <= bhi, bhi < 65536,
+                                                      0 <= flo, flo < 65536, 0 <= fhi, fhi < 65536]
+        bad = side_obligations(model, ex, timeout)
+        if bad:
+            bad["why"] = f"assembly (signs {sa_},{sb_}) " + bad["why"]
+            return bad
+        qlo = sum(gs[i] * 2 ** (31 - i) for i in range(32) if 31 - i < 16)
+        qhi = sum(gs[i] * 2 ** (31 - i - 16) for i in range(32) if 31 - i >= 16)
+        z = (blo + bhi == 0)
+        if sgn:
+            # signed: q, r here are of the magnitudes (rounds read |a| bits and |b| halves:
+            # check_signed_magnitudes32); q negated when exactly one operand is negative, r
+            # takes the dividend's sign; b == 0 (AX halves 0) -> 0
+            qv, rv = qlo + 65536 * qhi, flo + 65536 * fhi
+            sq = (M - qv) % M if sa_ + sb_ == 1 else qv
+            sr = (M - rv) % M if sa_ == 1 else rv
+            qlo, qhi = sq % 65536, sq / 65536
+            flo, fhi = sr % 65536, sr / 65536
+        goals = [model.get("DIV_lo") == z3.ToReal(z3.If(z, 0, qlo)),
+                 model.get("DIV_hi") == z3.ToReal(z3.If(z, 0, qhi)),
+                 model.get("MOD_lo") == z3.ToReal(z3.If(z, 0, flo)),
+                 model.get("MOD_hi") == z3.ToReal(z3.If(z, 0, fhi))]
+        for g_ in goals:
+            v, m = prove(g_, ex, timeout)
+            if v != "proven":
+                return dict(verdict=v, why=f"assembly (signs {sa_},{sb_})", model=str(m)[:300])
     # dispatch of DIV/MOD into AX' and the rest of the frame (generic claims)
     r = check_generic(spec, units, inp, W, extra, "DIVDISPATCH_" + op, None, True, timeout, {})
     if r["verdict"] != "proven":
