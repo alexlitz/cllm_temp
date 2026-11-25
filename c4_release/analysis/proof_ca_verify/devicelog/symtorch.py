@@ -23,6 +23,29 @@ import z3
 
 AXIOMS = []
 ARGMAX = []        # (AM, f, n, B) of every argmax taken (for explicit instances)
+ARGMAX3 = []       # (AM, f, n, Q, B) of every dim-1 argmax of a (Q, T, B) tensor
+ALLS = []          # (f, n) of every .all(dim=0) taken
+ANYS = []          # (ANY, W, f, n, dim) of every Skolemised any
+SKOLEM = False     # True: any/all become fresh functions with defining axioms (same
+                   # semantics as the inline quantifiers, easier for Z3's E-matching)
+
+
+def _skolem_any(f, n, rest_shape, dim):
+    """ANY(idx) <-> exists i < n. f(.. i ..): as a fresh Bool function, a witness W(idx),
+    and the two defining axioms."""
+    k = len(rest_shape)
+    ANY = z3.Function(fresh("any"), *([z3.IntSort()] * k), z3.BoolSort())
+    W = z3.Function(fresh("anyw"), *([z3.IntSort()] * k), z3.IntSort())
+    ix = [z3.Int(fresh("x")) for _ in range(k)]
+    i = z3.Int(fresh("i"))
+    put = lambda idx, j: tuple(idx[:dim]) + (j,) + tuple(idx[dim:])  # noqa: E731
+    rng = z3.And(*[z3.And(x >= 0, x < E(d)) for x, d in zip(ix, rest_shape)])
+    AXIOMS.append(z3.ForAll(ix + [i], z3.Implies(z3.And(rng, i >= 0, i < E(n), f(*put(ix, i))),
+                                               ANY(*ix))))
+    AXIOMS.append(z3.ForAll(ix, z3.Implies(z3.And(rng, ANY(*ix)), z3.And(
+        W(*ix) >= 0, W(*ix) < E(n), f(*put(ix, W(*ix)))))))
+    ANYS.append((ANY, W, f, n, dim))
+    return ANY
 
 
 def argmax_instances(b0, idx_terms):
@@ -197,6 +220,10 @@ class T:
         return r
 
     def flip(self, d):
+        if d == 1:                                       # 3-D (Q, T, b) lookups
+            n = self.shape[1]
+            f = self.fn
+            return T(self.shape, lambda q, i, *r: f(q, E(n) - 1 - i, *r), self.kind)
         assert d == 0
         n = self.shape[0]
         f = self.fn
@@ -224,7 +251,36 @@ class T:
         r._rounded = True
         return r
 
+    def all(self, dim):
+        assert dim == 0 and self.kind == "bool"
+        n = self.shape[0]
+        f = self.fn
+        ALLS.append((f, n))
+        if SKOLEM:      # all = not any(not f)
+            nf = lambda *ix: z3.Not(f(*ix))  # noqa: E731
+            A = _skolem_any(nf, n, self.shape[1:], 0)
+            return T(self.shape[1:], lambda *r: z3.Not(A(*r)), "bool")
+
+        def g(*r):
+            i = z3.FreshInt("all_i")
+            return z3.ForAll([i], z3.Implies(z3.And(i >= 0, i < E(n)), f(i, *r)))
+        return T(self.shape[1:], g, "bool")
+
     def any(self, dim):
+        if SKOLEM:
+            assert self.kind == "bool"
+            n = self.shape[dim]
+            A = _skolem_any(self.fn, n, self.shape[:dim] + self.shape[dim + 1:], dim)
+            return T(self.shape[:dim] + self.shape[dim + 1:], lambda *r: A(*r), "bool")
+        if dim == 1:
+            assert self.kind == "bool" and self.dim() == 3
+            n = self.shape[1]
+            f = self.fn
+
+            def g1(q, *r):
+                i = z3.FreshInt("any_i")
+                return z3.Exists([i], z3.And(i >= 0, i < E(n), f(q, i, *r)))
+            return T((self.shape[0],) + self.shape[2:], g1, "bool")
         assert dim == 0 and self.kind == "bool"
         n = self.shape[0]
         f = self.fn
@@ -235,6 +291,20 @@ class T:
         return T(self.shape[1:], g, "bool")
 
     def argmax(self, dim):
+        if dim == 1:
+            assert self.kind == "int" and self.dim() == 3
+            Q, n, B = self.shape
+            f = self.fn
+            AM = z3.Function(fresh("argmax3"), z3.IntSort(), z3.IntSort(), z3.IntSort())
+            q, b, i = z3.Ints(f"{fresh('q')} {fresh('b')} {fresh('i')}")
+            AXIOMS.append(z3.ForAll([q, b], z3.Implies(z3.And(q >= 0, q < E(Q), b >= 0, b < E(B)),
+                z3.And(AM(q, b) >= 0, AM(q, b) < E(n),
+                       z3.ForAll([i], z3.Implies(z3.And(i >= 0, i < E(n)),
+                                                 f(q, i, b) <= f(q, AM(q, b), b))),
+                       z3.ForAll([i], z3.Implies(z3.And(i >= 0, i < AM(q, b)),
+                                                 f(q, i, b) < f(q, AM(q, b), b)))))))
+            ARGMAX3.append((AM, f, n, Q, B))
+            return T((Q, B), lambda qq, bb: AM(qq, bb), "int")
         assert dim == 0 and self.kind == "int" and self.dim() == 2
         n, B = self.shape
         f = self.fn
@@ -248,6 +318,9 @@ class T:
         return T((B,), lambda bb: AM(bb), "int")
 
     def gather(self, dim, idx):
+        if dim == 0 and self.dim() == 2 and idx.dim() == 2 and not is1(idx.shape[0]):
+            f, g = self.fn, idx.fn                       # out[q, b] = src[idx[q, b], b]
+            return T(idx.shape, lambda q, b: f(g(q, b), b), self.kind)
         assert dim == 0 and self.dim() == 2 and idx.dim() == 2 and is1(idx.shape[0])
         f, g = self.fn, idx.fn
         return T((1, self.shape[1]), lambda z, b: f(g(z3.IntVal(0), b), b), self.kind)

@@ -1,0 +1,72 @@
+# PROOF_CA_verify — soundness of the speculation / verification machinery (fp64, fp32, Doom, E1M1)
+
+*[draft — AI-written, pending review]*
+
+Branch `proof/complete-all-verify` (agent worktree, base `proof/complete-all` e825890a).
+Artifacts: `c4_release/analysis/proof_ca_verify/{pipeline,devicelog,shim,e1m1}/`.
+Queue verdicts: `~/c4_runs/proof_queue/done/ca-verify-*.json`. A row is **PROVEN** only
+when its queue verdict says PROVEN. BATTERY = a sampled or fixed draft set. REFUTED rows
+are real defects; each gives its counterexample.
+
+Earlier results are cited, not redone: `fastpath-control-z3` (Theorem S, Z3),
+`fastpath-lane-refines` (R1/R2/R5), `fastpath-recip-shard-*` (S4),
+`fastpath-adversarial` (the C1-only rule is unsound), `opt-minparam-lockstep-io-cex` (O2,
+I/O lanes in the shipped `step()`), `bytemem-fp32` (fp32 byte cell above 2^24) and
+`bytemem-shim-wrap` / `bytemem-z3-shim-wrap` (shim wrap bugs D1/D2). All of those are
+known variant defects.
+
+## 1. Pipelined sound verify (llmvm-fp64 / llmvm-fp32): control and data
+
+| # | claim | domain / assumptions | status |
+|---|---|---|---|
+| V1 | **Defect: the draft chose the chunk index.** `pipelined_tier2.Packer.pack` (at e825890a) took `c = raw["c"]` from the draft's message. `c == 0` selects C0 (compare against boot) and `c > 0` selects C0′ (compare against the previous tail). A draft that re-sends chunk 0 at position 1 with label `c=0` passes C0 instead of C0′, so a replay is counted as new steps. | Real code loaded verbatim from git `e825890a`. Loop program, K=16, B=4, fp64 CPU. Serial truth is the stock `step()` at B=1. | **REFUTED** (`ca-verify-pipe-label-cex`). Serial-chunks mode reports **1,035 accepted steps and `halted_verified` for a program whose serial run has 987 steps**, and the accepted stream first differs from the serial stream at row 48. The python-pipelined mode also accepts a non-serial stream (1,008 steps, first differing row 48). The native mode rejects, because its main process uses its own counter for C0′ and the packer only reaches C0 for label 0. |
+| V1-fix | `Packer` now counts chunks itself (`first_c`, `stride`; the native packer w sees w, w+W, …) and ignores the label. The same replay is rejected (`C0_boot` at chunk 1, 48 accepted) in all three modes. | — | fixed in `analysis/speculation_all/pipelined_tier2.py` (cd336041). Regression gate: `ca-verify-pipe-adv-regress-fp64` / `-fp32` (TEST, see §5) |
+| V2 | **Theorem `pipeline_sound`** (Lean). Fix any state type, any lane step F, and any serial step G with `G s = F s` whenever the op at `reg s` is lane-executable. Fix any draft (checkpoints `cp c i`, rows `d c t`). Suppose chunk 0 passes C0 (registers and memory = boot). Suppose every chunk c < C passes C1/C2/C3/C4 on its SB full segments plus the 1-step tail (prefix SB·K+1) and C0′ against chunk c−1's tail, where c is the verifier's own index. Suppose chunk C passes them up to prefix p_C. Then every accepted row (chunks c<C: rows t<SB·K; chunk C: rows t<a≤p_C) equals `reg(G^(c·SB·K+t+1) boot)`. **`pipeline_state`**: the lane's full pre-state (registers, memory and any external state carried in σ) at every accepted step *is* the serial state, so its memory write and its I/O request (any function of the pre-state) are the serial ones. No accepted lane step is an I/O step (C4). **`relabel_replay_unsound`** formalises V1: if a later chunk may be checked against boot, a 2-state machine yields a replay that passes every check with a non-serial row. | Unbounded: every K≥1, SB, C, state space, F, G and draft. C2/C3 follow the guard semantics of verify_pack, where a failure at seam i makes the prefix (i+1)·K. | **PROVEN** (`ca-verify-pipe-lean`, core Lean v4.36.0-rc2, no sorry, standard axioms) |
+| V3 | The real code path (`Packer` with the fix, `Verifier.verify` accounting, `SegmentPack.add_program`/`finalize`, `verify_pack` with real fp64 lanes) was run on every draft that combines any subset of 14 lies: AX+1 in each of chunk 0's 5 rows; AX+1 in chunk-0 checkpoints 1 and 2; +1 on a stack cell in chunk-0 checkpoint memories 1 and 2; AX+1 or cell+1 in chunk 1's start checkpoint; AX+1 in chunk-1 rows 0 and 1; chunk-1 label 1→0. For every draft, every accepted row equals the stock serial row and the honest draft is accepted in full. Combined lies include the consistent pairs: a checkpoint lie together with the row C2 compares it with, and a tail lie together with the next chunk's start that C0′ compares it with. | Exactly the 2^14 = 16,384 drafts of that family. Loop program, K=2, B=3, two chunks. | **PROVEN on that finite family** (`ca-verify-pipe-exh`, EXH, 143 s). This ties V2's hypotheses to the code: the code's prefix and accounting never accept beyond what the checks allow. It is not a proof for all drafts. |
+| V4 | **C3 code = memory equality.** The core of `tier2_core.seam_memory_equal` is AST-extracted (the loop body after the column slicing, fail-closed on any other statement) together with the real `_lookup`, and is executed over symbolic torch with symbolic K, M, N, B. If it accepts lane b, then for every address q ≥ 0 the lane memory equals the next checkpoint's memory: `F_b(q) = G_b(q)`, where F is the latest active log row, else the latest base row, else 0, and G is the latest next row, else 0. | All K, M, N, B ≥ 1, all table contents. Six cases: {log hit, base-only hit, no hit} × {next hit, none}. Not machine-checked: the padding trim before the core. Rows are packed at the front by `finalize`, so trimming to the selected lanes' maximum real row count drops only padding. | see §5 (`ca-verify-lane-c3-z3`) |
+
+V2 + V3 + V4 + §2 + the cited S3/S4 give the composed statement for the fixed pipeline,
+for any draft: every accepted step of `run_stream` (serial, python-pipelined or native
+mode) equals the stock serial fp64 step, and its registers, memory write and I/O request
+(none) are the serial ones. The composition still rests on one item that is not
+machine-checked: the padding trim (V4). The tier2 adapter's `Fp64Adapter.step_body`
+being `CleverVM.step` is S3/R2/R5 plus code reading (PROOF_FASTPATH_SOUNDNESS §1.4). For
+fp32 the lane datapath equality (`Fp32Adapter` vs `Fp32LimbFullISAVM.step`) is still only
+BATTERY (84,908 corpus steps), so the composition holds for fp32 only modulo that.
+
+**I/O hybrid (`io_hybrid.py`).** It uses its own stretch counter j, so V1 does not apply
+there. Its induction is V2's with an executor step between blocks: C3-END ties the memory
+at the I/O op, and C0″ ties the next block to the executor's output. The executor is the
+package's own `CompilerABINeuralIO.dispatch`, but its commit (AX←result, SP←popped,
+PC+1) is retyped in `io_hybrid.py`. That commit is an assumption, BATTERY-checked by
+IO0–IO2. The Lean model does not include the executor block (open, see §6).
+
+## 2. Lane batching: per-lane memory (O2′, `fastpath-lane-refines` R1/R4 upgraded)
+
+| # | claim | domain | status |
+|---|---|---|---|
+| L1 | The real method code objects of `tier2_core.DeviceLog` (fp64) and `tier2_fp32.HalfDeviceLog` (fp32) were re-bound to a symbolic torch subset (`devicelog/symtorch.py`, fail-closed). **R**: reset leaves every row inactive and installs the base. **W**: write with `wcount=j` sets exactly row j of every lane (dropped for j ≥ K) and changes nothing else. **I**: the invariant "rows < j hold this lane's history, rows ≥ j are inactive" is preserved. **L1–L3**: `read(q)` at lane b returns the latest ACTIVE row i<j of lane b with `addr==q[b]` (fp32: the same key function `_key(hi,lo)` applied to stored rows and queries), else the last base row of lane b, else 0. Every term uses lane b's column only. Hence, by induction on the number of writes, each lane reads exactly its own memory for every segment length. | All K, B, M ≥ 1 (with the case split M=1 / M≥2 that `max(1,M)` branches on), all lanes, all contents. 22 Z3 obligations unsat. Premises are checked satisfiable (non-vacuity). A mutant that drops the flip and reads the earliest match is refuted. Assumption: torch `argmax` returns the FIRST maximal index (documented torch behaviour). | **PROVEN** (`ca-verify-lane-devicelog-z3`, 32 s) — replaces R1's small-scope EXH |
+| L2 | R4, the `id(q)`-keyed read memo, never returns a stale value. In the real `step_body` of both adapters, at every read, each earlier query that has been freed provably co-existed with the current query object (so their ids differ), or the current query is the same object and was not mutated. Every memo hit equals a fresh read. A synthetic negative control (two freed temporaries) is flagged. | fp64: all inputs, because the read trace does not depend on values (R5 AST scan, re-run). Per step there are 6 reads; the freed `BP+4.0` temporary is followed by reads of the live `SP`/`AX` objects. fp32: 4 distinct live queries per step with 0 hits, on the 3 traced programs; fp32 path value-independence was NOT AST-scanned. | **PROVEN** for fp64 / traced-only for fp32 (`ca-verify-lane-memo`, TEST verdict PASS, 109 s) |
+| L3 | No cross-lane leakage in the rest of the lane step (tensor ops over B). | — | cited: R5 + O3 op-trace method (0.5B only). For fp64/fp32 `step_body` the op-trace lane-axis check was not run here (open, §6) |
+
+## 3. Doom verifier: the byte-shim word-cell assumption
+
+*(filled from the shim sub-run; see §5 for the verdicts)*
+
+## 4. E1M1 verifier: interactive host rules as checked seam state
+
+*(filled from the e1m1 sub-run; see §5 for the verdicts)*
+
+## 5. Queue jobs
+
+| job id | method | verdict | wall |
+|---|---|---|---|
+| ca-verify-pipe-label-cex | concrete cex (expected REFUTED) | REFUTED | 15 s |
+| ca-verify-pipe-lean | LEAN (local) | PROVEN | 15 s |
+| ca-verify-pipe-exh | EXH (2^14 drafts) | PROVEN | 143 s |
+| ca-verify-lane-devicelog-z3 | Z3 (symbolic code) | PROVEN | 32 s |
+| ca-verify-lane-memo | TEST | PASS | 109 s |
+
+## 6. Open
+
+## 7. Proposed rows (for the coordinator; shared files not edited)

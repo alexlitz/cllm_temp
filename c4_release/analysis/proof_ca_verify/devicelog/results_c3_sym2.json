@@ -1,0 +1,83 @@
+{
+ "seam_memory_equal_sha16": "7a7ff7d4a4cd2f3d",
+ "core": [
+  "bok, nok = (ba_ >= 0, na_ >= 0)",
+  "z = torch.zeros_like",
+  "fl, hl = _lookup(la_, lv_, lk_, ba_)",
+  "F = torch.where(hl, fl, bv_)",
+  "g, hg = _lookup(na_, nv_, nok, ba_)",
+  "e1 = ((F == torch.where(hg, g, z(g))) | ~bok).all(dim=0)",
+  "fl, _ = _lookup(la_, lv_, lk_, la_)",
+  "g, hg = _lookup(na_, nv_, nok, la_)",
+  "e2 = ((fl == torch.where(hg, g, z(g))) | ~lk_).all(dim=0)",
+  "fl, hl = _lookup(la_, lv_, lk_, na_)",
+  "fb, hb = _lookup(ba_, bv_, bok, na_)",
+  "F = torch.where(hl, fl, torch.where(hb, fb, z(fb)))",
+  "e3 = ((F == nv_) | ~nok).all(dim=0)"
+ ],
+ "obligations": [
+  {
+   "obligation": "A1 match -> hit",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.02
+  },
+  {
+   "obligation": "A2 no match -> no hit",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.01
+  },
+  {
+   "obligation": "A3 last match -> its value",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.01
+  },
+  {
+   "obligation": "B log_hit/next_hit: accept -> F(q) == G(q)",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.19
+  },
+  {
+   "obligation": "B log_hit/next_none: accept -> F(q) == G(q)",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.27
+  },
+  {
+   "obligation": "B base_hit/next_hit: accept -> F(q) == G(q)",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.94
+  },
+  {
+   "obligation": "B base_hit/next_none: accept -> F(q) == G(q)",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 1.13
+  },
+  {
+   "obligation": "B no_hit/next_hit: accept -> F(q) == G(q)",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.87
+  },
+  {
+   "obligation": "B no_hit/next_none: accept -> F(q) == G(q)",
+   "result": "unsat",
+   "premises_sat_at_small_size": "sat",
+   "s": 0.68
+  }
+ ],
+ "negative_control_without_e3": [
+  {
+   "obligation": "B no_hit/next_hit: accept -> F(q) == G(q)",
+   "result": "sat",
+   "premises_sat_at_small_size": "sat",
+   "s": 1.14
+  }
+ ],
+ "wall_s": 9.070406913757324
+}
