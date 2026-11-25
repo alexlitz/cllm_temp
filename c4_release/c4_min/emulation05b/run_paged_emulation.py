@@ -44,6 +44,8 @@ def main():
     ap.add_argument('--max-frames', type=int, default=3_000_000)
     ap.add_argument('--log', type=int, default=2000)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--npz', type=Path, default=None,
+                    help='sparse export to run (default: the package v2, whose hash is asserted)')
     a = ap.parse_args()
 
     from c4_min import fast_qwen05b as FQ, paged_longrun as PL, run_selfhost_05b as RS
@@ -69,8 +71,9 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 4000)
-    vm = FQ.LeanVM(device=a.device, linear='dense' if a.device.startswith('cuda') else 'csr')
-    assert vm.info['state_dict_sha256'] == V2_SHA, vm.info
+    vm = FQ.LeanVM(npz=a.npz or FQ.NPZ, device=a.device, linear='dense' if a.device.startswith('cuda') else 'csr')
+    if a.npz is None:
+        assert vm.info['state_dict_sha256'] == V2_SHA, vm.info
     engine = PL.LeanEngine(vm, cap=32768 + a.S + 64)
     cfg = PL.PagedConfig(frame_tokens=a.frame_tokens, code_tokens=a.code_tokens, page=a.page,
                          compact_every=None, max_positions=32768, drop_popped_stack=False,

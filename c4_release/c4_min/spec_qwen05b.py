@@ -432,6 +432,10 @@ def work_items(a, A, V):
     items.sort(key=lambda w: w['total'])
     if a.ids:
         items = [w for w in items if str(w['e']['id']) in set(a.ids)]
+    if getattr(a, 'opfilter', None):
+        from c4_min import isa
+        want = {getattr(isa, o) for o in a.opfilter.split(',')}
+        items = [w for w in items if any(ins.op in want for ins in w['e']['code'])]
     if a.max_tokens:
         items = [w for w in items if len(w['expected']) <= a.max_tokens]
     if a.min_tokens:
@@ -724,6 +728,7 @@ def main():
     ap.add_argument('--compact-every', type=int, default=0)
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--ids', nargs='*', default=[])
+    ap.add_argument('--opfilter', default='', help='only programs whose code has one of these ops, e.g. DIV,MOD')
     ap.add_argument('--shard', type=int, nargs=2, default=[0, 1])
     ap.add_argument('--keep-streams', action='store_true')
     ap.add_argument('--compare-lean', type=int, default=0)
@@ -734,6 +739,7 @@ def main():
     ap.add_argument('--engine', default='lanes', choices=['lanes', 'host'])
     ap.add_argument('--verbose', action='store_true')
     ap.add_argument('--output', type=Path)
+    ap.add_argument('--queue', action='store_true', help='print a PROOF_RESULT line (TEST job)')
     a = ap.parse_args()
     if a.compare_lean or a.compare_recorded or a.compare_plain:
         a.keep_streams = True
@@ -761,6 +767,22 @@ def main():
     if a.output:
         a.output.parent.mkdir(parents=True, exist_ok=True)
         a.output.write_text(json.dumps(rep, indent=1, default=str))
+    if a.queue and a.stage != 'adversarial':
+        w = vm.info['state_dict_sha256'][:8]
+        if a.stage == 'bench':
+            b = rep['bench']
+            ok = all(r['spec_exact'] and r.get('spec_equals_plain', True) for r in b)
+            ts = sum(r['tokens'] for r in b)
+            line = (f"bench {a.set} weights {w} {a.device}: {sum(r['spec_exact'] for r in b)}/{len(b)} spec == reference"
+                    + (f", {sum(bool(r.get('spec_equals_plain')) for r in b)}/{len(b)} spec == plain lean; "
+                       f"plain {ts / sum(r['plain_seconds'] for r in b):.1f} tok/s, " if a.bench_plain else '; ')
+                    + f"spec {ts / sum(r['spec_seconds'] for r in b):.1f} tok/s, S={a.S}")
+        else:
+            ok = rep['programs'] > 0 and rep['exact'] == rep['programs']
+            line = (f"{a.stage} {a.set} weights {w} {a.device}: {rep['exact']}/{rep['programs']} programs token-exact, "
+                    f"{rep['tokens']} tokens, {rep.get('tokens_per_s') or 0:.1f} tok/s, S={a.S}")
+        print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} {line}")
+        sys.exit(0 if ok else 1)
     if a.stage == 'adversarial':
         n = len(rep['adversarial'])
         good = sum(1 for r in rep['adversarial'] if r['output_equals_plain']

@@ -21,7 +21,7 @@ import torch  # noqa: E402
 from c4_min import isa, autonomous_qwen05b_io as IO, io05b_link as LK, io05b_run as R  # noqa: E402
 from c4_min import io05b_programs as PG  # noqa: E402
 
-NPZ = Path(os.path.expanduser('~/c4_runs/io05b'))
+NPZ = Path(os.environ.get('IO05B_NPZ_DIR', os.path.expanduser('~/c4_runs/io05b')))
 
 
 def asm_programs():
@@ -39,6 +39,39 @@ def asm_programs():
         'request': dict(code=P([("IMM", 7), ("READ", 0), ("IMM", 0xC00001), ("LC", 0), ("PRTF", 0),
                                 ("HALT", 0)]), input=[IO.T_IE], blocks=[[IO.T_IS(ord('k')), IO.T_IEOF]]),
     }
+
+
+def io_wrong_drafts(e):
+    """Wrong drafts aimed at the I/O protocol (spec engine).  Each must leave the output equal to
+    the plain loop's: the draft only changes how many tokens a forward yields."""
+    from c4_min import autonomous_qwen05b_divmod_endpark as EP
+    import random
+    F, out = EP.FRAME, {}
+    te = [i for i, t in enumerate(e) if t == IO.T_THINK_END]
+    if te:                                                   # a wrong output byte
+        d = list(e)
+        d[te[0] + 1] = IO.VBASE + ((d[te[0] + 1] - IO.VBASE + 1) & 255)
+        out['io_wrong_byte'] = d
+        d = list(e)                                          # output markers dropped (a plain NOP MEM)
+        d[te[0]] = EP.T_BYTE(0)
+        out['io_no_think_end'] = d
+    tc = [i for i, t in enumerate(e) if t == IO.T_TOOL_CALL]
+    if tc:                                                   # the request never made
+        d = list(e)
+        d[tc[0]] = e[F - 1]
+        out['io_no_tool_call'] = d
+    k = min(2, max(0, len(e) // F - 1))                      # a request claimed early
+    d = list(e)
+    d[k * F + F - 1] = IO.T_TOOL_CALL
+    out['io_early_tool_call'] = d
+    d = list(e)                                              # output claimed in a plain frame
+    i = k * F + EP.O_MEMM
+    d[i:i + 3] = [IO.T_THINK_END, IO.VBASE + 65, IO.T_THINK_START]
+    out['io_spurious_output'] = d
+    rng = random.Random(963)                                 # random tokens from the trace's vocabulary
+    voc = sorted(set(e))
+    out['random'] = [rng.choice(voc) for _ in e]
+    return {k: v for k, v in out.items() if v != e}
 
 
 def gcc_run(src, stdin, files, argv=None):
@@ -86,11 +119,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--mode', default='neural', choices=IO.MODES)
     ap.add_argument('--set', nargs='+', default=['asm'])
-    ap.add_argument('--engine', default='lean', choices=['lean', 'hf'])
+    ap.add_argument('--engine', default='lean', choices=['lean', 'hf', 'spec'])
     ap.add_argument('--device', default='cpu')
     ap.add_argument('--linear', default='csr')
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--names', nargs='*', default=[])
+    ap.add_argument('--S', type=int, default=140, help='spec engine: tokens per verify forward')
+    ap.add_argument('--bench-plain', action='store_true', help='spec engine: also run the plain lean loop and compare')
+    ap.add_argument('--adversarial', action='store_true',
+                    help='spec engine: also run wrong drafts (I/O-token attacks); each must reproduce plain')
     ap.add_argument('--compact-every', type=int, default=0)
     ap.add_argument('--compact-tokens', type=int, default=0)
     ap.add_argument('--output', type=Path)
@@ -103,7 +140,7 @@ def main():
     if a.device.startswith('cuda'):
         from c4_min import fast_qwen05b as FQ
         FQ.wait_gpu(a.device, 4000, minutes=600)
-    if a.engine == 'lean':
+    if a.engine in ('lean', 'spec'):
         eng = R.LeanEngine(npz, device=a.device, linear=a.linear)
     else:
         sys.path.insert(0, str(ROOT.parent / 'hf_release/llmvm-qwen2.5-0.5b'))
@@ -116,8 +153,19 @@ def main():
         mk_runner = (lambda: R.ToolRunner(files=c['runner'][0], stdin=c['runner'][1])) if c['runner'] else (lambda: None)
         ref_runner = mk_runner()
         ref = R.reference(c['code'], a.mode, c['input'], stdin_blocks=c['blocks'], tool_runner=ref_runner)
+        plain_stats = None
+        if a.engine == 'spec' and (a.bench_plain or a.adversarial):
+            pr = mk_runner()
+            prun = R.run_io(eng, c['code'], a.mode, c['input'], stdin_blocks=c['blocks'], tool_runner=pr,
+                            max_tokens=len(ref['tokens']) + 70, compact_every=a.compact_every or None,
+                            compact_tokens=a.compact_tokens or None)
+            plain_stats = dict(emitted=prun['emitted'], seconds=prun['seconds'])
         run_runner = mk_runner()
-        run = R.run_io(eng, c['code'], a.mode, c['input'], stdin_blocks=c['blocks'], tool_runner=run_runner,
+        if a.engine == 'spec':
+            use = R.SpecLeanEngine.on(eng, ref['tokens'], S=a.S)     # draft: the I/O reference VM
+        else:
+            use = eng
+        run = R.run_io(use, c['code'], a.mode, c['input'], stdin_blocks=c['blocks'], tool_runner=run_runner,
                        max_tokens=len(ref['tokens']) + 70, compact_every=a.compact_every or None,
                        compact_tokens=a.compact_tokens or None)
         exp = ref['tokens']
@@ -140,12 +188,34 @@ def main():
                    tool_log_equal=(run_runner.log == ref_runner.log) if run_runner else None,
                    prefills=run['prefills'], compactions=run['compactions'], max_context=run['max_context'],
                    termination=run['termination'], replay_inconsistent=run['replay_inconsistent'][:5],
-                   seconds=round(run['seconds'], 1))
+                   seconds=round(run['seconds'], 1), tokens_per_s=round(len(got) / run['seconds'], 2))
+        if a.engine == 'spec':
+            row['spec'] = dict(S=a.S, rounds=use.rounds, accepted_draft_tokens=use.accepted, fed_tokens=use.fed)
+        if plain_stats is not None:
+            row['plain'] = dict(seconds=round(plain_stats['seconds'], 1),
+                                tokens_per_s=round(len(plain_stats['emitted']) / plain_stats['seconds'], 2),
+                                spec_equals_plain=plain_stats['emitted'] == got,
+                                speedup=round(plain_stats['seconds'] / run['seconds'], 2))
+        if a.adversarial:
+            adv = {}
+            for kind, d in io_wrong_drafts(exp).items():
+                rr = mk_runner()
+                ae = R.SpecLeanEngine.on(eng, d, S=a.S)
+                ar = R.run_io(ae, c['code'], a.mode, c['input'], stdin_blocks=c['blocks'], tool_runner=rr,
+                              max_tokens=len(ref['tokens']) + 70, compact_every=a.compact_every or None,
+                              compact_tokens=a.compact_tokens or None)
+                adv[kind] = dict(output_equals_plain=ar['emitted'] == plain_stats['emitted'],
+                                 draft_differs=d != exp, accepted_draft_tokens=ae.accepted, rounds=ae.rounds,
+                                 tool_log_equal=(rr.log == ref_runner.log) if rr else None)
+            row['adversarial'] = adv
         if c.get('src'):
             g = gcc_run(c['src'], c.get('stdin'), c.get('files'), c.get('argv'))
             row['gcc'] = dict(stdout_equal=g.get('stdout') == ref_out, exit_equal=g.get('exit') == (ref['exit'] & 255),
                               error=g.get('error'))
         row['pass'] = bool(row['exact'] and row['stdout_equals_reference'] and row['requests_equal']
+                           and (plain_stats is None or row['plain']['spec_equals_plain'])
+                           and all(v['output_equals_plain'] and v['tool_log_equal'] in (None, True)
+                                   for v in row.get('adversarial', {}).values())
                            and not row['replay_inconsistent'] and (row.get('tool_log_equal') in (None, True))
                            and (not c.get('src') or (row['gcc']['stdout_equal'] and row['gcc']['exit_equal'])))
         rows.append(row)
@@ -161,7 +231,7 @@ def main():
         bad = [r['name'] for r in rows if not r['pass']]
         line = (f"{a.mode} {'/'.join(a.set)} on {a.device} ({a.engine}, {a.linear}), weights {man['state_dict_sha256'][:8]}: "
                 f"{rep['passed']}/{rep['programs']} programs pass (every token vs reference, stdout vs reference and gcc), "
-                f"{rep['tokens']} tokens")
+                f"{rep['tokens']} tokens" + (f", S={a.S}" if a.engine == 'spec' else ''))
         print(('PROOF_RESULT: PROVEN ' if not bad and rows else 'PROOF_RESULT: REFUTED ') + line + (f' failing {bad}' if bad else ''))
         sys.exit(0 if not bad and rows else 1)
 

@@ -28,6 +28,7 @@ from c4_min import fast_qwen05b as FQ  # noqa: E402
 NPZ = Path(os.path.expanduser('~/c4_runs/io05b/llmvm_qwen05b_io_neural.sparse.npz'))
 
 
+
 def corpus():
     from c4_min import run_corpus1096 as RC
     from test_suite_1000 import generate_test_programs
@@ -74,24 +75,46 @@ def main():
     ap.add_argument('--max-total', type=int, default=32768)
     ap.add_argument('--compact-tokens', type=int, default=0, help='long: prompt + this (default 9000)')
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--npz', type=Path, default=NPZ, help='I/O neural build sparse export (manifest alongside)')
+    ap.add_argument('--spec', action='store_true',
+                    help='sound speculation, draft = the I/O reference VM stream (spec_qwen05b SpecLanes / '
+                         'io05b_run.SpecLeanEngine)')
+    ap.add_argument('--S', type=int, default=140)
+    ap.add_argument('--sync', type=int, default=4)
+    ap.add_argument('--rowblock', type=int, default=0)
+    ap.add_argument('--max-tokens', type=int, default=0, help='lanes: only programs with trace <= this')
+    ap.add_argument('--min-tokens', type=int, default=0, help='lanes: only programs with trace > this')
     a = ap.parse_args()
+    NPZ_ = a.npz
     torch.set_num_threads(a.threads)
     torch.backends.cuda.matmul.allow_tf32 = False
-    man = json.loads(Path(str(NPZ).replace('.sparse.npz', '.manifest.json')).read_text())
+    man = json.loads(Path(str(NPZ_).replace('.sparse.npz', '.manifest.json')).read_text())
     items = work_items(set(a.ids) or None, tuple(a.shard))
     rows, t0 = [], time.perf_counter()
     if a.stage == 'lanes':
-        vm = FQ.LeanVM(npz=NPZ, device=a.device, linear=a.linear, head='dedup', attn='compact')
+        vm = FQ.LeanVM(npz=NPZ_, device=a.device, linear=a.linear, head='dedup', attn='compact')
         items = [w for w in items if len(w['prompt']) + len(w['expected']) <= a.max_total]
+        if a.max_tokens:
+            items = [w for w in items if len(w['expected']) <= a.max_tokens]
+        if a.min_tokens:
+            items = [w for w in items if len(w['expected']) > a.min_tokens]
         for i in range(0, len(items), a.batch):
             bt = items[i:i + a.batch]
             limits = [len(w['expected']) + 70 for w in bt]
             cap = max(len(w['prompt']) + lim for w, lim in zip(bt, limits)) + 8
+            if a.spec:
+                cap += a.S * (a.sync + 2)
             if a.device.startswith('cuda'):
                 per = sum(len(d) for ly in vm.layers for d in ly['kd'] + ly['vd']) * cap * 2 * 4 / 2 ** 20
-                FQ.wait_gpu(a.device, per * len(bt) + 1500)
-            st = FQ.LaneStepper(vm, [w['prompt'] for w in bt], cap, graph=a.graph)
-            streams = st.run(limits, IO.EP.T_HALT)
+                FQ.wait_gpu(a.device, per * len(bt) + (2500 if a.spec else 1500))
+            if a.spec:
+                from c4_min import spec_qwen05b as SQ
+                st = SQ.SpecLanes(vm, [w['prompt'] for w in bt], [w['expected'] for w in bt], limits,
+                                  IO.EP.T_HALT, a.S, cap, graph=a.graph, rowblock=a.rowblock)
+                streams = st.run(sync=a.sync)
+            else:
+                st = FQ.LaneStepper(vm, [w['prompt'] for w in bt], cap, graph=a.graph)
+                streams = st.run(limits, IO.EP.T_HALT)
             for w, s in zip(bt, streams):
                 bad = first_diff(s, w['expected'])
                 out = bytes(s[k + 1] - IO.VBASE for k in range(len(s) - 1) if s[k] == IO.T_THINK_END)
@@ -104,11 +127,12 @@ def main():
                                   seconds=round(time.perf_counter() - t0))), flush=True)
             del st
     else:
-        eng = R.LeanEngine(NPZ, device=a.device, linear=a.linear)
+        eng = R.LeanEngine(NPZ_, device=a.device, linear=a.linear)
         if not a.ids:
             items = [w for w in items if len(w['prompt']) + len(w['expected']) > a.max_total]
         for w in items:
-            run = R.run_io(eng, w['code'], 'neural', w['input'], max_tokens=len(w['expected']) + 70,
+            use = R.SpecLeanEngine.on(eng, w['expected'], S=a.S) if a.spec else eng
+            run = R.run_io(use, w['code'], 'neural', w['input'], max_tokens=len(w['expected']) + 70,
                            compact_tokens=(len(w['prompt']) + (a.compact_tokens or 9000)))
             s = run['emitted']
             bad = first_diff(s, w['expected'])
@@ -120,6 +144,7 @@ def main():
                              seconds=round(run['seconds'], 1)))
             print(json.dumps(rows[-1]), flush=True)
     rep = dict(stage=a.stage, device=a.device, linear=a.linear, graph=a.graph, batch=a.batch, shard=a.shard,
+               spec=a.spec, S=a.S, rowblock=a.rowblock, npz=str(NPZ_),
                weights=dict(sha256=man['state_dict_sha256'], nonzero=man['nonzero']),
                programs=len(rows), exact=sum(r['exact'] for r in rows),
                all_ok=sum(r['exact'] and r['stdout_empty'] and r['no_io_tokens'] for r in rows),
