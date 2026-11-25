@@ -1,0 +1,496 @@
+"""Batched causal evaluator for the framed min-param machines (chunked verify).
+
+`BatchRunner.feed_many(tokens)` runs a whole chunk of rows through the network in one
+pass: sublayer by sublayer, every row of the chunk together.  Causality is kept the usual
+way -- at an attention sublayer the keys/values of ALL chunk rows are appended to the cache
+first, then each query row attends only to cached rows at positions <= its own.  The
+result per row is the same network evaluated by `core.Runner(mode="fast")` one token at a
+time, with the same weights, the same support/window rule and the same per-row skips
+(step-scoped cells only on step rows).  Equality is not assumed: `spec_gate` checks the
+emitted tokens on the corpora and `residual_check` compares every residual lane against the
+per-token evaluator.
+
+What differs from `Runner.feed` is only the grouping of floating-point work: a matrix
+product over a chunk instead of a matrix-vector product per row, and a padded softmax over
+each query's (small) window instead of an unpadded one.  The sink cells (the fp64 log-sink
+reciprocal, the one deliberately inexact path) are evaluated row by row with exactly the
+per-token code, so their rounding is identical.
+
+Cache eviction (`prune`): a support row older than (latest committed support row of the
+same head [and, for content heads, the same key]) - 800/rho - 1 is never inside any later
+query's window, so the fast evaluator never reads it again; prune drops such rows.  This is
+the host evicting cache entries the network gives weight exactly 0 (and the fast evaluator
+already skips); it computes no value.
+"""
+from __future__ import annotations
+
+import bisect
+from typing import Dict, List, Optional, Sequence
+
+import numpy as np
+
+from .core import Compiled, silu
+
+
+class _HeadCache:
+    __slots__ = ("rows", "K", "V", "n", "cam", "log", "window")
+
+    def __init__(self, dk, dv, dt, rho, cam):
+        self.rows = np.zeros(256, np.int64)
+        self.K = np.zeros((256, dk), dt)
+        self.V = np.zeros((256, dv), dt)
+        self.n = 0
+        self.cam: Optional[Dict[tuple, List[int]]] = {} if cam else None
+        self.log: List[tuple] = []          # (key) per appended cam row, in order
+        self.window = int(800.0 / float(rho)) + 1 if rho > 0 else None
+
+    def append(self, rows, K, V):
+        m = len(rows)
+        if self.n + m > len(self.rows):
+            cap = max(2 * len(self.rows), self.n + m)
+            for name in ("rows", "K", "V"):
+                a = getattr(self, name)
+                b = np.zeros((cap,) + a.shape[1:], a.dtype)
+                b[:self.n] = a[:self.n]
+                setattr(self, name, b)
+        self.rows[self.n:self.n + m] = rows
+        self.K[self.n:self.n + m] = K
+        self.V[self.n:self.n + m] = V
+        self.n += m
+
+    def truncate(self, pos):
+        k = int(np.searchsorted(self.rows[:self.n], pos, side="left"))
+        if self.cam is not None:
+            while len(self.log) > k:
+                key = self.log.pop()
+                lst = self.cam[key]
+                lst.pop()
+                if not lst:
+                    del self.cam[key]
+        self.n = k
+
+    def prune(self):
+        """Drop rows no later query can select (see module docstring)."""
+        if self.window is None or self.n < 2:
+            return 0
+        rows = self.rows[:self.n]
+        if self.cam is None:
+            lim = rows[self.n - 1] - self.window
+            k = int(np.searchsorted(rows, lim, side="left"))
+            keep = np.arange(k, self.n)
+        else:
+            keepm = np.zeros(self.n, bool)
+            for key, lst in self.cam.items():
+                lim = rows[lst[-1]] - self.window
+                for i in reversed(lst):
+                    if rows[i] < lim:
+                        break
+                    keepm[i] = True
+            keep = np.nonzero(keepm)[0]
+        if len(keep) == self.n:
+            return 0
+        dropped = self.n - len(keep)
+        self.rows[:len(keep)] = rows[keep]
+        self.K[:len(keep)] = self.K[keep]
+        self.V[:len(keep)] = self.V[keep]
+        if self.cam is not None:
+            remap = -np.ones(self.n, np.int64)
+            remap[keep] = np.arange(len(keep))
+            log = [self.log[i] for i in keep]
+            self.log = log
+            cam: Dict[tuple, List[int]] = {}
+            for i, key in enumerate(log):
+                cam.setdefault(key, []).append(i)
+            self.cam = cam
+        self.n = len(keep)
+        return dropped
+
+
+def _dyadic(w, kmax=40):
+    w = float(w)
+    return w == 0.0 or ((w * 2.0 ** kmax).is_integer() and abs(w) < 2.0 ** 60)
+
+
+def _cols(*mats):
+    m = None
+    for a in mats:
+        nz = np.any(a != 0, axis=0)
+        m = nz if m is None else (m | nz)
+    return np.nonzero(m)[0]
+
+
+class BatchRunner:
+    """Chunked causal evaluation (fast-evaluator semantics) with a per-head support cache.
+
+    Weight matrices are used in gathered form: each sublayer reads only the residual lanes
+    its cells read and writes only the lanes they write (the dense lane width is never
+    multiplied through).  Sublayers holding a cell with a non-dyadic weight (fp64: the
+    log-sink reciprocal's PWL-ln layer and the sink layer) are evaluated row by row with the
+    per-token code itself (full matrix-vector products), so their rounding is identical to
+    `core.Runner`; every other product is exact in any summation order (integer/dyadic
+    operands, proven bounds -- MINPARAM_35BYTE_FRAMES.md section 3)."""
+
+    def __init__(self, net: Compiled, step_lane: str = "ROLE_END_0", record: bool = False):
+        self.net = net
+        spec = net.spec
+        self.dt = spec.dtype
+        self.C = self.dt(spec.round_c)
+        self.step_idx = spec.lanes.get(step_lane)
+        self.n = 0
+        self.record = record
+        self.residuals: List[np.ndarray] = []
+        self.cache = []
+        self.pruned = 0
+        self.L = []
+        from .core import Head
+        for s, ((kind, layer), cells) in enumerate(zip(net.layers, spec.sub)):
+            if kind == "attn":
+                lc = []
+                for hd in layer["heads"]:
+                    h = hd["h"]
+                    assert h.support in ("flag", "cam"), h.support
+                    lc.append(_HeadCache(hd["K"].shape[0], hd["V"].shape[0], self.dt, h.rho,
+                                         h.support == "cam"))
+                self.cache.append(lc)
+                if not layer["heads"]:
+                    self.L.append(None)
+                    continue
+                inl = _cols(layer["K"], layer["V"], layer["Q"])
+                heads = []
+                for hd in layer["heads"]:
+                    outl = np.nonzero(np.any(hd["O"] != 0, axis=1))[0]
+                    heads.append(dict(outl=outl, OcT=np.ascontiguousarray(hd["O"][outl].T)))
+                self.L.append(dict(inl=inl, KcT=np.ascontiguousarray(layer["K"][:, inl].T),
+                                   VcT=np.ascontiguousarray(layer["V"][:, inl].T),
+                                   QcT=np.ascontiguousarray(layer["Q"][:, inl].T), heads=heads))
+            else:
+                self.cache.append(None)
+                exact = all(_dyadic(v) for u in cells for v in
+                            [w for _, w in u.w] + [u.b] + [w for _, w in u.gw] + [u.gb] +
+                            [w for _, w in u.out] + [w for kw, kb in u.keys for _, w in kw] +
+                            [kb for kw, kb in u.keys])
+                g = {}
+                for which in ("all", "ns"):
+                    P_ = layer[which]
+                    if P_["H"] == 0:
+                        g[which] = None
+                        continue
+                    inl = _cols(P_["Win"], P_["Wg"]) if len(P_["Wg"]) else _cols(P_["Win"])
+                    outl = np.nonzero(np.any(P_["Wout"] != 0, axis=1))[0]
+                    g[which] = dict(inl=inl, outl=outl,
+                                    WinT=np.ascontiguousarray(P_["Win"][:, inl].T),
+                                    WgT=np.ascontiguousarray(P_["Wg"][:, inl].T) if len(P_["Wg"]) else None,
+                                    WoutT=np.ascontiguousarray(P_["Wout"][outl].T))
+                g["exact"] = exact
+                self.L.append(g)
+        self.Ul = _cols(net.U)
+        self.UT = np.ascontiguousarray(net.U[:, self.Ul].T)
+
+    # ---------------------------------------------------------------- main --
+    def feed_many(self, toks: Sequence[int]) -> np.ndarray:
+        """Process len(toks) rows (local ids) at positions n .. n+N-1; returns the argmax local
+        id at every row (row i's prediction for position n+i+1)."""
+        net, dt = self.net, self.dt
+        N = len(toks)
+        base = self.n
+        toks = np.asarray(toks, np.int64)
+        # persistent row buffer (a fresh multi-MB array per chunk costs page faults)
+        if getattr(self, "_buf", None) is None or len(self._buf) < N:
+            self._buf = np.zeros((max(N, 64), net.D), dt)
+        X = self._buf[:N]
+        np.take(net.E, toks, axis=0, out=X)
+        pos = np.arange(base, base + N, dtype=np.int64)
+        if net.pos is not None:
+            X[:, net.pos] += pos.astype(dt)
+        for li, (kind, layer) in enumerate(net.layers):
+            if self.L[li] is None and kind == "attn":
+                continue
+            if kind == "attn":
+                self._attn(li, layer, X, pos)
+            else:
+                self._ffn(li, layer, X)
+        if self.record:
+            self.residuals.extend(list(X.copy()))
+        self.last_x = X[-1].copy()
+        logits = X[:, self.Ul] @ self.UT + net.ub
+        self.n += N
+        return net.out_ids[np.argmax(logits, axis=1)]
+
+    def _stepmask(self, X):
+        if self.step_idx is None:
+            return np.zeros(len(X), bool)
+        return X[:, self.step_idx] != 0
+
+    def _attn(self, li, layer, X, pos):
+        dt = self.dt
+        N = len(X)
+        G = self.L[li]
+        Xin = X[:, G["inl"]]
+        kall = Xin @ G["KcT"] + layer["kb"]
+        vall = Xin @ G["VcT"]
+        qall = None
+        stepm = None
+        adds = []
+        for hi, hd in enumerate(layer["heads"]):
+            h = hd["h"]
+            c = self.cache[li][hi]
+            k = kall[:, hd["ks"]]
+            fl = k[:, h.flag_dim]
+            sup = np.nonzero(fl != 0)[0]
+            if len(sup):
+                if not np.all(fl[sup] == 1):
+                    raise AssertionError(f"{h.name}: support flag != 1")
+                c.append(pos[sup], k[sup], vall[sup, hd["vs"]])
+                if c.cam is not None:
+                    kc = k[np.ix_(sup, list(h.cam_dims))]
+                    start = c.n - len(sup)
+                    for j, key in enumerate(map(tuple, kc.tolist())):
+                        c.cam.setdefault(key, []).append(start + j)
+                        c.log.append(key)
+            if c.n == 0:
+                continue
+            if h.step:
+                if stepm is None:
+                    stepm = np.nonzero(self._stepmask(X))[0]
+                qi = stepm
+            else:
+                qi = None                     # all rows
+            if qi is not None and not len(qi):
+                continue
+            if qall is None:
+                qall = Xin @ G["QcT"] + layer["qb"]
+            q = qall[:, hd["qs"]] if qi is None else qall[qi, hd["qs"]]
+            if qi is None:
+                qi = np.arange(N)
+            rows = c.rows[:c.n]
+            r = pos[qi]
+            if c.cam is None:
+                last = np.searchsorted(rows, r, side="right") - 1
+                ok = last >= 0
+                if not ok.any():
+                    continue
+                if not ok.all():
+                    qi, q, r, last = qi[ok], q[ok], r[ok], last[ok]
+                if c.window is not None:
+                    lo = np.searchsorted(rows, rows[last] - c.window, side="left")
+                else:
+                    lo = np.zeros_like(last)
+                W = int((last - lo).max()) + 1
+                if W == 1:
+                    idx = last[:, None]
+                    valid = None
+                else:
+                    idx = lo[:, None] + np.arange(W)[None, :]
+                    valid = idx <= last[:, None]
+            else:
+                qa = q[:, list(h.cam_qdims)] * dt(h.cam_qscale)
+                sels, keep = [], []
+                for j, key in enumerate(map(tuple, qa.tolist())):
+                    lst = c.cam.get(key)
+                    if not lst:
+                        continue
+                    hi_ = len(lst)
+                    rr = r[j]
+                    while hi_ > 0 and rows[lst[hi_ - 1]] > rr:
+                        hi_ -= 1
+                    if hi_ == 0:
+                        continue
+                    sel = lst[:hi_] if hi_ < len(lst) else lst
+                    if c.window is not None and len(sel) > 1:
+                        lim = rows[sel[-1]] - c.window
+                        lo_ = len(sel) - 1
+                        while lo_ > 0 and rows[sel[lo_ - 1]] >= lim:
+                            lo_ -= 1
+                        sel = sel[lo_:]
+                    sels.append(sel)
+                    keep.append(j)
+                if not keep:
+                    continue
+                keep = np.array(keep)
+                qi, q, r = qi[keep], q[keep], r[keep]
+                W = max(len(s) for s in sels)
+                idx = np.zeros((len(sels), W), np.int64)
+                valid = np.zeros((len(sels), W), bool)
+                for j, s in enumerate(sels):
+                    idx[j, :len(s)] = s
+                    valid[j, :len(s)] = True
+                if valid.all():
+                    valid = None
+            idxc = idx if valid is None else np.where(valid, idx, 0)
+            Kw = c.K[idxc]                                  # (Nq, W, dk)
+            Pw = rows[idxc].astype(dt)
+            logits = np.einsum("nwd,nd->nw", Kw, q) - hd["rho"] * (r.astype(dt)[:, None] - Pw)
+            if valid is not None:
+                logits = np.where(valid, logits, -np.inf)
+            m = np.maximum(dt(0.0), logits.max(axis=1))
+            e = np.exp(logits - m[:, None])
+            den = np.exp(-m) + e.sum(axis=1)
+            w = e / den[:, None]
+            out = np.einsum("nw,nwd->nd", w, c.V[idxc])
+            hg = G["heads"][hi]
+            adds.append((qi, hg["outl"], out @ hg["OcT"]))
+        # all heads read the sublayer input; apply their writes afterwards (x = x + delta)
+        for qi, outl, contrib in adds:
+            X[np.ix_(qi, outl)] += contrib
+
+    def _ffn(self, li, layer, X):
+        G = self.L[li]
+        stepm = self._stepmask(X)
+        groups = []
+        for which, rows in (("all", np.nonzero(stepm)[0]), ("ns", np.nonzero(~stepm)[0])):
+            if G[which] is None or not len(rows):
+                continue
+            groups.append((which, rows))
+        if not G["exact"]:
+            # the per-token code, row by row (identical rounding on the inexact cells)
+            res = []
+            for which, rows in groups:
+                L = layer[which]
+                for r_ in rows:
+                    x = X[r_]
+                    res.append((r_, x + L["Wout"] @ self._units(L, x[None, :], L["Win"] @ x + L["b"],
+                                                             (L["Wg"] @ x + L["bg"]) if len(L["sw"]) else None,
+                                                             rowwise=True)))
+            for r_, v in res:
+                X[r_] = v
+            return
+        upd = []
+        for which, rows in groups:
+            L = layer[which]
+            g = G[which]
+            Xg = X[np.ix_(rows, g["inl"])]
+            pre = Xg @ g["WinT"] + L["b"]
+            gg = (Xg @ g["WgT"] + L["bg"]) if g["WgT"] is not None else None
+            h = self._units(L, X[rows] if L["sinks"] else None, pre, gg)
+            upd.append((rows, g["outl"], h @ g["WoutT"]))
+        for rows, outl, d in upd:
+            X[np.ix_(rows, outl)] += d
+
+    def _units(self, L, Xfull, pre, g, rowwise=False):
+        if rowwise:
+            pre = pre[None, :]
+            if g is not None:
+                g = g[None, :]
+        h = np.zeros_like(pre)
+        if len(L["relu"]):
+            h[:, L["relu"]] = np.maximum(pre[:, L["relu"]], 0)
+        if len(L["lin"]):
+            h[:, L["lin"]] = pre[:, L["lin"]]
+        if len(L["rnd"]):
+            h[:, L["rnd"]] = (pre[:, L["rnd"]] + self.C) - self.C
+        if len(L["sw"]):
+            h[:, L["sw"]] = silu(g) * pre[:, L["sw"]]
+        for (i, Ks, kbs) in L["sinks"]:
+            for j in range(len(h)):
+                x = Xfull[j]
+                lg = Ks @ x + kbs
+                m = max(self.dt(0.0), lg.max())
+                h[j, i] = np.exp(-m) / (np.exp(-m) + np.exp(lg - m).sum())
+        return h[0] if rowwise else h
+
+    # ------------------------------------------------------------ rollback --
+    def truncate(self, n: int):
+        assert 0 <= n <= self.n
+        for lc in self.cache:
+            if lc is None:
+                continue
+            for c in lc:
+                c.truncate(n)
+        if self.record:
+            del self.residuals[n:]
+        self.n = n
+
+    def prune(self):
+        d = 0
+        for lc in self.cache:
+            if lc is None:
+                continue
+            for c in lc:
+                d += c.prune()
+        self.pruned += d
+        return d
+
+    def cache_rows(self):
+        return sum(c.n for lc in self.cache if lc is not None for c in lc)
+
+
+# ---------------------------------------------------------------- drafting --
+class ListDrafter:
+    """Draft = a fixed token list (ids, VBASE offset), indexed by emitted position."""
+
+    def __init__(self, ids):
+        self.ids = list(ids)
+
+    def __call__(self, pos, n):
+        return self.ids[pos:pos + n]
+
+
+def speculate(runner: BatchRunner, prompt_local: Sequence[int], drafter, stop_local=(),
+              max_tokens: int = 10 ** 9, chunk: int = 35 * 32, min_chunk: int = 2,
+              prefill_chunk: int = 4096, prune_every: int = 1 << 16, emitted_base: int = 0,
+              stats: Optional[dict] = None):
+    """Greedy chunked verify.  prompt_local: local ids already decided (prompt / context); the
+    last one is fed together with the first draft chunk.  drafter(pos, n) -> up to n local ids
+    predicted for emitted positions emitted_base+pos ... (any list; wrong drafts only cost time).
+
+    Each round feeds [last] + d (S rows) in ONE batched pass, accepts the longest prefix j with
+    argmax_i == d_i, appends the network's own argmax at the first mismatch (or after the
+    chunk), rolls the cache back to the accepted rows.  Every emitted token is the network's
+    argmax at its position given the emitted prefix -- the plain greedy stream for any draft.
+    Returns (emitted local ids, replay argmaxes of the context rows)."""
+    st = stats if stats is not None else {}
+    st.setdefault("rounds", 0); st.setdefault("accepted_draft", 0); st.setdefault("fed_rows", 0)
+    st.setdefault("rejected_rows", 0)
+    ctx = list(prompt_local)
+    replay = []
+    for i in range(0, len(ctx) - 1, prefill_chunk):
+        seg = ctx[i:min(i + prefill_chunk, len(ctx) - 1)]
+        replay.extend(runner.feed_many(seg).tolist())
+        st["fed_rows"] += len(seg)
+    last = ctx[-1]
+    emitted: List[int] = []
+    S = chunk
+    stops = set(stop_local)
+    emittable = set(int(t) for t in runner.net.out_ids)
+    next_prune = runner.n + prune_every
+    while len(emitted) < max_tokens:
+        base = runner.n
+        want = min(S - 1, max_tokens - len(emitted) - 1)
+        d = list(drafter(emitted_base + len(emitted), max(0, want))) if want > 0 else []
+        # never verify past a stop token (the stream ends there) or past a token the network
+        # cannot emit (argmax ranges over out_ids only, so it could never be accepted)
+        for i, t in enumerate(d):
+            if t not in emittable:
+                d = d[:i]
+                break
+            if t in stops:
+                d = d[:i + 1]
+                break
+        preds = runner.feed_many([last] + d).tolist()
+        st["fed_rows"] += 1 + len(d)
+        j = 0
+        while j < len(d) and preds[j] == d[j]:
+            j += 1
+        new = d[:j] + [preds[j]]
+        st["accepted_draft"] += j
+        st["rejected_rows"] += len(d) - j
+        runner.truncate(base + j + 1)
+        st["rounds"] += 1
+        S = min(2 * S, chunk) if j == len(d) else max(min_chunk, min(S, 2 * j + 2) // 2)
+        stop = False
+        for t in new:
+            emitted.append(t)
+            if t in stops or len(emitted) >= max_tokens:
+                stop = True
+                break
+        if stop:
+            break
+        last = new[-1]
+        if runner.n >= next_prune:
+            runner.prune()
+            next_prune = runner.n + prune_every
+    # rows fed = context + emitted[:-1] (the last emitted token is never an input)
+    runner.truncate(len(ctx) + len(emitted) - 1)
+    # replay[i] = argmax at context row i (prediction for row i+1); the last context row's
+    # prediction is emitted[0]
+    return emitted, replay
