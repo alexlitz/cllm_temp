@@ -1,0 +1,394 @@
+{
+ "mode": "neural",
+ "sets": [
+  "asm"
+ ],
+ "engine": "spec",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "4e34b6651c0d5e104ccb54b73b67905c01072225dc4b4630eb66a6002e947c2a",
+  "nonzero": 933262
+ },
+ "programs": 5,
+ "passed": 5,
+ "tokens": 1230,
+ "rows": [
+  {
+   "name": "data_print",
+   "set": "asm",
+   "mode": "neural",
+   "instructions": 9,
+   "input_rows": 5,
+   "steps": 9,
+   "tokens": 316,
+   "emitted": 316,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "Hi",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 1825,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 1,
+   "compactions": 0,
+   "max_context": 430,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 0.5,
+   "tokens_per_s": 646.57,
+   "spec": {
+    "S": 140,
+    "rounds": 3,
+    "accepted_draft_tokens": 313,
+    "fed_tokens": 316
+   },
+   "plain": {
+    "seconds": 6.6,
+    "tokens_per_s": 48.22,
+    "spec_equals_plain": true,
+    "speedup": 13.41
+   },
+   "adversarial": {
+    "io_wrong_byte": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 313,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_no_think_end": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 313,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 313,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 313,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "random": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 12,
+     "rounds": 304,
+     "tool_log_equal": null
+    }
+   },
+   "pass": true
+  },
+  {
+   "name": "flag_read",
+   "set": "asm",
+   "mode": "neural",
+   "instructions": 7,
+   "input_rows": 5,
+   "steps": 7,
+   "tokens": 246,
+   "emitted": 246,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 102,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 1,
+   "compactions": 0,
+   "max_context": 344,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 0.3,
+   "tokens_per_s": 832.92,
+   "spec": {
+    "S": 140,
+    "rounds": 2,
+    "accepted_draft_tokens": 244,
+    "fed_tokens": 246
+   },
+   "plain": {
+    "seconds": 7.1,
+    "tokens_per_s": 34.48,
+    "spec_equals_plain": true,
+    "speedup": 24.15
+   },
+   "adversarial": {
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 243,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 241,
+     "rounds": 5,
+     "tool_log_equal": null
+    },
+    "random": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 10,
+     "rounds": 235,
+     "tool_log_equal": null
+    }
+   },
+   "pass": true
+  },
+  {
+   "name": "stdin_read",
+   "set": "asm",
+   "mode": "neural",
+   "instructions": 6,
+   "input_rows": 5,
+   "steps": 6,
+   "tokens": 211,
+   "emitted": 211,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "z",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 2155510136,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 1,
+   "compactions": 0,
+   "max_context": 301,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 0.3,
+   "tokens_per_s": 703.26,
+   "spec": {
+    "S": 140,
+    "rounds": 2,
+    "accepted_draft_tokens": 209,
+    "fed_tokens": 211
+   },
+   "plain": {
+    "seconds": 8.9,
+    "tokens_per_s": 23.81,
+    "spec_equals_plain": true,
+    "speedup": 29.53
+   },
+   "adversarial": {
+    "io_wrong_byte": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 209,
+     "rounds": 2,
+     "tool_log_equal": null
+    },
+    "io_no_think_end": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 209,
+     "rounds": 2,
+     "tool_log_equal": null
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 209,
+     "rounds": 2,
+     "tool_log_equal": null
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 209,
+     "rounds": 2,
+     "tool_log_equal": null
+    },
+    "random": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 10,
+     "rounds": 200,
+     "tool_log_equal": null
+    }
+   },
+   "pass": true
+  },
+  {
+   "name": "psh_prtf",
+   "set": "asm",
+   "mode": "neural",
+   "instructions": 7,
+   "input_rows": 1,
+   "steps": 7,
+   "tokens": 246,
+   "emitted": 246,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "A\u00ff",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 0,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 1,
+   "compactions": 0,
+   "max_context": 340,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 0.3,
+   "tokens_per_s": 908.91,
+   "spec": {
+    "S": 140,
+    "rounds": 2,
+    "accepted_draft_tokens": 244,
+    "fed_tokens": 246
+   },
+   "plain": {
+    "seconds": 7.3,
+    "tokens_per_s": 33.84,
+    "spec_equals_plain": true,
+    "speedup": 26.86
+   },
+   "adversarial": {
+    "io_wrong_byte": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 243,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_no_think_end": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 243,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 243,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "random": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 9,
+     "rounds": 236,
+     "tool_log_equal": null
+    }
+   },
+   "pass": true
+  },
+  {
+   "name": "request",
+   "set": "asm",
+   "mode": "neural",
+   "instructions": 6,
+   "input_rows": 3,
+   "steps": 6,
+   "tokens": 211,
+   "emitted": 211,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "k",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 107,
+   "requests": 1,
+   "reference_requests": 1,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 2,
+   "compactions": 0,
+   "max_context": 299,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 0.5,
+   "tokens_per_s": 432.3,
+   "spec": {
+    "S": 140,
+    "rounds": 2,
+    "accepted_draft_tokens": 208,
+    "fed_tokens": 280
+   },
+   "plain": {
+    "seconds": 9.0,
+    "tokens_per_s": 23.56,
+    "spec_equals_plain": true,
+    "speedup": 18.35
+   },
+   "adversarial": {
+    "io_wrong_byte": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 208,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_no_think_end": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 208,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_no_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 207,
+     "rounds": 2,
+     "tool_log_equal": null
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 208,
+     "rounds": 3,
+     "tool_log_equal": null
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 206,
+     "rounds": 5,
+     "tool_log_equal": null
+    },
+    "random": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 11,
+     "rounds": 198,
+     "tool_log_equal": null
+    }
+   },
+   "pass": true
+  }
+ ]
+}

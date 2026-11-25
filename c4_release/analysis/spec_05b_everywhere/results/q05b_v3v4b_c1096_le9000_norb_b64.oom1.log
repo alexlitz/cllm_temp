@@ -1,0 +1,36 @@
+{"lanes": 64, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.9606270771473646, "run_seconds": 2.9717956762760878, "tokens": 8114, "tokens_per_s": 1367.737994619081, "ms_per_round": 594.3591352552176} exact 64/64
+{"lanes": 64, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.907134911045432, "run_seconds": 2.7400049082934856, "tokens": 11264, "tokens_per_s": 1994.638057557183, "ms_per_round": 548.0009816586971} exact 64/64
+{"lanes": 64, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.6237678583711386, "run_seconds": 2.654605768620968, "tokens": 11264, "tokens_per_s": 2133.9906562125684, "ms_per_round": 530.9211537241936} exact 64/64
+{"lanes": 64, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.8945563174784184, "run_seconds": 2.668358478695154, "tokens": 11264, "tokens_per_s": 2024.8377716926198, "ms_per_round": 533.6716957390308} exact 64/64
+{"lanes": 64, "cap": 1273, "rounds": 5, "graph_captures": 1, "setup_seconds": 3.0577716901898384, "run_seconds": 3.849626323208213, "tokens": 13084, "tokens_per_s": 1894.20096751648, "ms_per_round": 769.9252646416426} exact 64/64
+{"lanes": 64, "cap": 1300, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.5558490082621574, "run_seconds": 3.385617034509778, "tokens": 16269, "tokens_per_s": 2738.2130744973256, "ms_per_round": 677.1234069019556} exact 64/64
+{"lanes": 64, "cap": 1300, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.3822948690503836, "run_seconds": 3.2231229059398174, "tokens": 17984, "tokens_per_s": 3208.3246462448446, "ms_per_round": 644.6245811879635} exact 64/64
+{"lanes": 64, "cap": 1445, "rounds": 5, "graph_captures": 1, "setup_seconds": 3.1163150016218424, "run_seconds": 3.893596963956952, "tokens": 19349, "tokens_per_s": 2760.2343788353683, "ms_per_round": 778.7193927913904} exact 64/64
+{"lanes": 64, "cap": 1617, "rounds": 5, "graph_captures": 1, "setup_seconds": 3.0050231963396072, "run_seconds": 3.266338875517249, "tokens": 28834, "tokens_per_s": 4597.725289916594, "ms_per_round": 653.2677751034498} exact 64/64
+{"lanes": 64, "cap": 1703, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.3972669783979654, "run_seconds": 3.2365910783410072, "tokens": 36744, "tokens_per_s": 6521.996051364561, "ms_per_round": 647.3182156682014} exact 64/64
+{"lanes": 64, "cap": 1856, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.9815819691866636, "run_seconds": 4.888939898461103, "tokens": 38214, "tokens_per_s": 4855.332421739509, "ms_per_round": 977.7879796922207} exact 64/64
+{"lanes": 64, "cap": 2047, "rounds": 9, "graph_captures": 1, "setup_seconds": 3.418957559391856, "run_seconds": 9.797778667882085, "tokens": 46754, "tokens_per_s": 3537.4845344585797, "ms_per_round": 1088.6420742091204} exact 64/64
+{"lanes": 64, "cap": 2249, "rounds": 9, "graph_captures": 2, "setup_seconds": 2.9677408039569855, "run_seconds": 7.7586445566266775, "tokens": 60614, "tokens_per_s": 5650.925075164535, "ms_per_round": 862.0716174029642} exact 64/64
+Traceback (most recent call last):
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 799, in <module>
+    main()
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 757, in main
+    rep.update(dict(gate=stage_gate, adversarial=stage_adversarial, longrun=stage_longrun,
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 505, in stage_gate
+    rep = run_lanes(a, vm, A, items)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 471, in run_lanes
+    streams = st.run(sync=a.sync)
+              ^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 292, in run
+    self._ensure_graph(sync)
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 187, in _ensure_graph
+    self.step()
+  File "/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 254, in step
+    sc = torch.bmm(self.K[L][g][:, :Tm], qg.reshape(B, m * S, -1).transpose(1, 2))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 926.00 MiB. GPU 0 has a total capacity of 23.54 GiB of which 125.94 MiB is free. Process 3452357 has 3.36 GiB memory in use. Including non-PyTorch memory, this process has 5.53 GiB memory in use. Process 3983364 has 10.59 GiB memory in use. Process 3997308 has 600.00 MiB memory in use. Process 4006961 has 584.00 MiB memory in use. Process 4024131 has 1.88 GiB memory in use. Of the allocated memory 5.21 GiB is allocated by PyTorch, with 2.31 GiB allocated in private pools (e.g., CUDA Graphs), and 52.73 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
