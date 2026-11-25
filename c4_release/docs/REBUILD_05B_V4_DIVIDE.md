@@ -285,6 +285,73 @@ STATUS_MAP, 0.5B section:
 > | V4-3 | gates GPU 464 / 5,200 / edge 20,402; CPU 464 | PASS; CPU 5,200/edge queued |
 > | V4-4 | CIF divgate | 2 MOD-big programs INCONCLUSIVE (VBIT shared lane, §3.2); mul_wrap pre-existing |
 
+## 8. v4b — NI holds on VBIT (built 2026-11-25, opt-in `build(divide='v4b')`)
+
+The fix proposed in §3.2, built as described with one simplification found on the weights.
+
+The L23 attention heads 0..3 already copy ARITH_BITS[8h..8h+7] from the AX row into ARITH_BYTE
+at the byte-h row (v rows 0..31 ← lanes 54..85). This is the path DIV uses for its quotient
+bytes. So once all four remainder bytes are in ARITH_BITS before L23, MOD needs nothing of its own:
+
+* **L21:** floor(limb/256) bank, unchanged.
+* **L22:** for both limbs, istep byte decoders of the high byte (from h) and of the low byte
+  (from t = limb − 256h, an exact integer at the L22 input). They write ARITH_BITS only; 2,040
+  units.
+* **L23:** no divide unit. The L23 byte-2 scalar copy (head 2 lane 33 → NEXT_LOW) and the byte-2
+  ramp decoder are removed.
+  * Byte 0 is converted ARITH_BITS → VBIT by the base L23 units, exactly as for DIV.
+  * Bytes 1–3 ride the base head copies.
+* **The divide no longer writes VBIT or any lane that a base unit writes.** Assumption ATT2 is gone
+  too (no attention copy of a divide scalar).
+
+| | v4 | v4b | v3 (e7aad237) + v4b |
+|---|---|---|---|
+| state-dict sha256 | 54cb882d… | `eb37ad3c07c77c42171d01835961a770f5b63453a0cb0722cb2b4fd632f9d810` | `3528187f2ef599ed274b83c3bb29d62e9541846d2547d28eb2d19ce73574a2f1` |
+| units file | units_v4.json 94c0b654 | units_v4b.json 5e8d3ce6 | MLP tensors identical to v4b (array check) |
+
+v3+v4b differs from v4b only in L0/L1 q_proj and L22 q/k (the v3 fixes). It differs from v3
+e7aad237 only in L2–L23 MLPs and in L23 v/o (the removed byte-2 copy). Branch
+`rebuild/05b-v4-divide-on-v3` was recreated on the latest v3 (b4f4df4b7). `build(version=3)`
+reproduces e7aad237.
+
+**Local results (v4b):**
+
+* `order_free.py`: PROVEN on units_v4b. Worst row 0.999999 (UH, interval bound); the L22 byte
+  rows are at 0.0039.
+* `decoders.py`: PROVEN, deviation 0.0. There is no byte-2 unit and no VBIT write.
+* CIF on v4b (`results/cif_divgate_4prog_v4b.json`):
+  * **mod_below, mod_high and mod_remainder_byte2 are now certified for every execution in F**
+    (min margins 7.3e6 / 6.5e6 / 7.6e6). All three were INCONCLUSIVE on v4.
+  * mul_wrap is still INCONCLUSIVE, with the same 65 positions as on v2 and v4.
+
+**mul_wrap is a separate, MUL-side issue with the same shape** (CIF trace, row 187):
+
+* The MUL operand bits come from the L1 gather (lanes 158..189). Their centers are ±1.5 ∓ 0.009,
+  not ±1.5, with radius 8e-5.
+* The L10 partial-product units read them directly in up_proj, so the products are off-grid.
+* The radius appears in ARITH_BITS bit 0 after L11 (0.23) and doubles with each bit through the
+  carry cascade (L12..L17), reaching inf at L18.
+
+What it needs (MUL owner, not done here):
+
+* an exact operand snap before the partial products, i.e. L2-style conjunction predicates that map
+  ±1.5±0.01 to exact values;
+* integer-offset carries, so that every MUL accumulator is on-grid.
+
+The order_free checker can then be pointed at the MUL units in the same way.
+
+**Queued jobs:**
+
+* v4b proofs: `v4bdiv-{npz-provenance, units-provenance, order-free, ses-z3, l2-setup, decoders,
+  fp32-small, chain-orders}`.
+* v3+v4b: `v3v4bdiv-{npz-provenance, ordercex-divgate-posfirst/negfirst, a5-coo,
+  cif-divgate-{0..3}of4, cif-divmod-{0..7}of8}` and CPU `v3v4bdiv-cpu-battery-464,
+  -battery5200-{0..7}of8, -edge-{0..15}of16`.
+* GPU: v4b and v3+v4b 464 / 5,200 / edge, plus v3+v4b corpus88 (`~/c4_runs/v4_divide/gates/`).
+* The v4 CPU 5,200 / edge shards were withdrawn as superseded.
+
+__V4B_RESULTS__
+
 ## 7. Files and rerun
 
 * `c4_min/divide_radix16_v4.py`: istep/relu compilers and the v4 stage/decoder unit lists.
