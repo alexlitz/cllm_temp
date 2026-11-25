@@ -87,6 +87,75 @@
     "tok_acc": 0.7647742685526061,
     "first_bad_median": 6.0
    }
+  },
+  {
+   "step": 1500,
+   "wall_s": 1300.0,
+   "lr": 0.003,
+   "eval88": {
+    "programs": 77,
+    "exact": 0,
+    "tok_acc": 0.6782128514056225,
+    "first_bad_median": 1.0
+   },
+   "evalops": {
+    "programs": 128,
+    "exact": 0,
+    "tok_acc": 0.8876953125,
+    "first_bad_median": 6.0
+   },
+   "train64": {
+    "programs": 64,
+    "exact": 0,
+    "tok_acc": 0.8418606340099495,
+    "first_bad_median": 6.0
+   }
+  },
+  {
+   "step": 2000,
+   "wall_s": 1694.6,
+   "lr": 0.003,
+   "eval88": {
+    "programs": 77,
+    "exact": 0,
+    "tok_acc": 0.7625262956588258,
+    "first_bad_median": 4.0
+   },
+   "evalops": {
+    "programs": 128,
+    "exact": 0,
+    "tok_acc": 0.8881392045454546,
+    "first_bad_median": 6.0
+   },
+   "train64": {
+    "programs": 64,
+    "exact": 0,
+    "tok_acc": 0.8600494796109879,
+    "first_bad_median": 6.0
+   }
+  },
+  {
+   "step": 2500,
+   "wall_s": 2104.3,
+   "lr": 0.003,
+   "eval88": {
+    "programs": 77,
+    "exact": 0,
+    "tok_acc": 0.7883199464524766,
+    "first_bad_median": 6.0
+   },
+   "evalops": {
+    "programs": 128,
+    "exact": 0,
+    "tok_acc": 0.8941317471590909,
+    "first_bad_median": 6.0
+   },
+   "train64": {
+    "programs": 64,
+    "exact": 0,
+    "tok_acc": 0.8651865990255663,
+    "first_bad_median": 6.0
+   }
   }
  ],
  "trainable": 915996,

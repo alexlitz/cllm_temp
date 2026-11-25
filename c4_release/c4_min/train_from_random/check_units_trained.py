@@ -213,7 +213,7 @@ def chk_shift(th):
     return ok, "n=0..32 and all n>=33, all v (Z3 via twin.shift2)"
 
 
-def chk_div(th, shard, nshard, chunk=1 << 23):
+def chk_div(th, shard, nshard, chunk=1 << 20):
     sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "analysis", "proof_minparam_step")))
     import div64_exh as D
     lo = 1 + (W32 - 1) * shard // nshard
