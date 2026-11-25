@@ -1,0 +1,287 @@
+{
+ "fub-fp64-c1096-evict-00of16": {
+  "exit": 0,
+  "wall_s": 200.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 0/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 106819; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-03of16": {
+  "exit": 0,
+  "wall_s": 205.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 3/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 106784; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-04of16": {
+  "exit": 0,
+  "wall_s": 210.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 4/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 110214; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-06of16": {
+  "exit": 0,
+  "wall_s": 225.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 6/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 124529; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-05of16": {
+  "exit": 0,
+  "wall_s": 240.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 5/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 129604; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-02of16": {
+  "exit": 0,
+  "wall_s": 300.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 2/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 174194; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-07of16": {
+  "exit": 0,
+  "wall_s": 335.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 7/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 189524; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-01of16": {
+  "exit": 0,
+  "wall_s": 355.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 1/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 207199; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-10of16": {
+  "exit": 0,
+  "wall_s": 250.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 10/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 139543; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-13of16": {
+  "exit": 0,
+  "wall_s": 210.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 13/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 117773; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-08of16": {
+  "exit": 0,
+  "wall_s": 360.2,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 8/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 217033; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-12of16": {
+  "exit": 0,
+  "wall_s": 330.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 12/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 188473; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-09of16": {
+  "exit": 0,
+  "wall_s": 375.2,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 9/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 217558; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-15of16": {
+  "exit": 0,
+  "wall_s": 230.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 15/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 124598; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c1096-evict-11of16": {
+  "exit": 0,
+  "wall_s": 485.2,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 11/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 276078; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp32-c1096-evict-00of16": {
+  "exit": 0,
+  "wall_s": 250.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 0/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 106819; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-03of16": {
+  "exit": 0,
+  "wall_s": 250.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 3/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 106784; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-04of16": {
+  "exit": 0,
+  "wall_s": 265.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 4/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 110214; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-05of16": {
+  "exit": 0,
+  "wall_s": 320.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 5/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 129604; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-02of16": {
+  "exit": 0,
+  "wall_s": 385.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 2/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 174194; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-01of16": {
+  "exit": 0,
+  "wall_s": 460.2,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 1/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 207199; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-06of16": {
+  "exit": 0,
+  "wall_s": 285.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 6/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 124529; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp64-c1096-evict-14of16": {
+  "exit": 0,
+  "wall_s": 670.3,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus1096 shard 14/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 389513; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp32-c1096-evict-07of16": {
+  "exit": 0,
+  "wall_s": 425.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 7/16 mode fast: 69 pass, 0 unsupported, 0 fail; tokens 189524; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-10of16": {
+  "exit": 0,
+  "wall_s": 310.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 10/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 139543; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-13of16": {
+  "exit": 0,
+  "wall_s": 295.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 13/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 117773; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-08of16": {
+  "exit": 0,
+  "wall_s": 480.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 8/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 217033; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-09of16": {
+  "exit": 0,
+  "wall_s": 510.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 9/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 217558; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-12of16": {
+  "exit": 0,
+  "wall_s": 445.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 12/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 188473; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c1096-evict-15of16": {
+  "exit": 0,
+  "wall_s": 300.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 15/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 124598; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp64-c88-both-evict-2of4": {
+  "exit": 0,
+  "wall_s": 235.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 2/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 18432; fast==dense residuals 22; build a0edd29ca265"
+ },
+ "fub-fp32-c1096-evict-11of16": {
+  "exit": 0,
+  "wall_s": 625.2,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 11/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 276078; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp64-c88-evict-r16774216": {
+  "exit": 0,
+  "wall_s": 230.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 0/1 mode fast: 88 pass, 0 unsupported, 0 fail; tokens 130218; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c88-both-evict-3of4": {
+  "exit": 0,
+  "wall_s": 305.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 3/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 21722; fast==dense residuals 22; build a0edd29ca265"
+ },
+ "fub-fp64-c88-evict-r2147483653": {
+  "exit": 0,
+  "wall_s": 225.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 0/1 mode fast: 88 pass, 0 unsupported, 0 fail; tokens 130218; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp64-c88-evict-r1099511627783": {
+  "exit": 0,
+  "wall_s": 225.1,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 0/1 mode fast: 88 pass, 0 unsupported, 0 fail; tokens 130218; fast==dense residuals 0; build a0edd29ca265"
+ },
+ "fub-fp32-c1096-evict-14of16": {
+  "exit": 0,
+  "wall_s": 845.3,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus1096 shard 14/16 mode fast: 68 pass, 0 unsupported, 0 fail; tokens 389513; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-c88-both-evict-2of4": {
+  "exit": 0,
+  "wall_s": 280.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 2/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 18432; fast==dense residuals 22; build 514959f5e59d"
+ },
+ "fub-fp32-c88-both-evict-3of4": {
+  "exit": 0,
+  "wall_s": 340.2,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 3/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 21722; fast==dense residuals 22; build 514959f5e59d"
+ },
+ "fub-fp64-c88-both-evict-1of4": {
+  "exit": 0,
+  "wall_s": 725.3,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 1/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 39922; fast==dense residuals 22; build a0edd29ca265"
+ },
+ "fub-fp32-base-c88-r16774216-NEGCTRL": {
+  "exit": 1,
+  "wall_s": 20.0,
+  "result": "NO_RESULT_LINE"
+ },
+ "fub-fp32-c88-evict-r16774216": {
+  "exit": 0,
+  "wall_s": 300.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 0/1 mode fast: 88 pass, 0 unsupported, 0 fail; tokens 130218; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp64-io-neural-asm-argv-evict": {
+  "exit": 0,
+  "wall_s": 85.0,
+  "result": "PROOF_RESULT: PROVEN fp64 frames unbounded evict, I/O neural asm/argv (fast evaluator, build 958136bd): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 24331 tokens"
+ },
+ "fub-fp32-c88-evict-r2147483653": {
+  "exit": 0,
+  "wall_s": 285.1,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 0/1 mode fast: 88 pass, 0 unsupported, 0 fail; tokens 130218; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp64-c88-both-evict-0of4": {
+  "exit": 0,
+  "wall_s": 960.4,
+  "result": "PROOF_RESULT: PROVEN fp64 corpus88 shard 0/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 50142; fast==dense residuals 22; build a0edd29ca265"
+ },
+ "fub-fp32-c88-evict-r1099511627783": {
+  "exit": 0,
+  "wall_s": 295.2,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 0/1 mode fast: 88 pass, 0 unsupported, 0 fail; tokens 130218; fast==dense residuals 0; build 514959f5e59d"
+ },
+ "fub-fp32-io-neural-asm-argv-evict": {
+  "exit": 0,
+  "wall_s": 90.1,
+  "result": "PROOF_RESULT: PROVEN fp32 frames unbounded evict, I/O neural asm/argv (fast evaluator, build b0b4387d): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 24331 tokens"
+ },
+ "fub-fp32-c88-both-evict-1of4": {
+  "exit": 0,
+  "wall_s": 710.4,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 1/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 39922; fast==dense residuals 22; build 514959f5e59d"
+ },
+ "fub-fp32-c88-both-evict-0of4": {
+  "exit": 0,
+  "wall_s": 850.4,
+  "result": "PROOF_RESULT: PROVEN fp32 corpus88 shard 0/4 mode both: 22 pass, 0 unsupported, 0 fail; tokens 50142; fast==dense residuals 22; build 514959f5e59d"
+ },
+ "fub-fp64-io-tool-small-evict": {
+  "exit": 0,
+  "wall_s": 515.3,
+  "result": "PROOF_RESULT: PROVEN fp64 frames unbounded evict, I/O tool asm/tool/argv (fast evaluator, build a4c0c7f0): 5/5 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 85055 tokens"
+ },
+ "fub-fp32-io-tool-small-evict": {
+  "exit": 0,
+  "wall_s": 685.2,
+  "result": "PROOF_RESULT: PROVEN fp32 frames unbounded evict, I/O tool asm/tool/argv (fast evaluator, build ba3d8acd): 5/5 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 85055 tokens"
+ },
+ "fub-fp64-io-neural-stdin-evict": {
+  "exit": 0,
+  "wall_s": 1145.5,
+  "result": "PROOF_RESULT: PROVEN fp64 frames unbounded evict, I/O neural stdin (fast evaluator, build 958136bd): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 384656 tokens"
+ },
+ "fub-fp64-io-neural-print-evict": {
+  "exit": 0,
+  "wall_s": 1500.6,
+  "result": "PROOF_RESULT: PROVEN fp64 frames unbounded evict, I/O neural print (fast evaluator, build 958136bd): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 612856 tokens"
+ },
+ "fub-fp32-io-neural-stdin-evict": {
+  "exit": 0,
+  "wall_s": 1660.6,
+  "result": "PROOF_RESULT: PROVEN fp32 frames unbounded evict, I/O neural stdin (fast evaluator, build b0b4387d): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 384656 tokens"
+ },
+ "fub-fp32-io-neural-print-evict": {
+  "exit": 0,
+  "wall_s": 2210.7,
+  "result": "PROOF_RESULT: PROVEN fp32 frames unbounded evict, I/O neural print (fast evaluator, build b0b4387d): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 612856 tokens"
+ },
+ "fub-fp64-io-tool-catfile-evict": {
+  "exit": 0,
+  "wall_s": 5926.3,
+  "result": "PROOF_RESULT: PROVEN fp64 frames unbounded evict, I/O tool tool (fast evaluator, build a4c0c7f0): 1/1 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 208496 tokens"
+ },
+ "fub-fp32-io-tool-catfile-evict": {
+  "exit": 0,
+  "wall_s": 7616.4,
+  "result": "PROOF_RESULT: PROVEN fp32 frames unbounded evict, I/O tool tool (fast evaluator, build ba3d8acd): 1/1 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 208496 tokens"
+ }
+}
