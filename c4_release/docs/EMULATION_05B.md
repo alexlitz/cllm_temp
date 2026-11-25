@@ -165,15 +165,45 @@ Two independent blockers:
    least one live word per E1 instruction (1,563, or ~780 if two are packed per word) against a
    horizon of ~150 words.
 
-Compaction does not help either one: it bounds run length, not program size or live memory.
-Depth 3 needs the same machine changes as the literal own-forward (A.3). It was not run on the
-0.5B. The depth-3 reference run is exact (exit 15).
+Compaction bounds run length, not program size or live memory.
+
+Code paging (`feat/05b-selfhost-paging`, SELFHOST_05B.md §2) removes blocker 1: the prompt
+holds only resident pages. It does not touch blocker 2:
+* compaction keeps one store frame, plus usually its predecessor, per live word;
+* so E1's 1,563-instruction code table alone needs ≥ 1,563 kept frames (≥ 54,705 tokens), and
+  the 1,942 non-zero words written need ≥ 67,970 tokens. R_Z (zero bytes need no key) does not
+  help here, because these words are non-zero;
+* that is more than the 32,768-position window, and 2.8× the v2-reach proven read reach
+  (24,638 tokens ≈ 340 live words, SELFHOST_05B.md §3.2; v2: 11,121–11,956).
+
+This is the same wall that stops Doom in SELFHOST_05B.md §6. So depth 3 was **not attempted**
+on the 0.5B, under paging or without it. It needs a denser memory representation: an in-model
+memory sweep, or a frame that carries more than one word. The depth-3 reference run is exact
+(exit 15).
 
 ## D. Host-embed: the 0.5B VM inside Qwen2.5-1.5B
 
 `host_embed.py`. Host: the real **Qwen2.5-1.5B** checkpoint (hidden 1,536, 28 layers, 12q/2kv
-heads of 128, FFN 8,960, vocabulary 151,936, tied, θ = 1e6). Combined model: **one stock Qwen2
-config**, novel shape, with every layer the stock `Qwen2DecoderLayer`:
+heads of 128, FFN 8,960, vocabulary 151,936, tied, θ = 1e6).
+
+**What the combined model is, exactly.** It is **not** the stock 1.5B config. It is a new
+52-layer Qwen2 config (`Qwen2ForCausalLM` architecture, every layer the stock
+`Qwen2DecoderLayer`) built as follows:
+
+* **Layers.** The checkpoint's real 28 layers are stacked on top of the VM's 24 layers: VM
+  layers 0–23, then the host layers 24–51.
+* **Residual width.** 3,584. The host owns dims 0–1,535, the VM owns dims 1,536–2,431, and
+  dims 2,432–3,583 are zero. No dim is shared. Each model's weights read and write only its
+  own dims. The only coupling is RMSNorm's mean over all 3,584 dims.
+* **Host values.** Every host weight value is the checkpoint's (bf16 → fp32, exact), placed
+  into larger zero-padded matrices. Its 12 q heads go to slots 0–5 and 7–12 of 14.
+* **The one host modification.** Every host RMSNorm weight (2 per layer + final) is multiplied
+  by √(1536/3584) to undo the wider mean. **So the host's layers are not byte-unmodified:
+  their norm weights change; all other host values are unchanged.**
+* **Vocabulary.** The host's 151,936 rows are unchanged in the host dims and 0 in the VM dims.
+  308 new rows hold the VM's tokens.
+* **VM values.** VM norm weights are ×½, VM q_proj is ×√2, and the VM's heads are re-laid
+  into 128-dim heads.
 
 | | value |
 |---|---|
