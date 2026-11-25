@@ -37,6 +37,7 @@ from c4_min import isa  # noqa: E402
 OFF_MAX, ON_MIN = Fr(-104), Fr(32)
 LEAK = 2.0 ** -148
 t0 = time.time()
+log = lambda m: print(f"[{time.time() - t0:7.1f}s] {m}", flush=True)
 npz = Path(sys.argv[1]).expanduser().resolve()
 z = np.load(npz)
 meta = json.loads(bytes(z["meta"]).decode())
@@ -158,6 +159,7 @@ for o, m in states:
 for L, (gate, up, down) in families.items():
     pass
 
+log("L8 enable ok")
 # L10 products
 gate, up, down = families[10]
 prod = sorted(u for u, w in down.items() if any(c in w for c in COL))
@@ -197,6 +199,7 @@ for c in range(8):
     assert n_off * LEAK < 2.0 ** (e - 26)
     note("L10 residual MUL_COL", float(sum(col_terms[c]) / Fr(2) ** (e + 24)))
 
+log("L10 products ok")
 # L11..L18 digit banks
 maxima = []
 prev = 0
@@ -257,6 +260,7 @@ for c in range(8):
         assert 2 * len(us) * LEAK < 2.0 ** (e - 26)
     bank_out[c] = lanes
 
+log("digit banks ok")
 # foreign writers of the MUL lanes in L8..L18 (other units that are OFF on the MUL row by NI')
 for L, (gate, up, down) in families.items():
     mine = set()
@@ -288,29 +292,32 @@ for L in range(8, 19):
         att_writers[L] = hit
 
 # (Z) composition
+# From the inventory (U/S): MUL_COL[c] = S_c/128 with S_c = sum over the products of column c of
+# 2^(deg%4) a_l b_r, and every (l, r) with l + r < 32 occurs exactly once, so
+#   sum_c 16^c S_c = sum_{l+r<32} 2^(l+r) a_l b_r  ==  a*b (mod 2^32)   (the l+r >= 32 terms are 0 mod 2^32).
+# The digit banks give d_c = t_c mod 16, carry_c = t_c div 16, t_c = S_c + carry_{c-1} (exhaustive, above).
+# Z3 (integer arithmetic, S_c free in [0, raw_c]): t_c <= max_c and sum_c 16^c d_c == (sum_c 16^c S_c) mod 2^32.
+# (A bit-vector multiplier-equivalence query is avoided on purpose: it does not finish.)
 import z3  # noqa: E402
-a, b = z3.BitVec("a", 64), z3.BitVec("b", 64)
+coef = {}
+for (l, r) in seen:
+    coef[l + r] = coef.get(l + r, 0) + 1
+assert all(coef[d] == d + 1 for d in range(32)), coef
+raws = [sum((d + 1) * (1 << (d % 4)) for d in range(4 * c, 4 * c + 4)) for c in range(8)]
+Sv = [z3.Int(f"S{c}") for c in range(8)]
 s = z3.Solver()
-s.add(z3.ULT(a, 2 ** 32), z3.ULT(b, 2 ** 32))
-bit = lambda x, k: z3.Extract(k, k, x)
-S = []
 for c in range(8):
-    acc = z3.BitVecVal(0, 64)
-    for deg in range(4 * c, 4 * c + 4):
-        for l in range(deg + 1):
-            prod_ = z3.ZeroExt(63, bit(a, l) & bit(b, deg - l))
-            acc = acc + (prod_ << (deg % 4))
-    S.append(acc)
-t_prev = z3.BitVecVal(0, 64)
-value = z3.BitVecVal(0, 64)
+    s.add(Sv[c] >= 0, Sv[c] <= raws[c])
+carry = z3.IntVal(0)
+digits = z3.IntVal(0)
 bound_bad = []
 for c in range(8):
-    t = S[c] + z3.LShR(t_prev, 4)
-    bound_bad.append(z3.UGT(t, maxima[c]))
-    value = value + ((t & 15) << (4 * c))
-    t_prev = t
-want = (a * b) & 0xFFFFFFFF
-s.add(z3.Or(z3.Or(*bound_bad), value != want))
+    t = Sv[c] + carry
+    bound_bad.append(t > maxima[c])
+    digits = digits + (16 ** c) * (t % 16)
+    carry = t / 16
+total = sum((16 ** c) * Sv[c] for c in range(8))
+s.add(z3.Or(z3.Or(*bound_bad), digits != total % (2 ** 32)))
 zres = s.check()
 z_ok = zres == z3.unsat
 if not z_ok:
@@ -326,5 +333,5 @@ if fails:
     sys.exit(1)
 print(f"PROOF_RESULT: PROVEN every MUL accumulator of {SHA[:8]} (L8 enable, 528 L10 products, L11-L18 digit/carry banks: "
       f"gate dot products, silu regimes, ON products, down rows, residual adds) is exact in every fp32 summation order incl. FMA, "
-      f"and the column recurrence gives a*b mod 2^32, for all 32-bit a, b (Z3 unsat); worst grid ratio "
+      f"and the column recurrence gives a*b mod 2^32, for all 32-bit a, b (coefficient map read from the weights + Z3 unsat); worst grid ratio "
       f"{max(worst.values()):.4g} of 2^24; cond. G', N, NI' ({sum(len(v) for v in foreign.values())} foreign OFF writers listed)")

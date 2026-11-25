@@ -529,6 +529,30 @@ class CIF:
                         devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
                     hC[idx] = a_ + dev
                     hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
+                    if eq.any() and not os.environ.get("CIF_NO_UNIFORM_EXACT"):
+                        # Lemma UNI (rebuild/05b-order-gaps): every unmasked score is EXACTLY equal (q.k exact,
+                        # same value), so every execution in F has e_j = exp(0) = 1 exactly (A4; online
+                        # rescale factors are exp(0) = 1 too), sum_j e_j = n exactly (n < 2^24 ones, any tree),
+                        # and p_j = fl(1/n) (or the unnormalised form, divided once by n).  If, in an output dim,
+                        # every unmasked v_j is exact and at most one is non-zero, and that one is a power of
+                        # two, then sum_j p_j v_j has one non-zero term in every tree and equals
+                        # fl(1/n) * v = fl(v / n) exactly (v a power of two): radius 0.
+                        for k_, row_ in enumerate(np.nonzero(eq)[0]):
+                            i_ = idx[row_]
+                            um = ~m_s[row_]
+                            vv, vrr = vc[um], vr[um]
+                            nz = (vv != 0).sum(0)
+                            exact_dim = (vrr.max(0) == 0) & (nz <= 1)
+                            vsum = vv.sum(0)
+                            m_, e_ = np.frexp(np.abs(vsum))
+                            pow2 = (vsum == 0) | (m_ == 0.5)
+                            ok_ = exact_dim & pow2
+                            if ok_.any():
+                                n_ = float(um.sum())
+                                p32 = float(np.float32(1.0) / np.float32(n_))   # correctly rounded fp32 division
+                                hC[i_, ok_] = p32 * vsum[ok_]
+                                hR[i_, ok_] = 0.0
+                                info["uniform_exact"] = info.get("uniform_exact", 0) + int(ok_.sum())
                 hR = np.where(badrow[:, None], np.inf, hR)
                 OC[s:e_, h * HD:(h + 1) * HD] = hC
                 OR[s:e_, h * HD:(h + 1) * HD] = hR
