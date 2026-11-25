@@ -79,11 +79,83 @@ Choosing c = cot(X/2) and re-centring σ keeps the step at v2's level.
 
 ## 3. Proofs (queue, real built weights)
 
-__PROOFS__
+All on the v3 memread dump `~/c4_runs/v3_memhead/memread_weights_v3`, weights.npz sha256
+`7eb2d7c4…`, sparse sha256 `cd76aeea…`. Job ids are in `~/c4_runs/proof_queue/done/`.
+
+| job | verdict | what |
+|---|---|---|
+| `05b-memread-dump-provenance-v3` | PROVEN (84 s) | dump == a fresh `build(version=3)`, array for array |
+| `05b-memread-parks-v3` | PROVEN | END-park lemma, 63 heads, END score ≥ 0.99999 of full at every position (unchanged from v2) |
+| `05b-memread-memcam-real-{0..7}of8-v3` | PROVEN ×8 | real-arithmetic tier, pq ∈ [0, 32768) |
+| `05b-memread-memcam-robust-{0..7}of8-v3` | PROVEN ×8 | fp32 tier valid for every summation order, pq ∈ [0, 32768) |
+| `05b-memread-dupgap-bound-v3`, `-v2d` | PROVEN | §4 lower bound |
+| `05b-memread-memcam-{real,robust}-{0..7}of8-v2fix` | PROVEN ×16 | v2 re-run with the fixed script (§4), for comparison |
+
+Merged frontiers (`merge_memcam.py`; shards contiguous over 0..32,767):
+
+| quantity | v2 real | v2 robust | **v3 real** | **v3 robust** |
+|---|---|---|---|---|
+| (a) live hit wins at every age | age < 11,956 | age < 11,121 | **every age 1..pq, every pq ≤ 32,767** | **every age 1..pq, every pq ≤ 32,767** |
+| smallest hit margin in the proven region | 1.8 nats (at the frontier) | 1.8 | **2,973 nats** | **605 nats** |
+| (c) zero read: the nearest sink wins up to distance | 1,230 | 1,156 | 434 | 156 |
+| (c) with the v2 END sink (≤ 24 tokens before every load row) | guaranteed | guaranteed | **guaranteed** | **guaranteed** |
+| (b) latest-wins, smallest proven gap (list 1, 11, 15 … 50, 60, 70 … 3500, 7000) | 50 | 7,000 | **50** | **7,000** |
+| phase-compensation residual max E | 3.0e-6 | 3.4e-4 | 3.0e-6 | 3.4e-4 |
+
+* (a) is the target and holds in both tiers for every query position and every age. This is the
+  first memory-read proof on the 0.5B with no age frontier.
+* (c) The sink now sits lower (σ = 7.929 instead of 7.96), so the distance at which a lone sink
+  still beats every mismatch shrinks from ~1.2k to 434 / 156 tokens. That bound is not used:
+  v2's END sink is never more than 24 tokens before a load row (asserted in
+  `prove_memcam.structure`, assumption END_SINK), and 24 < 156.
+* (b) No worse than v2 once v2 is measured with the fixed script; see §4 for why small gaps cannot
+  be certified.
+
+Assumptions: unchanged from PROOF_05B_MEMORY_READ_PATH (E_RAW, FLAGS, RMSNorm identity, decode by
+sign, END_SINK). The input envelope E_RAW = 2e-6 stays a battery-measured assumption.
 
 ## 4. Latest-wins at small gaps: what can and cannot be proven
 
-__DUPGAP__
+**A bug in the v2 (b) proof.** `prove_memcam.py` computed the suffix log-sum-exp of older
+duplicate scores as `log(cumsum(exp(hit_ub − max)))+max`, normalised by the GLOBAL max. Once the
+older keys sit more than ~745 nats below the age-0 score (v2: older than ~770 tokens), `exp`
+underflows to 0, the suffix becomes −inf, and the duplicate mass counts as **zero**. So (b) was
+vacuous for every duplicate older than ~770 tokens. Commit 3483def1 replaces it with
+`np.logaddexp.accumulate`. Effect on v2: the published "latest-wins gaps ≥ 1,400 (robust)" becomes
+**≥ 7,000** (3,500 fails). The real-tier claim, gaps ≥ 70, holds (in fact ≥ 50). The `-v2fix` jobs
+above are the corrected v2 record. PROOF_05B_MEMORY_READ_PATH and REBUILD_05B_V2 §4 should be
+amended (proposed text in §9).
+
+**Lower bound for any recency** (`analysis/rebuild_05b_v3/dupgap_bound.py`, jobs
+`05b-memread-dupgap-bound-v3` / `-v2d`, PROVEN). In prove_memcam's model a hit and a one-nibble
+mismatch are both store-class keys. Their non-content score is therefore the same function f(δ),
+whatever weights the non-content lanes carry. Each key's content term is known only to within
+±P, with P ≥ 2G²·min_p Esum(p). A certificate (W < 1/4) at query position 32,767 needs:
+
+* (a) f(1) − f(a) < (1 − cos π/8)G² − 2P − 8 ln 4 for every age a;
+* (b) f(a) − f(a + g) > 2P + 8 ln 4 for every age a.
+
+Chaining (b) ⌊32,766/g⌋ times and closing with (a) gives the condition
+⌊32,766/g⌋·(2P + 8 ln 4) + 2P + 8 ln 4 < (1 − cos π/8)G². G cancels. On the real E tables the
+**smallest certifiable gap is 29 tokens (real tier) and 3,277 (robust tier), for any f**.
+
+* The duplicate gaps that actually occur go down to 11 tokens: a MEM key at frame offset 33,
+  then the next frame's SI early key at offset 9. **Latest-wins at gap 11 cannot be proven
+  together with full-horizon live reads by any recency construction on this head, under this
+  slack model.**
+* In the real tier the slack P is dominated by the assumed raw-phasor envelope E_RAW
+  (8 × 2e-6 per key).
+* What would be needed:
+  * a proven E_RAW below ~0.8e-6 (measured 1.13e-6, so even the measured value is not enough);
+  * or a correlated-error proof showing that two keys with the same address carry the same raw
+    phasor. That needs exact L5–L8 address-copy inputs, which is the unfinished `prove_heads.py`
+    competitor analysis;
+  * or a wider content code with a larger hit-vs-mismatch gap. That needs more residual channels,
+    and 895 of 896 are used.
+* v3 is at 50 against the bound of 29 in the real tier, and at ≤ 7,000 against 3,277 in the
+  robust tier.
+* Gaps of 11–49 tokens remain covered by batteries only, as in v1/v2: rec_fib, the 1,096 corpus,
+  and the real-dupgap battery.
 
 ## 5. Gates (v3 sha256 8cbf4668; every emitted token compared with the reference VM)
 
