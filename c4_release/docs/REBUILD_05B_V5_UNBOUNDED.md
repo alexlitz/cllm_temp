@@ -6,7 +6,7 @@ Branch `rebuild/05b-v5-unbounded` (rebased on `minflop-canonical` c96acb6d = v4)
 `autonomous_qwen05b_divmod_endpark.build(version=5)` = v4 (v3 + v4b divide) + the v5 patches in
 `c4_min/autonomous_qwen05b_v5_fixes.py`. The default build and the package are unchanged.
 
-Status: __FINALSTATUS__
+Status: all gates below complete except the stock-HF GPU run of corpus id 743 (68k tokens; it was still running at hand-off). Proofs: readout 8/8 PROVEN, memcam PROVEN, Lean eviction PROVEN, selector bank PROVEN for N < 12,582,912 and REFUTED from 12,917,856.
 
 ## Short answer
 
@@ -40,7 +40,7 @@ Status: __FINALSTATUS__
     not by the construction. A tried selector re-weighting reaches 2^24 in jump tests but breaks
     one prompt relay (§7).
 * **Gates.** Every emitted token was compared with the reference VM; eviction and speculation were
-  on: 1,096/1,096 corpus (2,819,436 tokens, no compaction); 1,007,826-token and 1,024,066-token runs; 10M-token runs __TENM__; DIV/MOD 464/464, 5,200/5,200, edge 20,402/20,402; the stock-HF literal loop at positions 0, 10M and 14M (jump emulation).
+  on: 1,096/1,096 corpus (2,819,436 tokens, no compaction); 1,007,826-token and 1,024,066-token runs; 10M-token runs 2/2 exact (10,079,826 and 10,247,266 tokens); DIV/MOD 464/464, 5,200/5,200, edge 20,402/20,402; the stock-HF literal loop at positions 0, 10M and 14M (jump emulation).
 * **Owner-rule changes, both explicit:**
   * the prompt gains a fixed 33-token header (BOS + 32 anchor tokens); the frame format is
     unchanged;
@@ -166,14 +166,14 @@ causal in layers whose caches are shorter.
 | full 1,096 corpus, no compaction, every program to HALT (incl. the 8 programs of 68k–293k tokens and the six rec_fib programs that needed compaction before v3) | lean bounded-KV, speculation, 6 shards | **1,096/1,096 exact**, 2,819,436 tokens; max cached rows 1,510; 293k-token program (id 734) max 1,436 rows, 160 live bytes |
 | `src:loop_sum:1200` (≥ 1M tokens) | lean, speculation, no compaction | **exact, 1,007,826 tokens**, last position 1,008,206, 1,384 s (728 tok/s, 1 CPU thread, contended machine) |
 | `src:loop_mix:610` (≥ 1M tokens; MUL, MOD every iteration) | same | **exact, 1,024,066 tokens**, last position 1,024,702, 712 tok/s |
-| `src:loop_sum:12000` (≥ 10M tokens) | same | __TENM_SUM__ |
-| `src:loop_mix:6100` (≥ 10M tokens, MUL/MOD) | same | __TENM_MIX__ |
+| `src:loop_sum:12000` (≥ 10M tokens) | same | **exact, 10,079,826 tokens**, last position 10,080,206, 12,006 s (840 tok/s, 1 CPU thread); cached rows 1,298–1,302 over 575 timeline points |
+| `src:loop_mix:6100` (≥ 10M tokens, MUL/MOD) | same | **exact, 10,247,266 tokens**, last position 10,247,902, 12,747 s (804 tok/s); cached rows 1,370–1,378; invariant monitor on, 0 stops |
 | DIV/MOD, 464 former step-2 failures | lean, speculation | **464/464** |
 | DIV/MOD fresh battery, seed 20261125 (2,000 uniform + 600 log-uniform pairs × DIV, MOD) | same | **5,200/5,200** |
 | DIV/MOD edge cross product (10,201 pairs × 2) | same | 20,402/20,402 |
 | stock HF literal loop (`Qwen2ForCausalLM` + evicting `DynamicCache`), CPU | `unbounded_hf.py` | `base:si_li`, `func`, `loop`, `pshgap35`: **4/4 at jump 0, 4/4 at jump 10M, 4/4 at jump 14M** (last position 14,000,537) |
 | stock HF literal loop, GPU 0 | same | **3/3 at jump 10M** (`loop_sum:3`, `loop_mix:2`, `pshgap100`; last position 10,002,726…); jump 0 with `loop_sum:37`: **3/3** (`loop_sum:37`: 30,906 tokens, last position 31,286) |
-| eviction-invariant monitor (fail-stop if two cached store keys share an address) | runs on code ≥ ca6e5066 (11:48): the corpus re-run (`c1096_r2`, commit bb3d5389) and `loop_mix:6100` | corpus re-run **1,096/1,096 exact, 0 stops** (2,819,436 tokens); `loop_mix:6100`: __MON6100__ |
+| eviction-invariant monitor (fail-stop if two cached store keys share an address) | runs on code ≥ ca6e5066 (11:48): the corpus re-run (`c1096_r2`, commit bb3d5389) and `loop_mix:6100` | corpus re-run **1,096/1,096 exact, 0 stops** (2,819,436 tokens); `loop_mix:6100`: **exact, 10,247,266 tokens, 0 stops** |
 | without eviction (`--no-evict`, control) | lean | `loop_sum:3` **wrong at token 301**: two equal keys of an overwritten variable tie |
 
 **Jump emulation** (`--jump J`):
@@ -212,7 +212,7 @@ plain = 572 floats per position (the v5c compact layout).
 | `loop_sum:1200` | 1,007,826 | 1,298–1,302 (constant from 17,881 tokens on) | 46,867 | 576.7 M floats |
 | `loop_mix:610` | 1,024,066 | 1,370–1,378 | 51,319 | 586.1 M floats |
 | corpus id 734 | 292,916 | ≤ 1,436 (160 live bytes) | — | 167.8 M floats |
-| `loop_sum:12000` | __TENM_TOK__ | __TENM_ROWS__ | | |
+| `loop_sum:12000` | 10,079,826 | 1,298–1,302 (constant) | | |
 
 Composition of the ~1,300 rows (loop_sum):
 
@@ -298,7 +298,7 @@ FEATURE_MATRIX, 0.5B column, new row "Unbounded positions / bounded KV (v5 candi
 > * **Gates (every token vs the reference, no compaction):**
 >   * 1,096/1,096 corpus;
 >   * 1.0M-token `loop_sum` and `loop_mix` runs;
->   * 10M-token runs __TENM__;
+>   * 10M-token runs 2/2 exact (10,079,826 and 10,247,266 tokens);
 >   * DIV/MOD 464, 5,200, edge 20,402/20,402;
 >   * the stock HF loop at positions up to 14M.
 > * **Proofs:**
@@ -315,7 +315,7 @@ STATUS_MAP, 0.5B section:
 > | V5-1 | anchor readouts (fetch L0 h5, memory L9 h0), every N in [33, 2^24) | PROVEN EXH `05b-v5c-readout-{fetch,memory}-{0..3}of4-r2` |
 > | V5-2 | memory CAM without recency: hit / zero sink at every N < 2^24, every age | PROVEN `05b-v5c-memcam` (given V5-1, E_RAW, eviction invariant) |
 > | V5-3 | FIXED selector bank under fp32 RoPE | PROVEN N < 12,582,912 (`05b-v5-selbank-00..11of16`); REFUTED from 12,917,856 (shard 12) |
-> | V5-4 | gates | 1,096/1,096; 1M ×2; 10M __TENM__; DIV/MOD 464 / 5,200 / edge 20,402/20,402; jump 10M 182/182, 14M 182/182; HF loop to 14M |
+> | V5-4 | gates | 1,096/1,096; 1M ×2; 10M 2/2 exact (10,079,826 and 10,247,266 tokens); DIV/MOD 464 / 5,200 / edge 20,402/20,402; jump 10M 182/182, 14M 182/182; HF loop to 14M |
 > | V5-5 | eviction invariant (≤ 1 key per byte, a sink within 68) | runtime monitor, 0 stops; not machine-checked |
 
 Package (proposed, not done): ship `build_prompt` (the 33-token header), `unbounded_hf.HFBounded`
