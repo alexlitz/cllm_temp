@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp32-heads",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp32 machine (commit 3350ef59): every one of the 45 attention heads selects exactly one row (weights exactly 1.0/0.0 by underflow margins) on its family's distance domain; content heads (fetch, memory) exact per byte term over all 256x256 pairs, mismatch logit <= -T/2; memory latest-wins horizon stated",
+ "method": "EXH",
+ "domain": "all distances in each head family's domain; all byte pairs per content term",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-3350ef59/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_heads.py --kind fp32",
+ "threads": 1,
+ "timeout_s": 1200,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp32: all 45 heads select exactly one row (weights exactly 1/0; underflow U=104.3); families {'marker': [(4096.0, 128.0)], 'gather_byte': [(1024.0, 8.0)], 'gather_flag': [(1024.0, 8.0)], 'prog_byte': [(1024.0, 32.0)], 'prog_op': [(1024.0, 32.0)], 'fetch': [(1024.0, 0.0)], 'memory': [(1073741824.0, 16.0)], 'emit': [(1024.0, 8.0)]}; content heads exact on all 256x256 byte-term pairs, mismatch logit <= -T/2; memory latest-wins horizon 33554425 rows (~958697 frames), rounded hit margin 432",
+ "exit": 0,
+ "wall_s": 5.5,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp32-heads.log",
+ "finished": "2026-11-24 22:22:36"
+}

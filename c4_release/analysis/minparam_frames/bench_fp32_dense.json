@@ -1,0 +1,50 @@
+{
+ "kind": "fp32",
+ "mode": "dense",
+ "build_s": 0.11179900169372559,
+ "rows": [
+  {
+   "id": 575,
+   "desc": "func_add_0: add(57, 11)",
+   "steps": 17,
+   "tokens": 596,
+   "prompt_tokens": 189,
+   "decode_s": 9.2310352884233,
+   "ms_per_token": 15.488314242320973,
+   "steps_per_s": 1.841613585999374,
+   "tokens_per_s": 64.56480572091924
+  },
+  {
+   "id": 900,
+   "desc": "gcd_0: gcd(134, 144)",
+   "steps": 149,
+   "tokens": 5216,
+   "prompt_tokens": 365,
+   "decode_s": 72.62817095220089,
+   "ms_per_token": 13.924112529179618,
+   "steps_per_s": 2.051545537310337,
+   "tokens_per_s": 71.81786256785718
+  },
+  {
+   "id": 501,
+   "desc": "loop_mul_1: 5*8 by addition",
+   "steps": 203,
+   "tokens": 7106,
+   "prompt_tokens": 341,
+   "decode_s": 102.83116435073316,
+   "ms_per_token": 14.471033542180292,
+   "steps_per_s": 1.9741097096558613,
+   "tokens_per_s": 69.10356451632784
+  }
+ ],
+ "ms_per_token": 14.297133502969295,
+ "tokens_per_s": 69.94409052642024,
+ "steps_per_s": 1.997938489259101,
+ "loadavg": [
+  138.9970703125,
+  137.623046875,
+  143.70263671875
+ ],
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "threads": 1
+}

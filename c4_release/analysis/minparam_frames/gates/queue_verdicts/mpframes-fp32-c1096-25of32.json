@@ -1,0 +1,19 @@
+{
+ "target": "minparam-35byte-frames",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-76b53041/c4_release",
+ "threads": 1,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "id": "mpframes-fp32-c1096-25of32",
+ "claim": "framed fp32 machine (build 6844352e, commit 76b53041): 1096-corpus shard 25/32 (fast evaluator), every emitted token identical to the 0.5B reference frame stream",
+ "cmd": "python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 25/32 --out analysis/minparam_frames/q_c1096_fp32_s25of32.json",
+ "timeout_s": 3600,
+ "verdict": "PROVEN",
+ "detail": "fp32 corpus1096 shard 25/32 mode fast: 34 pass, 0 unsupported, 0 fail; tokens 55579; fast==dense residuals 0; build 6844352ea59f",
+ "exit": 0,
+ "wall_s": 257.3,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp32-c1096-25of32.log",
+ "finished": "2026-11-24 23:02:28"
+}

@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-stepcore-z3-r3",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (commit 886912f5; weights identical to build 67c15c67): for each of the 30 wired opcodes, the step-row cells give the reference next frame (PC, AX, SP, BP, STK, MEM row, STORE, HALT, memory-query bytes) for ALL 32-bit register values, immediates and memory-read values; float evaluation exact on every live cell (magnitude/granularity obligations, round no-tie, gate integrality); 4 negative controls refuted; DIV/MOD given mpframes-fp64-recip-bound",
+ "method": "Z3",
+ "domain": "all 2^32 values of every register/immediate/memory read per opcode (SHL/SHR: each count mod 32, and counts >= 32)",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-886912f5/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_alu.py --kind fp64 --timeout 600 --negative",
+ "threads": 1,
+ "timeout_s": 5400,
+ "mem_gb": 5,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 step core: 30 opcodes (LEA,IMM,JMP,JSR,BZ,BNZ,ENT,ADJ,LEV,LI,SI,PSH,OR,XOR,AND,EQ,NE,LT,GT,LE,GE,SHL,SHR,ADD,SUB,MUL,DIV,MOD,HALT,NOP) equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells (no round ties, gates integral); negative controls refuted: ADD-as-SUB,PSH-no-store,LT-unsigned,JSR-ret-pc",
+ "exit": 0,
+ "wall_s": 905.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-stepcore-z3-r3.log",
+ "finished": "2026-11-24 23:20:47"
+}

@@ -1,0 +1,268 @@
+{
+ "corpus": "88",
+ "kind": "fp64",
+ "mode": "both",
+ "shard": "1/8",
+ "census": {
+  "unrolled": 3521,
+  "stored": 1999,
+  "distinct": 800,
+  "lanes": 480,
+  "sublayers": 36,
+  "layers": 18,
+  "heads": 45,
+  "ffn_units": 532
+ },
+ "build_s": 0.0522615909576416,
+ "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4",
+ "programs": {
+  "1047": {
+   "id": 1047,
+   "desc": "absdiff_1: |89-94|",
+   "expected_exit": 5,
+   "fast_equal": {
+    "equal": true,
+    "rows": 1141,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 7.775,
+   "verdict": "pass",
+   "steps": 24,
+   "checked_tokens": 841,
+   "expected_tokens": 841,
+   "prompt_tokens": 301,
+   "forwards": 1141,
+   "prefill_s": 4.265,
+   "decode_s": 9.958,
+   "first_bad": null,
+   "stream_sha256": "d2cc1f001927a09a3cfe3be38af7cc882ca93910662120be34572501da59ab3e"
+  },
+  "1009": {
+   "id": 1009,
+   "desc": "edge_2minus1",
+   "expected_exit": 1,
+   "fast_equal": {
+    "equal": true,
+    "rows": 252,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 0.67,
+   "verdict": "pass",
+   "steps": 5,
+   "checked_tokens": 176,
+   "expected_tokens": 176,
+   "prompt_tokens": 77,
+   "forwards": 252,
+   "prefill_s": 0.315,
+   "decode_s": 1.886,
+   "first_bad": null,
+   "stream_sha256": "780a4bbb66774960abaae7ca6e03303c1b2e8bbd262e6ac44fc85a7dad968f38"
+  },
+  "1030": {
+   "id": 1030,
+   "desc": "edge_loop_once_skip",
+   "expected_exit": 1,
+   "fast_equal": {
+    "equal": true,
+    "rows": 770,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 1.416,
+   "verdict": "pass",
+   "steps": 15,
+   "checked_tokens": 526,
+   "expected_tokens": 526,
+   "prompt_tokens": 245,
+   "forwards": 770,
+   "prefill_s": 2.017,
+   "decode_s": 9.278,
+   "first_bad": null,
+   "stream_sha256": "125d7ea06821a36e80dfddef69ad5f8d3f26806d3fad1ad63635570d66c949da"
+  },
+  "801": {
+   "id": 801,
+   "desc": "expr_add_mul_1: 13+28*26",
+   "expected_exit": 741,
+   "fast_equal": {
+    "equal": true,
+    "rows": 381,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 2.468,
+   "verdict": "pass",
+   "steps": 8,
+   "checked_tokens": 281,
+   "expected_tokens": 281,
+   "prompt_tokens": 101,
+   "forwards": 381,
+   "prefill_s": 0.361,
+   "decode_s": 1.219,
+   "first_bad": null,
+   "stream_sha256": "a9a66cc1e12d61912282dc5e7e8415dd74ed3bea0a0ac03d5b25a57493753f7f"
+  },
+  "576": {
+   "id": 576,
+   "desc": "func_add_1: add(77, 6)",
+   "expected_exit": 83,
+   "fast_equal": {
+    "equal": true,
+    "rows": 784,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 1.16,
+   "verdict": "pass",
+   "steps": 17,
+   "checked_tokens": 596,
+   "expected_tokens": 596,
+   "prompt_tokens": 189,
+   "forwards": 784,
+   "prefill_s": 3.331,
+   "decode_s": 8.08,
+   "first_bad": null,
+   "stream_sha256": "93bc7eeb0fd193cd6fbaaa420143d6dd8a7eedc126ee5b7d26a4bd46103cedac"
+  },
+  "601": {
+   "id": 601,
+   "desc": "func_mul_1: mul(3, 30)",
+   "expected_exit": 90,
+   "fast_equal": {
+    "equal": true,
+    "rows": 784,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 2.858,
+   "verdict": "pass",
+   "steps": 17,
+   "checked_tokens": 596,
+   "expected_tokens": 596,
+   "prompt_tokens": 189,
+   "forwards": 784,
+   "prefill_s": 0.878,
+   "decode_s": 7.298,
+   "first_bad": null,
+   "stream_sha256": "491ec5eea869c81d5761dbb207478d8f030c8d1438b05ec8cdb8c8848f13a5d2"
+  },
+  "351": {
+   "id": 351,
+   "desc": "if_gt_1: 41 > 70",
+   "expected_exit": 0,
+   "fast_equal": {
+    "equal": true,
+    "rows": 354,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 0.326,
+   "verdict": "pass",
+   "steps": 7,
+   "checked_tokens": 246,
+   "expected_tokens": 246,
+   "prompt_tokens": 109,
+   "forwards": 354,
+   "prefill_s": 3.01,
+   "decode_s": 3.315,
+   "first_bad": null,
+   "stream_sha256": "45c1de9626e57e2b836aea79abfe63837e0401a7c7aea31087ded8267327da94"
+  },
+  "501": {
+   "id": 501,
+   "desc": "loop_mul_1: 5*8 by addition",
+   "expected_exit": 40,
+   "fast_equal": {
+    "equal": true,
+    "rows": 7446,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 25.668,
+   "verdict": "pass",
+   "steps": 203,
+   "checked_tokens": 7106,
+   "expected_tokens": 7106,
+   "prompt_tokens": 341,
+   "forwards": 7446,
+   "prefill_s": 1.283,
+   "decode_s": 203.331,
+   "first_bad": null,
+   "stream_sha256": "ce2a5ad3e8db5480f45eb5729b5aadec776486a0d0533e84741e3113ea5a6b20"
+  },
+  "101": {
+   "id": 101,
+   "desc": "mul_1: 1 * 93",
+   "expected_exit": 93,
+   "fast_equal": {
+    "equal": true,
+    "rows": 252,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 2.79,
+   "verdict": "pass",
+   "steps": 5,
+   "checked_tokens": 176,
+   "expected_tokens": 176,
+   "prompt_tokens": 77,
+   "forwards": 252,
+   "prefill_s": 0.878,
+   "decode_s": 4.466,
+   "first_bad": null,
+   "stream_sha256": "f45f57da12fa8ad12950b5514c33d39be1b21f13e3cb0926f42dee5580f7f5e7"
+  },
+  "726": {
+   "id": 726,
+   "desc": "rec_fib_1: fib(3)",
+   "expected_exit": 2,
+   "fast_equal": {
+    "equal": true,
+    "rows": 3456,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 13.526,
+   "verdict": "pass",
+   "steps": 89,
+   "checked_tokens": 3116,
+   "expected_tokens": 3116,
+   "prompt_tokens": 341,
+   "forwards": 3456,
+   "prefill_s": 6.392,
+   "decode_s": 48.946,
+   "first_bad": null,
+   "stream_sha256": "120a61d911293e450848884187dc57db4935dfa15d7fef38efd46ebe14ed8541"
+  },
+  "276": {
+   "id": 276,
+   "desc": "var_mul_1: a=21, b=28, a*b",
+   "expected_exit": 588,
+   "fast_equal": {
+    "equal": true,
+    "rows": 784,
+    "first_bad_row": null,
+    "step_only_lanes": 269
+   },
+   "fast_decode_s": 1.071,
+   "verdict": "pass",
+   "steps": 17,
+   "checked_tokens": 596,
+   "expected_tokens": 596,
+   "prompt_tokens": 189,
+   "forwards": 784,
+   "prefill_s": 0.73,
+   "decode_s": 8.097,
+   "first_bad": null,
+   "stream_sha256": "11c8fbb92863d69a097bb4fc1d0e409f928e2a8120298ace820939169f4ad5e5"
+  }
+ },
+ "summary": {
+  "pass": 11
+ },
+ "checked_tokens": 14256,
+ "decode_s": 305.87399999999997,
+ "peak_rss_mib": 723.17578125
+}

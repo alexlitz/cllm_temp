@@ -1,0 +1,21 @@
+{
+ "kind": "fp32",
+ "which": "alu:cmp",
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "guest_instructions": 37,
+ "guest_steps": 35,
+ "guest_exit": 2,
+ "emulator_instructions": 1019,
+ "emulator_steps": 3949,
+ "emulator_exit_reference": 2,
+ "expected_exit": 2,
+ "prompt_tokens": 8189,
+ "emitted_tokens": 138216,
+ "token_exact": true,
+ "first_bad": null,
+ "decode_s": 718.0265347138047,
+ "prefill_s": 30.54139700345695,
+ "wall_s": 748.8046267032623,
+ "stream_sha256": "1ba06971c5bb43deb0230c3ecbd700b8801ccc092d09a5a9b1bdfd42cb388457",
+ "pass": true
+}
