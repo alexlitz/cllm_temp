@@ -483,5 +483,24 @@ class Runner:
             return list(idx[lo:])
         return list(idx)
 
+    def truncate(self, n: int):
+        """Drop rows >= n from the cache (speculation rollback)."""
+        assert 0 <= n <= self.n
+        if self.mode == "fast":
+            for lc in self.cache:
+                if lc is None:
+                    continue
+                for c in lc:
+                    k = bisect.bisect_left(c["rows"], n)
+                    del c["rows"][k:], c["Ks"][k:], c["Vs"][k:]
+                    if c["cam"]:
+                        for key in list(c["cam"]):
+                            c["cam"][key] = [i for i in c["cam"][key] if i < k]
+                            if not c["cam"][key]:
+                                del c["cam"][key]
+        if self.record:
+            del self.residuals[n:]
+        self.n = n
+
     def _is_step(self, x) -> bool:
         return self.step_idx is not None and x[self.step_idx] != 0

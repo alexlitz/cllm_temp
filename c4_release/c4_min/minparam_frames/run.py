@@ -111,3 +111,43 @@ def residuals_equal(spec, rd, rf):
             break
     return dict(equal=bad is None and len(rd.residuals) == len(rf.residuals), rows=n,
                 first_bad_row=bad, step_only_lanes=len(so))
+
+
+def speculate(code, draft, kind="fp64", chunk=36, max_tokens=10 ** 7, net=None):
+    """Greedy draft->verify on the frame stream (the 0.5B rule, docs/SPECULATION_ALL_MODELS
+    section 2.1): feed [e_last, d_n .. d_{n+S-2}] through the causal network; accept the
+    leading draft tokens the network itself predicts, then append the network's own next
+    token; roll the cache back to the accepted prefix.  Every emitted token is an argmax
+    of the network at its position, so the output equals plain decoding for ANY draft.
+    This evaluator runs the chunk rows one after another (no batching): it shows the rule
+    applies to frames; it is not faster than plain decoding here."""
+    spec, comp = net if net is not None else get_net(kind)
+    run = Runner(comp, mode="fast", step_lane="ROLE_END_0")
+    prompt = C.build_prompt(code)
+    for t in prompt[:-1]:
+        run.feed(t - C.VBASE)
+    last = prompt[-1] - C.VBASE            # model input not yet in the cache
+    emitted, rounds, accepted_draft = [], 0, 0
+    while len(emitted) < max_tokens:
+        base = run.n
+        d = [x - C.VBASE for x in draft[len(emitted):len(emitted) + chunk - 1]]
+        preds = []
+        for tok in [last] + d:
+            preds.append(run.feed(tok))
+        j = 0
+        while j < len(d) and preds[j] == d[j]:
+            j += 1
+        new = d[:j] + [preds[j]]
+        accepted_draft += j
+        run.truncate(base + j + 1)        # keep rows for [last] + d[:j]
+        rounds += 1
+        stop = False
+        for t in new:
+            emitted.append(C.VBASE + t)
+            if C.VBASE + t == C.T(C.L_HALT) or len(emitted) >= max_tokens:
+                stop = True
+                break
+        if stop:
+            break
+        last = new[-1]
+    return dict(emitted=emitted, rounds=rounds, accepted_draft=accepted_draft, forwards=run.n)
