@@ -414,7 +414,7 @@ Neither the design nor its proof were done in this round.
 * **Proof.** `05b-v5e-selbank-{00..15}of16` is **PROVEN 16/16**. The margin is ≥ 0.0968 G² for
   every N < 2^24, every d ≤ 68 and every δ' ≤ 104, with the bank weights read from the real
   weights.
-* **Jump gates at 16.7M:** v5e 182/182, v5h __V5H_J167__.
+* **Jump gates at 16.7M:** v5e 182/182, v5h 182/182.
   * v5c failed 30/91 at 16M.
   * Compare v5c (bank weights 1,1,1,1): proven only below 12.58M.
 * **So positions are now proven and measured exact over the whole stock-fp32 range
@@ -460,20 +460,20 @@ of the stock fp32 path.
   passes. The only collision, channels 86/87 with the I/O wrapper, is resolved as in §10.2.
 * **Control.** Signed pairs (negative dividends and divisors, INT_MIN/−1) are exact 10/10 against
   the signed reference (`LLMVM_SIGNED_DIVMOD=1`) and 2/10 against the unsigned one.
-* **Gates on v5h** (signed reference): 464 __V5H_464__, fresh 5,200 __V5H_5200__, edge
-  __V5H_EDGE__.
+* **Gates on v5h** (signed reference): 464 464/464, fresh 5,200 5,200/5,200, edge
+  20,402/20,402.
 
 ### 10.6 Gates on v5h (every token vs the reference; eviction + speculation; no compaction, no re-prefill)
 
 | gate | result |
 |---|---|
-| 1,096 corpus (signed reference) | __V5H_CORPUS__ |
-| asm I/O battery (data, flag, stdin loads, PRTF) | __V5H_ASM__ (the request case is skipped, §10.2) |
-| C stdout set (hello, print_ints, print_chars, print_loop_sum, print_strings, print_widths): stdout vs reference and gcc | __V5H_PRINT__ |
-| C stdin set (echo, upper, read_buffer, sum_numbers, count_lines; interactive skipped) | __V5H_STDIN__ |
-| argv | __V5H_ARGV__ |
-| **self-host L1, original READ/PRTF compiler, one-liner** | v5f+io: **exact, 929,741 tokens / 26,564 steps, stdout == reference, listing == host compiler (5 words, data equal)**. The whole 7,125-instruction compiler is the prompt (57,560 tokens): no code paging, no compaction, no rebuilds. Max 16,980 cached rows, 1,459 live bytes; 2,442 s at 381 tok/s on 1 CPU thread. v5h: __V5H_ONELINER__ |
-| **self-host L1, if/else** (working set 1,018 kept frames, which did not fit any window before) | v5f+io: __IFELSE__ |
+| 1,096 corpus (signed reference) | **1,096/1,096** |
+| asm I/O battery (data, flag, stdin loads, PRTF) | **4/4** (the request case is skipped, §10.2) |
+| C stdout set (hello, print_ints, print_chars, print_loop_sum, print_strings, print_widths): stdout vs reference and gcc | **5/6**: hello, print_chars, print_loop_sum, print_widths and print_strings are exact (stdout == reference == gcc). print_ints differs at step 1,696 (MOD with INT_MIN). The neural libc (`io05b_libc_neural.c`: "Digits use the VM's unsigned DIV/MOD") and the I/O oracle (`io05b_oracle`) both assume UNSIGNED DIV/MOD; the signed build computes c4.c's signed MOD (−8, not 8), so the unsigned reference and the libc's digit loop no longer agree. On the unsigned v5f+io build print_ints is exact. Fixing this needs a signed-safe libc digit path plus a signed I/O oracle (not done) |
+| C stdin set (echo, upper, read_buffer, sum_numbers, count_lines; interactive skipped) | **5/5** (interactive skipped) |
+| argv | **1/1** |
+| **self-host L1, original READ/PRTF compiler, one-liner** | v5f+io: **exact, 929,741 tokens / 26,564 steps, stdout == reference, listing == host compiler (5 words, data equal)**. The whole 7,125-instruction compiler is the prompt (57,560 tokens): no code paging, no compaction, no rebuilds. Max 16,980 cached rows, 1,459 live bytes; 2,442 s at 381 tok/s on 1 CPU thread. v5h: **exact**, 929,741 tokens, listing == host, 2,106 s (441 tok/s) |
+| **self-host L1, if/else** (working set 1,018 kept frames, which did not fit any window before) | v5f+io: **exact, 3,533,706 tokens / 100,963 steps, stdout == reference, listing == host compiler (34 code words, data equal)**, 549 input rows; max 17,419 cached rows, 1,898 live bytes; 6,868 s (514 tok/s, 1 CPU thread). On v5h: running at hand-off |
 | Doom boot | not run: needs mid-run tool-call input (§10.2) |
 
 On v5f+io the stdout C programs also matched: hello, print_ints and more exact; stdout equal to
@@ -481,4 +481,11 @@ the reference and to gcc; argv 1/1; stdin echo, upper, sum_numbers exact.
 
 ### 10.7 Proofs on v5h (queue)
 
-__V5H_PROOFS__
+| job | verdict |
+|---|---|
+| `05b-v5hio-readout-{fetch,memory}-{0..3}of4` | **PROVEN 8/8** (residual ≤ 2.74e-4, robust tier, N ∈ [33, 2^24)) |
+| `05b-v5hio-selbank-{00..15}of16` | **PROVEN 16/16** (bank (2,½,1,2), margin ≥ 0.0968 G² for every N < 2^24) |
+| `05b-v5hio-memcam` | **PROVEN** |
+| `05b-v5-evict-invariant-lean` | PROVEN (weight-independent) |
+
+The `05b-v5gio-selbank-*` jobs ended NO_RESULT_LINE: v5g had two bank-weight classes, because the I/O char head was not re-weighted. v5h fixes the build.
