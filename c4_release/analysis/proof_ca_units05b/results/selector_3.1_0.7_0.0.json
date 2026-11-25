@@ -1,0 +1,499 @@
+[
+ {
+  "layer": 3,
+  "head": 1,
+  "token_v": true,
+  "q_is_token": false,
+  "cfgs": [
+   {
+    "kind": "en",
+    "cfg": "MSEL[5]",
+    "err_max": 252.4276236574407,
+    "delta": 19,
+    "n_Tstar": 256,
+    "Tstar_bytes": 256,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 12133,
+    "nominal_gap_nats_best": 66.72806535526797,
+    "log10_eta_best": -12.95016015262115,
+    "vmax": 1.5,
+    "exact_kind": "bit-exact",
+    "target_class_ok": true,
+    "queries": {
+     "exact": [
+      "('frame', 5)"
+     ],
+     "not_exact": {}
+    }
+   },
+   {
+    "kind": "en",
+    "cfg": "MSEL[6]",
+    "err_max": 252.4276236574407,
+    "delta": 19,
+    "n_Tstar": 256,
+    "Tstar_bytes": 256,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 12133,
+    "nominal_gap_nats_best": 66.72806535526797,
+    "log10_eta_best": -12.95016015262115,
+    "vmax": 1.5,
+    "exact_kind": "bit-exact",
+    "target_class_ok": true,
+    "queries": {
+     "exact": [
+      "('frame', 6)"
+     ],
+     "not_exact": {}
+    }
+   },
+   {
+    "kind": "en",
+    "cfg": "MSEL[7]",
+    "err_max": 252.4276236574407,
+    "delta": 19,
+    "n_Tstar": 256,
+    "Tstar_bytes": 256,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 12133,
+    "nominal_gap_nats_best": 66.72806535526797,
+    "log10_eta_best": -12.95016015262115,
+    "vmax": 1.5,
+    "exact_kind": "bit-exact",
+    "target_class_ok": true,
+    "queries": {
+     "exact": [
+      "('frame', 7)"
+     ],
+     "not_exact": {}
+    }
+   },
+   {
+    "kind": "en",
+    "cfg": "MSEL[8]",
+    "err_max": 252.4276236574407,
+    "delta": 19,
+    "n_Tstar": 256,
+    "Tstar_bytes": 256,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 12133,
+    "nominal_gap_nats_best": 66.72806535526797,
+    "log10_eta_best": -12.95016015262115,
+    "vmax": 1.5,
+    "exact_kind": "bit-exact",
+    "target_class_ok": true,
+    "queries": {
+     "exact": [
+      "('frame', 8)"
+     ],
+     "not_exact": {}
+    }
+   },
+   {
+    "kind": "dead",
+    "cfg": "dead",
+    "err_max": 170.48315470156425,
+    "P_DEAD": 12249,
+    "eps_at_P_DEAD": 9.14213613186958e-07,
+    "worst_p": 26919,
+    "bos_loses_from": 12387,
+    "vmax": 1.5,
+    "v_kind": "token"
+   }
+  ]
+ },
+ {
+  "layer": 0,
+  "head": 7,
+  "token_v": true,
+  "q_is_token": true,
+  "cfgs": [
+   {
+    "kind": "tok",
+    "cfg": "query tokens all bytes",
+    "err_max": 128.8905165925011,
+    "delta": 5,
+    "n_Tstar": 2,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [
+     263,
+     264
+    ],
+    "worst_competitor_delta": 28732,
+    "nominal_gap_nats_best": 30.212351519867298,
+    "log10_eta_best": -11.720641860317448,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [
+      "('frame', 30, 'all bytes')",
+      "('seedframe', 30, 'all bytes')"
+     ],
+     "not_exact": {
+      "('prompt', 1, 'all bytes')": "target ('prompt', 4) class all bytes not in T*",
+      "('prompt', 2, 'all bytes')": "target ('prompt', 5) class all bytes not in T*",
+      "('prompt', 4, 'all bytes')": "target ('prompt', 7) class all bytes not in T*",
+      "('prompt', 5, 'all bytes')": "target ('prompt', 0) class 265 not in T*",
+      "('prompt', 6, 'all bytes')": "target ('prompt', 1) class all bytes not in T*",
+      "('prompt', 7, 'all bytes')": "target ('prompt', 2) class all bytes not in T*",
+      "('seedframe', 1, 'all bytes')": "target ('prompt', 5) class all bytes not in T*",
+      "('seedframe', 2, 'all bytes')": "target ('prompt', 6) class all bytes not in T*",
+      "('seedframe', 3, 'all bytes')": "target ('prompt', 7) class all bytes not in T*",
+      "('seedframe', 4, 'all bytes')": "target ('seedtok',) class 306 not in T*",
+      "('seedframe', 6, 'all bytes')": "target ('seedframe', 1) class all bytes not in T*",
+      "('seedframe', 7, 'all bytes')": "target ('seedframe', 2) class all bytes not in T*",
+      "('seedframe', 8, 'all bytes')": "target ('seedframe', 3) class all bytes not in T*",
+      "('seedframe', 9, 'all bytes')": "target ('seedframe', 4) class all bytes not in T*",
+      "('seedframe', 11, 'all bytes')": "target ('seedframe', 6) class all bytes not in T*",
+      "('seedframe', 12, 'all bytes')": "target ('seedframe', 7) class all bytes not in T*",
+      "('seedframe', 13, 'all bytes')": "target ('seedframe', 8) class all bytes not in T*",
+      "('seedframe', 14, 'all bytes')": "target ('seedframe', 9) class all bytes not in T*",
+      "('seedframe', 16, 'all bytes')": "target ('seedframe', 11) class all bytes not in T*",
+      "('seedframe', 17, 'all bytes')": "target ('seedframe', 12) class all bytes not in T*",
+      "('seedframe', 18, 'all bytes')": "target ('seedframe', 13) class all bytes not in T*",
+      "('seedframe', 19, 'all bytes')": "target ('seedframe', 14) class all bytes not in T*",
+      "('seedframe', 21, 'all bytes')": "target ('seedframe', 16) class all bytes not in T*",
+      "('seedframe', 22, 'all bytes')": "target ('seedframe', 17) class all bytes not in T*",
+      "('seedframe', 23, 'all bytes')": "target ('seedframe', 18) class all bytes not in T*",
+      "('seedframe', 24, 'all bytes')": "target ('seedframe', 19) class all bytes not in T*",
+      "('seedframe', 26, 'all bytes')": "target ('seedframe', 21) class all bytes not in T*",
+      "('seedframe', 27, 'all bytes')": "target ('seedframe', 22) class all bytes not in T*",
+      "('seedframe', 28, 'all bytes')": "target ('seedframe', 23) class all bytes not in T*",
+      "('seedframe', 29, 'all bytes')": "target ('seedframe', 24) class all bytes not in T*",
+      "('seedframe', 31, 'all bytes')": "target ('seedframe', 26) class all bytes not in T*",
+      "('seedframe', 32, 'all bytes')": "target ('seedframe', 27) class all bytes not in T*",
+      "('seedframe', 33, 'all bytes')": "target ('seedframe', 28) class all bytes not in T*",
+      "('frame', 1, 'all bytes')": "target ('frame', 31) class all bytes not in T*",
+      "('frame', 2, 'all bytes')": "target ('frame', 32) class all bytes not in T*",
+      "('frame', 3, 'all bytes')": "target ('frame', 33) class all bytes not in T*",
+      "('frame', 4, 'all bytes')": "target ('frame', 34) class 257 not in T*",
+      "('frame', 6, 'all bytes')": "target ('frame', 1) class all bytes not in T*",
+      "('frame', 7, 'all bytes')": "target ('frame', 2) class all bytes not in T*",
+      "('frame', 8, 'all bytes')": "target ('frame', 3) class all bytes not in T*",
+      "('frame', 9, 'all bytes')": "target ('frame', 4) class all bytes not in T*",
+      "('frame', 11, 'all bytes')": "target ('frame', 6) class all bytes not in T*",
+      "('frame', 12, 'all bytes')": "target ('frame', 7) class all bytes not in T*",
+      "('frame', 13, 'all bytes')": "target ('frame', 8) class all bytes not in T*",
+      "('frame', 14, 'all bytes')": "target ('frame', 9) class all bytes not in T*",
+      "('frame', 16, 'all bytes')": "target ('frame', 11) class all bytes not in T*",
+      "('frame', 17, 'all bytes')": "target ('frame', 12) class all bytes not in T*",
+      "('frame', 18, 'all bytes')": "target ('frame', 13) class all bytes not in T*",
+      "('frame', 19, 'all bytes')": "target ('frame', 14) class all bytes not in T*",
+      "('frame', 21, 'all bytes')": "target ('frame', 16) class all bytes not in T*",
+      "('frame', 22, 'all bytes')": "target ('frame', 17) class all bytes not in T*",
+      "('frame', 23, 'all bytes')": "target ('frame', 18) class all bytes not in T*",
+      "('frame', 24, 'all bytes')": "target ('frame', 19) class all bytes not in T*",
+      "('frame', 26, 'all bytes')": "target ('frame', 21) class all bytes not in T*",
+      "('frame', 27, 'all bytes')": "target ('frame', 22) class all bytes not in T*",
+      "('frame', 28, 'all bytes')": "target ('frame', 23) class all bytes not in T*",
+      "('frame', 29, 'all bytes')": "target ('frame', 24) class all bytes not in T*",
+      "('frame', 31, 'all bytes')": "target ('frame', 26) class all bytes not in T*",
+      "('frame', 32, 'all bytes')": "target ('frame', 27) class all bytes not in T*",
+      "('frame', 33, 'all bytes')": "target ('frame', 28) class all bytes not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 256,257,265,266,267,268,269,270,271,272,273,274...",
+    "err_max": 128.85034546174828,
+    "delta": 5,
+    "n_Tstar": 2,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [
+     263,
+     264
+    ],
+    "worst_competitor_delta": 12119,
+    "nominal_gap_nats_best": 72.73703647669754,
+    "log10_eta_best": -30.63542850338861,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('bos', '256')": "no row at distance 5",
+      "('prompt', 0, '265')": "target ('prompt', 3) class 266,267,268,269,270,271,272,273,274,275,276,277... not in T*",
+      "('prompt', 3, '266,267,268,269,270,271,272,273,274,275,276,277...')": "target ('prompt', 6) class all bytes not in T*",
+      "('seedtok', '306')": "target ('prompt', 3) class 266,267,268,269,270,271,272,273,274,275,276,277... not in T*",
+      "('seedframe', 34, '306')": "target ('seedframe', 29) class all bytes not in T*",
+      "('frame', 34, '257')": "target ('frame', 29) class all bytes not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 258",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 0, '258')": "target ('prompt', 4) class all bytes not in T*",
+      "('frame', 0, '258')": "target ('frame', 30) class all bytes not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 259",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 5, '259')": "target ('seedframe', 0) class 258 not in T*",
+      "('frame', 5, '259')": "target ('frame', 0) class 258 not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 260",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 10, '260')": "target ('seedframe', 5) class 259 not in T*",
+      "('frame', 10, '260')": "target ('frame', 5) class 259 not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 261",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 15, '261')": "target ('seedframe', 10) class 260 not in T*",
+      "('frame', 15, '261')": "target ('frame', 10) class 260 not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 262",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 20, '262')": "target ('seedframe', 15) class 261 not in T*",
+      "('frame', 20, '262')": "target ('frame', 15) class 261 not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 263",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 25, '263')": "target ('seedframe', 20) class 262 not in T*",
+      "('frame', 25, '263')": "target ('frame', 20) class 262 not in T*"
+     }
+    }
+   },
+   {
+    "kind": "tok",
+    "cfg": "query tokens 264",
+    "err_max": 886.1165018493771,
+    "delta": 5,
+    "n_Tstar": 0,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [],
+    "worst_competitor_delta": 4,
+    "nominal_gap_nats_best": 1354.4615159754176,
+    "log10_eta_best": -501.6609358728474,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [],
+     "not_exact": {
+      "('seedframe', 25, '264')": "target ('seedframe', 20) class 262 not in T*",
+      "('frame', 25, '264')": "target ('frame', 20) class 262 not in T*"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "layer": 0,
+  "head": 0,
+  "token_v": true,
+  "q_is_token": true,
+  "cfgs": [
+   {
+    "kind": "tok",
+    "cfg": "query tokens 0,1,2,3,4,5,6,7,8,9,10,11...",
+    "err_max": 187.40343386267426,
+    "delta": 1,
+    "n_Tstar": 7,
+    "Tstar_bytes": 0,
+    "Tstar_nonbyte": [
+     258,
+     259,
+     260,
+     261,
+     262,
+     263,
+     264
+    ],
+    "worst_competitor_delta": 12115,
+    "nominal_gap_nats_best": 117.44762734497817,
+    "log10_eta_best": -49.62112792130653,
+    "vmax": 1.0,
+    "exact_kind": "bit-exact",
+    "target_class_ok": false,
+    "queries": {
+     "exact": [
+      "('frame', 1, 'all bytes')",
+      "('frame', 11, 'all bytes')",
+      "('frame', 16, 'all bytes')",
+      "('frame', 21, 'all bytes')",
+      "('frame', 26, 'all bytes')",
+      "('frame', 6, 'all bytes')",
+      "('seedframe', 1, 'all bytes')",
+      "('seedframe', 11, 'all bytes')",
+      "('seedframe', 16, 'all bytes')",
+      "('seedframe', 21, 'all bytes')",
+      "('seedframe', 26, 'all bytes')",
+      "('seedframe', 6, 'all bytes')"
+     ],
+     "not_exact": {
+      "('bos', '256')": "no row at distance 1",
+      "('prompt', 0, '265')": "target ('prompt', 7) class all bytes not in T*",
+      "('prompt', 1, 'all bytes')": "target ('prompt', 0) class 265 not in T*",
+      "('prompt', 2, 'all bytes')": "target ('prompt', 1) class all bytes not in T*",
+      "('prompt', 3, '266,267,268,269,270,271,272,273,274,275,276,277...')": "target ('prompt', 2) class all bytes not in T*",
+      "('prompt', 4, 'all bytes')": "target ('prompt', 3) class 266,267,268,269,270,271,272,273,274,275,276,277... not in T*",
+      "('prompt', 5, 'all bytes')": "target ('prompt', 4) class all bytes not in T*",
+      "('prompt', 6, 'all bytes')": "target ('prompt', 5) class all bytes not in T*",
+      "('prompt', 7, 'all bytes')": "target ('prompt', 6) class all bytes not in T*",
+      "('seedtok', '306')": "target ('prompt', 7) class all bytes not in T*",
+      "('seedframe', 0, '258')": "target ('seedtok',) class 306 not in T*",
+      "('seedframe', 2, 'all bytes')": "target ('seedframe', 1) class all bytes not in T*",
+      "('seedframe', 3, 'all bytes')": "target ('seedframe', 2) class all bytes not in T*",
+      "('seedframe', 4, 'all bytes')": "target ('seedframe', 3) class all bytes not in T*",
+      "('seedframe', 5, '259')": "target ('seedframe', 4) class all bytes not in T*",
+      "('seedframe', 7, 'all bytes')": "target ('seedframe', 6) class all bytes not in T*",
+      "('seedframe', 8, 'all bytes')": "target ('seedframe', 7) class all bytes not in T*",
+      "('seedframe', 9, 'all bytes')": "target ('seedframe', 8) class all bytes not in T*",
+      "('seedframe', 10, '260')": "target ('seedframe', 9) class all bytes not in T*",
+      "('seedframe', 12, 'all bytes')": "target ('seedframe', 11) class all bytes not in T*",
+      "('seedframe', 13, 'all bytes')": "target ('seedframe', 12) class all bytes not in T*",
+      "('seedframe', 14, 'all bytes')": "target ('seedframe', 13) class all bytes not in T*",
+      "('seedframe', 15, '261')": "target ('seedframe', 14) class all bytes not in T*",
+      "('seedframe', 17, 'all bytes')": "target ('seedframe', 16) class all bytes not in T*",
+      "('seedframe', 18, 'all bytes')": "target ('seedframe', 17) class all bytes not in T*",
+      "('seedframe', 19, 'all bytes')": "target ('seedframe', 18) class all bytes not in T*",
+      "('seedframe', 20, '262')": "target ('seedframe', 19) class all bytes not in T*",
+      "('seedframe', 22, 'all bytes')": "target ('seedframe', 21) class all bytes not in T*",
+      "('seedframe', 23, 'all bytes')": "target ('seedframe', 22) class all bytes not in T*",
+      "('seedframe', 24, 'all bytes')": "target ('seedframe', 23) class all bytes not in T*",
+      "('seedframe', 25, '263,264')": "target ('seedframe', 24) class all bytes not in T*",
+      "('seedframe', 27, 'all bytes')": "target ('seedframe', 26) class all bytes not in T*",
+      "('seedframe', 28, 'all bytes')": "target ('seedframe', 27) class all bytes not in T*",
+      "('seedframe', 29, 'all bytes')": "target ('seedframe', 28) class all bytes not in T*",
+      "('seedframe', 30, 'all bytes')": "target ('seedframe', 29) class all bytes not in T*",
+      "('seedframe', 31, 'all bytes')": "target ('seedframe', 30) class all bytes not in T*",
+      "('seedframe', 32, 'all bytes')": "target ('seedframe', 31) class all bytes not in T*",
+      "('seedframe', 33, 'all bytes')": "target ('seedframe', 32) class all bytes not in T*",
+      "('seedframe', 34, '306')": "target ('seedframe', 33) class all bytes not in T*",
+      "('frame', 0, '258')": "target ('frame', 34) class 257 not in T*",
+      "('frame', 2, 'all bytes')": "target ('frame', 1) class all bytes not in T*",
+      "('frame', 3, 'all bytes')": "target ('frame', 2) class all bytes not in T*",
+      "('frame', 4, 'all bytes')": "target ('frame', 3) class all bytes not in T*",
+      "('frame', 5, '259')": "target ('frame', 4) class all bytes not in T*",
+      "('frame', 7, 'all bytes')": "target ('frame', 6) class all bytes not in T*",
+      "('frame', 8, 'all bytes')": "target ('frame', 7) class all bytes not in T*",
+      "('frame', 9, 'all bytes')": "target ('frame', 8) class all bytes not in T*",
+      "('frame', 10, '260')": "target ('frame', 9) class all bytes not in T*",
+      "('frame', 12, 'all bytes')": "target ('frame', 11) class all bytes not in T*",
+      "('frame', 13, 'all bytes')": "target ('frame', 12) class all bytes not in T*",
+      "('frame', 14, 'all bytes')": "target ('frame', 13) class all bytes not in T*",
+      "('frame', 15, '261')": "target ('frame', 14) class all bytes not in T*",
+      "('frame', 17, 'all bytes')": "target ('frame', 16) class all bytes not in T*",
+      "('frame', 18, 'all bytes')": "target ('frame', 17) class all bytes not in T*",
+      "('frame', 19, 'all bytes')": "target ('frame', 18) class all bytes not in T*",
+      "('frame', 20, '262')": "target ('frame', 19) class all bytes not in T*",
+      "('frame', 22, 'all bytes')": "target ('frame', 21) class all bytes not in T*",
+      "('frame', 23, 'all bytes')": "target ('frame', 22) class all bytes not in T*",
+      "('frame', 24, 'all bytes')": "target ('frame', 23) class all bytes not in T*",
+      "('frame', 25, '263,264')": "target ('frame', 24) class all bytes not in T*",
+      "('frame', 27, 'all bytes')": "target ('frame', 26) class all bytes not in T*",
+      "('frame', 28, 'all bytes')": "target ('frame', 27) class all bytes not in T*",
+      "('frame', 29, 'all bytes')": "target ('frame', 28) class all bytes not in T*",
+      "('frame', 30, 'all bytes')": "target ('frame', 29) class all bytes not in T*",
+      "('frame', 31, 'all bytes')": "target ('frame', 30) class all bytes not in T*",
+      "('frame', 32, 'all bytes')": "target ('frame', 31) class all bytes not in T*",
+      "('frame', 33, 'all bytes')": "target ('frame', 32) class all bytes not in T*",
+      "('frame', 34, '257')": "target ('frame', 33) class all bytes not in T*"
+     }
+    }
+   }
+  ]
+ }
+]

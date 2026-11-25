@@ -1,0 +1,955 @@
+{
+ "heads": [
+  {
+   "layer": 3,
+   "head": 1,
+   "token_v": true,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "MSEL[5]",
+     "err_max": 252.4276236574407,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[5]",
+       "window": 40,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('seedframe', 21)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[5]",
+       "window": 40,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('frame', 21)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "en",
+     "cfg": "MSEL[6]",
+     "err_max": 252.4276236574407,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[6]",
+       "window": 41,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('seedframe', 22)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[6]",
+       "window": 41,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('frame', 22)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "en",
+     "cfg": "MSEL[7]",
+     "err_max": 252.4276236574407,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[7]",
+       "window": 42,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('seedframe', 23)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[7]",
+       "window": 42,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('frame', 23)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "en",
+     "cfg": "MSEL[8]",
+     "err_max": 252.4276236574407,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[8]",
+       "window": 43,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('seedframe', 24)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[8]",
+       "window": 43,
+       "outcome": "SELECT",
+       "delta": 19,
+       "target": "('frame', 24)",
+       "log10_eta": -105.32861216964027,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 170.48315470156425,
+     "P_DEAD": 12436,
+     "eps_at_P_DEAD": 9.990433773085864e-07,
+     "worst_p": 26919,
+     "bos_loses_from": 12454,
+     "vmax": 1.5,
+     "v_kind": "token"
+    }
+   ]
+  },
+  {
+   "layer": 6,
+   "head": 4,
+   "token_v": true,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "MSEL[20]",
+     "err_max": 35.64644580378964,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[20]",
+       "window": 55,
+       "outcome": "SELECT",
+       "delta": 6,
+       "target": "('frame', 14)",
+       "log10_eta": -15.811729331470957,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[20]",
+       "window": 55,
+       "outcome": "SELECT",
+       "delta": 6,
+       "target": "('frame', 14)",
+       "log10_eta": -15.811729331470957,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "en",
+     "cfg": "MSEL[21]",
+     "err_max": 35.648162898532604,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[21]",
+       "window": 56,
+       "outcome": "SELECT",
+       "delta": 7,
+       "target": "('frame', 14)",
+       "log10_eta": -15.811710717489927,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[21]",
+       "window": 56,
+       "outcome": "SELECT",
+       "delta": 7,
+       "target": "('frame', 14)",
+       "log10_eta": -15.811710717489927,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "en",
+     "cfg": "MSEL[22]",
+     "err_max": 35.64334452815587,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[22]",
+       "window": 57,
+       "outcome": "SELECT",
+       "delta": 8,
+       "target": "('frame', 14)",
+       "log10_eta": -15.817366981064053,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[22]",
+       "window": 57,
+       "outcome": "SELECT",
+       "delta": 8,
+       "target": "('frame', 14)",
+       "log10_eta": -15.817366981064053,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "en",
+     "cfg": "MSEL[23]",
+     "err_max": 35.644364306950834,
+     "vmax": 1.5,
+     "exact_kind": "bit-exact",
+     "roles": [
+      {
+       "query": "frame1[23]",
+       "window": 58,
+       "outcome": "SELECT",
+       "delta": 9,
+       "target": "('frame', 14)",
+       "log10_eta": -15.817946796048446,
+       "zero_components_tau": 0.0
+      },
+      {
+       "query": "frame3[23]",
+       "window": 58,
+       "outcome": "SELECT",
+       "delta": 9,
+       "target": "('frame', 14)",
+       "log10_eta": -15.817946796048446,
+       "zero_components_tau": 0.0
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 23.947905307407147,
+     "P_DEAD": 12483,
+     "eps_at_P_DEAD": 9.413040611941891e-07,
+     "worst_p": 26960,
+     "bos_loses_from": 12586,
+     "vmax": 1.5,
+     "v_kind": "token"
+    }
+   ]
+  },
+  {
+   "layer": 6,
+   "head": 11,
+   "token_v": false,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "BYTEPOS[0]",
+     "err_max": 18.029611435722718,
+     "vmax": 4096.0,
+     "exact_kind": "tau<=1e-6",
+     "roles": [
+      {
+       "query": "frame1[1]",
+       "window": 36,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 0)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[2]",
+       "window": 37,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 1)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[3]",
+       "window": 38,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 2)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[4]",
+       "window": 39,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 3)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[6]",
+       "window": 41,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 5)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[7]",
+       "window": 42,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 6)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[8]",
+       "window": 43,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 7)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[9]",
+       "window": 44,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 8)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[11]",
+       "window": 46,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 10)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[12]",
+       "window": 47,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 11)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[13]",
+       "window": 48,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 12)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[14]",
+       "window": 49,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 13)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[16]",
+       "window": 51,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 15)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[17]",
+       "window": 52,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 16)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[18]",
+       "window": 53,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 17)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[19]",
+       "window": 54,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 18)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[21]",
+       "window": 56,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 20)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[22]",
+       "window": 57,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 21)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[23]",
+       "window": 58,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 22)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[24]",
+       "window": 59,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 23)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[26]",
+       "window": 61,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 25)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[27]",
+       "window": 62,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 26)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[28]",
+       "window": 63,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 27)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame1[29]",
+       "window": 64,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 28)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[1]",
+       "window": 36,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 0)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[2]",
+       "window": 37,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 1)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[3]",
+       "window": 38,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 2)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[4]",
+       "window": 39,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 3)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[6]",
+       "window": 41,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 5)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[7]",
+       "window": 42,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 6)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[8]",
+       "window": 43,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 7)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[9]",
+       "window": 44,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 8)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[11]",
+       "window": 46,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 10)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[12]",
+       "window": 47,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 11)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[13]",
+       "window": 48,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 12)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[14]",
+       "window": 49,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 13)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[16]",
+       "window": 51,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 15)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[17]",
+       "window": 52,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 16)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[18]",
+       "window": 53,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 17)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[19]",
+       "window": 54,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 18)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[21]",
+       "window": 56,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 20)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[22]",
+       "window": 57,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 21)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[23]",
+       "window": 58,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 22)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[24]",
+       "window": 59,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 23)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[26]",
+       "window": 61,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 25)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[27]",
+       "window": 62,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 26)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[28]",
+       "window": 63,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 27)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      },
+      {
+       "query": "frame3[29]",
+       "window": 64,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 28)",
+       "log10_eta": -17.36624125516743,
+       "zero_components_tau": 1.7624576607553013e-14
+      }
+     ],
+     "n_select": 48,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 6.325345154960373,
+     "P_DEAD": 13304,
+     "eps_at_P_DEAD": 8.781663848795811e-07,
+     "worst_p": 27207,
+     "bos_loses_from": 13459,
+     "vmax": 4096.0,
+     "v_kind": "computed (non-BOS weight bound)"
+    }
+   ]
+  },
+  {
+   "layer": 23,
+   "head": 0,
+   "token_v": false,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "ARITH_ROWS[0]",
+     "err_max": 72.1184458377764,
+     "vmax": 4096.0,
+     "exact_kind": "tau<=1e-6",
+     "roles": [
+      {
+       "query": "frame1[5]",
+       "window": 40,
+       "outcome": "SELECT",
+       "delta": 0,
+       "target": "self",
+       "log10_eta": -69.46741101256507,
+       "zero_components_tau": 1.3962041849055888e-66
+      },
+      {
+       "query": "frame3[5]",
+       "window": 40,
+       "outcome": "SELECT",
+       "delta": 0,
+       "target": "self",
+       "log10_eta": -69.46741101256507,
+       "zero_components_tau": 1.3962041849055888e-66
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 25.301380555166897,
+     "P_DEAD": 13469,
+     "eps_at_P_DEAD": 8.553737340096184e-07,
+     "worst_p": 27206,
+     "bos_loses_from": 13508,
+     "vmax": 4096.0,
+     "v_kind": "computed (non-BOS weight bound)"
+    }
+   ]
+  },
+  {
+   "layer": 23,
+   "head": 1,
+   "token_v": false,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "ARITH_ROWS[1]",
+     "err_max": 72.11844573989087,
+     "vmax": 4096.0,
+     "exact_kind": "tau<=1e-6",
+     "roles": [
+      {
+       "query": "frame1[6]",
+       "window": 41,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 5)",
+       "log10_eta": -69.46740587965277,
+       "zero_components_tau": 1.3962206866947434e-66
+      },
+      {
+       "query": "frame3[6]",
+       "window": 41,
+       "outcome": "SELECT",
+       "delta": 1,
+       "target": "('frame', 5)",
+       "log10_eta": -69.46740587965277,
+       "zero_components_tau": 1.3962206866947434e-66
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 25.30138061684149,
+     "P_DEAD": 13469,
+     "eps_at_P_DEAD": 8.55373839519278e-07,
+     "worst_p": 27206,
+     "bos_loses_from": 13508,
+     "vmax": 4096.0,
+     "v_kind": "computed (non-BOS weight bound)"
+    }
+   ]
+  },
+  {
+   "layer": 23,
+   "head": 2,
+   "token_v": false,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "ARITH_ROWS[2]",
+     "err_max": 72.11844582749778,
+     "vmax": 4096.0,
+     "exact_kind": "tau<=1e-6",
+     "roles": [
+      {
+       "query": "frame1[7]",
+       "window": 42,
+       "outcome": "SELECT",
+       "delta": 2,
+       "target": "('frame', 5)",
+       "log10_eta": -69.46740742915644,
+       "zero_components_tau": 1.396215705178048e-66
+      },
+      {
+       "query": "frame3[7]",
+       "window": 42,
+       "outcome": "SELECT",
+       "delta": 2,
+       "target": "('frame', 5)",
+       "log10_eta": -69.46740742915644,
+       "zero_components_tau": 1.396215705178048e-66
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 25.301380586529277,
+     "P_DEAD": 13469,
+     "eps_at_P_DEAD": 8.553737876627342e-07,
+     "worst_p": 27206,
+     "bos_loses_from": 13508,
+     "vmax": 4096.0,
+     "v_kind": "computed (non-BOS weight bound)"
+    }
+   ]
+  },
+  {
+   "layer": 23,
+   "head": 3,
+   "token_v": false,
+   "q_is_token": false,
+   "cfgs": [
+    {
+     "kind": "en",
+     "cfg": "ARITH_ROWS[3]",
+     "err_max": 72.11844687368495,
+     "vmax": 4096.0,
+     "exact_kind": "tau<=1e-6",
+     "roles": [
+      {
+       "query": "frame1[8]",
+       "window": 43,
+       "outcome": "SELECT",
+       "delta": 3,
+       "target": "('frame', 5)",
+       "log10_eta": -69.46741407863826,
+       "zero_components_tau": 1.3961943278862567e-66
+      },
+      {
+       "query": "frame3[8]",
+       "window": 43,
+       "outcome": "SELECT",
+       "delta": 3,
+       "target": "('frame', 5)",
+       "log10_eta": -69.46741407863826,
+       "zero_components_tau": 1.3961943278862567e-66
+      }
+     ],
+     "n_select": 2,
+     "n_zero": 0,
+     "n_near_zero": 0,
+     "n_unresolved": 0
+    },
+    {
+     "kind": "dead",
+     "cfg": "dead",
+     "err_max": 25.301380779238684,
+     "P_DEAD": 13469,
+     "eps_at_P_DEAD": 8.553741173399525e-07,
+     "worst_p": 27206,
+     "bos_loses_from": 13508,
+     "vmax": 4096.0,
+     "v_kind": "computed (non-BOS weight bound)"
+    }
+   ]
+  }
+ ],
+ "skipped": {}
+}

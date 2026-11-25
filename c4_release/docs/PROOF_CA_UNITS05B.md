@@ -237,11 +237,11 @@ Construction, read from the npz:
 | piece | claim (all 32-bit operands) | method | job | status |
 |---|---|---|---|---|
 | Z3 bridges | M1: the column digit/carry recurrence preserves Σ16^c S_c (LIA). M2: A·B = Σ_{l+r<32} a_l b_r 2^{l+r} + 2^32 R and Σ16^c S_c = that sum (integer polynomial identities; a bit-vector `bvmul` query does not finish, the polynomial form takes 2 s). M3: the eight digits equal A·B mod 2^32. SH1: per-count selection with an unmasked count (≥ 32 → 0 / sign fill) equals SHL / arithmetic SHR. The convention matches `p05b_spec.step` on boundary counts. | Z3 | `ca-units05b-arith-z3` | **PROVEN** |
-| SHL datapath | ARITH_BITS[0..31] at the L23 input = bits of the c4 SHL result ± 0.0019. Exhaustive over 32 counts plus the count ≥ 32 class (28 popcount classes of AX[5..31]; the 27 gate coefficients are asserted equal) × 32 output bits × both source-bit values (other STK bits free). All path units of L0–L22 are evaluated by interval arithmetic (other ops' units shown off). | EXH | `ca-units05b-arith-shl` (H_Q 1e-6), `-r3` (H_Q 2e-5) | **PROVEN** / r3 QUEUED |
-| SHR datapath | Same, for arithmetic SHR with sign fill. | EXH | `ca-units05b-arith-shr`, `-r3` | **PROVEN** / r3 QUEUED |
+| SHL datapath | ARITH_BITS[0..31] at the L23 input = bits of the c4 SHL result ± 0.0019. Exhaustive over 32 counts plus the count ≥ 32 class (28 popcount classes of AX[5..31]; the 27 gate coefficients are asserted equal) × 32 output bits × both source-bit values (other STK bits free). All path units of L0–L22 are evaluated by interval arithmetic (other ops' units shown off). | EXH | `ca-units05b-arith-shl` (H_Q 1e-6), `-r3` (H_Q 2e-5) | **PROVEN** (both) |
+| SHR datapath | Same, for arithmetic SHR with sign fill. | EXH | `ca-units05b-arith-shr`, `-r3` | **PROVEN** (both) |
 | MUL P0+P1 | MUL_EN ∈ [0.99985, 1.00015]; SHIFT_SMALL within 1e-4 of 0; after L10, \|MUL_COL[c] − S_c(a,b)/128\| ≤ 1.4e-3 for all 2^64 pairs. Each of the 528 units is exhausted over its 4 input cases (units are independent; structure asserted). | EXH | `ca-units05b-arith-mul-p01`, `-r3` | **PROVEN** |
 | MUL P2 (column thresholds) | digits ± β | — | — | **OPEN** (see below) |
-| MUL/SHL/SHR emission P3 | For each byte j and every value v: ARITH_BYTE = bits(v) ± (β + τ) at the L23 attention output gives token v. The final residual lies in BOX_{0.25−η}, where η = (β+τ)·(exact linear sensitivity; no L23 gate reads ARITH_BYTE); then decode lemma D applies. Conditional on H_ROW, like every unit lemma. | EXH (256 × 2 contexts) | `ca-units05b-arith-emit-{mul,shl,shr}-{0..3}` (12) | QUEUED (local smoke on MUL byte 1: PROVEN, η = 0.0154) |
+| MUL/SHL/SHR emission P3 | For each byte j and every value v: ARITH_BYTE = bits(v) ± (β + τ) at the L23 attention output gives token v. The final residual lies in BOX_{0.25−η}, where η = (β+τ)·(exact linear sensitivity; no L23 gate reads ARITH_BYTE); then decode lemma D applies. Conditional on H_ROW, like every unit lemma. | EXH (256 × 2 contexts) | `ca-units05b-arith-emit-{mul,shl,shr}-{0..3}` (12) | **PROVEN** (12/12; η ≈ 0.015) |
 | MUL order search | Test: the model's own fp32 terms of every digit lane, re-summed in 4 orders (CSR, positives-first ascending/descending, \|t\| descending), on 3 large-product steps | TEST | `ca-units05b-mul-order-search` | INCONCLUSIVE (max deviation 0.014 < 0.25; no counterexample) |
 
 **Composition for SHL/SHR (and for MUL once P2 is closed).** The chain is: operand bit
@@ -300,14 +300,14 @@ failures:
 | job | verdict |
 |---|---|
 | ca-units05b-selector-all | PROVEN (DQ 1e-3 and a double 1/8 scaling: conservative; superseded) |
-| ca-units05b-selector-all-r3 | QUEUED |
-| ca-units05b-msel-lemma | QUEUED (local: PROVEN, MSEL dev 1.63e-5) |
+| ca-units05b-selector-all-r3 | PROVEN (903 SELECT / 670 ZERO / 251 UNRESOLVED roles, 75 heads) |
+| ca-units05b-msel-lemma | PROVEN (MSEL dev 1.63e-5) |
 | ca-units05b-arith-z3 | PROVEN |
 | ca-units05b-arith-shl / -shr | PROVEN (H_Q 1e-6, β 0.0017) |
-| ca-units05b-arith-shl-r3 / -shr-r3 | QUEUED (H_Q 2e-5, β 0.0019) |
+| ca-units05b-arith-shl-r3 / -shr-r3 | PROVEN (H_Q 2e-5, β 0.0019) |
 | ca-units05b-arith-mul-p01 / -r3 | PROVEN |
 | ca-units05b-mul-order-search | INCONCLUSIVE (test; no counterexample) |
-| ca-units05b-arith-emit-{mul,shl,shr}-{0..3} | QUEUED |
+| ca-units05b-arith-emit-{mul,shl,shr}-{0..3} | PROVEN (12/12) |
 
 ## 5. Proposed FEATURE_MATRIX / coverage text (0.5B)
 
