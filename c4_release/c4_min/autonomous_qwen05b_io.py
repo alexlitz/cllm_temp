@@ -33,14 +33,17 @@ Mechanisms (weights; every addition asserts the lanes/heads/units it uses were f
    every input-section row and BOS has key exactly 0 (power-of-two weights: exact under FMA)
    and every other row scores ~-48; the value is the BOS one-hot.  Output
    x = 1/(1 + #input rows up to here) into channel IN_RECIP.
-2. Threshold bank (L0 FFN): paired-SiLU steps s_k = [i >= k] for k = 1..N_MAX-1 on x, gated by
-   (INB + INMARK); their down columns write the telescoped nibble one-hots of i (nibbles 0..2)
-   into scratch lanes (ANIB / BNIB, unused before L21).
-3. Phase stage (L1 FFN): each nibble one-hot drives a G=512 paired step whose ON output is a
-   constant (independent of the one-hot's small error), writing the nibble's cos/sin into ADRB;
-   the constant high nibbles of IN_BASE / FLAG_BASE come from INB / INMARK units; G_MEME := 1.
-   The existing L4 MBYTE copy, L10 phase compensation and L22 memcam then treat the row exactly
-   like a stored byte.  The scratch lanes are cleared at L1.
+2. Threshold banks.  A step s_k = [i >= k] is a SiLU pair with gates G(t_k - x) +- W/2 (t_k between
+   x(k-1) and x(k)).  L0 (coarse, k = 16, 32, ...): telescoped one-hots N1 = nibble 1 and N2 =
+   nibble 2 of i in scratch lanes (ANIB / BNIB, unused before L21).  L1: N1/N2 sharpened in place
+   to 0/1.  L2 (fine, k = 16j + r): each step also carries 2^20 (N1[j&15] + N2[j>>4] - 2) in its
+   gate, so only the row's own block can fire; they telescope N0 = nibble 0.  Every lane is a sum
+   of at most ~16 terms, which keeps the fp32 error bound order-independent and small.
+3. Phase stage (L3 FFN): each one-hot drives a G=512 SiLU pair whose ON output is a constant
+   (independent of the one-hot's small error), writing the nibble's cos/sin into ADRB; the
+   constant high nibbles of IN_BASE / STDIN_BASE / FLAG_BASE come from the kind lanes; G_MEME := 1
+   at L0.  The existing L4 MBYTE copy, L10 phase compensation and L22 memcam then treat the row
+   exactly like a stored byte.  The scratch lanes are cleared at L3.
 4. Output byte route (neural): L7 head (fresh kv group 0) copies the AX byte-0 token (Delta 19)
    at frame row 25 into IO_CH; L7 FFN routes it into the adder's A operand at row 25 for PRTF.
 5. Emission: input-section tokens carry no ISBYTE / PHASE lanes, so without a veto T_IB(v) could
@@ -102,6 +105,7 @@ COUNT_LAYER, COUNT_HEAD, COUNT_LANE = 0, 5, 31
 COUNT_QG, COUNT_KG = 24.0, 16.0          # score = -QG*KG/8 = -48 on out-of-class keys
 STEP_W = 256.0                           # paired-step gate separation (units of gate)
 STEP_OFF, STEP_ON = 105.0, 18.0          # |gate| beyond which silu is exactly -0 / identity
+BLOCK_B = 2.0 ** 20                      # fine-bank block gate (> every far-ON gate 466*N_MAX)
 PHASE_G = 512.0
 D_BASE, D_BOOST = -12.0, 24.0
 IN_VETO = 24.0
@@ -238,7 +242,7 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     # ADRB / G_MEME: written on input rows at L1 / L0, so no reader may sit at L0..L1 and the
     # first reader must come after (L4 MBYTE, L10 compensation, L22 memcam).
     rd, _ = _band_rw(model, B.ADRB[0], 16)
-    assert min(rd) >= 2, rd
+    assert min(rd) >= 4, rd
     rd, _ = _band_rw(model, B.G_MEME[0], 1)
     assert min(rd) >= 1, rd
 
@@ -291,42 +295,63 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
         att.k_proj.weight[kr, c] = COUNT_KG
     att.o_proj.weight[CH_IN_RECIP, h * HD + bos_lane] = 1.0
 
-    # ------------------------------------------------------------------ 2. threshold bank (L0)
+    # ------------------------------------------------------------------ 2. threshold banks
+    # scratch: N0 (16 lanes) = one-hot of i & 15, N1 (16) = one-hot of (i >> 4) & 15,
+    # N2 (16, values 0..3 used) = one-hot of i >> 8.
     lane = {(n, v): scratch[16 * n + v] for n in range(3) for v in range(16)}
-    # base: nibble value 0 for all three nibbles at i = 0
-    U.unit(0, [(CH_INB, 1.0), (CH_INS, 1.0), (CH_INMARK, 1.0)], [(one, 1.0)],
-           [(lane[(n, 0)], 1.0) for n in range(3)], thr=0.5)
-    # G_MEME on every input row
-    U.unit(0, [(CH_INB, 1.0), (CH_INS, 1.0), (CH_INMARK, 1.0)], [(one, 1.0)], [(B.G_MEME[0], 1.0)], thr=0.5)
-    bank = []
-    for k in range(1, N_MAX):
+    kinds = {CH_INB: 1.0, CH_INS: 1.0, CH_INMARK: 1.0}
+    kind_conds = [(c, 1.0) for c in kinds]
+    # L0: base (i = 0: every nibble 0) and G_MEME on every input row
+    U.unit(0, kind_conds, [(one, 1.0)], [(lane[(n, 0)], 1.0) for n in range(3)], thr=0.5)
+    U.unit(0, kind_conds, [(one, 1.0)], [(B.G_MEME[0], 1.0)], thr=0.5)
+
+    def step_pair(L, k, extra_gate, up, writes):
+        """s_k = [i >= k] as (silu(a) - silu(b)) / W: a,b = G(t - x) +- W/2 (+ extra_gate)."""
         t, G = bank_params(k)
-        writes = {}
-        for n in range(3):
-            a, b = nib(k - 1, n), nib(k, n)
-            if a != b:
-                writes[lane[(n, a)]] = writes.get(lane[(n, a)], 0.0) - 1.0
-                writes[lane[(n, b)]] = writes.get(lane[(n, b)], 0.0) + 1.0
-        up = {CH_INB: 1.0, CH_INS: 1.0, CH_INMARK: 1.0}
-        # a = G(t - x) + W/2 ; b = G(t - x) - W/2 ; s = (silu(a) - silu(b)) / W
-        ua = U.raw(0, {one: G * t + STEP_W / 2, CH_IN_RECIP: -G}, up,
-                   {c: w / STEP_W for c, w in writes.items()})
-        ub = U.raw(0, {one: G * t - STEP_W / 2, CH_IN_RECIP: -G}, up,
-                   {c: -w / STEP_W for c, w in writes.items()})
-        bank.append((k, ua, ub, t, G))
+        ga = {one: G * t + STEP_W / 2, CH_IN_RECIP: -G}
+        gb = {one: G * t - STEP_W / 2, CH_IN_RECIP: -G}
+        for c, v in extra_gate.items():
+            ga[c] = ga.get(c, 0.0) + v
+            gb[c] = gb.get(c, 0.0) + v
+        ua = U.raw(L, ga, up, {c: w / STEP_W for c, w in writes.items()})
+        ub = U.raw(L, gb, up, {c: -w / STEP_W for c, w in writes.items()})
+        return (k, L, ua, ub, t, G)
 
-    # ------------------------------------------------------------------ 3. phase stage (L1)
-    def phase_pair(L, src, writes):
-        """ON output exactly = writes (both gates on the identity branch); OFF exactly 0."""
+    def tele(n, k):
+        a, b = nib(k - 1, n), nib(k, n)
+        return {} if a == b else {lane[(n, a)]: -1.0, lane[(n, b)]: 1.0}
+
+    bank = []
+    # L0 coarse bank: k = 16, 32, ..., N_MAX - 16 -> telescoped N1, N2
+    for k in range(16, N_MAX, 16):
+        w = {**tele(1, k), **tele(2, k)}
+        bank.append(step_pair(0, k, {}, dict(kinds), w))
+    # L1: sharpen N1 / N2 in place (lane <- lane - lane + step(lane)), so the fine bank's block
+    # gate below sees 0/1 to ~1e-6 instead of the coarse bank's telescoping error.
+    def sharp_pair(L, src, writes, up=None):
+        """ON (src ~ 1): writes exactly (both gates on the identity branch); OFF (src ~ 0): ~0."""
         half = PHASE_G / 2
-        U.raw(L, {src: PHASE_G, one: -0.25 * PHASE_G}, {one: 1.0}, {c: w / half for c, w in writes.items()})
-        U.raw(L, {src: PHASE_G, one: -0.75 * PHASE_G}, {one: 1.0}, {c: -w / half for c, w in writes.items()})
+        U.raw(L, {src: PHASE_G, one: -0.25 * PHASE_G}, up or {one: 1.0}, {c: w / half for c, w in writes.items()})
+        U.raw(L, {src: PHASE_G, one: -0.75 * PHASE_G}, up or {one: 1.0}, {c: -w / half for c, w in writes.items()})
 
+    for n, vals in ((1, 16), (2, 4)):
+        for v in range(vals):
+            c = lane[(n, v)]
+            sharp_pair(1, c, {c: 1.0})
+            U.raw(1, {one: 32.0}, {c: 1.0}, {c: -1.0 / 32})
+    # L2 fine bank: inside coarse block j (N1[j & 15] = N2[j >> 4] = 1) the steps k = 16j + r,
+    # r = 1..15, telescope N0; every other block is gated off by -BLOCK_B per missing one-hot.
+    for j in range(N_MAX // 16):
+        blk = {lane[(1, j & 15)]: BLOCK_B, lane[(2, j >> 4)]: BLOCK_B, one: -2 * BLOCK_B}
+        for r in range(1, 16):
+            bank.append(step_pair(2, 16 * j + r, blk, {one: 1.0}, tele(0, 16 * j + r)))
+
+    # ------------------------------------------------------------------ 3. phase stage (L3)
     adr = B.ADRB[0]
-    for n in range(3):
-        for v in range(16):
+    for n, vals in ((0, 16), (1, 16), (2, 4)):
+        for v in range(vals):
             ang = 2 * math.pi * v / 16
-            phase_pair(1, lane[(n, v)], {adr + 2 * n: math.cos(ang), adr + 2 * n + 1: math.sin(ang)})
+            sharp_pair(3, lane[(n, v)], {adr + 2 * n: math.cos(ang), adr + 2 * n + 1: math.sin(ang)})
     for flag, base in ((CH_INB, IN_BASE), (CH_INS, STDIN_BASE), (CH_INMARK, FLAG_BASE)):
         assert base & 0xFFF == 0
         w = {}
@@ -334,9 +359,9 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
             ang = 2 * math.pi * nib(base, n) / 16
             w[adr + 2 * n] = math.cos(ang)
             w[adr + 2 * n + 1] = math.sin(ang)
-        phase_pair(1, flag, w)
-    for c in scratch:                                   # clear the one-hots after their read
-        U.raw(1, {one: 32.0}, {c: 1.0}, {c: -1.0 / 32})
+        sharp_pair(3, flag, w)
+    for c in scratch:                                   # clear the one-hots after their last read
+        U.raw(3, {one: 32.0}, {c: 1.0}, {c: -1.0 / 32})
 
     # ------------------------------------------------------------------ 4. output byte route
     io = dict(mode=mode, bank_units=len(bank))
@@ -371,10 +396,10 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     # ------------------------------------------------------------------ 5. emission lane D
     U.unit(23, [(one, 1.0)], [(one, 1.0)], [(CH_D, D_BASE)], thr=0.5)
     # input-section tokens are never emitted: their kind lane gets -IN_VETO at the last FFN
-    # (after the L0/L1 readers), so their logit is the matching BYTE's logit minus >= IN_VETO.
+    # (after the L0..L3 readers), so their logit is the matching BYTE's logit minus >= IN_VETO.
     for c in (CH_INB, CH_INS, CH_INMARK):
         rd, _ = _band_rw(model, c, 1)
-        assert max(rd) <= 1, (c, rd)
+        assert max(rd) <= 3, (c, rd)
     U.unit(23, [(one, 1.0)], [(one, 1.0)], [(CH_INB, -IN_VETO), (CH_INS, -IN_VETO), (CH_INMARK, -IN_VETO)], thr=0.5)
     boosts = []
     if mode == "neural":

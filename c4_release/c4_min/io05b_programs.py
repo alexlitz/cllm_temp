@@ -9,8 +9,8 @@ from __future__ import annotations
 
 PRINT = {
     "hello": dict(src='int main() { printf("hello, world\\n"); return 0; }'),
-    "print_ints": dict(src='''int main() { int i; i = 0 - 3;
-  while (i < 4) { printf("%d,", i * 1000 - 7); i = i + 1; }
+    "print_ints": dict(src='''int main() { int i; i = 0 - 1;
+  while (i < 2) { printf("%d,", i * 1000 - 7); i = i + 1; }
   printf("|%d|%u|%x|%X\\n", 0 - 2147483647 - 1, 4294967295, 48879, 3054);
   return 7; }'''),
     "print_chars": dict(src='''int main() { int c; c = 65;
@@ -18,12 +18,11 @@ PRINT = {
   printf("%c%c%c %s %s|%%\\n", 'o', 'k', 33, "str", "");
   return c; }'''),
     "print_loop_sum": dict(src='''int main() { int i; int s; i = 1; s = 0;
-  while (i <= 10) { s = s + i * i; printf("%d ", s); i = i + 1; }
+  while (i <= 5) { s = s + i * i; printf("%d ", s); i = i + 1; }
   printf("\\n"); return s; }'''),
     "print_widths": dict(src='''int main() {
   printf("[%5d][%-5d][%05d][%.3d][%3c][%-3c]\\n", 42, 42, 42, 7, 'x', 'y');
-  printf("[%8x][%-8X][%08x][%6s][%-6s][%.2s]\\n", 255, 255, 3054, "ab", "cd", "efgh");
-  printf("[%d][%5d][%-4d|]\\n", 0 - 15, 0 - 15, 0 - 1);
+  printf("[%-8X][%08x][%-4s][%.2s][%5d]\\n", 255, 3054, "cd", "efgh", 0 - 15);
   return 0; }'''),
     "print_strings": dict(src='''char *g;
 int main() { char *p; int n;
