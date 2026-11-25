@@ -1,0 +1,87 @@
+{
+ "units": {
+  "mul": {
+   "unit": "mul",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "snap_refit_tries": 1062,
+   "wall_s": 29.4,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 1.1635725323578787e-06,
+     "loss_before_polish": 1.1635725323578787e-06,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 1062
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 4.9382330560326815e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "mul.wu": 64.0,
+    "mul.wn": 0.0,
+    "mul.wg": -0.015625,
+    "mul.wd": -1.0,
+    "mul.r": 256.0
+   }
+  }
+ },
+ "fixed": {
+  "mul.r": 256.0,
+  "mul.wd": -1.0,
+  "mul.wg": -0.015625,
+  "mul.wn": 0.0,
+  "mul.wu": 64.0
+ },
+ "init": {
+  "mul.wu": 11.19995783316326,
+  "mul.wn": -0.4746188439173795,
+  "mul.wg": -0.3423453529145928,
+  "mul.wd": -2.2992666857224022,
+  "mul.r": 1.5672561234140319
+ },
+ "log": [
+  {
+   "t": 16.4,
+   "msg": "mul: log polish raised the loss; reverted",
+   "before": 1.1635725323578787e-06,
+   "after": 0.036635702187689884
+  },
+  {
+   "t": 16.5,
+   "msg": "mul: restart 0 continuous done",
+   "loss": 1.1635725323578787e-06,
+   "exact_without_snap": false
+  },
+  {
+   "t": 29.4,
+   "msg": "mul: snap-refit (rooted DFS) found",
+   "tries": 1062
+  },
+  {
+   "t": 29.4,
+   "msg": "mul: snap-refit (DFS) exact",
+   "tries": 1062
+  },
+  {
+   "t": 29.4,
+   "msg": "mul: restart 0 CEGIS round 0",
+   "ste_loss": 4.9382330560326815e-05,
+   "exact": true
+  },
+  {
+   "t": 29.4,
+   "msg": "UNIT mul: exact=True restarts=1"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "mask_nonzeros": 159,
+ "design_self_check": "4000/4000",
+ "negative_control_stride8": "1346/4000",
+ "negative_control_add_to_sub": "3885/4000",
+ "negative_control_pcinc_2m8": "419/4000",
+ "negative_control_dbl_ulp": "3877/4000"
+}

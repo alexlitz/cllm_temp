@@ -1,0 +1,407 @@
+{
+ "units": {
+  "dec": {
+   "unit": "dec",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 9.3,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 5.474588088527632e-06,
+     "loss_before_polish": 5.474588088527632e-06,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.000407718031201168,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "dec.c": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     11.0,
+     12.0,
+     13.0,
+     14.0,
+     15.0,
+     16.0,
+     17.0,
+     18.0,
+     19.0,
+     20.0,
+     21.0,
+     22.0,
+     23.0,
+     24.0,
+     25.0,
+     26.0,
+     27.0,
+     28.0,
+     29.0,
+     30.0,
+     31.0,
+     32.0,
+     33.0,
+     34.0,
+     35.0,
+     36.0,
+     37.0,
+     38.0,
+     39.0
+    ]
+   }
+  },
+  "cam": {
+   "unit": "cam",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 54.2,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.0008987834405319237,
+     "loss_before_polish": 0.0008987834405319237,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.000701904296875,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "cam.wm": [
+     1.0,
+     0.5,
+     1.0,
+     0.5,
+     1.0,
+     1.0,
+     0.5,
+     1.0
+    ],
+    "cam.tc": 6.0,
+    "cam.wv": 1.0
+   }
+  },
+  "half": {
+   "unit": "half",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 8.9,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 7.93076976860131e-27,
+     "loss_before_polish": 7.93076976860131e-27,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "half.H": 65536.0
+   }
+  },
+  "byte": {
+   "unit": "byte",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 17.1,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 2.5957281752575274e-27,
+     "loss_before_polish": 2.5957281752575274e-27,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "frame.b256": 256.0,
+    "frame.b128": 128.0
+   }
+  },
+  "shift": {
+   "unit": "shift",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 5.8,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 4.01209726014749e-30,
+     "loss_before_polish": 4.01209726014749e-30,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "shift.w2": 2.0
+   }
+  }
+ },
+ "fixed": {
+  "cam.tc": 6.0,
+  "cam.wm": [
+   1.0,
+   0.5,
+   1.0,
+   0.5,
+   1.0,
+   1.0,
+   0.5,
+   1.0
+  ],
+  "cam.wv": 1.0,
+  "dec.c": [
+   0.0,
+   1.0,
+   2.0,
+   3.0,
+   4.0,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   11.0,
+   12.0,
+   13.0,
+   14.0,
+   15.0,
+   16.0,
+   17.0,
+   18.0,
+   19.0,
+   20.0,
+   21.0,
+   22.0,
+   23.0,
+   24.0,
+   25.0,
+   26.0,
+   27.0,
+   28.0,
+   29.0,
+   30.0,
+   31.0,
+   32.0,
+   33.0,
+   34.0,
+   35.0,
+   36.0,
+   37.0,
+   38.0,
+   39.0
+  ],
+  "frame.b128": 128.0,
+  "frame.b256": 256.0,
+  "half.H": 65536.0,
+  "shift.w2": 2.0
+ },
+ "init": {
+  "dec.c": [
+   -4.989676887801199,
+   -0.38197808107315884,
+   -1.2712781032691618,
+   1.174444229932392,
+   -1.0037531900811132,
+   -1.6506905323077903,
+   -0.6643596960641497,
+   -0.9789936835778186,
+   -1.6897801166471764,
+   2.18547046641775,
+   0.3293411452664344,
+   3.6941225163844824,
+   1.3961501718079201,
+   -1.5586854696777512,
+   0.07144912300016049,
+   0.34449101445373637,
+   0.15412256914167488,
+   -0.6764592369083875,
+   -1.6226454653318656,
+   -0.792691454003756,
+   -0.019966077230127974,
+   0.2118534435259177,
+   0.17811798273328605,
+   -0.9293309062518059,
+   0.8841110382120831,
+   0.21324821242537284,
+   0.13598681350054254,
+   -0.03389940799646124,
+   0.47691472127139006,
+   1.3649562407235198,
+   0.3774789142139326,
+   -0.188297517038784,
+   -0.013721131964984189,
+   -0.20093638401441782,
+   -2.5248603869102895,
+   1.0465339049028377,
+   1.4289530629803797,
+   -0.08618146349975903,
+   -3.483732017135704,
+   0.2227258931380245
+  ],
+  "half.H": 3.2440145937927096,
+  "shift.w2": 0.4798440116519882,
+  "cam.wm": [
+   -1.6085013843586282,
+   -0.059194883244972574,
+   1.4875721679856468,
+   1.5547222819579443,
+   -0.9590503467163416,
+   -1.4987930443002841,
+   1.3483237799215213,
+   0.7062704000484605
+  ],
+  "cam.tc": -0.04233394085800994,
+  "cam.wv": 0.4742245622394985,
+  "frame.b256": 0.33371414034355273,
+  "frame.b128": -2.0012782587263924
+ },
+ "log": [
+  {
+   "t": 7.5,
+   "msg": "dec: restart 0 continuous done",
+   "loss": 5.474588088527632e-06,
+   "exact_without_snap": true
+  },
+  {
+   "t": 9.3,
+   "msg": "dec: restart 0 CEGIS round 0",
+   "ste_loss": 0.000407718031201168,
+   "exact": true
+  },
+  {
+   "t": 9.3,
+   "msg": "UNIT dec: exact=True restarts=1"
+  },
+  {
+   "t": 44.5,
+   "msg": "cam: restart 0 continuous done",
+   "loss": 0.0008987834405319237,
+   "exact_without_snap": true
+  },
+  {
+   "t": 63.6,
+   "msg": "cam: restart 0 CEGIS round 0",
+   "ste_loss": 0.000701904296875,
+   "exact": true
+  },
+  {
+   "t": 63.6,
+   "msg": "UNIT cam: exact=True restarts=1"
+  },
+  {
+   "t": 69.4,
+   "msg": "half: log polish raised the loss; reverted",
+   "before": 7.93076976860131e-27,
+   "after": 273.8207004493414
+  },
+  {
+   "t": 69.7,
+   "msg": "half: restart 0 continuous done",
+   "loss": 7.93076976860131e-27,
+   "exact_without_snap": true
+  },
+  {
+   "t": 72.5,
+   "msg": "half: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 72.5,
+   "msg": "UNIT half: exact=True restarts=1"
+  },
+  {
+   "t": 84.9,
+   "msg": "byte: log polish raised the loss; reverted",
+   "before": 2.5957281752575274e-27,
+   "after": 83.1834378155469
+  },
+  {
+   "t": 84.9,
+   "msg": "byte: restart 0 continuous done",
+   "loss": 2.5957281752575274e-27,
+   "exact_without_snap": true
+  },
+  {
+   "t": 89.7,
+   "msg": "byte: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 89.7,
+   "msg": "UNIT byte: exact=True restarts=1"
+  },
+  {
+   "t": 94.3,
+   "msg": "shift: log polish raised the loss; reverted",
+   "before": 4.01209726014749e-30,
+   "after": 9.6749909109403
+  },
+  {
+   "t": 94.3,
+   "msg": "shift: restart 0 continuous done",
+   "loss": 4.01209726014749e-30,
+   "exact_without_snap": true
+  },
+  {
+   "t": 95.4,
+   "msg": "shift: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 95.4,
+   "msg": "UNIT shift: exact=True restarts=1"
+  }
+ ]
+}

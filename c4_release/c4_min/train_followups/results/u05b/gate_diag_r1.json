@@ -1,0 +1,62 @@
+{
+ "variant": "diag_r1",
+ "gate": {
+  "full62": {
+   "programs": 62,
+   "exact": 55,
+   "tokens": 11017,
+   "seconds": 130.24445343017578,
+   "not_exact": [
+    {
+     "id": "div_one",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "mod_one",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "div_small3",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "mod_small3",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "div_remainder_byte2",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "mod_remainder_byte2",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 114,
+     "emitted": 115
+    },
+    {
+     "id": "chained",
+     "exact": false,
+     "tokens": 281,
+     "first_bad": 111,
+     "emitted": 112
+    }
+   ]
+  }
+ }
+}

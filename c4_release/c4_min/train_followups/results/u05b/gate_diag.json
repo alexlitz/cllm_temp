@@ -1,0 +1,200 @@
+{
+ "variant": "diag",
+ "npz": "/home/alexlitz/c4_runs/train_followups/u05b/composed_diag.sparse.npz",
+ "compose": {
+  "0": {
+   "trained": 239,
+   "removed": 0,
+   "units": 1349
+  },
+  "1": {
+   "trained": 189,
+   "removed": 0,
+   "units": 205
+  },
+  "2": {
+   "trained": 42,
+   "removed": 0,
+   "units": 427
+  },
+  "3": {
+   "trained": 397,
+   "removed": 0,
+   "units": 4101
+  },
+  "4": {
+   "trained": 691,
+   "removed": 0,
+   "units": 1902
+  },
+  "5": {
+   "trained": 78,
+   "removed": 0,
+   "units": 265
+  },
+  "6": {
+   "trained": 251,
+   "removed": 0,
+   "units": 317
+  },
+  "7": {
+   "trained": 515,
+   "removed": 0,
+   "units": 1664
+  },
+  "8": {
+   "trained": 321,
+   "removed": 0,
+   "units": 2238
+  },
+  "9": {
+   "trained": 448,
+   "removed": 0,
+   "units": 2105
+  },
+  "10": {
+   "trained": 1146,
+   "removed": 0,
+   "units": 1262
+  },
+  "11": {
+   "trained": 105,
+   "removed": 0,
+   "units": 1780
+  },
+  "12": {
+   "trained": 374,
+   "removed": 0,
+   "units": 499
+  },
+  "13": {
+   "trained": 625,
+   "removed": 0,
+   "units": 908
+  },
+  "14": {
+   "trained": 307,
+   "removed": 0,
+   "units": 614
+  },
+  "15": {
+   "trained": 422,
+   "removed": 0,
+   "units": 878
+  },
+  "16": {
+   "trained": 852,
+   "removed": 0,
+   "units": 1297
+  },
+  "17": {
+   "trained": 492,
+   "removed": 0,
+   "units": 993
+  },
+  "18": {
+   "trained": 419,
+   "removed": 0,
+   "units": 1266
+  },
+  "19": {
+   "trained": 325,
+   "removed": 0,
+   "units": 556
+  },
+  "20": {
+   "trained": 121,
+   "removed": 0,
+   "units": 433
+  },
+  "21": {
+   "trained": 1027,
+   "removed": 0,
+   "units": 1086
+  },
+  "22": {
+   "trained": 1771,
+   "removed": 0,
+   "units": 2552
+  },
+  "23": {
+   "trained": 454,
+   "removed": 0,
+   "units": 856
+  }
+ },
+ "gate": {
+  "full62": {
+   "programs": 62,
+   "exact": 55,
+   "tokens": 11017,
+   "seconds": 141.90519189834595,
+   "not_exact": [
+    {
+     "id": "div_one",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "mod_one",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "div_small3",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "mod_small3",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "div_remainder_byte2",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 111,
+     "emitted": 112
+    },
+    {
+     "id": "mod_remainder_byte2",
+     "exact": false,
+     "tokens": 176,
+     "first_bad": 114,
+     "emitted": 115
+    },
+    {
+     "id": "chained",
+     "exact": false,
+     "tokens": 281,
+     "first_bad": 111,
+     "emitted": 112
+    }
+   ]
+  },
+  "corpus88": {
+   "programs": 88,
+   "exact": 87,
+   "tokens": 130218,
+   "seconds": 2081.594502687454,
+   "not_exact": [
+    {
+     "id": "900",
+     "exact": false,
+     "tokens": 5216,
+     "first_bad": 916,
+     "emitted": 917
+    }
+   ]
+  }
+ }
+}

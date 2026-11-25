@@ -1,0 +1,52 @@
+/home/alexlitz/c4_wt/train-followups/c4_release/c4_min/train_from_random/train_rung1.py:328: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  return float(L)
+[    9.7s] dec: restart 0 continuous done {"loss": 5.474588088177218e-06, "exact_without_snap": true}
+[   11.7s] dec: restart 0 CEGIS round 0 {"ste_loss": 0.000407718031201168, "exact": true}
+[   11.7s] UNIT dec: exact=True restarts=1
+[   61.8s] cam: restart 0 continuous done {"loss": 0.0008434066972238183, "exact_without_snap": true}
+[   77.0s] cam: restart 0 CEGIS round 0 {"ste_loss": 0.00067138671875, "exact": true}
+[   77.0s] UNIT cam: exact=True restarts=1
+[   82.7s] half: log polish raised the loss; reverted {"before": 7.93076976860131e-27, "after": 273.8207004493414}
+[   83.0s] half: restart 0 continuous done {"loss": 7.93076976860131e-27, "exact_without_snap": true}
+[   85.6s] half: restart 0 CEGIS round 0 {"ste_loss": 0.0, "exact": true}
+[   85.6s] UNIT half: exact=True restarts=1
+[  104.5s] byte: log polish raised the loss; reverted {"before": 2.5957281752575274e-27, "after": 83.1834378155469}
+[  104.5s] byte: restart 0 continuous done {"loss": 2.5957281752575274e-27, "exact_without_snap": true}
+[  110.8s] byte: restart 0 CEGIS round 0 {"ste_loss": 0.0, "exact": true}
+[  110.8s] UNIT byte: exact=True restarts=1
+[  115.7s] shift: log polish raised the loss; reverted {"before": 4.01209726014749e-30, "after": 9.6749909109403}
+[  115.7s] shift: restart 0 continuous done {"loss": 4.01209726014749e-30, "exact_without_snap": true}
+[  116.9s] shift: restart 0 CEGIS round 0 {"ste_loss": 0.0, "exact": true}
+[  116.9s] UNIT shift: exact=True restarts=1
+[  191.9s] add: restart 0 continuous done {"loss": 0.11977108441888355, "exact_without_snap": false}
+[  282.8s] add: restart 1 continuous done {"loss": 0.12142036204431833, "exact_without_snap": false}
+[  353.0s] add: log polish raised the loss; reverted {"before": 1.6127637696595013e-08, "after": 7.458000325662839e-07}
+[  353.0s] add: restart 2 continuous done {"loss": 1.6127637696595013e-08, "exact_without_snap": false}
+[  390.1s] add: snap-refit (rooted DFS) found {"tries": 15}
+[  390.1s] add: snap-refit (DFS) exact {"tries": 15}
+[  390.1s] add: restart 2 CEGIS round 0 {"ste_loss": 5.957228922452894e-07, "exact": true}
+[  390.1s] UNIT add: exact=True restarts=3
+[  402.7s] mul: restart 0 continuous done {"loss": 0.02166722390974774, "exact_without_snap": false}
+[  416.4s] mul: log polish raised the loss; reverted {"before": 1.905778642601657e-05, "after": 18.06861334491594}
+[  416.4s] mul: restart 1 continuous done {"loss": 1.905778642601657e-05, "exact_without_snap": false}
+[  433.0s] mul: snap-refit (rooted DFS) found {"tries": 806}
+[  433.0s] mul: snap-refit (DFS) exact {"tries": 806}
+[  433.1s] mul: restart 1 CEGIS round 0 {"ste_loss": 4.881410075696928e-05, "exact": true}
+[  433.1s] UNIT mul: exact=True restarts=2
+[  449.9s] bit: log polish raised the loss; reverted {"before": 9.052448481236468e-31, "after": 0.8858828385536623}
+[  449.9s] bit: restart 0 continuous done {"loss": 9.052448481236468e-31, "exact_without_snap": false}
+[  564.9s] bit: snap-refit (rooted DFS) found {"tries": 4593}
+[  564.9s] bit: snap-refit (DFS) exact {"tries": 4593}
+[  564.9s] bit: restart 0 CEGIS round 0 {"ste_loss": 7.181907041287908e-05, "exact": true}
+[  564.9s] UNIT bit: exact=True restarts=1
+[  612.0s] cmp: restart 0 continuous done {"loss": 0.0, "exact_without_snap": false}
+[  631.1s] cmp: snap-refit (rooted DFS) found {"tries": 51}
+[  631.1s] cmp: snap-refit (DFS) exact {"tries": 51}
+[  631.1s] cmp: restart 0 CEGIS round 0 {"ste_loss": 3.0199686686197915e-06, "exact": true}
+[  631.1s] UNIT cmp: exact=True restarts=1
+[  645.5s] divs: log polish raised the loss; reverted {"before": 2.772457743935816e-32, "after": 0.012287647081911136}
+[  645.6s] divs: restart 0 continuous done {"loss": 2.772457743935816e-32, "exact_without_snap": true}
+[  650.9s] divs: restart 0 CEGIS round 0 {"ste_loss": 0.0, "exact": true}
+[  650.9s] UNIT divs: exact=True restarts=1
+[  652.6s] STAGE1 DONE {"units": {"dec": true, "cam": true, "half": true, "byte": true, "shift": true, "add": true, "mul": true, "bit": true, "cmp": true, "divs": true}}

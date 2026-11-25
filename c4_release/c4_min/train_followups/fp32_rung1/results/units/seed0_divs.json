@@ -1,0 +1,63 @@
+{
+ "units": {
+  "divs": {
+   "unit": "divs",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 73.3,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 2.6792457438930117e-32,
+     "loss_before_polish": 2.6792457438930117e-32,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "div.dbl": 2.0,
+    "div.qinc": 1.0
+   }
+  }
+ },
+ "fixed": {
+  "div.dbl": 2.0,
+  "div.qinc": 1.0
+ },
+ "init": {
+  "div.dbl": 0.3400381404061046,
+  "div.qinc": 2.4921635591710056
+ },
+ "log": [
+  {
+   "t": 62.3,
+   "msg": "divs: log polish raised the loss; reverted",
+   "before": 2.6792457438930117e-32,
+   "after": 0.012287647077933981
+  },
+  {
+   "t": 62.4,
+   "msg": "divs: restart 0 continuous done",
+   "loss": 2.6792457438930117e-32,
+   "exact_without_snap": true
+  },
+  {
+   "t": 73.3,
+   "msg": "divs: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 73.3,
+   "msg": "UNIT divs: exact=True restarts=1"
+  }
+ ]
+}

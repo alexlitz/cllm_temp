@@ -1,0 +1,13 @@
+{
+ "programs": 137,
+ "ok": 137,
+ "steps": 12680,
+ "steps_exact": 12680,
+ "cam_cell_ok": true,
+ "wall_s": 1791.3,
+ "fails": [],
+ "n_fails": 0,
+ "PASS": true,
+ "theta": "rung1fp32_masked_seed0.json",
+ "shard": "1/8"
+}

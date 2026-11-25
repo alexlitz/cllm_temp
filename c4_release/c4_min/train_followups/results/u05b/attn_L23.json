@@ -1,0 +1,61 @@
+{
+ "0": {
+  "layer": 23,
+  "group": 0,
+  "heads": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "nnz": {
+   "q": 36,
+   "k": 6,
+   "v": 32,
+   "o": 32
+  },
+  "codebook": {
+   "q": 26,
+   "k": 1,
+   "v": 1,
+   "o": 1
+  },
+  "qk_continuous": {
+   "bad_rows": 9568,
+   "rows": 29488,
+   "argmax_agree": 0.9992878459034183,
+   "hist": [
+    {
+     "it": 0,
+     "lr": 0.05,
+     "loss": 5.00139888724305
+    },
+    {
+     "it": 500,
+     "lr": 0.05,
+     "loss": 0.8630484578195221
+    },
+    {
+     "it": 0,
+     "lr": 0.005,
+     "loss": 0.8630283780767183
+    }
+   ]
+  },
+  "qk_snapped": {
+   "bad_rows": 27092,
+   "rows": 29488,
+   "argmax_agree": 0.0027129679869777536,
+   "identical": false
+  },
+  "qk_exact": false,
+  "vo_continuous_bad": 6968,
+  "vo_snapped": {
+   "bad_rows": 0,
+   "rows": 7372,
+   "identical": true
+  },
+  "vo_exact": true,
+  "seconds": 809.6
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "units": {
+  "bit": {
+   "unit": "bit",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "snap_refit_tries": 285,
+   "wall_s": 32.5,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 9.052448481236468e-31,
+     "loss_before_polish": 9.052448481236468e-31,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 285
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 4.5481964615923815e-06,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "bit.wu": 32.0,
+    "bit.wn": 0.0,
+    "bit.wd": 0.03125,
+    "bit.comb": [
+     [
+      1.0,
+      1.0,
+      -1.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      1.0,
+      1.0,
+      -2.0
+     ]
+    ],
+    "bit.w2": 2.0
+   }
+  }
+ },
+ "fixed": {
+  "bit.comb": [
+   [
+    1.0,
+    1.0,
+    -1.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    -2.0
+   ]
+  ],
+  "bit.w2": 2.0,
+  "bit.wd": 0.03125,
+  "bit.wn": 0.0,
+  "bit.wu": 32.0
+ },
+ "init": {
+  "bit.wu": 1.8927823720230903,
+  "bit.wn": 1.457760809027953,
+  "bit.wd": 0.44721860725378926,
+  "bit.comb": [
+   [
+    -2.744073073969111,
+    -1.7705500703973336,
+    1.008109180601276
+   ],
+   [
+    0.8456997818813285,
+    0.05714405216408065,
+    0.22583528761586685
+   ],
+   [
+    0.5804216803774713,
+    -0.6116605413264544,
+    0.01772304390861237
+   ]
+  ],
+  "bit.w2": 0.1322085092254825
+ },
+ "log": [
+  {
+   "t": 23.7,
+   "msg": "bit: log polish raised the loss; reverted",
+   "before": 9.052448481236468e-31,
+   "after": 0.8858828385536623
+  },
+  {
+   "t": 23.7,
+   "msg": "bit: restart 0 continuous done",
+   "loss": 9.052448481236468e-31,
+   "exact_without_snap": true
+  },
+  {
+   "t": 32.4,
+   "msg": "bit: snap-refit (rooted DFS) found",
+   "tries": 285
+  },
+  {
+   "t": 32.5,
+   "msg": "bit: snap-refit (DFS) exact",
+   "tries": 285
+  },
+  {
+   "t": 32.5,
+   "msg": "bit: restart 0 CEGIS round 0",
+   "ste_loss": 4.5481964615923815e-06,
+   "exact": true
+  },
+  {
+   "t": 32.5,
+   "msg": "UNIT bit: exact=True restarts=1"
+  }
+ ]
+}

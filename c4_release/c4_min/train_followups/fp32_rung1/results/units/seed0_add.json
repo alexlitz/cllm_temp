@@ -1,0 +1,84 @@
+{
+ "units": {
+  "add": {
+   "unit": "add",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "snap_refit_tries": 13,
+   "wall_s": 147.9,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 1.330545046286137e-05,
+     "loss_before_polish": 1.858951386503962e-05,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 13
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 4.644145461331206e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "add.wa": 32.0,
+    "add.wb": 32.0,
+    "add.wc": 32.0,
+    "add.wd": 0.03125,
+    "add.mb": 256.0,
+    "add.rad": 256.0
+   }
+  }
+ },
+ "fixed": {
+  "add.mb": 256.0,
+  "add.rad": 256.0,
+  "add.wa": 32.0,
+  "add.wb": 32.0,
+  "add.wc": 32.0,
+  "add.wd": 0.03125
+ },
+ "init": {
+  "add.wa": -2.142225559216189,
+  "add.wb": -0.7101752402594476,
+  "add.wc": 1.7445722017360752,
+  "add.wd": 0.03712282589678095,
+  "add.mb": -0.28877948209863796,
+  "add.rad": -0.1338381217718185
+ },
+ "log": [
+  {
+   "t": 98.2,
+   "msg": "add: restart 0 continuous done",
+   "loss": 1.330545046286137e-05,
+   "exact_without_snap": false
+  },
+  {
+   "t": 147.9,
+   "msg": "add: snap-refit (rooted DFS) found",
+   "tries": 13
+  },
+  {
+   "t": 147.9,
+   "msg": "add: snap-refit (DFS) exact",
+   "tries": 13
+  },
+  {
+   "t": 148.0,
+   "msg": "add: restart 0 CEGIS round 0",
+   "ste_loss": 4.644145461331206e-05,
+   "exact": true
+  },
+  {
+   "t": 148.0,
+   "msg": "UNIT add: exact=True restarts=1"
+  }
+ ]
+}
