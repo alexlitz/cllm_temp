@@ -3,21 +3,23 @@
   "cmp": {
    "unit": "cmp",
    "exact": true,
-   "rounds": 2,
-   "wall_s": 106.0,
+   "restarts_used": 1,
+   "rounds": 3,
+   "wall_s": 57.1,
    "cont_exact": false,
    "hist": [
     {
-     "phase": "A",
-     "loss": 1.544089912237433
+     "phase": "A-restart0",
+     "loss": 1.544089912237433,
+     "exact_without_snap": false
     },
     {
-     "phase": "snap_refit0",
+     "phase": "r0-snap_refit0",
      "ok": true,
-     "tries": 64
+     "tries": 143
     },
     {
-     "phase": "cegis0",
+     "phase": "r0-cegis0",
      "ste_loss": 9.27183363172743e-07,
      "snapped": true,
      "exact": true
@@ -27,16 +29,18 @@
   "shift": {
    "unit": "shift",
    "exact": true,
-   "rounds": 1,
-   "wall_s": 20.3,
+   "restarts_used": 1,
+   "rounds": 2,
+   "wall_s": 16.1,
    "cont_exact": false,
    "hist": [
     {
-     "phase": "A",
-     "loss": 107778920025.74883
+     "phase": "A-restart0",
+     "loss": 107778920025.74883,
+     "exact_without_snap": false
     },
     {
-     "phase": "cegis0",
+     "phase": "r0-cegis0",
      "ste_loss": 0.0,
      "snapped": true,
      "exact": true
@@ -66,7 +70,7 @@
   ],
   "cmp.gt": [
    1.0,
-   0.0
+   -0.25
   ],
   "cmp.combo": [
    [
@@ -176,41 +180,46 @@
  },
  "log": [
   {
-   "t": 81.5,
-   "msg": "cmp: continuous Adam done",
+   "t": 35.6,
+   "msg": "cmp: restart 0 continuous done",
    "loss": 1.544089912237433,
    "exact_without_snap": false
   },
   {
-   "t": 105.6,
-   "msg": "cmp: snap-refit (DFS) exact",
-   "tries": 64
+   "t": 56.6,
+   "msg": "cmp: snap-refit (rooted DFS) found",
+   "tries": 143
   },
   {
-   "t": 106.1,
-   "msg": "cmp: CEGIS round 0",
+   "t": 56.9,
+   "msg": "cmp: snap-refit (DFS) exact",
+   "tries": 143
+  },
+  {
+   "t": 57.1,
+   "msg": "cmp: restart 0 CEGIS round 0",
    "ste_loss": 9.27183363172743e-07,
    "exact": true
   },
   {
-   "t": 106.1,
-   "msg": "UNIT cmp: exact=True rounds=2"
+   "t": 57.1,
+   "msg": "UNIT cmp: exact=True rounds=3"
   },
   {
-   "t": 126.2,
-   "msg": "shift: continuous Adam done",
+   "t": 70.1,
+   "msg": "shift: restart 0 continuous done",
    "loss": 107778920025.74883,
    "exact_without_snap": false
   },
   {
-   "t": 126.4,
-   "msg": "shift: CEGIS round 0",
+   "t": 73.2,
+   "msg": "shift: restart 0 CEGIS round 0",
    "ste_loss": 0.0,
    "exact": true
   },
   {
-   "t": 126.4,
-   "msg": "UNIT shift: exact=True rounds=1"
+   "t": 73.2,
+   "msg": "UNIT shift: exact=True rounds=2"
   }
  ]
 }

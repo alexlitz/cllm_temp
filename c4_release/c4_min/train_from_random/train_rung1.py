@@ -328,7 +328,7 @@ def adam_fit(P, names, loss_fn, steps, lr, ste_bits=None, tol=float("-inf"), eve
     return float(L)
 
 
-def greedy_snap(P, names, exact_fn, tag):
+def greedy_snap(P, names, exact_fn, tag, coarse_init=False):
     """move every free (non-continuous) weight to its coarsest exact candidate."""
     order = []
     for k in names:
@@ -338,7 +338,16 @@ def greedy_snap(P, names, exact_fn, tag):
     th = P.values(names)
     # STE grid as fallback
     for k in order:
-        th[k] = snap_bits(th[k], 8) if th[k].ndim else snap_bits(th[k], 8)
+        if coarse_init:
+            # start from the coarsest candidate within 2% (routing / offsets)
+            flat = th[k].reshape(-1).clone()
+            for i in range(flat.numel()):
+                x = float(flat[i])
+                c = next((c for c in candidates(x) if abs(c - x) <= 0.02 * max(1.0, abs(x))), None)
+                flat[i] = c if c is not None else float(snap_bits(torch.tensor(x, dtype=DT), 8))
+            th[k] = flat.reshape(th[k].shape)
+        else:
+            th[k] = snap_bits(th[k], 8)
     if not exact_fn(th):
         return False
     for k in order:
@@ -691,7 +700,35 @@ def u_cam():
 SKIP_SNAP = {"add": 1e-3, "div": 1e-3, "mul": 1e-3, "bit": 1e-3}
 RESTARTS = {"add": 12, "div": 12, "mul": 4, "bit": 4, "cmp": 4}
 
-UNITS = {"dec": u_dec, "add": u_add, "mul": u_mul, "bit": u_bit, "cmp": u_cmp,
+def u_byte():
+    """the LC / SC byte fold: x mod b256 and the signed-char threshold b128."""
+    names = ["frame.b256", "frame.b128"]
+    rng = np.random.default_rng(18)
+    x = torch.tensor(list(rng.integers(0, 1 << 32, 20000)) + list(range(0, 1024)) +
+                     [2 ** 32 - 1, 2 ** 31, 2 ** 31 - 1], dtype=DT)
+    q = torch.floor(x / 256)
+    r = x - 256 * q
+    y = torch.where(r >= 128, 1.0, -1.0)
+
+    def loss(th):
+        # teacher-forced quotient: the modulus is a linear regression; the sign
+        # threshold a hinge on the exact low byte
+        l1 = (((x - th["frame.b256"] * q) - r) / 256) ** 2
+        l2 = F.relu(0.25 - y * (r - th["frame.b128"] + 0.5))
+        return l1.mean() + l2.mean()
+
+    def exact(th):
+        xs = torch.cat([x, torch.arange(0, 1 << 20, dtype=DT)])
+        b = xs - th["frame.b256"] * torch.floor(xs / th["frame.b256"])
+        s_ = torch.where(b >= th["frame.b128"], b - th["frame.b256"], b)
+        xi = xs.to(torch.int64)
+        want_b = (xi & 0xFF).to(DT)
+        want_s = torch.where(want_b >= 128, want_b - 256, want_b)
+        return bool((b == want_b).all() and (s_ == want_s).all())
+    return names, loss, exact, None
+
+
+UNITS = {"byte": u_byte, "dec": u_dec, "add": u_add, "mul": u_mul, "bit": u_bit, "cmp": u_cmp,
          "shift": u_shift, "div": u_div, "cam": u_cam}
 
 
@@ -783,9 +820,20 @@ def lbfgs_polish(P, names, loss):
 # --------------------------------------------------------------------------- #
 # stage 2: composed step (routing + framing), units frozen
 # --------------------------------------------------------------------------- #
-FRAME = ["frame.pc_inc", "frame.stride", "frame.lev", "frame.jsr_inc", "frame.b256",
-         "frame.b128"]
+FRAME = ["frame.pc_inc", "frame.stride", "frame.lev", "frame.jsr_inc"]
 ROUTE = [f"route.{c}" for c in T.CHANNELS]
+
+
+def coarse_near(x):
+    """0 if |x| < 0.02; else the nearest power of two or integer within 5%."""
+    if abs(x) < 0.02:
+        return 0.0
+    sg = math.copysign(1.0, x)
+    l2 = math.log2(abs(x))
+    for c in (sg * 2.0 ** math.floor(l2), sg * 2.0 ** math.ceil(l2), float(round(x))):
+        if c != 0 and abs(c - x) <= 0.05 * abs(x):
+            return c
+    return None
 
 
 def stage2(P, mask, n_train=6000, seed=0, max_rounds=8):
@@ -808,13 +856,33 @@ def stage2(P, mask, n_train=6000, seed=0, max_rounds=8):
         full = {**{k: v for k, v in frozen.items()}, **th}
         return TE.lanes_for(full, data["S"])
 
+    mode = {"abs": False}
+    lam = {"l1": 1e-3}
+
     def loss(th):
+        # phase 1: squared error normalised per sample by (1 + |target| + max |lane|)
+        # (learns the routing coefficients; a plain relative loss is dominated by
+        # the huge-lane rows, measured to diverge);
+        # phase 2: log(1 + |error|) with the routing frozen — sensitive to the small
+        # offsets (stride 4 next to SP ~ 2^22 is invisible to a relative loss)
         L = lanes(th)
         out = T.route(th, data["oh"], L, mask)
         tot = 0.0
         for c in T.CHANNELS:
             t = data["tgt"][c]
-            tot = tot + (((out[c] - t) / (1 + t.abs())) ** 2).mean()
+            if mode["abs"]:
+                tot = tot + torch.log1p((out[c] - t).abs()).mean()
+            else:
+                # symmetric relative error with a bounded normaliser (an unbounded
+                # |out| term lets a runaway offset escape to a flat loss; a
+                # max-|lane| term drowns the 0/1 compare lanes)
+                sc = 1 + t.abs() + torch.minimum(out[c].detach().abs(), 4 * t.abs() + 256)
+                tot = tot + (((out[c] - t) / sc) ** 2).mean()
+        if mask is None and lam["l1"]:
+            # unmasked: L1 sparsity prior on the routing (the lane bank is
+            # collinear, e.g. bz_t + bnz_t == pc_next + imm, so the exact
+            # solutions form an affine set; L1 prefers the sparse member)
+            tot = tot + lam["l1"] * sum(th[k].abs().sum() for k in ROUTE) / T.NUM_OPS
         return tot
 
     def exact_on(th, S, ref):
@@ -838,23 +906,72 @@ def stage2(P, mask, n_train=6000, seed=0, max_rounds=8):
 
     hist = []
     L1 = adam_fit(P, names, loss, 1500, 0.05, tag="stage2")
-    L2 = adam_fit(P, names, loss, 1500, 0.005, tag="stage2")
+    lam["l1"] *= 0.1
+    L1 = adam_fit(P, names, loss, 1000, 0.005, tag="stage2")
+    # progressive snapping: routing coefficients first (coarsest dyadic within 5%),
+    # frozen; then the framing offsets are trained against the absolute loss
+    def snap_routes():
+        for k in ROUTE:
+            w = P.w(k).detach().reshape(-1).clone()
+            m = torch.zeros(w.numel(), dtype=torch.bool)
+            for i in range(w.numel()):
+                x = float(w[i])
+                c = coarse_near(x)
+                if c is not None:
+                    w[i] = c
+                    m[i] = True
+            if mask is not None:
+                w = w * mask[k].reshape(-1)          # outside the mask: structurally 0
+                m = m | (mask[k].reshape(-1) == 0)
+            P.efix[k] = (m.reshape(P.u[k].shape), w.reshape(P.u[k].shape))
+    snap_routes()
+    mode["abs"] = True
+    L2 = adam_fit(P, names, loss, 1500, 0.03, tag="stage2")
+    L2 = adam_fit(P, names, loss, 800, 0.003, tag="stage2")
+    log("stage2: routing entries snapped before the offset phase",
+        snapped={k: int(P.efix[k][0].sum()) for k in ROUTE})
     log("stage2: continuous Adam done", loss=L2,
         exact_without_snap=float(exact_on(P.values(names), Sc, refc).mean()))
     ok = False
     for rnd in range(max_rounds):
         saved = dict(P.fixed)
         Ls = adam_fit(P, names, loss, 1000, 0.002, ste_bits=8, tag="stage2")
-        snapped = greedy_snap(P, names, exact, "stage2")
+        snapped = greedy_snap(P, names, exact, "stage2", coarse_init=True)
         ok_c = exact_on(P.values(names), Sc, refc) if snapped else np.zeros(1, bool)
         ok = snapped and bool(ok_c.all())
         hist.append(dict(round=rnd, ste_loss=Ls, snapped=snapped,
                          heldout_exact=float(ok_c.mean())))
+        vv = P.values(names)
+        diag = {k: float(vv[k]) for k in FRAME}
+        if not snapped:
+            th8 = {k: (torch.tensor([coarse_near(float(x)) if coarse_near(float(x)) is not None
+                                     else float(x) for x in vv[k].reshape(-1)],
+                                    dtype=DT).reshape(vv[k].shape)) for k in names}
+            okv = exact_on(th8, data["S"], ref)
+            diag["coarse_train_exact"] = float(okv.mean())
+            diag["failing_ops"] = sorted({isa.NAMES.get(int(o), int(o))
+                                          for o in data["S"]["op"][~okv]})[:12]
+            diag["coarse_frame"] = {k: float(th8[k]) for k in FRAME}
         log(f"stage2: CEGIS round {rnd}", ste_loss=Ls, snapped=snapped,
-            heldout=float(ok_c.mean()))
+            heldout=float(ok_c.mean()), **diag)
         if ok:
             break
         P.fixed = saved
+        if not snapped:
+            # block-coordinate alternation: freeze the framing offsets at their
+            # coarse values (e.g. stride exactly 4, so LEV's memory reads hit), then
+            # re-learn the routing with the relative loss and re-snap it
+            for k in FRAME:
+                c = coarse_near(float(P.values([k])[k]))
+                if c is not None:
+                    P.fixed[k] = torch.tensor(c, dtype=DT)
+            for k in ROUTE:
+                P.efix.pop(k, None)
+            mode["abs"] = False
+            adam_fit(P, names, loss, 1000, 0.01, tag="stage2")
+            snap_routes()
+            mode["abs"] = True
+            continue
         # counterexamples: failing held-out states join the training set
         if snapped:
             bad = np.where(~ok_c)[0]
@@ -899,7 +1016,7 @@ def main():
                 rep["units"].update(d["units"])
         args.units = ""
     # stage 1 (fold is trained inside cmp; shift's exact check needs fold)
-    order = ["dec", "add", "mul", "bit", "cmp", "shift", "div", "cam"]
+    order = ["dec", "add", "mul", "bit", "cmp", "shift", "div", "cam", "byte"]
     for u in order:
         if u not in args.units.split(","):
             continue
@@ -910,7 +1027,9 @@ def main():
         log(f"UNIT {u}: exact={r['exact']} rounds={r['rounds']}")
     if args.stage == "1":
         us = [u for u in order if u in args.units.split(",")]
-        keys = [k for k in P.fixed if T.UNIT_OF(k) in us or (k.startswith("fold.") and "cmp" in us)]
+        keys = sorted({n for u in us for n in UNITS[u]()[0]} | (
+            {"fold.sign", "fold.fold"} if "cmp" in us else set()))
+        keys = [k for k in keys if k in P.fixed]
         json.dump(dict(units=rep["units"], fixed={k: P.fixed[k].numpy().tolist() for k in keys},
                        init={k: P.init[k].numpy().tolist() for k in P.init if T.UNIT_OF(k) in us},
                        log=LOG),

@@ -5,7 +5,7 @@
    "exact": true,
    "restarts_used": 5,
    "rounds": 8,
-   "wall_s": 826.5,
+   "wall_s": 470.8,
    "cont_exact": false,
    "hist": [
     {
@@ -120,55 +120,55 @@
  },
  "log": [
   {
-   "t": 277.6,
+   "t": 131.5,
    "msg": "div: restart 0 continuous done",
    "loss": 0.024100328877775867,
    "exact_without_snap": false
   },
   {
-   "t": 397.2,
+   "t": 202.1,
    "msg": "div: restart 1 continuous done",
    "loss": 0.4962343438230909,
    "exact_without_snap": false
   },
   {
-   "t": 499.6,
+   "t": 259.0,
    "msg": "div: restart 2 continuous done",
    "loss": 0.49663003798700883,
    "exact_without_snap": false
   },
   {
-   "t": 552.5,
+   "t": 308.0,
    "msg": "div: restart 3 continuous done",
    "loss": 1000000.0,
    "exact_without_snap": false
   },
   {
-   "t": 668.5,
+   "t": 382.1,
    "msg": "div: restart 4 continuous done",
    "loss": 2.3384865011313477e-15,
    "exact_without_snap": false
   },
   {
-   "t": 699.5,
+   "t": 406.8,
    "msg": "div: restart 4 CEGIS round 0",
    "ste_loss": 3.600211014006551e-06,
    "exact": false
   },
   {
-   "t": 778.9,
+   "t": 439.9,
    "msg": "div: restart 4 CEGIS round 1",
    "ste_loss": 0.003887071459975826,
    "exact": false
   },
   {
-   "t": 826.5,
+   "t": 470.8,
    "msg": "div: restart 4 CEGIS round 2",
    "ste_loss": 1.0803279215101647e-05,
    "exact": true
   },
   {
-   "t": 826.5,
+   "t": 470.8,
    "msg": "UNIT div: exact=True rounds=8"
   }
  ]

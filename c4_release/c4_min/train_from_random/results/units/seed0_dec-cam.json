@@ -3,16 +3,18 @@
   "dec": {
    "unit": "dec",
    "exact": true,
-   "rounds": 1,
-   "wall_s": 52.9,
+   "restarts_used": 1,
+   "rounds": 2,
+   "wall_s": 14.3,
    "cont_exact": true,
    "hist": [
     {
-     "phase": "A",
-     "loss": 5.474588088527632e-06
+     "phase": "A-restart0",
+     "loss": 5.474588088527632e-06,
+     "exact_without_snap": true
     },
     {
-     "phase": "cegis0",
+     "phase": "r0-cegis0",
      "ste_loss": 0.000407718031201168,
      "snapped": true,
      "exact": true
@@ -22,16 +24,18 @@
   "cam": {
    "unit": "cam",
    "exact": true,
-   "rounds": 1,
-   "wall_s": 2.6,
+   "restarts_used": 1,
+   "rounds": 2,
+   "wall_s": 8.9,
    "cont_exact": true,
    "hist": [
     {
-     "phase": "A",
-     "loss": 0.0
+     "phase": "A-restart0",
+     "loss": 0.0,
+     "exact_without_snap": true
     },
     {
-     "phase": "cegis0",
+     "phase": "r0-cegis0",
      "ste_loss": 0.0,
      "snapped": true,
      "exact": true
@@ -85,14 +89,14 @@
   "cam.wm": [
    1.0,
    1.0,
+   2.0,
    1.0,
    1.0,
    1.0,
    1.0,
-   1.0,
-   1.0
+   2.0
   ],
-  "cam.tc": 7.75,
+  "cam.tc": 9.0,
   "cam.wv": 1.0
  },
  "init": {
@@ -153,36 +157,36 @@
  },
  "log": [
   {
-   "t": 47.5,
-   "msg": "dec: continuous Adam done",
+   "t": 11.9,
+   "msg": "dec: restart 0 continuous done",
    "loss": 5.474588088527632e-06,
    "exact_without_snap": true
   },
   {
-   "t": 52.9,
-   "msg": "dec: CEGIS round 0",
+   "t": 14.3,
+   "msg": "dec: restart 0 CEGIS round 0",
    "ste_loss": 0.000407718031201168,
    "exact": true
   },
   {
-   "t": 52.9,
-   "msg": "UNIT dec: exact=True rounds=1"
+   "t": 14.3,
+   "msg": "UNIT dec: exact=True rounds=2"
   },
   {
-   "t": 55.5,
-   "msg": "cam: continuous Adam done",
+   "t": 20.4,
+   "msg": "cam: restart 0 continuous done",
    "loss": 0.0,
    "exact_without_snap": true
   },
   {
-   "t": 55.5,
-   "msg": "cam: CEGIS round 0",
+   "t": 23.3,
+   "msg": "cam: restart 0 CEGIS round 0",
    "ste_loss": 0.0,
    "exact": true
   },
   {
-   "t": 55.5,
-   "msg": "UNIT cam: exact=True rounds=1"
+   "t": 23.3,
+   "msg": "UNIT cam: exact=True rounds=2"
   }
  ]
 }
