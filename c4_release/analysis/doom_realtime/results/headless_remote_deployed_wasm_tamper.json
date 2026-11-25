@@ -1,0 +1,303 @@
+{
+ "page": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html",
+ "workers": 6,
+ "started": "2026-11-25T02:24:54",
+ "runs": {
+  "tamper_title_boot@0": {
+   "url": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html?mode=title&workers=3&steps=2000000&tamper=boot@0&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": null,
+    "done": true,
+    "rejected": {
+     "round": 0,
+     "acceptedSteps": 0,
+     "check": "C0_boot",
+     "seg": 0,
+     "step": 0
+    },
+    "summary": {
+     "drafted": 262144,
+     "accepted": 0,
+     "frames": 0,
+     "wallMs": 63.70000076293945,
+     "acceptedPerS": 0,
+     "ioSteps": 0,
+     "draftMs": 34.60000038146973,
+     "rejected": {
+      "round": 0,
+      "acceptedSteps": 0,
+      "check": "C0_boot",
+      "seg": 0,
+      "step": 0
+     },
+     "haltVerified": false,
+     "stdoutBytes": 0,
+     "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "textTail": "",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "loading program, doom1.wad and palette\u2026\nHALT verified: false \u00b7 verified stdout 0 bytes, sha256 e3b0c44298fc1c14\u2026 != reference f2a03561\ndone: 0 steps accepted in 0.1 s",
+   "caption": "What runs here. An untrusted interpreter (the draft, compiled to WebAssembly) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build). A step counts only if it passes the sound speculation rule C0\u2013C7 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.9,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_reg@3000000": {
+   "url": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=4000000&tamper=reg@3000000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": {
+     "drafted": 4000000,
+     "accepted": 2883584,
+     "frames": 0,
+     "wallMs": 441,
+     "acceptedPerS": 6538739.229024943,
+     "ioSteps": 10,
+     "draftMs": 267.8000030517578,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": {
+     "round": 11,
+     "acceptedSteps": 3000000,
+     "check": "C1_step_regs",
+     "seg": 14,
+     "step": 116416
+    },
+    "summary": {
+     "drafted": 4000000,
+     "accepted": 3000000,
+     "frames": 0,
+     "wallMs": 441.3999996185303,
+     "acceptedPerS": 6796556.417291981,
+     "ioSteps": 10,
+     "draftMs": 267.8000030517578,
+     "rejected": {
+      "round": 11,
+      "acceptedSteps": 3000000,
+      "check": "C1_step_regs",
+      "seg": 14,
+      "step": 116416
+     },
+     "haltVerified": false,
+     "stdoutBytes": 110,
+     "stdoutSha256": "7dcfa347c97ab14ecaaf8870c477e1904896ce9d1f303231a148bffebc21b2d4",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 3 verifier threads \u00b7 cells: sel\naccepted 2,883,584 / drafted 4,000,000 machine steps \u00b7 6.54M accepted steps/s \u00b7 I/O steps executed by lanes 10\nframes verified 0 \u00b7 wall 0.4 s\n\ndone: 3,000,000 steps accepted in 0.4 s",
+   "caption": "What runs here. An untrusted interpreter (the draft, compiled to WebAssembly) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build). A step counts only if it passes the sound speculation rule C0\u2013C7 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.2,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_mem@2000000": {
+   "url": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=4000000&tamper=mem@2000000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": {
+     "drafted": 4000000,
+     "accepted": 1835008,
+     "frames": 0,
+     "wallMs": 355.5,
+     "acceptedPerS": 5161766.526019691,
+     "ioSteps": 10,
+     "draftMs": 169.69999885559082,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": {
+     "round": 7,
+     "acceptedSteps": 2007040,
+     "check": "C3_seam_mem",
+     "seg": 20,
+     "step": 172032
+    },
+    "summary": {
+     "drafted": 4000000,
+     "accepted": 2007040,
+     "frames": 0,
+     "wallMs": 356.1000003814697,
+     "acceptedPerS": 5636169.609238899,
+     "ioSteps": 10,
+     "draftMs": 169.69999885559082,
+     "rejected": {
+      "round": 7,
+      "acceptedSteps": 2007040,
+      "check": "C3_seam_mem",
+      "seg": 20,
+      "step": 172032
+     },
+     "haltVerified": false,
+     "stdoutBytes": 110,
+     "stdoutSha256": "7dcfa347c97ab14ecaaf8870c477e1904896ce9d1f303231a148bffebc21b2d4",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 3 verifier threads \u00b7 cells: sel\naccepted 1,835,008 / drafted 4,000,000 machine steps \u00b7 5.16M accepted steps/s \u00b7 I/O steps executed by lanes 10\nframes verified 0 \u00b7 wall 0.4 s\n\ndone: 2,007,040 steps accepted in 0.4 s",
+   "caption": "What runs here. An untrusted interpreter (the draft, compiled to WebAssembly) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build). A step counts only if it passes the sound speculation rule C0\u2013C7 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.4,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_memnew@2000000": {
+   "url": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=4000000&tamper=memnew@2000000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": {
+     "drafted": 4000000,
+     "accepted": 1835008,
+     "frames": 0,
+     "wallMs": 363.70000076293945,
+     "acceptedPerS": 5045389.0463312445,
+     "ioSteps": 10,
+     "draftMs": 208.50000190734863,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": {
+     "round": 7,
+     "acceptedSteps": 2007040,
+     "check": "C3_seam_mem",
+     "seg": 20,
+     "step": 172032
+    },
+    "summary": {
+     "drafted": 4000000,
+     "accepted": 2007040,
+     "frames": 0,
+     "wallMs": 364.1000003814697,
+     "acceptedPerS": 5512331.7712090425,
+     "ioSteps": 10,
+     "draftMs": 208.50000190734863,
+     "rejected": {
+      "round": 7,
+      "acceptedSteps": 2007040,
+      "check": "C3_seam_mem",
+      "seg": 20,
+      "step": 172032
+     },
+     "haltVerified": false,
+     "stdoutBytes": 110,
+     "stdoutSha256": "7dcfa347c97ab14ecaaf8870c477e1904896ce9d1f303231a148bffebc21b2d4",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 3 verifier threads \u00b7 cells: sel\naccepted 1,835,008 / drafted 4,000,000 machine steps \u00b7 5.05M accepted steps/s \u00b7 I/O steps executed by lanes 10\nframes verified 0 \u00b7 wall 0.4 s\n\ndone: 2,007,040 steps accepted in 0.4 s",
+   "caption": "What runs here. An untrusted interpreter (the draft, compiled to WebAssembly) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build). A step counts only if it passes the sound speculation rule C0\u2013C7 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.3,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_title_out@100": {
+   "url": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html?mode=title&workers=3&steps=2000000&tamper=out@100&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": null,
+    "done": true,
+    "rejected": {
+     "round": 0,
+     "acceptedSteps": 8192,
+     "check": "C3_seam_io",
+     "seg": 0,
+     "step": 8192
+    },
+    "summary": {
+     "drafted": 262144,
+     "accepted": 8192,
+     "frames": 0,
+     "wallMs": 83,
+     "acceptedPerS": 98698.79518072288,
+     "ioSteps": 0,
+     "draftMs": 40.39999961853027,
+     "rejected": {
+      "round": 0,
+      "acceptedSteps": 8192,
+      "check": "C3_seam_io",
+      "seg": 0,
+      "step": 8192
+     },
+     "haltVerified": false,
+     "stdoutBytes": 0,
+     "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "textTail": "",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "loading program, doom1.wad and palette\u2026\nHALT verified: false \u00b7 verified stdout 0 bytes, sha256 e3b0c44298fc1c14\u2026 != reference f2a03561\ndone: 8,192 steps accepted in 0.1 s",
+   "caption": "What runs here. An untrusted interpreter (the draft, compiled to WebAssembly) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build). A step counts only if it passes the sound speculation rule C0\u2013C7 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 1.3,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_inbyte@20000": {
+   "url": "https://alexlitzenberger.com:18443/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=2000000&tamper=inbyte@20000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": null,
+    "done": true,
+    "rejected": {
+     "round": 0,
+     "acceptedSteps": 16384,
+     "check": "C3_seam_io",
+     "seg": 1,
+     "step": 16384
+    },
+    "summary": {
+     "drafted": 262144,
+     "accepted": 16384,
+     "frames": 0,
+     "wallMs": 71.5999984741211,
+     "acceptedPerS": 228826.8205190226,
+     "ioSteps": 0,
+     "draftMs": 20.100000381469727,
+     "rejected": {
+      "round": 0,
+      "acceptedSteps": 16384,
+      "check": "C3_seam_io",
+      "seg": 1,
+      "step": 16384
+     },
+     "haltVerified": false,
+     "stdoutBytes": 0,
+     "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "textTail": "",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "loading program, doom1.wad and palette\u2026\ndone: 16,384 steps accepted in 0.1 s",
+   "caption": "What runs here. An untrusted interpreter (the draft, compiled to WebAssembly) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build). A step counts only if it passes the sound speculation rule C0\u2013C7 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 1.3,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  }
+ },
+ "browser_version": "158.0.8127.18",
+ "verdict": "PASS"
+}

@@ -1,0 +1,19 @@
+{
+ "id": "io05b-p1-offset-bank-neural-c188dc7f",
+ "target": "llmvm-qwen2.5-0.5b I/O build (neural, weights sha c188dc7f): input-section offset recovery",
+ "claim": "For every input-section row index i in [0,1024) and every row kind (T_IB data, T_IS stdin, T_IE/T_IEOF flag), given the counting-head value x within 16u of 1/(i+2) (structurally checked: key exactly 0 on the 515 input/BOS ids, exactly -16 on every other id), RMSNorm factors within 4u of 1 and the row's embedding lanes at L0, the I/O build's 2,234 added L0-L3 FFN units leave every ADRB lane within 1e-5 of the exact cos/sin of the row's address nibbles (0x10000+i / 0xC00000+i / 0xE00000+i), the added G_MEME within 1e-5 of 1, and every scratch lane within 1e-4 of 0, for any fp32 summation order (gamma_K bounds, FMA included).",
+ "method": "EXH",
+ "domain": "i in [0,1024) x 3 row kinds, real exported weights (~/c4_runs/io05b/llmvm_qwen05b_io_neural.sparse.npz)",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/feat-05b-io/c4_release/analysis/io_05b/proofs",
+ "cmd": "python3 p1_offset_bank.py --full --mode neural",
+ "threads": 1,
+ "timeout_s": 3600,
+ "mem_gb": 4,
+ "author": "w3-io (claude)",
+ "verdict": "PROVEN",
+ "detail": "mode=neural weights sha c188dc7f38a1bd26 (npz file sha 230ba38302a5f24b); rows 3072 (i in [0,1024) shard 0/1 x 3 kinds); worst |ADRB err| 7.76e-06, |G_MEME-1| 2.16e-06, |scratch| 7.81e-07; added units L0-3 2234; base G_MEME writers L0-3 {0: 0, 1: 0, 2: 0, 3: 22}; counting head: 515 in-class ids with key exactly 0, all others exactly -16",
+ "exit": 0,
+ "wall_s": 317.0,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/io05b-p1-offset-bank-neural-c188dc7f.log",
+ "finished": "2026-11-24 19:37:27"
+}

@@ -1,0 +1,86 @@
+{
+ "what": "sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) on the shipped fp32 machine from boot: signed-divide translated stream; lanes call the package's own step code; I/O per lane through the serial boundary code + the interactive host rules as checked seam state",
+ "machine": "fp32",
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "commit": "218b8934af2f084469c738da870c4177fb7338b4",
+  "source_sha256_16": {
+   "fp32_limb.py": "cff4d9c3f77cfd8b",
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "5dc2a8dfa98a599f"
+  }
+ },
+ "verifier_git_head": "40f7fb8e07e0a6c65aac01457a75cd1084c9ef33",
+ "image": {
+  "n_code": 574721,
+  "n_data": 35280,
+  "data_base": 65536,
+  "stack_top": 268435456,
+  "mem_size": 269484032,
+  "n_argc": 125,
+  "sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8"
+ },
+ "boot_digest": "32099ee3a21748375f94b5e02f7cab6152023ff973ea2966c9e73a2bb8703b2c",
+ "translated_instructions": 894559,
+ "B": 256,
+ "K": 200,
+ "workers": 2,
+ "rounds": 20,
+ "tamper": "inbyte@3000",
+ "steps_drafted": 1000000,
+ "accepted_steps": 600000,
+ "all_accepted": false,
+ "first_failure": {
+  "round": 11,
+  "window_step": 600000,
+  "check": "C3_seam_io",
+  "lane": 183,
+  "step_in_round": 36800
+ },
+ "io_steps_executed_by_lanes": 0,
+ "verified_stdout_bytes": 0,
+ "draft_stdout_bytes": 110,
+ "verified_stdout_equals_draft": false,
+ "frames_verified": 0,
+ "frames_equal_committed": 0,
+ "frames_with_committed_reference": 0,
+ "frames": [],
+ "wall_s": 205.5141999386251,
+ "draft_s": 7.785657912492752,
+ "accepted_steps_per_s": 2919.506292894527,
+ "draft_steps_per_s": 128441.29696418009,
+ "verify_cpu_s": [
+  167.05680944398046,
+  177.41839508898556
+ ],
+ "worker_peak_rss_mib": [
+  593.8828125,
+  596.2578125
+ ],
+ "main_peak_rss_mib": 875.91796875,
+ "host_start": {
+  "loadavg": [
+   105.00341796875,
+   100.41552734375,
+   91.830078125
+  ],
+  "time": "2026-11-25T01:06:17",
+  "nvidia_smi": [
+   "0, 14804 MiB, 100 %",
+   "1, 19690 MiB, 100 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   105.96630859375,
+   104.93603515625,
+   95.533203125
+  ],
+  "time": "2026-11-25T01:09:43",
+  "nvidia_smi": [
+   "0, 14804 MiB, 100 %",
+   "1, 19358 MiB, 100 %"
+  ]
+ }
+}

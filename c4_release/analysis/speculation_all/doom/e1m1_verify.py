@@ -188,50 +188,56 @@ def draft_ext(dr):
 # --------------------------------------------------------------------------- #
 # lanes: doom_verify.LaneVerifier with the interactive I/O class and host seam state
 # --------------------------------------------------------------------------- #
-class E1LaneVerifier(DV.LaneVerifier):
-    def __init__(self, tcode, B, K):
-        super().__init__(tcode, B, K)
-        base = self.IOcls
+def make_e1_class(base):
+  class E1LaneVerifier(base):
+      def __init__(self, tcode, B, K):
+          super().__init__(tcode, B, K)
+          base = self.IOcls
 
-        class InteractiveIO(base):                       # == common._make_io
-            def dispatch(self, op, ax, imm, mem_shim, pop):
-                if op == READ:
-                    argc = int(imm or 0)
-                    sp = int(self._cur_sp)
+          class InteractiveIO(base):                       # == common._make_io
+              def dispatch(self, op, ax, imm, mem_shim, pop):
+                  if op == READ:
+                      argc = int(imm or 0)
+                      sp = int(self._cur_sp)
 
-                    def arg(i):
-                        return mem_shim.load_int(sp + 8 * (argc - 1 - i), 4) & MASK
-                    if arg(0) == 0:
-                        chunk = self._host.read_stdin(arg(2))
-                        self._vm.mem.io_write_bytes(arg(1), chunk)
-                        return len(chunk)
-                r = super().dispatch(op, ax, imm, mem_shim, pop)
-                if op == PUTCHAR or op == PRTF:
-                    self._host.after_output(self.stdout)
-                return r
-        self.IOcls = InteractiveIO
+                      def arg(i):
+                          return mem_shim.load_int(sp + 8 * (argc - 1 - i), 4) & MASK
+                      if arg(0) == 0:
+                          chunk = self._host.read_stdin(arg(2))
+                          self._vm.mem.io_write_bytes(arg(1), chunk)
+                          return len(chunk)
+                  r = super().dispatch(op, ax, imm, mem_shim, pop)
+                  if op == PUTCHAR or op == PRTF:
+                      self._host.after_output(self.stdout)
+                  return r
+          self.IOcls = InteractiveIO
 
-    def _lane_io(self, b, ext):
-        fds, next_fd, host = ext
-        io, shim = super()._lane_io(b, (fds, next_fd))
-        io._host = LiteHost(host)
-        return io, shim
+      def _lane_io(self, b, ext):
+          fds, next_fd, host = ext
+          io, shim = super()._lane_io(b, (fds, next_fd))
+          io._host = LiteHost(host)
+          return io, shim
 
-    def verify_round(self, pages, start, ext0, states, segs, end_ext):
-        # lanes without I/O keep their seed ext; _io_ext needs the host for lanes with I/O
-        return super().verify_round(pages, start, ext0, states, segs, end_ext)
+      def verify_round(self, pages, start, ext0, states, segs, end_ext):
+          # lanes without I/O keep their seed ext; _io_ext needs the host for lanes with I/O
+          return super().verify_round(pages, start, ext0, states, segs, end_ext)
 
-    @staticmethod
-    def _io_ext(io):
-        fds = tuple(sorted((int(fd), DV.fd_path(f), int(f.tell()))
-                           for fd, f in io._doom_fds.items()))
-        return (fds, int(io._next_fd), io._host.state(io.stdout))
+      @staticmethod
+      def _io_ext(io):
+          fds = tuple(sorted((int(fd), DV.fd_path(f), int(f.tell()))
+                             for fd, f in io._doom_fds.items()))
+          return (fds, int(io._next_fd), io._host.state(io.stdout))
+  return E1LaneVerifier
 
 
-def worker(wid, tcode, B, K, pages0, wad_dir, q_in, q_out):
+E1LaneVerifier = make_e1_class(DV.LaneVerifierFp32 if DV.MACHINE == "fp32" else DV.LaneVerifier)
+
+
+def worker(wid, tcode, B, K, pages0, wad_dir, q_in, q_out, machine="fp64"):
     os.environ["OMP_NUM_THREADS"] = "1"
     DV.WAD_DIR = wad_dir
-    lv = E1LaneVerifier(tcode, B, K)
+    base = DV.LaneVerifierFp32 if machine == "fp32" else DV.LaneVerifier
+    lv = make_e1_class(base)(tcode, B, K)
     pages = {k: bytearray(v) for k, v in pages0.items()}
     t_ver = 0.0
     while True:
@@ -270,6 +276,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=10 ** 10)
     ap.add_argument("--frames", type=int, default=0, help="stop after the draft's frame N")
+    ap.add_argument("--max-draft-wall", type=float, default=0.0,
+                    help="stop DRAFTING after this many seconds (rounds already drafted are "
+                         "still verified); the report counts only whole verified frames")
     ap.add_argument("--B", type=int, default=256)
     ap.add_argument("--K", type=int, default=200)
     ap.add_argument("--workers", type=int, default=4)
@@ -277,8 +286,10 @@ def main():
                     help="inbyte@SEG (wrong pending input at a seam) | drain@SEG (wrong "
                          "frame count at a seam) | sdiv@STEP (wrong AX after the first "
                          "DIV/MOD at or after STEP) | reg@STEP | mem@STEP")
+    ap.add_argument("--machine", choices=("fp64", "fp32"), default="fp64")
     ap.add_argument("--json", required=True)
     a = ap.parse_args()
+    assert a.machine == DV.MACHINE
     a.json = os.path.abspath(a.json)
     from translate_signed import translate_doom_signed
     import run_loop as RL
@@ -288,7 +299,7 @@ def main():
     tcode, _src = translate_doom_signed(code, argc_at)
     os.chdir(C.WAD_DIR)
     # ---- C0: the boot state, built here by the serial runner's own constructor -------
-    vm0, ref0, adapter = C.build(tcode, data, "fp64", hdr["stack_top"])
+    vm0, ref0, adapter = C.build(tcode, data, a.machine, hdr["stack_top"])
     dg_m, dg_r = RL.machine_digest(vm0, adapter), RL.ref_digest(ref0)
     if dg_m != dg_r:
         raise SystemExit(f"C0 REJECT: machine boot {dg_m[:16]} != reference boot {dg_r[:16]}")
@@ -311,7 +322,7 @@ def main():
     ctx = mp.get_context("fork")
     q_out = ctx.Queue()
     qs = [ctx.Queue(maxsize=16) for _ in range(a.workers)]
-    procs = [ctx.Process(target=worker, args=(w, tcode, a.B, a.K, pages0, C.WAD_DIR, qs[w], q_out))
+    procs = [ctx.Process(target=worker, args=(w, tcode, a.B, a.K, pages0, C.WAD_DIR, qs[w], q_out, a.machine))
              for w in range(a.workers)]
     for p in procs:
         p.start()
@@ -338,6 +349,10 @@ def main():
 
     while done < a.steps:
         if a.frames and dr.host.frames >= a.frames:
+            break
+        if a.max_draft_wall and time.time() - t_wall0 > a.max_draft_wall:
+            print(f"draft wall budget {a.max_draft_wall:.0f}s reached at {done:,} steps, "
+                  f"draft frames {dr.host.frames}", flush=True)
             break
         t0 = time.perf_counter()
         _s, states, segs, end_ext, _io = D.run_round(dr, tcode, None, a.B, a.K, a.steps - done)
@@ -429,9 +444,11 @@ def main():
         prev_t = t_v
     rep = dict(
         what="sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) "
-             "on the shipped fp64 machine from boot: signed-divide translated stream; lanes "
-             "call CleverVM.step; I/O per lane through the serial boundary code + the "
+             f"on the shipped {a.machine} machine from boot: signed-divide translated stream; lanes "
+             "call the package's own step code; I/O per lane through the serial boundary code + the "
              "interactive host rules as checked seam state",
+        machine=a.machine, package=DV.package_info(a.machine),
+        verifier_git_head=DV._git_head(),
         image=hdr, boot_digest=dg_m, translated_instructions=len(tcode), B=a.B, K=a.K,
         workers=a.workers, rounds=r, tamper=a.tamper or None,
         steps_drafted=done, accepted_steps=acc, all_accepted=complete,

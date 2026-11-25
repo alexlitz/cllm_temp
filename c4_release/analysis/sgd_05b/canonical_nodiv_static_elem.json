@@ -1,0 +1,258 @@
+{
+ "build": {
+  "variant": "canonical",
+  "canonical_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "nonzero": 915996,
+  "build_seconds": 45.461411237716675,
+  "families": {
+   "embed(tied lm_head)": {
+    "nnz": 611183,
+    "absmin": 6.123234262925839e-17,
+    "absmax": 25165824.0
+   },
+   "q_proj.weight": {
+    "nnz": 4060,
+    "absmin": 0.4425697922706604,
+    "absmax": 6206.9638671875
+   },
+   "k_proj.weight": {
+    "nnz": 183,
+    "absmin": 22.0,
+    "absmax": 20000.0
+   },
+   "v_proj.weight": {
+    "nnz": 308,
+    "absmin": 1.0,
+    "absmax": 1.5
+   },
+   "o_proj.weight": {
+    "nnz": 703,
+    "absmin": 1.0,
+    "absmax": 1.0
+   },
+   "gate_proj.weight": {
+    "nnz": 132197,
+    "absmin": 1.0,
+    "absmax": 35184372088832.0
+   },
+   "up_proj.weight": {
+    "nnz": 37070,
+    "absmin": 0.3333333432674408,
+    "absmax": 1048576.0
+   },
+   "down_proj.weight": {
+    "nnz": 86388,
+    "absmin": 3.0616169246677665e-18,
+    "absmax": 1.0
+   },
+   "input_layernorm.weight": {
+    "nnz": 21504,
+    "absmin": 1048576.0,
+    "absmax": 1048576.0
+   },
+   "post_attention_layernorm.weight": {
+    "nnz": 21504,
+    "absmin": 1048576.0,
+    "absmax": 1048576.0
+   },
+   "final_norm.weight": {
+    "nnz": 896,
+    "absmin": 1048576.0,
+    "absmax": 1048576.0
+   }
+  }
+ },
+ "baseline": {
+  "passed": 28,
+  "n": 28,
+  "seconds": 455.56311678886414,
+  "forwards": 176,
+  "first_bad": {}
+ },
+ "static_elementwise_nodiv28": {
+  "1e-07": {
+   "sigma": 1e-07,
+   "trials": [
+    {
+     "seed": 0,
+     "passed": 0,
+     "weights_changed": 603088,
+     "failed": [
+      "add_0",
+      "add_1",
+      "and_0",
+      "and_1",
+      "eq_0",
+      "eq_1",
+      "ge_0",
+      "ge_1",
+      "gt_0",
+      "gt_1",
+      "le_0",
+      "le_1",
+      "lt_0",
+      "lt_1",
+      "mul_0",
+      "mul_1",
+      "ne_0",
+      "ne_1",
+      "or_0",
+      "or_1",
+      "shl_0",
+      "shl_1",
+      "shr_0",
+      "shr_1",
+      "sub_0",
+      "sub_1",
+      "xor_0",
+      "xor_1"
+     ]
+    },
+    {
+     "seed": 1,
+     "passed": 0,
+     "weights_changed": 603995,
+     "failed": [
+      "add_0",
+      "add_1",
+      "and_0",
+      "and_1",
+      "eq_0",
+      "eq_1",
+      "ge_0",
+      "ge_1",
+      "gt_0",
+      "gt_1",
+      "le_0",
+      "le_1",
+      "lt_0",
+      "lt_1",
+      "mul_0",
+      "mul_1",
+      "ne_0",
+      "ne_1",
+      "or_0",
+      "or_1",
+      "shl_0",
+      "shl_1",
+      "shr_0",
+      "shr_1",
+      "sub_0",
+      "sub_1",
+      "xor_0",
+      "xor_1"
+     ]
+    },
+    {
+     "seed": 2,
+     "passed": 0,
+     "weights_changed": 602962,
+     "failed": [
+      "add_0",
+      "add_1",
+      "and_0",
+      "and_1",
+      "eq_0",
+      "eq_1",
+      "ge_0",
+      "ge_1",
+      "gt_0",
+      "gt_1",
+      "le_0",
+      "le_1",
+      "lt_0",
+      "lt_1",
+      "mul_0",
+      "mul_1",
+      "ne_0",
+      "ne_1",
+      "or_0",
+      "or_1",
+      "shl_0",
+      "shl_1",
+      "shr_0",
+      "shr_1",
+      "sub_0",
+      "sub_1",
+      "xor_0",
+      "xor_1"
+     ]
+    },
+    {
+     "seed": 3,
+     "passed": 0,
+     "weights_changed": 603686,
+     "failed": [
+      "add_0",
+      "add_1",
+      "and_0",
+      "and_1",
+      "eq_0",
+      "eq_1",
+      "ge_0",
+      "ge_1",
+      "gt_0",
+      "gt_1",
+      "le_0",
+      "le_1",
+      "lt_0",
+      "lt_1",
+      "mul_0",
+      "mul_1",
+      "ne_0",
+      "ne_1",
+      "or_0",
+      "or_1",
+      "shl_0",
+      "shl_1",
+      "shr_0",
+      "shr_1",
+      "sub_0",
+      "sub_1",
+      "xor_0",
+      "xor_1"
+     ]
+    },
+    {
+     "seed": 4,
+     "passed": 0,
+     "weights_changed": 602737,
+     "failed": [
+      "add_0",
+      "add_1",
+      "and_0",
+      "and_1",
+      "eq_0",
+      "eq_1",
+      "ge_0",
+      "ge_1",
+      "gt_0",
+      "gt_1",
+      "le_0",
+      "le_1",
+      "lt_0",
+      "lt_1",
+      "mul_0",
+      "mul_1",
+      "ne_0",
+      "ne_1",
+      "or_0",
+      "or_1",
+      "shl_0",
+      "shl_1",
+      "shr_0",
+      "shr_1",
+      "sub_0",
+      "sub_1",
+      "xor_0",
+      "xor_1"
+     ]
+    }
+   ],
+   "mean_pass": 0.0,
+   "all_frac": 0.0
+  },
+  "width_all_seeds": 0.0
+ }
+}
