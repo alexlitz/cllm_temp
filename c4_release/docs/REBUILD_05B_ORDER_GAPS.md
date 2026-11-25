@@ -92,7 +92,67 @@ This closes the MUL column-digit item that PROOF_COMPLETE_ALL §3 lists as OPEN 
 
 ## 2. Gap 3 — "prompt-row interval blow-up": certifier looseness, and mostly already gone on v4
 
-@@GAP3@@
+### 2.1 Which programs, and what fails
+
+On v2 (`ca-cif-c88-short-*-r3`), 11 short corpus88 programs fail from position 0 (151, 325, 326, 425,
+426, 476, 525, 875, 901, 1029, 1030). On v4 (3528187f, old certifier):
+
+* **151 (div_1)** is certified: 176/176 positions, min margin 6.5e6.
+* **875 (expr_mod_0)** fails only at row 296, which is a memory read (§3).
+* **425 (if_var_0)** still fails at every position. So do 550/551 (func_identity), at 44 positions
+  from 56 — those are all memory reads (STK rows).
+
+The divide part of the v2 class (2^45-gain divide gates on prompt rows) is gone with the v4 divide.
+The rest was localised on 425.
+
+### 2.2 Localisation (425, `inf_rows` in this doc's tools; v4 + mul)
+
+* **Where it starts.** Row 97 is a MIN token in the prompt, the start of record 12. There, the L2 head
+  7 `fetch_imm` (the instruction-fetch CAM for the immediate: q = 30·PCB, k = 30·IDXB) has a
+  meaningless query. PCB on prompt rows is a soft average with radius 7e-3, so the fetch is a soft
+  mix over about 90 keys. Score uncertainty is 35–52 nats, and IMMB gets CIF radius 117.
+* **How it grows.** The L2 IMM2P units read IMMB with weight 26.7. Their gates become −140 ± 1.2e4,
+  and every later layer multiplies the box: by L23 the rows 98..180 hold an unbounded radius on VBIT
+  and ARITH_BITS.
+* **Why every later position fails.** Every later query attends (softly, by a tiny weight) to those
+  rows. An unbounded key row cannot be excluded, so every prediction fails.
+* **Looseness or sensitivity?** The real values on row 97 are genuinely execution-dependent, since the
+  weights of a near-tie softmax depend on rounding. But they are a **convex combination** of
+  bounded value rows. The interval rule for soft rows (center + Σp_j(v_j − a)) does not use that, so
+  the box grew to 117 on ±1.5 lanes. That part is **certifier looseness**.
+
+### 2.3 Fix: lemma HULL (`cif05b.py`)
+
+On a row whose scores are finite in every execution:
+
+* the computed weights are ≥ 0 and sum to 1 within γ_{n+3};
+* so every fp32 output lies in the convex hull of the unmasked value boxes, widened by
+  γ_{n+3}·max|v| + (n+2)·2^-149. This covers normalised and unnormalised softmax and any tree.
+
+The CIF box is intersected with that hull. Causality makes the hull a prefix min/max, so this is
+cheap. With HULL, no row of 425's prompt becomes unbounded: the largest radius on a prompt row is 3.6e4
+on VBIT at row 97, finite.
+
+**Result (local CIF with UNI + CLR + HULL, v4 + mul a7339143):**
+
+| program | v2 (r3) | v4, old CIF | v4 + mul, UNI + CLR + HULL |
+|---|---|---|---|
+| 151 div_1 | 176/176 fail from 0 | certified | **certified** (176/176, margin 6.5e6) |
+| 425 if_var_0 | 491/491 fail from 0 | 491/491 fail from 0 | **489/491 certified**; 336–337 fail (row 516 = an STK memory read, §3) |
+| 875 expr_mod_0 | 281/281 fail from 0 | 1 fail (row 296, memory read) | 1 fail (196: the same memory read) |
+| 100 mul_0 | 2 fail (111–112, MUL) | — | **certified** (176/176, margin 7.6e6) |
+| 550 func_identity_0 | 44 fail from 56 | 44 fail | 44 fail (all STK memory reads, §3) |
+
+So the "prompt-row blow-up" class is closed:
+
+* the divide part by the v4 divide (weights);
+* the fetch-on-prompt-row part by lemma HULL (certifier).
+
+What is left in these programs is the memory-read class of §3.
+
+Lemma HULL is sound for any weights; `ogmul-cif-box-check` re-checks the interval rules empirically.
+It does not help the memory reads (§3): there the hull of the two candidate values is exactly the
+ambiguity.
 
 ## 3. Gap 2 — `chained` positions 196–199: the memory-CAM latest-wins read
 
