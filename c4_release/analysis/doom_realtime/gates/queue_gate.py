@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 WC = os.path.abspath(os.path.join(ROOT, "..", "web_canonical"))
 which = sys.argv[1]
+import time
+T0 = time.time()
 W = sys.argv[sys.argv.index("--workers") + 1] if "--workers" in sys.argv else "3"
 T = os.environ.get("CARGO_TARGET_DIR", "/tmp/doom_rt_target_q")
 env = dict(os.environ, CARGO_TARGET_DIR=T, DOOM_RT=os.path.join(T, "release", "doom_rt"))
@@ -85,10 +87,18 @@ else:
             notes.append(f"node e1m1: {j and j['framesEqualCommitted']}/12 == committed, stdout {j and j['stdoutSha256'][:8]}")
         if not ok:
             fails.append("node " + m)
-    r = sh(["node", "gates/tamper_node.mjs"], cwd=os.path.join(ROOT, "gates"), check=False)
-    notes.append("tamper wasm (node): " + ("PASS" if "PASS" in r.stdout.splitlines()[-1:] else "FAIL"))
-    if not r.stdout.strip().endswith("PASS"):
-        fails.append("tamper wasm: " + r.stdout[-600:])
+    # (r1 bug: this ran "gates/tamper_node.mjs" with cwd=gates/, i.e. gates/gates/..., so node
+    # exited with MODULE_NOT_FOUND before any tamper ran; the gate printed FAIL with no detail)
+    r = sh(["node", os.path.join(ROOT, "gates", "tamper_node.mjs")], cwd=ROOT, check=False)
+    tj = os.path.join(ROOT, "results", "tamper_node_wasm.json")
+    cases = json.load(open(tj))["cases"] if os.path.exists(tj) and os.path.getmtime(tj) >= T0 else []
+    for c in cases:
+        notes.append(f"  tamper {c['mode']} {c['tamper']}: expect {c['expect']} got {c['rejected'] and c['rejected'].get('check')} accepted {c['acceptedSteps']} <= {c['limit']} -> {'PASS' if c['pass'] else 'FAIL'}")
+    ok = r.returncode == 0 and len(cases) == 7 and all(c["pass"] for c in cases)
+    notes.append(f"tamper wasm (node): {'PASS' if ok else 'FAIL'} ({len(cases)}/7 cases ran, rc {r.returncode})")
+    if not ok:
+        bad = [f"{c['mode']} {c['tamper']}: expect {c['expect']} got {c['rejected']}" for c in cases if not c["pass"]]
+        fails.append("tamper wasm: rc " + str(r.returncode) + "; failing cases " + repr(bad) + "; stdout " + r.stdout[-600:] + "; stderr " + r.stderr[-600:])
 for n in notes:
     print(n)
 if fails:
