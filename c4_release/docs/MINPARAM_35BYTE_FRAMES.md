@@ -162,19 +162,21 @@ model in any summation order. The deliberately inexact path is the fp64 reciproc
 
 Reference = the 0.5B's: `validate_autonomous_corpus88.reference` + `frame_tokens`
 (`codec.frame_tokens` is asserted identical). Every emitted token is compared, including
-markers, zero memory fields and the final `HALT`. Results are in
-`analysis/minparam_frames/` of the gate worktrees named in each job.
+markers, zero memory fields and the final `HALT`. Per-program results are copied to
+`analysis/minparam_frames/gates/commit_<sha>/` (the frozen worktree each queue job ran in;
+weights identical across these commits — same build fingerprints) and the queue verdicts to
+`analysis/minparam_frames/gates/queue_verdicts/`.
 
 | gate | llmvm-fp64-frames | llmvm-fp32-frames |
 |---|---|---|
 | 88-program corpus, dense evaluator, every token | **88/88**, 130,218 tokens (`mpframes-fp64-c88-both-*`) | **88/88**, 130,218 tokens (`mpframes-fp32-c88-both-{0,1}of8`, `…-{2..7}of8-r2`) |
 | fast == dense (bit-identical residuals, 88 programs) | **88/88** | **88/88** |
-| full 1,096 corpus, fast evaluator, every token | **1096/1096**, 2,819,436 tokens = 80,524 frames + 1,096 HALT; longest program 293,257 positions, no compaction (`mpframes-fp64-c1096-*of16`; 12,558 s decode summed over 16 processes) | **1096/1096**, same 2,819,436 tokens (`mpframes-fp32-c1096-*of32`; 9,469 s summed over 32 processes) |
+| full 1,096 corpus, fast evaluator, every token | **1096/1096**, 2,819,436 tokens = 80,524 frames + 1,096 HALT; longest program 293,257 positions, no compaction (`mpframes-fp64-c1096-*of16`; 12,558 s decode summed over 16 processes) | **1096/1096**, same 2,819,436 tokens (`mpframes-fp32-c1096-*of32`; 9,469 s summed over 32 processes, newer fast evaluator) |
 | operand battery (16 binary ops × edge + random operands, 8 memory/call/branch programs) | **1,320/1,320** (`mpframes-fp64-battery-*`) | **1,320/1,320** |
 | self-emulation depth 2 (machine runs a C interpreter of its own bytecode; frame ABI, no malloc) | **sum: exit 15, 13,651 steps, 477,786 tokens all equal**, 1,958 s; ALU programs div/mod/subneg/mul/cmp **5/5** | **sum: same, 1,848 s**; ALU **5/5** |
 | self-host one-liner | **not done** — §7 | **not done** |
 
-The fp64 1,096 run does not need the 0.5B's context compaction: the frame machines have no
+Neither 1,096 run needs the 0.5B's context compaction: the frame machines have no
 RoPE reach limit (memory horizon above).
 
 ## 5. Proof verdicts
@@ -204,7 +206,9 @@ tokens), 900 (149 steps) and 575 (17 steps); load average 137–145 during the r
 | fp32 frames, dense evaluator | 14.3 | 70 | 2.0 |
 
 Dense cost grows with context (every head sums over every row); fast cost does not. The
-fp64 1,096 run (fast, 16 processes, longer contexts, loaded) averaged 4.45 ms/token.
+1,096 runs (fast, longer contexts, loaded) averaged 4.45 ms/token (fp64, commit 4ffe09ac
+evaluator) and 3.36 ms/token (fp32, commit 76b53041 evaluator, which keeps only rows that
+can carry weight).
 For scale (not measured here; quoted from FEATURE_MATRIX and SPECULATION_ALL_MODELS §1,
 other load conditions): the packages' state-vector `step()` runs 793–810 (fp64) and
 43–45 (fp32) steps/s; the 0.5B's CPU one-token loop runs 3 tok/s (package) / 69 tok/s
