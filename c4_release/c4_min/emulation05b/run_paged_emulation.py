@@ -22,6 +22,8 @@ sys.path.insert(0, str(HERE.parents[1]))
 import torch                                                          # noqa: E402
 
 V2_SHA = '8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4'
+# --npz (opt-in): the v3 candidate (docs/REBUILD_05B_V3.md, branch rebuild/05b-v3-memhead)
+V3_SHA = 'e7aad23703918b036c9097ab8801593958a43eb4c1770527ce26703fcb373900'
 
 
 def word(A, toks, s):
@@ -44,6 +46,7 @@ def main():
     ap.add_argument('--max-frames', type=int, default=3_000_000)
     ap.add_argument('--log', type=int, default=2000)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--npz', type=Path, default=None, help='sparse export (default: package v2)')
     a = ap.parse_args()
 
     from c4_min import fast_qwen05b as FQ, paged_longrun as PL, run_selfhost_05b as RS
@@ -69,8 +72,9 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 4000)
-    vm = FQ.LeanVM(device=a.device, linear='dense' if a.device.startswith('cuda') else 'csr')
-    assert vm.info['state_dict_sha256'] == V2_SHA, vm.info
+    vm = FQ.LeanVM(npz=a.npz or FQ.NPZ, device=a.device,
+                   linear='dense' if a.device.startswith('cuda') else 'csr')
+    assert vm.info['state_dict_sha256'] in (V2_SHA, V3_SHA), vm.info
     engine = PL.LeanEngine(vm, cap=32768 + a.S + 64)
     cfg = PL.PagedConfig(frame_tokens=a.frame_tokens, code_tokens=a.code_tokens, page=a.page,
                          compact_every=None, max_positions=32768, drop_popped_stack=False,

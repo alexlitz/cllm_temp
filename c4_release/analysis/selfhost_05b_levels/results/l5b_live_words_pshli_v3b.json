@@ -1,0 +1,24 @@
+{
+ "npz": "/home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz",
+ "weights": {
+  "state_dict_sha256": "e7aad23703918b036c9097ab8801593958a43eb4c1770527ce26703fcb373900",
+  "nonzero": 915992,
+  "total": 494032768
+ },
+ "target": "pshli",
+ "target_steps": 5,
+ "prompt_tokens": 77,
+ "stream_positions": 252,
+ "generated_tokens": 176,
+ "forward_exact_on_stream": true,
+ "kv_floats_nonzero_all_positions": 70299,
+ "kv_floats_nonzero_read_groups": 70299,
+ "kv_floats_live_peak_ideal_eviction": 5370,
+ "kv_peak_at_position": 207,
+ "kv_live_at_last_position": 4137,
+ "residual_nonzero_channels_max": 587,
+ "residual_nonzero_channels_mean": 317.52984126984126,
+ "live_words_lower_bound": 5957,
+ "weight_nonzeros": 915992,
+ "note": "floats = 32-bit words; zero floats counted free (R_Z); weights streamed as code immediates cost 0 live words (best case)"
+}
