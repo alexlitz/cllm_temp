@@ -1,0 +1,74 @@
+{
+ "build": {
+  "variant": "canonical",
+  "canonical_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "nonzero": 915996,
+  "build_seconds": 28.230958223342896,
+  "families": {
+   "embed(tied lm_head)": {
+    "nnz": 611183,
+    "absmin": 6.123234262925839e-17,
+    "absmax": 25165824.0
+   },
+   "q_proj.weight": {
+    "nnz": 4060,
+    "absmin": 0.4425697922706604,
+    "absmax": 6206.9638671875
+   },
+   "k_proj.weight": {
+    "nnz": 183,
+    "absmin": 22.0,
+    "absmax": 20000.0
+   },
+   "v_proj.weight": {
+    "nnz": 308,
+    "absmin": 1.0,
+    "absmax": 1.5
+   },
+   "o_proj.weight": {
+    "nnz": 703,
+    "absmin": 1.0,
+    "absmax": 1.0
+   },
+   "gate_proj.weight": {
+    "nnz": 132197,
+    "absmin": 1.0,
+    "absmax": 35184372088832.0
+   },
+   "up_proj.weight": {
+    "nnz": 37070,
+    "absmin": 0.3333333432674408,
+    "absmax": 1048576.0
+   },
+   "down_proj.weight": {
+    "nnz": 86388,
+    "absmin": 3.0616169246677665e-18,
+    "absmax": 1.0
+   },
+   "input_layernorm.weight": {
+    "nnz": 21504,
+    "absmin": 1048576.0,
+    "absmax": 1048576.0
+   },
+   "post_attention_layernorm.weight": {
+    "nnz": 21504,
+    "absmin": 1048576.0,
+    "absmax": 1048576.0
+   },
+   "final_norm.weight": {
+    "nnz": 896,
+    "absmin": 1048576.0,
+    "absmax": 1048576.0
+   }
+  }
+ },
+ "w0_teacher_forced": {
+  "loss": 0.0,
+  "positions": 6089,
+  "wrong": 0,
+  "below_margin": 0,
+  "min_margin": 6510864.0,
+  "nonfinite_logits": 0
+ }
+}

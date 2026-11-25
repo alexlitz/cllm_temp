@@ -305,7 +305,7 @@ def stage_recover(vm, sup, ex, fast, args, res):
         print(f"  step {step}: loss {st['loss']:.4g} wrong {st['wrong']} below-m "
               f"{st['below_margin']} min-margin {st['min_margin']:.4g} grad-finite {gcat_ok}"
               f" | gate {row.get('gate')} ({row['seconds']:.0f}s)")
-        if row.get("gate") == 34 and st["wrong"] == 0:
+        if row.get("gate") == fast.n and st["wrong"] == 0:
             break
         if step == args.rec_steps or not gcat_ok:
             break
@@ -320,7 +320,7 @@ def stage_recover(vm, sup, ex, fast, args, res):
                 theta[i] -= args.lr * mh / (vh.sqrt() + eps)
                 it["p"].data.view(-1)[it["idx"]] = wp[i] * torch.exp(theta[i])
     out["final_gate"] = gate_now
-    out["returned_to_34"] = bool(gate_now == 34)
+    out["returned_to_all"] = bool(gate_now == fast.n)
     sup.restore()
     A5.save_json(args.report, res)
 
