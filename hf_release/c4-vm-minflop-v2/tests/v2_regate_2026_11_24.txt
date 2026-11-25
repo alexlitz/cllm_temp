@@ -55,7 +55,7 @@ rp-fp64v2-example                    PROVEN       2026-11-25 00:58:43  (TEST) c4
 rp-fp64v2-ownforward-branch          PROVEN       2026-11-25 00:58:37  (TEST) own-forward gate --only branch on c4-vm-minflop-v2 (wrap_cell=True): exit 0
 rp-fp64v2-ownforward-callchain       PROVEN       2026-11-25 01:18:30  (TEST) own-forward gate --only callchain on c4-vm-minflop-v2 (wrap_cell=True): exit 0
 rp-fp64v2-ownforward-cmpmix          PROVEN       2026-11-25 01:15:15  (TEST) own-forward gate --only cmpmix on c4-vm-minflop-v2 (wrap_cell=True): exit 0
+rp-fp64v2-ownforward-divide          PROVEN       2026-11-25 02:23:00  (TEST) own-forward gate --only divide on c4-vm-minflop-v2 (wrap_cell=True): exit 0
 rp-fp64v2-ownforward-straightline    PROVEN       2026-11-25 00:59:19  (TEST) own-forward gate --only straightline on c4-vm-minflop-v2 (wrap_cell=True): exit 0
 rp-fp64v2-tests                      REFUTED      2026-11-25 00:53:11  (TEST) c4-vm-minflop-v2: 2/3 pass; first failure {'step': 'script example.py', 'rc': 1, 'seconds': 0.1, 'ok': False, 'bad_imports': []}
 rp-fp64v2-ownforward-array           PENDING                           TEST: own-forward self-emulation gate 'array' (c4_min.ownforward.gen_emulator --only array) on llmvm-fp64 v2 (c4-vm-minflop-v2 clean copy, SP/BP wrap cell prese
-rp-fp64v2-ownforward-divide          PENDING                           TEST: own-forward self-emulation gate 'divide' (c4_min.ownforward.gen_emulator --only divide) on llmvm-fp64 v2 (c4-vm-minflop-v2 clean copy, SP/BP wrap cell pre

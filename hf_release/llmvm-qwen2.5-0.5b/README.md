@@ -199,7 +199,7 @@ were proof-queue TEST jobs on a shared, contended machine.
 | `example.py` | CPU | exit 42, every frame equal to the reference (241 s) | `rp-05b-smoke-cpu` |
 | `tools/build_weights.py` (v2) and `--version 1` | CPU | both hashes reproduced (`8306321d…`, `5bccf8bb…`); every rebuilt sparse array equal to the shipped file; peak RSS 3.96 GB | `rp-05b-build-determinism-r2` |
 | `tests/test_slow.py -k battery` | CPU | **1 passed**: all 11 programs exact (2,137 s) | `rp-05b-battery-cpu` |
-| `tests/test_slow.py` (battery + 88-program sample) | GPU | GPU_RESULT | `rp-05b-slow-gpu` |
+| `tests/test_slow.py` (battery + 88-program sample) | GPU | **2 passed** (7,422 s on a shared GPU): no failure; pytest's `-q` hid the skip count, and the same test on these weights on 2026-11-24 reported 88 passed, 0 skipped | `rp-05b-slow-gpu` |
 
 On 2026-11-24 the same tests passed on these weights in the research tree: 7 passed on
 GPU, and smoke + battery 6 passed on CPU.

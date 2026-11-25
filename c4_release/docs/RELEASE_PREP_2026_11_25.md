@@ -10,7 +10,7 @@ weight changed.
 
 | package (local dir) | HF repo | state | upload decision |
 |---|---|---|---|
-| `hf_release/llmvm-qwen2.5-0.5b` (v2, `8306321d…`) | `llmvm-qwen2.5-0.5b` | release-ready locally: clean-copy smoke 5/5 + example + battery 11/11 + deterministic rebuild PASS; GPU slow suite GPU05B | owner |
+| `hf_release/llmvm-qwen2.5-0.5b` (v2, `8306321d…`) | `llmvm-qwen2.5-0.5b` | release-ready locally: clean-copy smoke 5/5 + example + battery 11/11 + deterministic rebuild PASS; GPU slow suite (battery + 88 sample) PASS | owner |
 | `hf_release/c4-vm-minflop` (v1, the uploaded one) | `llmvm-fp64` | unchanged; tests pass; card has 2 stale claims (§3) | keep, or replace by v2 |
 | `hf_release/c4-vm-minflop-v2` (SP/BP wrap) | `llmvm-fp64` (proposed swap) | release-ready locally; every published v1 result re-run on v2 passes except 3 still queued (depth-3 self-emu, own-forward `array`, `ADJ -1; JMP 0` long run) | owner (swap) |
 | `hf_release/c4-vm-minflop-fp32` | `llmvm-fp32` | release-ready locally: memory wording re-vendored, clean-copy tests 5/5 PASS | owner |
@@ -30,6 +30,10 @@ weight changed.
     or site-packages.
   * Negative control: a script that imports `src/compiler32.py` from the repo is
     REFUTED.
+* **Final tree against the tested tree.** `diff -rq` between each final package and its
+  clean copy shows only documentation files: README, CHANGELOG, SHA256SUMS,
+  UPLOAD_CHECKLIST, the v2 re-gate list, the 0.5B `test_slow.py` docstring, and the
+  removed `push.sh`.
 * **Where tests ran.** All package tests ran as proof-queue TEST jobs, ids below.
 * **Hygiene** (`analysis/release_prep/scan_pkg.py`). Every file was scanned for absolute
   paths (`/home/…`, `/tmp/…`, worktree paths), the owner's name, handle and e-mail, HF,
@@ -67,7 +71,7 @@ Tests from the clean copy:
 | `rp-05b-smoke-cpu` | `tests/test_smoke.py` + `example.py`, CPU | **PASS**: 5 passed (416 s); example exit 42, exact (241 s) |
 | `rp-05b-build-determinism-r2` | `tools/build_weights.py` v2 and `--version 1` from a clean copy, compared with the manifests and the shipped `.npz` | sha256 `8306321d…` / `5bccf8bb…`, non-zeros, channels and **every sparse array equal**. The job printed REFUTED only because `build_manifest.v1.json` (written before versioning) has no `version` key; that field was compared and is absent, nothing else differs. Builds: 47 s / 44 s, RSS 3.96 GB |
 | `rp-05b-battery-cpu` | `tests/test_slow.py -k battery`, CPU | **PASS**: 11/11 programs exact (2,137 s) |
-| `rp-05b-slow-gpu` | `tests/test_slow.py` (battery + 88-program sample through the literal loop), GPU | GPU05B |
+| `rp-05b-slow-gpu` | `tests/test_slow.py` (battery + 88-program sample through the literal loop), GPU | **PASS**: 2 passed, 7,422 s. pytest's `-q` hid the corpus test's print, so the skip count was not captured; skipped programs would not fail the test. On 2026-11-24 the same code and weights reported 88 passed, 0 skipped |
 
 The first `rp-05b-build-determinism` attempt failed because `tools/build_weights.py`
 records `--out` relative to the package directory, so an `--out` outside the package
