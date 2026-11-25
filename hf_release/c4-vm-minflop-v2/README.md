@@ -115,12 +115,12 @@ for version 2 are listed in `tests/v2_regate_2026_11_24.txt`. The two other logs
 | per-step state trace over the 1,096 corpus | 84,908/84,908 steps on (PC, AX, SP, BP); memory at every 64-step checkpoint (`docs/SPECDECODE_E2E_THROUGHPUT.md`) | **84,908/84,908** steps, raw (PC, AX, SP, BP) equal to the reference loop at every step, step counts and all reference memory cells equal (same 4 jobs) |
 | on-machine compiler == host `compiler32` | test programs | **3/3**: one-liner (19,815 steps), if/else (67,092), loop (76,478); compiled programs exit 42 / 10 / 45 (queue `fp64h-selfhost-*`) |
 | self-emulation depth 2 (`tests/test_selfemu.py --machine`): loop program + 5 arithmetic programs | pass, 14,716 machine steps | **pass**, 14,716 machine steps, all 5 arithmetic programs equal (queue `fp64h-selfemu-d2`, `rp-fp64v2-tests`) |
-| self-emulation depth 3 on the machine (loop program) | exit 15 in 1,437,850 steps (`tests/selfemu_depth3_machine_2026_11_23.log`) | RE-RUN-D3 |
-| own-forward self-emulation (a C program on the machine computes the machine's own step) | 5 programs + divide (`docs/OWNFORWARD_SELFEMU.md`) | OWNFWD-V2 |
+| self-emulation depth 3 on the machine (loop program) | exit 15 in 1,437,850 steps (`tests/selfemu_depth3_machine_2026_11_23.log`) | queued, not yet run (queue `fp64h-selfemu-d3`) |
+| own-forward self-emulation (a C program on the machine computes the machine's own step) | 5 programs + divide (`docs/OWNFORWARD_SELFEMU.md`) | straightline, branch, cmpmix, callchain: **4/4 pass** (queue `rp-fp64v2-ownforward-*`); OWNFWD_PENDING |
 | Doom to its title frame and halt | 97,552,051 translated steps verified as 47 digest-linked segments (`docs/DOOM_ON_MINPARAM_SHIPPED.md`) | **97,552,051** steps, all accepted, halt verified, title line `2e883404`, in one continuous speculate-and-verify run from boot (4 verify workers; queue `fp64h-doom-boot-halt`) |
 | Doom, 1,000,000 steps with the plain `step()` loop | equal at every step | not re-run as a plain loop; the run above checks those same steps under verification |
 | per-step theorem | Z3 per opcode, exact for the first 524,285 steps | **36/36** opcodes under the wrapped invariant, unit lemmas and composition **PROVEN** with no step bound; fetch and CAM bounded-exhaustive (queue `fp64h-op-fp64-*`, `fp64h-units-fp64`, `fp64h-compose-v2`) |
-| adversarial `ADJ -1; JMP 0` from boot | diverges at step 4,194,305 (queue `minparam-x4-long`) | X4-V2 |
+| adversarial `ADJ -1; JMP 0` from boot | diverges at step 4,194,305 (queue `minparam-x4-long`) | queued, not yet run (queue `fp64h-x4-long-v2`: 4.4M steps, exact equality required at every step) |
 
 Details that apply to both versions:
 

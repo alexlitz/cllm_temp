@@ -103,7 +103,7 @@ research repository. All runs were on a shared, contended CPU unless stated.
 
 * **Corpus sample.** `tests/test_corpus.py` runs the same 88-program sample as the fp64
   repo (2 from every cluster of the 1,096-program corpus). Result: **88/88** match the
-  expected value and a plain Python c4 interpreter. RP-FP32-CORPUS
+  expected value and a plain Python c4 interpreter.
 * **Full corpus.**
   * Exit code and stdout: all **1,096 / 1,096** programs match the reference (2,307 s
     CPU; `tests/corpus_full_1096_run.log`; queue re-run `fp32-corpus1096`, 2026-11-23).
@@ -115,7 +115,7 @@ research repository. All runs were on a shared, contended CPU unless stated.
 * **On-machine compiler** (self-hosting).
   * `tests/test_selfhost.py` compiles `int main(){ return 6*7; }` on the machine in 19,815
     steps; the bytecode is identical to the host `compiler32` and the compiled program
-    exits 42. RP-FP32-SELFHOST
+    exits 42. Re-run from a clean copy on 2026-11-25: pass, 1,217 s.
   * if/else program (queue `fp32-selfhost-ifelse`, 2026-11-23): 67,092 machine steps,
     the 34 words equal the host compiler's once both are read as 32-bit values, and the
     program exits 10.
@@ -142,7 +142,12 @@ research repository. All runs were on a shared, contended CPU unless stated.
     I/O services.
   * The whole-program run reported for the fp64 machine has not been done on this one.
 * **This package from a clean copy** (2026-11-25, isolated environment, no research-repo
-  imports): RP-FP32-ALL
+  imports; queue `rp-fp32-tests`): 5/5 steps pass.
+  * `tests/test_corpus.py`: 88/88 (311 s).
+  * `tests/test_selfemu.py`: stages A and C (18 s).
+  * `tests/test_selfhost.py` (1,217 s).
+  * `example.py`.
+  * `tools/census.py`: 2,418 unrolled / 332 stored, 26 distinct; 39-op 2,498 / 412.
 
 ## Speed, honestly
 
