@@ -40,6 +40,7 @@ if mode == "pytest":
     os._exit(int(rc))
 else:
     sys.argv = args
+    sys.path[0] = os.path.dirname(os.path.abspath(args[0]))   # as `python <script>` does
     runpy.run_path(args[0], run_name="__main__")
 '''
 
