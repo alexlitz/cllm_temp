@@ -391,6 +391,7 @@ class CIF:
         ang = np.concatenate([ang, ang], 1).astype(np.float64)
         return np.cos(ang), np.sin(ang)
 
+    @np.errstate(all='ignore')
     def attention(self, L, d, Q, K, V, T, stats):
         """Q: (C,R) [T, NH, HD] after RoPE; K: (C,R) [T, NKV, HD]; V: (C,R) [T, NKV, HD].
 
@@ -399,9 +400,13 @@ class CIF:
         qr . |k_j* - k_j| (correlated), not as qr . (|k_j*| + |k_j|).  Rounding of each score
         (any order, n_big significant terms) and the key radii are independent per score.
         """
-        QC, QR = Q
-        KC, KR = K
-        VC, VR = V
+        # unbounded rows (R = inf) become huge-but-finite so that a masked key (weight exactly 0)
+        # contributes 0 instead of 0*inf = NaN; an unmasked unbounded key still yields an
+        # unbounded output (sanitised by the caller)
+        cl = lambda a: np.clip(np.nan_to_num(a, nan=1e300, posinf=1e300, neginf=-1e300), -1e300, 1e300)
+        QC, QR = cl(Q[0]), cl(Q[1])
+        KC, KR = cl(K[0]), cl(K[1])
+        VC, VR = cl(V[0]), cl(V[1])
         OC = np.zeros((T, NH * HD))
         OR = np.zeros((T, NH * HD))
         FR = (1 + EPS_EXP) ** (math.ceil(T / 16) + 1)   # A4: online-softmax key blocks >= 16
@@ -431,6 +436,11 @@ class CIF:
                 ind += HD * ((np.where(qa > THETA, 0.0, qa) @ ka.T) + (qa @ np.where(ka > THETA, 0.0, ka).T)) / 8
                 qkr = (q_r @ kr.T) / 8                                     # q radius x k radius
                 mask = ar[None, :] > (ar[s:e_])[:, None]
+                # a query that sees an unbounded score gets an unbounded output
+                badrow = (~mask & ~(np.isfinite(c) & np.isfinite(ind) & np.isfinite(qkr))).any(1)
+                c = np.where(np.isfinite(c), c, 0.0)
+                ind = np.where(np.isfinite(ind), ind, 0.0)
+                qkr = np.where(np.isfinite(qkr), qkr, 0.0)
                 cm = np.where(mask, -np.inf, c)
                 jstar = cm.argmax(1)
                 cst = c[rows, jstar]
@@ -512,6 +522,7 @@ class CIF:
                         devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
                     hC[idx] = a_ + dev
                     hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
+                hR = np.where(badrow[:, None], np.inf, hR)
                 OC[s:e_, h * HD:(h + 1) * HD] = hC
                 OR[s:e_, h * HD:(h + 1) * HD] = hR
         stats[f"attn{L}"] = info
