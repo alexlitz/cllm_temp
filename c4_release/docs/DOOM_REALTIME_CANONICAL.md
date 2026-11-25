@@ -81,7 +81,7 @@ change carries its base value, and C3 checks it like any other.
 | E1M1, native | from boot, scripted input | **12/12 frames == committed c4vm32**, 434,634,752 steps accepted, stdout `8186dc3c…` (== the JS and Python runs); 26-frame run (AOT, 24 threads): **26/26 frames == committed**, 704,118,784 steps accepted | `results/series/` |
 | node (wasm) | title / E1M1 12 frames | title PASS (HALT, `f2a03561`, `2e883404`, 97,552,051); E1M1 12/12 | `results/series/node_wasm_*`, `results/node_title_w6_try1.json` |
 | **Chromium 158 headless (wasm page, local)** | E1M1 12 frames; title; 6 tampers with the banner; keyboard mode | E1M1 **12/12 == committed**; title PASS; 6/6 tampers rejected with the banner shown; keys 3 frames, frame 0 `615cc11b` | `results/headless_local_wasm_w6_{e1m1,title,tamper,keys}.json` |
-| queue copies | `rt-doom-gates-native`, `rt-doom-gates-wasm` (TEST) | `rt-doom-gates-native` **PASS** (83.8 s: translation, port battery, title, E1M1 12/12, tampers); `rt-doom-gates-wasm` queued, pending at the time of writing | `~/c4_runs/proof_queue/done/` |
+| queue copies | `rt-doom-gates-native`, `rt-doom-gates-wasm` (TEST) | `rt-doom-gates-native` **PASS** (83.8 s: translation, port battery, title, E1M1 12/12, tampers); `rt-doom-gates-wasm` REFUTED by a gate-script bug (the tamper step ran `gates/gates/tamper_node.mjs` → MODULE_NOT_FOUND, no tamper ran); fixed in `9966b919`, `rt-doom-gates-wasm-r2` **PASS** (67.9 s; 7/7 tampers listed per case) | `~/c4_runs/proof_queue/done/` |
 
 The DIV/MOD argument of WEB_CANONICAL_DEMO.md carries over to native and wasm. The libm used for
 the log-sink reciprocal may differ from torch's in the last ulp. The rounded quotient guess is then

@@ -31,3 +31,4 @@ for (const [mode, tamper, steps, expect] of cases) {
 }
 writeFileSync(here + "results/tamper_node_wasm.json", JSON.stringify({ verdict: ok ? "PASS" : "FAIL", cases: out }, null, 1));
 console.log(ok ? "PASS" : "FAIL");
+process.exit(ok ? 0 : 1);
