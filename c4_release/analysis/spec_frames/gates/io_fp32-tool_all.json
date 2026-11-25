@@ -1,0 +1,185 @@
+{
+ "corpus": null,
+ "ioset": [
+  "asm",
+  "tool",
+  "argv"
+ ],
+ "kind": "fp32",
+ "io": "tool",
+ "drafts": [
+  "honest",
+  "io_tamper",
+  "corrupt"
+ ],
+ "plain": true,
+ "shard": "0/1",
+ "chunk": 1120,
+ "fingerprint": "ffb07cc19a15cd40e83bab725e3d981119801db70c60e1ac63e45a70b0230817",
+ "programs": {
+  "flag_read:honest": {
+   "name": "flag_read",
+   "set": "asm",
+   "draft": "honest",
+   "tokens": 246,
+   "emitted": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 1,
+   "termination": "halt",
+   "seconds": 0.09,
+   "stats": {
+    "rounds": 1,
+    "accepted_draft": 246,
+    "fed_rows": 344,
+    "rejected_rows": 0,
+    "emitted": 246
+   },
+   "stream_sha256": "a4b03b7d232cb76bdb30e0102a896a0b5f791b20223b34255fde67dacc7f8997",
+   "plain": {
+    "tokens_equal": true,
+    "seconds": 0.83,
+    "forwards": 343
+   },
+   "pass": true
+  },
+  "flag_read:io_tamper": {
+   "name": "flag_read",
+   "set": "asm",
+   "draft": "io_tamper",
+   "tokens": 246,
+   "emitted": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 1,
+   "termination": "halt",
+   "seconds": 0.15,
+   "stats": {
+    "rounds": 5,
+    "accepted_draft": 242,
+    "fed_rows": 346,
+    "rejected_rows": 2,
+    "emitted": 246
+   },
+   "stream_sha256": "a4b03b7d232cb76bdb30e0102a896a0b5f791b20223b34255fde67dacc7f8997",
+   "pass": true
+  },
+  "flag_read:corrupt": {
+   "name": "flag_read",
+   "set": "asm",
+   "draft": "corrupt",
+   "tokens": 246,
+   "emitted": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 1,
+   "termination": "halt",
+   "seconds": 0.14,
+   "stats": {
+    "rounds": 3,
+    "accepted_draft": 244,
+    "fed_rows": 494,
+    "rejected_rows": 150,
+    "emitted": 246
+   },
+   "stream_sha256": "a4b03b7d232cb76bdb30e0102a896a0b5f791b20223b34255fde67dacc7f8997",
+   "pass": true
+  },
+  "tool_hello:honest": {
+   "name": "tool_hello",
+   "set": "tool",
+   "draft": "honest",
+   "tokens": 7036,
+   "emitted": 7036,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 2,
+   "termination": "halt",
+   "seconds": 1.03,
+   "stats": {
+    "rounds": 7,
+    "accepted_draft": 7031,
+    "fed_rows": 9763,
+    "rejected_rows": 0,
+    "emitted": 7036
+   },
+   "stream_sha256": "60d2b47080c1a8e6c7027465ec6950022a22c9d83846907ee0d6efa909f06085",
+   "plain": {
+    "tokens_equal": true,
+    "seconds": 26.47,
+    "forwards": 9761
+   },
+   "pass": true
+  },
+  "tool_hello:io_tamper": {
+   "name": "tool_hello",
+   "set": "tool",
+   "draft": "io_tamper",
+   "tokens": 7036,
+   "emitted": 7036,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 2,
+   "termination": "halt",
+   "seconds": 1.82,
+   "stats": {
+    "rounds": 70,
+    "accepted_draft": 6967,
+    "fed_rows": 9831,
+    "rejected_rows": 69,
+    "emitted": 7036
+   },
+   "stream_sha256": "60d2b47080c1a8e6c7027465ec6950022a22c9d83846907ee0d6efa909f06085",
+   "pass": true
+  },
+  "tool_hello:corrupt": {
+   "name": "tool_hello",
+   "set": "tool",
+   "draft": "corrupt",
+   "tokens": 7036,
+   "emitted": 7036,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 2,
+   "termination": "halt",
+   "seconds": 4.76,
+   "stats": {
+    "rounds": 315,
+    "accepted_draft": 6723,
+    "fed_rows": 16531,
+    "rejected_rows": 6768,
+    "emitted": 7036
+   },
+   "stream_sha256": "60d2b47080c1a8e6c7027465ec6950022a22c9d83846907ee0d6efa909f06085",
+   "pass": true
+  }
+ },
+ "passed": 6,
+ "failed": 0,
+ "unsupported": 0,
+ "peak_rss_mib": 607.65234375
+}

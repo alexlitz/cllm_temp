@@ -1,0 +1,19 @@
+{
+ "id": "specf-fp64-tool-io-all",
+ "claim": "fp64-tool frames via run_io with the speculative engine: drafts honest/io_tamper/corrupt give exactly the reference stream, stdout, tool log; tokens identical to the plain FrameEngine (sets asm tool argv)",
+ "cmd": "python3 -m c4_min.minparam_frames.spec_gate --ioset asm tool argv --kind fp64 --io tool --drafts honest io_tamper corrupt --plain --out analysis/spec_frames/io_fp64-tool_all.json",
+ "timeout_s": 9000,
+ "domain": "io05b sets asm tool argv",
+ "target": "spec-frames",
+ "method": "TEST",
+ "cwd": "/home/alexlitz/c4_wt/specf-gfd4ab502/c4_release",
+ "threads": 1,
+ "mem_gb": 4,
+ "author": "spec-frames agent",
+ "verdict": "PROVEN",
+ "detail": "fp64 io-tool frames, chunked-verify speculation, io sets asm/tool/argv, drafts honest/io_tamper/corrupt + plain decode & residuals: 18 pass, 0 fail, 0 unsupported; build bd21c0c4",
+ "exit": 0,
+ "wall_s": 8825.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/specf-fp64-tool-io-all.log",
+ "finished": "2026-11-25 15:29:16"
+}

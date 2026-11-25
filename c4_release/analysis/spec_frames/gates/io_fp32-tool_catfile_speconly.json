@@ -1,0 +1,99 @@
+{
+ "corpus": null,
+ "ioset": [
+  "tool"
+ ],
+ "kind": "fp32",
+ "io": "tool",
+ "drafts": [
+  "honest",
+  "io_tamper",
+  "corrupt"
+ ],
+ "plain": false,
+ "shard": "0/1",
+ "chunk": 1120,
+ "fingerprint": "ffb07cc19a15cd40e83bab725e3d981119801db70c60e1ac63e45a70b0230817",
+ "programs": {
+  "tool_cat_file:honest": {
+   "name": "tool_cat_file",
+   "set": "tool",
+   "draft": "honest",
+   "tokens": 208496,
+   "emitted": 208496,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 23,
+   "termination": "halt",
+   "seconds": 153.24,
+   "stats": {
+    "rounds": 189,
+    "accepted_draft": 208313,
+    "fed_rows": 2888437,
+    "rejected_rows": 0,
+    "emitted": 208496
+   },
+   "stream_sha256": "326db6762b288a6bc0d656cd7c2d107f0e1c16f535c68fe36627682979a5b836",
+   "pass": true
+  },
+  "tool_cat_file:io_tamper": {
+   "name": "tool_cat_file",
+   "set": "tool",
+   "draft": "io_tamper",
+   "tokens": 208496,
+   "emitted": 208496,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 23,
+   "termination": "halt",
+   "seconds": 204.99,
+   "stats": {
+    "rounds": 2981,
+    "accepted_draft": 205516,
+    "fed_rows": 2890134,
+    "rejected_rows": 1702,
+    "emitted": 208496
+   },
+   "stream_sha256": "326db6762b288a6bc0d656cd7c2d107f0e1c16f535c68fe36627682979a5b836",
+   "pass": true
+  },
+  "tool_cat_file:corrupt": {
+   "name": "tool_cat_file",
+   "set": "tool",
+   "draft": "corrupt",
+   "tokens": 208496,
+   "emitted": 208496,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equals_reference": true,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "replay_inconsistent": [],
+   "prefills": 23,
+   "termination": "halt",
+   "seconds": 284.74,
+   "stats": {
+    "rounds": 7012,
+    "accepted_draft": 201506,
+    "fed_rows": 3025958,
+    "rejected_rows": 137505,
+    "emitted": 208496
+   },
+   "stream_sha256": "326db6762b288a6bc0d656cd7c2d107f0e1c16f535c68fe36627682979a5b836",
+   "pass": true
+  }
+ },
+ "passed": 3,
+ "failed": 0,
+ "unsupported": 0,
+ "peak_rss_mib": 714.73828125,
+ "seconds": 645.9
+}
