@@ -6,7 +6,7 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 
 ## A. The canonical 0.5B (llmvm-qwen2.5-0.5b)
 
-- [ ] **Full 1,096 corpus at 100%** — now at **1,070/1,096 (97.6%)**; all 26 non-passes at
+- [x] **Full 1,096 corpus at 100%** (2026-11-24: DONE — 1,096/1,096 through the package's literal generate loop (1,065 plain + 31 with compaction); v2 re-gated; 6 deep-recursion programs need compaction (memory-head age limit)) — now at **1,070/1,096 (97.6%)**; all 26 non-passes at
   the single ~12.5k-position multi-mechanism wall (park decay fixed at probe level,
   phase drift compensated to ~10.4k, cmp-emission saturated-tie class open).
   - [x] Wall fixed by END-anchored parking instead (park zero-crossing at 13,603 tokens; the store re-anchor would not have helped) — 88/88 on the 88-corpus, 450/451/750 pass
@@ -24,12 +24,12 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   - original note: — mainline's cmp-rows-29-32 / lc_pos / fetch2-L1h6 vs the
   divmod base's LEA/MUL/SHL/SHR/DIV/MOD into ONE build (divmod_base = base of record;
   mainline = mechanism lab; merge owed)
-- [ ] **The composed VM's DIV/MOD on a real operand battery** — (2026-11-23: RAN on the 0.5B: 7,368/7,832 random-operand programs exact; all 464 failures are a step-2 stack-byte fault BEFORE the divide (fix in progress, `fix/05b-step2-stk-byte`); radix-16 digit steps PROVEN by Z3 on the real weights (`proof/05b-radix16-divide`). Separately, the Newton unit's own battery is complete 260,000/260,000.) Original note: the 0.5B's divide is a radix-16 long-division construction (`divide_radix16_divmod.py`, 9f4b5873), NOT the Newton unit on autonomous/divide-05b; it has only been exercised on tens of operand pairs (the 34-program gate + corpus). Replay the Newton unit's `edge_pairs()` (10,201 pairs) and `battery_pairs()` against the composed VM. Note: that edge set found two defects in the Newton unit's previously "closed" core that sparse gates had missed
+- [x] **The composed VM's DIV/MOD on a real operand battery** (2026-11-24: DONE on v2 — 464 former failures + fresh 5,200 battery all exact on CPU and GPU; edge set 20,402/20,402; digit steps + FMA-aware setup PROVEN) — (2026-11-23: RAN on the 0.5B: 7,368/7,832 random-operand programs exact; all 464 failures are a step-2 stack-byte fault BEFORE the divide (fix in progress, `fix/05b-step2-stk-byte`); radix-16 digit steps PROVEN by Z3 on the real weights (`proof/05b-radix16-divide`). Separately, the Newton unit's own battery is complete 260,000/260,000.) Original note: the 0.5B's divide is a radix-16 long-division construction (`divide_radix16_divmod.py`, 9f4b5873), NOT the Newton unit on autonomous/divide-05b; it has only been exercised on tens of operand pairs (the 34-program gate + corpus). Replay the Newton unit's `edge_pairs()` (10,201 pairs) and `battery_pairs()` against the composed VM. Note: that edge set found two defects in the Newton unit's previously "closed" core that sparse gates had missed
 - [ ] **Self-host** — blocked until the corpus is at 100% and the ISA carrier is final
 - [ ] **Self-emulation (any depth)** — needs the complete carrier
 - [ ] **Doom steps** — after self-host: init prefix → title frame → gameplay, all owed
-- [ ] **Spec-decode tier on the 0.5B** — planned consumer; nothing measured
-- [ ] **Throughput post-optimization** — 1.05 steps/s is the pre-optimization baseline;
+- [x] **Spec-decode tier on the 0.5B** (2026-11-24: DONE — sound greedy chunked verify, 968 tok/s B=1 GPU, 6,569 tok/s 64 lanes; 1,096/1,096; SPECULATION_ALL_MODELS.md) — planned consumer; nothing measured
+- [x] **Throughput post-optimization** (2026-11-24: DONE — lean runner 70 tok/s CPU, 170 tok/s GPU graph; speculation above; CANONICAL_FASTPATHS.md) — 1.05 steps/s is the pre-optimization baseline;
   the 196K/s tier is min-param-side only
 - [x] **Stability of the final 0.5B weights** (2026-11-23, `A5_CANONICAL_05B_BASIN.md`): NOT stable — the gate survives ~10 weights moved by one float32 ulp, 0/34 with all moved; 0/34 across σ=1e-5…1e-2; one recovery run diverged; exactness also depends on summation order (37/6,089 positions change under a reordered sparse matmul). CPU only. Open: cross-device/backend reproducibility of the byte-exact results; Lipschitz estimate
   - original note: — the #910 construction is proven on
@@ -64,7 +64,7 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   spec-decode — unmeasured)
 
 - [x] **Byte→word shim on fp32** (2026-11-23, driver-side): small-C gate passes vs the native oracle (unshimmed differs on 19/25 lines); Doom window from a checkpoint at doom step 22,050,000 — 14,665 translated steps, registers equal every step, digests equal, 21.7 steps/s; unshimmed fp32 diverges at doom step 22,052,517 like fp64. No fp32 chain back to step 0
-- [ ] **One continuous fp64 Doom run from step 0** — IN FLIGHT: detached single process, 500,000 / 97,552,051 translated steps verified at last report (417 steps/s ≈ 2.7 days); progress in `~/c4_runs/doom_fp64_continuous/progress.json`; resume with `c4_min/doom_minparam/launch_continuous_fp64.sh`
+- [x] **One continuous fp64 Doom run from step 0** (2026-11-24: DONE under sound speculation — 97,552,051 steps boot->HALT in one process, 1,150 s, title 2e883404; the serial plain run continues as extra evidence) — IN FLIGHT: detached single process, 500,000 / 97,552,051 translated steps verified at last report (417 steps/s ≈ 2.7 days); progress in `~/c4_runs/doom_fp64_continuous/progress.json`; resume with `c4_min/doom_minparam/launch_continuous_fp64.sh`
 - [x] **Early Doom segments vs the fixed translator**: the four opcode-34 sites execute 0/0/0/1 times in both traces and the one execution is the final step, so no segment needed a rerun
 
 ## C. llmvm-fp32 — full-data gaps
@@ -137,3 +137,31 @@ genuine forward; 8-bit memory; host-driven). Carried forward: port its kernel te
 4. fp64/fp32: per-step full-corpus traces (B/C) — batched-lane verify makes these cheap
 5. Divide: 200k battery → COMPLETE (the standalone unit's final cell)
 6. Everything in E after its blocker lands; F anytime
+
+
+## G. Open work, tracked 2026-11-24 *[draft — AI-written, pending review]*
+
+In flight (agent branches):
+- [ ] fp64/fp32 35-byte-token frames with every unit as a weight cell (`feat/minparam-35byte-frames`)
+- [ ] 0.5B I/O, tool-call + neural modes (`feat/05b-io`)
+- [ ] 0.5B self-host via code paging + initial-memory section; Doom on 0.5B (`feat/05b-selfhost-paging`)
+- [ ] 0.5B emulation A–D incl. host-embed into a larger Qwen (`feat/05b-emulation`)
+- [ ] 0.5B blog-style KV eviction + dominance proof; test whether it removes the >12K-token read limit (`feat/05b-kv-eviction`)
+- [ ] Prove everything remaining incl. all optimizations (`proof/complete-all`)
+- [ ] fp32 Doom boot->HALT + gameplay; fp32 and 0.5B SGD-stable (`feat/fp32-doom-and-sgd`)
+- [ ] Web demo where the fp64 machine verifies every step in the browser (`feat/web-canonical-demo`)
+- [ ] Train from random weights to byte-exact (`train/byteexact-from-random`)
+
+Not yet assigned:
+- [ ] fp64 step horizon: SP/BP not wrapped to 32 bits → exact only for 524,285 steps (proven); wrap them in the cell and re-prove
+- [ ] 0.5B memory head: reads of writes older than ~12K tokens lose to fresh zero sinks (design conflict) — redesign if KV eviction doesn't remove it
+- [ ] Realtime Doom on a canonical model (now ~130K verified steps/s ≈ 3–4 min/frame on fp64 CPU; needs GPU verify, step-fold, megakernel)
+- [ ] Apply the memory-wording fixes to the places listed in CHORE_SHIM_DOOMPAGE_CLEANUPS.md (package docstrings, CLEVER_MINFLOP_HEAP_SCALE.md, space/app.py, STATUS_MAP F20)
+- [ ] Refresh STATUS_MAP and FEATURE_MATRIX stale rows (0.5B "Max throughput 1.05 steps/s", "Proofs 128/128", "Step anatomy", fp32 "Doom", "Self-host speed") once wave 3 lands
+- [ ] Blog update with this week's results (draft sentences in CHORE_SHIM_DOOMPAGE_CLEANUPS.md; Doom-in-19-min, gameplay, v2, speculation, proofs)
+
+Owner decisions pending:
+- [ ] Upload llmvm-qwen2.5-0.5b v2 and llmvm-fp32 to HF (private)
+- [ ] Open `/doom/` publicly (now behind login; note the 172.16/12 allow-list path)
+- [ ] Website: link to sections of blog posts (needs heading ids in the blog template — also recommended by the zoo work)
+- [ ] Emulation Frontier: publish the zoo branch `zoo-specs-and-links`; pricing branch decisions (backfill, sources, matching, cadence, merge with serving/track.py)
