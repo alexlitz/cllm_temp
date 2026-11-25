@@ -1,0 +1,17 @@
+{
+ "pkg": "c4-vm-minflop-v3",
+ "pairs": 1276,
+ "negative_operand_pairs": 922,
+ "machine_eq_reference": 1276,
+ "gcc_checked": 1233,
+ "gcc_eq": 1233,
+ "isa_corner_checked": 43,
+ "isa_corner_eq": 43,
+ "programs": 11,
+ "machine_steps": 37083,
+ "fails": [],
+ "control_unsigned_pkg": "c4-vm-minflop-v2",
+ "control_pairs": 120,
+ "control_disagree_with_gcc": 110,
+ "wall_s": 160.8
+}

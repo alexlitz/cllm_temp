@@ -1,0 +1,12 @@
+[
+ {
+  "id": "sdm-frames-fp32-stepcore-divmod",
+  "target": "signed-divmod-frames-fp32",
+  "method": "Z3",
+  "claim": "fp32 frames signed build: DIV/MOD step core == c4.c signed truncating division for all 32-bit inputs: magnitude cells (|STK| bits, |AX| halves) proven per sign case, 32 long-division rounds proven on the magnitudes, sign-restore assembly proven, dispatch; float exact",
+  "domain": "all 32-bit inputs",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_alu.py --kind fp32 --signed --ops DIV,MOD --timeout 900 --negative",
+  "timeout_s": 21600,
+  "mem_gb": 5
+ }
+]

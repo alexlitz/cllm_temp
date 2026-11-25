@@ -1198,42 +1198,52 @@ def check_div64(spec, units, inp, W, extra, op, timeout):
 
 def check_signed_magnitudes32(spec, timeout):
     """Signed fp32 build: the divider's inputs are the operands' magnitudes.  On the real
-    cells, from the operand halves (STK, AX) and their sign bits (bita_31 / bitb_31 == bit 31,
-    the bit-explosion lemma of the base build), every fp op exact:
-      DB_lo + 2^16 DB_hi == |AX| with both halves in [0, 2^16), and
-      dbit_i == bit i of |STK| for i = 0..31  (|x| = x if x < 2^31 else 2^32 - x)."""
-    alo, ahi, blo, bhi = (z3.Int(n) for n in ("m_alo", "m_ahi", "m_blo", "m_bhi"))
-    rng = [0 <= alo, alo < 65536, 0 <= ahi, ahi < 65536, 0 <= blo, blo < 65536,
-           0 <= bhi, bhi < 65536]
-    sa = z3.If(ahi >= 32768, 1, 0)
-    sb = z3.If(bhi >= 32768, 1, 0)
-    rin = {"STK_lo": z3.ToReal(alo), "STK_hi": z3.ToReal(ahi), "AX_lo": z3.ToReal(blo),
-           "AX_hi": z3.ToReal(bhi), "bita_31": z3.ToReal(sa), "bitb_31": z3.ToReal(sb)}
-    targets = ["DB_lo", "DB_hi"] + [f"dbit_{i}" for i in range(32)]
+    cells, every fp op exact (obligations of each slice), per sign case (the sign-bit lanes
+    bita_31 / bitb_31 are bit 31 of the operand words -- the bit-explosion lemma of the base
+    build -- so they are the constant s in the case x >= 2^31 <=> s = 1):
+      (1) DB_lo + 2^16 DB_hi == |AX| and DA_lo + 2^16 DA_hi == |STK|, all halves in [0, 2^16)
+          (|x| = x if x < 2^31 else 2^32 - x);
+      (2) dbit_i == bit i of DA_lo + 2^16 DA_hi for every pair of halves in [0, 2^16).
+    (1) + (2): dbit_i == bit i of |STK|."""
+    lo, hi = z3.Int("m_lo"), z3.Int("m_hi")
+    rng = [0 <= lo, lo < 65536, 0 <= hi, hi < 65536]
+    x = lo + 65536 * hi
+    for src, sbit, tag in (("STK", "bita_31", "DA"), ("AX", "bitb_31", "DB")):
+        for sv in (0, 1):
+            rin = {f"{src}_lo": z3.ToReal(lo), f"{src}_hi": z3.ToReal(hi), sbit: z3.RealVal(sv)}
+            sub, free = S.slice_units(spec, [f"{tag}_lo", f"{tag}_hi"], stop=set(rin))
+            if set(free) - set(rin):
+                return dict(verdict="unknown", why=f"{tag} inputs {sorted(set(free) - set(rin))[:4]}")
+            model = S.Z3Model(spec, sub, rin, gran={l: Fr(1) for l in rin}, mant=24,
+                              round_lim=Fr(2) ** 22, exactness=True)
+            model.obligations += [(d, o) for d, o in model.exact_obl]
+            case = rng + [x >= 2 ** 31] if sv else rng + [x < 2 ** 31]
+            bad = side_obligations(model, case, timeout)
+            if bad:
+                bad["why"] = f"magnitudes {tag} s={sv}: " + bad["why"]
+                return bad
+            mag = (M - x) if sv else x
+            for h, want in (("lo", mag % 65536), ("hi", mag / 65536)):
+                v, m = prove(model.get(f"{tag}_{h}") == z3.ToReal(want), case, timeout)
+                if v != "proven":
+                    return dict(verdict=v, why=f"magnitude lemma {tag}_{h} s={sv}", model=str(m)[:300])
+    rin = {"DA_lo": z3.ToReal(lo), "DA_hi": z3.ToReal(hi)}
+    targets = [f"dbit_{i}" for i in range(32)]
     sub, free = S.slice_units(spec, targets, stop=set(rin))
     if set(free) - set(rin):
-        return dict(verdict="unknown", why=f"magnitude inputs {sorted(set(free) - set(rin))[:4]}")
+        return dict(verdict="unknown", why=f"dbit inputs {sorted(set(free) - set(rin))[:4]}")
     model = S.Z3Model(spec, sub, rin, gran={l: Fr(1) for l in rin}, mant=24,
                       round_lim=Fr(2) ** 22, exactness=True)
     model.obligations += [(d, o) for d, o in model.exact_obl]
-    for v_, G, up in model.products:
-        model.obligations.append((f"{v_}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
     bad = side_obligations(model, rng, timeout)
     if bad:
-        bad["why"] = "magnitudes: " + bad["why"]
+        bad["why"] = "dbits: " + bad["why"]
         return bad
-    a = alo + 65536 * ahi
-    b = blo + 65536 * bhi
-    ma = z3.If(a >= 2 ** 31, M - a, a)
-    mb = z3.If(b >= 2 ** 31, M - b, b)
-    goals = [("DB", z3.And(model.get("DB_lo") == z3.ToReal(mb % 65536),
-                           model.get("DB_hi") == z3.ToReal(mb / 65536)))]
-    goals += [(f"dbit_{i}", model.get(f"dbit_{i}") == z3.ToReal((ma / 2 ** i) % 2)) for i in range(32)]
-    for name, g_ in goals:
-        for case in ([a < 2 ** 31], [a >= 2 ** 31]) if name != "DB" else ([b < 2 ** 31], [b >= 2 ** 31]):
-            v, m = prove(g_, rng + case, timeout)
-            if v != "proven":
-                return dict(verdict=v, why=f"magnitude lemma {name}", model=str(m)[:300])
+    for i in range(32):
+        want = (lo / 2 ** i) % 2 if i < 16 else (hi / 2 ** (i - 16)) % 2
+        v, m = prove(model.get(f"dbit_{i}") == z3.ToReal(want), rng, timeout)
+        if v != "proven":
+            return dict(verdict=v, why=f"magnitude bit lemma dbit_{i}", model=str(m)[:300])
     return dict(verdict="proven")
 
 

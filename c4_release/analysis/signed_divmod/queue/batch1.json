@@ -1,0 +1,140 @@
+[
+ {
+  "id": "sdm-pkg-fp64-mag",
+  "target": "signed-divmod-pkg-fp64",
+  "claim": "llmvm-fp64 v3 (hf_release/c4-vm-minflop-v3): the shipped sign/magnitude cell gives ([x>=2^31], |x|) exactly (2^31 -> 2^31) for every 32-bit word x",
+  "method": "EXH",
+  "domain": "all 2^32 words",
+  "cmd": "python3 analysis/signed_divmod/prove_pkg_sign_cells.py --pkg fp64 --part mag",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-pkg-fp64-restore",
+  "target": "signed-divmod-pkg-fp64",
+  "claim": "llmvm-fp64 v3 (hf_release/c4-vm-minflop-v3): the shipped sign-restore cell gives (n ? -y : y) mod 2^32 exactly for every 32-bit word y and n in {0,1}",
+  "method": "EXH",
+  "domain": "all 2^32 words x {0,1}",
+  "cmd": "python3 analysis/signed_divmod/prove_pkg_sign_cells.py --pkg fp64 --part restore",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-pkg-fp64-structure",
+  "target": "signed-divmod-pkg-fp64",
+  "claim": "llmvm-fp64 v3 (hf_release/c4-vm-minflop-v3): signed DIV/MOD composition source hash recorded; unsigned divider source unchanged (fp64: == DIV64's proven source hash); xor cell table",
+  "method": "other",
+  "domain": "source hashes + 4-row table",
+  "cmd": "python3 analysis/signed_divmod/prove_pkg_sign_cells.py --pkg fp64 --part structure",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-pkg-fp64-corpus1096",
+  "target": "signed-divmod-pkg-fp64",
+  "method": "TEST",
+  "claim": "llmvm-fp64 v3 (hf_release/c4-vm-minflop-v3): all 1,096 corpus programs exit code + stdout == the package's own (signed) reference interpreter and the corpus expected value",
+  "domain": "tests/test_suite_1000.py generate_test_programs() (1,096)",
+  "cmd": "python3 analysis/status_map/corpus_pkg.py --pkg /home/alexlitz/c4_wt/signed-divmod/hf_release/c4-vm-minflop-v3 --module c4vm_minflop",
+  "timeout_s": 1800
+ },
+ {
+  "id": "sdm-pkg-fp64-battery",
+  "target": "signed-divmod-pkg-fp64",
+  "method": "TEST",
+  "claim": "llmvm-fp64 v3 (hf_release/c4-vm-minflop-v3): signed DIV/MOD battery (52x... edge grid + random, both signs) machine == reference == gcc -m32 (b=0 / INT_MIN/-1 == ISA definition); unsigned predecessor differs (control)",
+  "domain": "edge grid 26x26 + 600 random pairs (BATTERY)",
+  "cmd": "python3 analysis/signed_divmod/signed_battery_pkg.py --pkg fp64 --random 600 --control --out analysis/signed_divmod/results/battery_pkg_fp64.json",
+  "timeout_s": 1800
+ },
+ {
+  "id": "sdm-pkg-fp64-tests",
+  "target": "signed-divmod-pkg-fp64",
+  "method": "TEST",
+  "claim": "llmvm-fp64 v3 (hf_release/c4-vm-minflop-v3): the package's own tests (python3 tests/test_corpus.py && python3 tests/test_selfemu.py --machine && python3 example.py) pass",
+  "domain": "package tests",
+  "cwd": "/home/alexlitz/c4_wt/signed-divmod/hf_release/c4-vm-minflop-v3",
+  "cmd": "PYTHONHASHSEED=0 sh -c 'python3 tests/test_corpus.py && python3 tests/test_selfemu.py --machine && python3 example.py' && echo 'PROOF_RESULT: PROVEN package tests pass' || (echo 'PROOF_RESULT: REFUTED package tests fail'; exit 1)",
+  "timeout_s": 3600
+ },
+ {
+  "id": "sdm-pkg-fp32-mag",
+  "target": "signed-divmod-pkg-fp32",
+  "claim": "llmvm-fp32 v2 (hf_release/c4-vm-minflop-fp32-v2): the shipped sign/magnitude cell gives ([x>=2^31], |x|) exactly (2^31 -> 2^31) for every 32-bit word x",
+  "method": "EXH",
+  "domain": "all 2^32 words",
+  "cmd": "python3 analysis/signed_divmod/prove_pkg_sign_cells.py --pkg fp32 --part mag",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-pkg-fp32-restore",
+  "target": "signed-divmod-pkg-fp32",
+  "claim": "llmvm-fp32 v2 (hf_release/c4-vm-minflop-fp32-v2): the shipped sign-restore cell gives (n ? -y : y) mod 2^32 exactly for every 32-bit word y and n in {0,1}",
+  "method": "EXH",
+  "domain": "all 2^32 words x {0,1}",
+  "cmd": "python3 analysis/signed_divmod/prove_pkg_sign_cells.py --pkg fp32 --part restore",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-pkg-fp32-structure",
+  "target": "signed-divmod-pkg-fp32",
+  "claim": "llmvm-fp32 v2 (hf_release/c4-vm-minflop-fp32-v2): signed DIV/MOD composition source hash recorded; unsigned divider source unchanged (fp64: == DIV64's proven source hash); xor cell table",
+  "method": "other",
+  "domain": "source hashes + 4-row table",
+  "cmd": "python3 analysis/signed_divmod/prove_pkg_sign_cells.py --pkg fp32 --part structure",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-pkg-fp32-corpus1096",
+  "target": "signed-divmod-pkg-fp32",
+  "method": "TEST",
+  "claim": "llmvm-fp32 v2 (hf_release/c4-vm-minflop-fp32-v2): all 1,096 corpus programs exit code + stdout == the package's own (signed) reference interpreter and the corpus expected value",
+  "domain": "tests/test_suite_1000.py generate_test_programs() (1,096)",
+  "cmd": "python3 analysis/status_map/corpus_pkg.py --pkg /home/alexlitz/c4_wt/signed-divmod/hf_release/c4-vm-minflop-fp32-v2 --module c4vm_minflop_fp32",
+  "timeout_s": 9000
+ },
+ {
+  "id": "sdm-pkg-fp32-battery",
+  "target": "signed-divmod-pkg-fp32",
+  "method": "TEST",
+  "claim": "llmvm-fp32 v2 (hf_release/c4-vm-minflop-fp32-v2): signed DIV/MOD battery (52x... edge grid + random, both signs) machine == reference == gcc -m32 (b=0 / INT_MIN/-1 == ISA definition); unsigned predecessor differs (control)",
+  "domain": "edge grid 26x26 + 600 random pairs (BATTERY)",
+  "cmd": "python3 analysis/signed_divmod/signed_battery_pkg.py --pkg fp32 --random 600 --control --out analysis/signed_divmod/results/battery_pkg_fp32.json",
+  "timeout_s": 9000
+ },
+ {
+  "id": "sdm-pkg-fp32-tests",
+  "target": "signed-divmod-pkg-fp32",
+  "method": "TEST",
+  "claim": "llmvm-fp32 v2 (hf_release/c4-vm-minflop-fp32-v2): the package's own tests (python3 tests/test_corpus.py && python3 example.py) pass",
+  "domain": "package tests",
+  "cwd": "/home/alexlitz/c4_wt/signed-divmod/hf_release/c4-vm-minflop-fp32-v2",
+  "cmd": "PYTHONHASHSEED=0 sh -c 'python3 tests/test_corpus.py && python3 example.py' && echo 'PROOF_RESULT: PROVEN package tests pass' || (echo 'PROOF_RESULT: REFUTED package tests fail'; exit 1)",
+  "timeout_s": 9000
+ },
+ {
+  "id": "sdm-doom-pkg-title",
+  "target": "signed-divmod-doom",
+  "method": "TEST",
+  "threads": 4,
+  "mem_gb": 6,
+  "claim": "llmvm-fp64 v3 (signed DIV/MOD, shipped code) runs the Doom title image boot->HALT under the sound speculate-and-verify pipeline (lanes call the package's CleverVM.step): every translated step accepted, halt verified, title line 2e883404",
+  "domain": "97,552,051 translated steps from boot",
+  "cmd": "python3 analysis/signed_divmod/doom_pkg_gate.py title --workers 3",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-doom-pkg-e1m1",
+  "target": "signed-divmod-doom",
+  "method": "TEST",
+  "threads": 4,
+  "mem_gb": 6,
+  "claim": "llmvm-fp64 v3 (signed DIV/MOD, shipped code) runs the looping E1M1 image from boot WITHOUT the signed-divide bridge under the sound speculate-and-verify pipeline: 12/12 frames == committed c4vm32 hashes, every step accepted",
+  "domain": "E1M1 frames 0..11 from boot (~433M translated steps)",
+  "cmd": "python3 analysis/signed_divmod/doom_pkg_gate.py e1m1 --frames 12 --workers 3",
+  "timeout_s": 21600
+ }
+]
