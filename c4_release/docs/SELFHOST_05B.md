@@ -16,10 +16,10 @@ Status legend: ✅ done · 🟡 partial/battery · ❌ not done · 🔄 running.
 | (a) code paging: prompt holds a resident subset of the program; host re-pages on a fetch miss | ✅ built (`c4_min/paged_longrun.py`); EXH proof on the abstract machine (§2.3); real weights: corpus88 88/88 token-exact under paging (§5) |
 | (b) initial-memory section + compiler-ABI start state | ✅ built as code (`c4_min/selfhost_05b.py`); Z3 + EXH proof (§4); ABI equivalence EXH (§4) |
 | (c) long-lived values stay readable | ✅ with the **v2-reach** weights: live hit proven for every age < 24,638 tokens (robust tier) / 26,123 (real tier) at every position ≤ 32,767; v2 proves 11,121 / 11,956 (§3) |
-| on-machine compile, one-liner | see §5 (filled from the run) |
-| on-machine compile, if/else and loop | see §5 |
+| on-machine compile, one-liner | ✅ 543,831 tokens exact, bytecode == host, program exits 42 (exact) |
+| on-machine compile, if/else and loop | ✅ 1,668,346 / 1,902,391 tokens exact, bytecode == host, programs exit 10 / 45 (exact) |
 | 88 corpus compiled on-machine | not attempted (§7) |
-| Doom boot→HALT | stops early, see §6 |
+| Doom boot→HALT | ❌ 1,048 steps exact (3.8 steps/s), then stops inside the initial-memory loader (§6) |
 
 ## 1. What blocked self-host (from AUTONOMOUS_VM_LONGRUN.md) and what each piece does
 
@@ -191,7 +191,7 @@ reference as untrusted draft, chunked prefill). The opt-in last-dim softmax layo
 | **on-machine compile, one-liner** `int main(){ return 6*7; }` | v2-reach `a822f1a4` | GPU 0 (shared), frames ≤ 22,000 tokens, code ≤ 10,400 tokens (page 8, prefetch 2), R_Z | **exact: 543,831 tokens / 15,538 steps, HALT; bytecode decoded from the model's own store frames == host compiler (5 words)**; 257 rebuilds (238 page misses), max context 32,490, max 469 kept frames, ≤ 1,296 resident instructions; 1,627 s wall (1,265 s prefill), 334 tok/s, 9.55 steps/s |
 | compiled one-liner run on the machine | v2-reach | same driver | **exact, 806 tokens, exit 42** |
 | on-machine compile, if/else | v2-reach | frames ≤ 24,000, code ≤ 8,400 (page 4, prefetch 3), R_Z | **exact: 1,668,346 tokens / 47,667 steps, HALT; bytecode == host (34 words)**; 1,512 rebuilds (1,458 page misses), max context 32,501, max 627 kept frames (21.9K tokens, inside the 24,638 proven reach); 13,186 s wall (12,006 s prefill), 127 tok/s, 3.61 steps/s. Compiled program: **exact, exit 10** |
-| on-machine compile, loop | v2-reach | same | LOOP_ROW |
+| on-machine compile, loop | v2-reach | same | **exact: 1,902,391 tokens / 54,354 steps, HALT; bytecode == host (39 words)**; 1,678 rebuilds (1,616 page misses), max context 32,501, max 646 kept frames (22.6K tokens, inside the proven reach); 10,284 s wall (9,348 s prefill), 185 tok/s, 5.29 steps/s. Compiled program: **exact, exit 45**. (A first attempt died from a CUDA OOM caused by another job at frame ~49K and verified nothing. The driver now retries the same forward after an OOM.) |
 | corpus88 under paging (budget 32 instructions, compaction every 8 frames, R_Z) | v2 canonical `8306321d` | GPU, page 2 | **88/88 token-exact and halted**, 130,218 tokens, 82 programs with ≥ 1 page miss |
 | same | v2-reach | GPU, page 4 (81) + page 2 (the 7 whose P1 set exceeded 8 pages of 4) | **88/88 token-exact and halted** |
 | age demonstration (`--task agegap`): store a word, a 4-frame store-bearing countdown loop, then load it; no compaction | v2 / v2-reach | CPU lean | load age ≈ 16.9K tokens (120 iterations): **v2 wrong** at token 17,016 (LI's AX byte 0: 0x00 instead of 0x12, the zero sink won, as the 11,956 frontier predicts), **v2-reach exact**; age ≈ 23.2K (165 iterations): **v2 wrong** at token 23,316, **v2-reach exact** |
@@ -223,8 +223,6 @@ steps or fps is projected.
 
 ## 7. What remains and why
 
-* **if/else and loop compiles**: see §5 rows (runs in progress when written; the
-  schedule simulator predicts both fit: max 627 / 646 kept frames ≤ 24,000 tokens).
 * **88-corpus compiled on-machine: not attempted.** Each compile is 15–55K steps
   (0.5–1.9M tokens) plus 250–2,000 rebuild prefills of up to 32.5K tokens. At the measured
   ~330 tok/s plus prefill on a shared GPU, that is tens of GPU-hours. A real-weights
@@ -277,7 +275,7 @@ Self-hosts (0.5B column), proposed:
 > prompt) runs 15,538 steps / 543,831 tokens. Every token equals the byte-memory
 > reference. The bytecode the model wrote to memory equals the host compiler's, and the
 > compiled program runs on the machine to exit 42 (every token exact). if/else, loop:
-> IFELSE_LOOP_SUMMARY. READ/PRTF not used (source/result via memory); 88-corpus
+> also exact (1,668,346 and 1,902,391 tokens; exits 10 and 45). READ/PRTF not used (source/result via memory); 88-corpus
 > on-machine compile not run (docs/SELFHOST_05B.md).
 
 Doom (0.5B column), proposed:
