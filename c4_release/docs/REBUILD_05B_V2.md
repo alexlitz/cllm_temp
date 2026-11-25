@@ -154,6 +154,8 @@ Negative controls:
 
 ## 4. Proof re-runs against v2 (8306321d)
 
+**Erratum (2026-11-25, docs/REBUILD_05B_V3.md §4):** the (b) check in `prove_memcam.py` normalised the duplicate suffix log-sum-exp by the global maximum and underflowed to −inf for duplicates more than ~745 nats below the age-0 score (older than ~770 tokens), so those duplicates were counted as zero mass. Re-run with the fix (commit 3483def1): jobs `05b-memread-memcam-{real,robust}-{0..7}of8-v2fix` on the v2d dump: (b) ≥ 50 real (the stated ≥ 70 holds), ≥ **7,000** robust (≥ 3,500 fails; the stated ≥ 1,400 was vacuous). (a) and (c) are unchanged.
+
 The finished v1 jobs of the four 0.5B families were re-submitted as `<id>-v2d`, with cwd in
 this worktree, the fresh v2 weight dump for memread, and units.json re-extracted.
 
@@ -192,8 +194,8 @@ confirmed).
     * zero read guaranteed at every position with the ≤ 24-token END sink;
     * live hit guaranteed for age < 11,956 real / 11,121 robust: the (a) frontier, now
       position-independent instead of vanishing past ~22k;
-    * latest-wins proven for gaps ≥ 70 real / ≥ 1,400 robust; 1/11/35-token gaps remain
-      battery-only, as in v1.
+    * latest-wins proven for gaps ≥ 50 real / ≥ **7,000** robust (corrected: this section first
+      said ≥ 70 / ≥ 1,400; see the erratum below); 1/11/35-token gaps remain battery-only, as in v1.
 * **radix16 (13 PROVEN).**
   * SES Z3;
   * all 8 fp32 small-digit steps. Digit 2 was REFUTED on v1 by a 1.6e-28 leak; on v2

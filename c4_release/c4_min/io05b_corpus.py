@@ -25,7 +25,7 @@ import torch  # noqa: E402
 from c4_min import autonomous_qwen05b_io as IO, io05b_oracle as O, io05b_run as R  # noqa: E402
 from c4_min import fast_qwen05b as FQ  # noqa: E402
 
-NPZ = Path(os.path.expanduser('~/c4_runs/io05b/llmvm_qwen05b_io_neural.sparse.npz'))
+NPZ = Path(os.path.expanduser(os.environ.get('IO05B_DIR', '~/c4_runs/io05b'))) / 'llmvm_qwen05b_io_neural.sparse.npz'
 
 
 def corpus():

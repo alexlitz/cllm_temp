@@ -97,3 +97,6 @@ are unchanged from that file. Maintainer: `proof/complete-all` (detail in `PROOF
 | LaneStepper lane separation | **PROVEN** (an op-trace property of the runner code; the weights only enter as lane-free tensors) | `opt-05b-lane-separation` |
 | bf16 / fp16 | **UNSOUND** (measured) | PROOF_OPTIMIZATIONS O9 |
 
+> **Erratum (2026-11-25, docs/REBUILD_05B_V3.md §4):** `prove_latest_wins.py` and `prove_memcam.py` normalised the far-duplicate suffix log-sum-exp by the global maximum, which underflowed and counted duplicates older than ~770 tokens as zero mass. Both are fixed. Re-run on v2 (`ca-mem05b-latestwins-real-{0..3}of4-fix`): the correlated **gaps ≥ 24** result stands (smallest proven gap 23–24 per shard). prove_memcam's independent-bound robust-tier gap is corrected from 1,400 to 7,000 (`-v2fix`).
+
+

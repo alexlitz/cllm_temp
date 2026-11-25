@@ -136,10 +136,12 @@ is proven only from a larger gap. Weights: state dict
 | live hit wins, every pq ≤ 32,767, robust tier (any fp32 summation order) | age < 11,121 | **age < 24,638** |
 | same, real tier | age < 11,956 | **age < 26,123** |
 | zero read via END sink ≤ 24 tokens | ✅ every pq | ✅ every pq (sink frontier 976 robust / 1,065 real) |
-| latest-wins, real tier | gap ≥ 70 | gap ≥ 140 |
-| latest-wins, robust tier | gap ≥ 1,400 | gap ≥ 3,500 |
+| latest-wins, real tier | gap ≥ 70 (≥ 50 with the fixed script) | gap ≥ 140 |
+| latest-wins, robust tier (corrected, see erratum) | gap ≥ 7,000 (was stated 1,400) | **no gap ≤ 7,000 proven** (was stated 3,500) |
 
 Jobs `selfhost05b-reach-memcam-{real,robust}-{0..7}of8`: 16/16 PROVEN.
+
+**Erratum (2026-11-25, docs/REBUILD_05B_V3.md §4):** the (b) check in `prove_memcam.py` normalised the duplicate suffix log-sum-exp by the global maximum and underflowed to −inf for duplicates more than ~745 nats below the age-0 score (older than ~770 tokens), so those duplicates were counted as zero mass. Re-run with the fix (commit 3483def1): jobs `05b-memread-memcam-{real,robust}-{0..7}of8-v2reachfix` (v2-reach) and `-v2fix` (v2): the (a) reach and the real-tier gaps stand; the robust-tier gaps become v2 ≥ 7,000 and v2-reach none ≤ 7,000 (table corrected). The v3 candidate (docs/REBUILD_05B_V3.md §4b) proves every age ≤ 32,767 with gaps ≥ 50 real / ≥ 7,000 robust.
 `selfhost05b-reach-provenance`: PROVEN. It checks that the v2 dump equals the v2 package
 export on all 168 matrices, that the v2-reach export differs in exactly the 3 recorded
 entries, and that the patched dump (sha `59d94693`) equals the v2-reach export.
@@ -234,8 +236,8 @@ steps or fps is projected.
   sources) needs a denser memory representation: an in-model sweep (AUTONOMOUS_VM_LONGRUN
   option (b)) or a memory frame carrying more than one word.
 * **v2-reach is a weight change.** It is proposed as a new opt-in weight set, not a package
-  swap. The canonical small-gap latest-wins margin weakens (proven gap 70 → 140 real tier,
-  1,400 → 3,500 robust). Before any swap it needs the canonical gate set: full 1,096
+  swap. The canonical small-gap latest-wins margin weakens (proven gap 70 → 140 real tier;
+  robust 7,000 → none ≤ 7,000, corrected figures). Before any swap it needs the canonical gate set: full 1,096
   corpus, DIV/MOD battery, step proofs (only L22 q-head 7 changed, so the step/fetch/divide
   proofs that do not read the memory CAM are unaffected).
 * **R_SP** (dropping popped stack) is refuted (STK reads stale locals after `ENT n`). It

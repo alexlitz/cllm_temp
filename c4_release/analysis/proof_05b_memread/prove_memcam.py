@@ -329,8 +329,11 @@ def main():
                 min_hit_margin = min(min_hit_margin, mm)
                 worst_W_a = max(worst_W_a, Wa[good].max())
             # (b) duplicates: older exact-match keys (other value) at delta >= a + g
-            m2 = hit_ub.max()
-            suf = np.log(np.cumsum(np.exp(hit_ub[::-1] - m2))[::-1]) + m2     # suf[k] = LSE hit_ub[k:]
+            # suf[k] = LSE hit_ub[k:].  (Until 2026-11-24 this was normalised by the GLOBAL max,
+            # log(cumsum(exp(hit_ub - max))) + max, which underflows to -inf once hit_ub[k:] sits
+            # > ~745 nats below hit_ub[0]: duplicates older than ~770 tokens were then counted
+            # as zero mass and (b) was vacuous there.  docs/REBUILD_05B_V3.md section 4.)
+            suf = np.logaddexp.accumulate(hit_ub[::-1])[::-1]
             for g in gaps:
                 aa = ages[good]
                 idx = aa + g
