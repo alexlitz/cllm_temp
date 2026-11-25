@@ -1,0 +1,14 @@
+[
+ {"id": "ca-units05b-selector-all",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: selector lemma S1 for every FIXED attention head (layers 0-6, 23)",
+  "claim": "For every FIXED head (L0 h0-3,7-13; L1 h2-5,7-13; L2 h1,2,4,5,6; L3-L5 all; L6 h4,h11; L23 h0-3) on the stored v2 weights: every lane its K reads (and V for token-V heads) has no writer before its layer (asserted); for every enable configuration and every admissible query role (generated-frame offsets with the previous generated or seed frame; prompt records), every distance 0..32767 and ANY token outside the own/previous frame window, the per-role outcome recorded in results/selector_all.json holds for any fp32 summation order with or without FMA: SELECT = the head output is bit-exactly the value vector of the named row (computed-V heads: within 1e-6), ZERO = within 1e-6 of 0, NEAR_ZERO = within 1e-2; dead (all enables 0) queries write within 1e-6 of 0 for positions <= P_DEAD (per head). Hypotheses: N (non-anchor residual energy <= 2^24 per row; per-lane |x| <= 4096), H_Q (enable lanes one-hot within 1e-3). L1 h0/h1 (K reads ROLE) are skipped (not covered); FETCH/MEM heads excluded (own lemmas).",
+  "method": "EXH",
+  "domain": "all FIXED heads x enable configs x query roles x 32,768 distances x 309 reduced key tokens (= all 151,936 ids)",
+  "cmd": "python3 p05b_selector_lemma.py --layer 0 --layer 1 --layer 2 --layer 3 --layer 4 --layer 5 --layer 6 --layer 23 --tag all",
+  "timeout_s": 3600},
+ {"id": "ca-units05b-arith-z3",
+  "target": "llmvm-qwen2.5-0.5b MUL/SHL/SHR: Z3 bridges from the model's decomposition to 32-bit semantics",
+  "claim": "M1: the model's base-16 column digit/carry recurrence preserves sum 16^c S_c (LIA, all integer S_c >= 0); M2i/M2ii: A*B = sum_{l+r<32} a_l b_r 2^(l+r) + 2^32 R and sum_c 16^c S_c = that sum, S_c grouping the 528 bit-products into the model's 8 four-bit columns with weights 2^(deg mod 4) (integer polynomial identities); M3: the 8 digits = A*B mod 2^32 for all 32-bit A, B; SH1: per-count selection (count = full unsigned 32-bit word; >= 32 -> 0 / sign fill) equals SHL / arithmetic SHR for all X, C; the convention matches p05b_spec.step on boundary counts.",
+  "method": "Z3", "domain": "all 32-bit operands", "cmd": "python3 p05b_arith_z3_bridge.py",
+  "threads": 1, "timeout_s": 900, "mem_gb": 2}
+]

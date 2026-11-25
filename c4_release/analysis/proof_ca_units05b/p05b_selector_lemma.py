@@ -38,7 +38,7 @@ Hypotheses (stated, not proven here):
       non-anchor residual energy sum_{c not anchor} x_c^2 <= R_MAX = 2^24 (measured
       max 586 through L22, 179,061 at the L23 input); anchors are the embedding's
       (asserted: no writer before layer 23).
-  H_Q the query row's enable lanes equal the nominal one-hot within DQ (= 1e-3).
+  H_Q the query row's enable lanes equal the nominal one-hot within DQ (= 1e-6).
 
   python p05b_selector_lemma.py --heads 3.1 3.2 ...   |  --layer 3  |  --all
 """
@@ -61,7 +61,7 @@ HD, NH, D = 64, 14, 896
 PMAX = 32767
 GAP_EXACT = 8 * 106.0
 R_MAX = 2.0 ** 24
-DQ = 1e-3
+DQ = 1e-6
 RES = HERE / "results"
 
 
