@@ -180,6 +180,35 @@ Chaining (b) ⌊32,766/g⌋ times and closing with (a) gives the condition
 * Gaps of 11–49 tokens remain covered by batteries only, as in v1/v2: rec_fib, the 1,096 corpus,
   and the real-dupgap battery.
 
+## 4b. v3 against v2-reach (the self-host branch's memory-reach weights)
+
+`feat/05b-selfhost-paging` (merged into minflop-canonical, docs/SELFHOST_05B.md) independently
+proposed **v2-reach** (`a822f1a4`). It scales the three memcam query entries on pair 23 by
+0.4 (R_q·R_k = 0.4·R², c = 1/4 and σ = 7.96 unchanged). v3 touches the same lanes. Both use the
+same prove_memcam, with the (b) fix, and the same gap list. v2-reach was re-proven as jobs
+`05b-memread-memcam-{real,robust}-{0..7}of8-v2reachfix`.
+
+| | v2 (8306321d) | v2-reach (a822f1a4) | **v3 (664819cd)** |
+|---|---|---|---|
+| live read proven, every pq ≤ 32,767, real tier | age < 11,956 | age < 26,123 | **every age** |
+| same, fp32 any-order tier | age < 11,121 | age < 24,638 | **every age** |
+| zero-on-miss with the ≤ 24-token END sink | ✅ | ✅ (sink frontier 1,065 / 976) | ✅ (434 / 156) |
+| latest-wins, smallest proven gap, real | 50 | 140 | **50** |
+| same, any-order | 7,000 (v2 doc said 1,400: underflow bug) | **none ≤ 7,000** (v2-reach doc said 3,500: same bug) | 7,000 |
+| rec_fib six without compaction | 0/6 | not run | **6/6 (CPU)** |
+| self-host one-liner (paging + compaction + spec, frames ≤ 22,000) | — | exact, 543,831 tokens | **exact, 543,831 tokens, bytecode == host, exit 42** |
+
+**Read pattern of the self-host compiles.** With compaction the oldest live store frame is at most
+one kept context back: max context 32,490, max 469 kept frames, about 16.5K tokens of frames for
+the one-liner and 21.9K–22.6K for if/else and loop. v2-reach covers this with 24,638 of proven
+reach, i.e. 2K of headroom. v3 covers any age the context can hold (32,767), so the compiles'
+frame budgets could grow up to the window.
+
+**Decision: v3 is the single candidate.** It is at least as good as v2-reach on every row and
+strictly better on reach and real-tier latest-wins. v2-reach's idea (a smaller recency) is part
+of v3, which additionally re-shapes the quadrature (c = cot(X/2)) and re-centres the sink. The
+two cannot be combined further: both edit the same three lanes.
+
 ## 5. Gates (v3 sha256 8cbf4668; every emitted token compared with the reference VM)
 
 Weights label: runs before the −0.0 fix report `8cbf4668`; the sparse arrays are identical to
