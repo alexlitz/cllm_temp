@@ -1,0 +1,35 @@
+{
+ "oneliner": {
+  "steps": 26564,
+  "first_output_step": 18592,
+  "stdout_bytes": 31,
+  "live_frames_at_first_output": 253,
+  "live_frames_at_exit": 273,
+  "listing_phase_new_live_bytes_by_page": {
+   "0x5a000": 19,
+   "0xf000": 4
+  }
+ },
+ "ifelse": {
+  "steps": 100963,
+  "first_output_step": 53285,
+  "stdout_bytes": 179,
+  "live_frames_at_first_output": 362,
+  "live_frames_at_exit": 499,
+  "listing_phase_new_live_bytes_by_page": {
+   "0x5a000": 137,
+   "0xf000": 4
+  }
+ },
+ "loop": {
+  "steps": 115034,
+  "first_output_step": 60394,
+  "stdout_bytes": 205,
+  "live_frames_at_first_output": 382,
+  "live_frames_at_exit": 540,
+  "listing_phase_new_live_bytes_by_page": {
+   "0x5a000": 158,
+   "0xf000": 4
+  }
+ }
+}

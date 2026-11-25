@@ -1,0 +1,2 @@
+{"target": "cnt2", "ops": "full", "frame_tokens": 18000, "rz": "1", "frames": 103394, "halted": true, "termination": "halt", "max_kept_frames": 356, "max_context": 26272}
+{"target": "cnt2", "ops": "full", "frame_tokens": 23000, "rz": "1", "frames": 103394, "halted": true, "termination": "halt", "max_kept_frames": 356, "max_context": 31269}

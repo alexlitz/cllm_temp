@@ -1,0 +1,44 @@
+{
+ "task": "sim",
+ "src": "oneliner",
+ "source_bytes": 25,
+ "config": {
+  "frame_tokens": 11000,
+  "code_tokens": 8400,
+  "page": 4,
+  "tail": 3,
+  "compact_every": null,
+  "max_positions": 32768,
+  "mru": true,
+  "prefetch": 2,
+  "drop_popped_stack": false,
+  "drop_zero_bytes": true,
+  "stack_hi": 4194312
+ },
+ "device": "cpu",
+ "spec": false,
+ "S": 140,
+ "compiler": "hf_release/c4-vm-minflop/handwritten/system_prompt.c",
+ "compiler_sha256": "f479fcdf69d1bbb5ef8bbcc81a242cf86a244ea4bac02455a6ba7385769ab515",
+ "compiler_instructions": 7125,
+ "data_rows": 464,
+ "input_rows": 491,
+ "n_max": 1024,
+ "rows": [
+  {
+   "frames": 7962,
+   "halted": false,
+   "termination": "live_set_too_large",
+   "reference_steps_total": null,
+   "rebuilds": 198,
+   "page_misses": 88,
+   "compactions": 195,
+   "prefill_tokens": 2725325,
+   "max_context": 20147,
+   "max_kept_frames": 313,
+   "max_resident": 1048,
+   "sim_seconds": 8.3
+  }
+ ],
+ "kept_trace": []
+}

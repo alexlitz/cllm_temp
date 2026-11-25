@@ -1,0 +1,2 @@
+{"target": "cnt5", "ops": "full", "frame_tokens": 18000, "rz": "1", "frames": 200785, "halted": false, "termination": "live_set_too_large", "max_kept_frames": 513, "max_context": 26272}
+{"target": "cnt5", "ops": "full", "frame_tokens": 23000, "rz": "1", "frames": 282070, "halted": true, "termination": "halt", "max_kept_frames": 594, "max_context": 31269}
