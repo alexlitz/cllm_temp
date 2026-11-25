@@ -1,0 +1,106 @@
+{
+ "F64": {
+  "ok": true,
+  "paths": 1,
+  "obligations": 3,
+  "failures": [],
+  "wall_s": 0.1,
+  "statement": "CodeCAM.fetch: for all n>=1, tables, integer |pc|<=2^53: in_range==[0<=pc<n], op/imm==table[pc]"
+ },
+ "F64-fp32pkg": {
+  "ok": true,
+  "paths": 1,
+  "obligations": 3,
+  "failures": [],
+  "wall_s": 0.1,
+  "statement": "same, the fp32 package's vendored CodeCAM (not on the fp32 step path; identity check)"
+ },
+ "F32": {
+  "ok": true,
+  "paths": 1,
+  "obligations": 7,
+  "failures": [],
+  "wall_s": 0.1,
+  "statement": "Fp32LimbFullISAVM._fetch: for all n>=1, tables, halves: in_range==[0<=pc<n], op/imm halves==table[pc]"
+ },
+ "T": {
+  "ok": true,
+  "mismatches": 0,
+  "op_ids": 256,
+  "halves": 65536,
+  "fp64_imm": "float(v & M32) exact: v & M32 < 2^32 <= 2^53 (CPython correctly rounded)",
+  "wall_s": 2.2
+ },
+ "C64": {
+  "ok": true,
+  "init": true,
+  "write": {
+   "paths": 3,
+   "failures": []
+  },
+  "read": {
+   "paths": 7,
+   "failures": []
+  },
+  "wall_s": 159.0,
+  "statement": "SortedWholeCAMMemory: invariant I64 inductive over write/read; read == latest-wins R(q mod 2^32)"
+ },
+ "C32": {
+  "ok": true,
+  "init": true,
+  "write_ktnoneTrue": {
+   "paths": 4,
+   "failures": []
+  },
+  "read_ktnoneTrue": {
+   "paths": 7,
+   "failures": []
+  },
+  "write_ktnoneFalse": {
+   "paths": 4,
+   "failures": []
+  },
+  "read_ktnoneFalse": {
+   "paths": 7,
+   "failures": []
+  },
+  "wall_s": 562.0,
+  "statement": "HalfLimbCAMMemory: invariant I32 inductive over write/read; read == latest-wins R(65536*qh+ql)"
+ },
+ "CELL-fp64pkg": {
+  "ok": true,
+  "last_match": true,
+  "no_match_zero": true,
+  "obligations": [],
+  "wall_s": 0.1,
+  "statement": "MemoryCAMCell.read over a log of symbolic length S>=1: value of the LAST row == q mod 2^32, else 0"
+ },
+ "CELL-fp32pkg": {
+  "ok": true,
+  "last_match": true,
+  "no_match_zero": true,
+  "obligations": [],
+  "wall_s": 0.0,
+  "statement": "same, fp32 package copy"
+ },
+ "LANE": {
+  "ok": true,
+  "failures": [],
+  "methods": [
+   "SortedWholeCAMMemory.write",
+   "SortedWholeCAMMemory.read",
+   "HalfLimbCAMMemory.write",
+   "HalfLimbCAMMemory.read"
+  ],
+  "wall_s": 0.1
+ },
+ "meta": {
+  "all_ok": true,
+  "wall_s": 723.5,
+  "z3": "5.4.1",
+  "packages": {
+   "fp64": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa1c1c6141405de08/hf_release/c4-vm-minflop",
+   "fp32": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+  }
+ }
+}

@@ -293,8 +293,11 @@ class Mem32Stub:
         key = self._half(qhi, "qhi") * H16 + self._half(qlo, "qlo")
         v = z3.Select(self.M, key)
         self.ctx.assume(v >= 0, v < W32)
-        hi, lo = self.ctx.fresh("mh"), self.ctx.fresh("ml")
-        self.ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == v)
+        def make():
+            hi, lo = self.ctx.fresh("mh"), self.ctx.fresh("ml")
+            self.ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == v)
+            return hi, lo
+        hi, lo = self.ctx.memo_fresh(("mhl", key.sexpr()), make)
         return SymT(hi, 0, what="mem-hi"), SymT(lo, 0, what="mem-lo")
 
     def write(self, ahi, alo, vhi, vlo, active):
@@ -315,8 +318,11 @@ def _join(hi: SymT, lo: SymT):
 
 def _split(ctx, e):
     """Fresh halves (hi, lo) of an Int term known to lie in [0, 2^32)."""
-    hi, lo = ctx.fresh("h"), ctx.fresh("l")
-    ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == e)
+    def make():
+        hi, lo = ctx.fresh("h"), ctx.fresh("l")
+        ctx.assume(hi >= 0, hi < H16, lo >= 0, lo < H16, hi * H16 + lo == e)
+        return hi, lo
+    hi, lo = ctx.memo_fresh(("split", z3.simplify(e).sexpr()), make)
     return SymT(hi, 0, what="half"), SymT(lo, 0, what="half")
 
 
@@ -506,6 +512,7 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
         o["calls"] = io_calls
         return o
     mpaths = st.explore(machine_once)
+    mdec = list(st.Fork.history)
     res["machine_paths"] = len(mpaths)
     res["exactness_obligations"] = ctx.n_oblig
 
@@ -524,8 +531,10 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
         # ---- run the SHIPPED reference loop body, all paths ----
         ns_fn = (lambda mem: io_ref_ns(pk, ctx, mem)) if op in IO_OPS else None
         rpaths = run_ref(ctx, pk["abi"], isa, body_code, op, ref_state, IMMRAW, ns_fn)
+        rdec = list(st.Fork.history)
         res["ref_paths"] = len(rpaths)
     covered = []
+    implied_all = True                 # every machine path matched by implication?
     for mi, (m_cond, out) in enumerate(mpaths):
         wact, wkey, wval, wraw = out["write"]
         ctx.path = list(m_cond)
@@ -536,9 +545,28 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
             chk("frozen_nowrite", z3.Not(wact.e))
             chk("frozen_halted", out["halted"].e)
             continue
-        for i, (r_cond, r) in enumerate(rpaths):
+        # Pairing.  Both sides run the same marshalling code (abi), so the machine
+        # path with decision vector d normally lies inside the reference path with
+        # the same vector: if C_m(d) => C_r(d) is VALID, that single pair covers
+        # every state of machine path d (no other pair is feasible-and-needed).
+        # Otherwise fall back to every satisfiable pair.  Either way the final
+        # paths_cover_all_states check is still run.
+        cand = None
+        same = [i for i, d in enumerate(rdec) if d == mdec[mi]]
+        if len(same) == 1:
+            ctx.path = list(m_cond)
+            try:
+                if ctx.valid(z3.And(*(list(rpaths[same[0]][0]) + [z3.BoolVal(True)]))):
+                    cand = same
+            except RuntimeError:
+                cand = None
+        if cand is None:
+            implied_all = False
+            cand = range(len(rpaths))
+        for i in cand:
+            r_cond, r = rpaths[i]
             ctx.path = list(m_cond) + list(r_cond)
-            if not ctx.satisfiable():
+            if len(cand) > 1 and not ctx.satisfiable():
                 continue                                   # this (machine, reference) path pair is empty
             covered.append((mi, i))
             t = f"m{mi}p{i}:"
@@ -570,8 +598,14 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
     ctx.path = []
     if alive:
         # the feasible (machine path, reference path) pairs cover the whole state space
-        cover = z3.Or(*[z3.And(*(list(mpaths[a][0]) + list(rpaths[b][0]) + [z3.BoolVal(True)]))
-                        for (a, b) in covered]) if covered else z3.BoolVal(False)
+        if implied_all and len(covered) == len(mpaths):
+            # each machine path implies its paired reference path: the pairs cover
+            # exactly the union of the machine path conditions
+            cover = z3.Or(*[z3.And(*(list(mpaths[a][0]) + [z3.BoolVal(True)])) for (a, b) in covered])
+        else:
+            cover = z3.Or(*[z3.And(*(list(mpaths[a][0]) + list(rpaths[b][0]) + [z3.BoolVal(True)]))
+                            for (a, b) in covered]) if covered else z3.BoolVal(False)
+        res["pairing"] = "implication" if implied_all else "satisfiable-pairs"
         chk("paths_cover_all_states", cover)
         res["path_pairs"] = len(covered)
 
@@ -682,7 +716,21 @@ def io_equal(mcalls, rcalls):
             return z3.And(len(x) == len(y), *[eq(u, v) for u, v in zip(x, y)]) if len(x) == len(y) \
                 else z3.BoolVal(False)
         if isinstance(x, dict):
-            return z3.BoolVal(True)          # 'strings': derived from args + memory (equal by the above)
+            # 'strings': {str(arg): read_cstring(mem, arg) if 0 < arg < 2^24 else ""};
+            # keys are the printed symbolic args (side-specific text), so compare the
+            # values in insertion (= argument) order: same string token or both "".
+            xv, yv = list(x.values()), list(y.values())
+            if len(xv) != len(yv):
+                return z3.BoolVal(False)
+            cs = []
+            for u, v in zip(xv, yv):
+                if isinstance(u, _SymStr) and isinstance(v, _SymStr):
+                    cs.append(u.tok == v.tok)
+                elif u == "" and v == "":
+                    cs.append(z3.BoolVal(True))
+                else:
+                    cs.append(z3.BoolVal(False))
+            return z3.And(*cs) if cs else z3.BoolVal(True)
         return st._pe(x) == st._pe(y)
     for kk in a.args:
         conj.append(eq(a.args[kk], b.args[kk]))
@@ -765,6 +813,7 @@ def main():
     ap.add_argument("--ops", default="")
     ap.add_argument("--json", default=os.path.join(HERE, "results", "proof_step.json"))
     ap.add_argument("--max-argc", type=int, default=5)
+    ap.add_argument("--argc", default="", help="only these I/O argument counts (comma list); default 0..max-argc")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
     p64, p32 = load_packages()
@@ -797,6 +846,8 @@ def main():
                 argcs = [None]
                 if op in IO_OPS and in_range and not halted:
                     argcs = list(range(0, args.max_argc + 1))
+                    if args.argc:
+                        argcs = [int(a) for a in args.argc.split(",")]
                 for argc in argcs:
                     if argc is not None:
                         IO_NARGS[0] = max(argc - 1, 0)
@@ -835,7 +886,8 @@ def main():
         json.dump(out, f, indent=1, default=str)
     print(f"\n{out['n_ok']}/{out['n_cases']} cases proven; obligations "
           f"{out['total_exactness_obligations']}; wall {out['wall_s']}s -> {args.json}")
-    scope = f"machine={args.machine} ops={args.ops or 'all 0..39 except 34..37'} io_argc<= {args.max_argc}"
+    scope = (f"machine={args.machine} ops={args.ops or 'all 0..39 except 34..37'} "
+             f"io_argc={args.argc if args.argc else '0..' + str(args.max_argc)}")
     if allok:
         print(f"PROOF_RESULT: PROVEN composed step == reference loop body, {out['n_ok']}/{out['n_cases']} "
               f"(op x in_range x halted[x argc]) cases, {out['total_exactness_obligations']} fp-exactness "
