@@ -17,6 +17,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("npz"); ap.add_argument("--set", default="divgate"); ap.add_argument("--id", required=True)
 ap.add_argument("--rows", default=""); ap.add_argument("--bands", default="")
 ap.add_argument("--out", default=""); ap.add_argument("--certify", action="store_true")
+ap.add_argument("--truncate", type=int, default=0, help="feed only the first N tokens (causal: rows < N unchanged)")
 a = ap.parse_args()
 npz = Path(a.npz).expanduser().resolve()
 meta = json.loads(bytes(np.load(npz)["meta"]).decode())
@@ -28,6 +29,8 @@ B = BASE.Bands()
 progs = [p for p in cif_run.programs(a.set) if p["id"] == a.id]
 assert progs, a.id
 p = progs[0]
+if a.truncate:
+    p = dict(p, ids=p["ids"][:a.truncate])
 print(f"[trace] {PM.SHA[:8]} {a.id}: {len(p['ids'])} tokens, prompt {p['npr']}", flush=True)
 cif = C.CIF()
 rec = {}
