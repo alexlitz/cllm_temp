@@ -22,12 +22,23 @@ package changes; eviction is an opt-in decode path.
   output. Dropping it physically changes only the length of the reduction. Queue jobs:
   `kvevict05b-softmax-underflow-cpu`, `kvevict05b-dominance-policy(-tol)`,
   `kvevict05b-policy-code`, `kvevict05b-compose-lean` (§4).
-* **What it buys.** About half of the per-token cache, and none of the asymptotics: the cache
-  still grows linearly. Five kv groups can never be shown droppable (§3).
-  * L0 g0 holds the uniform head that counts positions for the phase compensation. Dropping
-    anything there changes 1/N.
-  * Four selector groups have RoPE aliases: a far row comes back within 104 nats of the
-    target at a handful of distances, e.g. 12,114 and 28,727 tokens.
+* **What it buys (measured).**
+  * At ~31k positions without compaction: about 10× fewer cached floats (1.68 M against 15.97 M on
+    `loop_sum:37`) and about 2× the tokens/s on a contended CPU.
+  * Composed with compaction: 2.8× smaller peak cache.
+  * Asymptotics unchanged: the cache still grows linearly, at roughly a quarter of the plain rate. Five
+    kv groups can never be shown droppable inside a run (§3):
+    * L0 g0 holds the uniform head that counts positions for the phase compensation; dropping
+      anything there changes 1/N.
+    * Four selector groups have RoPE aliases: a far row comes back to within 104 nats of the target at
+      a few distances (e.g. 12,114 and 28,727 tokens).
+* **Gates.**
+  * Full 1,096 corpus without compaction: 1,082/1,088. The 6 others are the known age-limit programs,
+    wrong at the same tokens as plain decoding.
+  * Long runs to 31.8k positions: exact.
+  * Package literal loop + `EvictingCache` on GPU: 3/3 exact, equal to plain.
+  * Mask mode: bit-identical hidden states to plain.
+  * Two mis-evicting mutants are caught (§7).
 * **What it cannot do (and why).**
   * Eviction preserves positions, so it cannot run past 32,768 positions. That needs compaction,
     and the two compose (§6).
@@ -258,14 +269,14 @@ Summary:
 
 | gate | policy | result |
 |---|---|---|
-| full 1,096 corpus, every program with prompt + trace ≤ 32,768, lean runner, drop mode, every token vs reference | `policy.json` (exact classes) | GATE1096 |
+| full 1,096 corpus, every program with prompt + trace ≤ 32,768, lean runner, drop mode, every token vs reference | `policy.json` (exact classes) | **1,082/1,088 exact** (1,789,448 tokens; 0 monitor stops; cached floats at the end of each program 42.6 % of plain, summed). The 6 non-exact are exactly the documented age-limit programs at the same tokens as plain decoding (727/730/735/741/749 at 16,086; 746 at 15,596). The 8 programs beyond 32,768 positions need compaction (§6: 727, 738 exact with eviction + compaction; with eviction + compaction also the 6 age-limit programs 727/730/735/741/746/749 exact. Programs 728, 732, 734, 737, 743, 745 and 747, which have 68k–293k tokens, were not run with eviction: CPU time, machine at load ~200. Together, 1,089 of the 1,096 programs reproduced with eviction) |
 | corpus88 (88 programs, 130,218 tokens), drop mode | `policy.json` sha `ebf027bc` (the first exact policy) | **88/88**, 0 monitor stops |
 | `loop_sum:37`, `loop_mix:19` without compaction (31,255 / 31,791 positions) | `policy_tol.json` | **2/2 exact** |
 | same + `loop_sum:38` | `policy.json` (exact) | **fail-stop** (monitor H_Q) at position 28,733/28,735, no wrong token emitted: past ~28,380 positions the L1 prompt-only heads' dead queries carry 1e-7 / 1e-24 residues that no capture contained. This is why the tolerant policy is the default |
 | rec_fib 727, 738 with compaction | `policy_tol.json` | **2/2 exact** (above) |
 | rec_fib 746, mask mode, hidden-state bit check vs plain | `policy.json` | bit-identical at all 15,786 forwards; wrong token 15,596, identical to plain (the age limit, §5) |
 | mask mode + bit check, battery `loop_sum:3`, `func`, `si_li` | first exact policy | bit-identical, 3/3 exact |
-| mask mode + bit check, corpus88 programs ≤ 3,000 tokens | `policy_tol.json` | BITCHECK88 |
+| mask mode + bit check, corpus88 programs ≤ 3,000 tokens | `policy_tol.json` | **76/76 programs** (38,716 tokens): every hidden state bit-identical to plain, every token exact |
 | package literal loop + `EvictingCache`, GPU 1 | `policy_tol.json` | **3/3 exact**, equal to plain `run_ar` (`func`, `si_li`, `loop_sum:3`) |
 
 **Adversarial: a mis-evicting policy is caught.**
@@ -288,7 +299,7 @@ FEATURE_MATRIX, 0.5B column, new row "Acceleration: KV eviction" (and a clause i
 > positions, an exhaustive fp32 underflow check, the runner's code, and a Lean composition lemma —
 > all PROVEN on weights 8306321d. Mask mode is bit-identical to plain decoding.
 > * Measured: about 10× fewer cached floats at 31k positions and ~2× tokens/s (contended CPU).
-> * Gate: 1,096 corpus GATE1096_SHORT.
+> * Gate: 1,096 corpus 1,082/1,088 without compaction (the 6 others are the known >12k age-limit programs, failing at the same tokens as plain).
 > * Limits: the cache still grows linearly, at about a quarter of the plain rate. The position
 >   counter (L0 g0) and four selector-alias groups can never be dropped.
 > * It does not extend the 32,768-position window; it composes with compaction.
@@ -299,7 +310,7 @@ STATUS_MAP, 0.5B section, new rows:
 
 > | KV-E1 | exact eviction, dominance tables (exact / tolerant) | PROVEN EXH `kvevict05b-dominance-policy-exact`, `-tol` |
 > | KV-E2 | runner decision == rule; Lean composition; fp32 underflow | PROVEN `kvevict05b-policy-code(-tol)`, `kvevict05b-compose-lean`, `kvevict05b-softmax-underflow-cpu` |
-> | KV-E3 | gates | GATE1096_SHORT; long runs 2/2; HF loop 3/3; bit check (mask) BITCHECK_SHORT; mutants caught |
+> | KV-E3 | gates | 1,082/1,088 without compaction (the 6 others are the known >12k age-limit programs, failing at the same tokens as plain); long runs 2/2; HF loop 3/3; bit check (mask) 76/76 corpus88 programs ≤ 3k tokens + rec_fib 746 (15.8k forwards); mutants caught |
 > | KV-E4 | age frontier bracketed | [11,956 (PROOF_05B_MEMORY_READ_PATH), 12,070 (this TAIL rule)] |
 
 Package (proposed, not done): ship `c4_min/evict_hf.py` and `policy_tol.json` as an optional
