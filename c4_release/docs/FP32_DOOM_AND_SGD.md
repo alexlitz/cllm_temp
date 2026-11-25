@@ -90,7 +90,39 @@ Both honest windows were accepted in full. `results_fp32/negative_controls.json`
 
 ### 1c. E1M1 gameplay (looping image) from boot
 
-PLACEHOLDER_E1M1
+Run: `e1m1_verify.py --machine fp32 --B 1024 --K 200 --workers 10 --frames 16
+--max-draft-wall 5400`. It uses the same signed-divide translated stream and the same
+input-feed / frame-drain host rules (checked seam state) as the fp64 E1M1 run.
+
+| steps (from boot) | wall | accepted steps/s | lane I/O steps | frames verified | result |
+|---|---|---|---|---|---|
+| **359,014,400** | **5,451 s** | **65,866** | 1,028,557 | **8** | all accepted; **8/8 frame hashes == the committed c4vm32 reference**; verified stdout == draft |
+
+- **Why it stopped at 8 frames.** The draft hit its 5,400 s budget at draft frame 8. The
+  single Python draft was the bottleneck (110K steps/s, load average 105–160 throughout),
+  not the verifier.
+- **Frame timing (wall time at which a frame's round was verified):**
+  - Frame 0 at 3,691 s (224.7M steps).
+  - Frames 1–7 followed every 237–256 s (about 19.1M steps each).
+- **Frames 0–7 show two distinct images.** Frame 0 is `615cc11b…`. Frames 1–7 are all
+  `794e7974…`, because the scripted input has no key event before frame 8. So this run
+  checks 8 frame hashes but only 2 distinct pictures. The fp64 run's frames 8–11 (the
+  first ones with input) were not reached here.
+- The boot state was built by the fp32 adapter and its digest equals the reference's
+  (`32099ee3…`). Worker RSS was ≤ 619 MiB, main 1.0 GB.
+- Result: `results_fp32/e1m1_boot_frames_w10.json` (+ `.log`).
+
+**E1M1 negative controls** (queue `fp32doom-e1m1-negative-controls`: PASS, 1,278 s). The
+first 1M steps from boot are accepted when honest. Each tamper is rejected at the
+predicted step and check:
+
+| tamper | rejected by |
+|---|---|
+| wrong signed quotient | C1 at step 82 |
+| wrong pending input byte at a seam | C3_seam_io at 600,000 |
+| wrong frame count at a seam | C3_seam_io at 800,000 |
+
+These are the same rejections as fp64. Result: `results_fp32/e1m1_negative_controls.json`.
 
 ## 2. llmvm-fp32: the SGD-stable construction on the limb machine
 
@@ -132,7 +164,72 @@ PC/AX/SP/BP equal. Programs were compiled with the fp32 package compiler, and ea
 reference trace was checked against the fp32 package interpreter's final state and the
 corpus expected value.
 
-PLACEHOLDER_SGD32_RESULTS
+**Results.** Private arm 6,704 s; shared arm same budgets. Both ran with 2 threads on
+CPU at load 100–160, RSS 1.2 GB.
+
+- **W0, autoregressive (the fp32 limb machine stepping itself):** 50/50 gate, 50/50
+  held-out, 42/42 supplementary. **Full corpus: 1096/1096** (1,071 s); the teacher-forced
+  verdict is also 1096/1096. Min margin 1.000.
+- **Batched AR == serial AR** on the first 10 gate programs.
+- **AR verdicts == teacher-forced verdicts** at every perturbation tried (σ 5e-5 … 3e-3,
+  2 draws each, both arms).
+- **(a) PRESERVED (wd = 0):**
+  - Configs: AdamW and SGD at lr 1e-3 / 1e-4 × 400 steps, and AdamW lr 1e-3 × 12,000 steps.
+  - All gave 50/50 gate and 50/50 held-out, with grad-norm 0 at W0 and **max |ΔW| = 0
+    exactly**. AR confirmation after the last run: 50/50.
+  - Long run: AdamW lr 1e-3, wd 0, **40,000 steps**, past E2's ≈16.5k-step weight-decay
+    horizon. Gate 50/50 and held-out 50/50 at every 5k checkpoint, ΔW = 0, AR-confirmed
+    50/50. With wd = 0 the plateau is stationary.
+- **(b) Static basin** (20 draws per σ; full corpus scored on the first 5):
+
+| σ | private: 50/50 in | private full corpus | shared: 50/50 in | shared full corpus |
+|---|---|---|---|---|
+| ≤ 1e-4 | 100% | 1096 | 100% | 1096 |
+| 2e-4 | 100% | 1096 | 50% (mean 46.5) | 1025.4 |
+| 3e-4 | 100% | 1096 | 0% (19.8) | 395.2 |
+| 5e-4 | **100%** | **1096** | 0% (2.5) | 25.6 |
+| 1e-3 | 5% (21.1) | 377.2 | 0% | 0 |
+| ≥ 2e-3 | 0% | 0 | 0% | 0 |
+
+**Static basin width: private 5e-4, shared 1e-4.** These are the fp64 composed machine's
+widths (5e-4 / 1e-4). Every static cell above reproduces the fp64 E2 table to the digit.
+That is expected, not a coincidence: the fp32 lanes are the same integers (checked on
+90,379 records), and the read-out, its perturbation draws and its argmax are the same
+float32 computation. **The basin is a property of the bounded read-out. Moving the
+plumbing, registers and CAM to the fp32 limb datapath does not change it.**
+
+- **(c) Recovery** (perturb, then AdamW with wd = 0 on the gate's step rows; 5 trials; %
+  = trials back to 50/50 gate):
+
+| arm | σ | lr 1e-3 × 300 | lr 1e-4 × 1500 | lr 1e-5 × 4000 |
+|---|---|---|---|---|
+| private | 3e-4 | 100% (full 1096) | 100% (1096) | 100% (1096) |
+| private | 1e-3 | 60%; mean 43.4/50; full 956.8 | **100%; held-out 50/50; full 1096/1096** | 100%; held-out 49.8; full 1093.0 |
+| private | 3e-3 | 20%; mean 38.0 | 0%; mean 16.4 | 0%; mean 10.4 |
+| shared | 3e-4 | 0% (GD destroys 23.4 → 0) | 100%; full 1074.8 | 100%; full 1083.8 |
+| shared | 1e-3 | 0% | 0%; mean 31.8; full 575.8 | 0%; mean 17.4 |
+| shared | 3e-3 | 0% | 0% | 0% |
+
+- **Comparison with fp64 E2.** It ran with wd 1e-4 in recovery. Every cell agrees within
+  noise, except private σ = 1e-3 at lr 1e-3, which is 60% here against 80% there.
+- **Supplementary battery after private recovery from σ = 1e-3:** 40.0–40.2 / 42. GD only
+  repairs rows it has data for, as on fp64.
+- AR-confirmed on trial 0 of every configuration.
+
+**Verdict (fp32).** The fp32 limb machine carrying the bounded-LUT read-out is:
+- **byte-exact on the full 1096 corpus**;
+- **GD-preserved**, and stationary at wd = 0 through 40k steps;
+- **an attractor in the private-lane arm through σ = 1e-3 at lr ≤ 1e-4.** Every trial
+  returns to 50/50, and the recovered weights are 1096/1096.
+
+It is not an attractor at σ = 3e-3, and the shared arm only holds through σ = 3e-4.
+
+**Scope.** Same limits as E2:
+- This is the research construction (the fixed plumbing is now the fp32 package's own
+  datapath). **It is not the shipped `llmvm-fp32` weights.** The shipped package has no
+  trainable read-out to perturb.
+- Memory is the value-per-slot model.
+- Basins are on the corpus operand distribution.
 
 ## 3. llmvm-qwen2.5-0.5b (v2): what it takes to be an SGD attractor
 
@@ -140,4 +237,39 @@ PLACEHOLDER_05B
 
 ## 4. Proposed FEATURE_MATRIX / STATUS_MAP text
 
-PLACEHOLDER_MATRIX
+*Proposals only; the shared files were not edited.*
+
+**FEATURE_MATRIX, row "Doom", llmvm-fp32 cell — append:**
+> **2026-11-24: whole Doom program from boot to HALT in ONE process under sound
+> speculate-and-verify: 97,552,051 steps, all accepted by the shipped fp32 machine**
+> (`Fp32LimbFullISAVM._fetch/_neural_step` per lane). HALT verified. Stdout (135,377 B,
+> sha `f2a03561`) == reference. Title line `2e883404`. End-state digest == the fp64 run's.
+> 1,726 s wall (56.5K accepted steps/s, CPU, 8 workers, load 53–156). Byte-coherent memory
+> per lane (driver-side shim; one shim assumption argued, not proven).
+> `results_fp32/boot_to_halt_cpu_w8.json`.
+>
+> **GAMEPLAY — the looping E1M1 image from boot, 8 frames**, every step verified by the
+> fp32 machine: 359,014,400 steps, 8/8 frames == committed c4vm32 hashes (2 distinct
+> images: frames 1–7 precede the first key event), 5,451 s (65.9K/s, 10 workers, load
+> 105–160). Negative controls PASS (queues `fp32doom-negative-controls`,
+> `fp32doom-e1m1-negative-controls`). `FP32_DOOM_AND_SGD.md` §1.
+
+**FEATURE_MATRIX, row "SGD-stable", llmvm-fp32 cell — replace "same construction family,
+not yet applied" with:**
+> **Applied (research construction, not the shipped weights; `FP32_DOOM_AND_SGD.md` §2).**
+> - The E2 bounded-LUT composed machine runs on the fp32 limb datapath: the package's own
+>   `_candidates` as plumbing, half registers, and a half-keyed fp32 CAM.
+> - Autoregressive **1096/1096**; GD-preserved (ΔW = 0; wd = 0 stationary through 40k steps).
+> - Static basin: private **5e-4**, shared 1e-4 (identical to fp64).
+> - Private recovery from σ = 1e-3 in 100% of trials at lr ≤ 1e-4 (recovered weights
+>   1096/1096); not from 3e-3.
+
+**FEATURE_MATRIX, row "SGD-stable", 0.5B cell:** see §3.
+
+**STATUS_MAP:**
+
+| id | claim | status | proof / queue | next |
+|---|---|---|---|---|
+| S13 (update) | fp32 Doom: byte shim chained from step 0 | PASS 11-24 (whole program boot→HALT, one process, speculative; neg. controls PASS) | TEST `fp32doom-negative-controls` | shim cell-invariant proof |
+| new | fp32 Doom E1M1 gameplay, 8 frames | PASS 11-24 | TEST `fp32doom-e1m1-negative-controls` | frames with input (≥ 8) need ~1.5 h more draft |
+| S11 (update) | SGD fp32: same family applied | PASS 11-24 (research construction) | NONE (battery, not proof) | — |

@@ -1,0 +1,10 @@
+  [private] {'step': 0, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 5000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 10000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 15000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 20000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 25000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 30000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 35000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+  [private] {'step': 40000, 'gate': 50, 'held': 50, 'rows': 1.0, 'min_margin': 1.0, 'max_abs_dW': 0.0}
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fp32-doom-sgd/c4_release/c4_min/_agent_sgd_fp32_limb_machine_long_wd0_results.json
