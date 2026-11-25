@@ -1,0 +1,162 @@
+"""Gate for KV eviction on llmvm-qwen2.5-0.5b (docs/KV_EVICTION_05B.md).
+
+Genuine autoregressive generation with c4_min.evict_qwen05b.EvictVM (input_ids only; each next
+input is the model's own argmax); every emitted token is compared with the reference VM's
+serialised trace AFTER generation.
+
+    python -m c4_min.run_evict_gate --set corpus1096 --mode drop --shard 0 8 --output out.json
+    python -m c4_min.run_evict_gate --specs src:loop_sum:37 --mode drop
+    python -m c4_min.run_evict_gate --set corpus88 --mode mask --bitcheck     # lock-step vs plain, every hidden bit
+    python -m c4_min.run_evict_gate --specs ... --mutant age70                 # adversarial policy (must be caught)
+
+Modes: drop / mask / off (see evict_qwen05b).  --bitcheck runs an unevicting EvictVM in lock-step and
+compares the final hidden state of every forward bit for bit.
+"""
+from __future__ import annotations
+import argparse, json, os, sys, time
+from pathlib import Path
+
+if os.environ.get('PYTHONHASHSEED') != '0':
+    os.execve(sys.executable, [sys.executable, '-m', 'c4_min.run_evict_gate', *sys.argv[1:]],
+              {**os.environ, 'PYTHONHASHSEED': '0'})
+for _k, _v in [('USE_TF', '0'), ('USE_FLAX', '0'), ('HF_HUB_OFFLINE', '1')]:
+    os.environ.setdefault(_k, _v)
+
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+from c4_min import fast_qwen05b as FQ  # noqa: E402
+from c4_min import evict_qwen05b as E  # noqa: E402
+
+
+def mutate(ev, kind):
+    """Adversarial policies (the gate must catch them):
+       age70   drop every generated row older than 70 tokens in every evicting group (ignores the proof)
+       keys0   additionally drop every memory-CAM store key as soon as it is 70 tokens old
+       nopair  (control) disable the pair rule: weaker but still sound"""
+    for key, gp in ev.pol.items():
+        if kind == 'age70':
+            gp.minage[:] = gp.A_MIN
+        elif kind == 'keys0' and key == (22, 1):
+            gp.minage[:] = gp.A_MIN
+        elif kind == 'nopair':
+            gp.pair = None
+
+
+def run_one(vm, A, V, e, a, policy):
+    prompt, expected, ref = FQ.draft(A, V, e['code'], a.max_steps)
+    row = dict(id=e['id'], desc=e.get('desc'), prompt_tokens=len(prompt), steps=len(ref['trace']),
+               tokens=len(expected), status=ref['status'])
+    if ref['status'] != 'halted' or len(prompt) + len(expected) > 32768:
+        row['skipped'] = 'not halted' if ref['status'] != 'halted' else 'beyond 32768 positions'
+        return row
+    ev = E.EvictVM(vm, policy=policy, mode=a.mode, every=a.every, monitor=not a.no_monitor,
+                   log_sizes=True)
+    if a.mutant:
+        mutate(ev, a.mutant)
+    ref_vm = E.EvictVM(vm, mode='off') if a.bitcheck else None
+    t0 = time.perf_counter()
+    limit = len(expected) + 70
+    out, err, bitbad = [], None, None
+    try:
+        ev.reset(len(prompt))
+        if ref_vm:
+            ref_vm.reset(len(prompt))
+        nxt = ev.forward(prompt)
+        if ref_vm:
+            r = ref_vm.forward(prompt)
+        out.append(nxt)
+        while len(out) < limit and nxt != A.T_HALT:
+            nxt = ev.forward([nxt])
+            if ref_vm:
+                r = ref_vm.forward([out[-1]])
+                if bitbad is None and not torch.equal(ev.last_x, ref_vm.last_x):
+                    bitbad = len(out)
+            out.append(nxt)
+    except E.EvictionMonitorError as exc:
+        err = str(exc)
+    dt = time.perf_counter() - t0
+    bad = FQ.first_diff(out, expected) if err is None else len(out)
+    sizes = ev.stats['sizes']
+    final = {k: ev.live(k) for k in ev.K}
+    full = len(prompt) + len(out)
+    dims = {f'{k[0]},{k[1]}': ev.K[k].shape[2] + ev.V[k].shape[2] for k in ev.K}
+    live_floats = sum(final[k] * (ev.K[k].shape[2] + ev.V[k].shape[2]) for k in ev.K)
+    full_floats = sum(full * (ev.K[k].shape[2] + ev.V[k].shape[2]) for k in ev.K)
+    row.update(emitted=len(out), exact=(bad is None and err is None), first_bad_token=bad, monitor_error=err,
+               bitcheck_first_diff=bitbad if a.bitcheck else 'not run', seconds=dt,
+               tokens_per_s=len(out) / dt if dt else None, evictions=ev.stats['evictions'],
+               dropped=ev.stats['dropped'], final_positions=full,
+               final_live={f'{k[0]},{k[1]}': final[k] for k in ev.K},
+               cache_floats_live=int(live_floats), cache_floats_plain=int(full_floats),
+               size_trace=[(t, sum(v[k] * dims[k] for k in v)) for t, v in sizes[::max(1, len(sizes) // 40)]])
+    return row
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--set', default=None, choices=[None, 'battery', 'corpus88', 'corpus1096'])
+    ap.add_argument('--specs', nargs='*', default=[])
+    ap.add_argument('--ids', nargs='*', default=[])
+    ap.add_argument('--mode', default='drop', choices=['drop', 'mask', 'off'])
+    ap.add_argument('--every', type=int, default=120)
+    ap.add_argument('--policy', type=Path, default=E.DEFAULT_POLICY)
+    ap.add_argument('--bitcheck', action='store_true')
+    ap.add_argument('--mutant', default=None, choices=[None, 'age70', 'keys0', 'nopair'])
+    ap.add_argument('--no-monitor', action='store_true')
+    ap.add_argument('--max-steps', type=int, default=10000)
+    ap.add_argument('--max-tokens', type=int, default=0)
+    ap.add_argument('--min-tokens', type=int, default=0)
+    ap.add_argument('--shard', type=int, nargs=2, default=[0, 1])
+    ap.add_argument('--threads', type=int, default=1)
+    ap.add_argument('--device', default='cpu')
+    ap.add_argument('--output', type=Path)
+    a = ap.parse_args()
+    torch.set_num_threads(a.threads)
+    A, V = FQ.load_A()
+    vm = FQ.LeanVM(device=a.device)
+    ents = []
+    if a.set:
+        ents = FQ.entries_for(V, a.set, A)
+    from c4_min import run_v2_program_gate as G
+    for s in a.specs:
+        ents.append(dict(id=s, desc=s, code=G.program(s, A, V)))
+    if a.ids:
+        ents = [e for e in ents if str(e['id']) in set(a.ids)]
+    if a.max_tokens or a.min_tokens:
+        keep = []
+        for e in ents:
+            n = 35 * len(FQ.draft(A, V, e['code'], a.max_steps)[2]['trace'])
+            if (not a.max_tokens or n <= a.max_tokens) and n > a.min_tokens:
+                keep.append(e)
+        ents = keep
+    ents = ents[a.shard[0]::a.shard[1]]
+    rep = dict(config=dict(mode=a.mode, every=a.every, policy=str(a.policy), mutant=a.mutant,
+                           bitcheck=a.bitcheck, monitor=not a.no_monitor, device=a.device, threads=a.threads,
+                           shard=a.shard),
+               weights=vm.info, rows=[])
+    t0 = time.time()
+    for e in ents:
+        row = run_one(vm, A, V, e, a, a.policy)
+        rep['rows'].append(row)
+        print(json.dumps({k: v for k, v in row.items() if k not in ('size_trace', 'final_live')}), flush=True)
+        if a.output:
+            a.output.parent.mkdir(parents=True, exist_ok=True)
+            a.output.write_text(json.dumps(rep))
+    rows = [r for r in rep['rows'] if 'skipped' not in r]
+    rep['summary'] = dict(programs=len(rows), exact=sum(r['exact'] for r in rows),
+                          skipped=len(rep['rows']) - len(rows),
+                          tokens=sum(r['emitted'] for r in rows),
+                          seconds=sum(r['seconds'] for r in rows),
+                          monitor_errors=sum(1 for r in rows if r['monitor_error']),
+                          bitcheck_diffs=sum(1 for r in rows if isinstance(r['bitcheck_first_diff'], int)),
+                          not_exact=[(r['id'], r['first_bad_token'], r['monitor_error']) for r in rows
+                                     if not r['exact']],
+                          wall=time.time() - t0)
+    print(json.dumps(rep['summary']), flush=True)
+    if a.output:
+        a.output.write_text(json.dumps(rep))
+
+
+if __name__ == '__main__':
+    main()
