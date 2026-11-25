@@ -146,71 +146,34 @@ genuine forward; 8-bit memory; host-driven). Carried forward: port its kernel te
 The 11-22 dependency list is superseded: its items 1, 2, 4 and 5 are done (see sections A–C and
 E). For the current order of work, see section G and `STATE_OF_LLMVM_2026_11_25.md`.
 
-## G. Open work, tracked 2026-11-25 *[draft — AI-written, pending review]*
+## G. Open work, tracked 2026-11-25 (rewritten 10:30) *[draft — AI-written, pending review]*
 
-Done since the 11-24 list (merged into `minflop-canonical`):
-- [x] 0.5B blog-style KV eviction + dominance proof (`feat/05b-kv-eviction`, 78cc1448). It is
-  exact and PROVEN, but it cannot remove the >12K read limit; instead it bounds that limit
-  from above at 12,070.
-- [x] Prove everything remaining (`proof/complete-all`, 66b60be1; `PROOF_COMPLETE_ALL.md`,
-  `PROOF_LEDGER_2026_11_24.md`). Still running: CIF corpus88, A1 interp re-run, opt passes.
-- [x] Web demo where the fp64 step verifies every step in the browser (`feat/web-canonical-demo`,
-  dcbfee5c). The fixed JS verifier was redeployed and gated (7efa493c, not yet merged).
-- [x] Speculation verifier soundness: 6 holes fixed, headline re-runs stand
-  (`fix/spec-verifier-soundness`, dcd7b49c).
-- [x] fp64 step horizon: SP/BP wrap cell, new package `c4-vm-minflop-v2` (de299fe8).
-- [x] Memory-wording fixes (CAM latest-wins from the cell's code) in the package docstrings,
-  `CLEVER_MINFLOP_HEAP_SCALE.md` and `space/app.py` (473182f3, 8a391108). The 0.5B is not affected.
-- [x] Refresh STATUS_MAP and FEATURE_MATRIX stale rows (this branch, `docs/refresh-2026-11-25`).
+Done and merged since 11-24: KV eviction (proven); verifier soundness (6 holes + JS); fp64 horizon v2 package; web demo + WASM page (2.0 verified fps live); realtime pipeline (6.0 fps native); 0.5B I/O both modes; 0.5B self-host via paging (3/3); 0.5B emulation A/B/D; fp64/fp32 35-byte frames + shared I/O protocol + self-host through frames (3/3 each); fp32 Doom boot->HALT + E1M1 12/12 + SGD attractor; train-from-random rung 1 (fp64, proven); v4/v4b order-free divide (opt-in, proven); CIF A5 widened (battery 11/11 re-proven); release prep (local).
 
-In flight (agent branches; latest committed numbers in `STATUS_MAP_2026_11_25.md`):
-- [ ] fp64/fp32 35-byte-token frames with every unit a weight cell (`feat/minparam-35byte-frames`
-  631285b5): 88/88 and 1,096/1,096 on both; the fp32 step-core proof is running.
-- [ ] 0.5B I/O, tool-call and neural modes (`feat/05b-io` 20d5f314): battery 5/5; corpus with
-  I/O 960/960 so far; GPU gates queued.
-- [ ] 0.5B self-host via code paging (`feat/05b-selfhost-paging` 67713cd5): one-liner and if/else
-  exact; loop compile owed; v2-reach weights need an owner decision.
-- [ ] 0.5B emulation A–D incl. host-embed into Qwen2.5-1.5B (`feat/05b-emulation` 6c56f301):
-  code only.
-- [ ] 0.5B v3 memory head without the age limit (`rebuild/05b-v3-memhead` bee59e4e): proofs
-  PROVEN; the gates section of its doc is still a placeholder.
-- [ ] fp32 Doom boot→HALT + E1M1 (`feat/fp32-doom-and-sgd` c8fc4652): both done under spec;
-  confirm the fixed-verifier `live` mask, then merge. fp32 SGD: 1,096/1,096 (battery).
-- [ ] 0.5B SGD-stable variant (`feat/fp32-doom-and-sgd-05b` a4928186): `bounded_decode` 34/34 +
-  28/28; the divide part is still fragile.
-- [ ] Train from random weights to byte-exact (`train/byteexact-from-random` 4e1b1662): rung 1
-  (fp64 shape) 1,096/1,096 per step; rung 2 (0.5B shape) fails (0/77).
-- [ ] Queued re-runs: `svfix-rerun-e1m1-12frames`, `svfix-rerun-selfemu-fp64-r2`,
-  `fp64h-selfemu-d3`, `fp64h-x4-long-v2`, `ca-cif-c88-*`.
+In flight:
+- [ ] v3 memory head e7aad237 (age limit + prompt-row alias fixed): full gates + memread/eviction proofs + errata (`rebuild/05b-v3-memhead`).
+- [ ] v3+v4b (3528187f) CPU batteries (`-r2`); GPU gates pass.
+- [ ] CIF corpus88 on v2 (31/48 short programs certified so far); long programs not attempted (memory).
+- [ ] Queued re-runs: `svfix-rerun-e1m1-12frames`, `svfix-rerun-selfemu-fp64-r2`, `fp64h-selfemu-d3`, `fp64h-x4-long-v2`.
 
-Not yet assigned:
-- [ ] 0.5B certification gap outside DIV/MUL: the CIF is INCONCLUSIVE on `chained` (DIV, PSH, MOD) at positions 196–199 — the STK bytes of the step after the PSH — identically on v2, v4 and v3+v4b. Not yet localized; no token flip observed.
-- [ ] 0.5B MUL is not certifiably order-invariant (`mul_wrap` fails the CIF on v2, v4 and v4b): the L1-gathered MUL operand bits arrive at ±1.5∓0.009, the L10 partial-product units read them raw, and the error doubles through the L12–L17 carry cascade. Needs an L2-style exact operand snap plus integer-offset carries (same recipe as the v4 divide). No token flip observed.
-- [ ] **0.5B divide is not token-order-invariant.** Under a legal fp32 summation order
-  (positive products first), `mod_below` emits 0 instead of 254 at position 111
-  (`ca-cif-ordercex-divgate-posfirst`; negative-first likewise). Localized to L21 `down_proj`:
-  in the decode 'high' bank, Σ|unit outputs| per row ≈ 3.98×2^24 grid units, so partial sums
-  leave the fp32 grid. The stage-1 borrow rows likewise reach 3.75×2^24. The fix needs every
-  divide `down_proj` row ≤ 2^24 grid. Options: split rows across ≥4 channels (only 1 of 896 is
-  free), a hierarchical decode (+1 layer; none spare in the stock 24), or integer-offset steps
-  (needs exact-integer inputs). This is a divide redesign, after v3 lands. CSR, COO and GPU
-  orders pass.
-- [ ] **CIF assumption A5 refuted** on torch CPU and CUDA (silu(−88.72) → −0.0). Widen the silu
-  rule (absolute error ≤ the subnormal scale for x below about −87) and re-run the battery
-  certificate.
-- [ ] 0.5B memory head: reads of writes older than ~12K tokens lose to fresh zero sinks. v3 or
-  v2-reach is the candidate fix; it needs an owner pick and full gates.
-- [ ] Realtime Doom on a canonical model. Now ~130K verified steps/s on fp64 CPU, about 4.7 min
-  per E1M1 frame (*derived* from 3,353 s / 12). Needs GPU verify, a faster draft, a megakernel.
-- [ ] Signed DIV/MOD in the min-param ISA (Doom uses a driver-side helper today).
-- [ ] Re-gate 0.5B speculation `--rowblock` on v2 (`ca-test-gpu-norowblock-v2` produced no
-  result line).
-- [ ] Blog update with this week's results (draft sentences in `CHORE_SHIM_DOOMPAGE_CLEANUPS.md`).
+Next (unassigned):
+- [ ] Assemble v4 = v3 + v4b, re-gate, vendor as a new 0.5B package version; re-run CIF corpus88 on it.
+- [ ] 0.5B MUL order-invariance (operand snap + integer-offset carries; `mul_wrap`).
+- [ ] 0.5B `chained` stack-byte certification gap (positions 196-199, likely short-gap latest-wins).
+- [ ] CIF prompt-row interval blow-up (ids 151, 425, 875) and streaming CIF for programs > 5K tokens.
+- [ ] Denser memory representation for the 0.5B — blocks Doom on the 0.5B, ISA depth-3, larger own-forward.
+- [ ] Realtime Doom: GPU verifier and a non-contended pipelined draft (6.0 fps native now; 20 fps needs ~382M steps/s).
+- [ ] Signed DIV/MOD in the min-param ISA (Doom uses a driver-side helper).
+- [ ] Re-measure 0.5B speed/speculation on v2/v3/v4 (published numbers are v1); re-gate `--rowblock`.
+- [ ] 0.5B SGD attractor (needs the v4 divide); train-from-random at 0.5B scale (rung 2 failed; try unit-wise distillation).
+- [ ] RL phrasing generalization (91.1% held-out; not closed).
+- [ ] Blog update with this week's results; BLOG_SPEC 30->35-token frame update (proposal in MINPARAM_35BYTE_FRAMES.md §10).
+- [ ] Stop the redundant serial continuous fp64 Doom run (`run_machine_bc`, doom-minparam worktree); clean leftover worktrees.
 
-Owner decisions pending:
-- [ ] Upload llmvm-qwen2.5-0.5b v2 and llmvm-fp32 to HF (private); staged on `release/prep-2026-11-25`.
-- [ ] Swap `hf_release/c4-vm-minflop` → `c4-vm-minflop-v2` and upload it as the next llmvm-fp64 revision.
-- [ ] Pick the 0.5B memory-head fix (v3 vs v2-reach) before the next package version.
-- [ ] Open `/doom/` and `/doom/canonical/` publicly (both behind login now).
-- [ ] Website: link to sections of blog posts (needs heading ids in the blog template).
-- [ ] Emulation Frontier: publish the zoo branch `zoo-specs-and-links`; pricing-branch decisions.
+Owner decisions:
+- [ ] HF uploads (private): 0.5B v2 (or wait for v4), llmvm-fp32, fp64 v1->v2 swap; fix the live fp64 card's stale claims; LICENSE file.
+- [ ] Open `/doom/` and `/doom/canonical/` publicly (both behind login; 172.16/12 allow-list bypasses it).
+- [ ] Apply the BLOG_SPEC frame-table update.
+- [ ] Website heading ids for linking to blog-post sections.
+- [ ] Emulation Frontier: publish `zoo-specs-and-links`; pricing-branch decisions.
+- [ ] c4_doom `byod-build` fast-forward + backup remote; delete/archive the 8-bit HF repos; public `alexlitz/llmvm` repo.
