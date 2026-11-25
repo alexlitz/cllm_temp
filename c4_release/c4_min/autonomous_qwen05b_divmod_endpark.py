@@ -92,8 +92,17 @@ DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
 
 
-def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None):
+# Signed DIV/MOD (opt-in, docs/SIGNED_DIVMOD.md): build(version=4, signed_divmod=True) = v4 with
+# c4.c's signed truncating DIV/MOD (magnitude setup at L2, NEG at L12, sign restore at L23)
+# around the unchanged v4b unsigned divider.  LLMVM_SIGNED_DIVMOD=1 switches the default.
+DEFAULT_SIGNED = _os.environ.get("LLMVM_SIGNED_DIVMOD", "0") == "1"
+
+
+def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None,
+          signed_divmod=None):
     assert version in (1, 2, 3, 4, 5), version
+    signed_divmod = DEFAULT_SIGNED if signed_divmod is None else bool(signed_divmod)
+    assert not signed_divmod or version >= 4, "signed DIV/MOD is an option of version 4+"
     if version >= 4:
         # v4 is defined as v3 + the v4b divide; any other divide on version 4 would be ambiguous.
         # v5 = v4 + the v5 fixes (same divide).
@@ -106,7 +115,7 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
     from . import autonomous_qwen05b_v2_fixes as _FX
     step_gain = 128 if version == 1 else _R.silu_exact_step_gain()
     vm = _DIVMOD.build(device=None, verbose=verbose, step_gain=step_gain, exact_setup=version >= 2,
-                       divide=divide)
+                       divide=divide, signed=signed_divmod)
     vm.end_parks = _anchor_parks_on_end(vm)
     assert len(vm.end_parks) >= 6, vm.end_parks
     if phasecomp:

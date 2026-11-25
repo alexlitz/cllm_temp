@@ -180,15 +180,20 @@ class Host:
                      self.hash_hex, self.stdin_reads)).encode()
 
 
+SIGNED_DIVMOD = os.environ.get("LLMVM_SIGNED_DIVMOD", "0") == "1"
+
+
 def make_reference_class():
     """Plain-bytes machine-ABI reference (bytecam.FlatM3) + the Host rules."""
     import bytecam
     _S2, _F2, FlatM3 = bytecam.make_replicas()
 
     class InteractiveRef(FlatM3):
-        """DIV and MOD are executed UNSIGNED here — the shipped machines'
-        ISA semantics.  Signed division is supplied by the translated stream
-        (translate_signed.py), not by this reference."""
+        """DIV and MOD are executed UNSIGNED here — the version-1/2 machines'
+        ISA semantics; signed division is then supplied by the translated stream
+        (translate_signed.py).  With LLMVM_SIGNED_DIVMOD=1 (the signed-DIV/MOD
+        machines, docs/SIGNED_DIVMOD.md) they are c4.c's SIGNED truncating
+        division and the stream carries no bridge."""
 
         def step(self, argc_at):
             op = self.code[self.pc][0]
@@ -198,6 +203,12 @@ def make_reference_class():
                 x, y = self.rw(self.sp), self.ax
                 if y == 0:
                     self.ax = 0
+                elif SIGNED_DIVMOD:
+                    sx = x - (1 << 32) if x & 0x80000000 else x
+                    sy = y - (1 << 32) if y & 0x80000000 else y
+                    q = abs(sx) // abs(sy)
+                    q = -q if (sx < 0) != (sy < 0) else q
+                    self.ax = (q if op == 28 else sx - q * sy) & MASK
                 else:
                     self.ax = (x // y if op == 28 else x % y) & MASK
                 self.sp += 4

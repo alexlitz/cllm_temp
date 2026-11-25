@@ -5,6 +5,25 @@ from . import isa
 
 SP_INIT = 0x10000
 CMP_OPS = {isa.EQ,isa.NE,isa.LT,isa.GT,isa.LE,isa.GE}
+# DIV/MOD semantics: unsigned floor (the default 0.5B builds) or, with
+# LLMVM_SIGNED_DIVMOD=1, c4.c's signed truncating division (the opt-in
+# build(version=4, signed_divmod=True); docs/SIGNED_DIVMOD.md).
+import os as _os
+SIGNED_DIVMOD = _os.environ.get("LLMVM_SIGNED_DIVMOD", "0") == "1"
+
+
+def divmod_word(op, value, ax, signed=None):
+    """DIV/MOD of two 32-bit words; 0 for ax == 0 (both semantics)."""
+    signed = SIGNED_DIVMOD if signed is None else signed
+    if ax == 0:
+        return 0
+    if not signed:
+        return value // ax if op == isa.DIV else value % ax
+    sv = value - (1 << 32) if value & 0x80000000 else value
+    sa = ax - (1 << 32) if ax & 0x80000000 else ax
+    q = abs(sv) // abs(sa)
+    q = -q if (sv < 0) != (sa < 0) else q
+    return (q if op == isa.DIV else sv - q * sa) & 0xFFFFFFFF
 
 def byte_ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
     """Independent little-endian byte-memory oracle, evaluated after model execution.
@@ -46,7 +65,7 @@ def byte_ref_steps(code: List[isa.Instr], max_steps: int = 4096) -> List[dict]:
         elif op in (isa.DIV,isa.MOD):
             value = read_word(sp)
             sp = (sp + 4) & M
-            ax = 0 if ax == 0 else (value // ax if op == isa.DIV else value % ax)
+            ax = divmod_word(op, value, ax)
         elif op in (isa.MUL, isa.SHL, isa.SHR):
             value = read_word(sp)
             sp = (sp + 4) & M

@@ -1,0 +1,6 @@
+A reference-emulator: PASS (15)
+C machine-direct:    PASS (15)
+D ALU battery (reference-emulator + machine-direct): PASS
+E depth-3 reference: PASS (15)
+E depth-3 MACHINE:   exit=15 steps=1437850 halted=True
+DEPTH-3 SELF-EMULATION PASS

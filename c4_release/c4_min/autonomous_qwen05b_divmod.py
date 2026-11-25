@@ -28,7 +28,8 @@ def __getattr__(name):
     return getattr(_BASE,name)
 
 
-def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=False,divide='v2'):
+def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=False,divide='v2',
+          signed=False):
     _BASE.NORM_K=ANCHORS[0]
     vm=_BASE.build(device=None,verbose=verbose)
     model=vm.model
@@ -57,13 +58,13 @@ def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=
     vm.norm_anchor_channels=anchor_channels
     vm.norm_anchor_values=ANCHORS
     vm.norm_anchor_gain=NORM_GAIN
-    _wire_divmod(vm,step_gain=step_gain,exact_setup=exact_setup,divide=divide)
+    _wire_divmod(vm,step_gain=step_gain,exact_setup=exact_setup,divide=divide,signed=signed)
     if device:
         model.to(device)
     return vm
 
 
-def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
+def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2',signed=False):
     """Six three-layer large digits or eight two-layer small digits, then MOD.
 
     New result reads occur at L23 attention. L22 low-remainder scalars are
@@ -93,7 +94,26 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
     clears the IMM_ENT scratch band (BORROW/NEXT_LOW) exactly, as it already clears IMMB.
     divide='v4b': v4 with divide_radix16_v4.decoder_big_v4b (L21 floor bank, L22 all four
     remainder bytes into ARITH_BITS) and without the L23 byte-2 scalar copy + decoder.
+
+    signed=True (opt-in, needs divide='v4b'): c4.c's SIGNED truncating DIV/MOD
+    (docs/SIGNED_DIVMOD.md) around the unchanged unsigned divider.
+      * L2: the operand setup packs the MAGNITUDES |a|, |b| instead of a, b.  |x| =
+        (x XOR s) + s with s = bit 31, i.e. per packed limb [i0, i1):
+          sum_{i0<=i<i1, i<31} 2^(i-i0) (x_i + s - 2 x_i s) + c_{i0} - 2^(i1-i0) c_{i1},
+        c_k = s AND (bits 0..k-1 clear) (the +1 carry), c_0 = s.  Every term is one more
+        exact conjunction predicate on the +-1.5 bit literals (the v2 exact-setup cell), so
+        the setup keeps its any-order exactness.  The big/small flags and the small-path
+        UL select test |b| < 256 = [hi24 clear] + [hi24 set] - [hi24 set, low8 clear].
+      * L12: NEG = [DIV](a31 XOR b31) + [MOD] a31 on the DIV/MOD row (3 predicates) into a
+        free channel.
+      * L23: the four result-byte heads also copy NEG (v lane 32) and, for byte k, result
+        bits 0..8k-1 (v lanes 0..8k-1, already loaded) into row scratch (CMP_STK lanes,
+        zero and unread on the byte rows at L23); the L23 FFN then adds the
+        two's-complement negation to VBIT: bit j -> x_j XOR (NEG AND bits 0..j-1 not all
+        clear), as 4 predicates per bit on 0/1 inputs, each writing +-8 (VBIT is +-4).
     """
+    assert not signed or divide=='v4b','signed DIV/MOD is built on the v4b divide'
+
     from . import divide_radix16_feasibility as R
     from . import divide_radix16_divmod as D
     assert divide in ('v2','v4','v4b'),divide
@@ -197,16 +217,23 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
             azb,stk=B.AZB[0],B.CMP_STK[0]
             hi24={azb+j:-1 for j in range(8,32)};all32={azb+j:-1 for j in range(32)}
             setup({one:1.},{en:1.,big:1.})               # integer weights: already exact
+            hi24s={azb+j:1 for j in range(8,32)};lo8c={azb+j:-1 for j in range(8)}
             for op in (od,om):                            # b < 256 (bits 8..31 clear): BIG -> SMALL
                 conj(2,(op,mid),hi24,{big:-1.,small:1.})
                 conj(2,(op,mid),all32,{small:-1.})        # b == 0: SMALL off
+                if signed:                                # -255 <= b <= -1: |b| < 256 too
+                    conj(2,(op,mid),hi24s,{big:-1.,small:1.})
+                    conj(2,(op,mid),{**hi24s,**lo8c},{big:1.,small:-1.})   # b = -256: big
             predicate(2,mod_enabled,1.5,{mb:1.})
             conj(2,(om,mid),hi24,{mb:-1.,ms:1.})
             conj(2,(om,mid),all32,{ms:-1.})
+            if signed:
+                conj(2,(om,mid),hi24s,{mb:-1.,ms:1.})
+                conj(2,(om,mid),{**hi24s,**lo8c},{mb:1.,ms:-1.})
             for j in range(32):setup({B.IMMB[0]+j:-1.},{B.IMMB[0]+j:1.})   # single-term up: exact
             if divide in ('v4','v4b'):
                 for j in range(32):setup({B.IMM_ENT[0]+j:-1.},{B.IMM_ENT[0]+j:1.})
-            for op in (od,om):
+            for op in (od,om) if not signed else ():
                 for i in range(16):
                     conj(2,(op,mid),{azb+i:1},{BL:S*(1<<i)})
                     conj(2,(op,mid),{azb+16+i:1},{BH:S*(1<<i)})
@@ -218,6 +245,30 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
                 for digit in range(8):
                     for bit in range(4):
                         conj(2,(op,mid),{stk+4*(7-digit)+bit:1},{A0+digit:S*(1<<bit)})
+            if signed:
+                # Magnitude packing: every packed limb of |b| / |a| as a signed sum of exact
+                # conjunction predicates (magnitude_terms); one unit per distinct literal set,
+                # writing all its limb weights at once.
+                small_forms=((hi24,1),(hi24s,1),({**hi24s,**lo8c},-1))   # [|b| < 256], b = 0 incl.
+                for op in (od,om):
+                    acc={}
+                    def add(lits,lane,w):
+                        key=tuple(sorted(lits.items()))
+                        acc.setdefault(key,{});acc[key][lane]=acc[key].get(lane,0.)+w
+                    for lits,w in magnitude_terms(azb,0,16):add(lits,BL,S*w)
+                    for lits,w in magnitude_terms(azb,16,32):add(lits,BH,S*w)
+                    for digit in range(8):
+                        lo=4*(7-digit)
+                        for lits,w in magnitude_terms(stk,lo,lo+4):add(lits,A0+digit,S*w)
+                    # UL0 = |a| >> 20 (big) or |a| >> 28 (small: |b| < 256)
+                    for lits,w in magnitude_terms(stk,20,32):add(lits,UL,S*w)
+                    delta=magnitude_terms(stk,28,32)+[(l,-w) for l,w in magnitude_terms(stk,20,32)]
+                    for lits,w in delta:
+                        for form,sign in small_forms:
+                            add({**lits,**form},UL,S*w*sign)
+                    for key,writes in acc.items():
+                        writes={c:v for c,v in writes.items() if v!=0.}
+                        if writes:conj(2,(op,mid),dict(key),writes)
         else:
             setup({one:1.},{en:1.,big:1.})
             predicate(2,{**enabled,**below},25.5,{big:-1.,small:1.})
@@ -247,6 +298,8 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
         wire(19,STG.decoder_small()[0],ms)
         for index,compiler in enumerate(V.decoder_big_v4b() if divide=='v4b' else STG.decoder_big()):
             wire(21+index,compiler,mb,lowbyte=index==2)
+        if signed:
+            _wire_sign_restore(vm,B,predicate,conj,od,om,mid,one)
         # Later byte2 cannot read QBIT16..23 written in L23. Its L23 attention
         # instead copies the scalar prepared at L22, then this FFN decodes it.
         if divide!='v4b':   # v4b: byte 2 rides the base head-2 bit copy (bits ready at L22)
@@ -260,4 +313,95 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
     vm.div_added_units={i:counts[i]-original[i] for i in range(24)}
     vm.divide=divide
     vm.div_unit_ranges={i:(original[i],counts[i]) for i in range(24)}
-    vm.div_scratch_contract='unsigned DIV/MOD; strict35 frame; final residue scalar gather'
+    vm.signed_divmod=bool(signed)
+    vm.div_scratch_contract=(('signed' if signed else 'unsigned')+
+                             ' DIV/MOD; strict35 frame; final residue scalar gather')
+
+
+# ---------------------------------------------------------------- signed DIV/MOD ---
+NEG_CH, NEG23_CH = 86, 87          # free residual channels (no reader/writer in the v4 build)
+
+
+def magnitude_terms(src, i0, i1):
+    """[(literals, weight)] with  sum weight * [all literals hold] == (|x| >> i0) mod 2^(i1-i0)
+    for the 32-bit word x whose bits are the +-1.5 literals src+0..src+31 (|x| = 2^32 - x for
+    x >= 2^31, so INT_MIN -> 2^31).  |x| = (x XOR s) + s, s = bit 31:
+      limb = sum_{i0<=i<i1, i<31} 2^(i-i0) (x_i + s - 2 x_i s) + c_{i0} - 2^(i1-i0) c_{i1},
+    c_k = [s and bits 0..k-1 clear] (c_0 = s, c_32 = 0)."""
+    s31 = src + 31
+    out, ps = [], 0
+    for i in range(i0, min(i1, 31)):
+        out.append(({src + i: 1}, float(1 << (i - i0))))
+        out.append(({src + i: 1, s31: 1}, -float(2 << (i - i0))))
+        ps += 1 << (i - i0)
+    if i0 == 0:
+        ps += 1
+    else:
+        out.append(({s31: 1, **{src + j: -1 for j in range(i0)}}, 1.0))
+    if i1 < 32:
+        out.append(({s31: 1, **{src + j: -1 for j in range(i1)}}, -float(1 << (i1 - i0))))
+    if ps:
+        out.append(({s31: 1}, float(ps)))
+    return out
+
+
+def _wire_sign_restore(vm, B, predicate, conj, od, om, mid, one):
+    """NEG at L12 (DIV/MOD row), the L23 copies, and the L23 VBIT negation units."""
+    m = vm.model
+    with torch.no_grad():
+        for ch in (NEG_CH, NEG23_CH):       # the channels must be untouched by the base build
+            assert m.model.embed_tokens.weight[:, ch].abs().sum() == 0
+            for L in m.model.layers:
+                a, f = L.self_attn, L.mlp
+                for w in (a.q_proj.weight, a.k_proj.weight, a.v_proj.weight, f.gate_proj.weight,
+                          f.up_proj.weight):
+                    assert w[:, ch].abs().sum() == 0, ch
+                for w in (a.o_proj.weight, f.down_proj.weight):
+                    assert w[ch, :].abs().sum() == 0, ch
+    a31, b31 = B.CMP_STK[0] + 31, B.AZB[0] + 31
+    conj(12, (od, mid), {a31: 1, b31: -1}, {NEG_CH: 1.})
+    conj(12, (od, mid), {a31: -1, b31: 1}, {NEG_CH: 1.})
+    conj(12, (om, mid), {a31: 1}, {NEG_CH: 1.})
+    HD = _BASE.HD
+    att = m.model.layers[23].self_attn
+    lowb = B.CMP_STK[0]                  # rows 6..8: zero and unread at L23 (probed + asserted)
+    with torch.no_grad():
+        assert att.v_proj.weight[32].abs().sum() == 0
+        assert att.o_proj.weight[lowb:lowb + 24, :].abs().sum() == 0
+        att.v_proj.weight[32, NEG_CH] = 1.
+        for k in range(4):
+            assert att.o_proj.weight[:, k * HD + 32].abs().sum() == 0
+            att.o_proj.weight[NEG23_CH, k * HD + 32] = 1.
+            for j in range(8 * k):
+                assert att.o_proj.weight[:, k * HD + j].abs().sum() == 0, (k, j)
+                att.o_proj.weight[lowb + j, k * HD + j] = 1.
+    # L23 FFN: on byte row k (ARITH_ROWS+k), bit j = 8k + jj of the result x:
+    #   VBIT_jj += 8 * NEG * [bits < j not all clear] * (1 - 2 x_j)
+    #           = 8*( P(N,~x_j) - P(N,x_j) - P(N,~x_j,~x_<j) + P(N,x_j,~x_<j) )
+    # with 0/1 inputs: literal +1 for "= 1", -1 for "= 0"; threshold (#positive) - 1/2.
+    # The row one-hot and NEG23 carry weight GUARD: on other rows ARITH_BYTE / CMP_STK hold
+    # other values (CPAXB, +-1.5 bits, immediates), whose literal sum is assumed < GUARD - 1/2 (gated runs),
+    # so a unit can only be ON on its own byte row with NEG23 = 1 (where its literals are 0/1).
+    GUARD = 65536.
+
+    def lit_pred(lits, writes, ones):
+        pos = sum(1 for v in lits.values() if v > 0)
+        terms = {c: float(v) for c, v in lits.items()}
+        terms.update({c: GUARD for c in ones})
+        predicate(23, terms, GUARD * len(ones) + pos - 0.5, writes)
+    for k in range(4):
+        row = B.ARITH_ROWS[0] + k
+        for jj in range(8):
+            j = 8 * k + jj
+            if j == 0:
+                continue
+            xj = B.ARITH_BYTE[0] + jj
+            low = {}
+            for i in range(j):           # bits below j: this byte's (ARITH_BYTE), lower bytes (LOWB)
+                low[(B.ARITH_BYTE[0] + i - 8 * k) if i >= 8 * k else (lowb + i)] = -1
+            vb = B.VBIT[0] + jj
+            ones = (row, NEG23_CH)
+            lit_pred({xj: -1}, {vb: 8.}, ones)
+            lit_pred({xj: 1}, {vb: -8.}, ones)
+            lit_pred({xj: -1, **low}, {vb: -8.}, ones)
+            lit_pred({xj: 1, **low}, {vb: 8.}, ones)

@@ -1,0 +1,397 @@
+[
+ {
+  "id": "sdm-05b-l12",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac): the 3 L12 NEG units are exact conjunction predicates and NEG == [DIV](a31 xor b31) + [MOD]a31 for every sign pair and op",
+  "domain": "all sign pairs x {DIV,MOD,other}",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l12",
+  "timeout_s": 1800
+ },
+ {
+  "id": "sdm-05b-l23",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac): every L23 sign-restore unit is an exact (guarded) predicate, down rows any-order exact, and on byte row k the VBIT corrections == 8(m-x) bitwise with m = NEG ? -x : x, for every x in [0,2^(8k+8)), k=0..3, NEG in {0,1}",
+  "domain": "all x for each byte row, both NEG",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l23 --kmax 3",
+  "timeout_s": 36000
+ },
+ {
+  "id": "sdm-05b-l2-0of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 0/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 0/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 0/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-1of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 1/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 1/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 1/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-2of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 2/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 2/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 2/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-3of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 3/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 3/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 3/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-4of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 4/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 4/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 4/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-5of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 5/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 5/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 5/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-6of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 6/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 6/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 6/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-7of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 7/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 7/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 7/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-8of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 8/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 8/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 8/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-9of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 9/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 9/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 9/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-10of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 10/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 10/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 10/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-11of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 11/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 11/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 11/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-12of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 12/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 12/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 12/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-13of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 13/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 13/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 13/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-14of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 14/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 14/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 14/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-15of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 15/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 15/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 15/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-16of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 16/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 16/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 16/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-17of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 17/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 17/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 17/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-18of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 18/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 18/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 18/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-19of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 19/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 19/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 19/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-20of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 20/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 20/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 20/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-21of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 21/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 21/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 21/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-22of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 22/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 22/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 22/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-23of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 23/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 23/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 23/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-24of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 24/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 24/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 24/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-25of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 25/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 25/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 25/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-26of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 26/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 26/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 26/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-27of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 27/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 27/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 27/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-28of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 28/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 28/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 28/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-29of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 29/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 29/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 29/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-30of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 30/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 30/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 30/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-l2-31of32",
+  "target": "signed-divmod-05b",
+  "method": "EXH",
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac) L2 signed setup, operand shard 31/32 of [0,2^32): every setup unit an exact conjunction predicate; for every b (resp. a) in the shard: BL=S|b| mod 2^16, BH=S|b|>>16, BIG/SMALL/MOD flags of |b|, A digits = S nibbles of |a|, UL classes (|a|>>20, small delta) and SM(b)=[|b|<256]; per op DIV and MOD",
+  "domain": "shard 31/32 of all 32-bit words",
+  "cmd": "python3 analysis/signed_divmod/prove_05b_sign_cells.py --part l2 --shard 31/32",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-gpu-edge",
+  "target": "signed-divmod-05b",
+  "method": "TEST",
+  "gpu": true,
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac), GPU, genuine token loop: edge set 10,201 pairs x DIV/MOD (both signs, INT_MIN, -1, 0), every emitted token == the SIGNED reference VM",
+  "domain": "edge set (20,402 programs)",
+  "cmd": "LLMVM_05B_VERSION=4 LLMVM_SIGNED_DIVMOD=1 python3 analysis/rebuild_05b_v4_divide/battery_test.py --expect-sha c92176ac -- --set edge --device cuda:0 --batch-size 64 --out /home/alexlitz/c4_runs/signed_divmod/gpu_edge.jsonl",
+  "timeout_s": 28800
+ },
+ {
+  "id": "sdm-05b-gpu-battery5200",
+  "target": "signed-divmod-05b",
+  "method": "TEST",
+  "gpu": true,
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac), GPU: 2,000 uniform + 600 log-uniform pairs (seed 20261125) x DIV/MOD, every token == signed reference",
+  "domain": "5,200 programs (BATTERY)",
+  "cmd": "LLMVM_05B_VERSION=4 LLMVM_SIGNED_DIVMOD=1 python3 analysis/rebuild_05b_v4_divide/battery_test.py --expect-sha c92176ac -- --set battery --n-uniform 2000 --n-log 600 --seed 20261125 --device cuda:0 --batch-size 64 --out /home/alexlitz/c4_runs/signed_divmod/gpu_battery5200.jsonl",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-05b-gpu-464",
+  "target": "signed-divmod-05b",
+  "method": "TEST",
+  "gpu": true,
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac), GPU: the 464 former step-2 failure pairs x DIV/MOD vs signed reference",
+  "domain": "464 pairs",
+  "cmd": "LLMVM_05B_VERSION=4 LLMVM_SIGNED_DIVMOD=1 python3 analysis/rebuild_05b_v4_divide/battery_test.py --expect-sha c92176ac -- --set battery --pairs-json /home/alexlitz/c4_runs/rebuild_05b_v2/gates4/failing_pairs.json --device cuda:0 --batch-size 64 --out /home/alexlitz/c4_runs/signed_divmod/gpu_464.jsonl",
+  "timeout_s": 7200
+ },
+ {
+  "id": "sdm-05b-cpu-battery",
+  "target": "signed-divmod-05b",
+  "method": "TEST",
+  "threads": 3,
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac), CPU: battery slice 0..160 of (200 uniform + 60 log, seed 20261125) x DIV/MOD, every token == signed reference",
+  "domain": "320 programs (BATTERY)",
+  "cmd": "LLMVM_05B_VERSION=4 LLMVM_SIGNED_DIVMOD=1 python3 analysis/rebuild_05b_v4_divide/battery_test.py --expect-sha c92176ac -- --set battery --n-uniform 200 --n-log 60 --seed 20261125 --start 0 --stop 160 --device cpu --threads 3 --batch-size 64 --out /home/alexlitz/c4_runs/signed_divmod/cpu_battery320.jsonl",
+  "timeout_s": 28800
+ },
+ {
+  "id": "sdm-05b-gpu-corpus88",
+  "target": "signed-divmod-05b",
+  "method": "TEST",
+  "gpu": true,
+  "mem_gb": 6,
+  "claim": "0.5B v4+signed (c92176ac), GPU: corpus88 (2 per cluster of the 1,096) through the genuine token loop vs the signed reference (regression)",
+  "domain": "corpus88",
+  "cmd": "LLMVM_05B_VERSION=4 LLMVM_SIGNED_DIVMOD=1 python3 c4_min/validate_autonomous_corpus88.py --phase execute --model-source c4_min/autonomous_qwen05b_divmod_endpark.py --device cuda:0 --batch-size 4 --output /home/alexlitz/c4_runs/signed_divmod/gpu_corpus88.json && python3 -c \"import json,sys;d=json.load(open('/home/alexlitz/c4_runs/signed_divmod/gpu_corpus88.json'));s=d['summary'];print(s);ok=s.get('pass',0)==88 or s.get('passed',0)==88;print('PROOF_RESULT:','PROVEN' if ok else 'REFUTED','corpus88',s);sys.exit(0 if ok else 1)\"",
+  "timeout_s": 14400
+ }
+]

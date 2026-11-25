@@ -115,12 +115,40 @@ def compile_case(sample):
     return code,packaged,mem_init,row
 
 
-def reference(code,max_steps,sp_init,mem_init=None):
+# DIV/MOD semantics of the reference.  False: the historical UNSIGNED floor on the
+# 32-bit words (what the default 0.5B build and the base frame builds compute).
+# True: c4.c's SIGNED truncating division (old/c4_original.c:514-515 on signed ints;
+# b == 0 -> 0, INT_MIN / -1 -> INT_MIN, INT_MIN % -1 -> 0), what the signed-divmod
+# builds compute (docs/SIGNED_DIVMOD.md).  Default from LLMVM_SIGNED_DIVMOD=1.
+SIGNED_DIVMOD = os.environ.get('LLMVM_SIGNED_DIVMOD', '0') == '1'
+
+
+def sdiv32(left, right):
+    """Signed truncating left / right on 32-bit words (word result); 0 if right == 0."""
+    if not right:
+        return 0
+    l = left - 2**32 if left & 2**31 else left
+    r = right - 2**32 if right & 2**31 else right
+    q = abs(l) // abs(r)
+    return (-q if (l < 0) != (r < 0) else q) & MASK
+
+
+def smod32(left, right):
+    """Signed left % right on 32-bit words (sign of the dividend); 0 if right == 0."""
+    if not right:
+        return 0
+    l = left - 2**32 if left & 2**31 else left
+    r = abs(l) % abs(right - 2**32 if right & 2**31 else right)
+    return (-r if l < 0 else r) & MASK
+
+
+def reference(code,max_steps,sp_init,mem_init=None,signed_divmod=None):
     """Independent bounded word-state trace for the actual sample's core ISA.
 
     Unsupported byte/I/O operations get an explicit verdict; this oracle does
     not claim byte-coherent memory or silently delegate those operations.
     """
+    sdm=SIGNED_DIVMOD if signed_divmod is None else bool(signed_divmod)
     memory=dict(mem_init or {})
     pc=ax=0
     sp=bp=sp_init&MASK
@@ -159,8 +187,8 @@ def reference(code,max_steps,sp_init,mem_init=None):
             if op==isa.ADD: ax=left+right
             elif op==isa.SUB: ax=left-right
             elif op==isa.MUL: ax=left*right
-            elif op==isa.DIV: ax=left//right if right else 0
-            elif op==isa.MOD: ax=left%right if right else 0
+            elif op==isa.DIV: ax=sdiv32(left,right) if sdm else (left//right if right else 0)
+            elif op==isa.MOD: ax=smod32(left,right) if sdm else (left%right if right else 0)
             elif op==isa.OR: ax=left|right
             elif op==isa.AND: ax=left&right
             elif op==isa.XOR: ax=left^right

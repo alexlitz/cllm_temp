@@ -1,0 +1,231 @@
+[
+ {
+  "id": "sdm-frames-fp64-stepcore",
+  "target": "signed-divmod-frames-fp64",
+  "method": "Z3",
+  "claim": "fp64 35-byte frame network, signed-DIV/MOD build: the step core of all 30 opcodes equals the signed reference step (DIV/MOD = c4.c signed truncating division of the words) for all 32-bit inputs; float evaluation exact on live cells; negative controls refuted",
+  "domain": "all 32-bit register/immediate/memory-read values, 30 opcodes",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_alu.py --kind fp64 --signed --timeout 600 --negative",
+  "timeout_s": 7200,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-frames-fp64-recip",
+  "target": "signed-divmod-frames-fp64",
+  "method": "other",
+  "claim": "fp64 frames signed build: log-sink reciprocal cell gives Q0 in floor(a/b)+{-1,0,1} for all a,b < 2^32 (here a,b = the magnitudes), any summation order",
+  "domain": "all a, b in [0, 2^32)",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_recip.py",
+  "timeout_s": 900
+ },
+ {
+  "id": "sdm-frames-fp64-heads",
+  "target": "signed-divmod-frames-fp64",
+  "method": "other",
+  "claim": "fp64 frames signed build: every attention head selects exactly one row (weights exactly 1/0)",
+  "domain": "all heads",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_heads.py --kind fp64",
+  "timeout_s": 900
+ },
+ {
+  "id": "sdm-frames-fp64-embed-unembed",
+  "target": "signed-divmod-frames-fp64",
+  "method": "EXH",
+  "claim": "fp64 frames signed build: embedding/role decode/emission argmax exact",
+  "domain": "as check_embed_unembed.py default",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_embed_unembed.py --kind fp64",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-frames-fp64-battery",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: operand battery (16 binops x edge grid + 40 random pairs each, micro-programs), every emitted token == the signed reference stream",
+  "domain": "battery.py --n 40 (BATTERY)",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --battery --kind fp64 --n 40 --out analysis/signed_divmod/results/frames_fp64_battery.json",
+  "timeout_s": 7200
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-0of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 0/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 0/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 0/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s0.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-1of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 1/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 1/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 1/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s1.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-2of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 2/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 2/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 2/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s2.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-3of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 3/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 3/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 3/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s3.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-4of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 4/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 4/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 4/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s4.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-5of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 5/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 5/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 5/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s5.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-6of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 6/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 6/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 6/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s6.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp64-c1096-7of8",
+  "target": "signed-divmod-frames-fp64",
+  "method": "TEST",
+  "claim": "fp64 frames signed build: corpus1096 shard 7/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 7/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp64 --mode fast --shard 7/8 --out analysis/signed_divmod/results/frames_fp64_c1096_s7.json",
+  "timeout_s": 5400
+ },
+ {
+  "id": "sdm-frames-fp32-heads",
+  "target": "signed-divmod-frames-fp32",
+  "method": "other",
+  "claim": "fp32 frames signed build: every attention head selects exactly one row (weights exactly 1/0)",
+  "domain": "all heads",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_heads.py --kind fp32",
+  "timeout_s": 900
+ },
+ {
+  "id": "sdm-frames-fp32-embed-unembed",
+  "target": "signed-divmod-frames-fp32",
+  "method": "EXH",
+  "claim": "fp32 frames signed build: embedding/role decode/emission argmax exact",
+  "domain": "as check_embed_unembed.py default",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_embed_unembed.py --kind fp32",
+  "timeout_s": 3600,
+  "mem_gb": 5
+ },
+ {
+  "id": "sdm-frames-fp32-battery",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: operand battery (16 binops x edge grid + 40 random pairs each, micro-programs), every emitted token == the signed reference stream",
+  "domain": "battery.py --n 40 (BATTERY)",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --battery --kind fp32 --n 40 --out analysis/signed_divmod/results/frames_fp32_battery.json",
+  "timeout_s": 14400
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-0of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 0/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 0/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 0/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s0.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-1of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 1/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 1/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 1/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s1.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-2of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 2/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 2/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 2/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s2.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-3of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 3/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 3/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 3/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s3.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-4of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 4/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 4/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 4/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s4.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-5of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 5/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 5/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 5/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s5.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-6of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 6/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 6/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 6/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s6.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-c1096-7of8",
+  "target": "signed-divmod-frames-fp32",
+  "method": "TEST",
+  "claim": "fp32 frames signed build: corpus1096 shard 7/8, every emitted token == the signed reference stream",
+  "domain": "corpus 1096 shard 7/8",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/queue_gate.py --corpus 1096 --kind fp32 --mode fast --shard 7/8 --out analysis/signed_divmod/results/frames_fp32_c1096_s7.json",
+  "timeout_s": 10800
+ },
+ {
+  "id": "sdm-frames-fp32-stepcore-nodiv",
+  "target": "signed-divmod-frames-fp32",
+  "method": "Z3",
+  "claim": "fp32 frames signed build: step core of the 28 non-DIV/MOD opcodes equals the reference step for all 32-bit inputs; float exact; negative controls refuted",
+  "domain": "28 opcodes, all 32-bit inputs",
+  "cmd": "LLMVM_SIGNED_DIVMOD=1 python3 c4_min/minparam_frames/proofs/check_alu.py --kind fp32 --signed --ops LEA,IMM,JMP,JSR,BZ,BNZ,ENT,ADJ,LEV,LI,SI,PSH,OR,XOR,AND,EQ,NE,LT,GT,LE,GE,SHL,SHR,ADD,SUB,MUL,HALT,NOP --timeout 600 --negative",
+  "timeout_s": 14400,
+  "mem_gb": 5
+ }
+]

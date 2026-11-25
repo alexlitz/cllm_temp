@@ -110,8 +110,39 @@ pub fn reciprocal_logsink(b: f64) -> f64 {
     e0 / (e0 + s)
 }
 
-/// fp64_whole.divmod_logsink_batched (+ the _divmod_candidates zero rule) -> (q, r)
+/// LLMVM_SIGNED_DIVMOD=1: the llmvm-fp64 version-3 machine (signed DIV/MOD cells,
+/// docs/SIGNED_DIVMOD.md); unset/0: the version-1/2 unsigned DIV/MOD.  Read once.
+pub fn signed_divmod() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_SIGNED_DIVMOD").map(|v| v == "1").unwrap_or(false))
+}
+
+/// version 3: fp64_whole.signed_divmod_cells(fp_mask(v), fp_mask(d), mask32, divmod_logsink_batched)
+/// = sign_magnitude_cell x2, the unsigned cell, sign_restore_cell (q: s_v XOR s_d, r: s_v), d == 0 -> 0.
 pub fn divmod_candidates(v: f64, d: f64) -> (f64, f64) {
+    if !signed_divmod() {
+        return udivmod_candidates(v, d);
+    }
+    let (s31, w) = (2147483648.0f64, T32);
+    let v = fpm32(v);
+    let d = fpm32(d);
+    let sv = if v >= s31 { 1.0 } else { 0.0 };
+    let sd = if d >= s31 { 1.0 } else { 0.0 };
+    let av = v + sv * (w - 2.0 * v);
+    let ad = d + sd * (w - 2.0 * d);
+    let (q, r) = udivmod_candidates(av, ad);
+    let nq = sv + sd - 2.0 * sv * sd;
+    let q = fpm32(q + nq * (w - 2.0 * q));
+    let r = fpm32(r + sv * (w - 2.0 * r));
+    if d == 0.0 {
+        (0.0, 0.0)
+    } else {
+        (q, r)
+    }
+}
+
+/// fp64_whole.divmod_logsink_batched (+ the _divmod_candidates zero rule) -> (q, r)
+pub fn udivmod_candidates(v: f64, d: f64) -> (f64, f64) {
     let a = fpm32(v);
     let b = fpm32(d);
     let recip = reciprocal_logsink(b);

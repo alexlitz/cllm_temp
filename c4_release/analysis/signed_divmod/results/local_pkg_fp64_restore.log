@@ -1,0 +1,1 @@
+PROOF_RESULT: PROVEN fp64 signed-divmod restore cell exact on every word in [0x0, 0x100000000) x n in {0,1} (shipped code); 2082s

@@ -108,6 +108,9 @@ def main():
     from c4_min import autonomous_qwen05b_divmod_endpark as EP
     from c4_min import validate_divmod_integrated as VD
     from c4_min import validate_normanchor_base as G
+    from c4_min import byte_memory_oracle_divmod as BMO
+    if os.environ.get('LLMVM_SIGNED_DIVMOD') == '1':
+        assert BMO.SIGNED_DIVMOD
     assert VD.A is EP._DIVMOD, 'validator bound a different divmod module'
     A = VD.A
     G.A = A
@@ -144,6 +147,7 @@ def main():
     header = dict(kind='header', set=set_name, pairs_total=len(pairs), slice=[args.start, stop],
                   model_module='autonomous_qwen05b_divmod_endpark', end_parks=len(vm.end_parks),
                   version=getattr(vm, 'version', 1), divide=getattr(vm, 'divide', 'v2'),
+                  signed_divmod=getattr(vm, 'signed_divmod', False),
                   state_dict_sha256=weights_sha,
                   allocated_channels=vm.B.D, layers=model.config.num_hidden_layers,
                   hidden=model.config.hidden_size, intermediate=model.config.intermediate_size,
@@ -171,7 +175,7 @@ def main():
         entries = []
         for a, b in chunk:
             for op in ('DIV', 'MOD'):
-                want = 0 if b == 0 else (a // b if op == 'DIV' else a % b)
+                want = BMO.divmod_word(getattr(A.isa, op), a, b)   # LLMVM_SIGNED_DIVMOD selects
                 code = P([('IMM', a), ('PSH', 0), ('IMM', b), (op, 0), ('HALT', 0)])
                 entries.append((f'{op}:{a:#x}:{b:#x}', (code, {len(code) - 1: want})))
         t0 = time.monotonic()

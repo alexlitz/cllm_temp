@@ -296,7 +296,12 @@ def main():
     t_all = time.perf_counter()
     h0 = DV.host_state()
     code, data, argc_at, hdr = C.load_c4img(C.IMG)
-    tcode, _src = translate_doom_signed(code, argc_at)
+    # signed-DIV/MOD machine (LLMVM_SIGNED_DIVMOD=1 + C4_FP64_PKG = llmvm-fp64 version 3):
+    # DIV/MOD run natively, the stream carries no signed-divide bridge (docs/SIGNED_DIVMOD.md)
+    SDM = C.SIGNED_DIVMOD
+    tcode, _src = translate_doom_signed(code, argc_at, bridge=not SDM)
+    print(f"signed_divmod={SDM} bridge={not SDM} package={os.environ.get('C4_FP64_PKG', 'default')}",
+          flush=True)
     os.chdir(C.WAD_DIR)
     # ---- C0: the boot state, built here by the serial runner's own constructor -------
     vm0, ref0, adapter = C.build(tcode, data, a.machine, hdr["stack_top"])
@@ -449,6 +454,7 @@ def main():
              "interactive host rules as checked seam state",
         machine=a.machine, package=DV.package_info(a.machine),
         verifier_git_head=DV._git_head(),
+        signed_divmod=SDM, bridge=not SDM, fp64_package=os.environ.get('C4_FP64_PKG', 'default'),
         image=hdr, boot_digest=dg_m, translated_instructions=len(tcode), B=a.B, K=a.K,
         workers=a.workers, rounds=r, tamper=a.tamper or None,
         steps_drafted=done, accepted_steps=acc, all_accepted=complete,
