@@ -1,0 +1,109 @@
+=== L 0
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE, ISMARK'}
+ kv 1 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, MIDx2, ISBYTE, ISMARK'}
+  h 0 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- MIDx7 | O-> ROLEx6, BIDX[0]
+  h 1 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- MIDx7 | O-> ROLEx6, BIDX[1]
+  h 2 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- MIDx7 | O-> ROLEx6, BIDX[2]
+  h 3 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- MIDx7 | O-> ROLEx6, BIDX[3]
+  h 4 Q {} | V<- MID[10] | O-> d893
+  h 7 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx7', 22: 'ISBYTE'} | V<- MIDx2 | O-> ROLE[6], BIDX[0], d894
+  h 8 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx7', 22: 'ISBYTE'} | V<- MIDx2 | O-> ROLE[6], BIDX[1], d894
+  h 9 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx7', 22: 'ISBYTE'} | V<- MIDx2 | O-> ROLE[6], BIDX[2], d894
+  h 10 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx7', 22: 'ISBYTE'} | V<- MIDx2 | O-> ROLE[6], BIDX[3], G_MNPE, d894
+  h 11 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- MID[8] | O-> G_MIN7
+  h 12 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- ISBYTE | O-> G_IDX5
+  h 13 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- ISBYTE | O-> G_IDX6
+=== L 1
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 5: 'ONE, ROLE[0]', 6: 'ONE, ROLE[1]', 7: 'ONE, ROLE[2]', 8: 'ONE, ROLE[3]', 9: 'ONE, ROLE[4]', 22: 'ONE, ISBYTE'}
+ kv 1 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE, ISMARK'}
+  h 0 Q {0: 'MSELx35', 1: 'MSELx35', 2: 'MSELx35', 3: 'MSELx35', 5: 'ONE', 22: 'ONE'} | V<- BITBx8 | O-> PCBx8
+  h 1 Q {0: 'MSELx35', 1: 'MSELx35', 2: 'MSELx35', 3: 'MSELx35', 5: 'ONE', 22: 'ONE'} | V<- BITBx8 | O-> PCBx8
+  h 2 Q {0: 'MSELx35', 1: 'MSELx35', 2: 'MSELx35', 3: 'MSELx35', 22: 'ONE'} | V<- BITBx8 | O-> AZBx8
+  h 3 Q {0: 'MSELx35', 1: 'MSELx35', 2: 'MSELx35', 3: 'MSELx35', 22: 'ONE'} | V<- BITBx8 | O-> AZBx8
+  h 4 Q {0: 'MSELx35', 1: 'MSELx35', 2: 'MSELx35', 3: 'MSELx35', 22: 'ONE'} | V<- BITBx8 | O-> AZBx8
+  h 5 Q {0: 'MSELx35', 1: 'MSELx35', 2: 'MSELx35', 3: 'MSELx35', 22: 'ONE'} | V<- BITBx8 | O-> AZBx8
+  h 7 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- BITBx8 | O-> IDXBx8
+  h 8 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- BITBx8 | O-> IDXBx8
+  h 9 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- OPBx40 | O-> OPBx40
+  h 10 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- BITBx8 | O-> IMM_ENTx8
+  h 11 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- BITBx8 | O-> IMM_ENTx8
+  h 12 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- BITBx8 | O-> IMM_ENTx8
+  h 13 Q {0: 'G_INSTRE', 1: 'G_INSTRE', 2: 'G_INSTRE', 3: 'G_INSTRE', 21: 'ONE, G_INSTRE', 22: 'G_INSTRE'} | V<- BITBx8 | O-> IMM_ENTx8
+=== L 2
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE', 23: 'ONE, G_INSTRE', 24: 'IDXBx2', 25: 'IDXBx2', 26: 'IDXBx2', 27: 'IDXBx2', 28: 'IDXBx2', 29: 'IDXBx2', 30: 'IDXBx2', 31: 'IDXBx2'}
+ kv 1 K: {23: 'ONE, G_INSTRE', 24: 'IDXBx2', 25: 'IDXBx2', 26: 'IDXBx2', 27: 'IDXBx2', 28: 'IDXBx2', 29: 'IDXBx2', 30: 'IDXBx2', 31: 'IDXBx2'}
+  h 0 Q {23: 'ONE', 24: 'PCBx2', 25: 'PCBx2', 26: 'PCBx2', 27: 'PCBx2', 28: 'PCBx2', 29: 'PCBx2', 30: 'PCBx2', 31: 'PCBx2'} | V<- OPBx40 | O-> OPBx40
+  h 1 Q {0: 'MSELx33', 1: 'MSELx33', 2: 'MSELx33', 3: 'MSELx33', 21: 'ONE, MSELx33', 22: 'ONE'} | V<- BITBx8 | O-> PCB2x8
+  h 2 Q {0: 'MSEL[5]', 1: 'MSEL[5]', 2: 'MSEL[5]', 3: 'MSEL[5]', 21: 'ONE, MSEL[5]', 22: 'ONE'} | V<- BITBx8 | O-> CMP_STKx8
+  h 3 Q {23: 'ONE', 24: 'PCB2[0], MQB[0]', 25: 'PCB2[1], MQB[1]', 26: 'PCB2[2], MQB[2]', 27: 'PCB2[3], MQB[3]', 28: 'PCB2[4], MQB[4]', 29: 'PCB2[5], MQB[5]', 30: 'PCB2[6], MQB[6]', 31: 'PCB2[7], MQB[7]'} | V<-  | O-> 
+  h 4 Q {0: 'MSEL[5]', 1: 'MSEL[5]', 2: 'MSEL[5]', 3: 'MSEL[5]', 21: 'ONE, MSEL[5]', 22: 'ONE'} | V<- BITBx8 | O-> CMP_STKx8
+  h 5 Q {0: 'MSEL[5]', 1: 'MSEL[5]', 2: 'MSEL[5]', 3: 'MSEL[5]', 21: 'ONE, MSEL[5]', 22: 'ONE'} | V<- BITBx8 | O-> CMP_STKx8
+  h 6 Q {0: 'MSEL[5]', 1: 'MSEL[5]', 2: 'MSEL[5]', 3: 'MSEL[5]', 21: 'ONE, MSEL[5]', 22: 'ONE'} | V<- BITBx8 | O-> CMP_STKx8
+  h 7 Q {23: 'ONE', 24: 'PCBx2', 25: 'PCBx2', 26: 'PCBx2', 27: 'PCBx2', 28: 'PCBx2', 29: 'PCBx2', 30: 'PCBx2', 31: 'PCBx2'} | V<- IMM_ENTx32 | O-> IMMBx32
+=== L 3
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+ kv 1 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+  h 0 Q {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 22: 'ONE'} | V<- BITBx8 | O-> PREVBx8
+  h 1 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> STKBx8
+  h 2 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> AXB2x8
+  h 3 Q {0: 'MSELx17', 1: 'MSELx17', 2: 'MSELx17', 3: 'MSELx17', 21: 'ONE, MSELx17', 22: 'ONE'} | V<- BITBx8 | O-> QBPBx8
+  h 4 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 5 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 6 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 7 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 8 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 9 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 10 Q {0: 'MSELx17', 1: 'MSELx17', 2: 'MSELx17', 3: 'MSELx17', 21: 'ONE, MSELx17', 22: 'ONE'} | V<- BITBx8 | O-> QBPBx8
+  h 11 Q {0: 'MSELx17', 1: 'MSELx17', 2: 'MSELx17', 3: 'MSELx17', 21: 'ONE, MSELx17', 22: 'ONE'} | V<- BITBx8 | O-> QBPBx8
+  h 12 Q {0: 'MSELx17', 1: 'MSELx17', 2: 'MSELx17', 3: 'MSELx17', 21: 'ONE, MSELx17', 22: 'ONE'} | V<- BITBx8 | O-> QBPBx8
+  h 13 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+=== L 4
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+ kv 1 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+  h 0 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> ARITH_BYTEx8
+  h 1 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> ARITH_BYTEx8
+  h 2 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> ARITH_BYTEx8
+  h 3 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> ARITH_BYTEx8
+  h 4 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPSPBx8
+  h 5 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPSPBx8
+  h 6 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPSPBx8
+  h 7 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPSPBx8
+  h 8 Q {0: 'MSEL[25]', 1: 'MSEL[25]', 2: 'MSEL[25]', 3: 'MSEL[25]', 21: 'ONE, MSEL[25]', 22: 'ONE'} | V<- BITBx8 | O-> CPSTKBx8
+  h 9 Q {0: 'MSEL[26]', 1: 'MSEL[26]', 2: 'MSEL[26]', 3: 'MSEL[26]', 21: 'ONE, MSEL[26]', 22: 'ONE'} | V<- BITBx8 | O-> CPSTKBx8
+  h 10 Q {0: 'MSEL[27]', 1: 'MSEL[27]', 2: 'MSEL[27]', 3: 'MSEL[27]', 21: 'ONE, MSEL[27]', 22: 'ONE'} | V<- BITBx8 | O-> CPSTKBx8
+  h 11 Q {0: 'MSEL[28]', 1: 'MSEL[28]', 2: 'MSEL[28]', 3: 'MSEL[28]', 21: 'ONE, MSEL[28]', 22: 'ONE'} | V<- BITBx8 | O-> CPSTKBx8
+  h 12 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPBPPBx8
+  h 13 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPBPPBx8
+=== L 5
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+ kv 1 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+  h 0 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPBPPBx8
+  h 1 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> CPBPPBx8
+  h 2 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> PCPB2x8
+  h 3 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> PCPB2x8
+  h 4 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> PCPB2x8
+  h 5 Q {0: 'MSELx2', 1: 'MSELx2', 2: 'MSELx2', 3: 'MSELx2', 21: 'ONE, MSELx2', 22: 'ONE'} | V<- BITBx8 | O-> PCPB2x8
+  h 6 Q {0: 'MSEL[25]', 1: 'MSEL[25]', 2: 'MSEL[25]', 3: 'MSEL[25]', 21: 'ONE, MSEL[25]', 22: 'ONE'} | V<- BITBx8 | O-> SPPB2x8
+  h 7 Q {0: 'MSEL[26]', 1: 'MSEL[26]', 2: 'MSEL[26]', 3: 'MSEL[26]', 21: 'ONE, MSEL[26]', 22: 'ONE'} | V<- BITBx8 | O-> SPPB2x8
+  h 8 Q {0: 'MSEL[27]', 1: 'MSEL[27]', 2: 'MSEL[27]', 3: 'MSEL[27]', 21: 'ONE, MSEL[27]', 22: 'ONE'} | V<- BITBx8 | O-> SPPB2x8
+  h 9 Q {0: 'MSEL[28]', 1: 'MSEL[28]', 2: 'MSEL[28]', 3: 'MSEL[28]', 21: 'ONE, MSEL[28]', 22: 'ONE'} | V<- BITBx8 | O-> SPPB2x8
+  h 10 Q {0: 'MSELx8', 1: 'MSELx8', 2: 'MSELx8', 3: 'MSELx8', 21: 'ONE, MSELx8', 22: 'ONE'} | V<- BITBx8 | O-> VALBx8
+  h 11 Q {0: 'MSELx8', 1: 'MSELx8', 2: 'MSELx8', 3: 'MSELx8', 21: 'ONE, MSELx8', 22: 'ONE'} | V<- BITBx8 | O-> VALBx8
+  h 12 Q {0: 'MSELx8', 1: 'MSELx8', 2: 'MSELx8', 3: 'MSELx8', 21: 'ONE, MSELx8', 22: 'ONE'} | V<- BITBx8 | O-> VALBx8
+  h 13 Q {0: 'MSELx8', 1: 'MSELx8', 2: 'MSELx8', 3: 'MSELx8', 21: 'ONE, MSELx8', 22: 'ONE'} | V<- BITBx8 | O-> VALBx8
+=== L 6
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2', 22: 'ONE, ISBYTE'}
+ kv 1 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2'}
+  h 4 Q {0: 'MSELx4', 1: 'MSELx4', 2: 'MSELx4', 3: 'MSELx4', 21: 'ONE, MSELx4', 22: 'ONE'} | V<- BITBx8 | O-> QAXBx8
+  h 11 Q {0: 'BYTEPOS', 1: 'BYTEPOS', 2: 'BYTEPOS', 3: 'BYTEPOS', 21: 'ONE, BYTEPOS'} | V<- A_BITSx8, B_BITSx8 | O-> A2Bx8, B2Bx8
+=== L 22
+ kv 0 K: {}
+ kv 1 K: {22: 'MIDx2, G_MNPE', 23: 'ONE, MIDx2, G_MNPE, G_MEME', 24: 'ADRBx2', 25: 'ADRBx2', 26: 'ADRBx2', 27: 'ADRBx2', 28: 'ADRBx2', 29: 'ADRBx2', 30: 'ADRBx2', 31: 'ADRBx2'}
+  h 7 Q {22: 'ONE', 23: 'ONE, LMQ', 24: 'MQBx2', 25: 'MQBx2', 26: 'MQBx2', 27: 'MQBx2', 28: 'MQBx2', 29: 'MQBx2', 30: 'MQBx2', 31: 'MQBx2'} | V<- MIDx2, MBYTEx8, G_MEME | O-> LMVx8, LMATCH
+=== L 23
+ kv 0 K: {0: 'ONE', 1: 'ONE', 2: 'ONE', 3: 'ONE', 21: 'MIDx2'}
+ kv 1 K: {}
+  h 0 Q {0: 'ARITH_ROWS[0]', 1: 'ARITH_ROWS[0]', 2: 'ARITH_ROWS[0]', 3: 'ARITH_ROWS[0]', 21: 'ONE, ARITH_ROWS[0]'} | V<- ARITH_BITSx8 | O-> ARITH_BYTEx8
+  h 1 Q {0: 'ARITH_ROWS[1]', 1: 'ARITH_ROWS[1]', 2: 'ARITH_ROWS[1]', 3: 'ARITH_ROWS[1]', 21: 'ONE, ARITH_ROWS[1]'} | V<- ARITH_BITSx8 | O-> ARITH_BYTEx8
+  h 2 Q {0: 'ARITH_ROWS[2]', 1: 'ARITH_ROWS[2]', 2: 'ARITH_ROWS[2]', 3: 'ARITH_ROWS[2]', 21: 'ONE, ARITH_ROWS[2]'} | V<- ARITH_BITSx8, IMM_ENT[3] | O-> IMM_ENT[16], ARITH_BYTEx8
+  h 3 Q {0: 'ARITH_ROWS[3]', 1: 'ARITH_ROWS[3]', 2: 'ARITH_ROWS[3]', 3: 'ARITH_ROWS[3]', 21: 'ONE, ARITH_ROWS[3]'} | V<- ARITH_BITSx8 | O-> ARITH_BYTEx8
