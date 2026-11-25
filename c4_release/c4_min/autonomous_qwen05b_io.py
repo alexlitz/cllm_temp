@@ -232,6 +232,12 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     U = _Units(vm)
 
     # ------------------------------------------------------------------ channels
+    CH_IO = globals()['CH_IO']
+    if not all(_channel_free(model, c) for c in CH_IO):
+        # signed DIV/MOD (docs/SIGNED_DIVMOD.md) takes channels 86/87; v5 builds with it use the
+        # first eight channels left free by the base (asserted below).  v2/v3/v4 I/O hashes unchanged.
+        taken = {CH_IN_RECIP, CH_INB, CH_INS, CH_INMARK, CH_D}
+        CH_IO = tuple([c for c in range(model.config.hidden_size) if c not in taken and _channel_free(model, c)][:8])
     for c in (CH_IN_RECIP, CH_INB, CH_INS, CH_INMARK, CH_D) + CH_IO:
         assert _channel_free(model, c), c
     # scratch for the nibble one-hots (48 lanes): ANIB (32) + BNIB[0:16]
