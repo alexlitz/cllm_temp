@@ -184,6 +184,7 @@ In flight (agent branches; latest committed numbers in `STATUS_MAP_2026_11_25.md
   `fp64h-selfemu-d3`, `fp64h-x4-long-v2`, `ca-cif-c88-*`.
 
 Not yet assigned:
+- [ ] 0.5B MUL is not certifiably order-invariant (`mul_wrap` fails the CIF on v2, v4 and v4b): the L1-gathered MUL operand bits arrive at ±1.5∓0.009, the L10 partial-product units read them raw, and the error doubles through the L12–L17 carry cascade. Needs an L2-style exact operand snap plus integer-offset carries (same recipe as the v4 divide). No token flip observed.
 - [ ] **0.5B divide is not token-order-invariant.** Under a legal fp32 summation order
   (positive products first), `mod_below` emits 0 instead of 254 at position 111
   (`ca-cif-ordercex-divgate-posfirst`; negative-first likewise). Localized to L21 `down_proj`:
