@@ -116,7 +116,8 @@ export class Verifier {
   hasInputsThrough(ext) {
     if (this.interactive !== "keys") return true;
     const { hs } = parseExt(ext);
-    for (let k = 0; k <= hs.frames + 1; k++) if (!this.log.has(k)) return false;
+    // a lane can only need batches 0..frames (owed holds frame indices <= frames)
+    for (let k = 0; k <= hs.frames; k++) if (!this.log.has(k)) return false;
     return true;
   }
   _stamp(a) {

@@ -82,6 +82,29 @@ def main():
             out["runs"]["e1m1"] = r
             print("e1m1", r["verdict"], len(fr), "frames", r["wall_s"], "s", flush=True)
             pg.close()
+        if "keys" in only:
+            # keyboard mode: the page commits each input batch (trusted); press keys during
+            # the run.  Frame 0 precedes any key and must equal the committed frame 0.
+            pg = ctx.new_page()
+            pg.goto(f"{page_url}?mode=e1m1&workers={a.workers}&input=keys&frames=3&autostart=1")
+            t0 = time.time()
+            keys = ["ArrowUp", "ArrowLeft", "Control", "ArrowRight"]
+            i = 0
+            g = None
+            while time.time() - t0 < 1800:
+                pg.keyboard.down(keys[i % 4]); pg.wait_for_timeout(300); pg.keyboard.up(keys[i % 4]); i += 1
+                g = json.loads(pg.evaluate("JSON.stringify(window.__gate)"))
+                if g.get("done") or g.get("error"):
+                    break
+                time.sleep(2)
+            fr = g.get("frames", [])
+            r = dict(url=pg.url, gate=g, wall_s=round(time.time() - t0, 1), keys_pressed=i,
+                     status=pg.evaluate("document.getElementById('status').textContent"))
+            r["verdict"] = ("PASS" if len(fr) >= 3 and fr[0]["sha256"].startswith("615cc11b")
+                            and not g.get("rejected") and not g.get("error") else "FAIL")
+            out["runs"]["keys"] = r
+            print("keys", r["verdict"], [f["sha256"][:8] for f in fr], flush=True)
+            pg.close()
         if "title" in only:
             pg = ctx.new_page()
             r = run_page(pg, f"{page_url}?mode=title&workers={a.workers}&autostart=1", 1800)

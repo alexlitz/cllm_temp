@@ -21,25 +21,25 @@
    "lineSha256": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
    "equalsCommitted": null,
    "acceptedSteps": 97552051,
-   "wallS": 10.11
+   "wallS": 8.38
   }
  ],
  "framesEqualCommitted": 0,
  "framesWithCommitted": 0,
- "wallS": 10.897,
- "pipelineWallS": 10.11649515,
- "acceptedStepsPerS": 9642870.337361848,
- "draftCpuS": 6.853003601999986,
+ "wallS": 9.094,
+ "pipelineWallS": 8.381113275,
+ "acceptedStepsPerS": 11639509.907471092,
+ "draftCpuS": 5.788691442999994,
  "textTail": "E)\nR_GenerateLookup: column without a patch (SW1SLAD)\nR_GenerateLookup: column without a patch (SW1STARG)\nR_GenerateLookup: column without a patch (SW1STON1)\nR_GenerateLookup: column without a patch (SW1STON2)\nR_GenerateLookup: column without a patch (SW1STONE)\nR_GenerateLookup: column without a patch (SW1STRTN)\nR_GenerateLookup: column without a patch (SW2BRCOM)\nR_GenerateLookup: column without a patch (SW2BRN1)\nR_GenerateLookup: column without a patch (SW2BRN2)\nR_GenerateLookup: column without a patch (SW2BRNGN)\nR_GenerateLookup: column without a patch (SW2BROWN)\nR_GenerateLookup: column without a patch (SW2COMM)\nR_GenerateLookup: column without a patch (SW2COMP)\nR_GenerateLookup: column without a patch (SW2DIRT)\nR_GenerateLookup: column without a patch (SW2EXIT)\nR_GenerateLookup: column without a patch (SW2GRAY)\nR_GenerateLookup: column without a patch (SW2GRAY1)\nR_GenerateLookup: column without a patch (SW2METAL)\nR_GenerateLookup: column without a patch (SW2PIPE)\nR_GenerateLookup: column without a patch (SW2SLAD)\nR_GenerateLookup: column without a patch (SW2STARG)\nR_GenerateLookup: column without a patch (SW2STON1)\nR_GenerateLookup: column without a patch (SW2STON2)\nR_GenerateLookup: column without a patch (SW2STONE)\nR_GenerateLookup: column without a patch (SW2STRTN)\nR_GenerateLookup: column without a patch (TEKWALL1)\nR_GenerateLookup: column without a patch (TEKWALL2)\nR_GenerateLookup: column without a patch (TEKWALL3)\nR_GenerateLookup: column without a patch (TEKWALL4)\nR_GenerateLookup: column without a patch (TEKWALL5)\n\nInitTextures\nInitFlats........\nInitSprites\nInitColormaps\nR_InitData\nR_InitPointToAngle\nR_InitTables\nR_InitPlanes\nR_InitLightTables\nR_InitSkyMap\nR_InitTranslationsTables\nP_Init: Init Playloop state.\nI_Init: Setting 0 machine state.\nD_CheckNetGame: Checking network game status.\nstartskill 2  deathmatch: 0  startmap: 1  startepisode: 1\nplayer 1 of 1 (1 nodes)\nS_Init: Setting 0 sound.\nHU_Init: Setting 0 heads 0 display.\nST_Init: Init status bar.\n",
  "host": {
   "node": "v26.1.0",
   "cpus": 64,
   "loadavg": [
-   103.62,
-   112.8,
-   85.76
+   119.82,
+   140.86,
+   128.7
   ],
-  "time": "2026-11-25T00:03:17.234Z"
+  "time": "2026-11-25T00:22:58.135Z"
  },
  "titleLineSha256": [
   "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9"

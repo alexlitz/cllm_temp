@@ -1,0 +1,73 @@
+{
+ "page": "http://127.0.0.1:40415/canonical/canonical.html",
+ "workers": 6,
+ "started": "2026-11-24T19:21:26",
+ "runs": {
+  "keys": {
+   "url": "http://127.0.0.1:40415/canonical/canonical.html?mode=e1m1&workers=6&input=keys&frames=3&autostart=1",
+   "gate": {
+    "frames": [
+     {
+      "k": 0,
+      "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+      "lineSha256": "b74f9bb27a0a49c4e0650a5130594b8d3b1266f5136b68884f1db373cd16e627",
+      "equalsCommitted": null,
+      "acceptedSteps": 224482839,
+      "wallS": 57.61889999961853
+     },
+     {
+      "k": 1,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": null,
+      "acceptedSteps": 243777235,
+      "wallS": 62.82139999961853
+     },
+     {
+      "k": 2,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": null,
+      "acceptedSteps": 263270277,
+      "wallS": 67.41310000038148
+     }
+    ],
+    "stats": {
+     "drafted": 263532421,
+     "accepted": 263270277,
+     "frames": 3,
+     "wallMs": 66698.5,
+     "acceptedPerS": 3947169.3816202767,
+     "ioSteps": 386678,
+     "draftMs": 24440.199981689453,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": null,
+    "summary": {
+     "drafted": 263532421,
+     "accepted": 263270277,
+     "frames": 3,
+     "wallMs": 66698.9000005722,
+     "acceptedPerS": 3947145.7100153286,
+     "ioSteps": 386678,
+     "draftMs": 24440.199981689453,
+     "rejected": null,
+     "haltVerified": false,
+     "stdoutBytes": 385945,
+     "stdoutSha256": "44144a0f9945351656547dc25417465bd336e91d13e17ada2cf42fdaaf7b41d9",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\nM_LoadDefaults: Load system defaults.\nZ_Init: Init zone memory allocation daemon. \nW_Init: Init WADfiles.\n adding ./doom1.wad\n===========================================================================\n                                Shareware!\n===========================================================================\nM_Init: Init miscellaneous info.\nR_Init: Init DOOM refresh daemon - [                   ]x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8..\nInitTextures\nInitFlats........\nInitSprites\nInitColormaps\nR_InitData\nR_InitPointToAngle\nR_InitTables\nR_InitPlanes\nR_InitLightTables\nR_InitSkyMap\nR_InitTranslationsTables\nP_Init: Init Playloop state.\nI_Init: Setting 0 machine state.\nD_CheckNetGame: Checking network game status.\nstartskill 2  deathmatch: 0  startmap: 1  startepisode: 1\nplayer 1 of 1 (1 nodes)\nS_Init: Setting 0 sound.\nHU_Init: Setting 0 heads 0 display.\nST_Init: Init status bar.\nPST 0 69206016 -236978176 1073741824 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 96 92 0\nMON 0 11 442 7 225443840 -227540992 0 1\nMON 0 1 174 8 190840832 -184549376 0 1\nMON 0 1 176 4 199902016 -235257024 1 1\nMON 0 11 442 1 197132288 -289406976 0 1\nMON 0 1 174 8 148897792 -159383552 0 1\nMON 0 1 174 2 148897792 -154140672 0 1\nPST 1 69206016 -236978176 1073741824 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 96 92 0\nMON 1 11 442 6 225443840 -227540992 0 1\nMON 1 1 174 7 190840832 -184549376 0 1\nMON 1 1 176 3 199902016 -235257024 1 1\nMON 1 11 444 3 196756288 -289030976 1 1\nMON 1 1 174 7 148897792 -159383552 0 1\nMON 1 1 174 1 148897792 -154140672 0 1\nPST 2 69206016 -236978176 1073741824 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 96 92 0\nMON 2 11 442 5 225443840 -227540992 0 1\nMON 2 1 174 6 190840832 -184549376 0 1\nMON 2 1 176 2 199902016 -235257024 1 1\nMON 2 11 444 2 196756288 -289030976 1 1\nMON 2 1 174 6 148897792 -159383552 0 1\nMON 2 1 176 4 148521792 -154516672 1 1\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "wall_s": 68.7,
+   "keys_pressed": 30,
+   "status": "program E1M1 gameplay \u00b7 6 verifier threads \u00b7 cells: sel\naccepted 263,270,277 / drafted 263,532,421 machine steps \u00b7 3.95M accepted steps/s \u00b7 I/O steps executed by lanes 386,678\nframes verified 3 \u00b7 0.20 verified frames/s (recent) \u00b7 wall 66.7 s\nframe 2: sha256 794e79745c8b9dab\u2026 (no committed reference for this frame/input)\ndone: 263,270,277 steps accepted in 66.7 s",
+   "verdict": "PASS"
+  }
+ },
+ "browser_version": "158.0.8127.18",
+ "verdict": "PASS"
+}

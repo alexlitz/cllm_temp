@@ -1,0 +1,147 @@
+{
+ "page": "http://127.0.0.1:46155/canonical/canonical.html",
+ "workers": 6,
+ "started": "2026-11-24T19:10:53",
+ "runs": {
+  "e1m1": {
+   "url": "http://127.0.0.1:46155/canonical/canonical.html?mode=e1m1&workers=6&frames=12&autostart=1",
+   "gate": {
+    "frames": [
+     {
+      "k": 0,
+      "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+      "lineSha256": "b74f9bb27a0a49c4e0650a5130594b8d3b1266f5136b68884f1db373cd16e627",
+      "equalsCommitted": true,
+      "acceptedSteps": 224657408,
+      "wallS": 55.325
+     },
+     {
+      "k": 1,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 243793920,
+      "wallS": 59.76639999961853
+     },
+     {
+      "k": 2,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 263192576,
+      "wallS": 64.13619999980926
+     },
+     {
+      "k": 3,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 282066944,
+      "wallS": 68.09760000038148
+     },
+     {
+      "k": 4,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 301203456,
+      "wallS": 72.04719999980927
+     },
+     {
+      "k": 5,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 320077824,
+      "wallS": 75.92939999961852
+     },
+     {
+      "k": 6,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 338952192,
+      "wallS": 80.06030000019074
+     },
+     {
+      "k": 7,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 358088704,
+      "wallS": 83.81769999980926
+     },
+     {
+      "k": 8,
+      "sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c",
+      "lineSha256": "1970241f721a5a96ebf0414a8c715d1636ef785a7a1bb12288579e0080fa680d",
+      "equalsCommitted": true,
+      "acceptedSteps": 377225216,
+      "wallS": 87.99660000038146
+     },
+     {
+      "k": 9,
+      "sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21",
+      "lineSha256": "ef6150532e492d3c4ec9705fabe2f40bce818533e094c5afdbe50069597eb284",
+      "equalsCommitted": true,
+      "acceptedSteps": 396361728,
+      "wallS": 92.05080000019073
+     },
+     {
+      "k": 10,
+      "sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724",
+      "lineSha256": "8a80de413aaed39ac195ea29ff85acfc12d9e77d9a1c0989bc03d63d478d1d89",
+      "equalsCommitted": true,
+      "acceptedSteps": 415498240,
+      "wallS": 95.79189999961854
+     },
+     {
+      "k": 11,
+      "sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd",
+      "lineSha256": "70a5adb082a59517933a3f3b9b271b1952d1d6a4b805a0d20b24b2040db6c1ef",
+      "equalsCommitted": true,
+      "acceptedSteps": 434634752,
+      "wallS": 99.396
+     }
+    ],
+    "stats": {
+     "drafted": 435159040,
+     "accepted": 434634752,
+     "frames": 12,
+     "wallMs": 98686.60000038147,
+     "acceptedPerS": 4404192.180076322,
+     "ioSteps": 1541781,
+     "draftMs": 42859.700006484985,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": null,
+    "summary": {
+     "drafted": 435159040,
+     "accepted": 434634752,
+     "frames": 12,
+     "wallMs": 98686.9000005722,
+     "acceptedPerS": 4404178.79168846,
+     "ioSteps": 1541781,
+     "draftMs": 42859.700006484985,
+     "rejected": null,
+     "haltVerified": false,
+     "stdoutBytes": 1541036,
+     "stdoutSha256": "8186dc3c41781d23a56ac0300fd6ae77d67ebfab7fe6464292744cc21c2da00b",
+     "textTail": "0832 -184549376 0 1\nMON 6 1 177 2 199526016 -235633024 1 1\nMON 6 11 445 1 196380288 -288654976 1 1\nMON 6 1 174 2 148897792 -159383552 0 1\nMON 6 1 177 4 148145792 -154892672 1 1\nPST 7 69206016 -236978176 1073741824 0 0 0 0 0 0 0 7 0 0 0 0 0 0 0 96 92 0\nMON 7 11 443 10 225443840 -227540992 0 1\nMON 7 1 174 1 190840832 -184549376 0 1\nMON 7 1 177 1 199526016 -235633024 1 1\nMON 7 11 446 3 196004288 -288278976 1 1\nMON 7 1 174 1 148897792 -159383552 0 1\nMON 7 1 177 3 148145792 -154892672 1 1\nPST 8 69206016 -236978176 1073741824 0 0 0 0 0 0 0 9 0 0 0 0 0 0 0 96 92 0\nMON 8 11 443 9 225443840 -227540992 0 1\nMON 8 1 176 4 190464832 -184925376 1 1\nMON 8 1 178 4 199150016 -236009024 1 1\nMON 8 11 446 2 196004288 -288278976 1 1\nMON 8 1 175 10 148897792 -159383552 0 1\nMON 8 1 177 2 148145792 -154892672 1 1\nPST 9 69206016 -236978176 1052770304 0 0 0 0 -320 0 0 9 0 0 0 0 0 0 0 96 92 0\nMON 9 11 443 8 225443840 -227540992 0 1\nMON 9 1 176 3 190464832 -184925376 1 1\nMON 9 1 178 3 199150016 -236009024 1 1\nMON 9 11 446 1 196004288 -288278976 1 1\nMON 9 1 175 9 148897792 -159383552 0 1\nMON 9 1 177 1 148145792 -154892672 1 1\nPST 10 69206016 -236978176 1031798784 0 0 0 0 -320 0 0 11 0 0 0 0 0 0 0 96 92 0\nMON 10 11 443 7 225443840 -227540992 0 1\nMON 10 1 176 2 190464832 -184925376 1 1\nMON 10 1 178 2 199150016 -236009024 1 1\nMON 10 11 447 3 195628288 -287902976 1 1\nMON 10 1 175 8 148897792 -159383552 0 1\nMON 10 1 178 4 147769792 -155268672 1 1\nPST 11 69206016 -236978176 1010827264 0 0 0 0 -320 0 0 11 0 0 0 0 0 0 0 96 92 0\nMON 11 11 443 6 225443840 -227540992 0 1\nMON 11 1 176 1 190464832 -184925376 1 1\nMON 11 1 178 1 199150016 -236009024 1 1\nMON 11 11 447 2 195628288 -287902976 1 1\nMON 11 1 175 7 148897792 -159383552 0 1\nMON 11 1 178 3 147769792 -155268672 1 1\nPST 12 69206016 -236978176 989855744 0 0 0 0 -320 0 0 13 0 0 0 0 0 0 0 96 92 0\nMON 12 11 443 5 225443840 -227540992 0 1\nMON 12 1 177 4 190088832 -185301376 1 1\nMON 12 1 179 4 198774016 -236385024 1 1\nMON 12 11 447 1 195628288 -287902976 1 1\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 6 verifier threads \u00b7 cells: sel\naccepted 434,634,752 / drafted 435,159,040 machine steps \u00b7 4.40M accepted steps/s \u00b7 I/O steps executed by lanes 1,541,781\nframes verified 12 \u00b7 0.25 verified frames/s (recent) \u00b7 wall 98.7 s\nframe 11: sha256 b0350fc2981a8bb1\u2026 == committed c4vm32 frame hash\ndone: 434,634,752 steps accepted in 98.7 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 100.2,
+   "canvas_nonblack_pixels": 63779,
+   "verdict": "PASS"
+  }
+ },
+ "browser_version": "158.0.8127.18",
+ "verdict": "PASS"
+}
