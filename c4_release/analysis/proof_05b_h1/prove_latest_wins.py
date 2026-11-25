@@ -90,11 +90,15 @@ def main():
     ap.add_argument("--pq", default="0:32768")
     ap.add_argument("--a-cap", type=int, default=12500)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--expect-npz", default=None, help="sha256 of a non-v2 dump's weights.npz to accept")
     args = ap.parse_args()
     t0 = time.time()
     sha = hashlib.sha256(open(os.path.join(args.weights, "weights.npz"), "rb").read()).hexdigest()
     w = W(args.weights)
-    if sha != EXPECT_NPZ or w.meta["sparse_sha256"] != EXPECT_SPARSE or w.meta["total_nonzero"] != EXPECT_NNZ:
+    if args.expect_npz:          # another build (e.g. v3): the dump sha must be the stated one
+        if sha != args.expect_npz:
+            print("PROOF_RESULT: INCONCLUSIVE weight dump sha %s != --expect-npz" % sha[:12]); sys.exit(1)
+    elif sha != EXPECT_NPZ or w.meta["sparse_sha256"] != EXPECT_SPARSE or w.meta["total_nonzero"] != EXPECT_NNZ:
         print("PROOF_RESULT: INCONCLUSIVE weight dump is not the v2 (8306321d) dump: %s" % sha[:12]); sys.exit(1)
     A = dict(PM.ASSUMPTIONS)
     S = PM.structure(w); PM.l8_clear_and_l10_rotation(w, S)
@@ -173,8 +177,10 @@ def main():
         if len(bad):
             a_front = min(a_front, int(ages[bad[0]]))
         # far duplicates (offset >= a + K_NEAR): independent bound, suffix LSE of hit_ub
-        m2 = hit_ub.max()
-        suf = np.log(np.cumsum(np.exp(hit_ub[::-1] - m2))[::-1]) + m2
+        # (2026-11-25: was log(cumsum(exp(hit_ub - max))) + max, which underflows to -inf for
+        # offsets whose hit_ub sits > ~745 nats below the global max, i.e. far duplicates were
+        # counted as zero mass; see docs/REBUILD_05B_V3.md section 4.)
+        suf = np.logaddexp.accumulate(hit_ub[::-1])[::-1]
         idx = ages + K_NEAR
         Wfar = np.zeros(len(ages)); okf = idx <= pq
         Wfar[okf] = np.exp(suf[idx[okf]] - hit_lb[ages[okf]])
