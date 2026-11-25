@@ -15,7 +15,7 @@ from c4_min import autonomous_qwen05b_divmod_endpark as EP
 ap = argparse.ArgumentParser()
 ap.add_argument('out')
 ap.add_argument('--version', type=int, default=5)
-ap.add_argument('--divide', default='v4b')
+ap.add_argument('--divide', default=None)
 a = ap.parse_args()
 vm = EP.build(version=a.version, divide=a.divide)
 info = dict(sha256=sparse_io.state_dict_sha256(vm.model), census=sparse_io.census(vm.model),

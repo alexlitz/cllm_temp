@@ -365,9 +365,193 @@ def apply_seed_park_and_sink(vm, divmod):
     return vm
 
 
+# ============================================================================================ v5c
+# Anchor tokens.  32 constant tokens T_ANCH(j) follow BOS in every v5 prompt.  Their embedding rows
+# carry no ONE lane (so every ordinary key built from ONE / marker lanes is exactly 0 on them at L0)
+# and an exact code e^{i phi_j} on one content pair's two AK lanes.  The same embedding lanes feed the
+# L0 readout (fetch phases, every row) and the L9 readout (memory phases); no layer before L9 writes
+# them.  This replaces the x = 1/N anchor steps above (kept for reference, unused by v5c) and removes
+# every use of the L0 uniform head.
+ANCH_BASE_OFFSET = 308          # T_ANCH(j) = VBASE + 308 + j (VBASE + 307 is T_HALT)
+
+
+def T_ANCH(divmod, j):
+    return divmod.VBASE + ANCH_BASE_OFFSET + j
+
+
+def build_prompt(divmod, code):
+    """v5 prompt: BOS, the 32 anchor tokens, then the v1..v4 prompt body (instructions, seed)."""
+    ids = divmod.build_prompt(code)
+    assert ids[0] == divmod.T_BOS
+    return [ids[0]] + [T_ANCH(divmod, j) for j in range(N_ANCHORS)] + ids[1:]
+
+
+def _pick_free(model, count, layers, exclude=(), never_written_before=None):
+    out = []
+    for c in range(model.config.hidden_size):
+        if c in exclude or not _channel_free(model, c, layers):
+            continue
+        if never_written_before is not None:
+            lay = model.model.layers
+            if any(bool((lay[L].self_attn.o_proj.weight[c] != 0).any()) or
+                   bool((lay[L].mlp.down_proj.weight[c] != 0).any()) for L in range(never_written_before)):
+                continue
+        out.append(c)
+        if len(out) == count:
+            return out
+    raise AssertionError('not enough free channels')
+
+
+@torch.no_grad()
+def _token_anchor_readout(vm, divmod, L, q_head, ak, out_lanes, v_dims):
+    """Readout head over the anchor tokens: K = identity(AK) on the content pairs, V = identity(AK)
+    on v_dims, shift -SHIFT_M * ONE on pair 31 (anchors have ONE = 0), q = Q_GAIN * ONE."""
+    model, B = vm.model, vm.B
+    att = model.model.layers[L].self_attn
+    nq, nkv = model.config.num_attention_heads, model.config.num_key_value_heads
+    g = q_head // (nq // nkv)
+    q0, k0 = q_head * HD, g * HD
+    Wq, Wk, Wv, Wo = att.q_proj.weight, att.k_proj.weight, att.v_proj.weight, att.o_proj.weight
+    one = B.ONE[0]
+    assert not bool((Wq[q0:q0 + HD] != 0).any()) and not bool((Wo[:, q0:q0 + HD] != 0).any()), (L, q_head)
+    others = [h for h in range(g * (nq // nkv), (g + 1) * (nq // nkv)) if h != q_head]
+    for p in PAIRS:
+        for d in (p, p + HD // 2):
+            assert not bool((Wk[k0 + d] != 0).any()), (L, g, 'k dim in use', d)
+            for h in others:
+                assert not bool((Wq[h * HD + d] != 0).any()), (L, h, d)
+    for d in v_dims:
+        assert not bool((Wv[k0 + d] != 0).any()), (L, g, 'v dim in use', d)
+        for h in others:
+            assert not bool((Wo[:, h * HD + d] != 0).any()), (L, h, d)
+    for n, p in enumerate(PAIRS):
+        Wk[k0 + p, ak[2 * n]] = 1.0
+        Wk[k0 + p + HD // 2, ak[2 * n + 1]] = 1.0
+        Wv[k0 + v_dims[2 * n], ak[2 * n]] = 1.0
+        Wv[k0 + v_dims[2 * n + 1], ak[2 * n + 1]] = 1.0
+        Wq[q0 + p, one] = Q_GAIN
+    Wk[k0 + PAIRS[-1], one] += -SHIFT_M
+    inv_freq = model.model.rotary_emb.inv_freq
+    D = N_ANCHORS * _bessel_i0(BETA)
+    gain = D / (2 * BETA)
+    plan = anchor_plan()
+    rot = {}
+    for n, p in enumerate(PAIRS):
+        js = [j for j, (pp, _s) in plan.items() if pp == p]
+        a = float(inv_freq[p]) * (min(js) + 1.5)       # anchor j sits at position j (BOS is 0)
+        ca, sa = math.cos(a), math.sin(a)
+        C, S = q0 + v_dims[2 * n], q0 + v_dims[2 * n + 1]
+        Wo[out_lanes[2 * n], C] = gain * ca
+        Wo[out_lanes[2 * n], S] = -gain * sa
+        Wo[out_lanes[2 * n + 1], C] = gain * sa
+        Wo[out_lanes[2 * n + 1], S] = gain * ca
+        rot[p] = a
+    return dict(layer=L, q_head=q_head, kv_group=g, ak_lanes=list(ak), out_lanes=list(out_lanes),
+                v_dims=list(v_dims), beta=BETA, q_gain=Q_GAIN, shift_m=SHIFT_M, D=D, gain=gain,
+                anchor_offsets=rot)
+
+
+@torch.no_grad()
+def apply_anchor_tokens(vm, divmod):
+    model, B = vm.model, vm.B
+    E = model.model.embed_tokens.weight
+    one = B.ONE[0]
+    pc, fpc = vm.phase_compensation, vm.fetch_phase_compensation
+    x_lane, phases = pc['reciprocal_channel'], list(pc['coefficient_channels'])
+    # -- AK lanes: zero in every embedding row, never read or written in L0..L9 ------------------
+    ak = _pick_free(model, 16, range(0, 10))
+    generic = E[divmod.T_BYTE(0) + 1000].clone()          # an unused vocab row: the norm anchors only
+    assert torch.count_nonzero(generic) == 4, torch.count_nonzero(generic)   # ONE + 3 norm anchors
+    plan = anchor_plan()
+    for j, (p, slot) in plan.items():
+        t = T_ANCH(divmod, j - 1)
+        assert torch.equal(E[t], generic), t
+        E[t, one] = 0.0
+        n = p - PAIRS[0]
+        phi = SLOT_PHI[slot]
+        E[t, ak[2 * n]] = float(round(math.cos(phi)))
+        E[t, ak[2 * n + 1]] = float(round(math.sin(phi)))
+    # -- the L0 uniform head and both 1/N splines are removed -----------------------------------------
+    att0 = model.model.layers[0].self_attn
+    uh = pc['uniform_head'][1]
+    assert float(att0.o_proj.weight[x_lane, uh * HD + pc['bos_value_lane']]) == 1.0
+    att0.o_proj.weight[x_lane, uh * HD + pc['bos_value_lane']] = 0.0
+    removed = {}
+    for L in (0, 9):
+        mlp = model.model.layers[L].mlp
+        units = torch.nonzero((mlp.down_proj.weight[phases] != 0).any(dim=0)).flatten().tolist()
+        units = [u for u in units if bool((mlp.gate_proj.weight[u, x_lane] != 0) | (mlp.up_proj.weight[u, x_lane] != 0))
+                 or set(torch.nonzero(mlp.gate_proj.weight[u]).flatten().tolist()) == {one}]
+        for u in units:
+            gates = set(torch.nonzero(mlp.gate_proj.weight[u]).flatten().tolist())
+            ups = set(torch.nonzero(mlp.up_proj.weight[u]).flatten().tolist())
+            assert gates <= {one, x_lane} and ups <= {one, x_lane}, (L, u, gates, ups)
+            mlp.gate_proj.weight[u].zero_()
+            mlp.up_proj.weight[u].zero_()
+            mlp.down_proj.weight[:, u].zero_()
+        assert len(units) == pc['knots'] + 2, (L, len(units))
+        removed[L] = len(units)
+    for L, lay in enumerate(model.model.layers):           # nothing reads x any more
+        for w in (lay.self_attn.q_proj.weight, lay.self_attn.k_proj.weight, lay.self_attn.v_proj.weight,
+                  lay.mlp.gate_proj.weight, lay.mlp.up_proj.weight):
+            assert not bool((w[:, x_lane] != 0).any()), (L, 'x still read')
+    # -- L0 readout (head 5): fetch phases for every row; L1 FFN rotates PCB and IDXB with them --------
+    out0 = _pick_free(model, 16, range(0, 2), exclude=set(ak))
+    used_v = set(torch.nonzero(model.model.layers[0].self_attn.v_proj.weight[0:HD]).flatten()[0::2].tolist())
+    vfree = [d for d in range(HD) if not bool((model.model.layers[0].self_attn.v_proj.weight[d] != 0).any())][:16]
+    info0 = _token_anchor_readout(vm, divmod, 0, 5, ak, out0, vfree)
+    mlp1 = model.model.layers[1].mlp
+    G1, U1 = mlp1.gate_proj.weight, mlp1.up_proj.weight
+    bands = set(range(B.PCB[0], B.PCB[0] + 16)) | set(range(B.IDXB[0], B.IDXB[0] + 16))
+    moved = 0
+    for u in range(G1.shape[0]):
+        ups = torch.nonzero(U1[u]).flatten().tolist()
+        gates = torch.nonzero(G1[u]).flatten().tolist()
+        if len(ups) == 1 and ups[0] in bands and len(gates) == 1 and gates[0] in phases:
+            k = phases.index(gates[0])
+            G1[u, out0[k]] = G1[u, gates[0]]
+            G1[u, gates[0]] = 0.0
+            moved += 1
+    assert moved == 128, moved
+    _clear_units(vm, 1, out0)
+    # -- L9 readout (head 0): memory phases into QAXB[0:16]; the L10 rotation is unchanged -------------
+    vm.fetch_readout = dict(info0, moved_units=moved)
+    info9 = _token_anchor_readout(vm, divmod, 9, 0, ak, phases, list(range(0, 16)))
+    vm.memory_readout = info9
+    vm.anchor_tokens = dict(ids=[T_ANCH(divmod, j) for j in range(N_ANCHORS)], ak_lanes=ak,
+                            removed_spline_units=removed, uniform_head_removed=(0, uh))
+    for W_ in [model.model.embed_tokens.weight] + [w for lay in model.model.layers for w in
+               (lay.self_attn.q_proj.weight, lay.self_attn.k_proj.weight, lay.self_attn.v_proj.weight,
+                lay.self_attn.o_proj.weight, lay.mlp.gate_proj.weight, lay.mlp.down_proj.weight)]:
+        W_.add_(0.0)
+    return vm
+
+
+@torch.no_grad()
+def apply_l2_entry_selector_veto(vm, divmod):
+    """L2 group 0 shares its K with the fetch-op CAM (which needs the prompt's instruction-entry rows
+    forever) and five generated-row FIXED heads.  Entry rows lose their selector-bank key there
+    (K[pairs 0..3, G_INSTRE] = -K[pairs 0..3, ONE]), so at any distance those heads score an entry row
+    by the bounded class/park lanes only, never by a RoPE alias of the selector bank."""
+    model, B = vm.model, vm.B
+    Wk = model.model.layers[2].self_attn.k_proj.weight
+    gi = B.G_INSTRE[0]
+    done = []
+    for j in divmod.SEL_PAIRS:
+        for d in (j, j + HD // 2):
+            v = float(Wk[d, B.ONE[0]])
+            if v != 0.0:
+                assert float(Wk[d, gi]) == 0.0
+                Wk[d, gi] = -v
+                done.append((d, v))
+    assert done, 'no selector key in L2 g0'
+    vm.l2_entry_selector_veto = done
+    return vm
+
+
 def apply_v5(vm, divmod):
     apply_seed_park_and_sink(vm, divmod)
-    apply_fetch_readout(vm, divmod)
-    apply_memory_readout(vm, divmod)
+    apply_anchor_tokens(vm, divmod)
+    apply_l2_entry_selector_veto(vm, divmod)
     apply_memcam_no_recency(vm, divmod)
     return vm

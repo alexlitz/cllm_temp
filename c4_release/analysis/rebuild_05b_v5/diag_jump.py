@@ -5,11 +5,13 @@ import torch
 from c4_min import fast_qwen05b as FQ, unbounded_qwen05b as UB, run_v2_program_gate as G, validate_autonomous_longrun as LRV
 spec, J, bad = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 npz = sys.argv[4]
+torch.set_num_threads(2)
 A, V = FQ.load_A()
 vm = FQ.LeanVM(npz=npz)
 code = G.program(spec, A, V)
 trace = A.ref_steps(code, max_steps=20000); halted = bool(trace and trace[-1]['halt'])
-prompt, exp = A.build_prompt(code), LRV.expected_tokens(A, trace, halted)
+from c4_min import autonomous_qwen05b_v5_fixes as FX5
+prompt, exp = FX5.build_prompt(A, code), LRV.expected_tokens(A, trace, halted)
 def run(jump):
     b = UB.BoundedVM(vm, A, evict=True, jump=jump)
     b.reset(prompt, code)

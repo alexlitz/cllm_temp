@@ -89,6 +89,8 @@ class BoundedVM:
         self.code = code
         self.P = len(prompt)
         self.seed0 = self.P - (FRAME + 1)          # first T_SEED of the seed frame
+        # instruction-entry rows (fetch keys): last immediate byte of each 8-token instruction
+        self.entry_rows = np.array([1 + N_ANCHORS + 8 * i + 7 for i in range(len(code))], dtype=np.int64)
         self.caches = [[GroupCache(len(ly['kd'][g]), len(ly['vd'][g]), vm.device, vm.dtype)
                         for g in range(NKV)] for ly in vm.layers]
         self.tokens = []
@@ -193,9 +195,9 @@ class BoundedVM:
             self.latest[a] = base + self.A.O_V0 + k
 
     def evict(self, late=False):
-        """late=True: the state of a long run (every prompt row older than the tail); used once by
-        the jump emulation before the seed frame is prefilled.  L0 g0 then keeps its prompt rows so
-        that the uniform head's count stays >= 36 (as the >= 70-row tail guarantees in a real run)."""
+        """Keep, per (layer, kv group), only the rows the policy names (module docstring).
+        late=True: the state of a long run (every prompt row older than the tail); used once by the
+        jump emulation before the seed frame is prefilled."""
         now = len(self.tokens) - 1 + (10 ** 12 if late else 0)
         live = np.fromiter(self.latest.values(), dtype=np.int64) if self.latest else np.zeros(0, np.int64)
         dropped = 0
@@ -205,41 +207,125 @@ class BoundedVM:
                 if c.n == 0:
                     continue
                 r = c.rows[:c.n]
-                keep = (r == 0) | (now - r <= self.w_tail)
+                keep = now - r <= self.w_tail
+                if now <= self.P + 2 * FRAME:             # BOS parks prompt rows and frame 1
+                    keep |= r == 0
                 if (L, g) == (9, 0):
-                    keep = (r == 0) | ((r >= 1) & (r <= N_ANCHORS))
-                elif (L, g) == (1, 0):
+                    keep = (r >= 1) & (r <= N_ANCHORS)
+                elif (L, g) == (0, 0):
                     keep |= (r >= 1) & (r <= N_ANCHORS)
                 elif L == 2:
-                    keep |= r < self.P
+                    keep |= np.isin(r, self.entry_rows)
                 elif (L, g) == (22, 1):
-                    keep |= np.isin(r, live)
-                elif late and (L, g) == (0, 0):
-                    keep |= r < self.P
+                    # a superseded store key goes even inside the tail; the latest key of every byte stays
+                    keep = (keep & ~np.isin(r, self._dead_array())) | np.isin(r, live)
                 dropped += c.keep(keep)
         return dropped
 
-    # ------------------------------------------------------------------ loop
-    def run(self, prompt, code, max_new, halt, log_every=0):
-        self.reset(prompt, code)
+    def truncate(self, n_rows):
+        """drop every row with index >= n_rows (rejected speculative inputs)."""
+        for lay in self.caches:
+            for c in lay:
+                if c.n and c.rows[c.n - 1] >= n_rows:
+                    c.keep(c.rows < n_rows)
+        del self.tokens[n_rows:]
+
+    def _frame_op(self, f):
+        pc = self._prev_pc(f) & 0xFFFF
+        return self.code[pc].op if pc < len(self.code) else None
+
+    def _early_point(self, g):
+        """True if generated row g is the last early-key row of an SI/SC frame (offset 9 / 6): the
+        frame's own later rows read memory (the popped stack top), so a key superseded by the early
+        key must go before them."""
+        f, off = g // FRAME + 1, g % FRAME
+        op = self._frame_op(f)
+        return (op == isa.SI and off == 9) or (op == isa.SC and off == 6)
+
+    def _account_early(self, f):
+        """early keys of SI/SC frame f: rows 6..9 (SC: 6) carry predecessor STK + k -> own AX byte k."""
+        op = self._frame_op(f)
+        width = 1 if op == isa.SC else 4
+        prev = self._frame_tokens(f - 1) if f > 1 else self.tokens[self.seed0 + 1:self.seed0 + 1 + FRAME]
+        stk = sum((prev[self.A.OFF['STK'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
+        base = self.P + (f - 1) * FRAME
+        for k in range(width):
+            a = (stk + k) & 0xFFFFFFFF
+            old = self.latest.get(a)
+            if old is not None:
+                self.dead_keys.add(old)
+            self.latest[a] = base + 6 + k
+        c = self.caches[22][1]
+        live = np.fromiter(self.latest.values(), dtype=np.int64)
+        now = len(self.tokens) - 1
+        r = c.rows[:c.n]
+        c.keep(((now - r <= self.w_tail) & ~np.isin(r, self._dead_array())) | np.isin(r, live))
+
+    def _dead_array(self):
+        """superseded key rows still cached in L22 g1 (the set is pruned to what is cached)."""
+        c = self.caches[22][1]
+        if self.dead_keys:
+            cached = set(c.rows[:c.n].tolist())
+            self.dead_keys &= cached
+        return np.fromiter(self.dead_keys, dtype=np.int64) if self.dead_keys else np.zeros(0, np.int64)
+
+    def _after_row(self, t, log_every):
+        g = t - self.P
+        if g >= 0 and self.evict_on and self._early_point(g):
+            self._account_early(g // FRAME + 1)
+        if g >= 0 and g % FRAME == FRAME - 1:
+            self.frames_done += 1
+            self._account_frame(self.frames_done)
+            if self.evict_on:
+                self.evict()
+            cr = self.cached_rows()
+            self.max_cached = max(self.max_cached, cr)
+            if log_every and self.frames_done % log_every == 0:
+                self.timeline.append((len(self.tokens), cr, self.cached_floats()))
+
+    def _prefill(self, prompt):
         if self.jump:
             self.forward(prompt[:self.seed0])
             self.evict(late=True)
-            out = [self.forward(prompt[self.seed0:])]
-        else:
-            out = [self.forward(prompt)]
+            return [self.forward(prompt[self.seed0:])]
+        return [self.forward(prompt)]
+
+    # ------------------------------------------------------------------ loops
+    def run(self, prompt, code, max_new, halt, log_every=0):
+        """plain greedy loop: one forward per emitted token."""
+        self.reset(prompt, code)
+        out = self._prefill(prompt)
         while len(out) < max_new and out[-1] != halt:
             t = len(self.tokens)                      # index of the row we are about to add
-            nxt = self.forward([out[-1]])
-            out.append(nxt)
-            g = t - self.P                            # generated-row index of that row
-            if g >= 0 and g % FRAME == FRAME - 1:
-                self.frames_done += 1
-                self._account_frame(self.frames_done)
-                if self.evict_on:
-                    self.evict()
-                cr = self.cached_rows()
-                self.max_cached = max(self.max_cached, cr)
-                if log_every and self.frames_done % log_every == 0:
-                    self.timeline.append((len(self.tokens), cr, self.cached_floats()))
+            out.append(self.forward([out[-1]]))
+            self._after_row(t, log_every)
         return out
+
+    def run_spec(self, prompt, code, draft, max_new, halt, log_every=0):
+        """Greedy chunked draft->verify (docs/SPECULATION_ALL_MODELS.md §2): every emitted token is
+        the model's own argmax given its own previous tokens; the draft (any token list, here the
+        reference trace) only decides how many tokens one forward yields.  A round never crosses a
+        frame END, so eviction runs exactly where the plain loop runs it."""
+        self.reset(prompt, code)
+        out = self._prefill(prompt)
+        self.rounds = 0
+        while len(out) < max_new and out[-1] != halt:
+            t = len(self.tokens)
+            g = t - self.P
+            k = min(FRAME - (g % FRAME), max_new - len(out))
+            for kk in range(1, k + 1):                # stop at an SI/SC early-key eviction point
+                if self._early_point(g + kk - 1):
+                    k = kk
+                    break
+            i0 = len(out)
+            inputs = [out[-1]] + [draft[i] if i < len(draft) else 0 for i in range(i0, i0 + k - 1)]
+            ys = self.forward(inputs, all_positions=True)
+            self.rounds += 1
+            j = 0
+            while j + 1 < k and inputs[j + 1] == ys[j] and ys[j] != halt:
+                j += 1
+            self.truncate(t + j + 1)
+            out.extend(ys[:j + 1])
+            for r in range(t, t + j + 1):
+                self._after_row(r, log_every)
+        return out[:max_new]

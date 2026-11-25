@@ -36,6 +36,7 @@ def main():
     ap.add_argument('--shard', type=int, nargs=2, default=None)
     ap.add_argument('--max-tokens', type=int, default=None, help='skip programs whose trace is longer')
     ap.add_argument('--log-every', type=int, default=0)
+    ap.add_argument('--spec', action='store_true', help='chunked draft->verify (draft = reference trace)')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     os.environ['LLMVM_05B_NPZ'] = a.npz
@@ -44,6 +45,7 @@ def main():
     from c4_min import unbounded_qwen05b as UB
     from c4_min import run_v2_program_gate as G
     from c4_min import validate_autonomous_longrun as LRV
+    from c4_min import autonomous_qwen05b_v5_fixes as FX5
     A, V = FQ.load_A()
     vm = FQ.LeanVM(npz=a.npz, device=a.device)
     bvm = UB.BoundedVM(vm, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
@@ -60,11 +62,14 @@ def main():
     for spec, code in jobs:
         trace = A.ref_steps(code, max_steps=a.max_steps)
         halted = bool(trace and trace[-1]['halt'])
-        prompt, expected = A.build_prompt(code), LRV.expected_tokens(A, trace, halted)
+        prompt, expected = FX5.build_prompt(A, code), LRV.expected_tokens(A, trace, halted)
         if a.max_tokens and len(expected) > a.max_tokens:
             continue
         t0 = time.perf_counter()
-        out = bvm.run(prompt, code, len(expected) + 70, A.T_HALT, log_every=a.log_every)
+        if a.spec:
+            out = bvm.run_spec(prompt, code, expected, len(expected) + 70, A.T_HALT, log_every=a.log_every)
+        else:
+            out = bvm.run(prompt, code, len(expected) + 70, A.T_HALT, log_every=a.log_every)
         dt = time.perf_counter() - t0
         bad = FQ.first_diff(out, expected)
         rows.append(dict(spec=spec, status='halted' if halted else 'not_halted', prompt_tokens=len(prompt),
@@ -77,7 +82,7 @@ def main():
                          want=None if bad is None or bad >= len(expected) else expected[bad],
                          timeline=bvm.timeline or None))
         print(json.dumps({k: v for k, v in rows[-1].items() if k != 'timeline'}), flush=True)
-    rep = dict(npz=a.npz, weights_sha256=vm.info['state_dict_sha256'], jump=a.jump, evict=not a.no_evict,
+    rep = dict(npz=a.npz, spec=a.spec, weights_sha256=vm.info['state_dict_sha256'], jump=a.jump, evict=not a.no_evict,
                w_tail=a.w_tail, programs=len(rows), exact=sum(r['exact'] for r in rows), rows=rows)
     print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}))
     if a.output:
