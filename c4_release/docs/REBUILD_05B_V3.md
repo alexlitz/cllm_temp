@@ -224,6 +224,18 @@ Chaining (b) ⌊32,766/g⌋ times and closing with (a) gives the condition
     and 895 of 896 are used.
 * v3 is at 50 against the bound of 29 in the real tier, and at ≤ 7,000 against 3,277 in the
   robust tier.
+* **The bound is a statement about the independent-error model, and the correlated model gets
+  below it.** `analysis/proof_05b_h1/prove_latest_wins.py` (proof/complete-all-mem05b) bounds the
+  content *difference* of two same-address keys directly. Their ideal phasors are equal, so only
+  the compensation residual difference |ĝ(p_D) − ĝ(p_T)| and 2·E_RAW enter.
+  * On v3 (e7aad237), every query position and every target age up to 32,767, real tier: latest-wins
+    is **proven for every duplicate gap ≥ 25** (`ca-mem05b-latestwins-real-{0..7}of8-v3b`, 8/8
+    PROVEN, after the same suffix-LSE fix).
+  * On v2 the same script proves ≥ 24, but only below the age-11,956 frontier
+    (`ca-mem05b-latestwins-real-{0..3}of4-fix`; v2's figure is unchanged by the fix).
+  * Grammar makes gaps 1–7 impossible (PROOF_COMPLETE_ALL), so **gaps 8–24, which include the
+    11-token SI-after-MEM case, remain battery-only.** Under E_RAW = 2e-6 the correlated bound is
+    limited by the 2·E_RAW term.
 * Gaps of 11–49 tokens remain covered by batteries only, as in v1/v2: rec_fib, the 1,096 corpus,
   and the real-dupgap battery.
 
