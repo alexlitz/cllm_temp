@@ -90,27 +90,30 @@ Both honest windows were accepted in full. `results_fp32/negative_controls.json`
 
 ### 1c. E1M1 gameplay (looping image) from boot
 
-Run: `e1m1_verify.py --machine fp32 --B 1024 --K 200 --workers 10 --frames 16
---max-draft-wall 5400`. It uses the same signed-divide translated stream and the same
-input-feed / frame-drain host rules (checked seam state) as the fp64 E1M1 run.
+Two runs from boot used the same signed-divide translated stream and the same
+input-feed / frame-drain host rules (checked seam state) as the fp64 E1M1 run. Both ran
+on CPU with 10 verifier workers, B = 1024, K = 200.
 
-| steps (from boot) | wall | accepted steps/s | lane I/O steps | frames verified | result |
-|---|---|---|---|---|---|
-| **359,014,400** | **5,451 s** | **65,866** | 1,028,557 | **8** | all accepted; **8/8 frame hashes == the committed c4vm32 reference**; verified stdout == draft |
+| run | steps (from boot) | wall | accepted steps/s | lane I/O steps | frames | result |
+|---|---|---|---|---|---|---|
+| **`--frames 12`** | **434,585,600** | **4,832 s** | **89,937** | 1,541,525 | **12** | all accepted; **12/12 frame hashes == the committed c4vm32 reference**; verified stdout == draft |
+| `--frames 16 --max-draft-wall 5400` (earlier) | 359,014,400 | 5,451 s | 65,866 | 1,028,557 | 8 | all accepted; 8/8 == committed; draft stopped by its wall budget |
 
-- **Why it stopped at 8 frames.** The draft hit its 5,400 s budget at draft frame 8. The
-  single Python draft was the bottleneck (110K steps/s, load average 105–160 throughout),
-  not the verifier.
-- **Frame timing (wall time at which a frame's round was verified):**
-  - Frame 0 at 3,691 s (224.7M steps).
-  - Frames 1–7 followed every 237–256 s (about 19.1M steps each).
-- **Frames 0–7 show two distinct images.** Frame 0 is `615cc11b…`. Frames 1–7 are all
-  `794e7974…`, because the scripted input has no key event before frame 8. So this run
-  checks 8 frame hashes but only 2 distinct pictures. The fp64 run's frames 8–11 (the
-  first ones with input) were not reached here.
-- The boot state was built by the fp32 adapter and its digest equals the reference's
-  (`32099ee3…`). Worker RSS was ≤ 619 MiB, main 1.0 GB.
-- Result: `results_fp32/e1m1_boot_frames_w10.json` (+ `.log`).
+- **The 12 frames are the fp64 run's 12 frames, with the same hashes:**
+  - Frame 0 is `615cc11b…`.
+  - Frames 1–7 are all `794e7974…`; the scripted input has no key event before frame 8.
+  - Frames 8–11 (`ea2797fa…`, `fbade662…`, `fdd3e2e0…`, `b0350fc2…`) are the first ones
+    after key input.
+
+  So the check covers 6 distinct pictures, 4 of them after input.
+- **Timing (12-frame run, wall time at which a frame's round was verified):** frame 0 at
+  2,345 s (224.7M steps). Later frames followed every 180–385 s, about 19.1M steps each.
+- **Conditions.** Load average 81 → 145. The single Python draft ran at 147K steps/s and
+  was close to the verifier rate. Worker RSS ≤ 596 MiB.
+- **Boot state.** Built by the fp32 adapter; its digest equals the reference's
+  (`32099ee3…`).
+- Results: `results_fp32/e1m1_boot_12frames_w10.json` and `e1m1_boot_frames_w10.json`
+  (each with a `.log`).
 
 **E1M1 negative controls** (queue `fp32doom-e1m1-negative-controls`: PASS, 1,278 s). The
 first 1M steps from boot are accepted when honest. Each tamper is rejected at the
@@ -248,10 +251,9 @@ PLACEHOLDER_05B
 > per lane (driver-side shim; one shim assumption argued, not proven).
 > `results_fp32/boot_to_halt_cpu_w8.json`.
 >
-> **GAMEPLAY — the looping E1M1 image from boot, 8 frames**, every step verified by the
-> fp32 machine: 359,014,400 steps, 8/8 frames == committed c4vm32 hashes (2 distinct
-> images: frames 1–7 precede the first key event), 5,451 s (65.9K/s, 10 workers, load
-> 105–160). Negative controls PASS (queues `fp32doom-negative-controls`,
+> **GAMEPLAY — the looping E1M1 image from boot, 12 frames**, every step verified by the
+> fp32 machine: 434,585,600 steps, 12/12 frames == committed c4vm32 hashes (frames 8–11
+> after key input), stdout equal, 4,832 s (89.9K steps/s, CPU, 10 workers, load 81–145). Negative controls PASS (queues `fp32doom-negative-controls`,
 > `fp32doom-e1m1-negative-controls`). `FP32_DOOM_AND_SGD.md` §1.
 
 **FEATURE_MATRIX, row "SGD-stable", llmvm-fp32 cell — replace "same construction family,
@@ -271,5 +273,5 @@ not yet applied" with:**
 | id | claim | status | proof / queue | next |
 |---|---|---|---|---|
 | S13 (update) | fp32 Doom: byte shim chained from step 0 | PASS 11-24 (whole program boot→HALT, one process, speculative; neg. controls PASS) | TEST `fp32doom-negative-controls` | shim cell-invariant proof |
-| new | fp32 Doom E1M1 gameplay, 8 frames | PASS 11-24 | TEST `fp32doom-e1m1-negative-controls` | frames with input (≥ 8) need ~1.5 h more draft |
+| new | fp32 Doom E1M1 gameplay, 12 frames (4 after input) | PASS 11-24 | TEST `fp32doom-e1m1-negative-controls` | more frames = more wall time only |
 | S11 (update) | SGD fp32: same family applied | PASS 11-24 (research construction) | NONE (battery, not proof) | — |
