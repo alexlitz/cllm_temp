@@ -22,15 +22,44 @@ Code: `c4_min/emulation05b/`. Results: `~/c4_runs/emulation05b/*.json` (copied t
 
 All emulation programs keep state alive far longer than the 0.5B's read limit (a live value
 read more than ~11,958 tokens after it was written can lose to the zero sink;
-REBUILD_05B_V2.md §2, PROOF_05B_MEMORY_READ_PATH (a)). They are therefore run through the
-sound speculative long-run loop: `spec_qwen05b.spec_longrun`, i.e. greedy draft→verify on the
-lean runner plus frame-selection compaction (rules R1–R4, AUTONOMOUS_VM_LONGRUN.md). The
-draft is the reference trace, but the draft only decides how many tokens one forward yields;
-every emitted token is the model's own argmax (SPECULATION_ALL_MODELS.md §2.1). Configuration
-used for every 0.5B run here: GPU, dense linear maps applied in zero-padded blocks of exactly
-140 rows (`--rowblock 140`, so every GEMM has one shape), chunk S = 140, prefill in causal
-chunks of 512 tokens (the lean long-run's own prefill shape), compaction trigger =
-prompt length + 9,000 tokens (B) or + 11,000 tokens (A).
+REBUILD_05B_V2.md §2, PROOF_05B_MEMORY_READ_PATH (a)). Their programs are also long (1,295–2,628
+instructions = 10–21K prompt tokens). They are run through the self-host driver **unchanged**
+(`run_selfhost_05b.run_code` → `paged_longrun.run_paged`, SELFHOST_05B.md §2), called by
+`run_paged_emulation.py`. It does three things:
+* **code paging**: only resident code pages are in the prompt; code ≤ 8,000 tokens, page 8,
+  prefetch 2;
+* **frame-selection compaction**: rules R1–R4, frames ≤ 9,000 tokens (B) / 11,000 (A);
+* **sound speculation**: the reference is an untrusted draft, and every emitted token is the
+  model's own argmax (SPECULATION_ALL_MODELS.md §2.1).
+
+The lean runner uses the last-dim softmax layout. The device is a GPU shared with other jobs.
+
+**Why paging is needed even where the prompt fits: a v2 prompt-reach limit found here.** On v2,
+an instruction whose prompt row sits at an absolute position past ~12.1K tokens is not executed
+correctly. `probe_prompt_reach.py` runs `JMP N+1; NOP×N; IMM 0x12345678; PSH; IMM 59; HALT`:
+
+| N | prompt tokens | GPU dense (lean) | CPU CSR (lean) |
+|---|---|---|---|
+| 1,000 | 8,077 | exact | — |
+| 1,500 | 12,077 | exact | exact |
+| 1,550 | 12,477 | **step 1, offset 1 wrong** (PC byte 0: 0 instead of 0x10) | **same token wrong** |
+| 1,600 / 2,000 / 3,000 | 12,877 / 16,077 / 24,077 | same failure | — |
+
+The query is ~150 tokens from the row, so this is absolute position, not distance. A related
+failure: with any prompt longer than ~12.9K tokens, the first frame's STK and MEM bytes are
+wrong (a JSR's STK forward comes out as garbage).
+
+The fetch lemma (`05bstep-fetch-lemma-comp-*-v2d`: L2 fetch heads, positions ≤ 32,767, under
+H_F) is not contradicted: the failure is outside what it covers. The likely places are H_F
+itself or the relay of the fetched fields; this was not localised. The previous unpaged
+emulation runs met it. Depth-2 `cmp` and `sum` (prompt 12.5K) diverged at step 732 (PC byte 0)
+the first time the program executed an instruction past index ~1,510, and the own-step
+emulator (prompt 17.4K) failed in its first frame. Paging keeps every resident row below
+8,000 tokens, so every run below is clear of the limit.
+
+The earlier unpaged path (`run_isa_emulation.py`: `spec_qwen05b.spec_longrun`, rowblock 140,
+chunked prefill) passed the four ALU programs, whose prompts are 10,397 tokens. Those runs are
+kept as a second configuration.
 
 **Reads older than ~12K tokens (lemma G6 / read-path (a)).** Census of the uncompacted
 reference streams (`read_ages.py`; reads = LI address, every pop, LEV, and the STK field each
@@ -47,16 +76,15 @@ frame carries):
 
 So every emulation run depends on compaction: without it hundreds to thousands of reads are
 past the limit (and every run is also longer than the 32,768-position window). With it, every
-kept key lies inside the current context after the prompt, so a key's age is at most
-max context − prompt length. That is ≤ 9,000 (B) / ≤ 11,000 (A) tokens by the trigger, and
-the measured maxima are in the tables below. That is the condition of read-path (a) that
-PROOF_05B_COMPACTION.md §(a) checks. Zero reads: v2 has an END sink in every frame and every
-selection keeps the last frames (lemma G6, Lean `sink_run_kept`, `05b-compaction-lean-invariant-r3`),
-so the nearest zero sink is within 24 tokens. The instruction fetch reads the prompt. v2 proves
-it for every distance and position ≤ 32,767 (fix 5/5b, `05bstep-fetch-lemma-comp-*-v2d`), and
-the largest context here is under 32,767.
+kept frame lies in the frame region after the resident code, so a key's age is below the
+frame budget (9,000 / 11,000 tokens). That is inside v2's proven live-hit reach (11,121 robust
+tier, SELFHOST_05B.md §3.2), which is the condition PROOF_05B_COMPACTION.md §(a) checks.
 
-NEGATIVE_CONTROL_COMPACTION
+Zero reads: v2 has an END sink in every frame and every selection keeps the last frames (lemma
+G6, Lean `sink_run_kept`, `05b-compaction-lean-invariant-r3`), so the nearest zero sink is
+within 24 tokens. Frame selection with paging is proven on the abstract machine
+(`selfhost05b-paging-exh-len4-r2`). Small-gap latest-wins remains battery-only, as stated
+there.
 
 ## A. Own-forward
 
@@ -140,10 +168,27 @@ so the op/imm tables and the emulated memory sit at fixed addresses (0x100000, 0
 0.5B's run equal to the reference trace of the emulator program, HALT, and exit (final AX) ==
 the emulated program's expected value.
 
-RESULT_B_TABLE
+Paged driver, GPU (shared), frames ≤ 9,000 tokens (`paged_depth2_*.json`):
 
-Baseline, same path, the target program directly (depth 1): `sum` 139 steps, 4,866 tokens,
-exact, exit 15; 34.0 s on 1 CPU thread (4.09 steps/s; `depth1_sum_cpu.json`).
+| program | emulated steps | machine steps | tokens (all exact) | exit | rebuilds / compactions | max context | max kept frames | wall | tok/s | machine steps/s | **emulated steps/s** |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sum (1..5) | 139 | 14,119 | **494,166** | 15 ✓ | 159 / 158 | 17,137 | 139 | 526.0 s | 939 | 26.8 | **0.264** |
+| cmp | 35 | 4,135 | 144,726 | 2 ✓ | 77 / 76 | 17,078 | 139 | 220.6 s | 656 | 18.7 | 0.159 |
+| div | 17 | 2,211 | 77,386 | 14 ✓ | 46 / 45 | 15,814 | 89 | 87.2 s | 887 | 25.4 | 0.195 |
+| mod | 17 | 2,217 | 77,596 | 2 ✓ | 45 / 44 | 15,750 | 89 | 75.5 s | 1,028 | 29.4 | 0.225 |
+| mul | 17 | 2,115 | 74,026 | 83,810,205 ✓ | 44 / 43 | 14,425 | 89 | 72.9 s | 1,016 | 29.0 | 0.233 |
+| subneg | 17 | 2,139 | 74,866 | 4,294,967,294 ✓ | 44 / 43 | 14,429 | 89 | 72.9 s | 1,027 | 29.3 | 0.233 |
+
+**6/6, 942,766 tokens, every one equal to the reference; HALT and exit correct in all six.**
+
+Baseline, the same driver running `sum` directly (depth 1): 139 steps, 4,866 tokens exact,
+exit 15, 2.2 s = **63.9 steps/s** (`paged_depth1_sum.json`). Depth 2 therefore costs
+14,119 / 139 = 101.6 machine steps per emulated step, and 63.9 / 0.264 ≈ 242× in wall time.
+For comparison, fp64 is ~214× (FEATURE_MATRIX).
+
+Second configuration, unpaged (`spec_longrun`, rowblock 140, chunked prefill, one shared GPU;
+`depth2_{div,mod,mul,subneg}_gpu.json`): div/mod/mul/subneg 4/4 exact with exits correct,
+748–833 tok/s. cmp and sum fail on that path because of the prompt-reach limit above.
 
 ## C. ISA depth 3 — blocked, measured
 
