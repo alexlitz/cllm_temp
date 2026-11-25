@@ -31,7 +31,11 @@ import torch.nn.functional as F
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[3]
 NPZ = REPO / "hf_release" / "llmvm-qwen2.5-0.5b" / "weights" / "llmvm_qwen05b.sparse.npz"
-SHA = "5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09"
+# The weights under proof are the package's: hash and non-zero count from its build
+# manifest (v1 = 5bccf8bb...ee09 / 881,546; v2 = docs/REBUILD_05B_V2.md).
+_MANIFEST = json.loads((NPZ.parents[1] / "build_manifest.json").read_text())
+SHA = _MANIFEST["state_dict_sha256"]
+NONZERO = _MANIFEST["nonzero"]
 
 VBASE = 100_000
 NVM = 308                      # VM token ids VBASE .. VBASE+307
@@ -44,7 +48,7 @@ EPS = 1e-6
 def _raw():
     z = np.load(NPZ)
     info = json.loads(bytes(z["meta"]).decode())
-    assert info["state_dict_sha256"] == SHA and info["nonzero"] == 881546
+    assert info["state_dict_sha256"] == SHA and info["nonzero"] == NONZERO
     out = {}
     for key, m in info["tensors"].items():
         out[key] = (z[f"i{m['slot']}"], z[f"v{m['slot']}"], tuple(m["shape"]))

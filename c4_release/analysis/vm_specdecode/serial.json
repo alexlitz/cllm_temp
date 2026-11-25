@@ -1,0 +1,66 @@
+{
+ "stage": "serial",
+ "model_source": {
+  "path": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/vm-specdecode/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+  "sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce"
+ },
+ "device": "cuda:0",
+ "build_seconds": 23.626121997833252,
+ "gpu_state_start": [
+  {
+   "gpu": 0,
+   "mem_mib": 14365,
+   "util_pct": 96
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 23707,
+   "util_pct": 100
+  }
+ ],
+ "what": "teacher-forced verification of a reference-interpreter draft; throughput, not autonomous generation",
+ "serial": [
+  {
+   "id": 1046,
+   "steps": 24,
+   "tokens": 841,
+   "exact": true,
+   "wall_seconds": 31.030276626348495,
+   "steps_per_s": 0.7734381581252507,
+   "tokens_per_s": 27.102562124305663,
+   "forwards": 841
+  },
+  {
+   "id": 875,
+   "steps": 8,
+   "tokens": 281,
+   "exact": true,
+   "wall_seconds": 10.07196637801826,
+   "steps_per_s": 0.7942838269853383,
+   "tokens_per_s": 27.899219422860007,
+   "forwards": 281
+  },
+  {
+   "id": 900,
+   "steps": 149,
+   "tokens": 5216,
+   "exact": true,
+   "wall_seconds": 266.0008802860975,
+   "steps_per_s": 0.5601485222144487,
+   "tokens_per_s": 19.608957663560833,
+   "forwards": 5216
+  }
+ ],
+ "gpu_state_end": [
+  {
+   "gpu": 0,
+   "mem_mib": 22182,
+   "util_pct": 100
+  },
+  {
+   "gpu": 1,
+   "mem_mib": 23707,
+   "util_pct": 100
+  }
+ ]
+}

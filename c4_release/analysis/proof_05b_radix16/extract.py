@@ -18,9 +18,9 @@ from c4_min import divide_radix16_divmod as D
 DM = EP._DIVMOD
 rec = {}
 orig_wire = DM._wire_divmod
-def wrapped(vm):
+def wrapped(vm, **kw):
     rec["before"] = {i: vm.ffn_units.get(i, 0) for i in range(24)}
-    orig_wire(vm)
+    orig_wire(vm, **kw)
     rec["after"] = dict(vm.ffn_units)
 DM._wire_divmod = wrapped
 vm = EP.build(device=None)

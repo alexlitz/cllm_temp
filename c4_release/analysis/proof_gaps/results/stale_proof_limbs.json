@@ -1,0 +1,22 @@
+{
+ "artifact": "analysis/interp_fp32limb/results/proof_limbs.json",
+ "ref": "minflop-canonical",
+ "ignored_prefixes": [],
+ "cmd": [
+  "python3",
+  "analysis/proof_gaps/run_on_package.py",
+  "--pkg",
+  "fp32",
+  "--pkg-root",
+  "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "analysis/interp_fp32limb/proof_limbs.py",
+  "--json",
+  "analysis/interp_fp32limb/results/proof_limbs.json"
+ ],
+ "rc": 0,
+ "wall_s": 6528.3,
+ "compared": 71,
+ "diffs": [],
+ "missing": [],
+ "new_gated": []
+}

@@ -1,0 +1,73 @@
+{
+ "T1 ProtGPT3-MSA axes-from-weights": {
+  "ok": true,
+  "checkpoint_params": 109131264,
+  "vocab": 37,
+  "hidden": 512,
+  "layers": 8,
+  "q_heads": 8,
+  "kv_heads": 8,
+  "head_dim": 64
+ },
+ "T6 ProtGPT3-MSA native outputs": {
+  "ok": true,
+  "probes": [
+   {
+    "sample": "MEEPQDTSPK",
+    "next_token_id": 5
+   },
+   {
+    "sample": "MGSKLL",
+    "next_token_id": 5
+   },
+   {
+    "sample": "MKVLPAALLL",
+    "next_token_id": 5
+   }
+  ]
+ },
+ "T2 ProtGPT3-MSA tail-zero identity (keep 6)": {
+  "ok": true,
+  "max_abs_diff": 0.0
+ },
+ "T5 ProtGPT3-MSA MoE->dense (identical experts, any gate)": {
+  "ok": true,
+  "max_abs_diff": 3.0994415283203125e-06
+ },
+ "T1 APT3-275M axes-from-weights": {
+  "ok": true,
+  "checkpoint_params": 275663616,
+  "vocab": 31980,
+  "hidden": 768,
+  "layers": 32,
+  "q_heads": 12,
+  "kv_heads": 12,
+  "head_dim": 64
+ },
+ "T6 APT3-275M native outputs": {
+  "ok": true,
+  "probes": [
+   {
+    "sample": "\u3053\u3093\u306b\u3061\u306f\u3001\u4e16\u754c",
+    "next_token_id": 132
+   },
+   {
+    "sample": "\u6a5f\u68b0\u5b66\u7fd2\u306f",
+    "next_token_id": 15
+   }
+  ]
+ },
+ "T2 APT3-275M tail-zero identity (keep 6)": {
+  "ok": true,
+  "max_abs_diff": 0.0
+ },
+ "T4a APT3-275M rope buffer settable": {
+  "ok": true
+ },
+ "T4b APT3-275M padded 8-dim head == manual": {
+  "ok": true,
+  "max_abs_diff": 4.088878631591797e-05,
+  "q_scale": 2.8284271247461903,
+  "norm_w": 0.14433756729740643
+ }
+}

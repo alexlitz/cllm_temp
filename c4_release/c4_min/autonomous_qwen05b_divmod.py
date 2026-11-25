@@ -28,7 +28,7 @@ def __getattr__(name):
     return getattr(_BASE,name)
 
 
-def build(device=None,verbose=False,strip_anchor=True):
+def build(device=None,verbose=False,strip_anchor=True,step_gain=128,exact_setup=False):
     _BASE.NORM_K=ANCHORS[0]
     vm=_BASE.build(device=None,verbose=verbose)
     model=vm.model
@@ -57,17 +57,35 @@ def build(device=None,verbose=False,strip_anchor=True):
     vm.norm_anchor_channels=anchor_channels
     vm.norm_anchor_values=ANCHORS
     vm.norm_anchor_gain=NORM_GAIN
-    _wire_divmod(vm)
+    _wire_divmod(vm,step_gain=step_gain,exact_setup=exact_setup)
     if device:
         model.to(device)
     return vm
 
 
-def _wire_divmod(vm):
+def _wire_divmod(vm,step_gain=128,exact_setup=False):
     """Six three-layer large digits or eight two-layer small digits, then MOD.
 
     New result reads occur at L23 attention. L22 low-remainder scalars are
     read by the last FFN directly, including the later AX byte2 token.
+
+    step_gain: gate scale of every paired-SiLU step unit and L2/L8 predicate
+    (128 = the v1 weights).  R.silu_exact_step_gain() gives the smallest power
+    of two whose OFF gates are exact fp32 zeros; the change is a power-of-two
+    rescale of those units' whole gate rows and inverse rescale of their down
+    columns, so ON outputs are bit-identical.
+
+    exact_setup (v2): the L2 operand setup uses only fp32-exact products.  The
+    v1 setup converts +-1.5 bit patterns with weights 2^i/3 and -2/3; each
+    product w*x rounds back onto the grid only when it is rounded by itself, so
+    an FMA or split-K GEMM (GPU at 9..16 lanes, COO order) leaves the 1/3
+    residue in UL (2^-15 S on a 12-bit pack) and the x16-per-digit recurrence
+    amplifies it into a wrong quotient.  Here every L2 div unit is a predicate
+    whose gate has power-of-two multiples of the +-1.5 inputs and of the 0/1
+    op/marker one-hots, so every product and partial sum is an exact multiple
+    of step_gain/2 in any summation order, with or without FMA: one unit per
+    operand bit writes bit*2^i*S, and the 'b < 256' / 'b == 0' tests are
+    conjunctions of the bit literals (1.5*E - sum AZB at its extreme).
     """
     from . import divide_radix16_feasibility as R
     from . import divide_radix16_divmod as D
@@ -98,10 +116,12 @@ def _wire_divmod(vm):
         for channel,value in up.items():m.up_proj.weight[index,channel]+=value
         for channel,value in writes.items():m.down_proj.weight[channel,index]+=value
 
+    assert step_gain>=128 and step_gain&(step_gain-1)==0,step_gain
+    ratio=step_gain/128
     def predicate(layer,terms,threshold,writes,up=None):
-        gate={channel:128*value for channel,value in terms.items()}
-        gate[one]=gate.get(one,0.)-128*threshold
-        unit(layer,gate,up or {one:1.},{channel:value/64 for channel,value in writes.items()})
+        gate={channel:step_gain*value for channel,value in terms.items()}
+        gate[one]=gate.get(one,0.)-step_gain*threshold
+        unit(layer,gate,up or {one:1.},{channel:value/(step_gain/2) for channel,value in writes.items()})
 
     enabled={od:1.,om:1.,mid:1.};mod_enabled={om:1.,mid:1.}
     below={B.AZB[0]+j:-2/3 for j in range(8,32)}
@@ -111,7 +131,7 @@ def _wire_divmod(vm):
         return {**{src+start+i:R.SCALE*(1<<i)/3 for i in range(n)},one:R.SCALE*((1<<n)-1)/2}
 
     def wire(layer,compiler,flag,lowbyte=False,byte2=False):
-        for raw_gate,raw_up,raw_writes in compiler.units:
+        for index,(raw_gate,raw_up,raw_writes) in enumerate(compiler.units):
             quotient=any(R.L.QBIT<=k<R.L.QBIT+32 for k in raw_writes)
             gate={mapping[k]:v for k,v in raw_gate.items()}
             up={mapping[k]:v for k,v in raw_up.items()}
@@ -131,27 +151,69 @@ def _wire_divmod(vm):
             elif up=={one:1.}:up={flag:1.}
             else:
                 gate[one]=gate.get(one,0.)-8192;gate[flag]=8192
+            if index in compiler.step_units and ratio!=1:
+                # Whole-row power-of-two rescale (flag gate included): every
+                # pre-activation scales exactly, so only OFF leaks change (to 0).
+                assert not quotient
+                gate={k:v*ratio for k,v in gate.items()}
+                writes={k:v/ratio for k,v in writes.items()}
             unit(layer,gate,up,writes)
+
+    def conj(layer,ones,bits,writes):
+        # Exact conjunction predicate on 0/1 one-hots (`ones`) and +-1.5 bit
+        # literals (`bits`: channel -> +1 for bit set, -1 for bit clear).  In
+        # 1.5-units P = 1.5*sum(ones) + sum(sign*x) is maximal (= T + 1/2) only
+        # when every literal holds; every other input is <= T - 1.  Weights
+        # are step_gain*{1.5, +-1}, threshold T*step_gain: all exact multiples
+        # of step_gain/2, so the gate is exact in every order; ON = step_gain/2.
+        top=1.5*len(ones)+1.5*len(bits)
+        terms={**{c:1.5 for c in ones},**{c:float(v) for c,v in bits.items()}}
+        predicate(layer,terms,top-0.5,writes)
 
     with torch.no_grad():
         m=vm.model.model.layers[2].mlp
         occupied=m.down_proj.weight[B.IMM2[0]:B.IMM2P[0]+32,:original[2]].abs().sum(0)!=0
         for op in (od,om):m.gate_proj.weight[:original[2],op]-=4096*occupied.to(torch.float32)
-        setup({one:1.},{en:1.,big:1.})
-        predicate(2,{**enabled,**below},25.5,{big:-1.,small:1.})
-        predicate(2,{**enabled,**zero},33.5,{small:-1.})
-        predicate(2,mod_enabled,1.5,{mb:1.})
-        predicate(2,{**mod_enabled,**below},25.5,{mb:-1.,ms:1.})
-        predicate(2,{**mod_enabled,**zero},33.5,{ms:-1.})
-        for j in range(32):setup({B.IMMB[0]+j:-1.},{B.IMMB[0]+j:1.})
-        setup(pack(B.AZB[0],0,16),{mapping[R.L.BL]:1.})
-        setup(pack(B.AZB[0],16,16),{mapping[R.L.BH]:1.})
-        # Big divisors start with three input nibbles; small ones with one.
-        setup(pack(B.CMP_STK[0],20,12),{mapping[R.L.UL]:1.})
-        delta=pack(B.CMP_STK[0],28,4)
-        for channel,value in pack(B.CMP_STK[0],20,12).items():delta[channel]=delta.get(channel,0.)-value
-        predicate(2,{**enabled,**below},25.5,{mapping[R.L.UL]:1.},delta)
-        for digit in range(8):setup(pack(B.CMP_STK[0],4*(7-digit),4),{mapping[R.L.A+digit]:1.})
+        if exact_setup:
+            S=R.SCALE;UL,BL,BH,A0=(mapping[getattr(R.L,k)] for k in ('UL','BL','BH','A'))
+            azb,stk=B.AZB[0],B.CMP_STK[0]
+            hi24={azb+j:-1 for j in range(8,32)};all32={azb+j:-1 for j in range(32)}
+            setup({one:1.},{en:1.,big:1.})               # integer weights: already exact
+            for op in (od,om):                            # b < 256 (bits 8..31 clear): BIG -> SMALL
+                conj(2,(op,mid),hi24,{big:-1.,small:1.})
+                conj(2,(op,mid),all32,{small:-1.})        # b == 0: SMALL off
+            predicate(2,mod_enabled,1.5,{mb:1.})
+            conj(2,(om,mid),hi24,{mb:-1.,ms:1.})
+            conj(2,(om,mid),all32,{ms:-1.})
+            for j in range(32):setup({B.IMMB[0]+j:-1.},{B.IMMB[0]+j:1.})   # single-term up: exact
+            for op in (od,om):
+                for i in range(16):
+                    conj(2,(op,mid),{azb+i:1},{BL:S*(1<<i)})
+                    conj(2,(op,mid),{azb+16+i:1},{BH:S*(1<<i)})
+                # UL0 = a >> 20 (big) or a >> 28 (small = 'b < 256' conjunction).
+                for i in range(20,32):
+                    conj(2,(op,mid),{stk+i:1},{UL:S*(1<<(i-20))})
+                    small_weight=(1<<(i-28) if i>=28 else 0)-(1<<(i-20))
+                    conj(2,(op,mid),{**hi24,stk+i:1},{UL:S*small_weight})
+                for digit in range(8):
+                    for bit in range(4):
+                        conj(2,(op,mid),{stk+4*(7-digit)+bit:1},{A0+digit:S*(1<<bit)})
+        else:
+            setup({one:1.},{en:1.,big:1.})
+            predicate(2,{**enabled,**below},25.5,{big:-1.,small:1.})
+            predicate(2,{**enabled,**zero},33.5,{small:-1.})
+            predicate(2,mod_enabled,1.5,{mb:1.})
+            predicate(2,{**mod_enabled,**below},25.5,{mb:-1.,ms:1.})
+            predicate(2,{**mod_enabled,**zero},33.5,{ms:-1.})
+            for j in range(32):setup({B.IMMB[0]+j:-1.},{B.IMMB[0]+j:1.})
+            setup(pack(B.AZB[0],0,16),{mapping[R.L.BL]:1.})
+            setup(pack(B.AZB[0],16,16),{mapping[R.L.BH]:1.})
+            # Big divisors start with three input nibbles; small ones with one.
+            setup(pack(B.CMP_STK[0],20,12),{mapping[R.L.UL]:1.})
+            delta=pack(B.CMP_STK[0],28,4)
+            for channel,value in pack(B.CMP_STK[0],20,12).items():delta[channel]=delta.get(channel,0.)-value
+            predicate(2,{**enabled,**below},25.5,{mapping[R.L.UL]:1.},delta)
+            for digit in range(8):setup(pack(B.CMP_STK[0],4*(7-digit),4),{mapping[R.L.A+digit]:1.})
         for byte in range(4):
             predicate(8,{od:1.,om:1.,B.MSEL[0]+5+byte:1.},1.5,{B.ARITH_ROWS[0]+byte:1.})
         predicate(8,{om:1.,B.MSEL[0]+7:1.},1.5,{m2:1.})

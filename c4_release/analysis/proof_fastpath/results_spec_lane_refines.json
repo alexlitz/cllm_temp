@@ -142,11 +142,12 @@
   "note": "branch conditions allowed: configuration constants and the memo/None tests"
  },
  "R3_recip_copy": {
-  "divisors_checked": 67109104,
+  "divisors_checked": 67110784,
   "full_2p32": false,
+  "range": null,
   "bitwise_mismatches": 0,
   "first_mismatch": null,
-  "wall_s": 112.77717781066895,
+  "wall_s": 295.82687497138977,
   "ok": true
  }
 }

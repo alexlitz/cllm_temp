@@ -5,7 +5,7 @@
  },
  "api.py": {
   "source": "handwritten/api.py",
-  "vendored_sha256": "d621b1799bc6a070a095bafaa8c6cb32b00fee5833f4e46279aa5ef5dc181d04"
+  "vendored_sha256": "9df398d777642ce955ee31fe76fa9e4169c9cde2a44996feae9edb83c0c61f89"
  },
  "autonomous_phase_compensation.py": {
   "rewrites": 0,
@@ -16,8 +16,8 @@
  "autonomous_qwen05b_divmod.py": {
   "rewrites": 1,
   "source": "c4_min/autonomous_qwen05b_divmod.py",
-  "source_sha256": "146a8c50c6b891b57b5f5e9432772c4901393e1e789f7dd803e8f98666f3c63d",
-  "vendored_sha256": "243d3e6330450bc676954a8665d108dcb7fe418c42ff627a92cdce7aeb4c90c2"
+  "source_sha256": "da1209ef1c29033133bc410b4881da1a3777997e98caee87937d4359cfbfe757",
+  "vendored_sha256": "946f1a1fc0e2792b0450268c90056cf52d232dd8ba0c993280fa917b2e3b187c"
  },
  "autonomous_qwen05b_divmod_base.py": {
   "rewrites": 2,
@@ -28,8 +28,14 @@
  "autonomous_qwen05b_divmod_endpark.py": {
   "rewrites": 1,
   "source": "c4_min/autonomous_qwen05b_divmod_endpark.py",
-  "source_sha256": "1f0cc70d4ed63e04e5c4e41ba7c8c13fc9f8143b46cf8a8470aebbf9c8e1ccce",
-  "vendored_sha256": "084bd9a1675b0508ce7b076888b910e298af000a645724c0098ceedc20eb9817"
+  "source_sha256": "13c72e46e650fafe0d63d06d691b832b40db19871cf90870e2e7fe3186b132a7",
+  "vendored_sha256": "0db607ba5d22458458fbe91f9f05c0ab3458739df2c27223e158bb79e3d92410"
+ },
+ "autonomous_qwen05b_v2_fixes.py": {
+  "rewrites": 0,
+  "source": "c4_min/autonomous_qwen05b_v2_fixes.py",
+  "source_sha256": "41a7c3634915aa9916e4b9be397bca2c5219e83b276085aa89a7947d766010e5",
+  "vendored_sha256": "41a7c3634915aa9916e4b9be397bca2c5219e83b276085aa89a7947d766010e5"
  },
  "byte_memory_oracle_divmod.py": {
   "rewrites": 0,
@@ -52,8 +58,8 @@
  "divide_radix16_feasibility.py": {
   "rewrites": 0,
   "source": "c4_min/divide_radix16_feasibility.py",
-  "source_sha256": "48e01da3e7b2ee9c2b90e87cfb846922fb75d4478f3fa05c1b5c9bcdfa1065d7",
-  "vendored_sha256": "48e01da3e7b2ee9c2b90e87cfb846922fb75d4478f3fa05c1b5c9bcdfa1065d7"
+  "source_sha256": "f3ebdcfc82a3f8bbe6db53e4125d82361277329030fe81a7d8759ec4054da241",
+  "vendored_sha256": "f3ebdcfc82a3f8bbe6db53e4125d82361277329030fe81a7d8759ec4054da241"
  },
  "isa.py": {
   "rewrites": 0,

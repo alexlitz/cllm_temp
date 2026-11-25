@@ -1,0 +1,24 @@
+{
+ "machine": "fp32",
+ "files": {
+  "fp32_limb.py": "cff4d9c3f77cfd8b9e68c705d58ba0c19ddcdf06d77c5ff46499f9abf6563d1d",
+  "cells.py": "bffc7bebbfacba36f47053951aa2be3346a10f5448de30a7831b62a5eb3a45bb"
+ },
+ "N": 3,
+ "Z": {
+  "lemma": "score==8 <=> a==q mod 2^32; else score<=7 (all int64 a,q)",
+  "z3": "unsat",
+  "ok": true
+ },
+ "E": {
+  "stats": {
+   "nodes": 819,
+   "reads": 546,
+   "writes": 546
+  },
+  "fails": [],
+  "ok": true,
+  "sequences": 819
+ },
+ "seconds": 0.49550819396972656
+}

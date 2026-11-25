@@ -1,0 +1,18 @@
+{
+ "programs": 1096,
+ "ok": 1096,
+ "steps": 84908,
+ "steps_exact": 84908,
+ "word_stores": 28125,
+ "byte_stores": 6576,
+ "byte_rows": 119076,
+ "word_reads": 509448,
+ "audited_reads": 509448,
+ "audited_stores": 34701,
+ "wall_s": 1200.5,
+ "audit": true,
+ "fails": [],
+ "n_fails": 0,
+ "byte_head_reads": 2037792,
+ "PASS": true
+}

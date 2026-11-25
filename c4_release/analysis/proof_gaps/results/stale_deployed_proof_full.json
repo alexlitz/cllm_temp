@@ -1,0 +1,21 @@
+{
+ "artifact": "analysis/interp_deployed/results/deployed_proof_full.json",
+ "ref": "minflop-canonical",
+ "ignored_prefixes": [],
+ "cmd": [
+  "python3",
+  "analysis/proof_gaps/run_on_package.py",
+  "--pkg",
+  "fp64",
+  "analysis/interp_deployed/proof_deployed.py",
+  "--full"
+ ],
+ "rc": 0,
+ "wall_s": 3359.8,
+ "compared": 309,
+ "diffs": [],
+ "missing": [],
+ "new_gated": [
+  "/W7/oracle_signed_violations"
+ ]
+}

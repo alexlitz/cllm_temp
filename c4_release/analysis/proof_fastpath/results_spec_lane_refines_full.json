@@ -1,0 +1,10 @@
+{
+ "R3_recip_copy": {
+  "divisors_checked": 4294967296,
+  "full_2p32": true,
+  "bitwise_mismatches": 0,
+  "first_mismatch": null,
+  "wall_s": 6338.654676914215,
+  "ok": true
+ }
+}

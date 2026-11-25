@@ -45,7 +45,8 @@ import torch                # noqa: E402
 import torch.nn.functional as F  # noqa: E402
 
 PKG = ROOT / 'hf_release/llmvm-qwen2.5-0.5b'
-NPZ = PKG / 'weights/llmvm_qwen05b.sparse.npz'
+# LLMVM_05B_NPZ: gate another sparse export (e.g. the v1 weights as a negative control).
+NPZ = Path(os.environ.get('LLMVM_05B_NPZ', PKG / 'weights/llmvm_qwen05b.sparse.npz'))
 DEFAULT_MODEL = Path(__file__).with_name('autonomous_qwen05b_divmod_endpark.py')
 D, NL, NH, NKV, HD, FF, VOCAB = 896, 24, 14, 2, 64, 4864, 151936
 GROUP = NH // NKV

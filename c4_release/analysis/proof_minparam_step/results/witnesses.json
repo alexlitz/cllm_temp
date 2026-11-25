@@ -134,6 +134,13 @@
    "diverged": true,
    "pre_state_reachable": "SP = T + (k-1)(2^34-4) is the exact machine SP after k-1 iterations (every earlier SP is representable \u2014 checked below)"
   },
-  "earlier_iterations_representable_spotcheck": true
+  "earlier_iterations_representable_spotcheck": true,
+  "end_to_end_from_boot": {
+   "first_divergent_step": 4194305,
+   "steps_run": 4194305,
+   "wall_s": 10505.0,
+   "machine_sp": 36028814194638848,
+   "reference_sp": 4290772988
+  }
  }
 }

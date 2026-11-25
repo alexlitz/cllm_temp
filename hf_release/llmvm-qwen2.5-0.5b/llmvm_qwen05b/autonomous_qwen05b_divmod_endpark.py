@@ -59,12 +59,39 @@ def _anchor_parks_on_end(vm):
     return patched
 
 
-def build(device=None, verbose=False, phasecomp=True):
-    vm = _DIVMOD.build(device=None, verbose=verbose)
+# v1 = the first released weights (state-dict sha256 5bccf8bb...ee09).
+# v2 = v1 + four construction-derived fixes (docs/REBUILD_05B_V2.md):
+#   1. memory-row flags from the emitted MEM marker (step-2 STK zero-read),
+#   2. phase-compensation spline over every position the config admits,
+#   3. every frame's END row is a zero-value memcam sink,
+#   4. divide step units at the smallest gain whose OFF gates are exact fp32 zeros, and an
+#      L2 operand setup whose products are exact in every summation order (GPU/COO fix).
+#   5. the instruction-fetch CAM RoPE-compensated like the memory CAM (fetch reach 32,767).
+#      plus a ROLE veto on the instruction-entry flag (no generated row is a fetch key).
+V1_HORIZON = 20000
+DEFAULT_VERSION = 2
+
+
+def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION):
+    assert version in (1, 2), version
+    from . import divide_radix16_feasibility as _R
+    from . import autonomous_qwen05b_v2_fixes as _FX
+    step_gain = 128 if version == 1 else _R.silu_exact_step_gain()
+    vm = _DIVMOD.build(device=None, verbose=verbose, step_gain=step_gain, exact_setup=version >= 2)
     vm.end_parks = _anchor_parks_on_end(vm)
     assert len(vm.end_parks) >= 6, vm.end_parks
     if phasecomp:
-        _PC.compile_phase_compensation(vm, _DIVMOD)
+        # v2: the last position the stock config admits (max_position_embeddings - 1).
+        horizon = V1_HORIZON if version == 1 else vm.model.config.max_position_embeddings - 1
+        _PC.compile_phase_compensation(vm, _DIVMOD, horizon=horizon)
+    if version >= 2:
+        assert phasecomp
+        _FX.apply_fetch_phase_compensation(vm, _DIVMOD, _PC)
+        _FX.apply_instruction_entry_role_veto(vm, _DIVMOD)
+        _FX.apply_mnp_sink_fix(vm, _DIVMOD)
+        _FX.apply_end_sink(vm, _DIVMOD)
+    vm.version = version
+    vm.step_gain = step_gain
     if device:
         vm.model.to(device)
     return vm

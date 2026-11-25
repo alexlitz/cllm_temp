@@ -21,7 +21,7 @@
   ],
   "real_final_ax": 4294967292,
   "emulator_final_ax": 2147483644,
-  "wall_s": 359.7954320907593
+  "wall_s": 186.46054697036743
  },
  {
   "case": "shl_count_ge_2p31",
@@ -45,6 +45,44 @@
   ],
   "real_final_ax": 0,
   "emulator_final_ax": 5,
-  "wall_s": 377.5013692378998
+  "wall_s": 176.13534784317017
+ },
+ {
+  "case": "mod_divisor_gt_32768",
+  "src": "int main() { int a; int b; a = 70000; b = 40000; return a % b; }",
+  "real_steps": 21,
+  "emulator_machine_steps": 122418,
+  "trace_equal": false,
+  "writelog_equal": true,
+  "first_divergent_emulated_step": 19,
+  "real_row": [
+   22,
+   4194280,
+   4194288,
+   30000
+  ],
+  "emulator_row": [
+   22,
+   4194280,
+   4194288,
+   161072
+  ],
+  "real_final_ax": 30000,
+  "emulator_final_ax": 161072,
+  "wall_s": 241.28558087348938
+ },
+ {
+  "case": "control_shr_positive",
+  "src": "int main() { int x; x = 80; return x >> 3; }",
+  "real_steps": 16,
+  "emulator_machine_steps": 72647,
+  "trace_equal": true,
+  "writelog_equal": true,
+  "first_divergent_emulated_step": null,
+  "real_row": null,
+  "emulator_row": null,
+  "real_final_ax": 10,
+  "emulator_final_ax": 10,
+  "wall_s": 155.31484699249268
  }
 ]
