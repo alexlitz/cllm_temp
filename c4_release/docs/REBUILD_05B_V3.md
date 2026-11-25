@@ -16,9 +16,18 @@ __SHORT__
 | | v2 (canonical) | v3 candidate |
 |---|---|---|
 | builder | `endpark.build()` | `endpark.build(version=3)` |
-| state-dict sha256 | `8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4` | `8cbf46689eeeb5abe8caecaab4e2b2190f346f9eb5d4213d9acfec880a04fc57` |
+| state-dict sha256 | `8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4` | `664819cda863d18523e6c301b0166200ff76762412bad1406c24ecb56fa552ad` |
 | non-zeros | 915,996 | 915,996 (same sparsity pattern; 16 values change, all in L22) |
 | channels, heads, FFN units, frame, vocab | — | unchanged |
+
+**One label to note.** The first v3 build (commit d81407ce) wrote the k-55 row as −c × row 23. That
+turned the row's zero entries into −0.0, so its state-dict hash, `8cbf4668…`, covered those signed
+zeros. A sparse export keeps non-zeros only, so its arrays were the +0.0 model. Commit dbfaf2ca adds
+`+ 0.0` and asserts there are no negative zeros. The state dict is now `664819cd…` and equals its
+sparse export. Every runner (lean, package loop) and the memread dump load the sparse arrays. Those
+arrays are **bit-identical** between the two labels; checked array by array, only the `meta` hash
+string differs. Gate files written before the swap carry the label `8cbf4668`, those written after
+it carry `664819cd`. They are the same weights.
 
 Changed entries, all in L22 (query head 7 = the memory CAM, kv group 1):
 
