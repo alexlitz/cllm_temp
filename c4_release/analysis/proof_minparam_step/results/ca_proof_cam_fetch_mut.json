@@ -1,0 +1,56 @@
+{
+ "MUT": {
+  "ok": true,
+  "mutants": [
+   {
+    "mutant": "fp64 first-write-wins",
+    "rejected": true,
+    "how": "{'init': True, 'write': {'paths': 3, 'failures': [{'post': \"R'\", 'path': ['Not(act <= 1/2)', 'D_w[a%4294967296]']}]}, 'read': {'paths': 7, 'failures': []}}"
+   },
+   {
+    "mutant": "fp64 read skips key-equality check",
+    "rejected": true,
+    "how": "Z3 unknown on D_r[q%4294967296]"
+   },
+   {
+    "mutant": "fp64 index never marked dirty",
+    "rejected": true,
+    "how": "{'init': True, 'write': {'paths': 3, 'failures': [{'post': 'inv', 'path': ['Not(act <= 1/2)', 'Not(D_w[a%4294967296])']}]}, 'read': {'paths': 7, 'failures': []}}"
+   },
+   {
+    "mutant": "fp32 first-write-wins",
+    "rejected": true,
+    "how": "Z3 unknown on every seed: ForAll(xq,\n       If(If(And(act > 1/2, Not(D_w1[ah*65536 + al])),\n             Store(D_w1, ah*65536 + al, True),\n             D_w1)[xq],\n          VH_w1[If(And(act > 1/2, Not"
+   },
+   {
+    "mutant": "fp32 tensor mirror never refreshed",
+    "rejected": true,
+    "how": "Z3 unknown on every seed: And(L_w0 + 1 >= 0,\n    ForAll([si, sj],\n           Implies(And(si >= 0, si < sj, sj < L_w0 + 1),\n                   Lambda(ins_key,\n                          If(ins_key < pos"
+   },
+   {
+    "mutant": "fp64 fetch bound off by one",
+    "rejected": true,
+    "how": "{'paths': 1, 'obligations': 199, 'failures': [{'post': 'in_range', 'path': []}]}"
+   },
+   {
+    "mutant": "fp32 fetch ignores PChi",
+    "rejected": true,
+    "how": "{'paths': 1, 'obligations': 206, 'failures': [{'post': 'in_range', 'path': []}, {'post': 'op', 'path': []}, {'post': 'imm_hi', 'path': []}]}"
+   },
+   {
+    "mutant": "cell first-max selection (oldest write)",
+    "rejected": true,
+    "how": "{'last_match': False, 'no_match_zero': True, 'obligations': []}"
+   }
+  ]
+ },
+ "meta": {
+  "all_ok": true,
+  "wall_s": 3598.0,
+  "z3": "5.4.1",
+  "packages": {
+   "fp64": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-aa1c1c6141405de08/hf_release/c4-vm-minflop",
+   "fp32": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32"
+  }
+ }
+}
