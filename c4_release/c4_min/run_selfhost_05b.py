@@ -153,6 +153,7 @@ def main():
     ap.add_argument("--compact-every", type=int, default=0)
     ap.add_argument("--rsp", action="store_true", help="R_SP: drop popped-stack writers")
     ap.add_argument("--rz", action="store_true", help="R_Z: drop zero-valued writers")
+    ap.add_argument("--prefetch", type=int, default=2)
     ap.add_argument("--max-frames", type=int, default=5_000_000)
     ap.add_argument("--max-seconds", type=float, default=1e12)
     ap.add_argument("--min-free-gib", type=float, default=4.0)
@@ -172,7 +173,8 @@ def main():
     engine = PL.LeanEngine(vm, cap=a.max_positions + a.S + 64)
     cfg = PL.PagedConfig(frame_tokens=a.frame_tokens, code_tokens=a.code_tokens, page=a.page,
                          compact_every=a.compact_every or None, max_positions=a.max_positions,
-                         drop_popped_stack=a.rsp, drop_zero_bytes=a.rz)
+                         drop_popped_stack=a.rsp, drop_zero_bytes=a.rz,
+                         prefetch=a.prefetch)
     rep = dict(task=a.task, weights=vm.info, npz=str(npz), config=vars(cfg), device=a.device,
                spec=a.spec, S=a.S, rows=[])
     common = dict(spec=a.spec, S=a.S, max_frames=a.max_frames, max_seconds=a.max_seconds, log=a.log)

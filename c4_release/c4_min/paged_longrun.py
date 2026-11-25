@@ -54,6 +54,7 @@ class PagedConfig:
     compact_every: Optional[int] = None   # force a rebuild every N frames (testing)
     max_positions: int = 32768
     mru: bool = True                  # fill the budget with most-recently-used pages
+    prefetch: int = 0                 # BFS levels of static successor pages of PC(last)
     drop_popped_stack: bool = False
     drop_zero_bytes: bool = False
     stack_hi: int = 0x400008          # R_SP applies to [lowest SP seen, current SP) below this
@@ -98,8 +99,8 @@ def _word(A, ids, start):
 class Pager:
     """Page bookkeeping.  Pages are aligned blocks of cfg.page instruction indices."""
 
-    def __init__(self, n_code: int, cfg: PagedConfig):
-        self.n, self.cfg = n_code, cfg
+    def __init__(self, n_code: int, cfg: PagedConfig, code=None):
+        self.n, self.cfg, self.code = n_code, cfg, code
         self.max_pages = max(1, cfg.code_tokens // (8 * cfg.page))
         self.resident: Set[int] = set()
         self.last_use: Dict[int, int] = {}
@@ -115,8 +116,20 @@ class Pager:
         if 0 <= pc < self.n:
             self.last_use[self.page(pc)] = t
 
-    def choose(self, needed_pcs: Set[int]) -> Optional[Set[int]]:
-        """P1 pages + MRU pages up to the budget, P2 alias-free.  None = cannot."""
+    def successors(self, p: int) -> List[int]:
+        """Static successor pages of page p: the next page and every JMP/JSR/BZ/BNZ target
+        in p (read from the program, as compaction reads store widths)."""
+        P, out = self.cfg.page, []
+        if (p + 1) * P < self.n:
+            out.append(p + 1)
+        for i in range(p * P, min(self.n, (p + 1) * P)):
+            ins = self.code[i]
+            if ins.op in (isa.JMP, isa.JSR, isa.BZ, isa.BNZ) and 0 <= int(ins.imm) < self.n:
+                out.append(int(ins.imm) // P)
+        return out
+
+    def choose(self, needed_pcs: Set[int], hot_pc: Optional[int] = None) -> Optional[Set[int]]:
+        """P1 pages + prefetch + MRU pages up to the budget, P2 alias-free.  None = cannot."""
         P = self.cfg.page
         need = {self.page(pc) for pc in needed_pcs}
         slots = 65536 // P if P <= 65536 else 1          # alias classes of aligned pages
@@ -130,6 +143,18 @@ class Pager:
         if len(need) > self.max_pages:
             return None
         chosen = set(need)
+        if self.cfg.prefetch and hot_pc is not None and 0 <= hot_pc < self.n:
+            frontier = [self.page(hot_pc)]
+            for _ in range(self.cfg.prefetch):
+                nxt = []
+                for q in frontier:
+                    for r in self.successors(q):
+                        if len(chosen) >= self.max_pages:
+                            break
+                        if r in chosen or (r % slots) in cls:
+                            continue
+                        chosen.add(r); cls[r % slots] = r; nxt.append(r)
+                frontier = nxt
         for p in ([] if not self.cfg.mru else sorted(self.last_use, key=lambda q: -self.last_use[q])):
             if len(chosen) >= self.max_pages:
                 break
@@ -146,7 +171,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
     """draft(n, k): proposed tokens for emitted positions n .. n+k-1 (may be wrong/short)."""
     out = PagedRun()
     t_start = time.monotonic()
-    pager = Pager(len(code), cfg)
+    pager = Pager(len(code), cfg, code)
     context: List[FrameMeta] = []
     writer: Dict[int, int] = {}          # byte -> emission index of latest writer
     value: Dict[int, int] = {}           # byte -> latest emitted value (R_Z)
@@ -200,7 +225,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
             out.compactions += 1
         context = kept
         need = {p for p in ({pc_of[m.index] for m in context} | {0}) if 0 <= p < len(code)}
-        pages = pager.choose(need)
+        pages = pager.choose(need, pc_of[context[-1].index] if context else 0)
         if pages is None:
             return None, "code_set_too_large"
         pager.resident = pages
@@ -319,6 +344,7 @@ class LeanEngine:
         from .spec_qwen05b import SpecDecoder
         self.dec = SpecDecoder(vm)
         self.vm, self.cap, self.chunk = vm, cap, chunk
+        vm.softmax_lastdim = True        # opt-in kernel layout (fast_qwen05b), same math
 
     def prefill(self, ids):
         """Chunked prefill (KV cache of the earlier chunks + the next chunk, causal): bounds

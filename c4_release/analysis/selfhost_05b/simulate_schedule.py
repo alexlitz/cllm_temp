@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--page", type=int, default=16)
     ap.add_argument("--rsp", action="store_true")
     ap.add_argument("--rz", action="store_true")
+    ap.add_argument("--prefetch", type=int, default=0)
     ap.add_argument("--max-frames", type=int, default=10**8)
     ap.add_argument("--max-seconds", type=float, default=1e9)
     a = ap.parse_args()
@@ -32,7 +33,7 @@ def main():
         code, info = DI.load()
     exp = Expected(code, a.max_frames + 1)
     cfg = PL.PagedConfig(frame_tokens=a.frame_tokens, code_tokens=a.code_tokens, page=a.page,
-                         drop_popped_stack=a.rsp, drop_zero_bytes=a.rz)
+                         drop_popped_stack=a.rsp, drop_zero_bytes=a.rz, prefetch=a.prefetch)
     t0 = time.time()
     r = PL.run_paged(A, PL.RefEngine(exp.get), code, cfg, max_frames=a.max_frames,
                      max_seconds=a.max_seconds)
