@@ -43,6 +43,21 @@ r = run_c('int f(int n){ if(n<2) return n; return f(n-1)+f(n-2); } '
 r.stdout, r.exit_code, r.steps        # (b'55\n', 0, 3195)
 ```
 
+## Version 2 (SP/BP wrap)
+
+*[draft — AI-written, pending review]* Version 2 adds one designed cell: every stack- and
+frame-pointer (SP/BP) candidate is folded mod 2^32 with the same floor fold the value
+channels use, so SP and BP are 32-bit words exactly as in the reference c4. Version 1 kept
+them as unbounded float64 integers, which made it exact only for the first 524,285 steps
+of an arbitrary program (an adversarial `ADJ -1; JMP 0` loop diverged at step 4,194,305).
+Version 2 has no step bound. On every program whose stack stays inside the 32-bit address
+space, which includes every gate below, it behaves identically to version 1. Proofs and
+gates: `docs/FIX_FP64_HORIZON.md` in the research repository.
+
+Memory: latest-write-wins and zero-on-miss come from the memory cell's code (an exact
+address match and a hard select of the newest matching row, 0 if none), not from a softmax
+over the stored weights.
+
 ## How it executes (honest)
 
 The machine is defined by designed weight cells. This runtime evaluates them as written only for
