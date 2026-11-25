@@ -1,0 +1,94 @@
+{
+ "mode": "neural",
+ "sets": [
+  "print"
+ ],
+ "engine": "spec",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "cffb94054a880472e5a82a4179ed2a2304205882acf13196371e129b656e0249",
+  "nonzero": 935903
+ },
+ "programs": 1,
+ "passed": 1,
+ "tokens": 16836,
+ "rows": [
+  {
+   "name": "hello",
+   "set": "print",
+   "mode": "neural",
+   "instructions": 639,
+   "input_rows": 25,
+   "steps": 481,
+   "tokens": 16836,
+   "emitted": 16836,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "hello, world\n",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 0,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 2,
+   "compactions": 1,
+   "max_context": 14169,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 1309.2,
+   "tokens_per_s": 12.86,
+   "spec": {
+    "S": 140,
+    "rounds": 121,
+    "accepted_draft_tokens": 16713,
+    "fed_tokens": 16834
+   },
+   "plain": {
+    "seconds": 1104.9,
+    "tokens_per_s": 15.24,
+    "spec_equals_plain": true,
+    "speedup": 0.84
+   },
+   "adversarial": {
+    "io_wrong_byte": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 16713,
+     "rounds": 121,
+     "tool_log_equal": null
+    },
+    "io_no_think_end": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 16713,
+     "rounds": 121,
+     "tool_log_equal": null
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 16713,
+     "rounds": 121,
+     "tool_log_equal": null
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 16711,
+     "rounds": 123,
+     "tool_log_equal": null
+    }
+   },
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

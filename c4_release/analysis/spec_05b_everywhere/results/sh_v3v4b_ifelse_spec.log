@@ -1,3 +1,17 @@
 cc:ifelse {"frame": 6797, "why": "full", "kept": 175, "resident": 656, "ctx": 11410, "wall": 123.5}
 cc:ifelse {"frame": 15691, "why": "miss", "kept": 292, "resident": 1048, "ctx": 18641, "wall": 338.5}
 cc:ifelse {"frame": 18499, "why": "miss", "kept": 364, "resident": 1048, "ctx": 21161, "wall": 490.9}
+cc:ifelse {"frame": 20207, "why": "miss", "kept": 380, "resident": 1048, "ctx": 21721, "wall": 645.2}
+cc:ifelse {"frame": 21456, "why": "miss", "kept": 388, "resident": 1048, "ctx": 22001, "wall": 808.5}
+cc:ifelse {"frame": 22829, "why": "miss", "kept": 434, "resident": 1048, "ctx": 23611, "wall": 987.0}
+cc:ifelse {"frame": 24004, "why": "miss", "kept": 506, "resident": 1048, "ctx": 26131, "wall": 1188.6}
+cc:ifelse {"frame": 25098, "why": "miss", "kept": 505, "resident": 1048, "ctx": 26096, "wall": 1400.2}
+cc:ifelse {"frame": 26246, "why": "miss", "kept": 510, "resident": 1048, "ctx": 26271, "wall": 1614.7}
+cc:ifelse {"frame": 27252, "why": "miss", "kept": 498, "resident": 1048, "ctx": 25851, "wall": 1880.5}
+cc:ifelse {"frame": 28269, "why": "miss", "kept": 506, "resident": 1048, "ctx": 26131, "wall": 2106.0}
+cc:ifelse {"frame": 29341, "why": "miss", "kept": 518, "resident": 1048, "ctx": 26551, "wall": 2384.8}
+cc:ifelse {"frame": 30326, "why": "miss", "kept": 507, "resident": 1048, "ctx": 26166, "wall": 2583.8}
+cc:ifelse {"frame": 31474, "why": "miss", "kept": 513, "resident": 1048, "ctx": 26376, "wall": 2733.1}
+cc:ifelse {"frame": 32578, "why": "miss", "kept": 558, "resident": 1048, "ctx": 27951, "wall": 2916.7}
+cc:ifelse {"frame": 33434, "why": "miss", "kept": 548, "resident": 1048, "ctx": 27601, "wall": 3162.5}
+cc:ifelse {"frame": 34344, "why": "miss", "kept": 553, "resident": 1048, "ctx": 27776, "wall": 3350.9}

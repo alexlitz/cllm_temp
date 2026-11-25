@@ -144,7 +144,7 @@ frame), `random`.
 
 | build | programs | wrong drafts run | output == plain |
 |---|---|---|---|
-| v2 / v3 / v3+v4b neural, asm battery (5 programs, all kinds incl. random) | 5 each | 26 each | **26/26 each** |
+| v2 / v3 / v3+v4b neural, asm battery (5 programs, every kind that applies, incl. random) | 5 each | 23 each | **23/23 each**; spec == plain 5/5 each |
 | v2 / v3 / v3+v4b tool, tool_hello + tool_missing (I/O kinds, no random) | 2 each | 6 each | **6/6 each**; runner call log == reference |
 | neural hello (I/O kinds) | HELLOADV |
 

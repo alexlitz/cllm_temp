@@ -1,0 +1,1 @@
+=== 2026-11-25T16:33:06-05:00 em_v3v4b_depth2_div_spec (try 1): python c4_min/emulation05b/run_paged_emulation.py --device cuda:0 --rz --what depth2:div --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --spec

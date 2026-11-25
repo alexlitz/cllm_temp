@@ -23,3 +23,11 @@ rc=1 2026-11-25T15:25:12-05:00 q05b_v3v4b_c1096_long_rb140_b8
 === 2026-11-25T15:27:12-05:00 q05b_v3v4b_c1096_long_rb140_b8 (try 3): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
 rc=1 2026-11-25T15:35:33-05:00 q05b_v3v4b_c1096_long_rb140_b8
 === 2026-11-25T15:37:33-05:00 q05b_v3v4b_c1096_long_rb140_b8 (try 4): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
+Terminated                 $SPEC "$@" --device $D --output "$RES/$out.json" > "$RES/$out.log" 2>&1
+rc=143 2026-11-25T15:48:39-05:00 q05b_v3v4b_c1096_long_rb140_b8
+=== 2026-11-25T15:48:39-05:00 io_v2_c1096_lanes_spec_b16 (try 1): python -m c4_min.io05b_corpus --stage lanes --device cuda:0 --linear dense --graph --batch 16 --spec --S 140 --npz /home/alexlitz/c4_runs/io05b/llmvm_qwen05b_io_neural.sparse.npz
+Terminated                 "$@" --output "$RES/$out.json" > "$RES/$out.log" 2>&1
+rc=143 2026-11-25T16:01:35-05:00 io_v2_c1096_lanes_spec_b16
+=== 2026-11-25T16:01:35-05:00 io_v3_c1096_lanes_spec_b16 (try 1): python -m c4_min.io05b_corpus --stage lanes --device cuda:0 --linear dense --graph --batch 16 --spec --S 140 --npz /home/alexlitz/c4_runs/v3_memhead/io05b_v3b/llmvm_qwen05b_io_neural.sparse.npz
+rc=1 2026-11-25T16:28:07-05:00 io_v3_c1096_lanes_spec_b16
+=== 2026-11-25T16:30:07-05:00 io_v3_c1096_lanes_spec_b16 (try 2): python -m c4_min.io05b_corpus --stage lanes --device cuda:0 --linear dense --graph --batch 16 --spec --S 140 --npz /home/alexlitz/c4_runs/v3_memhead/io05b_v3b/llmvm_qwen05b_io_neural.sparse.npz

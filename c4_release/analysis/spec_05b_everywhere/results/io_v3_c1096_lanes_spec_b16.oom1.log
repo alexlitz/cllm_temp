@@ -1,0 +1,84 @@
+{"done": 16, "exact": 16, "seconds": 6}
+{"done": 32, "exact": 32, "seconds": 8}
+{"done": 48, "exact": 48, "seconds": 11}
+{"done": 64, "exact": 64, "seconds": 13}
+{"done": 80, "exact": 80, "seconds": 15}
+{"done": 96, "exact": 96, "seconds": 17}
+{"done": 112, "exact": 112, "seconds": 20}
+{"done": 128, "exact": 128, "seconds": 22}
+{"done": 144, "exact": 144, "seconds": 24}
+{"done": 160, "exact": 160, "seconds": 26}
+{"done": 176, "exact": 176, "seconds": 28}
+{"done": 192, "exact": 192, "seconds": 31}
+{"done": 208, "exact": 208, "seconds": 33}
+{"done": 224, "exact": 224, "seconds": 35}
+{"done": 240, "exact": 240, "seconds": 37}
+{"done": 256, "exact": 256, "seconds": 40}
+{"done": 272, "exact": 272, "seconds": 42}
+{"done": 288, "exact": 288, "seconds": 44}
+{"done": 304, "exact": 304, "seconds": 46}
+{"done": 320, "exact": 320, "seconds": 48}
+{"done": 336, "exact": 336, "seconds": 51}
+{"done": 352, "exact": 352, "seconds": 53}
+{"done": 368, "exact": 368, "seconds": 55}
+{"done": 384, "exact": 384, "seconds": 58}
+{"done": 400, "exact": 400, "seconds": 60}
+{"done": 416, "exact": 416, "seconds": 62}
+{"done": 432, "exact": 432, "seconds": 64}
+{"done": 448, "exact": 448, "seconds": 66}
+{"done": 464, "exact": 464, "seconds": 69}
+{"done": 480, "exact": 480, "seconds": 71}
+{"done": 496, "exact": 496, "seconds": 73}
+{"done": 512, "exact": 512, "seconds": 75}
+{"done": 528, "exact": 528, "seconds": 77}
+{"done": 544, "exact": 544, "seconds": 80}
+{"done": 560, "exact": 560, "seconds": 82}
+{"done": 576, "exact": 576, "seconds": 84}
+{"done": 592, "exact": 592, "seconds": 86}
+{"done": 608, "exact": 608, "seconds": 88}
+{"done": 624, "exact": 624, "seconds": 90}
+{"done": 640, "exact": 640, "seconds": 93}
+{"done": 656, "exact": 656, "seconds": 95}
+{"done": 672, "exact": 672, "seconds": 97}
+{"done": 688, "exact": 688, "seconds": 100}
+{"done": 704, "exact": 704, "seconds": 102}
+{"done": 720, "exact": 720, "seconds": 105}
+{"done": 736, "exact": 736, "seconds": 107}
+{"done": 752, "exact": 752, "seconds": 109}
+{"done": 768, "exact": 768, "seconds": 114}
+{"done": 784, "exact": 784, "seconds": 118}
+{"done": 800, "exact": 800, "seconds": 122}
+{"done": 816, "exact": 816, "seconds": 126}
+{"done": 832, "exact": 832, "seconds": 130}
+{"done": 848, "exact": 848, "seconds": 136}
+{"done": 864, "exact": 864, "seconds": 143}
+{"done": 880, "exact": 880, "seconds": 152}
+{"done": 896, "exact": 896, "seconds": 164}
+{"done": 912, "exact": 912, "seconds": 180}
+{"done": 928, "exact": 928, "seconds": 199}
+{"done": 944, "exact": 944, "seconds": 218}
+{"done": 960, "exact": 960, "seconds": 244}
+{"done": 976, "exact": 976, "seconds": 275}
+{"done": 992, "exact": 992, "seconds": 310}
+{"done": 1008, "exact": 1008, "seconds": 346}
+{"done": 1024, "exact": 1024, "seconds": 394}
+{"done": 1040, "exact": 1040, "seconds": 452}
+{"done": 1056, "exact": 1056, "seconds": 521}
+{"done": 1072, "exact": 1072, "seconds": 645}
+Traceback (most recent call last):
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/io05b_corpus.py", line 158, in <module>
+    main()
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/io05b_corpus.py", line 114, in main
+    streams = st.run(sync=a.sync)
+              ^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 292, in run
+    self._ensure_graph(sync)
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 187, in _ensure_graph
+    self.step()
+  File "/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 254, in step
+    sc = torch.bmm(self.K[L][g][:, :Tm], qg.reshape(B, m * S, -1).transpose(1, 2))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 1.58 GiB. GPU 0 has a total capacity of 23.55 GiB of which 1.49 GiB is free. Process 1281305 has 3.93 GiB memory in use. Process 3900121 has 4.96 GiB memory in use. Including non-PyTorch memory, this process has 7.96 GiB memory in use. Process 3072180 has 3.48 GiB memory in use. Process 3598667 has 504.00 MiB memory in use. Process 3302023 has 612.00 MiB memory in use. Process 3606515 has 600.00 MiB memory in use. Of the allocated memory 7.65 GiB is allocated by PyTorch, with 3.07 GiB allocated in private pools (e.g., CUDA Graphs), and 51.99 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
