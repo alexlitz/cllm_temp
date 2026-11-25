@@ -18,7 +18,7 @@ once. Every number is from a run that finished, unless it is marked otherwise.
 | task | result |
 |---|---|
 | (1) 0.5B v4 SGD attractor | **No, on any gate that contains DIV/MOD.** Static basin on divmod34 is ~10 one-ulp weights for v4 and for bounded_decode + v4, the same as v2. Every failure of bounded_decode + v4 is a DIV/MOD program. With 202,593 non-divide FFN weights moved one ulp each: 34/34. With the 50,414 divide weights moved: 12 and 7 of 34. AdamW recovery (relative lr 1e-5 and 1e-6, wd 0) diverges in one step from every start that includes the divide. Off the divide, bounded_decode + v4 keeps the v2 bounded-decode basin: the 28 non-divide programs survive one ulp on all 913,339 weights and σ = 1e-5 relative noise on every weight. Cause (measured by layer band): the divide's linear float remainder recurrence (×16 per digit, no re-quantization). v4 made it order-free but not perturbation-tolerant. Early digit stages break the most programs. |
-| (2) 0.5B unit-wise from random | **Partial, not a machine.** 11,611 of 24,352 constrained FFN units (47.7 %) are bit-exact on their observed domain: 8,972 equal the canonical values, 2,639 are other solutions. After one CEGIS round on L19–L23 the count is 11,781 of 24,448 (48.2 %). No layer reaches 100 %; L21 reaches 95 %, L10 92 %. SGD alone made 0 units exact; the codebook snap-and-refit did all of it. Attention: v/o exact in 7 of 8 groups, q/k exact in 0 of 8. Composed: `trained` gets 0/62 and 0/88. `diag` (trained exact units, canonical elsewhere) gets 55/62, with 7 DIV/MOD failures from locally exact but globally wrong units. The existing divide proofs REFUTE the trained divide units (order_free, ses_z3, decoders). One CEGIS round from the decoder counterexamples added 167 exact units in L19 and moved the counterexample to a neighbouring point. |
+| (2) 0.5B unit-wise from random | **Partial, not a machine.** 11,611 of 24,352 constrained FFN units (47.7 %) are bit-exact on their observed domain: 8,972 equal the canonical values, 2,639 are other solutions. After one CEGIS round on L19–L23 the count is 11,781 of 24,448 (48.2 %). No layer reaches 100 %; L21 reaches 95 %, L10 92 %. SGD alone made 0 units exact; the codebook snap-and-refit did all of it. Attention: v/o exact in 7 of 8 groups, q/k exact in 0 of 8. Composed: `trained` gets 0/62 and 0/88. `diag` (trained exact units, canonical elsewhere) gets 55/62 and 87/88. All 8 of its failures are DIV/MOD programs, caused by units that are exact locally but wrong globally. The existing divide proofs REFUTE the trained divide units (order_free, ses_z3, decoders). One CEGIS round from the decoder counterexamples added 167 exact units in L19 and moved the counterexample to a neighbouring point. |
 | (3) fp32 rung 1 | **Yes, with the routing sparsity given (2 seeds).** All 10 units are exact from random on both seeds. The fp32 divide is bit-serial, so the fp64 rung's failing reciprocal unit does not exist here. Composed step: 20,000/20,000 held-out steps per seed (BATTERY). Full corpus: **1096/1096 programs, 84,908/84,908 steps** in lockstep with the shipped llmvm-fp32. **18/18 unit lemmas PROVEN** on the trained weights (`tfu-fp32-masked-seed{0,1}-unit-*`). The composed-step Z3 theorem was not re-run for fp32. Dense routing diverged. |
 
 
@@ -177,7 +177,7 @@ anchor and payload rows fail only DIV/MOD programs, as on v2).
 | build / gate | start | lr | result |
 |---|---|---|---|
 | bounded_decode + v4 / divmod34 | one ulp, f = 1e-3, seed 0 (930 weights; 22/34, 28 wrong positions) | 1e-5 | **diverges**: wrong 28 → 67 at step 1, gate 22 → 9 → 0; 10 steps, never returns |
-| same | same | 1e-6 | **diverges**: wrong 28 → 68 at step 1 (loss 0.16 → 7,613) |
+| same | same | 1e-6 | **diverges**: wrong 28 → 68 at step 1 (loss 0.16 → 7,613), 65–68 wrong through step 3, gate 11 at step 2; stopped |
 | bounded_decode + v4 / full62 | one ulp, f = 1e-4, seed 0 (96 weights; 57/62, 11 wrong positions, all in DIV/MOD programs) | 1e-5 | **diverges**: wrong 11 → 71 → 75 in 2 steps, gate 57 → 33; stopped |
 | bounded_decode + v4 / full62 | σ = 1e-4 multiplicative, seed 0 (913,004 weights; 0/62, 313 wrong) | 1e-5 | wrong 313 → 267 → 264 → 280 in 3 steps, gate 0 → 1; stopped (no recovery) |
 
@@ -187,13 +187,15 @@ diverges.
 
 ### 1.6 What would make it an attractor (design, not built)
 
-The order-free proof itself gives the target: a divide whose accumulators keep a margin.
-Every row used to ~100 % of the 2^24 grid must be split or re-scaled so that
-Σ|terms| ≤ 2^(e+24−k) (k bits of headroom tolerate relative perturbations ≈ 2^(k−24)), and
-the partial remainder must be re-quantized every digit (nibble one-hots or ±1.5 bit
-patterns read by the bounded `2v·x − v²` LUT), so that an error shrinks per digit instead
-of being carried ×16. The v2 study's recommendation stands; v4 is a prerequisite (order
-independence), not the fix.
+The measurements point at the recurrence, not at the headroom. One ulp on the 3,546
+weights of the near-limit rows costs 8–9 programs; one ulp on the rest of the divide
+costs 22–27; the damage falls with digit depth. The partial remainder must therefore be
+**re-quantized every digit**: carry it as nibble one-hots or ±1.5 bit patterns, read by
+the bounded `2v·x − v²` LUT, so that an off-grid error shrinks per digit instead of being
+carried ×16. Headroom on the near-limit accumulators (Σ|terms| ≤ 2^(e+24−k) instead of
+≈ 2^(e+24)) is the second requirement, so that the order-free argument survives a
+relative perturbation of about 2^(k−24). The v2 study's recommendation stands. v4 is a
+prerequisite (order independence), not the fix.
 
 
 ## 2. 0.5B from random, unit by unit
@@ -420,7 +422,7 @@ decoder units need.
 Unit-wise training inside the known sparsity gets much further than end-to-end training
 (rung 2: 0 arithmetic bytes), but not to an exact machine: **47.7 % of the constrained FFN
 units and 7 of 8 v/o groups reach exact, no layer and no q/k group does**, and the units
-that pass compose only partially (diag 55/62). The two walls are measured: (1) **local
+that pass compose only partially (diag 55/62, corpus-88 87/88). The two walls are measured: (1) **local
 data does not pin the weights** — 3,450 units never fire on 205K domain tokens and 6,393
 are determined only by OFF-row inequalities; observed-domain exactness then fails
 off-domain (diag); (2) **exactness lives in the snap, not in SGD** — gradient descent made
@@ -515,14 +517,14 @@ Row "Trained from random weights":
 
 | | llmvm-qwen2.5-0.5b | llmvm-fp64 | llmvm-fp32 |
 |---|---|---|---|
-| Trained from random weights *[draft — AI-written, pending review]* | **not reached.** End to end: 0/77 (rung 2). Unit by unit inside the v4 sparsity: 11,611 of 24,352 constrained FFN units reach bit-exact on their observed domain, but no layer reaches 100 %. Attention v/o is exact in 7 of 8 groups and q/k in 0 of 8. Composed: 0/62. With the canonical weights kept for the non-exact units: 55/62. The v4 divide proofs REFUTE the trained divide units (`TRAIN_FOLLOWUPS.md` §2). | yes, with the routing sparsity given (`TRAIN_BYTEEXACT_FROM_RANDOM.md`) | **yes, with the routing sparsity given (2 seeds)**: trained from random and snapped to fp32; 1096/1096 corpus programs and 84,908/84,908 steps equal to the shipped machine; 18/18 unit lemmas PROVEN on the trained weights (`tfu-fp32-masked-seed{0,1}-unit-*`); held-out 20,000/20,000 steps per seed (BATTERY); composed-step Z3 theorem not re-run; dense routing diverged (`TRAIN_FOLLOWUPS.md` §3) |
+| Trained from random weights *[draft — AI-written, pending review]* | **not reached.** End to end: 0/77 (rung 2). Unit by unit inside the v4 sparsity: 11,611 of 24,352 constrained FFN units reach bit-exact on their observed domain, but no layer reaches 100 %. Attention v/o is exact in 7 of 8 groups and q/k in 0 of 8. Composed: 0/62. With the canonical weights kept for the non-exact units: 55/62 and corpus-88 87/88. The v4 divide proofs REFUTE the trained divide units (`TRAIN_FOLLOWUPS.md` §2). | yes, with the routing sparsity given (`TRAIN_BYTEEXACT_FROM_RANDOM.md`) | **yes, with the routing sparsity given (2 seeds)**: trained from random and snapped to fp32; 1096/1096 corpus programs and 84,908/84,908 steps equal to the shipped machine; 18/18 unit lemmas PROVEN on the trained weights (`tfu-fp32-masked-seed{0,1}-unit-*`); held-out 20,000/20,000 steps per seed (BATTERY); composed-step Z3 theorem not re-run; dense routing diverged (`TRAIN_FOLLOWUPS.md` §3) |
 
 STATUS_MAP_2026_11_23.md, new items:
 * "F-train-v4: 0.5B v4 SGD basin = v2 basin (~10 ulp-weights on divmod34; every failure a
   DIV/MOD program; AdamW recovery diverges); bounded_decode + v4 non-divide basin σ 1e-5;
   attribution: divide recurrence, early digit stages worst."
 * "F-train-unitwise: 0.5B unit-wise from random: 47.7 % of constrained FFN units exact
-  (8,972 = canonical), composed 0/62 (diag 55/62); divide proofs REFUTED on the trained
+  (8,972 = canonical), composed 0/62 (diag 55/62, corpus-88 87/88); divide proofs REFUTED on the trained
   units; local data not exhaustive (3,450 never-fired, 6,393 inequality-only units)."
 * "F-train-fp32: fp32 limb machine trained from random (masked): 1096/1096, 84,908 steps;
   unit lemmas 18/18 PROVEN (`tfu-fp32-*`)."
