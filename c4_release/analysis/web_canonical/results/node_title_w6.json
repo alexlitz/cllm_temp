@@ -1,0 +1,53 @@
+{
+ "what": "node worker_threads run of analysis/web_canonical/web (draft + llmvm-fp64 step verifier)",
+ "mode": "title",
+ "workers": 6,
+ "K": 8192,
+ "S": 32,
+ "cells": "sel",
+ "tamper": null,
+ "drafted": 97552051,
+ "acceptedSteps": 97552051,
+ "allAccepted": true,
+ "rejected": null,
+ "haltVerified": true,
+ "ioSteps": 129457,
+ "stdoutBytes": 135377,
+ "stdoutSha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+ "frames": [
+  {
+   "k": 0,
+   "sha256": "23ab4a99836f8ded24877ade251243f27491ff3f9f724e7d1a9ceba5982357ef",
+   "lineSha256": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
+   "equalsCommitted": null,
+   "acceptedSteps": 97552051,
+   "wallS": 9.19
+  }
+ ],
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 0,
+ "wallS": 9.997,
+ "pipelineWallS": 9.190021646000002,
+ "acceptedStepsPerS": 10614996.869181475,
+ "draftCpuS": 6.411536375999995,
+ "textTail": "E)\nR_GenerateLookup: column without a patch (SW1SLAD)\nR_GenerateLookup: column without a patch (SW1STARG)\nR_GenerateLookup: column without a patch (SW1STON1)\nR_GenerateLookup: column without a patch (SW1STON2)\nR_GenerateLookup: column without a patch (SW1STONE)\nR_GenerateLookup: column without a patch (SW1STRTN)\nR_GenerateLookup: column without a patch (SW2BRCOM)\nR_GenerateLookup: column without a patch (SW2BRN1)\nR_GenerateLookup: column without a patch (SW2BRN2)\nR_GenerateLookup: column without a patch (SW2BRNGN)\nR_GenerateLookup: column without a patch (SW2BROWN)\nR_GenerateLookup: column without a patch (SW2COMM)\nR_GenerateLookup: column without a patch (SW2COMP)\nR_GenerateLookup: column without a patch (SW2DIRT)\nR_GenerateLookup: column without a patch (SW2EXIT)\nR_GenerateLookup: column without a patch (SW2GRAY)\nR_GenerateLookup: column without a patch (SW2GRAY1)\nR_GenerateLookup: column without a patch (SW2METAL)\nR_GenerateLookup: column without a patch (SW2PIPE)\nR_GenerateLookup: column without a patch (SW2SLAD)\nR_GenerateLookup: column without a patch (SW2STARG)\nR_GenerateLookup: column without a patch (SW2STON1)\nR_GenerateLookup: column without a patch (SW2STON2)\nR_GenerateLookup: column without a patch (SW2STONE)\nR_GenerateLookup: column without a patch (SW2STRTN)\nR_GenerateLookup: column without a patch (TEKWALL1)\nR_GenerateLookup: column without a patch (TEKWALL2)\nR_GenerateLookup: column without a patch (TEKWALL3)\nR_GenerateLookup: column without a patch (TEKWALL4)\nR_GenerateLookup: column without a patch (TEKWALL5)\n\nInitTextures\nInitFlats........\nInitSprites\nInitColormaps\nR_InitData\nR_InitPointToAngle\nR_InitTables\nR_InitPlanes\nR_InitLightTables\nR_InitSkyMap\nR_InitTranslationsTables\nP_Init: Init Playloop state.\nI_Init: Setting 0 machine state.\nD_CheckNetGame: Checking network game status.\nstartskill 2  deathmatch: 0  startmap: 1  startepisode: 1\nplayer 1 of 1 (1 nodes)\nS_Init: Setting 0 sound.\nHU_Init: Setting 0 heads 0 display.\nST_Init: Init status bar.\n",
+ "host": {
+  "node": "v26.1.0",
+  "cpus": 64,
+  "loadavg": [
+   113.83,
+   118.55,
+   122.45
+  ],
+  "time": "2026-11-25T00:31:28.767Z"
+ },
+ "titleLineSha256": [
+  "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9"
+ ],
+ "titleGate": {
+  "lineSha_2e883404": true,
+  "stdoutSha_f2a03561": true,
+  "haltVerified": true,
+  "steps_97552051": true
+ }
+}

@@ -1,0 +1,555 @@
+{
+ "page": "https://alexlitzenberger.com/doom/canonical/canonical.html",
+ "workers": 6,
+ "started": "2026-11-24T19:33:06",
+ "runs": {
+  "e1m1": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=e1m1&workers=6&frames=12&autostart=1",
+   "gate": {
+    "frames": [
+     {
+      "k": 0,
+      "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+      "lineSha256": "b74f9bb27a0a49c4e0650a5130594b8d3b1266f5136b68884f1db373cd16e627",
+      "equalsCommitted": true,
+      "acceptedSteps": 224657408,
+      "wallS": 25.5985
+     },
+     {
+      "k": 1,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 243793920,
+      "wallS": 27.40860000038147
+     },
+     {
+      "k": 2,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 263192576,
+      "wallS": 29.406
+     },
+     {
+      "k": 3,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 282066944,
+      "wallS": 31.661800000190734
+     },
+     {
+      "k": 4,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 301203456,
+      "wallS": 33.58690000057221
+     },
+     {
+      "k": 5,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 320077824,
+      "wallS": 35.75580000019073
+     },
+     {
+      "k": 6,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 338952192,
+      "wallS": 37.52210000038147
+     },
+     {
+      "k": 7,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": true,
+      "acceptedSteps": 358088704,
+      "wallS": 39.98620000076294
+     },
+     {
+      "k": 8,
+      "sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c",
+      "lineSha256": "1970241f721a5a96ebf0414a8c715d1636ef785a7a1bb12288579e0080fa680d",
+      "equalsCommitted": true,
+      "acceptedSteps": 377225216,
+      "wallS": 42.39490000057221
+     },
+     {
+      "k": 9,
+      "sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21",
+      "lineSha256": "ef6150532e492d3c4ec9705fabe2f40bce818533e094c5afdbe50069597eb284",
+      "equalsCommitted": true,
+      "acceptedSteps": 396361728,
+      "wallS": 44.69
+     },
+     {
+      "k": 10,
+      "sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724",
+      "lineSha256": "8a80de413aaed39ac195ea29ff85acfc12d9e77d9a1c0989bc03d63d478d1d89",
+      "equalsCommitted": true,
+      "acceptedSteps": 415498240,
+      "wallS": 46.59710000038147
+     },
+     {
+      "k": 11,
+      "sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd",
+      "lineSha256": "70a5adb082a59517933a3f3b9b271b1952d1d6a4b805a0d20b24b2040db6c1ef",
+      "equalsCommitted": true,
+      "acceptedSteps": 434634752,
+      "wallS": 48.345800000190735
+     }
+    ],
+    "stats": {
+     "drafted": 435421184,
+     "accepted": 434634752,
+     "frames": 12,
+     "wallMs": 47445.39999961853,
+     "acceptedPerS": 9160735.329526035,
+     "ioSteps": 1541781,
+     "draftMs": 34471.500020980835,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": null,
+    "summary": {
+     "drafted": 435421184,
+     "accepted": 434634752,
+     "frames": 12,
+     "wallMs": 47445.89999961853,
+     "acceptedPerS": 9160638.79078054,
+     "ioSteps": 1541781,
+     "draftMs": 34471.500020980835,
+     "rejected": null,
+     "haltVerified": false,
+     "stdoutBytes": 1541036,
+     "stdoutSha256": "8186dc3c41781d23a56ac0300fd6ae77d67ebfab7fe6464292744cc21c2da00b",
+     "textTail": "0832 -184549376 0 1\nMON 6 1 177 2 199526016 -235633024 1 1\nMON 6 11 445 1 196380288 -288654976 1 1\nMON 6 1 174 2 148897792 -159383552 0 1\nMON 6 1 177 4 148145792 -154892672 1 1\nPST 7 69206016 -236978176 1073741824 0 0 0 0 0 0 0 7 0 0 0 0 0 0 0 96 92 0\nMON 7 11 443 10 225443840 -227540992 0 1\nMON 7 1 174 1 190840832 -184549376 0 1\nMON 7 1 177 1 199526016 -235633024 1 1\nMON 7 11 446 3 196004288 -288278976 1 1\nMON 7 1 174 1 148897792 -159383552 0 1\nMON 7 1 177 3 148145792 -154892672 1 1\nPST 8 69206016 -236978176 1073741824 0 0 0 0 0 0 0 9 0 0 0 0 0 0 0 96 92 0\nMON 8 11 443 9 225443840 -227540992 0 1\nMON 8 1 176 4 190464832 -184925376 1 1\nMON 8 1 178 4 199150016 -236009024 1 1\nMON 8 11 446 2 196004288 -288278976 1 1\nMON 8 1 175 10 148897792 -159383552 0 1\nMON 8 1 177 2 148145792 -154892672 1 1\nPST 9 69206016 -236978176 1052770304 0 0 0 0 -320 0 0 9 0 0 0 0 0 0 0 96 92 0\nMON 9 11 443 8 225443840 -227540992 0 1\nMON 9 1 176 3 190464832 -184925376 1 1\nMON 9 1 178 3 199150016 -236009024 1 1\nMON 9 11 446 1 196004288 -288278976 1 1\nMON 9 1 175 9 148897792 -159383552 0 1\nMON 9 1 177 1 148145792 -154892672 1 1\nPST 10 69206016 -236978176 1031798784 0 0 0 0 -320 0 0 11 0 0 0 0 0 0 0 96 92 0\nMON 10 11 443 7 225443840 -227540992 0 1\nMON 10 1 176 2 190464832 -184925376 1 1\nMON 10 1 178 2 199150016 -236009024 1 1\nMON 10 11 447 3 195628288 -287902976 1 1\nMON 10 1 175 8 148897792 -159383552 0 1\nMON 10 1 178 4 147769792 -155268672 1 1\nPST 11 69206016 -236978176 1010827264 0 0 0 0 -320 0 0 11 0 0 0 0 0 0 0 96 92 0\nMON 11 11 443 6 225443840 -227540992 0 1\nMON 11 1 176 1 190464832 -184925376 1 1\nMON 11 1 178 1 199150016 -236009024 1 1\nMON 11 11 447 2 195628288 -287902976 1 1\nMON 11 1 175 7 148897792 -159383552 0 1\nMON 11 1 178 3 147769792 -155268672 1 1\nPST 12 69206016 -236978176 989855744 0 0 0 0 -320 0 0 13 0 0 0 0 0 0 0 96 92 0\nMON 12 11 443 5 225443840 -227540992 0 1\nMON 12 1 177 4 190088832 -185301376 1 1\nMON 12 1 179 4 198774016 -236385024 1 1\nMON 12 11 447 1 195628288 -287902976 1 1\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 6 verifier threads \u00b7 cells: sel\naccepted 434,634,752 / drafted 435,421,184 machine steps \u00b7 9.16M accepted steps/s \u00b7 I/O steps executed by lanes 1,541,781\nframes verified 12 \u00b7 0.50 verified frames/s (recent) \u00b7 wall 47.4 s\nframe 11: sha256 b0350fc2981a8bb1\u2026 == committed c4vm32 frame hash\ndone: 434,634,752 steps accepted in 47.4 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 50.2,
+   "canvas_nonblack_pixels": 63779,
+   "verdict": "PASS"
+  },
+  "keys": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=e1m1&workers=6&input=keys&frames=3&autostart=1",
+   "gate": {
+    "frames": [
+     {
+      "k": 0,
+      "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+      "lineSha256": "b74f9bb27a0a49c4e0650a5130594b8d3b1266f5136b68884f1db373cd16e627",
+      "equalsCommitted": null,
+      "acceptedSteps": 224482839,
+      "wallS": 26.036300000190735
+     },
+     {
+      "k": 1,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": null,
+      "acceptedSteps": 243777235,
+      "wallS": 28.154
+     },
+     {
+      "k": 2,
+      "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+      "lineSha256": "046366531193120aecfc0f939c68de49d8909f3bf4ed898d5b5363b9e1b693c7",
+      "equalsCommitted": null,
+      "acceptedSteps": 263178471,
+      "wallS": 30.265400000572203
+     }
+    ],
+    "stats": {
+     "drafted": 263702759,
+     "accepted": 263178471,
+     "frames": 3,
+     "wallMs": 29309.10000038147,
+     "acceptedPerS": 8979411.547832401,
+     "ioSteps": 386678,
+     "draftMs": 21422.500000953674,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": null,
+    "summary": {
+     "drafted": 263702759,
+     "accepted": 263178471,
+     "frames": 3,
+     "wallMs": 29309.699999809265,
+     "acceptedPerS": 8979227.730127318,
+     "ioSteps": 386678,
+     "draftMs": 21422.500000953674,
+     "rejected": null,
+     "haltVerified": false,
+     "stdoutBytes": 385945,
+     "stdoutSha256": "44144a0f9945351656547dc25417465bd336e91d13e17ada2cf42fdaaf7b41d9",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\nM_LoadDefaults: Load system defaults.\nZ_Init: Init zone memory allocation daemon. \nW_Init: Init WADfiles.\n adding ./doom1.wad\n===========================================================================\n                                Shareware!\n===========================================================================\nM_Init: Init miscellaneous info.\nR_Init: Init DOOM refresh daemon - [                   ]x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8x8..\nInitTextures\nInitFlats........\nInitSprites\nInitColormaps\nR_InitData\nR_InitPointToAngle\nR_InitTables\nR_InitPlanes\nR_InitLightTables\nR_InitSkyMap\nR_InitTranslationsTables\nP_Init: Init Playloop state.\nI_Init: Setting 0 machine state.\nD_CheckNetGame: Checking network game status.\nstartskill 2  deathmatch: 0  startmap: 1  startepisode: 1\nplayer 1 of 1 (1 nodes)\nS_Init: Setting 0 sound.\nHU_Init: Setting 0 heads 0 display.\nST_Init: Init status bar.\nPST 0 69206016 -236978176 1073741824 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 96 92 0\nMON 0 11 442 7 225443840 -227540992 0 1\nMON 0 1 174 8 190840832 -184549376 0 1\nMON 0 1 176 4 199902016 -235257024 1 1\nMON 0 11 442 1 197132288 -289406976 0 1\nMON 0 1 174 8 148897792 -159383552 0 1\nMON 0 1 174 2 148897792 -154140672 0 1\nPST 1 69206016 -236978176 1073741824 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 96 92 0\nMON 1 11 442 6 225443840 -227540992 0 1\nMON 1 1 174 7 190840832 -184549376 0 1\nMON 1 1 176 3 199902016 -235257024 1 1\nMON 1 11 444 3 196756288 -289030976 1 1\nMON 1 1 174 7 148897792 -159383552 0 1\nMON 1 1 174 1 148897792 -154140672 0 1\nPST 2 69206016 -236978176 1073741824 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 96 92 0\nMON 2 11 442 5 225443840 -227540992 0 1\nMON 2 1 174 6 190840832 -184549376 0 1\nMON 2 1 176 2 199902016 -235257024 1 1\nMON 2 11 444 2 196756288 -289030976 1 1\nMON 2 1 174 6 148897792 -159383552 0 1\nMON 2 1 176 4 148521792 -154516672 1 1\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "wall_s": 30.6,
+   "keys_pressed": 14,
+   "status": "program E1M1 gameplay \u00b7 6 verifier threads \u00b7 cells: sel\naccepted 263,178,471 / drafted 263,702,759 machine steps \u00b7 8.98M accepted steps/s \u00b7 I/O steps executed by lanes 386,678\nframes verified 3 \u00b7 0.47 verified frames/s (recent) \u00b7 wall 29.3 s\nframe 2: sha256 794e79745c8b9dab\u2026 (no committed reference for this frame/input)\ndone: 263,178,471 steps accepted in 29.3 s",
+   "verdict": "PASS"
+  },
+  "title": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=title&workers=6&autostart=1",
+   "gate": {
+    "frames": [
+     {
+      "k": 0,
+      "sha256": "23ab4a99836f8ded24877ade251243f27491ff3f9f724e7d1a9ceba5982357ef",
+      "lineSha256": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
+      "equalsCommitted": null,
+      "acceptedSteps": 97552051,
+      "wallS": 12.529699999809266
+     }
+    ],
+    "stats": {
+     "drafted": 97552051,
+     "accepted": 97552051,
+     "frames": 1,
+     "wallMs": 11628.199999809265,
+     "acceptedPerS": 8389264.9766602,
+     "ioSteps": 129457,
+     "draftMs": 8109.499997138977,
+     "rejected": null,
+     "haltVerified": true
+    },
+    "done": true,
+    "rejected": null,
+    "summary": {
+     "drafted": 97552051,
+     "accepted": 97552051,
+     "frames": 1,
+     "wallMs": 11628.60000038147,
+     "acceptedPerS": 8388976.402731186,
+     "ioSteps": 129457,
+     "draftMs": 8109.499997138977,
+     "rejected": null,
+     "haltVerified": true,
+     "stdoutBytes": 135377,
+     "stdoutSha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+     "textTail": "E)\nR_GenerateLookup: column without a patch (SW1SLAD)\nR_GenerateLookup: column without a patch (SW1STARG)\nR_GenerateLookup: column without a patch (SW1STON1)\nR_GenerateLookup: column without a patch (SW1STON2)\nR_GenerateLookup: column without a patch (SW1STONE)\nR_GenerateLookup: column without a patch (SW1STRTN)\nR_GenerateLookup: column without a patch (SW2BRCOM)\nR_GenerateLookup: column without a patch (SW2BRN1)\nR_GenerateLookup: column without a patch (SW2BRN2)\nR_GenerateLookup: column without a patch (SW2BRNGN)\nR_GenerateLookup: column without a patch (SW2BROWN)\nR_GenerateLookup: column without a patch (SW2COMM)\nR_GenerateLookup: column without a patch (SW2COMP)\nR_GenerateLookup: column without a patch (SW2DIRT)\nR_GenerateLookup: column without a patch (SW2EXIT)\nR_GenerateLookup: column without a patch (SW2GRAY)\nR_GenerateLookup: column without a patch (SW2GRAY1)\nR_GenerateLookup: column without a patch (SW2METAL)\nR_GenerateLookup: column without a patch (SW2PIPE)\nR_GenerateLookup: column without a patch (SW2SLAD)\nR_GenerateLookup: column without a patch (SW2STARG)\nR_GenerateLookup: column without a patch (SW2STON1)\nR_GenerateLookup: column without a patch (SW2STON2)\nR_GenerateLookup: column without a patch (SW2STONE)\nR_GenerateLookup: column without a patch (SW2STRTN)\nR_GenerateLookup: column without a patch (TEKWALL1)\nR_GenerateLookup: column without a patch (TEKWALL2)\nR_GenerateLookup: column without a patch (TEKWALL3)\nR_GenerateLookup: column without a patch (TEKWALL4)\nR_GenerateLookup: column without a patch (TEKWALL5)\n\nInitTextures\nInitFlats........\nInitSprites\nInitColormaps\nR_InitData\nR_InitPointToAngle\nR_InitTables\nR_InitPlanes\nR_InitLightTables\nR_InitSkyMap\nR_InitTranslationsTables\nP_Init: Init Playloop state.\nI_Init: Setting 0 machine state.\nD_CheckNetGame: Checking network game status.\nstartskill 2  deathmatch: 0  startmap: 1  startepisode: 1\nplayer 1 of 1 (1 nodes)\nS_Init: Setting 0 sound.\nHU_Init: Setting 0 heads 0 display.\nST_Init: Init status bar.\n",
+     "allAccepted": true
+    },
+    "error": null
+   },
+   "status": "program title (boot \u2192 HALT) \u00b7 6 verifier threads \u00b7 cells: sel\naccepted 97,552,051 / drafted 97,552,051 machine steps \u00b7 8.39M accepted steps/s \u00b7 I/O steps executed by lanes 129,457\nframes verified 1 \u00b7 wall 11.6 s\nframe 0: sha256 23ab4a99836f8ded\u2026 title line sha == 2e883404 (golden)\nHALT verified: true \u00b7 verified stdout 135377 bytes, sha256 f2a03561113d068a\u2026 == reference f2a03561\ndone: 97,552,051 steps accepted in 11.6 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 14.4,
+   "canvas_nonblack_pixels": 60589,
+   "verdict": "PASS"
+  },
+  "tamper_title_boot@0": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=title&workers=3&steps=2000000&tamper=boot@0&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": null,
+    "done": true,
+    "rejected": {
+     "round": 0,
+     "acceptedSteps": 0,
+     "check": "C0_boot",
+     "seg": 0,
+     "step": 0
+    },
+    "summary": {
+     "drafted": 262144,
+     "accepted": 0,
+     "frames": 0,
+     "wallMs": 263.6000003814697,
+     "acceptedPerS": 0,
+     "ioSteps": 0,
+     "draftMs": 229.5999994277954,
+     "rejected": {
+      "round": 0,
+      "acceptedSteps": 0,
+      "check": "C0_boot",
+      "seg": 0,
+      "step": 0
+     },
+     "haltVerified": false,
+     "stdoutBytes": 0,
+     "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "textTail": "",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "loading program, doom1.wad and palette\u2026\nHALT verified: false \u00b7 verified stdout 0 bytes, sha256 e3b0c44298fc1c14\u2026 != reference f2a03561\ndone: 0 steps accepted in 0.3 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.3,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_reg@3000000": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=4000000&tamper=reg@3000000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": {
+     "drafted": 4000000,
+     "accepted": 2883584,
+     "frames": 0,
+     "wallMs": 1227.7999992370605,
+     "acceptedPerS": 2348577.945749978,
+     "ioSteps": 10,
+     "draftMs": 882.8999977111816,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": {
+     "round": 11,
+     "acceptedSteps": 3000000,
+     "check": "C1_step_regs",
+     "seg": 14,
+     "step": 116416
+    },
+    "summary": {
+     "drafted": 4000000,
+     "accepted": 3000000,
+     "frames": 0,
+     "wallMs": 1244,
+     "acceptedPerS": 2411575.5627009645,
+     "ioSteps": 10,
+     "draftMs": 882.8999977111816,
+     "rejected": {
+      "round": 11,
+      "acceptedSteps": 3000000,
+      "check": "C1_step_regs",
+      "seg": 14,
+      "step": 116416
+     },
+     "haltVerified": false,
+     "stdoutBytes": 110,
+     "stdoutSha256": "7dcfa347c97ab14ecaaf8870c477e1904896ce9d1f303231a148bffebc21b2d4",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 3 verifier threads \u00b7 cells: sel\naccepted 2,883,584 / drafted 4,000,000 machine steps \u00b7 2.35M accepted steps/s \u00b7 I/O steps executed by lanes 10\nframes verified 0 \u00b7 wall 1.2 s\n\ndone: 3,000,000 steps accepted in 1.2 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 3.2,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_mem@2000000": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=4000000&tamper=mem@2000000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": {
+     "drafted": 4000000,
+     "accepted": 1835008,
+     "frames": 0,
+     "wallMs": 1028.6999998092651,
+     "acceptedPerS": 1783812.5793139255,
+     "ioSteps": 10,
+     "draftMs": 719.4999990463257,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": {
+     "round": 7,
+     "acceptedSteps": 2007040,
+     "check": "C3_seam_mem",
+     "seg": 20,
+     "step": 172032
+    },
+    "summary": {
+     "drafted": 4000000,
+     "accepted": 2007040,
+     "frames": 0,
+     "wallMs": 1029.1000003814697,
+     "acceptedPerS": 1950286.6575221308,
+     "ioSteps": 10,
+     "draftMs": 719.4999990463257,
+     "rejected": {
+      "round": 7,
+      "acceptedSteps": 2007040,
+      "check": "C3_seam_mem",
+      "seg": 20,
+      "step": 172032
+     },
+     "haltVerified": false,
+     "stdoutBytes": 110,
+     "stdoutSha256": "7dcfa347c97ab14ecaaf8870c477e1904896ce9d1f303231a148bffebc21b2d4",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 3 verifier threads \u00b7 cells: sel\naccepted 1,835,008 / drafted 4,000,000 machine steps \u00b7 1.78M accepted steps/s \u00b7 I/O steps executed by lanes 10\nframes verified 0 \u00b7 wall 1.0 s\n\ndone: 2,007,040 steps accepted in 1.0 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.2,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_memnew@2000000": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=4000000&tamper=memnew@2000000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": {
+     "drafted": 3407872,
+     "accepted": 1835008,
+     "frames": 0,
+     "wallMs": 984.5,
+     "acceptedPerS": 1863898.4255967496,
+     "ioSteps": 10,
+     "draftMs": 668.8000011444092,
+     "rejected": null,
+     "haltVerified": false
+    },
+    "done": true,
+    "rejected": {
+     "round": 7,
+     "acceptedSteps": 2007040,
+     "check": "C3_seam_mem",
+     "seg": 20,
+     "step": 172032
+    },
+    "summary": {
+     "drafted": 3407872,
+     "accepted": 2007040,
+     "frames": 0,
+     "wallMs": 985.1999998092651,
+     "acceptedPerS": 2037190.4185836005,
+     "ioSteps": 10,
+     "draftMs": 668.8000011444092,
+     "rejected": {
+      "round": 7,
+      "acceptedSteps": 2007040,
+      "check": "C3_seam_mem",
+      "seg": 20,
+      "step": 172032
+     },
+     "haltVerified": false,
+     "stdoutBytes": 110,
+     "stdoutSha256": "7dcfa347c97ab14ecaaf8870c477e1904896ce9d1f303231a148bffebc21b2d4",
+     "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "program E1M1 gameplay \u00b7 3 verifier threads \u00b7 cells: sel\naccepted 1,835,008 / drafted 3,407,872 machine steps \u00b7 1.86M accepted steps/s \u00b7 I/O steps executed by lanes 10\nframes verified 0 \u00b7 wall 1.0 s\n\ndone: 2,007,040 steps accepted in 1.0 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 2.3,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_title_out@100": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=title&workers=3&steps=2000000&tamper=out@100&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": null,
+    "done": true,
+    "rejected": {
+     "round": 0,
+     "acceptedSteps": 8192,
+     "check": "C3_seam_io",
+     "seg": 0,
+     "step": 8192
+    },
+    "summary": {
+     "drafted": 262144,
+     "accepted": 8192,
+     "frames": 0,
+     "wallMs": 314.4000005722046,
+     "acceptedPerS": 26055.979596344303,
+     "ioSteps": 0,
+     "draftMs": 259.3999996185303,
+     "rejected": {
+      "round": 0,
+      "acceptedSteps": 8192,
+      "check": "C3_seam_io",
+      "seg": 0,
+      "step": 8192
+     },
+     "haltVerified": false,
+     "stdoutBytes": 0,
+     "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "textTail": "",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "loading program, doom1.wad and palette\u2026\nHALT verified: false \u00b7 verified stdout 0 bytes, sha256 e3b0c44298fc1c14\u2026 != reference f2a03561\ndone: 8,192 steps accepted in 0.3 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 1.3,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  },
+  "tamper_e1m1_inbyte@20000": {
+   "url": "https://alexlitzenberger.com/doom/canonical/canonical.html?mode=e1m1&workers=3&steps=2000000&tamper=inbyte@20000&autostart=1",
+   "gate": {
+    "frames": [],
+    "stats": null,
+    "done": true,
+    "rejected": {
+     "round": 0,
+     "acceptedSteps": 16384,
+     "check": "C3_seam_io",
+     "seg": 1,
+     "step": 16384
+    },
+    "summary": {
+     "drafted": 262144,
+     "accepted": 16384,
+     "frames": 0,
+     "wallMs": 284.9000005722046,
+     "acceptedPerS": 57507.897392396335,
+     "ioSteps": 0,
+     "draftMs": 221.9000005722046,
+     "rejected": {
+      "round": 0,
+      "acceptedSteps": 16384,
+      "check": "C3_seam_io",
+      "seg": 1,
+      "step": 16384
+     },
+     "haltVerified": false,
+     "stdoutBytes": 0,
+     "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "textTail": "",
+     "allAccepted": false
+    },
+    "error": null
+   },
+   "status": "loading program, doom1.wad and palette\u2026\ndone: 16,384 steps accepted in 0.3 s",
+   "caption": "What runs here. An untrusted plain JavaScript interpreter (the draft) runs the Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute every step with the llmvm-fp64 machine's step function (the min-param designed-cell machine of hf_release/c4-vm-minflop), ported line for line to JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD, 16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the one-hot commit, including the package's own exact integer shortcuts inside those cells. A step counts only if it passes the sound speculation rule C0\u2013C6 (boot state, registers every step, segment seams, full memory at every seam, I/O output and seam state, op set, canonical state). A frame is drawn only after every step that produced it has been accepted. What is not the model. Memory is byte-addressed driver-side memory (the semantics of the Python verifiers' byte-coherent shim), not the package's memory cell. File reads of doom1.wad, printf/putchar and keyboard input are executed per segment by driver code ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side. By default only the op the one-hot selects is evaluated (identical to the package's all-candidate commit; ?cells=all evaluates every candidate, much slower). This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.",
+   "console": [],
+   "wall_s": 1.2,
+   "canvas_nonblack_pixels": 0,
+   "reject_banner_displayed": true,
+   "verdict": "PASS"
+  }
+ },
+ "browser_version": "158.0.8127.18",
+ "verdict": "PASS"
+}
