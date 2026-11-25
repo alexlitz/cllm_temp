@@ -499,7 +499,11 @@ def stage2(P, mask, n_train=6000, seed=0, max_rounds=8):
     mode = {"abs": False}
 
     def loss(th):
-        L = TE.lanes_for({**frozen, **th}, data["S"], DT, cache=data["cache64"])
+        # lanes in float32, the machine's dtype (theta cast with gradient).  Measured on
+        # seed 1: float64 lanes of the fp32-snapped units are NOT the machine's lanes
+        # (bit unit wu = 16: silu(16) saturates in fp32 but not fp64, the fold16 floor then
+        # wraps; XOR lane max error 65,536 in fp64, 0 in fp32) and stage 2 stalled on XOR.
+        L = TE.lanes_for({**frozen, **th}, data["S"], FP, cache=data["cache64"])
         out = T.route(th, data["oh"], L, mask)
         tot = 0.0
         for c in T.CHANNELS:

@@ -1,0 +1,7 @@
+/home/alexlitz/c4_wt/train-followups/c4_release/c4_min/train_from_random/train_rung1.py:328: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  return float(L)
+[  318.9s] stage2: continuous Adam done {"loss": 0.5883761312756003, "exact_without_snap": 0.825, "frame": {"frame.pc_inc": 1.0000022862512714, "frame.stride": 4.000144220521837, "frame.lev": 7.999995816001106, "frame.jsr_inc": 1.0000595558129792}}
+[  383.4s] stage2: CEGIS round 0 {"ste_loss": 0.48947322118186715, "snapped": false, "heldout": 0.0, "frame.pc_inc": 1.0019089482678705, "frame.stride": 4.0222496966240975, "frame.lev": 7.999995816001106, "frame.jsr_inc": 1.0000595558129792, "coarse_train_exact": 0.945, "failing_ops": ["ADJ", "ENT"], "coarse_frame": {"frame.pc_inc": 1.0, "frame.stride": 4.0, "frame.lev": 8.0, "frame.jsr_inc": 1.0}}
+[  486.3s] stage2: CEGIS round 1 {"ste_loss": 0.0, "snapped": true, "heldout": 1.0, "frame.pc_inc": 1.0, "frame.stride": 4.0, "frame.lev": 8.0, "frame.jsr_inc": 1.0}
+[  486.5s] DONE {"out": "/home/alexlitz/c4_wt/train-followups/c4_release/c4_min/train_followups/fp32_rung1/results/rung1fp32_masked_seed1.json", "stage2_exact": true, "heldout": "4000/4000"}
