@@ -84,26 +84,85 @@ casts, arrays, string literals, `printf`, `read`, `open`, `close`,
 Not supported: `for`, `++`/`--`, compound assignment, `sizeof`, `struct`, `switch`,
 floats.
 
+## Memory semantics
+
+The machine's memory is one designed CAM cell. Latest-write-wins and zero-on-miss come
+from that cell's code, not from a softmax over its weights:
+* an exact address match;
+* then a hard select of the newest matching row;
+* 0 if no row matches.
+
+A literal softmax would average duplicate writes and would return another row's value on
+a miss (`c4vm_minflop_fp32/cells.py`, `MemoryCAMCell`).
+
 ## Verification
 
-* `tests/test_corpus.py`: the same 88-program sample as the fp64 repo (2 from every
-  cluster of the 1,096-program corpus): **88/88** match the expected value and a
-  plain Python c4 interpreter (measured on this package, CPU, ~137 s total).
-* The fp32-limb datapath's exactness lemmas (all 12 limb ops proven exact over their
-  full domains; every carry/borrow/wrap path machine-checked) are in the research
-  write-up `docs/INTERP_FP32LIMB_PROOF.md` of the source repo.
-* The on-machine compiler produces bytecode identical to the reference `compiler32`
-  on the shipped system prompt (same bytecode as the fp64 package, byte-compared).
+*[draft — AI-written, pending review]* Every item comes from a run, and the document, log
+or proof-queue job it comes from is named. Paths under `docs/` and `analysis/` are in the
+research repository. All runs were on a shared, contended CPU unless stated.
+
+* **Corpus sample.** `tests/test_corpus.py` runs the same 88-program sample as the fp64
+  repo (2 from every cluster of the 1,096-program corpus). Result: **88/88** match the
+  expected value and a plain Python c4 interpreter. RP-FP32-CORPUS
+* **Full corpus.**
+  * Exit code and stdout: all **1,096 / 1,096** programs match the reference (2,307 s
+    CPU; `tests/corpus_full_1096_run.log`; queue re-run `fp32-corpus1096`, 2026-11-23).
+  * Per-step state trace: the shipped `step()`, run from boot over all 1,096 programs,
+    gives **84,908 / 84,908** steps equal on PC, AX, SP and BP
+    (`docs/SPECDECODE_E2E_THROUGHPUT.md`, row `fp32_stock`, 2026-11-23).
+* **Limb datapath.** The exactness lemmas for all 12 limb operations are in
+  `docs/INTERP_FP32LIMB_PROOF.md`.
+* **On-machine compiler** (self-hosting).
+  * `tests/test_selfhost.py` compiles `int main(){ return 6*7; }` on the machine in 19,815
+    steps; the bytecode is identical to the host `compiler32` and the compiled program
+    exits 42. RP-FP32-SELFHOST
+  * if/else program (queue `fp32-selfhost-ifelse`, 2026-11-23): 67,092 machine steps,
+    the 34 words equal the host compiler's once both are read as 32-bit values, and the
+    program exits 10.
+* **Self-emulation, instruction level** (`tests/test_selfemu.py`). The machine runs a C
+  interpreter of its own compiled bytecode (depth 2) on a loop program and five
+  arithmetic programs; all results equal the reference engine and direct execution
+  (queue `fp32-selfemu-depth2`, 2026-11-23). This package carries the earlier
+  interpreter, not the 27-opcode one in the fp64 package.
+  * Depth 3 has passed on this machine only inside the research speculate-and-verify
+    harness (exit 15; `docs/SPECULATION_ALL_MODELS.md`). It has not been run with this
+    package's plain loop.
+* **Self-emulation of the step function** (`docs/OWNFORWARD_SELFEMU.md`). A C program
+  running on the machine computes the machine's own step, and its trace and ordered
+  write log equal the real machine's on 7 programs:
+  * straightline, branch, compare mix, call chain;
+  * array: 199/199 rows and 63/63 writes over 4,857,002 machine steps;
+  * divide: 59/59 rows (`analysis/ownforward/ownforward_fp32_divide.log`);
+  * loop sum: 143/143 rows (`analysis/ownforward/ownforward_fp32_loopsum.log`).
+* **Doom** (`docs/DOOM_ON_MINPARAM_FP32.md`; queue `test-fp32-doom-100k`). **100,000**
+  translated steps of real Doom (63,358 Doom steps) ran with PC, AX, SP and BP equal to
+  the reference at every step, in one continuous process at 28.6 verified steps/s.
+  * This is the start of initialisation only: no frame and no full-memory audit.
+  * It relies on a driver-side translation between calling conventions and driver-side
+    I/O services.
+  * The whole-program run reported for the fp64 machine has not been done on this one.
+* **This package from a clean copy** (2026-11-25, isolated environment, no research-repo
+  imports): RP-FP32-ALL
 
 ## Speed, honestly
 
-This package runs the machine step by step on CPU in fp32: about **30–60 steps per
-second** depending on the op mix (measured here; the research bench measures
-43.1–44.5 steps/s on its harness). Compiling a short program on the machine
-(~33K steps) therefore takes on the order of **15–20 minutes** — use `run_c` (the
-host-compiled path) for iteration and `chat`/`compile_on_machine` to see the machine
-compile. The fp64 sibling is ~12× faster per step; a GPU-fused fp32 build is not
-included here.
+This package runs the machine step by step on CPU in float32 half-limbs:
+* **43.1–44.5 steps per second** single-threaded on the research bench;
+* 12.8–16.8 steps/s on a contended CPU (`docs/CANONICAL_FASTPATHS.md`, 2026-11-23).
+
+That is roughly 18 times slower than the fp64 sibling (*derived* from the two benches),
+because every 32-bit operation is split into limb operations. Compiling a one-line
+program on the machine takes 19,815 steps (463 s measured).
+
+Running many copies in lock-step does not help on CPU (43 steps/s at one lane falls to
+20 at 256 lanes). Draft-and-verify does scale, with the sound acceptance rule that takes
+nothing from the draft (`docs/SPECULATION_ALL_MODELS.md`, 2026-11-24, contended GPU):
+* up to 406K accepted steps/s (shiftmix, CUDA graph, C draft);
+* the 1,096 corpus at 21.2K end to end (1096/1096 programs, 84,908/84,908 steps).
+
+That harness lives in the research repository (`analysis/speculation_all/`), not in this
+package. It verifies a draft, so these are throughput figures, not the machine running
+alone.
 
 ## Layout
 
@@ -111,8 +170,9 @@ included here.
   `tools/vendor.py`, imports rewritten only), `api.py`, `prompt.py`,
   `system_prompt.c` + its bytecode `system_prompt.json`, `stdlib/`.
 * `tools/census.py`: re-measures the nonzero-weight census from this package.
-* `tests/`: the corpus gate.
+* `tests/`: the corpus gate, the self-host and self-emulation gates, and the full-corpus
+  run log.
 
 ## License
 
-MIT. Cite the llmvm blog draft.
+MIT.
