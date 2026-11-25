@@ -18,7 +18,7 @@ env = dict(os.environ, CARGO_TARGET_DIR=T, GPU_OUT=LIB)
 def sh(cmd, **kw):
     print("+", " ".join(cmd), flush=True)
     return subprocess.run(cmd, env=env, capture_output=True, text=True, **kw)
-res, ok = {}, True
+res, ok, inconclusive = {}, True, False
 for b in (["sh", ROOT + "/build_native.sh"], ["sh", ROOT + "/gpu/build_gpu.sh"]):
     p = sh(b)
     if p.returncode:
@@ -32,6 +32,7 @@ res["soundness"] = json.loads(p.stdout.strip().splitlines()[-1]); ok &= res["sou
 for label, extra in (("queue_gpu", []), ("queue_hybrid_cpu2", ["--cpu-workers", "2"])):
     p = subprocess.run(["python3", HERE + "/tamper_gpu.py", label, "--lib", LIB] + extra, env=dict(env, DOOM_GPU=T + "/release/doom_gpu"), capture_output=True, text=True)
     print(p.stdout[-1500:]); res["tamper_" + label] = p.returncode == 0; ok &= p.returncode == 0
+    inconclusive |= p.returncode == 2
 aot = ["--aot", AOT] if os.path.exists(AOT) else []
 p = sh([T + "/release/doom_gpu", "--mode", "title", "--lib", LIB, "--cross-check-base", "--quiet"])
 t = json.loads(p.stdout.strip().splitlines()[-1])
@@ -43,6 +44,8 @@ res["e1m1"] = dict(eq=e["framesEqualCommitted"], with_=e["framesWithCommitted"],
 ok &= e["framesEqualCommitted"] == 12 and e["rejected"] is None and e["gpuError"] is None
 print(json.dumps(res, indent=1))
 json.dump(res, open(os.path.join(ROOT, "results", "gpu", "queue_gate_last.json"), "w"), indent=1)
+if not ok and (inconclusive or e.get("gpuError") or t.get("gpuError")):
+    print("PROOF_RESULT: INCONCLUSIVE the shared GPU was unavailable (gpuError) for part of the gate"); sys.exit(1)
 print("PROOF_RESULT: PROVEN GPU gates pass: battery 200k x3 orders + divmod, soundness A-D, 7+7 tampers, title HALT, E1M1 12/12 (TEST)" if ok
       else "PROOF_RESULT: REFUTED a GPU gate failed (see output)")
 sys.exit(0 if ok else 1)

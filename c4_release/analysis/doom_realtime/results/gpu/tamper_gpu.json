@@ -17,6 +17,7 @@
    "acceptedSteps": 0,
    "limit": 0,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
@@ -33,6 +34,7 @@
    "acceptedSteps": 1234567,
    "limit": 1234567,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
@@ -49,6 +51,7 @@
    "acceptedSteps": 1500160,
    "limit": 1500160,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
@@ -65,6 +68,7 @@
    "acceptedSteps": 1500160,
    "limit": 1500160,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
@@ -81,6 +85,7 @@
    "acceptedSteps": 1024,
    "limit": 1024,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
@@ -97,6 +102,7 @@
    "acceptedSteps": 19456,
    "limit": 20480,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
@@ -113,6 +119,7 @@
    "acceptedSteps": 2500000,
    "limit": 2500000,
    "cpuRounds": 0,
+   "gpuError": null,
    "pass_": true
   },
   {
