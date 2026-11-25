@@ -1,0 +1,15 @@
+{
+ "mode": "e1m1",
+ "steps": 20000000,
+ "states_sha256": "70e1126de4ad9994d6fc7219ab487c9e6f4dcca85f4ad3e2a3c96766dc2c3687",
+ "stdout_sha256": "24d654c62ab65aad2784f4cdcc1cabcbfdb7d9108cda3fa3962e69775d24f20a",
+ "python": {
+  "mode": "e1m1",
+  "steps": 20000000,
+  "states_sha256": "70e1126de4ad9994d6fc7219ab487c9e6f4dcca85f4ad3e2a3c96766dc2c3687",
+  "wall_s": 92.93472981452942,
+  "stdout_sha256": "24d654c62ab65aad2784f4cdcc1cabcbfdb7d9108cda3fa3962e69775d24f20a",
+  "stdout_bytes": 499
+ },
+ "equal": true
+}

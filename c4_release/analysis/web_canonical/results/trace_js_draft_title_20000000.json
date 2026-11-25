@@ -1,0 +1,15 @@
+{
+ "mode": "title",
+ "steps": 20000000,
+ "states_sha256": "d865af060bb3ca95f5acf6d73c30df3b946d9dfc52fac02db8e30633a4d5ccff",
+ "stdout_sha256": "3a402fd14e8c537f08e18b3ec3ee9672eb578ccf45f86203e18afd1fdd486aa1",
+ "python": {
+  "mode": "title",
+  "steps": 20000000,
+  "states_sha256": "d865af060bb3ca95f5acf6d73c30df3b946d9dfc52fac02db8e30633a4d5ccff",
+  "wall_s": 90.48090982437134,
+  "stdout_sha256": "3a402fd14e8c537f08e18b3ec3ee9672eb578ccf45f86203e18afd1fdd486aa1",
+  "stdout_bytes": 7042
+ },
+ "equal": true
+}
