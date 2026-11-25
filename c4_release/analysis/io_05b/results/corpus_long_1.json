@@ -1,0 +1,55 @@
+{
+ "stage": "long",
+ "device": "cpu",
+ "linear": "csr",
+ "graph": false,
+ "batch": 16,
+ "shard": [
+  1,
+  4
+ ],
+ "weights": {
+  "sha256": "c188dc7f38a1bd2649803f91113d3ab78833c264e0ed72ffe459907c3f9186c9",
+  "nonzero": 935907
+ },
+ "programs": 2,
+ "exact": 2,
+ "all_ok": 2,
+ "tokens": 180112,
+ "seconds": 6877.770350975916,
+ "not_exact": [],
+ "rows": [
+  {
+   "id": 743,
+   "desc": "rec_fib_18: fib(9)",
+   "steps": 1961,
+   "tokens": 68636,
+   "emitted": 68636,
+   "exact": true,
+   "first_bad": null,
+   "stdout_empty": true,
+   "no_io_tokens": true,
+   "exit_matches_corpus": true,
+   "compactions": 9,
+   "max_context": 9337,
+   "termination": "halt",
+   "seconds": 3024.0
+  },
+  {
+   "id": 745,
+   "desc": "rec_fib_20: fib(10)",
+   "steps": 3185,
+   "tokens": 111476,
+   "emitted": 111476,
+   "exact": true,
+   "first_bad": null,
+   "stdout_empty": true,
+   "no_io_tokens": true,
+   "exit_matches_corpus": true,
+   "compactions": 15,
+   "max_context": 9337,
+   "termination": "halt",
+   "seconds": 3852.9
+  }
+ ]
+}

@@ -13,34 +13,46 @@ The model keeps the stock Qwen2.5-0.5B config. It is causal, takes `input_ids` o
 the literal greedy loop. The 35-token step frame is unchanged except for the I/O tokens
 described below.
 
-## 0. Status at hand-back (2026-11-24)
+## 0. Results (2026-11-25)
 
-Measured: every emitted token is compared with the reference VM (`io05b_oracle`), stdout is
-compared with the reference and with gcc, and every re-prefill replay is consistent.
+All runs below are measured. Every emitted token is compared with the I/O reference VM
+(`io05b_oracle`). For C programs, stdout and exit status are also compared with gcc running the
+same source on the same stdin, files and argv. Every re-prefill replay was consistent: the model
+re-emits every replayed frame. Machine: contended CPU (load 110–125); both GPUs were held by
+other jobs. JSONs: `analysis/io_05b/results/`.
 
-* asm I/O battery, neural mode, 5/5 on the lean CPU runner and 5/5 on the plain stock-HF
-  loop. It covers data-segment loads, flag reads, stdin loads, putc frames, and a READ request
-  answered by re-prefill.
-* C programs, neural: `hello` passes (1 compaction) and `echo` passes (4 compactions).
-* C programs, tool: `tool_hello` passes. The asm `flag_read` passes.
-* The remaining print/stdin/tool programs were still running at hand-back; results go to
-  `~/c4_runs/io05b/gates/`.
-* 1,096 corpus with I/O on, GPU lanes, `io05b_corpus.py`: 960/960 exact when last read, still
-  running.
-* Not yet run: the programs longer than 32K tokens (`--stage long`), and the GPU I/O gates
-  (queued as TEST jobs `io05b-gpu-gate-{neural,tool}`).
-* Probe over all 1,024 input rows, one context: ADRB error 8.8e-8; G_MEME and MBYTE exact;
-  MSEL, ROLE and G_MNPE ≤ 4e-9.
+| gate | runner | result |
+|---|---|---|
+| asm I/O battery (data loads, flag reads, stdin loads, putc frames, READ request + re-prefill), neural | lean CPU | **5/5** |
+| same | plain stock HF `Qwen2ForCausalLM` loop, CPU | **5/5** |
+| asm, tool mode | lean CPU | **1/1** |
+| neural stdout C programs: hello, print_ints (incl. INT_MIN, %u/%x/%X), print_chars (putchar, %c %s %%), print_loop_sum, print_strings (global + heap strings, printf's return value) | lean CPU, compaction | **5/5**, 10,527 VM steps, 1–23 compactions each |
+| print_widths (`%5d %-5d %05d %.3d %3c %-8X %08x %-4s %.2s`, full printf) | lean CPU | still running at commit time (9.6K steps) |
+| neural stdin C programs: echo, upper, read_buffer (`read(0, buf, 64)`), sum_numbers (parsing), count_lines, interactive (3 deliveries, 2 READ requests answered mid-run) | lean CPU, compaction | **6/6**, 10,990 steps |
+| tool-call mode: tool_hello (printf via tool), tool_cat_file (open/read/close of a file + putchar), tool_missing (open → −1), tool_stdin (getchar via read tool) | lean CPU, compaction | **4/4**, 7,927 steps, runner call log identical to the reference's |
+| argv (`main(argc, argv)`), neural and tool | lean CPU | **2/2** |
+| 1,096 corpus, I/O on (input section [T_IEOF]), programs with prompt + trace ≤ 32,768 | lean GPU lanes, 16 per batch, CUDA graph | **1056/1056** exact, stdout empty, no I/O token (progress log; the process then stopped on a 30-min wait for GPU memory taken by another job) |
+| the remaining 32 of those (the longest) | lean CPU + compaction | running at commit time (`corpus_rest_*.json`) |
+| 1,096 corpus, I/O on, the 8 programs beyond the window (42K–293K tokens) | lean CPU + compaction | **8/8** exact |
+| GPU I/O gates (`io05b-gpu-gate-{neural,tool}`) | queued TEST jobs | not yet started: both GPUs were held by other jobs |
+| speculation path (`spec_qwen05b` + `io05b_spec_source.py`) | — | not run (GPU unavailable) |
 
-Proven (queue, EXH, on the real exported weights):
+Probe, measured: one stock forward over a prompt with all 1,024 input rows of mixed kinds.
+At the L10 input, the ADRB error is ≤ 8.8e-8, G_MEME and MBYTE are exact, and MSEL, ROLE and
+G_MNPE are ≤ 4e-9 on every input row.
 
-* `io05b-p1-offset-bank-{neural-c188dc7f,tool-61f0c8ad}`: offset recovery for all 1,024 rows
-  and all 3 kinds.
-* `io05b-p2-putc-route-neural-c188dc7f`: char-head margin of 53 nats over every distance up
-  to 32,767; route units correct for all 256 bytes × 64 gate assignments.
-* `io05b-p3-token-decode-{neural,tool}`: weight diff against v2, exact embeddings, readers and
-  writers of the new lanes, and the L23 emission lane for every one-hot assignment.
+Proven (proof queue, EXH, on the real exported weights, worst-case fp32 bounds for any
+summation order):
 
+* `io05b-p1-offset-bank-neural-c188dc7f`, `io05b-p1-offset-bank-tool-61f0c8ad`: offset
+  recovery for all 1,024 rows × 3 row kinds. ADRB is within 1e-5 of the exact address phases.
+* `io05b-p2-putc-route-neural-c188dc7f`: the char head has a ≥ 53-nat margin over every key
+  distance up to 32,767. The route units are correct for 256 bytes × 64 gate assignments.
+* `io05b-p3-token-decode-{neural-c188dc7f,tool-61f0c8ad}`: every v2 weight is kept and new
+  entries appear only where documented. The I/O token embeddings are exact. The emission lane
+  is right for every one-hot assignment. Input tokens are never emitted.
+
+The default v2 build is unchanged: it rebuilds to 8306321d from this branch.
 
 ## 1. Token protocol
 

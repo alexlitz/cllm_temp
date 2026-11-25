@@ -1,0 +1,19 @@
+{
+ "id": "io05b-p3-token-decode-tool-61f0c8ad",
+ "target": "llmvm-qwen2.5-0.5b I/O build (tool, 61f0c8ad): I/O token decode/emission",
+ "claim": "(1) every v2-base (8306321d) weight entry is kept unchanged and all new entries lie in the documented places (new token rows, NOP lane of the I/O ops' T_OP rows, counting head, char head, base-all-zero FFN units); (2) special tokens = base token row + e_D exactly, input tokens = generic + BITB + kind lane exactly; (3) channel D is read by no weight and written only at L23, kind lanes read only at L0-L3 and written only at L23, ISBYTE/PHASE never written; (4) the L23 D write is within 0.5 of -12, or of +12 exactly on the mode's boosted (row, op) pairs, for every one-hot assignment (+-0.005), kind lanes vetoed by -24; hence (tied head) a special token's logit = its base token's + c*h_D and input-section tokens are never the argmax.",
+ "method": "EXH",
+ "domain": "whole weight diff vs base; all vocab rows of the new tokens; all one-hot assignments of the L23 gate lanes",
+ "cmd": "python3 p3_token_decode.py --full --mode tool",
+ "timeout_s": 1800,
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/feat-05b-io/c4_release/analysis/io_05b/proofs",
+ "threads": 1,
+ "mem_gb": 4,
+ "author": "w3-io (claude)",
+ "verdict": "PROVEN",
+ "detail": "mode=tool sha 61f0c8ad4b08b7da: base v2 entries all kept; 19803 new entries in 19 tensors, all in the documented places; special/input embeddings exact; D unread, kind lanes read only at L0-L3, ISBYTE/PHASE never written; L23 D write within 4.80e-01 of -12/+12 over every one-hot assignment (+-0.005); kind veto -24",
+ "exit": 0,
+ "wall_s": 68.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/io05b-p3-token-decode-tool-61f0c8ad.log",
+ "finished": "2026-11-24 19:37:13"
+}
