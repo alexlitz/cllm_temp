@@ -190,7 +190,7 @@ reference as untrusted draft, chunked prefill). The opt-in last-dim softmax layo
 |---|---|---|---|
 | **on-machine compile, one-liner** `int main(){ return 6*7; }` | v2-reach `a822f1a4` | GPU 0 (shared), frames ≤ 22,000 tokens, code ≤ 10,400 tokens (page 8, prefetch 2), R_Z | **exact: 543,831 tokens / 15,538 steps, HALT; bytecode decoded from the model's own store frames == host compiler (5 words)**; 257 rebuilds (238 page misses), max context 32,490, max 469 kept frames, ≤ 1,296 resident instructions; 1,627 s wall (1,265 s prefill), 334 tok/s, 9.55 steps/s |
 | compiled one-liner run on the machine | v2-reach | same driver | **exact, 806 tokens, exit 42** |
-| on-machine compile, if/else | v2-reach | frames ≤ 24,000, code ≤ 8,400 (page 4, prefetch 3), R_Z | IFELSE_ROW |
+| on-machine compile, if/else | v2-reach | frames ≤ 24,000, code ≤ 8,400 (page 4, prefetch 3), R_Z | **exact: 1,668,346 tokens / 47,667 steps, HALT; bytecode == host (34 words)**; 1,512 rebuilds (1,458 page misses), max context 32,501, max 627 kept frames (21.9K tokens, inside the 24,638 proven reach); 13,186 s wall (12,006 s prefill), 127 tok/s, 3.61 steps/s. Compiled program: **exact, exit 10** |
 | on-machine compile, loop | v2-reach | same | LOOP_ROW |
 | corpus88 under paging (budget 32 instructions, compaction every 8 frames, R_Z) | v2 canonical `8306321d` | GPU, page 2 | **88/88 token-exact and halted**, 130,218 tokens, 82 programs with ≥ 1 page miss |
 | same | v2-reach | GPU, page 4 (81) + page 2 (the 7 whose P1 set exceeded 8 pages of 4) | **88/88 token-exact and halted** |
