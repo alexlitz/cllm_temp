@@ -113,3 +113,45 @@ def apply_memcam_recency_v3(vm, divmod, kappa: float = KAPPA):
                         c_v2=0.25, theta23=theta23, horizon=horizon,
                         sink_gain=gs, rec_scale=s)
     return vm
+
+
+
+# (layer, q-head, name, the one gate-lane input it reads)
+PROMPT_RELAYS_UNGATED = ((0, 11, 'min7', 'ONE'), (0, 12, 'gidx5', 'ONE'), (0, 13, 'gidx6', 'ONE'),
+                         (1, 9, 'iop', 'G_INSTRE'))
+
+
+@torch.no_grad()
+def apply_prompt_relay_gate_fix(vm, divmod):
+    """v3 fix 2: four prompt-entry relays stop reading the shared class-gate lane 22.
+
+    A fetch key (instruction entry row 7) is built by fixed-distance relays: L0 min7 / gidx5 / gidx6
+    (G_MIN7, G_IDX5, G_IDX6 -> G_INSTRE) and L1 idx0/idx1/iop/imm0..3 (IDXB, OPB, IMM_ENT).  Their
+    selectors use RoPE pairs 0..3, whose bank aliases at relative offsets 12,114 (sum cos =
+    3.9577 of 4) and 28,727 (3.9513): an alias key scores 370 / 426 nats below the true key.  Each
+    relay also reads the class-gate lane 22, but that K lane is SHARED by every head of its kv
+    group and is the sum of all their kflags (L1 g1: -154 ONE + 264 ISBYTE + 44 ISMARK; L0 g1
+    likewise mixed with the MEM-marker gates).  For iop (wants the OP marker) and for min7/gidx5/
+    gidx6 at the rows where their target is of the disfavoured class, the gate costs the true key
+    ~300 nats against a far alias of the favoured class, so the alias wins: from prompt row 12,120
+    (iop: the entry key row loses its opcode, the far fetch then reads a wrong op) and from 28,734
+    (min7/gidx: G_INSTRE breaks).  feat/05b-emulation probe_prompt_reach: v2/v3 fail from prompt
+    12,477.  Fix: zero these four heads' query on lane 22 (one entry each).  With the selector alone
+    the true key wins by the selector deficit at every distance (>= 370 nats at the aliases, 5,670
+    at near sidelobes): analysis/rebuild_05b_v3/prove_prompt_relays.py proves >= 104.5 nats, i.e.
+    exactly one-hot fp32 attention, for every prompt row <= 32,767."""
+    model, B = vm.model, vm.B
+    HD = divmod.HD
+    GP = divmod.GATE_PAIR
+    cols = {'ONE': 0, 'G_INSTRE': B.G_INSTRE[0]}
+    done = []
+    for L, qh, name, src in PROMPT_RELAYS_UNGATED:
+        Wq = model.model.layers[L].self_attn.q_proj.weight
+        row = Wq[qh * HD + GP]
+        nz = torch.nonzero(row).flatten().tolist()
+        assert nz == [cols[src]] and float(row[cols[src]]) == divmod.G_GATE, (L, qh, name, nz)
+        assert not bool((Wq[qh * HD + GP + HD // 2] != 0).any()), (L, qh)
+        row[cols[src]] = 0.0
+        done.append((L, qh, name))
+    vm.prompt_relay_gate_fix = done
+    return vm

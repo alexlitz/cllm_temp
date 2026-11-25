@@ -70,7 +70,8 @@ def _anchor_parks_on_end(vm):
 #      plus a ROLE veto on the instruction-entry flag (no generated row is a fetch key).
 # v3 (opt-in candidate, docs/REBUILD_05B_V3.md) = v2 + the memcam recency re-derivation
 #   (autonomous_qwen05b_v3_fixes.apply_memcam_recency_v3): exact hits beat the zero sink at
-#   every age up to the horizon.
+#   every age up to the horizon; and four prompt-entry relays stop reading the shared gate lane
+#   (apply_prompt_relay_gate_fix): fetch keys are exact at every prompt position <= 32,767.
 V1_HORIZON = 20000
 # Research tree: LLMVM_05B_VERSION selects the default for tools that call build() without
 # arguments (proof extractors, provenance checks); unset = 2.  The vendored package
@@ -100,6 +101,7 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION):
     if version >= 3:
         from . import autonomous_qwen05b_v3_fixes as _FX3
         _FX3.apply_memcam_recency_v3(vm, _DIVMOD)
+        _FX3.apply_prompt_relay_gate_fix(vm, _DIVMOD)
     vm.version = version
     vm.step_gain = step_gain
     if device:
