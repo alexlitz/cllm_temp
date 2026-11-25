@@ -1,4 +1,4 @@
-# REBUILD_05B_V3 — llmvm-qwen2.5-0.5b, v3 candidate: memory-CAM age limit removed
+# REBUILD_05B_V3 — llmvm-qwen2.5-0.5b, v3 candidate: memory-CAM age limit and prompt-reach limit removed
 
 *[draft — AI-written, pending review]*
 
@@ -39,8 +39,8 @@ head. Opt-in: `autonomous_qwen05b_divmod_endpark.build(version=3)` (default stay
 | | v2 (canonical) | v3 candidate |
 |---|---|---|
 | builder | `endpark.build()` | `endpark.build(version=3)` |
-| state-dict sha256 | `8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4` | `664819cda863d18523e6c301b0166200ff76762412bad1406c24ecb56fa552ad` |
-| non-zeros | 915,996 | 915,996 (same sparsity pattern; 16 values change, all in L22) |
+| state-dict sha256 | `8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4` | **`e7aad23703918b036c9097ab8801593958a43eb4c1770527ce26703fcb373900`** (fix 1 + fix 2). Fix 1 alone: `664819cd…` (§3–§5 gates labelled 664819cd/8cbf4668) |
+| non-zeros | 915,996 | 915,992: fix 1 changes 16 values (L22 q/k), fix 2 zeroes 4 (L0 q-heads 11–13, L1 q-head 9, lane 22) |
 | channels, heads, FFN units, frame, vocab | — | unchanged |
 
 **One label to note.** The first v3 build (commit d81407ce) wrote the k-55 row as −c × row 23. That
@@ -99,6 +99,53 @@ H = max_position_embeddings − 1 = 32,767:
 The v2 note "R_REC ≲ 430" (KV_EVICTION_05B §5) is the same idea with c = 1/4 and σ fixed; with
 c = 1/4 the recency would have to shrink to R ≈ 390 and the per-token step to ~1.9 logits.
 Choosing c = cot(X/2) and re-centring σ keeps the step at v2's level.
+
+## 2b. Fix 2: the prompt-reach limit (fetch keys past prompt row ~12.1K)
+
+The emulation branch found that an instruction whose prompt entry sits past ~12.1K tokens is
+fetched wrong, even when the query is close (`probe_prompt_reach`: `JMP N+1; NOP×N; IMM; …`;
+v2 and fix-1-only v3 are exact at N = 1,500, prompt 12,077, and wrong from N = 1,550, prompt
+12,477).
+
+**Root cause (localised from captures, `analysis/rebuild_05b_v3/reach_localize.py`).** It is not
+recency. The entry's key row (offset 7) is built by fixed-distance relays: L1 `iop` (q-head 9)
+copies the opcode from the OP token 4 back. At N = 1,550 that head attends to position 298 instead
+of 12,412, with weight 1.0. Two things combine:
+
+* The selector bank (RoPE pairs 0–3) aliases at relative offset 12,114: Σcos = 3.9577 of 4, a
+  370-nat deficit. It aliases again at 28,727 (3.9513).
+* Each relay also reads the class-gate lane 22. That K lane is shared by all seven q-heads of L1
+  kv-group 1, so it is the sum of all their kflags: −154·ONE + 264·ISBYTE + 44·ISMARK. It favours
+  bytes, so `iop` (which wants a marker) scores its true key −302 nats while a byte 12,118 back
+  gets +186. The alias wins from prompt row 12,120.
+
+The proof below found the same defect in L0 `min7` / `gidx5` / `gidx6`, which build G_INSTRE.
+There the 28,727 alias wins from prompt row 28,734. The probe does not reach that far.
+
+**Fix (`apply_prompt_relay_gate_fix`, 4 weights).** These four heads stop reading lane 22. Their
+query entry on lane 22 is set to 0. The selector alone separates the true key from every other key
+by its deficit: ≥ 370 nats at the aliases and ≥ 5,670 at near sidelobes. No other head changes.
+
+**Proof (`analysis/rebuild_05b_v3/prove_prompt_relays.py`, EXH).**
+* Coverage: all ten prompt relays (L0 min7/gidx5/gidx6 at every entry row; L1 idx0/idx1/iop/
+  imm0..3 at every key row), every query position ≤ 32,767, and every visible key. Key vectors
+  are evaluated for every token of each class: all 256 bytes, all 40 ops, MIN and BOS. They are
+  exact because the relays' K and Q read only embedding channels that no L0 component writes
+  (asserted).
+* Result: the target beats every other key by ≥ 104.5 nats, so every other fp32 softmax weight is
+  exactly 0 and the relay is exact.
+* G_INSTRE = 1 on key rows is discharged: one unit, inputs exact, and ROLE = 0 on every
+  prompt-prefix row is structural.
+
+| | worst margin (robust tier) |
+|---|---|
+| min7 / gidx5 / gidx6 | 420.6 nats |
+| idx0 / idx1 | 314.1 / 334.6 |
+| iop | 198.0 |
+| imm0..3 | 314.0–334.5 |
+
+Negative control on the fix-1-only weights (664819cd): REFUTED. iop fails from 12,120 and
+min7/gidx from 28,734 (`05b-prompt-relays-negctl-v3a`).
 
 ## 3. Proofs (queue, real built weights)
 
