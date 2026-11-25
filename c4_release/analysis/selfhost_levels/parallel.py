@@ -73,7 +73,7 @@ def _draft_steps(T, code, regs, mem, n, chunk=1 << 20):
     return regs, mem, done, False, False
 
 
-def plan(machine, code, mem0, sp0, stdin, K, P):
+def plan(machine, code, mem0, sp0, stdin, K, P, last_frac=1.0):
     import chain_verify as CV
     T, H = CV.T, CV.H
     ex = H.make_io(machine, stdin, neural=False)            # draft-side (untrusted) executor
@@ -93,7 +93,7 @@ def plan(machine, code, mem0, sp0, stdin, K, P):
         n_io += 1
         steps += 1
         t0 = (regs, CV.nz(mem), steps)
-    Lseg = (Tn // P // K) * K
+    Lseg = int(Tn / (P - 1 + last_frac) / K) * K
     bounds = []
     regs, mem = t0[0], dict(t0[1])
     for p in range(1, P):
@@ -145,12 +145,14 @@ def main():
     ap.add_argument("--compiler", default=None)
     ap.add_argument("--key", default="c1")
     ap.add_argument("--tag", default="par")
+    ap.add_argument("--last-frac", type=float, default=1.0,
+                    help="share of a compute segment given to the last segment (it also runs the PRTF phase)")
     ap.add_argument("--src", default=None, help="test only: compile a levels.SRCS program instead")
     a = ap.parse_args()
     t_all = time.time()
     L, api, C, cw, cd, code_i, code, mem, src = _setup(a.machine, a.compiler, a.key, a.src)
     t0 = time.time()
-    pl = plan(a.machine, code, mem, api.STACK_TOP, src.encode(), a.K, a.P)
+    pl = plan(a.machine, code, mem, api.STACK_TOP, src.encode(), a.K, a.P, a.last_frac)
     t_plan = time.time() - t0
     print(json.dumps({k: v for k, v in pl.items() if k != "bounds"}), f"plan {t_plan:.0f}s", flush=True)
     os.makedirs(L.RESULTS, exist_ok=True)
