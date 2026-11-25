@@ -165,10 +165,12 @@ class BatchRunner:
                                    QcT=np.ascontiguousarray(layer["Q"][:, inl].T), heads=heads))
             else:
                 self.cache.append(None)
-                exact = all(_dyadic(v) for u in cells for v in
-                            [w for _, w in u.w] + [u.b] + [w for _, w in u.gw] + [u.gb] +
-                            [w for _, w in u.out] + [w for kw, kb in u.keys for _, w in kw] +
-                            [kb for kw, kb in u.keys])
+                def exact_of(units):
+                    return all(_dyadic(v) for u in units for v in
+                               [w for _, w in u.w] + [u.b] + [w for _, w in u.gw] + [u.gb] +
+                               [w for _, w in u.out] + [w for kw, kb in u.keys for _, w in kw] +
+                               [kb for kw, kb in u.keys])
+                exact = {"all": exact_of(cells), "ns": exact_of([u for u in cells if not u.step])}
                 g = {}
                 for which in ("all", "ns"):
                     P_ = layer[which]
@@ -198,7 +200,8 @@ class BatchRunner:
         if getattr(self, "_buf", None) is None or len(self._buf) < N:
             self._buf = np.zeros((max(N, 64), net.D), dt)
         X = self._buf[:N]
-        np.take(net.E, toks, axis=0, out=X)
+        assert toks.min() >= 0 and toks.max() < len(net.E)
+        np.take(net.E, toks, axis=0, out=X, mode="clip")   # (mode="raise" would buffer)
         pos = np.arange(base, base + N, dtype=np.int64)
         if net.pos is not None:
             X[:, net.pos] += pos.astype(dt)
@@ -341,30 +344,28 @@ class BatchRunner:
             if G[which] is None or not len(rows):
                 continue
             groups.append((which, rows))
-        if not G["exact"]:
-            # the per-token code, row by row (identical rounding on the inexact cells)
-            res = []
-            for which, rows in groups:
-                L = layer[which]
-                for r_ in rows:
-                    x = X[r_]
-                    res.append((r_, x + L["Wout"] @ self._units(L, x[None, :], L["Win"] @ x + L["b"],
-                                                             (L["Wg"] @ x + L["bg"]) if len(L["sw"]) else None,
-                                                             rowwise=True)))
-            for r_, v in res:
-                X[r_] = v
-            return
         upd = []
         for which, rows in groups:
             L = layer[which]
             g = G[which]
+            if not G["exact"][which]:
+                # the per-token code, row by row (identical rounding on the inexact cells)
+                for r_ in rows:
+                    x = X[r_]
+                    h = self._units(L, x[None, :], L["Win"] @ x + L["b"],
+                                    (L["Wg"] @ x + L["bg"]) if len(L["sw"]) else None, rowwise=True)
+                    upd.append((r_, None, x + L["Wout"] @ h))
+                continue
             Xg = X[np.ix_(rows, g["inl"])]
             pre = Xg @ g["WinT"] + L["b"]
             gg = (Xg @ g["WgT"] + L["bg"]) if g["WgT"] is not None else None
             h = self._units(L, X[rows] if L["sinks"] else None, pre, gg)
             upd.append((rows, g["outl"], h @ g["WoutT"]))
         for rows, outl, d in upd:
-            X[np.ix_(rows, outl)] += d
+            if outl is None:
+                X[rows] = d
+            else:
+                X[np.ix_(rows, outl)] += d
 
     def _units(self, L, Xfull, pre, g, rowwise=False):
         if rowwise:
