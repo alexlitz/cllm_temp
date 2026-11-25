@@ -40,19 +40,21 @@ on CPU, the AST extraction of the reference loop body.
 
 | Item | Claim / domain | Status |
 |---|---|---|
-| Composition (item 1) | theorem above; Lean induction + all lemma verdicts | QUEUED `ca-mpstep-compose` (needs the two step jobs) |
+| Composition (item 1) | theorem above; Lean induction + all lemma verdicts | PROVEN `ca-mpstep-compose` (20.9 s) |
 | Per-step lemma fp64 | 36 opcodes x {in range, out of range} x {halted, not} x argc 0..7; every fp64 op exact; growth of max(\|SP\|,\|BP\|) <= 2^34+8 | PROVEN `ca-mpstep-step-fp64` (172/172 cases, 83,218 exactness obligations, 216 s) |
 | Per-step lemma fp32 | same, every fp32 op exact, halves invariant preserved | PROVEN `ca-mpstep-step-fp32` (172/172 cases, 189,734 obligations, 1,262 s) |
 | fp32 PRTF (item 4) | argc 0..7, all 3^(argc-1) string/no-string classes of the format args | PROVEN in `ca-mpstep-step-fp32`: argc 5 (81 paths) 24 s, argc 6 (243) 163 s, argc 7 (729 paths, 40,095 obligations) 846 s |
 | Step-method selftest | 5 seeded defects rejected by the modified method | PROVEN `ca-mpstep-step-selftest` |
 | Unit lemmas incl. U-BIT32 (item 3) | U-POW2, U-GATE, U-ALG, U-BRIDGE, U-MASK, U-SHIFT64, U-MUL64, U-BIT64, U-MUL32, U-DIV32, U-SHR32, U-BIT32 on their full domains | PROVEN `ca-mpstep-units` (60.9 s) |
-| U-FETCH unbounded (item 2) | `CodeCAM.fetch` (fp64) and `Fp32LimbFullISAVM._fetch`: for every n >= 1, all table contents, all integer PC (\|PC\| <= 2^53; fp32 halves): in_range == [0 <= PC < n], op/imm == table[PC]; table constructors exact | see `ca-mpstep-camfetch` |
-| U-CAM unbounded (items 2, 5) | `SortedWholeCAMMemory` / `HalfLimbCAMMemory`: inductive invariant holds at construction and after every write/read; every read == latest active write to the key (fp64: key mod 2^32), else 0 — for every finite op sequence | see `ca-mpstep-camfetch` |
-| MemoryCAMCell, any log length (item 5) | the cell read over a log of symbolic length S >= 1 returns the value of the last row with address == q (mod 2^32), else 0 | see `ca-mpstep-camfetch` |
+| U-FETCH unbounded (item 2) | `CodeCAM.fetch` (fp64) and `Fp32LimbFullISAVM._fetch`: for every n >= 1, all table contents, all integer PC (\|PC\| <= 2^53; fp32 halves): in_range == [0 <= PC < n], op/imm == table[PC]; table constructors exact | PROVEN `ca-mpstep-camfetch-r3` |
+| U-CAM unbounded (items 2, 5) | `SortedWholeCAMMemory` / `HalfLimbCAMMemory`: inductive invariant holds at construction and after every write/read; every read == latest active write to the key (fp64: key mod 2^32), else 0 — for every finite op sequence | PROVEN `ca-mpstep-camfetch-r3` (C64 164 s, C32 ~480 s) |
+| MemoryCAMCell, any log length (item 5) | the cell read over a log of symbolic length S >= 1 returns the value of the last row with address == q (mod 2^32), else 0 | PROVEN `ca-mpstep-camfetch-r3` |
 | O1 N=5 runs | `opt-camread-fp64-N5`, `opt-camread-fp32-N5` | PROVEN (ran Nov-23; no resubmission needed) |
 | DIV64 | 8 divisor shards, union = [1, 2^32) | PROVEN `minparam-div64-s0..7` (package unchanged since 92360fc2) |
 | X4 fp64 horizon (item 6) | `ADJ -1; JMP 0` from boot | REFUTED as expected (`minparam-x4-long`): first divergent step 4,194,305; machine SP 36,028,814,194,638,848 vs reference SP mod 2^32 = 4,290,772,988. A real limit of the unwrapped fp64 SP; not to fix |
 | `minparam-units-bounded` (item 6) | old bounded U-FETCH/U-CAM | INCONCLUSIVE by design (bounded + battery); superseded by `ca-mpstep-camfetch` |
+| camfetch r1, r2 | same script before the CELL query was given explicit quantifier instances | FAILED on Z3 *unknown* in CELL-fp32pkg only (heuristic-sensitive quantifier instantiation after the long C32 run in the same process; the identical query was unsat in 0.1 s standalone). Harness, not a counterexample; r3 adds the instances (each a consequence of the assumptions) |
+| Mutation controls | 8 seeded defects rejected | QUEUED `ca-mpstep-camfetch-mut` (fetch and cell mutants rejected locally) |
 | Empty program | n = 0 | out of domain: `CodeCAM.fetch` raises IndexError (indexing an empty tensor), it does not silently misbehave |
 
 ## What changed and why
