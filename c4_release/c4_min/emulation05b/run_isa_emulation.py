@@ -120,10 +120,13 @@ def install_failfast(SQ, every=200):
 
     def advance(self, last, draft, limit=None):
         d = list(draft[:max(0, limit - 1)] if limit is not None else draft)
+        T0 = self.vm.T
         new = orig(self, last, draft, limit)
         tot[0] += len(new)
         if len(new) < len(d) + 1:
-            raise Diverged(f'model token != reference after {tot[0]} tokens of this decoder')
+            j = len(new) - 1
+            raise Diverged(f'model token {new[j]} != reference {d[j]} at emitted token {tot[0] - 1} '
+                           f'(position {T0 + j + 1} in the current context)')
         if self.rounds % every == 0:
             dt = time.perf_counter() - t0[0]
             print(f'progress rounds={self.rounds} tokens={tot[0]} {tot[0] / dt:.0f} tok/s', flush=True)
@@ -144,6 +147,7 @@ def main():
     ap.add_argument('--device', default='cpu')
     ap.add_argument('--rowblock', type=int, default=0,
                     help='GPU: every linear map on blocks of exactly this many rows (zero-padded)')
+    ap.add_argument('--no-failfast', action='store_true')
     ap.add_argument('--prefill-chunk', type=int, default=512)
     ap.add_argument('--plan', action='store_true')
     ap.add_argument('--output', type=Path)
@@ -165,7 +169,8 @@ def main():
     if a.rowblock:
         install_rowblock(FQ, a.rowblock)
     install_chunked_prefill(SQ, a.prefill_chunk)
-    install_failfast(SQ)
+    if not a.no_failfast:
+        install_failfast(SQ)
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 3000)
     vm = FQ.LeanVM(device=a.device, linear='csr' if a.device == 'cpu' else 'dense')

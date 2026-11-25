@@ -53,6 +53,39 @@ def unpack_tokens(words, n):
 
 
 # The c4 subset used: int locals, int* to fixed addresses, while/if, functions, + - * / %, cmp.
+RD = 'rd_word(c, ops, fs, nfr, '
+POPT = 't = ' + RD + 'sp); sp = sp + 4; '
+# opcode -> datapath body (machine semantics: the same C operator compiles to the same opcode)
+BODIES = {
+    1: 'ax = imm;', 0: 'ax = bp + 4 * imm;',
+    13: 'sp = sp - 4; st = 1; ma = sp; mv = ax;',
+    9: 'ax = ' + RD + 'ax);',
+    11: 'ma = ' + RD + 'sp); sp = sp + 4; st = 1; mv = ax;',
+    2: 'pc = imm;', 4: 'if (ax == 0) { pc = imm; }', 5: 'if (ax != 0) { pc = imm; }',
+    3: 'sp = sp - 4; st = 1; ma = sp; mv = pc; pc = imm;',
+    6: 'sp = sp - 4; st = 1; ma = sp; mv = bp; bp = sp; sp = sp - 4 * imm;',
+    7: 'sp = sp + 4 * imm;',
+    8: 'sp = bp; bp = ' + RD + 'sp); pc = ' + RD + 'sp + 4); sp = sp + 8;',
+    14: POPT + 'ax = t | ax;', 15: POPT + 'ax = t ^ ax;', 16: POPT + 'ax = t & ax;',
+    23: POPT + 'ax = t << ax;', 24: POPT + 'ax = t >> ax;',
+    25: POPT + 'ax = t + ax;', 26: POPT + 'ax = t - ax;', 27: POPT + 'ax = t * ax;',
+    28: POPT + 'if (ax == 0) { ax = 0; } else { ax = t / ax; }',
+    29: POPT + 'if (ax == 0) { ax = 0; } else { ax = t % ax; }',
+}
+for _k, _o in {17: '==', 18: '!=', 19: '<', 20: '>', 21: '<=', 22: '>='}.items():
+    BODIES[_k] = POPT + f'r = 0; if (t {_o} ax) {{ r = 1; }} ax = r;'
+NOOP = {38, 39}          # HALT / NOP: default next state (pc + 1)
+
+
+def dispatch(ops=None):
+    """if/else chain over the datapath bodies; ops=None -> every op this emulator knows."""
+    keys = [k for k in BODIES if ops is None or k in ops]
+    out = '{ }'
+    for k in reversed(keys):
+        out = f'if (op == {k}) {{ {BODIES[k]} }} else {{ {out} }}'
+    return '    ' + out
+
+
 _C_BODY = r"""
 int tok(int *c, int i) {
     int w; int d;
@@ -130,40 +163,7 @@ int step(int *c, int *ops, int nrows, int fs, int nfr, int n) {
     p = fetch_row(c, nrows, pc);
     op = tok(c, p + 3) - 266; imm = word(c, p + 4);
     pc = pc + 1; st = 0; ma = 0; mv = 0;
-    if (op == 1) { ax = imm; }
-    else { if (op == 0) { ax = bp + 4 * imm; }
-    else { if (op == 13) { sp = sp - 4; st = 1; ma = sp; mv = ax; }
-    else { if (op == 9) { ax = rd_word(c, ops, fs, nfr, ax); }
-    else { if (op == 11) { ma = rd_word(c, ops, fs, nfr, sp); sp = sp + 4; st = 1; mv = ax; }
-    else { if (op == 2) { pc = imm; }
-    else { if (op == 4) { if (ax == 0) { pc = imm; } }
-    else { if (op == 5) { if (ax != 0) { pc = imm; } }
-    else { if (op == 3) { sp = sp - 4; st = 1; ma = sp; mv = pc; pc = imm; }
-    else { if (op == 6) { sp = sp - 4; st = 1; ma = sp; mv = bp; bp = sp; sp = sp - 4 * imm; }
-    else { if (op == 7) { sp = sp + 4 * imm; }
-    else { if (op == 8) { sp = bp; bp = rd_word(c, ops, fs, nfr, sp);
-                          pc = rd_word(c, ops, fs, nfr, sp + 4); sp = sp + 8; }
-    else { if (op >= 14) { if (op <= 29) {
-        t = rd_word(c, ops, fs, nfr, sp); sp = sp + 4;
-        if (op == 14) { ax = t | ax; }
-        if (op == 15) { ax = t ^ ax; }
-        if (op == 16) { ax = t & ax; }
-        if (op == 23) { ax = t << ax; }
-        if (op == 24) { ax = t >> ax; }
-        if (op == 25) { ax = t + ax; }
-        if (op == 26) { ax = t - ax; }
-        if (op == 27) { ax = t * ax; }
-        if (op == 28) { if (ax == 0) { ax = 0; } else { ax = t / ax; } }
-        if (op == 29) { if (ax == 0) { ax = 0; } else { ax = t % ax; } }
-        if (op >= 17) { if (op <= 22) { r = 0;
-            if (op == 17) { if (t == ax) { r = 1; } }
-            if (op == 18) { if (t != ax) { r = 1; } }
-            if (op == 19) { if (t < ax) { r = 1; } }
-            if (op == 20) { if (t > ax) { r = 1; } }
-            if (op == 21) { if (t <= ax) { r = 1; } }
-            if (op == 22) { if (t >= ax) { r = 1; } }
-            ax = r; } }
-    } } } } } } } } } } } } } }
+%%DISPATCH%%
     put(c, n, 258); putword(c, n + 1, pc);
     put(c, n + 5, 259); putword(c, n + 6, ax);
     put(c, n + 10, 260); putword(c, n + 11, sp);
@@ -185,13 +185,14 @@ int step(int *c, int *ops, int nrows, int fs, int nfr, int n) {
 OPS_BASE = 0x00180000          # op of each emitted frame (fetched through its predecessor's PC)
 
 
-def emulator_source(prompt_ids, n_instructions, max_frames, ctx_base=CTX_BASE, ops_base=OPS_BASE):
+def emulator_source(prompt_ids, n_instructions, max_frames, ctx_base=CTX_BASE, ops_base=OPS_BASE,
+                    ops=None):
     """C source: loads the prompt (packed), then emits frames until HALT or max_frames.
     Returns the number of tokens in its final context (exit code)."""
     words = pack_tokens(prompt_ids)
     load = '\n'.join(f'    c[{i}] = {w};' for i, w in enumerate(words) if w)
     fs = len(prompt_ids) - 35                     # seed frame start
-    return _C_BODY + f"""
+    return _C_BODY.replace('%%DISPATCH%%', dispatch(ops)) + f"""
 int main() {{
     int *c; int *ops; int n; int nfr; int k;
     c = {ctx_base}; ops = {ops_base}; ops[0] = 0 - 1;

@@ -41,6 +41,8 @@ def main():
     ap.add_argument('--S', type=int, default=140)
     ap.add_argument('--context-budget', type=int, default=11000)
     ap.add_argument('--max-steps', type=int, default=2_000_000)
+    ap.add_argument('--ops', default='target', choices=['target', 'full'],
+                    help="datapath bodies compiled in: the target program's opcodes, or all 27")
     ap.add_argument('--prefill-chunk', type=int, default=512)
     ap.add_argument('--plan', action='store_true')
     ap.add_argument('--output', type=Path)
@@ -52,14 +54,15 @@ def main():
     isa = V.isa
     P = [isa.Instr(getattr(isa, o), i) for o, i in TARGETS[a.target]]
     p_prompt, p_expected, p_ref = FQ.draft(A, V, P, 1000)
-    src = O.emulator_source(p_prompt, len(P), 64)
+    ops = None if a.ops == 'full' else {int(i.op) for i in P}
+    src = O.emulator_source(p_prompt, len(P), 64, ops=ops)
     E = R.compile_standalone(V, src)
     e_prompt, e_expected, e_ref = FQ.draft(A, V, E, a.max_steps)
     mem = {}
     for st in e_ref['trace']:
         if st['mrow'] is not None:
             mem[st['mrow'][0]] = st['mrow'][1]
-    plan = dict(target=a.target, target_program=TARGETS[a.target], target_steps=p_ref['steps'],
+    plan = dict(target=a.target, ops=a.ops, target_program=TARGETS[a.target], target_steps=p_ref['steps'],
                 target_prompt_tokens=len(p_prompt), target_stream_tokens=len(p_expected),
                 emulator_instructions=len(E), emulator_prompt_tokens=len(e_prompt),
                 emulator_ref_status=e_ref['status'], emulator_steps=e_ref['steps'],
