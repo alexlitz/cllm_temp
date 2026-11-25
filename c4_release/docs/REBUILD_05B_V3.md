@@ -9,7 +9,30 @@ head. Opt-in: `autonomous_qwen05b_divmod_endpark.build(version=3)` (default stay
 
 ## Short answer
 
-__SHORT__
+* **The age limit is gone, by construction and by proof.** v3 changes 16 weights of the L22
+  memory-CAM head: the recency lane's quadrature, its gain and the sink level. All three are
+  derived from G, θ₂₃ and the 32,767 horizon (§2). A live exact-match key now wins at **every age
+  and every query position up to 32,767**. This is PROVEN exhaustively in both the real-arithmetic
+  and the fp32 any-summation-order tiers (16 shards each). v2 stopped at age 11,956 / 11,121.
+  Zero reads stay guaranteed through the per-frame END sink.
+* **The six rec_fib programs that needed compaction run exact without it** on the CPU lean
+  runner. 727/730/735/741/749 reach position 26,136; v2 was wrong at 16,086 and 15,596. GPU gate
+  rows are in §5.
+* **Latest-write-wins at small gaps.**
+  * Proven for gaps ≥ 50 (real) and ≥ 7,000 (any order), the same as v2 once v2 is measured
+    correctly.
+  * A **proof-model impossibility** (§4): no recency construction on this head can certify
+    gaps below 29 (real) or 3,277 (any order) together with full-horizon reads.
+  * The 11-token gaps that occur therefore stay battery-only.
+* **A soundness bug in the v2 latest-wins proof** was found and fixed. The suffix log-sum-exp
+  underflowed, which made (b) vacuous past ~770 tokens. v2's robust "≥ 1,400" is really ≥ 7,000.
+* **KV eviction** was re-proven on v3. Store keys are no longer age-droppable, which is the
+  correctness change itself.
+* **The I/O wrapper** builds and gates on v3.
+* **Package**: __PKGSTATE__
+* **Still open, not caused by v3:** the divide's L21 decoder bank is not exact under adversarial
+  summation orders (proof/complete-all counterexample, localised in §5). Fixing it needs a
+  divide redesign.
 
 ## 1. Weights
 
@@ -159,7 +182,41 @@ Chaining (b) ⌊32,766/g⌋ times and closing with (a) gives the condition
 
 ## 5. Gates (v3 sha256 8cbf4668; every emitted token compared with the reference VM)
 
-__GATES__
+Weights label: runs before the −0.0 fix report `8cbf4668`; the sparse arrays are identical to
+`664819cd` (§1). Outputs are in `~/c4_runs/v3_memhead/gates/`.
+
+| gate | CPU | GPU |
+|---|---|---|
+| **the 6 age-limit programs, no compaction** (lean runner) | **6/6 exact**: 727, 730, 735, 741, 749 to position 26,136 (25,796 tokens each); 746 to 16,056 (15,716 tokens). v2 was wrong at 16,086 / 15,596 | in the GPU 1,096 long-lane run and the package literal-loop run (rows below; status at hand-off) |
+| 464 former step-2 failures (`run_vm_divmod_battery`) | **464/464** | **464/464** |
+| fresh DIV/MOD battery, seed 20261125, 5,200 | 2,048/2,048 so far (4 slices, running, 0 failures) | **5,200/5,200** |
+| `pshgap` 35 / 100 / 500 | **exact / exact / exact** (lean) | exact / exact / exact (package literal loop) |
+| > 30,000 tokens, no compaction: `loop_sum:37` (31,254), `loop_mix:19` (31,790), `loop_sum:38` (32,094) | **3/3 exact** (lean) | package literal loop: running |
+| corpus88 (lean lanes) | — | **88/88**, 130,218 tokens (CUDA graph) |
+| 1,096 corpus, prompt+trace ≤ 32,768, no compaction | shards 0–2: **408/408** so far (8 shards, running) | **1,053/1,053** (≤ 9k-token programs); long programs (35, including the six above) running |
+| package `test_smoke` + `test_slow` (staged v3 package, literal loop) | **6 passed** (corpus sample deselected, as for v2) | queued after the literal-loop run |
+| A5 summation order (34-program divmod gate, teacher-forced; `05bstep-coo-locate-v3`) | **CSR 0, COO 0, reversed COO 0 of 6,089** | — |
+| real-model dupgap battery (`05b-compaction-real-dupgap-v3`) | pass | — |
+| KV eviction: rec_fib 727, drop mode, no compaction | exact (§6) | — |
+| I/O wrapper on v3 | see §7 | — |
+
+**Known open, unchanged from v2: adversarial summation order inside the divide.**
+proof/complete-all found `mod_below` / `mod_high` emit a wrong token at trace position 111 when
+every matrix is summed sequentially with the positive terms first, or the negative terms first
+(`ca-cif-ordercex-divgate-{posfirst,negfirst}`, on v2).
+
+* Localised with `analysis/rebuild_05b_v3/order_localize.py`: **L21.down_proj alone** reproduces
+  it, on v2 and on v3. That matrix is decoder_big's `high` bank: floor(limb/256) via 255 paired-SiLU
+  steps.
+* Derived cause: every ON unit outputs a multiple of the gate's quarter-offset grid. Σ|unit
+  outputs| per row reaches 6.7e7 grid units at limb 65,535, 3.98 × 2^24, so an adversarial
+  partial sum leaves the fp32 grid. The big-divisor stage-1 borrow rows reach 3.75 × 2^24; that
+  is CIF's L3 lane-141 value difference.
+* CSR, COO, reversed-COO and the GPU orders pass (row above).
+* A fix needs Σ|outputs| ≤ 2^24 grid on every divide down-projection row: split rows across ≥ 4
+  channels, or a hierarchical nibble decode (+1 layer). That redesigns the divide's channel and
+  layer plan, so it is not part of v3 (a separate candidate).
+* v3 changes only L22 q/k, so these counterexample programs behave identically on v2 and v3.
 
 ## 6. KV eviction on v3
 
@@ -229,7 +286,7 @@ FEATURE_MATRIX, 0.5B column (replaces the v2 "Remaining limit" sentence):
 > re-derived (docs/REBUILD_05B_V3.md). A stored value is now proven readable at **every age up to
 > 32,767 tokens**, at every query position, in both the real and the fp32 any-order tier. The
 > six deep-recursion corpus programs that needed compaction under v1/v2 (rec_fib 727/730/735/741/
-> 746/749) run exact without it. Latest-write-wins is proven for duplicate gaps ≥ 50 tokens
+> 746/749) run exact without it (CPU lean runner 6/6, measured; GPU: see §5). Latest-write-wins is proven for duplicate gaps ≥ 50 tokens
 > (real) / ≥ 7,000 (any order). Gaps of 11–49 tokens remain battery-only, and a proof-model
 > bound shows no recency construction on this head can certify them together with full-horizon
 > reads.
