@@ -40,16 +40,17 @@ FRAME = 35
 
 class GroupCache:
     def __init__(self, nk, nv, device, dtype, cap=256):
+        self.Kp = torch.zeros(cap, HD, dtype=dtype, device=device)   # pre-RoPE key (for rebasing)
         self.K = torch.zeros(cap, nk, dtype=dtype, device=device)
         self.V = torch.zeros(cap, nv, dtype=dtype, device=device)
         self.rows = np.zeros(cap, dtype=np.int64)
         self.n = 0
 
-    def append(self, k, v, rows):
+    def append(self, k, v, rows, kp=None):
         m = k.shape[0]
         if self.n + m > self.K.shape[0]:
             cap = max(2 * self.K.shape[0], self.n + m)
-            for name in ('K', 'V'):
+            for name in ('K', 'V', 'Kp'):
                 old = getattr(self, name)
                 new = old.new_zeros(cap, old.shape[1])
                 new[:self.n] = old[:self.n]
@@ -58,6 +59,8 @@ class GroupCache:
             r[:self.n] = self.rows[:self.n]
             self.rows = r
         self.K[self.n:self.n + m] = k
+        if kp is not None:
+            self.Kp[self.n:self.n + m] = kp
         self.V[self.n:self.n + m] = v
         self.rows[self.n:self.n + m] = rows
         self.n += m
@@ -69,6 +72,7 @@ class GroupCache:
         t = torch.from_numpy(idx).to(self.K.device)
         m = len(idx)
         self.K[:m] = self.K.index_select(0, t)
+        self.Kp[:m] = self.Kp.index_select(0, t)
         self.V[:m] = self.V.index_select(0, t)
         self.rows[:m] = self.rows[idx]
         dropped = self.n - m
@@ -82,6 +86,8 @@ class BoundedVM:
         self.evict_on, self.jump, self.w_tail, self.every = evict, jump, w_tail, every
         self.T_MST = A.T_MST
         self.record = None
+        self.rebase_above = 0        # rebase when a frame ends above this position (0 = never)
+        self.rebase_to = 0
         self.bos_early = False      # option: evict BOS (and the policy's prompt rows) right after the prefill
 
     # ------------------------------------------------------------------ state
@@ -99,11 +105,36 @@ class BoundedVM:
         self.key_addr = {}                          # registered key row -> byte address
         self.dead_keys = set()
         self.frames_done = 0
+        self.base = 0
+        self.rebases = 0
         self.max_cached = 0
         self.timeline = []
 
     def position(self, t):
-        return t + (self.jump if t >= self.seed0 else 0)
+        return t + (self.jump if t >= self.seed0 else 0) - self.base
+
+    def rebase(self, delta):
+        """Shift the position origin by `delta`: every cached key is re-rotated from its stored
+        pre-RoPE value at (its position - delta), exactly as the stock forward would rotate it had the
+        run started `delta` positions earlier; new tokens get positions - delta.  Relative distances
+        are unchanged, so in exact arithmetic nothing changes; in fp32 every angle is now computed at a
+        smaller |position|.  (A host-side RoPE application to the model's own keys.)"""
+        vm = self.vm
+        self.base += delta
+        self.rebases += 1
+        for L, ly in enumerate(vm.layers):
+            for g in range(NKV):
+                c = self.caches[L][g]
+                if c.n == 0:
+                    continue
+                pos = torch.tensor([float(self.position(int(t))) for t in c.rows[:c.n]], dtype=torch.float32,
+                                   device=vm.device)
+                fr = pos[:, None] * vm.inv_freq[None, :]
+                emb = torch.cat((fr, fr), dim=-1)
+                cs, sn = emb.cos().to(vm.dtype), emb.sin().to(vm.dtype)
+                t = c.Kp[:c.n]
+                half = torch.cat((-t[..., HD // 2:], t[..., :HD // 2]), dim=-1)
+                c.K[:c.n] = ((t * cs) + (half * sn)).index_select(-1, ly['kd'][g]) * vm.sf
 
     def cached_rows(self):
         return sum(c.n for lay in self.caches for c in lay)
@@ -133,12 +164,14 @@ class BoundedVM:
             h = vm.rms(x, ly['ln1'])
             nh, nq = len(ly['heads']), ly['nq']
             qkv = ly['qkv'](h)
-            k = rope(qkv[:, nq:nq + NKV * HD].reshape(S, NKV, HD).transpose(0, 1))     # [2,S,HD]
+            kpre = qkv[:, nq:nq + NKV * HD]
+            k = rope(kpre.reshape(S, NKV, HD).transpose(0, 1))     # [2,S,HD]
             v = qkv[:, nq + NKV * HD:].reshape(S, NKV, HD).transpose(0, 1)
             for g in range(NKV):
                 kd, vd = ly['kd'][g], ly['vd'][g]
                 if len(kd) or len(vd):
-                    self.caches[L][g].append(k[g].index_select(-1, kd) * vm.sf, v[g].index_select(-1, vd), rows)
+                    self.caches[L][g].append(k[g].index_select(-1, kd) * vm.sf, v[g].index_select(-1, vd), rows,
+                                             kp=kpre[:, g * HD:(g + 1) * HD])
             if nh:
                 q = rope(qkv[:, :nq].reshape(S, nh, HD).transpose(0, 1))              # [nh,S,HD]
                 a = vm._z(S, nh, HD)
@@ -293,6 +326,8 @@ class BoundedVM:
             if self.evict_on:
                 self.evict()
                 self.check_invariant()
+            if self.rebase_above and self.position(t) > self.rebase_above:
+                self.rebase(self.position(t) - self.rebase_to)
             cr = self.cached_rows()
             self.max_cached = max(self.max_cached, cr)
             if log_every and self.frames_done % log_every == 0:
@@ -309,6 +344,8 @@ class BoundedVM:
         if self.jump:
             self.forward(prompt[:self.seed0])
             self.evict(late=True)
+            if self.rebase_above and self.jump > self.rebase_above:
+                self.rebase(self.jump - self.rebase_to)
             out = [self.forward(prompt[self.seed0:])]
         else:
             out = [self.forward(prompt)]

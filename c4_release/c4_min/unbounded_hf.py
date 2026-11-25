@@ -26,6 +26,7 @@ class HFBounded(UB.BoundedVM):
         self.T_MST = A.T_MST
         self.record = None
         self.bos_early = False
+        self.rebase_above, self.rebase_to = 0, 0
         self.device = next(model.parameters()).device
 
     def reset(self, prompt, code):
@@ -38,6 +39,7 @@ class HFBounded(UB.BoundedVM):
         self.rows = [np.zeros(0, np.int64) for _ in range(self.model.config.num_hidden_layers)]
         self.tokens, self.latest, self.dead_keys, self.key_addr = [], {}, set(), {}
         self.frames_done, self.max_cached, self.timeline = 0, 0, []
+        self.base, self.rebases = 0, 0
 
     @torch.no_grad()
     def forward(self, ids, all_positions=False):
