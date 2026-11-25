@@ -1,0 +1,20 @@
+200 text/html dc4b3c42151e7a468cab5ec2297f1890	 canonical.html
+200 application/javascript 0f768192748e0a6a615a887d9b0c5100	 worker.js
+200 application/javascript 11891f5ca8a9a8d4e6b3c283c620c143	 pipeline.js
+200 application/javascript 7a8812e56139877ba18a0efa0e05046d	 verifier.js
+200 application/javascript e1c48e53ea820b0ba23ee6e62d20a3a8	 fp64_step.js
+200 application/javascript c5b1387dcce30f925284d59ad21eefd6	 draft.js
+200 application/javascript 66e8e7ceb2cf460d45439dc1fe8eb317	 doom_io.js
+200 application/javascript d5191d8d9ecd4fac521708f191fc08ec	 mem.js
+200 application/javascript 0261cf205df248e992f16c456ad8f4cf	 program.js
+200 application/javascript a097d548abf8af1f5fabeebec72a2a89	 sha256.js
+200 application/json c2d5a29b8f85c8d96802f723a0e9209d	 playpal.json
+200 application/octet-stream 2bb59eeab898a980d4320e34da3c90ce	 doom_title.c4img
+200 application/octet-stream 22fadb1e8f8106cc8e265f9c52676aa1	 doom_interactive_level32.c4img
+200 application/json 959038bd6b22fa603ef472af8cbc67f3	 doom_interactive_level32_ref.json
+200 application/octet-stream f0cefca49926d00903cf57551d901abe	 doom1.wad
+public 401 /doom/canonical/canonical.html
+public 401 /doom/
+public 401 /doom/webgpu.html
+allowlist 200 /doom/
+allowlist 200 /doom/webgpu.html

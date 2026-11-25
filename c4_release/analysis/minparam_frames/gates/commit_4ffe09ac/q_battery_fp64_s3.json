@@ -1,0 +1,8 @@
+{
+ "kind": "fp64",
+ "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4",
+ "n_cases": 330,
+ "passed": 330,
+ "fails": [],
+ "wall_s": 301.5634095668793
+}

@@ -1,0 +1,84 @@
+[
+ {
+  "machine": "fp64",
+  "program": "loop_global",
+  "steps": 243,
+  "accepted": 243,
+  "reads": 384,
+  "memo_hits": 128,
+  "hit_mismatch": 0,
+  "dead_query_checks": 128,
+  "violations": [],
+  "n_violations": 0,
+  "ok": true
+ },
+ {
+  "machine": "fp64",
+  "program": "calls_alu",
+  "steps": 468,
+  "accepted": 468,
+  "reads": 768,
+  "memo_hits": 256,
+  "hit_mismatch": 0,
+  "dead_query_checks": 256,
+  "violations": [],
+  "n_violations": 0,
+  "ok": true
+ },
+ {
+  "machine": "fp64",
+  "program": "arrays",
+  "steps": 500,
+  "accepted": 500,
+  "reads": 768,
+  "memo_hits": 256,
+  "hit_mismatch": 0,
+  "dead_query_checks": 256,
+  "violations": [],
+  "n_violations": 0,
+  "ok": true
+ },
+ {
+  "machine": "fp32",
+  "program": "loop_global",
+  "steps": 243,
+  "accepted": 243,
+  "reads": 256,
+  "memo_hits": 0,
+  "hit_mismatch": 0,
+  "dead_query_checks": 0,
+  "violations": [],
+  "n_violations": 0,
+  "ok": true
+ },
+ {
+  "machine": "fp32",
+  "program": "calls_alu",
+  "steps": 468,
+  "accepted": 468,
+  "reads": 512,
+  "memo_hits": 0,
+  "hit_mismatch": 0,
+  "dead_query_checks": 0,
+  "violations": [],
+  "n_violations": 0,
+  "ok": true
+ },
+ {
+  "machine": "fp32",
+  "program": "arrays",
+  "steps": 500,
+  "accepted": 500,
+  "reads": 512,
+  "memo_hits": 0,
+  "hit_mismatch": 0,
+  "dead_query_checks": 0,
+  "violations": [],
+  "n_violations": 0,
+  "ok": true
+ },
+ {
+  "r5_fp64_ok": true,
+  "violations": {}
+ }
+]

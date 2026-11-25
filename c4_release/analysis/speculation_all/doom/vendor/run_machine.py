@@ -26,8 +26,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/"
-                   "speculation-all/hf_release/c4-vm-minflop")
+# package path: C4_FP64_PKG overrides (fix/fp64-horizon; the original value pointed at
+# the since-removed speculation-all worktree's copy of hf_release/c4-vm-minflop)
+sys.path.insert(0, os.environ.get(
+    "C4_FP64_PKG", os.path.abspath(os.path.join(HERE, *[".."] * 5, "hf_release", "c4-vm-minflop"))))
 
 from translate import translate_doom  # noqa: E402
 import m2_probe  # noqa: E402

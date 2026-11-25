@@ -52,6 +52,28 @@ import common as C                # noqa: E402  (doom_indefinite/common.py)
 MASK = 0xFFFFFFFF
 READ, PRTF, PUTCHAR = C.READ, C.PRTF, C.PUTCHAR
 HEX = frozenset(b"0123456789abcdef")
+_HEXDIG = b"0123456789abcdefABCDEF"
+_FROMHEX_WS = frozenset(b"\t\n\x0b\x0c\r ")      # what bytes.fromhex skips between pairs
+
+
+def fromhex_step(hx, seg):
+    """Incremental validity of ``bytes.fromhex(line.decode("ascii"))`` over a line fed in
+    pieces.  hx: 0 = expecting the first digit of a pair (whitespace allowed), 1 =
+    expecting the second digit, 2 = already invalid (fromhex / the ascii decode raises).
+    The line is valid iff the final state is 0.  (Grammar measured on CPython: ASCII
+    whitespace 9-13 and 32 only between pairs; any other byte, incl. non-ASCII, raises.)"""
+    if hx == 2 or not seg:
+        return hx
+    if not seg.translate(None, _HEXDIG):              # pure hex digits: parity only
+        return (hx + len(seg)) & 1
+    for c in seg:
+        if c in _HEXDIG:
+            hx ^= 1
+        elif c in _FROMHEX_WS and hx == 0:
+            continue
+        else:
+            return 2
+    return hx
 
 
 # --------------------------------------------------------------------------- #
@@ -61,8 +83,12 @@ class LiteHost:
     def __init__(self, st=None, loop_script=True):
         self.loop_script = loop_script
         if st is None:
-            st = (C.batch_for_frame(0, loop_script), b"", 0, 0, 0, b"", b"")
-        (p, o, self.frames, self.stdin_reads, self.line_len, pre, tail) = st
+            st = (C.batch_for_frame(0, loop_script), b"", 0, 0, 0, b"", b"", 0)
+        if len(st) == 7:            # pre-fix seam state (no fromhex state): only exact if
+            if st[4] != len(st[5]):  # the whole current line is still in the prefix
+                raise ValueError("7-tuple LiteHost state without fromhex state mid-line")
+            st = tuple(st) + (fromhex_step(0, bytes(st[5])),)
+        (p, o, self.frames, self.stdin_reads, self.line_len, pre, tail, self.hx) = st
         self.pending, self.owed = bytearray(p), bytearray(o)
         self.prefix, self.tail = bytearray(pre), bytes(tail)
         self.seen = 0                      # index into the executor's stdout buffer
@@ -76,6 +102,12 @@ class LiteHost:
         return chunk
 
     def after_output(self, buf):           # == common.Host.after_output (frame events)
+        """Frame events of common.Host.after_output, including its failure: Host decodes a
+        frame-shaped line with ``bytes.fromhex(line.decode("ascii"))`` and RAISES on a
+        line that is not valid hex (the serial run aborts); this raises the same
+        ValueError (proof job ca-verify-e1m1-fromhex-cex; regression
+        analysis/speculation_all/soundness_regress/fromhex.py).  ``hx`` (the incremental
+        fromhex state of the current line) is part of the seam state."""
         data = self.tail + bytes(buf[self.seen:])
         self.seen = len(buf)
         self.tail = b""
@@ -86,19 +118,24 @@ class LiteHost:
             if len(self.prefix) < 64:
                 self.prefix += seg[:64 - len(self.prefix)]
             self.line_len += len(seg)
+            self.hx = fromhex_step(self.hx, seg)
             if nl < 0:
                 return
             if self.line_len >= 100000 and all(c in HEX for c in self.prefix[:64]):
+                if self.hx != 0:
+                    raise ValueError("frame-shaped line is not valid hex: the serial "
+                                     "common.Host.after_output raises (bytes.fromhex)")
                 self.frames += 1
                 self.owed += C.batch_for_frame(self.frames, self.loop_script)
             self.line_len = 0
             self.prefix = bytearray()
+            self.hx = 0
             i = nl + 1
 
     def state(self, buf):
         return (bytes(self.pending), bytes(self.owed), int(self.frames),
                 int(self.stdin_reads), int(self.line_len), bytes(self.prefix),
-                self.tail + bytes(buf[self.seen:]))
+                self.tail + bytes(buf[self.seen:]), int(self.hx))
 
 
 # --------------------------------------------------------------------------- #
@@ -143,7 +180,7 @@ def make_draft(tcode, data, stack_top):
 
 
 def draft_ext(dr):
-    return (tuple(sorted((int(fd), os.path.basename(f.name), int(f.tell()))
+    return (tuple(sorted((int(fd), DV.fd_path(f), int(f.tell()))
                          for fd, f in dr.files.items())), int(dr.next_fd),
             dr.host.state(dr.stdout))
 
@@ -186,7 +223,7 @@ class E1LaneVerifier(DV.LaneVerifier):
 
     @staticmethod
     def _io_ext(io):
-        fds = tuple(sorted((int(fd), os.path.basename(f.name), int(f.tell()))
+        fds = tuple(sorted((int(fd), DV.fd_path(f), int(f.tell()))
                            for fd, f in io._doom_fds.items()))
         return (fds, int(io._next_fd), io._host.state(io.stdout))
 

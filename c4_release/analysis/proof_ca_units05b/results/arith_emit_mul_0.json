@@ -1,0 +1,27 @@
+{
+ "op": "mul",
+ "byte": 0,
+ "contexts": [
+  {
+   "context": 0,
+   "row": 93,
+   "own": 259,
+   "eta": 0.015361080102245085,
+   "sens_max": 8.000000053252371,
+   "min_margin": 15019592.0,
+   "max_box_violation": -0.001,
+   "bad": []
+  },
+  {
+   "context": 1,
+   "row": 93,
+   "own": 259,
+   "eta": 0.015361080102245085,
+   "sens_max": 8.000000053252371,
+   "min_margin": 14974968.0,
+   "max_box_violation": -0.001,
+   "bad": []
+  }
+ ],
+ "up_units": 32
+}

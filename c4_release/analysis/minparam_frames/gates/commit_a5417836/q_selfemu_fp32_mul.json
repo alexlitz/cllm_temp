@@ -1,0 +1,21 @@
+{
+ "kind": "fp32",
+ "which": "alu:mul",
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "guest_instructions": 19,
+ "guest_steps": 17,
+ "guest_exit": 83810205,
+ "emulator_instructions": 635,
+ "emulator_steps": 1935,
+ "emulator_exit_reference": 83810205,
+ "expected_exit": 83810205,
+ "prompt_tokens": 5117,
+ "emitted_tokens": 67726,
+ "token_exact": true,
+ "first_bad": null,
+ "decode_s": 328.01977397874,
+ "prefill_s": 14.529508262872696,
+ "wall_s": 342.6392068862915,
+ "stream_sha256": "34204ee43418ba2a78193f5bd76b7729793b1cecf1e7da1045ec1a77d9f75a49",
+ "pass": true
+}

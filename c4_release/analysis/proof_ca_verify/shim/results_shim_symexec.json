@@ -1,0 +1,108 @@
+{
+ "files": {
+  "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0bb1945dba251751/c4_release/analysis/speculation_all/doom/vendor/bytecam.py": "006c7dbbeb2b4e91ae49ab34a412e7061203b88d02ef702b80868a2c98036457",
+  "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a0bb1945dba251751/c4_release/c4_min/doom_minparam/bytecam.py": "7d16a33f869443e2980c5e4421fcfb95bac44f4a017c293faa8951536ac6aef7"
+ },
+ "obligations": {
+  "vendored/write_word/nowrap": {
+   "method": "write_word",
+   "domain": "nowrap",
+   "paths": 18,
+   "checks": 112,
+   "result": "unsat",
+   "expect": "unsat",
+   "seconds": 25.6
+  },
+  "fixed/write_word/full": {
+   "method": "write_word",
+   "domain": "full",
+   "paths": 14,
+   "checks": 88,
+   "result": "unsat",
+   "expect": "unsat",
+   "seconds": 13.1
+  },
+  "vendored/write_byte/nowrap": {
+   "method": "write_byte",
+   "domain": "nowrap",
+   "paths": 11,
+   "checks": 68,
+   "result": "unsat",
+   "expect": "unsat",
+   "seconds": 6.1
+  },
+  "fixed/write_byte/full": {
+   "method": "write_byte",
+   "domain": "full",
+   "paths": 7,
+   "checks": 44,
+   "result": "unsat",
+   "expect": "unsat",
+   "seconds": 2.4
+  },
+  "vendored/write_bytes/nowrap": {
+   "method": "write_bytes",
+   "domain": "nowrap",
+   "paths": 102,
+   "checks": 1373,
+   "result": "unsat",
+   "expect": "unsat",
+   "seconds": 450.8
+  },
+  "fixed/write_bytes/full": {
+   "method": "write_bytes",
+   "domain": "full",
+   "paths": 62,
+   "checks": 826,
+   "result": "unsat",
+   "expect": "unsat",
+   "seconds": 338.7
+  },
+  "vendored/write_word/full (EXPECT-SAT: D1 wrap, cited)": {
+   "method": "write_word",
+   "domain": "full",
+   "paths": 4,
+   "checks": 24,
+   "counterexample": {
+    "P0": "K(BitVec(64), True)",
+    "v": "0",
+    "a": "0",
+    "C0": "K(BitVec(64), 536870913)",
+    "c0": "4294967294",
+    "KS0": "K(BitVec(64), True)",
+    "M0": "Store(Store(Store(K(BitVec(64), 1), 4294967295, 0), 0, 0),\n      1,\n      32)"
+   },
+   "result": "sat",
+   "expect": "sat",
+   "seconds": 11.1
+  },
+  "mutant(a-2)/write_word/nowrap (EXPECT-SAT: negative control)": {
+   "method": "write_word",
+   "domain": "nowrap",
+   "paths": 11,
+   "checks": 68,
+   "counterexample": {
+    "P0": "K(BitVec(64), True)",
+    "v": "64",
+    "a": "116006910",
+    "C0": "K(BitVec(64), 10755081)",
+    "c0": "116006907",
+    "KS0": "K(BitVec(64), True)",
+    "M0": "Store(Store(Store(K(BitVec(64), 0), 116006909, 164),\n            116006908,\n            28),\n      116006907,\n      9)"
+   },
+   "result": "sat",
+   "expect": "sat",
+   "seconds": 34.6
+  },
+  "vendored/read/nowrap": {
+   "result": "unsat",
+   "expect": "unsat"
+  },
+  "fixed/read/full": {
+   "result": "unsat",
+   "expect": "unsat"
+  }
+ },
+ "wall_s": 882.5,
+ "verdict": "PROVEN"
+}

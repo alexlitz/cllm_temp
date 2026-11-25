@@ -1,10 +1,10 @@
-# llmvm campaign — goals, status, and the single source of truth (audited 2026-11-21 UTC)
+# llmvm campaign — goals, status, and the single source of truth (audited 2026-11-21 UTC; status table refreshed 2026-11-25)
 
 *[draft — pending review: shipped-runtime ledger corrections]*
 
 Everything measured; nothing projected. Cells/claims move only with a run behind them.
-Related docs: `FEATURE_MATRIX.md` (per-model matrix), `CANONICAL_MODELS.md` (the four +
-rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DIVIDE_05B.md`
+Related docs: `FEATURE_MATRIX.md` (per-model matrix), `CANONICAL_MODELS.md` (the three +
+rules), `STATE_OF_LLMVM_2026_11_25.md` (one-page summary), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DIVIDE_05B.md`
 (build playbooks). AI-written prose is tagged *\[draft — pending review\]*.
 
 ## The rules (user directives, standing)
@@ -19,16 +19,32 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 6. Vanilla implementations (stock Qwen2 code, mostly zeros) for each kept model.
 7. min-flop is the canonical basis; optimizations found elsewhere get translated back.
 
-## The canonical four + status vs the rules
+## The canonical three: status against the rules (2026-11-25) *[draft — AI-written, pending review]*
+
+Sources and footnotes are in `FEATURE_MATRIX.md`; per-claim status is in
+`STATUS_MAP_2026_11_25.md`. IN PROGRESS means an unmerged agent branch.
+
+| model | full ISA | self-host | self-emu | Doom | 35B frame | in-model divide | fits |
+|---|---|---|---|---|---|---|---|
+| llmvm-qwen2.5-0.5b (v2 `8306321d`) | yes, except I/O (I/O IN PROGRESS); corpus 1,096/1,096 | IN PROGRESS: one-liner + if/else exact (v2-reach, paging) | IN PROGRESS (code only) | not reachable yet (memory layout) | **yes** | radix-16 in frame; **not order-invariant** (REFUTED) | is the 0.5B config |
+| llmvm-fp64 | yes; composed step PROVEN (v2: no step bound) | **yes** | **A 7/7, depth 2, depth 3** | **boot→HALT verified in one process; E1M1 12/12** (fixed-verifier re-run pending) | IN PROGRESS (frame cells) | yes (log-sink); unsigned | static: ProtGPT3-MSA |
+| llmvm-fp32 | yes; composed step PROVEN for every number of steps | **yes** | **A 7/7, depth 2, depth 3** | IN PROGRESS: boot→HALT + E1M1 12/12 | IN PROGRESS (frame cells) | yes (long division); unsigned | static: APT3-275M |
+
+Next, in order: (1) the 0.5B divide redesign for order invariance, plus a memory-head pick (v3
+vs v2-reach) and the v3 package; (2) merge the 0.5B I/O and self-host branches; (3) 0.5B
+emulation; (4) owner decisions: HF uploads, the fp64 v2 swap; (5) fp32 Doom merge; (6) blog
+update. Detail: `COVERAGE_CHECKLIST.md` §G.
+
+## Historical status (audited 2026-11-21; kept for provenance, superseded by the table above)
 
 | model | self-host | self-emu | Doom | throughput | in-model Rq | 35B frame | fits |
 |---|---|---|---|---|---|---|---|
 | llmvm-qwen2.5-0.5b (canonical) | blocked on build | blocked on build | blocked on build | blocked on build | standalone 24L DIV/MOD: 61/61; strict-frame composition pending | measured token gates | is the 0.5B config |
 | llmvm-fp64 | **yes** (20.93M steps, 4-way) | ISA depth 2; **5/5 default own-forward programs passed** | **1M translated steps, PC/AX/SP/BP exact** (423/s); stdout lengths only | **793–810/s** CPU | yes (log-sink) | vanilla build TBD | ProtGPT3-MSA 21M +4 |
 | llmvm-fp32 | **yes** (19,815 steps, identical bytecode) | loop + **5 ALU programs**; **1 own-forward program passed**, battery still active | **100K transitions exact on audited registers/halt/stdout** (28.59/s) | **43.1–44.5/s** CPU | yes (long division) | vanilla build TBD | APT3-275M-Base +4 |
-| llmvm-qwen2-doom-gamelogic | blocked (overlay driver) | step-function microbenchmark evidence | logic decode-exact; **2.85 fps component-based estimate**, integrated frame unmeasured | 17.43 µs/host c4-step | yes | 46-nibble → 35B owed | none (136 L deep) |
+| llmvm-qwen2-doom-gamelogic (retired 11-23) | blocked (overlay driver) | step-function microbenchmark evidence | logic decode-exact; **2.85 fps component-based estimate**, integrated frame unmeasured | 17.43 µs/host c4-step | yes | 46-nibble → 35B owed | none (136 L deep) |
 
-## Goal list (ordered)
+## Goal list (ordered; text audited 2026-11-21, historical; see the 2026-11-25 table above)
 
 ### G1 — Autonomous 0.5B VM
 - **Frozen centered-parking composition (`b0e16c9b`, results `92014ee1`):
@@ -248,3 +264,9 @@ rules), `VARIANTS_INDEX.md` (lineages), `AUTONOMOUS_QWEN05B.md` / `AUTONOMOUS_DI
 - (2026-11-23) d3200 G4: the FULL forward (genuine driver) is also wrong on values above 0xFF — 11/19 synthetic, 37/76 real Doom operand states; the build fails the 32-bit rule and cannot have run Doom game logic byte-exact. Recommendation pending user decision: drop d3200 from the canonical four.
 
 - (2026-11-23) **d3200 removed from the canonical set** (user decision). Canonical models are now three: llmvm-qwen2.5-0.5b, llmvm-fp64, llmvm-fp32. G4 is closed as retired.
+
+- (2026-11-24/25) 0.5B v2 landed (a07f1a1f): step-2 fault fixed, 32,767 phase and fetch
+  horizon, END zero sinks, FMA-exact divide setup; corpus 1,096/1,096 (v1 package loop);
+  speculation on all three models; fp64 Doom boot→HALT in one verified process; fp64 v2 package
+  (SP/BP wrap); KV eviction; proof campaign `PROOF_COMPLETE_ALL.md`; verifier soundness fixes.
+  Divide order counterexample found (`ca-cif-ordercex-divgate-*`).

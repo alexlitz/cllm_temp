@@ -271,6 +271,37 @@ class Fp64WholeFullISAVM(FullISACleverVM):
                 vv = torch.full((B,), float(val & _MASK32), dtype=DT, device=self.device)
                 self.mem.write(a, vv, one)
 
+    # ---- POINTER-WRAP CELL on the SP/BP candidate channels (fix/fp64-horizon) ----
+    #   The reference (abi.ref_trace_compiler_abi, c4.c at 32-bit words) keeps SP
+    #   and BP as 32-bit words: every update is ``(...) & 0xFFFFFFFF``.  The
+    #   machine used to leave them as unbounded fp64 integers (congruent mod 2^32,
+    #   not equal), so an adversarial program (``ADJ -1; JMP 0``) walked SP past
+    #   2^53 and lost exactness at step 4,194,305.  This cell folds every SP/BP
+    #   candidate into [0, 2^32) with the SAME floor fold as every value channel
+    #   (fp_mask, base 2^32 = the shared value-fold constant, no new stored
+    #   constant): x - 2^32*floor(x/2^32), exact for |x| <= 2^53.  With SP, BP in
+    #   [0, 2^32) before a step, every candidate is in [-2^34-8, 2^32+2^34], so the
+    #   fold is exact and SP, BP stay in [0, 2^32) forever: no step horizon.  For
+    #   every state whose SP/BP never leave [0, 2^32) (all programs the gates
+    #   run) the fold is the identity, so behaviour there is unchanged.  Applied
+    #   to the candidates (not after the commit) so every caller of
+    #   ``_step_candidates`` -- CleverVM.step, the fused / graphed verify cells,
+    #   the Doom lane verifier -- gets the same wrapped next state.
+    @staticmethod
+    def _wrap_ptr_candidates(cands):
+        memo, out = {}, {}
+        for k, t in cands.items():
+            w = memo.get(id(t))
+            if w is None:
+                w = memo[id(t)] = fp_mask(t, _MASK32)
+            out[k] = w
+        return out
+
+    def _step_candidates(self, op_f, imm_f):
+        (nPC, nSP, nBP, nAX, wADDR, wVAL, wACT) = super()._step_candidates(op_f, imm_f)
+        return (nPC, self._wrap_ptr_candidates(nSP), self._wrap_ptr_candidates(nBP),
+                nAX, wADDR, wVAL, wACT)
+
     # ---- §653 LOG-SINK DIV/MOD (replaces the 32-round long division) ----
     def _divmod_candidates(self, v, d):
         """DIV = v // d, MOD = v % d via the §653 log-sink reciprocal (batched),

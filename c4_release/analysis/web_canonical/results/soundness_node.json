@@ -1,0 +1,87 @@
+{
+ "web": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/spec-verifier-fix/c4_release/analysis/web_canonical/web/",
+ "K": 4096,
+ "A_round_shape_replay": {
+  "round0": {
+   "claimed_n": 4096,
+   "honest_n": 8192,
+   "prefix": 0,
+   "why": {
+    "check": "C7_shape",
+    "seg": 0,
+    "step": 0
+   }
+  },
+  "round1": null,
+  "accepted_stream_first_divergent_step": null,
+  "ACCEPTS_NON_SERIAL": false
+ },
+ "B_unchecked_delta": {
+  "poisoned": {
+   "addr": 268435376,
+   "val": 209
+  },
+  "round0": {
+   "prefix": 0,
+   "n": 4096,
+   "why": {
+    "check": "C7_shape",
+    "seg": 0,
+    "step": 0
+   }
+  },
+  "round1_other_thread": null,
+  "accepted_stream_first_divergent_step": null,
+  "ACCEPTS_NON_SERIAL": false
+ },
+ "C_fromhex": {
+  "invalid_line": {
+   "draft_threw": "frame-shaped line is not valid hex (serial Host raises)",
+   "prefix": 2,
+   "n": 4,
+   "why": {
+    "check": "C4_io_error:frame-shaped line is not valid hex (serial Host raises)",
+    "seg": 0,
+    "step": 2
+   }
+  },
+  "valid_line": {
+   "draft_threw": null,
+   "prefix": 4,
+   "n": 4,
+   "why": null
+  },
+  "host_raises_on_nonhex_frame": true,
+  "frames_counted_after_nonhex_frame": 0,
+  "REJECTS_NONHEX_FRAME_STEP": true
+ },
+ "D_short_segment": {
+  "segLen": [
+   4096,
+   3
+  ],
+  "extra_bytes_claimed": 28,
+  "prefix": 4099,
+  "n": 4099,
+  "why": {
+   "check": "C3_seam_mem",
+   "seg": 1,
+   "step": 4099
+  },
+  "REJECTED": true
+ },
+ "E_fd_paths": {
+  "open_results": {
+   "doom1.wad": 3,
+   "./doom1.wad": 4,
+   "././doom1.wad": 5,
+   "sub/doom1.wad": 4294967295,
+   "../doom1.wad": 4294967295,
+   "/abs/doom1.wad": 4294967295,
+   "doom2.wad": 4294967295
+  },
+  "ext_after": "[[[3,\"doom1.wad\",0],[4,\"doom1.wad\",0],[5,\"doom1.wad\",0]],6,null]"
+ },
+ "G_fromhex_table_size": 111111,
+ "verdict": "PASS"
+}

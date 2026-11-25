@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-selfemu-d2-subneg",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (commit a5417836): depth-2 self-emulation of the subneg ALU program through the frame path; every token equals the 0.5B reference stream, exit equals the guest's",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-a5417836/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.selfemu --kind fp64 --which alu:subneg --out analysis/minparam_frames/q_selfemu_fp64_subneg.json",
+ "threads": 1,
+ "timeout_s": 1500,
+ "mem_gb": 3,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 depth-2 alu:subneg: emulator 635 instr, 1935 machine steps, 67726 tokens all equal to the 0.5B reference stream: True; exit 4294967294 (guest 4294967294); 285s",
+ "exit": 0,
+ "wall_s": 310.5,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-selfemu-d2-subneg.log",
+ "finished": "2026-11-24 19:31:38"
+}

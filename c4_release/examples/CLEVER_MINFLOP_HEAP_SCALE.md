@@ -22,15 +22,23 @@ Each memory read RESOLVES the query address to its exact latest-write-wins store
 host-side pointer/dict walk over the write log — `nibble_evict_schedule.resolve_load_rows`,
 O(1) `latest.get(addr)`, NOT a GPU softmax over the store) and DIRECT-GATHERS that ONE
 row's value into the residual value band via `W_v`/`W_o`. It touches **one row per lane
-regardless of S** → S-independent in TIME. This is byte-identical to the reference
-softmax1+ALiBi latest-write-wins CAM (the softmax winner IS the latest exact-address row;
-unwritten address → the +1 sink → ZFOD 0).
+regardless of S** → S-independent in TIME. On this battery it is byte-identical to the
+harness's comparison model, a softmax1+ALiBi latest-write-wins CAM.
+
+*[draft — AI-written, pending review]* What makes the min-param machines (llmvm-fp64 /
+llmvm-fp32) correct is the resolver's own code, not a softmax: an exact address match, the
+newest matching row taken by a hard select (latest-write-wins), and 0 when no row matches
+(zero-on-miss). The softmax1+ALiBi CAM is only the comparison model here. A literal
+softmax over the stored rows would not give these rules by itself: two writes of 5 then 7
+to one address would read back a blend, and a miss would return some other row's value
+instead of 0. (The token-stream llmvm-qwen2.5-0.5b keeps memory with attention; that is a
+different model.)
 
 ---
 
 ## 1. BYTE-EXACT at Doom heap scales (S ∈ {32K, 128K, 262K, 512K})
 
-The O(1) direct gather == the reference O(S) latest-write-wins softmax CAM, **L-inf = 0 at
+The O(1) direct gather == the harness's O(S) softmax1+ALiBi comparison CAM, **L-inf = 0 at
 every S**, for the whole battery (CPU, exactness is S-independent but re-verified at each S
 so the claim is measured at 262K/512K, not projected from 8K):
 
@@ -42,7 +50,8 @@ so the claim is measured at 262K/512K, not projected from 8K):
 | 524,288 | 0 | 0 | ✓ | ✓ / ✓ | ✓ | ✓ | **BYTE-EXACT** |
 
 * **hit** — every lane queries a stored address → exact value; nibble reconstruction exact.
-* **miss** — never-stored address → 0 (the softmax1 +1 sink), both paths.
+* **miss** — never-stored address → 0 on both paths: the direct path because the resolver
+  finds no row and returns 0; the comparison CAM through its softmax1 +1 sink.
 * **latest-write-wins** — two writes to the SAME address at different rows; the read returns
   the LATER row's value AND the resolver picks the highest (latest) row index. Byte-exact.
 * **STACK / FRAMEBUFFER** — see §3.

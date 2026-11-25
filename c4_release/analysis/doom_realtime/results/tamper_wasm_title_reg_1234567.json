@@ -1,0 +1,49 @@
+{
+ "what": "node worker_threads run of analysis/doom_realtime/web (WebAssembly draft + WebAssembly llmvm-fp64 step verifier, sound rule C0-C7)",
+ "draft": "wasm",
+ "mode": "title",
+ "workers": 3,
+ "K": 8192,
+ "S": 32,
+ "cells": "sel",
+ "tamper": "reg@1234567",
+ "drafted": 3000000,
+ "acceptedSteps": 1234567,
+ "allAccepted": false,
+ "rejected": {
+  "round": 4,
+  "acceptedSteps": 1234567,
+  "check": "C1_step_regs",
+  "seg": 22,
+  "step": 185991
+ },
+ "haltVerified": false,
+ "ioSteps": 10,
+ "stdoutBytes": 82,
+ "stdoutSha256": "16905207a43f2323b5f374673bf4f30a62710143482032bc1da48801a085cd2f",
+ "frames": [],
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 0,
+ "wallS": 0.898,
+ "pipelineWallS": 0.251496406,
+ "acceptedStepsPerS": 4908885.258582979,
+ "draftCpuS": 0.1861965200000002,
+ "textTail": "DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+ "host": {
+  "node": "v26.1.0",
+  "cpus": 64,
+  "loadavg": [
+   89.37,
+   95.4,
+   95.57
+  ],
+  "time": "2026-11-25T06:17:48.978Z"
+ },
+ "titleLineSha256": [],
+ "titleGate": {
+  "lineSha_2e883404": false,
+  "stdoutSha_f2a03561": false,
+  "haltVerified": false,
+  "steps_97552051": false
+ }
+}

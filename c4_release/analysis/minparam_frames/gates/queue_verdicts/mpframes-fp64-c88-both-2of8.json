@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-c88-both-2of8",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (build 4ffe09ac): 88-corpus shard 2/8, dense evaluator emits every token identical to the 0.5B reference frame stream, fast evaluator emits the same tokens with bit-identical residuals",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-4ffe09ac/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/queue_gate.py --corpus 88 --kind fp64 --mode both --shard 2/8 --out analysis/minparam_frames/q_c88_fp64_both_s2.json",
+ "threads": 1,
+ "timeout_s": 5400,
+ "mem_gb": 3,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 corpus88 shard 2/8 mode both: 11 pass, 0 unsupported, 0 fail; tokens 9496; fast==dense residuals 11; build 67c15c679dbf",
+ "exit": 0,
+ "wall_s": 241.5,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-c88-both-2of8.log",
+ "finished": "2026-11-24 20:01:11"
+}

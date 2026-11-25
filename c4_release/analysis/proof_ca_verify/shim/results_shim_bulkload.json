@@ -1,0 +1,34 @@
+{
+ "vendored extracted": {
+  "sha": "006c7dbbeb2b4e91ae49ab34a412e7061203b88d02ef702b80868a2c98036457",
+  "masked": false,
+  "last_init": "-1",
+  "lo": "max(base + o - 3, last + 1, 0)",
+  "r_lo": "lo",
+  "r_hi": "base + o + 1",
+  "last_upd": "base + o"
+ },
+ "vendored L0 last := base+o": "unsat",
+ "vendored L1 first nonzero byte of a page builds every window holding it": "unsat",
+ "vendored L2 later nonzero byte: loop cells + windows of the previous byte": "unsat",
+ "vendored _compose(c) == LE(bytes c..c+3) (nowrap, 2 paths)": "unsat",
+ "vendored MUTANT(o-2) L0 last := base+o": "unsat",
+ "vendored MUTANT(o-2) L1 first nonzero byte of a page builds every window holding it": "sat",
+ "vendored MUTANT(o-2) L2 later nonzero byte: loop cells + windows of the previous byte": "sat",
+ "fixed extracted": {
+  "sha": "7d16a33f869443e2980c5e4421fcfb95bac44f4a017c293faa8951536ac6aef7",
+  "masked": true,
+  "last_init": "base - 4",
+  "lo": "max(base + o - 3, last + 1)",
+  "r_lo": "lo",
+  "r_hi": "base + o + 1",
+  "last_upd": "base + o"
+ },
+ "fixed L0 last := base+o": "unsat",
+ "fixed L1 first nonzero byte of a page builds every window holding it": "unsat",
+ "fixed L2 later nonzero byte: loop cells + windows of the previous byte": "unsat",
+ "fixed _compose(c) == LE(bytes c..c+3) (full, 2 paths)": "unsat",
+ "fixed MUTANT(o-2) L0 last := base+o": "unsat",
+ "fixed MUTANT(o-2) L1 first nonzero byte of a page builds every window holding it": "sat",
+ "fixed MUTANT(o-2) L2 later nonzero byte: loop cells + windows of the previous byte": "sat"
+}

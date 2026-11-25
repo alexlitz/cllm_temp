@@ -1,0 +1,425 @@
+//! The UNTRUSTED draft: a plain integer interpreter of the translated Doom stream in the
+//! machine's ISA semantics, over plain bytes; port of web/draft.js.  Nothing it produces is
+//! trusted -- the verifier recomputes every step with the llmvm-fp64 step.
+//! *[draft -- AI-written, pending review]*
+
+use crate::fp64::Prog;
+use crate::io::{boot_ext, is_io_op, DoomIO, Files, InputLog, IoErr, IoMem};
+use crate::mem::{FlatMem, PagedMem};
+use crate::program::Img;
+use crate::Round;
+
+/// JS ToInt32
+#[inline(always)]
+pub fn to_int32(x: f64) -> i32 {
+    if !x.is_finite() {
+        return 0;
+    }
+    let t = x.trunc();
+    let m = t - 4294967296.0 * (t / 4294967296.0).floor();
+    (m as u64 as u32) as i32
+}
+#[inline(always)]
+fn u32f(x: f64) -> u32 {
+    // draft.js u32(): (x >>> 0) === x ? x : x - 2^32 floor(x / 2^32); then used as an index (ToUint32)
+    let m = x - 4294967296.0 * (x / 4294967296.0).floor();
+    if m.is_finite() {
+        m as u32
+    } else {
+        0
+    }
+}
+
+/// The draft's per-segment store set D_i, deduplicated at 4-byte-word granularity: the
+/// first store touching a word in a segment records all 4 byte addresses of that word (the
+/// values are read at the segment end).  Recording an address the segment did not change
+/// is harmless (its value is the base value; C3 accepts it).  Untrusted, like all of the
+/// draft.
+pub struct Delta {
+    pub addrs: Vec<u32>,
+    pub(crate) stamp: &'static mut [u32],
+    pub(crate) gen: u32,
+}
+impl Delta {
+    pub fn new(flat_len: usize) -> Delta {
+        let n = flat_len / 4 + 1;
+        let p = crate::mem::zeroed_region(4 * n) as *mut u32;
+        Delta { addrs: Vec::with_capacity(1 << 16), stamp: unsafe { std::slice::from_raw_parts_mut(p, n) }, gen: 1 }
+    }
+    #[inline(always)]
+    pub fn new_segment(&mut self) {
+        self.gen = self.gen.wrapping_add(1);
+        if self.gen == 0 {
+            self.stamp.iter_mut().for_each(|x| *x = 0);
+            self.gen = 1;
+        }
+    }
+    #[inline(always)]
+    fn mark(&mut self, w: usize) -> bool {
+        match self.stamp.get_mut(w) {
+            Some(s) => {
+                if *s != self.gen {
+                    *s = self.gen;
+                    let a = (w as u32) << 2;
+                    self.addrs.extend_from_slice(&[a, a + 1, a + 2, a + 3]);
+                }
+                true
+            }
+            None => false,
+        }
+    }
+    #[inline(always)]
+    pub fn touch_byte(&mut self, a: u32) {
+        if !self.mark((a >> 2) as usize) {
+            self.addrs.push(a);
+        }
+    }
+    #[inline(always)]
+    pub fn touch4(&mut self, a: u32) {
+        let w = (a >> 2) as usize;
+        if a <= 0xffff_fffc && w + 1 < self.stamp.len() {
+            self.mark(w);
+            if a & 3 != 0 {
+                self.mark(w + 1);
+            }
+        } else {
+            for i in 0..4u32 {
+                self.touch_byte(a.wrapping_add(i));
+            }
+        }
+    }
+}
+
+pub struct Draft {
+    pub prog: std::sync::Arc<Prog>,
+    pub imm32: Vec<i32>,
+    pub mem: FlatMem,
+    pub pc: u32,
+    pub ax: u32,
+    pub sp: u32,
+    pub bp: u32,
+    pub halted: bool,
+    pub io: DoomIO,
+    pub log: InputLog,
+    pub delta: Delta,
+    pub steps: u64,
+    /// optional AOT-compiled fast path for the same program (native only)
+    #[cfg(not(target_arch = "wasm32"))]
+    pub aot: Option<crate::aot::Aot>,
+    pub aot_steps: u64,
+    /// states buffers handed back by verifiers (reused: fresh 4 MB buffers cost page faults)
+    pub pool: Vec<Vec<u32>>,
+}
+
+struct DraftIoMem<'a> {
+    mem: &'a mut FlatMem,
+    delta: &'a mut Delta,
+}
+impl IoMem for DraftIoMem<'_> {
+    fn load_word(&mut self, a: f64, _bad: &mut bool) -> f64 {
+        // Math.round (half up) then u32
+        self.mem.word(u32f((a + 0.5).floor())) as f64
+    }
+    fn write_bytes(&mut self, a: f64, bytes: &[u8], _bad: &mut bool) {
+        let a = u32f(a);
+        for (i, &b) in bytes.iter().enumerate() {
+            let x = a.wrapping_add(i as u32);
+            self.mem.set_byte(x, b);
+            self.delta.touch_byte(x);
+        }
+    }
+    fn write_word(&mut self, a: f64, v: f64, _bad: &mut bool) {
+        let a = u32f(a);
+        let v = to_int32(v) as u32;
+        for i in 0..4u32 {
+            let x = a.wrapping_add(i);
+            self.mem.set_byte(x, (v >> (8 * i)) as u8);
+            self.delta.touch_byte(x);
+        }
+    }
+}
+
+impl Draft {
+    pub fn new(prog: std::sync::Arc<Prog>, img: &Img, files: Files, log: InputLog) -> Draft {
+        let fl = (img.mem_size as usize).max(img.stack_top as usize) + 8;
+        let mut mem = FlatMem::new(fl);
+        mem.write_bytes_raw(img.data_base, &img.data);
+        let io = DoomIO::from_ext(files, &boot_ext(&log), log.interactive()).expect("boot ext");
+        let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
+        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new() }
+    }
+    /// a draft resumed from an arbitrary state (for adversarial tests)
+    pub fn with_state(prog: std::sync::Arc<Prog>, mem: PagedMem, regs: [u32; 4], io: DoomIO, log: InputLog) -> Draft {
+        let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
+        let mem = FlatMem::from_paged(&mem, 1 << 29);
+        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new() }
+    }
+
+    #[inline(always)]
+    fn ww(mem: &mut FlatMem, delta: &mut Delta, a: u32, v: u32) {
+        mem.set_word(a, v);
+        delta.touch4(a);
+    }
+
+    /// Advance up to n_seg segments of k steps (fewer at halt / input wait / max_steps).
+    pub fn run_round(&mut self, n_seg: usize, k: usize, max_steps: u64) -> Result<Round, String> {
+        let prog = self.prog.clone();
+        let ops = &prog.ops;
+        let n = prog.n as u32;
+        let imm32 = &self.imm32;
+        let limit = ((n_seg * k) as u64).min(max_steps) as usize;
+        // (not zero-filled: every entry 0..4t is written before it is read; truncated to 4t)
+        let mut states: Vec<u32> = self.pool.pop().unwrap_or_default();
+        states.clear();
+        states.reserve(4 * limit);
+        #[allow(clippy::uninit_vec)]
+        unsafe {
+            states.set_len(4 * limit)
+        };
+        let mut seg_len = Vec::new();
+        let mut seg_ext = Vec::new();
+        let mut outs = Vec::new();
+        let mut d_off = vec![0i32];
+        self.delta.addrs.clear();
+        let start = [self.pc as f64, self.ax as f64, self.sp as f64, self.bp as f64];
+        let mut t = 0usize;
+        let mut need_input: Option<u32> = None;
+        let (mut pc, mut ax, mut sp, mut bp) = (self.pc as i32, self.ax as i32, self.sp as i32, self.bp as i32);
+        let mut halted = self.halted;
+        let mut d_val: Vec<u8> = Vec::new();
+        while t < limit && !halted && need_input.is_none() {
+            seg_ext.push(self.io.ext());
+            self.delta.new_segment();
+            self.io.stdout.clear();
+            let t_end = (t + k).min(limit);
+            let t0 = t;
+            {
+                let mem = &mut self.mem;
+                let delta = &mut self.delta;
+                macro_rules! rd {
+                    ($a:expr) => {
+                        mem.word(($a) as u32) as i32
+                    };
+                }
+                while t < t_end {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if let Some(aot) = self.aot {
+                        // run the compiled draft until the budget or a step it does not handle
+                        delta.addrs.reserve(8 * (t_end - t) + 16);
+                        let mut st = crate::aot::St {
+                            pc: pc as u32,
+                            ax: ax as u32,
+                            sp: sp as u32,
+                            bp: bp as u32,
+                            mem: mem.flat.as_mut_ptr(),
+                            mem_len: mem.flat.len() as u64,
+                            stamp: delta.stamp.as_mut_ptr(),
+                            gen: delta.gen,
+                            addrs: delta.addrs.as_mut_ptr(),
+                            naddrs: delta.addrs.len() as u64,
+                            states: states.as_mut_ptr(),
+                            t: t as u64,
+                            t_end: t_end as u64,
+                        };
+                        let r = unsafe { (aot.run)(&mut st) };
+                        unsafe { delta.addrs.set_len(st.naddrs as usize) };
+                        self.aot_steps += st.t - t as u64;
+                        pc = st.pc as i32;
+                        ax = st.ax as i32;
+                        sp = st.sp as i32;
+                        bp = st.bp as i32;
+                        t = st.t as usize;
+                        if r == crate::aot::AOT_BUDGET || t >= t_end {
+                            break;
+                        }
+                    }
+                    if (pc as u32) >= n {
+                        halted = true;
+                        break;
+                    }
+                    let pcu = pc as usize;
+                    let op = unsafe { *ops.get_unchecked(pcu) };
+                    let imm = unsafe { *imm32.get_unchecked(pcu) };
+                    let mut npc = pc.wrapping_add(1);
+                    match op {
+                        0 => ax = bp.wrapping_add(imm.wrapping_shl(2)),
+                        1 => ax = imm,
+                        2 => npc = imm,
+                        3 => {
+                            sp = sp.wrapping_sub(4);
+                            Self::ww(mem, delta, sp as u32, pc.wrapping_add(1) as u32);
+                            npc = imm;
+                        }
+                        4 => {
+                            if ax == 0 {
+                                npc = imm
+                            }
+                        }
+                        5 => {
+                            if ax != 0 {
+                                npc = imm
+                            }
+                        }
+                        6 => {
+                            Self::ww(mem, delta, sp.wrapping_sub(4) as u32, bp as u32);
+                            bp = sp.wrapping_sub(4);
+                            sp = bp.wrapping_sub(imm.wrapping_shl(2));
+                        }
+                        7 => sp = sp.wrapping_add(imm.wrapping_shl(2)),
+                        8 => {
+                            let nb = rd!(bp);
+                            npc = rd!(bp.wrapping_add(4));
+                            sp = bp.wrapping_add(8);
+                            bp = nb;
+                        }
+                        9 => ax = rd!(ax),
+                        10 => {
+                            let b = rd!(ax) & 0xff;
+                            ax = if b >= 128 { b - 256 } else { b };
+                        }
+                        11 => {
+                            let d = rd!(sp);
+                            sp = sp.wrapping_add(4);
+                            Self::ww(mem, delta, d as u32, ax as u32);
+                        }
+                        12 => {
+                            let d = rd!(sp);
+                            sp = sp.wrapping_add(4);
+                            mem.set_byte(d as u32, (ax & 0xff) as u8);
+                            delta.touch_byte(d as u32);
+                        }
+                        13 => {
+                            sp = sp.wrapping_sub(4);
+                            Self::ww(mem, delta, sp as u32, ax as u32);
+                        }
+                        14 => {
+                            ax |= rd!(sp);
+                            sp = sp.wrapping_add(4);
+                        }
+                        15 => {
+                            ax ^= rd!(sp);
+                            sp = sp.wrapping_add(4);
+                        }
+                        16 => {
+                            ax &= rd!(sp);
+                            sp = sp.wrapping_add(4);
+                        }
+                        17..=22 => {
+                            let v = rd!(sp);
+                            let r = match op {
+                                17 => v == ax,
+                                18 => v != ax,
+                                19 => v < ax,
+                                20 => v > ax,
+                                21 => v <= ax,
+                                _ => v >= ax,
+                            };
+                            ax = r as i32;
+                            sp = sp.wrapping_add(4);
+                        }
+                        23 => {
+                            ax = if (ax as u32) >= 32 { 0 } else { rd!(sp).wrapping_shl(ax as u32) };
+                            sp = sp.wrapping_add(4);
+                        }
+                        24 => {
+                            let v = rd!(sp);
+                            ax = if (ax as u32) >= 32 { v >> 31 } else { v >> (ax as u32) };
+                            sp = sp.wrapping_add(4);
+                        }
+                        25 => {
+                            ax = rd!(sp).wrapping_add(ax);
+                            sp = sp.wrapping_add(4);
+                        }
+                        26 => {
+                            ax = rd!(sp).wrapping_sub(ax);
+                            sp = sp.wrapping_add(4);
+                        }
+                        27 => {
+                            ax = rd!(sp).wrapping_mul(ax);
+                            sp = sp.wrapping_add(4);
+                        }
+                        28 => {
+                            let d = ax as u32;
+                            ax = if d == 0 { 0 } else { ((rd!(sp) as u32) / d) as i32 };
+                            sp = sp.wrapping_add(4);
+                        }
+                        29 => {
+                            let d = ax as u32;
+                            ax = if d == 0 { 0 } else { ((rd!(sp) as u32) % d) as i32 };
+                            sp = sp.wrapping_add(4);
+                        }
+                        38 => halted = true,
+                        _ => {
+                            if is_io_op(op) {
+                                let mut im = DraftIoMem { mem, delta };
+                                match self.io.dispatch(op, ax as u32 as f64, imm as u32 as f64, sp as u32 as f64, &mut im, &self.log) {
+                                    Ok(r) => ax = to_int32(r),
+                                    Err(IoErr::InputPending(fr)) => {
+                                        need_input = Some(fr);
+                                    }
+                                    Err(e) => return Err(format!("draft I/O error at PC {pc}: {}", e.msg())),
+                                }
+                                if need_input.is_some() {
+                                    break;
+                                }
+                            } else if op >= 40 {
+                                npc = 0;
+                                sp = 0;
+                                bp = 0;
+                                ax = 0;
+                            }
+                        }
+                    }
+                    pc = npc;
+                    let s = 4 * t;
+                    unsafe {
+                        *states.get_unchecked_mut(s) = pc as u32;
+                        *states.get_unchecked_mut(s + 1) = ax as u32;
+                        *states.get_unchecked_mut(s + 2) = sp as u32;
+                        *states.get_unchecked_mut(s + 3) = bp as u32;
+                    }
+                    t += 1;
+                    if halted {
+                        break;
+                    }
+                }
+            }
+            let l = t - t0;
+            if l == 0 {
+                seg_ext.pop();
+                break;
+            }
+            seg_len.push(l as i32);
+            outs.push(std::mem::take(&mut self.io.stdout));
+            let lo = *d_off.last().unwrap() as usize;
+            d_off.push(self.delta.addrs.len() as i32);
+            for &a in &self.delta.addrs[lo..] {
+                d_val.push(self.mem.get_byte(a));
+            }
+        }
+        self.pc = pc as u32;
+        self.ax = ax as u32;
+        self.sp = sp as u32;
+        self.bp = bp as u32;
+        self.halted = halted;
+        self.steps += t as u64;
+        states.truncate(4 * t);
+        let ext0 = if !seg_ext.is_empty() { seg_ext[0].clone() } else { self.io.ext() };
+        Ok(Round {
+            start,
+            ext0,
+            states,
+            seg_len,
+            seg_ext,
+            outs,
+            d_addr: std::mem::take(&mut self.delta.addrs),
+            d_val,
+            d_off,
+            end_ext: self.io.ext(),
+            halted,
+            need_input,
+            n: t,
+        })
+    }
+}
+

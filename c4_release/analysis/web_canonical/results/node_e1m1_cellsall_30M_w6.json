@@ -1,0 +1,35 @@
+{
+ "what": "node worker_threads run of analysis/web_canonical/web (draft + llmvm-fp64 step verifier)",
+ "mode": "e1m1",
+ "workers": 6,
+ "K": 8192,
+ "S": 32,
+ "cells": "all",
+ "tamper": null,
+ "drafted": 30000000,
+ "acceptedSteps": 30000000,
+ "allAccepted": true,
+ "rejected": null,
+ "haltVerified": false,
+ "ioSteps": 23,
+ "stdoutBytes": 499,
+ "stdoutSha256": "24d654c62ab65aad2784f4cdcc1cabcbfdb7d9108cda3fa3962e69775d24f20a",
+ "frames": [],
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 0,
+ "wallS": 67.799,
+ "pipelineWallS": 67.129184194,
+ "acceptedStepsPerS": 446899.51710572693,
+ "draftCpuS": 3.3210289939999944,
+ "textTail": "                            DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\nM_LoadDefaults: Load system defaults.\nZ_Init: Init zone memory allocation daemon. \nW_Init: Init WADfiles.\n adding ./doom1.wad\n===========================================================================\n                                Shareware!\n===========================================================================\nM_Init: Init miscellaneous info.\n",
+ "host": {
+  "node": "v26.1.0",
+  "cpus": 64,
+  "loadavg": [
+   161.81,
+   137.29,
+   101.44
+  ],
+  "time": "2026-11-25T00:07:06.695Z"
+ }
+}

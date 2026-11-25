@@ -1,0 +1,75 @@
+{
+ "what": "sound speculate-and-verify, Doom window on the shipped fp64 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "BOOT (shipped machine built from the program image)",
+  "tsteps_abs": 0,
+  "digest": "0c400719f294f81f6e89d87c5b4bdc2b9cecd3ea621025e67c2d70f3cb368306",
+  "c0_digest_matches": true,
+  "source": "continuous fp64 run machine.ckpt (the machine's own state, full-memory-verified against the reference when written)"
+ },
+ "window": {
+  "start": 0,
+  "steps_drafted": 97552051,
+  "end": 97552051
+ },
+ "B": 256,
+ "K": 200,
+ "workers": 3,
+ "rounds": 1906,
+ "tamper": null,
+ "accepted_steps": 97552051,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 129457,
+ "draft_halted": true,
+ "halt_verified": true,
+ "stdout_bytes": 135377,
+ "stdout_sha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+ "draft_stdout_sha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+ "verified_stdout_equals_reference_stdout": true,
+ "title_frame_line_sha256_with_newline": [
+  "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9"
+ ],
+ "wall_s": 1885.4677764885128,
+ "draft_s": 852.5376855097711,
+ "draft_loop_wall_s": 1826.4943165704608,
+ "accepted_steps_per_s": 51738.91180557884,
+ "draft_steps_per_s": 114425.50007823898,
+ "verify_cpu_s": [
+  1754.2866389714181,
+  1770.057404147461,
+  1799.134825605899
+ ],
+ "worker_peak_rss_mib": [
+  568.69140625,
+  582.47265625,
+  558.125
+ ],
+ "host_start": {
+  "loadavg": [
+   100.0029296875,
+   102.578125,
+   104.2421875
+  ],
+  "time": "2026-11-24T23:26:22",
+  "nvidia_smi": [
+   "0, 20088 MiB, 100 %",
+   "1, 18306 MiB, 100 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   82.07275390625,
+   92.58447265625,
+   100.60107421875
+  ],
+  "time": "2026-11-24T23:57:48",
+  "nvidia_smi": [
+   "0, 15321 MiB, 100 %",
+   "1, 17990 MiB, 100 %"
+  ]
+ },
+ "main_peak_rss_mib": 974.30859375,
+ "end_state_digest": "d82cfee48a1cdc7a9d2d3876a30603027890bcf81baf5f5837f97edcfd8e99ec",
+ "end_state_note": "registers / file table / stdout are the verified chain; pages = M0 (+) every segment delta, each checked equal to the lane's computed stores by C3"
+}
