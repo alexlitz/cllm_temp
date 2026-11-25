@@ -126,3 +126,27 @@ def decoder_big():
 
 def byte2_decoder():
     c = Compiler(); byte_bits(c, L.NEXT_LOW, RB); return c
+
+
+def decoder_big_v4b():
+    """v4b MOD decoder: two layers, ARITH_BITS only (no VBIT, no byte-2 scalar copy).
+
+    L21: h_limb = floor(limb / 256) (as v4).  L22: both bytes of both limbs, straight into
+    ARITH_BITS: the high byte from h, the low byte from t = limb - 256 h (an exact integer in
+    [0, 255] at the L22 input, so it needs no separate split layer).  All 32 remainder bits are
+    then present at the L23 input, exactly like the DIV quotient bits, so the base VM's own
+    emission path serves MOD: the L23 FFN's ARITH_BITS->VBIT conversion for byte 0 on the AX
+    row, and the L23 head-0..3 bit copies (ARITH_BITS -> ARITH_BYTE) for bytes 1..3, byte 2
+    included.  The divide writes no lane that a base unit also writes.
+    """
+    high = Compiler(); both = Compiler()
+    for limb, src in enumerate((L.UL, L.UH)):
+        h = L.BORROW+limb
+        for k in range(1, 256):
+            high.istep({src: 1/S}, 256*k, {h: S})
+        byte_bits(both, h, RB+16*limb+8)
+        for k in range(1, 256):                       # low byte of the limb: t = src - 256 h
+            writes = {RB+16*limb+b: float(((k >> b) & 1)-(((k-1) >> b) & 1))
+                      for b in range(8) if ((k >> b) & 1) != (((k-1) >> b) & 1)}
+            both.istep({src: 1/S, h: -256/S}, k, writes)
+    return [high, both]

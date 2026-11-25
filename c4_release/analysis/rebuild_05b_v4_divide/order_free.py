@@ -429,7 +429,7 @@ def add_stage2_out(c, digit):
         else:
             c.env[NLO + k] = Lin(0)
         mul = 1 if digit == 7 else 16
-        if DIVIDE == "v4":
+        if DIVIDE in ("v4", "v4b"):
             nh = c.var(f"nh{k}", 0, mul * 65535 + (0 if digit == 7 else 15))
             c.cons += [nh == mul * z3.If(e >= 0, e, 0) + (0 if digit == 7 else c.zv[f"c{k}"])]
         else:
@@ -489,7 +489,7 @@ def big_case(L, od):
                 h = c.var(f"hb{limb}", 0, 255); c.cons += [z[n] - 256 * h >= 0, z[n] - 256 * h <= 255]
                 c.env[BOR + limb] = Lin.var(f"hb{limb}", S)
                 c.derive(f"rb{limb}", Lin.var(n) + Lin.var(f"hb{limb}", -256), 0, 255)
-        if L >= 23:
+        if L >= 23 and DIVIDE != "v4b":            # v4b: no split layer, BORROW+2/3 stay 0
             for limb, n in enumerate(("ul", "uh")):
                 lb = c.var(f"lb{limb}", 0, 255); c.cons += [lb == z[n] - 256 * z[f"hb{limb}"]]
                 c.env[BOR + 2 + limb] = Lin.var(f"lb{limb}", S)
@@ -542,7 +542,7 @@ def l2_case(od, path):
     for ch in range(IMMB, IMMB + 32):
         c.env[ch] = ANY
     for ch in range(IMMENT, IMMENT + 32):
-        c.env[ch] = ANY if DIVIDE == "v4" else Lin(0)
+        c.env[ch] = ANY if DIVIDE in ("v4", "v4b") else Lin(0)
     for ch in (UL, UH, BL, BH, EN, BIG, SMALL, MB, MS, M2) + tuple(range(A, A + 8)):
         c.env[ch] = Lin(0)
     return c

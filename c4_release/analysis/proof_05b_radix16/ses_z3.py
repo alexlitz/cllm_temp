@@ -78,7 +78,7 @@ for digit in range(2, 8):
         neg = []
         if k:
             neg.append(to_z3(out.get(VAL + k - 1, []), zv, bad) != z3.If(e >= 0, q(F), 0))
-        if U.get("divide", "v2") == "v4":
+        if U.get("divide", "v2") in ("v4", "v4b"):
             e = z3.If(e >= 0, e, 0)        # v4: candidate high residue clamped at 0 (only valid k are selected)
         if digit == 7:
             neg.append(to_z3(out.get(NHI + k, []), zv, bad) != q(S) * z3.ToReal(e))
