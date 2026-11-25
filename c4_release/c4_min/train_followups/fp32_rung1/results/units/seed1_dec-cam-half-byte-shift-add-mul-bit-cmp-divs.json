@@ -1,0 +1,1020 @@
+{
+ "units": {
+  "dec": {
+   "unit": "dec",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 11.7,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 5.474588088177218e-06,
+     "loss_before_polish": 5.474588088177218e-06,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.000407718031201168,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "dec.c": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     11.0,
+     12.0,
+     13.0,
+     14.0,
+     15.0,
+     16.0,
+     17.0,
+     18.0,
+     19.0,
+     20.0,
+     21.0,
+     22.0,
+     23.0,
+     24.0,
+     25.0,
+     26.0,
+     27.0,
+     28.0,
+     29.0,
+     30.0,
+     31.0,
+     32.0,
+     33.0,
+     34.0,
+     35.0,
+     36.0,
+     37.0,
+     38.0,
+     39.0
+    ]
+   }
+  },
+  "cam": {
+   "unit": "cam",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 65.3,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.0008434066972238183,
+     "loss_before_polish": 0.0008434066972238183,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.00067138671875,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "cam.wm": [
+     1.0,
+     0.5,
+     1.0,
+     1.0,
+     0.5,
+     1.0,
+     1.0,
+     0.5
+    ],
+    "cam.tc": 6.0,
+    "cam.wv": 1.0
+   }
+  },
+  "half": {
+   "unit": "half",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 8.6,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 7.93076976860131e-27,
+     "loss_before_polish": 7.93076976860131e-27,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "half.H": 65536.0
+   }
+  },
+  "byte": {
+   "unit": "byte",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 25.2,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 2.5957281752575274e-27,
+     "loss_before_polish": 2.5957281752575274e-27,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "frame.b256": 256.0,
+    "frame.b128": 128.0
+   }
+  },
+  "shift": {
+   "unit": "shift",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 6.1,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 4.01209726014749e-30,
+     "loss_before_polish": 4.01209726014749e-30,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "shift.w2": 2.0
+   }
+  },
+  "add": {
+   "unit": "add",
+   "exact": true,
+   "restarts_used": 3,
+   "rounds": 5,
+   "snap_refit_tries": 15,
+   "wall_s": 273.2,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.11977108441888355,
+     "loss_before_polish": 0.31952279012126056,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart1",
+     "loss": 0.12142036204431833,
+     "loss_before_polish": 0.39838104987992706,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart2",
+     "loss": 1.6127637696595013e-08,
+     "loss_before_polish": 1.6127637696595013e-08,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r2-snap_refit0",
+     "ok": true,
+     "tries": 15
+    },
+    {
+     "phase": "r2-cegis0",
+     "ste_loss": 5.957228922452894e-07,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "add.wa": 128.0,
+    "add.wb": 128.0,
+    "add.wc": 128.0,
+    "add.wd": 0.0078125,
+    "add.mb": 256.0,
+    "add.rad": 256.0
+   }
+  },
+  "mul": {
+   "unit": "mul",
+   "exact": true,
+   "restarts_used": 2,
+   "rounds": 4,
+   "snap_refit_tries": 806,
+   "wall_s": 42.9,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.02166722390974774,
+     "loss_before_polish": 0.02251855786869275,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart1",
+     "loss": 1.905778642601657e-05,
+     "loss_before_polish": 1.905778642601657e-05,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r1-snap_refit0",
+     "ok": true,
+     "tries": 806
+    },
+    {
+     "phase": "r1-cegis0",
+     "ste_loss": 4.881410075696928e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "mul.wu": 0.0,
+    "mul.wn": 64.0,
+    "mul.wg": -0.0078125,
+    "mul.wd": -2.0,
+    "mul.r": 256.0
+   }
+  },
+  "bit": {
+   "unit": "bit",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "snap_refit_tries": 4593,
+   "wall_s": 131.8,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 9.052448481236468e-31,
+     "loss_before_polish": 9.052448481236468e-31,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 4593
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 7.181907041287908e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "bit.wu": 16.0,
+    "bit.wn": 3.814697265625e-06,
+    "bit.wd": -0.03125,
+    "bit.comb": [
+     [
+      1.0,
+      1.0,
+      2.0
+     ],
+     [
+      0.0,
+      0.0,
+      -2.0
+     ],
+     [
+      1.0,
+      1.0,
+      4.0
+     ]
+    ],
+    "bit.w2": 2.0
+   }
+  },
+  "cmp": {
+   "unit": "cmp",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 3,
+   "snap_refit_tries": 51,
+   "wall_s": 66.3,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.0,
+     "loss_before_polish": 0.0,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-snap_refit0",
+     "ok": true,
+     "tries": 51
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 3.0199686686197915e-06,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "cmp.s": [
+     0.0,
+     4.0,
+     -2.0
+    ],
+    "cmp.b": [
+     0.0,
+     0.0
+    ],
+    "cmp.d": [
+     0.0,
+     -4.0,
+     -1.0
+    ],
+    "cmp.teq": -0.5,
+    "cmp.lt": [
+     -1.0,
+     -0.25
+    ],
+    "cmp.gt": [
+     1.0,
+     -0.25
+    ],
+    "cmp.combo": [
+     [
+      0.0,
+      -1.0,
+      -1.0,
+      1.0
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      -1.0,
+      1.0
+     ],
+     [
+      1.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
+    "fold.sign": 32768.0
+   }
+  },
+  "divs": {
+   "unit": "divs",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "snap_refit_tries": 0,
+   "wall_s": 19.8,
+   "cont_exact": true,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 2.772457743935816e-32,
+     "loss_before_polish": 2.772457743935816e-32,
+     "exact_without_snap": true
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ],
+   "learned": {
+    "div.dbl": 2.0,
+    "div.qinc": 1.0
+   }
+  }
+ },
+ "fixed": {
+  "add.mb": 256.0,
+  "add.rad": 256.0,
+  "add.wa": 128.0,
+  "add.wb": 128.0,
+  "add.wc": 128.0,
+  "add.wd": 0.0078125,
+  "bit.comb": [
+   [
+    1.0,
+    1.0,
+    2.0
+   ],
+   [
+    0.0,
+    0.0,
+    -2.0
+   ],
+   [
+    1.0,
+    1.0,
+    4.0
+   ]
+  ],
+  "bit.w2": 2.0,
+  "bit.wd": -0.03125,
+  "bit.wn": 3.814697265625e-06,
+  "bit.wu": 16.0,
+  "cam.tc": 6.0,
+  "cam.wm": [
+   1.0,
+   0.5,
+   1.0,
+   1.0,
+   0.5,
+   1.0,
+   1.0,
+   0.5
+  ],
+  "cam.wv": 1.0,
+  "cmp.b": [
+   0.0,
+   0.0
+  ],
+  "cmp.combo": [
+   [
+    0.0,
+    -1.0,
+    -1.0,
+    1.0
+   ],
+   [
+    -1.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    -1.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.0,
+    1.0,
+    0.0
+   ]
+  ],
+  "cmp.d": [
+   0.0,
+   -4.0,
+   -1.0
+  ],
+  "cmp.gt": [
+   1.0,
+   -0.25
+  ],
+  "cmp.lt": [
+   -1.0,
+   -0.25
+  ],
+  "cmp.s": [
+   0.0,
+   4.0,
+   -2.0
+  ],
+  "cmp.teq": -0.5,
+  "dec.c": [
+   0.0,
+   1.0,
+   2.0,
+   3.0,
+   4.0,
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.0,
+   11.0,
+   12.0,
+   13.0,
+   14.0,
+   15.0,
+   16.0,
+   17.0,
+   18.0,
+   19.0,
+   20.0,
+   21.0,
+   22.0,
+   23.0,
+   24.0,
+   25.0,
+   26.0,
+   27.0,
+   28.0,
+   29.0,
+   30.0,
+   31.0,
+   32.0,
+   33.0,
+   34.0,
+   35.0,
+   36.0,
+   37.0,
+   38.0,
+   39.0
+  ],
+  "div.dbl": 2.0,
+  "div.qinc": 1.0,
+  "fold.sign": 32768.0,
+  "frame.b128": 128.0,
+  "frame.b256": 256.0,
+  "half.H": 65536.0,
+  "mul.r": 256.0,
+  "mul.wd": -2.0,
+  "mul.wg": -0.0078125,
+  "mul.wn": 64.0,
+  "mul.wu": 0.0,
+  "shift.w2": 2.0
+ },
+ "init": {
+  "dec.c": [
+   -0.3163413563163934,
+   -0.7750037644471286,
+   -0.795394792796225,
+   -0.3036865551119212,
+   -0.25560290147936743,
+   -0.3680183421636923,
+   1.083722880716835,
+   1.4407136652206471,
+   -0.1713916468400055,
+   0.014933518519915553,
+   -0.047612728722014205,
+   0.5758565301273342,
+   -1.6001896090740222,
+   0.32497736161944213,
+   0.6300848778345768,
+   1.2638624883731935,
+   0.8928135011182534,
+   0.3827649324588396,
+   0.6059272691052856,
+   2.2985956908129634,
+   0.9888194212625375,
+   -20.305887293571434,
+   -2.986453618586295,
+   -3.0771698329602626,
+   -0.4355420780350344,
+   -0.22594415638516688,
+   -0.4978040421517669,
+   -0.035180843614940394,
+   -0.9948202030314868,
+   0.45194345564417465,
+   -0.09267887636481967,
+   -0.2016198870930172,
+   0.5057234337313815,
+   0.773981243315912,
+   -0.8795001689492478,
+   1.3075564183974318,
+   0.548037411977076,
+   -0.7512904955630763,
+   -2.9478471706636675,
+   0.9674176060303586
+  ],
+  "add.wa": 0.31845011883619906,
+  "add.wb": -1.3951616172714356,
+  "add.wc": 0.38635183479678514,
+  "add.wd": -0.28618891796208445,
+  "add.mb": -6.4732347025961126,
+  "add.rad": -1.9704185649255734,
+  "half.H": 0.5221342316351255,
+  "mul.wu": 0.5709635879706714,
+  "mul.wn": -0.4169670711732042,
+  "mul.wg": 1.3932484396370568,
+  "mul.wd": -1.3549889690831756,
+  "mul.r": 0.3572615009679505,
+  "bit.wu": -0.8487343904182386,
+  "bit.wn": -0.1477990979966748,
+  "bit.wd": 0.6691124544358105,
+  "bit.comb": [
+   [
+    1.3247520916807163,
+    0.0940412089104846,
+    1.5794968358456334
+   ],
+   [
+    -1.7906566371663875,
+    0.5345481379936496,
+    -0.7501631155371399
+   ],
+   [
+    -0.1675341481359036,
+    -1.175019272678909,
+    -2.500902851537527
+   ]
+  ],
+  "bit.w2": 0.9012939913744829,
+  "cmp.s": [
+   0.05545277973864802,
+   1.3931399142857903,
+   -0.5581893309989372
+  ],
+  "cmp.b": [
+   0.7080045740264546,
+   -2.3662924637882425
+  ],
+  "cmp.d": [
+   -0.3858599935794765,
+   -11.099119707142211,
+   -0.09963157761763032
+  ],
+  "cmp.teq": -0.7854379529799578,
+  "cmp.lt": [
+   1.6415135307805289,
+   -0.0020225091404313888
+  ],
+  "cmp.gt": [
+   -1.3276289572327582,
+   0.6386046138118082
+  ],
+  "cmp.combo": [
+   [
+    -2.598371576873742,
+    -0.41136011624305935,
+    -0.21824179914003244,
+    -1.77720015082451
+   ],
+   [
+    -2.576128090795832,
+    -4.466042785655857,
+    6.280619182065286,
+    -1.2211977615005885
+   ],
+   [
+    0.29291049024318255,
+    -1.4720039343904108,
+    -0.5834678508182549,
+    0.17291924294960115
+   ],
+   [
+    -2.838092967831846,
+    -0.08335714693731251,
+    1.033975422205719,
+    0.4679121705474576
+   ],
+   [
+    0.6460999698510654,
+    0.15507465257120992,
+    2.0897770330547565,
+    -2.1291994589045
+   ],
+   [
+    -3.6366920241120892,
+    -0.8051069943829117,
+    -0.057608421130736824,
+    1.3951543116257905
+   ]
+  ],
+  "fold.sign": -0.17842649538302216,
+  "shift.w2": -0.5211395675010188,
+  "div.dbl": 0.9801602352889519,
+  "div.qinc": -0.27660316462347667,
+  "cam.wm": [
+   -0.477246147953729,
+   -0.09925596686791595,
+   0.4906627759033476,
+   1.182851522131477,
+   -0.29110416242143894,
+   -1.4414880152872975,
+   0.027585282122086097,
+   0.5958210949579517
+  ],
+  "cam.tc": -0.01148763184650044,
+  "cam.wv": 0.7220536799053424,
+  "frame.b256": -1.0302803339212572,
+  "frame.b128": 0.1745425515179368
+ },
+ "log": [
+  {
+   "t": 9.7,
+   "msg": "dec: restart 0 continuous done",
+   "loss": 5.474588088177218e-06,
+   "exact_without_snap": true
+  },
+  {
+   "t": 11.7,
+   "msg": "dec: restart 0 CEGIS round 0",
+   "ste_loss": 0.000407718031201168,
+   "exact": true
+  },
+  {
+   "t": 11.7,
+   "msg": "UNIT dec: exact=True restarts=1"
+  },
+  {
+   "t": 61.8,
+   "msg": "cam: restart 0 continuous done",
+   "loss": 0.0008434066972238183,
+   "exact_without_snap": true
+  },
+  {
+   "t": 77.0,
+   "msg": "cam: restart 0 CEGIS round 0",
+   "ste_loss": 0.00067138671875,
+   "exact": true
+  },
+  {
+   "t": 77.0,
+   "msg": "UNIT cam: exact=True restarts=1"
+  },
+  {
+   "t": 82.7,
+   "msg": "half: log polish raised the loss; reverted",
+   "before": 7.93076976860131e-27,
+   "after": 273.8207004493414
+  },
+  {
+   "t": 83.0,
+   "msg": "half: restart 0 continuous done",
+   "loss": 7.93076976860131e-27,
+   "exact_without_snap": true
+  },
+  {
+   "t": 85.6,
+   "msg": "half: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 85.6,
+   "msg": "UNIT half: exact=True restarts=1"
+  },
+  {
+   "t": 104.5,
+   "msg": "byte: log polish raised the loss; reverted",
+   "before": 2.5957281752575274e-27,
+   "after": 83.1834378155469
+  },
+  {
+   "t": 104.5,
+   "msg": "byte: restart 0 continuous done",
+   "loss": 2.5957281752575274e-27,
+   "exact_without_snap": true
+  },
+  {
+   "t": 110.8,
+   "msg": "byte: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 110.8,
+   "msg": "UNIT byte: exact=True restarts=1"
+  },
+  {
+   "t": 115.7,
+   "msg": "shift: log polish raised the loss; reverted",
+   "before": 4.01209726014749e-30,
+   "after": 9.6749909109403
+  },
+  {
+   "t": 115.7,
+   "msg": "shift: restart 0 continuous done",
+   "loss": 4.01209726014749e-30,
+   "exact_without_snap": true
+  },
+  {
+   "t": 116.9,
+   "msg": "shift: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 116.9,
+   "msg": "UNIT shift: exact=True restarts=1"
+  },
+  {
+   "t": 191.9,
+   "msg": "add: restart 0 continuous done",
+   "loss": 0.11977108441888355,
+   "exact_without_snap": false
+  },
+  {
+   "t": 282.8,
+   "msg": "add: restart 1 continuous done",
+   "loss": 0.12142036204431833,
+   "exact_without_snap": false
+  },
+  {
+   "t": 353.0,
+   "msg": "add: log polish raised the loss; reverted",
+   "before": 1.6127637696595013e-08,
+   "after": 7.458000325662839e-07
+  },
+  {
+   "t": 353.0,
+   "msg": "add: restart 2 continuous done",
+   "loss": 1.6127637696595013e-08,
+   "exact_without_snap": false
+  },
+  {
+   "t": 390.1,
+   "msg": "add: snap-refit (rooted DFS) found",
+   "tries": 15
+  },
+  {
+   "t": 390.1,
+   "msg": "add: snap-refit (DFS) exact",
+   "tries": 15
+  },
+  {
+   "t": 390.1,
+   "msg": "add: restart 2 CEGIS round 0",
+   "ste_loss": 5.957228922452894e-07,
+   "exact": true
+  },
+  {
+   "t": 390.1,
+   "msg": "UNIT add: exact=True restarts=3"
+  },
+  {
+   "t": 402.7,
+   "msg": "mul: restart 0 continuous done",
+   "loss": 0.02166722390974774,
+   "exact_without_snap": false
+  },
+  {
+   "t": 416.4,
+   "msg": "mul: log polish raised the loss; reverted",
+   "before": 1.905778642601657e-05,
+   "after": 18.06861334491594
+  },
+  {
+   "t": 416.4,
+   "msg": "mul: restart 1 continuous done",
+   "loss": 1.905778642601657e-05,
+   "exact_without_snap": false
+  },
+  {
+   "t": 433.0,
+   "msg": "mul: snap-refit (rooted DFS) found",
+   "tries": 806
+  },
+  {
+   "t": 433.0,
+   "msg": "mul: snap-refit (DFS) exact",
+   "tries": 806
+  },
+  {
+   "t": 433.1,
+   "msg": "mul: restart 1 CEGIS round 0",
+   "ste_loss": 4.881410075696928e-05,
+   "exact": true
+  },
+  {
+   "t": 433.1,
+   "msg": "UNIT mul: exact=True restarts=2"
+  },
+  {
+   "t": 449.9,
+   "msg": "bit: log polish raised the loss; reverted",
+   "before": 9.052448481236468e-31,
+   "after": 0.8858828385536623
+  },
+  {
+   "t": 449.9,
+   "msg": "bit: restart 0 continuous done",
+   "loss": 9.052448481236468e-31,
+   "exact_without_snap": false
+  },
+  {
+   "t": 564.9,
+   "msg": "bit: snap-refit (rooted DFS) found",
+   "tries": 4593
+  },
+  {
+   "t": 564.9,
+   "msg": "bit: snap-refit (DFS) exact",
+   "tries": 4593
+  },
+  {
+   "t": 564.9,
+   "msg": "bit: restart 0 CEGIS round 0",
+   "ste_loss": 7.181907041287908e-05,
+   "exact": true
+  },
+  {
+   "t": 564.9,
+   "msg": "UNIT bit: exact=True restarts=1"
+  },
+  {
+   "t": 612.0,
+   "msg": "cmp: restart 0 continuous done",
+   "loss": 0.0,
+   "exact_without_snap": false
+  },
+  {
+   "t": 631.1,
+   "msg": "cmp: snap-refit (rooted DFS) found",
+   "tries": 51
+  },
+  {
+   "t": 631.1,
+   "msg": "cmp: snap-refit (DFS) exact",
+   "tries": 51
+  },
+  {
+   "t": 631.1,
+   "msg": "cmp: restart 0 CEGIS round 0",
+   "ste_loss": 3.0199686686197915e-06,
+   "exact": true
+  },
+  {
+   "t": 631.1,
+   "msg": "UNIT cmp: exact=True restarts=1"
+  },
+  {
+   "t": 645.5,
+   "msg": "divs: log polish raised the loss; reverted",
+   "before": 2.772457743935816e-32,
+   "after": 0.012287647081911136
+  },
+  {
+   "t": 645.6,
+   "msg": "divs: restart 0 continuous done",
+   "loss": 2.772457743935816e-32,
+   "exact_without_snap": true
+  },
+  {
+   "t": 650.9,
+   "msg": "divs: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 650.9,
+   "msg": "UNIT divs: exact=True restarts=1"
+  }
+ ]
+}
