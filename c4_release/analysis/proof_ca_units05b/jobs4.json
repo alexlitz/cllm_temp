@@ -1,0 +1,110 @@
+[
+ {
+  "id": "ca-units05b-arith-emit-mul-0",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: MUL AX byte 0 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an MUL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 0 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op mul --byte 0 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-mul-1",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: MUL AX byte 1 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an MUL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 1 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op mul --byte 1 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-mul-2",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: MUL AX byte 2 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an MUL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 2 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op mul --byte 2 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-mul-3",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: MUL AX byte 3 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an MUL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 3 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op mul --byte 3 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shl-0",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHL AX byte 0 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 0 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shl --byte 0 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shl-1",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHL AX byte 1 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 1 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shl --byte 1 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shl-2",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHL AX byte 2 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 2 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shl --byte 2 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shl-3",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHL AX byte 3 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHL step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 3 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shl --byte 3 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shr-0",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHR AX byte 0 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHR step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 0 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shr --byte 0 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shr-1",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHR AX byte 1 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHR step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 1 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shr --byte 1 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shr-2",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHR AX byte 2 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHR step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 2 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shr --byte 2 --contexts 2",
+  "timeout_s": 600
+ },
+ {
+  "id": "ca-units05b-arith-emit-shr-3",
+  "target": "llmvm-qwen2.5-0.5b v2 8306321d: SHR AX byte 3 emission from the copied result byte (unit lemma P3)",
+  "claim": "For every byte value v (256) in 2 reference contexts of an SHR step, setting ARITH_BYTE = bits(v) +- (0.0019 + 1e-6) at the L23 attention output of the row predicting AX byte 3 yields token v: the real L23 FFN + tied head put the final residual inside BOX_(0.25-eta) (eta from the exact linear sensitivity of the head lanes to ARITH_BYTE; no L23 gate reads ARITH_BYTE, asserted), so decode lemma D gives v in any order; conditional on H_ROW like the other unit lemmas.",
+  "method": "EXH",
+  "domain": "256 byte values x 2 contexts",
+  "cmd": "python3 p05b_arith_emit.py --op shr --byte 3 --contexts 2",
+  "timeout_s": 600
+ }
+]
