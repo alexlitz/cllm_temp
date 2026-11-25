@@ -96,6 +96,16 @@ export class Pipeline {
       for (let [i] = segOf(t.at); i >= 0 && i < rd.segLen.length; i++) {
         if (rd.dOff[i + 1] > rd.dOff[i]) { const k = rd.dOff[i]; rd.dVal[k] = (rd.dVal[k] + 1) & 0xff; t.done = true; t.seg = i; break; }
       }
+    } else if (t.kind === "memnew" && lo <= t.at && t.at < hi) {
+      // a byte the draft never stored, appended to one segment's delta
+      const [i] = segOf(t.at);
+      const k = rd.dOff[i + 1];
+      const nA = new Uint32Array(rd.dAddr.length + 1), nV = new Uint8Array(rd.dVal.length + 1);
+      nA.set(rd.dAddr.subarray(0, k)); nV.set(rd.dVal.subarray(0, k));
+      nA[k] = 0x00fffff0; nV[k] = 0x5a;
+      nA.set(rd.dAddr.subarray(k), k + 1); nV.set(rd.dVal.subarray(k), k + 1);
+      const nO = Int32Array.from(rd.dOff, (x, j) => (j > i ? x + 1 : x));
+      rd.dAddr = nA; rd.dVal = nV; rd.dOff = nO; t.done = true;
     } else if (t.kind === "out" && lo <= t.at && t.at < hi) {
       const [i] = segOf(t.at);
       const o = rd.outs[i]; const n2 = new Uint8Array(o.length + 1); n2.set(o); n2[o.length] = 0x58; rd.outs[i] = n2; t.done = true;
