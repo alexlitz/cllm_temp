@@ -13,8 +13,8 @@ Code: `c4_min/emulation05b/`. Results: `~/c4_runs/emulation05b/*.json` (copied t
 
 | kind | what runs | status on the 0.5B |
 |---|---|---|
-| **A own-forward** | a c4 program ON the 0.5B computes the 0.5B's next tokens from a token context | **mechanism form: RESULT_A**. Literal float forward: **does not fit** (§A.3) |
-| **B ISA depth 2** | the 0.5B runs a C interpreter of its own compiled bytecode | **6/6 programs, every token exact** (§B) |
+| **A own-forward** | a c4 program ON the 0.5B computes the 0.5B's next tokens from a token context | **mechanism form: PASS on a 5-step target**: 1,571,571 tokens exact, and the output equals the real 0.5B's stream; 0.0027 emulated steps/s. Literal float forward: **does not fit** (§A.3) |
+| **B ISA depth 2** | the 0.5B runs a C interpreter of its own compiled bytecode | **6/6 programs, 942,766 tokens exact, exits correct**; sum: 0.264 emulated steps/s vs 63.9 direct (§B) |
 | **C ISA depth 3** | interpreter interpreting the interpreter | **blocked**: the program is 179,213 prompt tokens (window 32,768) and leaves 1,942 live words (horizon ≈ 150) (§C) |
 | **D host-embed** | the 0.5B VM inside the real Qwen2.5-1.5B, one stock Qwen2 config | **VM: 11/11 battery + 88/88 corpus88 token-exact; host: wikitext-2 perplexity 10.3591 → 10.3591, top-1 agreement 99.965 %** (§D) |
 
@@ -117,23 +117,44 @@ none).
 
 ### A.2 Gate and result
 
-`run_ownstep.py`:
-1. the real 0.5B (lean runner, greedy) runs P and its stream is checked against the reference;
-2. the emulator E is compiled for the 0.5B standalone adapter and run on the 0.5B through
-   the long-run loop, and every token of that run is checked against the reference trace of E;
-3. E's output context is decoded from the MEM rows **the 0.5B itself emitted** while running E,
-   and its continuation after P's prompt must equal the real 0.5B's stream for P, token for token.
+`run_paged_emulation.py --what ownstep:pshli:full`:
+1. The emulator E (the full datapath, all 27 opcode bodies) is compiled for the 0.5B standalone
+   adapter. It is run on the 0.5B through the paged driver, and every token is checked against
+   the reference trace of E.
+2. E's output context is decoded from the MEM rows **the 0.5B itself emitted** while running E.
+   Its continuation after P's prompt must equal the reference stream for P **and** the real
+   0.5B's own stream for P (the same lean runner, greedy), token for token.
 
-Target `pshli` = `IMM 7; PSH; IMM 65532; LI; HALT`. It exercises the fetch every step, a store
-with same-frame STK forwarding, and an LI that reads an emitted MST row through the byte CAM.
-It is 5 steps, 176 tokens. Emulator: 2,171 instructions (17,405 prompt tokens), 44,818 steps,
-1,568,631 tokens on the 0.5B.
+Target `pshli` = `IMM 7; PSH; IMM 65532; LI; HALT`. It exercises:
+* the fetch, every step;
+* a store with same-frame STK forwarding;
+* an LI that reads an emitted MST row through the byte CAM.
 
-RESULT_A_TABLE
+The target is 5 steps, 176 tokens.
 
-On the reference engine only (no 0.5B run), the same emulator on the 7-step `addsi`
-(`IMM 300; PSH; IMM 42; SI; IMM 300; LI; HALT`, adds an SI store through a popped address)
-also reproduces the reference stream (74,302 emulator steps).
+| | result |
+|---|---|
+| emulator | 2,628 instructions, 44,902 steps on the 0.5B |
+| 0.5B run | **1,571,571 tokens, every one equal to the reference**, HALT |
+| emulator output | context 253 tokens = P's 77-token prompt (equal) + **176 tokens equal to the real 0.5B's stream for P** (which equals the reference) |
+| config | GPU (shared), paging (code ≤ 8,000), frames ≤ 11,000 tokens, R_Z; 632 rebuilds, max context 19,132, max 268 kept frames |
+| time | 1,833 s (1,280 s of it prefill), 857 tok/s, 24.5 machine steps/s |
+| **emulated rate** | **0.00273 emulated VM steps/s** = 0.096 emulated tokens/s; 8,980 machine steps per emulated step |
+
+**GATE PASS** (`paged_ownstep_pshli_full.json`).
+
+Two measured limits:
+* **Without R_Z** the same run stops `live_set_too_large` at frame 44,714 of 44,902, with
+  every one of its 1,564,990 tokens exact (`paged_ownstep_pshli_full_noRZ_livesetstop.json`).
+  The schedule simulator (`simulate_ownstep_schedule.py`, reference engine, same driver)
+  reproduces that stop at the same frame. It shows R_Z fits: 268 kept frames.
+* **The 7-step target `addsi`** (`IMM 300; PSH; IMM 42; SI; IMM 300; LI; HALT`) does not fit,
+  even with R_Z. The simulator stops `live_set_too_large` at frame 66,649 with 313 kept frames.
+  The emulator holds the whole growing context as live words. On the reference engine it
+  reproduces the stream (74,302 steps).
+
+So the mechanism-form own-step runs on the 0.5B for targets of about 5 steps; the live-memory
+horizon is the binding limit.
 
 ### A.3 The literal float forward does not fit the 0.5B
 
@@ -144,18 +165,19 @@ Counted from the v2 sparse export (`weights/llmvm_qwen05b.sparse.npz`):
 * the forward needs ~304K weight values from the layers alone (gate 132,197, down 86,388,
   up 37,070, norms 43,904, q/k/v/o 5,254), plus 4,671 non-zeros in the 308 VM embedding rows.
   There are 26,041 distinct values;
-* the 0.5B holds program **data** only as live memory words, at ~35–70 context tokens per live
-  word under compaction. The measured long-run kept sets are 54–89 frames (B), so the
-  horizon is on the order of 150 live words, and a data segment does not exist in this adapter.
-  The weights would have to be written by code: ≥ 1 instruction per value, i.e. a prompt of
-  > 300K instructions against a fetch window of 32,768 positions (4,095 instructions at 8
-  tokens each, minus the trace).
+* the 0.5B holds program **data** only as live memory words, one kept store frame (35 tokens,
+  usually plus its predecessor) per live word. The frame budget is bounded by v2's live-read
+  reach (11,121 tokens robust), which is ~314 kept frames, i.e. ~150–300 live words. The
+  own-step run above peaked at 268 kept frames, and `addsi` hit 313. v2-reach (SELFHOST_05B.md
+  §3.2) doubles this to ~340 words.
+* Paging removes the program-size limit, not this one. Without a data segment the weights must
+  also be written by code (≥ 1 store per value), and every value would then be a live word.
 
-Both limits are more than three orders of magnitude short. No encoding of the weights fixes this
-(26K distinct values alone exceed the horizon ~170×). A literal own-forward needs a machine
+The live-memory limit is about three orders of magnitude short. The 26,041 distinct values
+alone exceed the horizon ~80×. A literal own-forward needs a machine
 with a much larger live memory (option (b) of AUTONOMOUS_VM_LONGRUN.md, an in-model memory
-sweep, or a longer-reach CAM) **and** a program-fetch path that does not hold the program in
-context. It is not attempted here. The mechanism form above is what fits.
+sweep, a frame that carries more than one word, or a longer-reach CAM). It is not attempted
+here. The mechanism form above is what fits.
 
 ## B. ISA depth 2
 
@@ -208,7 +230,7 @@ Two independent blockers:
    which E2 must load as data: 1,563 instructions × (op, imm) stores.
 2. **Live memory.** Any depth-3 run must keep E1's code readable for the whole run. That is at
    least one live word per E1 instruction (1,563, or ~780 if two are packed per word) against a
-   horizon of ~150 words.
+   horizon of ~150–340 words.
 
 Compaction bounds run length, not program size or live memory.
 
