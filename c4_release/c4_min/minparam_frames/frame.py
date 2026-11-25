@@ -37,6 +37,17 @@ HEADS32 = dict(marker=(2.0 ** 12, 128.0), frame=(2.0 ** 10, 8.0), prog=(2.0 ** 1
                instart=(2.0 ** 28, 32.0))
 BIG_LOGIT = 2.0 ** 20
 
+# Unbounded builds (docs/FRAMES_UNBOUNDED_EVICTION.md): the positional lane is P = r mod
+# POS_MOD (a periodic lane instead of the absolute row index), the dist detectors decode
+# (P - P_marker) mod POS_MOD, and the memory heads use a clipped ALiBi distance
+# min(d, CAM_DCAP) (a T5-style capped relative bias) so a live word is readable at any age.
+POS_MOD = 2 ** 22
+CAM_DCAP = dict(fp64=2 ** 33, fp32=2 ** 24)
+
+
+def unbounded(heads: Dict, kind: str) -> Dict:
+    return dict(heads, pos_mod=POS_MOD, cam_dcap=CAM_DCAP[kind])
+
 
 def role(t, d):
     return f"ROLE_{t}_{d}"
@@ -48,6 +59,9 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
     byte-coherent memory keyed on emitted value-byte rows and input rows)."""
     s = c.s
     s.lane("X"); s.lane("P"); s.pos_lane = "P"
+    M = heads.get("pos_mod")
+    if M:
+        s.pos_mod = M
     for t in TYPES + ["BOS"]:
         s.lane("TY_" + t)
     s.lane("MSTF")
@@ -90,6 +104,8 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
     dist = [("P", 1.0), ("PM", -1.0)]
     for d in range(9):
         c.is_eq(dist, d, f"D_{d}", role="distdet")
+        if M:       # periodic lane: P - PM = d or d - M
+            c.is_eq(dist, d - M, f"D_{d}", role="distdet")
     for (t, d) in ROLE_SET:
         c.and2("LT_" + t, f"D_{d}", role(t, d), role="role")
     s.step_lane = role("END", 0)
@@ -147,6 +163,8 @@ def io_key_flags(c: Cells, heads):
     T2, rho2 = heads["instart"]
     c.recency_head(role("MIN", 7), [[("P", 1.0)]], [[("PIN", 1.0)]], T2, rho2, role="instart")
     c.lin("INIDX", [("P", 1.0), ("PIN", -1.0)], b=-1.0, role="in_addr")
+    # (unbounded builds: P - PIN needs no wrap: the prompt -- program and input section -- lies
+    # in rows 0 .. 2^19 + 2^21 < POS_MOD, so P = row there; see FRAMES_UNBOUNDED_EVICTION.md)
     c.lin("IA", [("INIDX", 1.0), ("KB_IB", float(C.IN_BASE)),
                  ("KB_IS", float(C.STDIN_BASE)), ("KB_F", float(C.FLAG_BASE))], role="in_addr")
     c.lin("MKFLAG", [("KF", 1.0), ("INROW", 1.0)], role="keyflag")
@@ -161,7 +179,8 @@ def mem_read_byte(c: Cells, heads, q_bytes: Sequence[str], out: str, tag: str):
         sq.append(l)
     T, rho = heads["cam"]
     c.match_head(q_bytes, sq, [f"MK_b{j}" for j in range(4)], [f"MK_sq{j}" for j in range(4)],
-                 "MKFLAG", [[("X", 1.0)]], [[(out, 1.0)]], T, rho, role="memory", step=True)
+                 "MKFLAG", [[("X", 1.0)]], [[(out, 1.0)]], T, rho, role="memory", step=True,
+                 dcap=heads.get("cam_dcap", 0))
 
 
 def fetch(c: Cells, heads, pc_bytes: Sequence[str], imm_out: Callable):
@@ -190,7 +209,7 @@ def mem_read(c: Cells, heads, addr_bytes: Sequence[str], val_v: List, val_o: Lis
     T, rho = heads["cam"]
     c.match_head(addr_bytes, have_sq, [f"GA_b{j}" for j in range(4)],
                  [f"GA_sq{j}" for j in range(4)], "CAMFLAG", val_v, val_o, T, rho,
-                 role="memory", step=True)
+                 role="memory", step=True, dcap=heads.get("cam_dcap", 0))
 
 
 def build_emit(c: Cells, heads, next_bytes: Dict[str, Sequence[str]], store: str, halt_next: str,

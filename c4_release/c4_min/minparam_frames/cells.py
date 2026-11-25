@@ -109,7 +109,8 @@ class Cells:
 
     def match_head(self, q_vals: Sequence[str], q_sq: Sequence[str], k_vals: Sequence[str],
                    k_sq: Sequence[str], k_flag: str, v: Sequence[Lin], o: Sequence[Lin],
-                   T: float, rho: float, role: str, step=False, q_zero: Sequence[str] = ()):
+                   T: float, rho: float, role: str, step=False, q_zero: Sequence[str] = (),
+                   dcap: int = 0):
         """Exact-match content head over byte keys:
         logit = T*(-sum_j (q_j - a_j)^2 - sum q_zero) + T*flag - T/2 - rho*dist."""
         q, k = [], []
@@ -123,5 +124,5 @@ class Cells:
         h = Head(self._name(role), q=q, k=k, v=[list(x) for x in v], o=[list(x) for x in o],
                  rho=rho, step=step, support="cam", flag_dim=2 * n + 1,
                  cam_dims=tuple(2 * j for j in range(n)), cam_qdims=tuple(2 * j for j in range(n)),
-                 cam_qscale=1.0 / (2 * T), role=role)
+                 cam_qscale=1.0 / (2 * T), role=role, dcap=dcap)
         self.s.add_head(h, [l for od in o for l, _ in od])

@@ -66,6 +66,7 @@ class Head:
     cam_qdims: Tuple[int, ...] = ()     # q dims carrying the query address
     cam_qscale: float = 1.0
     role: str = ""
+    dcap: int = 0                       # >0: ALiBi distance clipped to min(d, dcap) (T5-style cap)
 
 
 class Spec:
@@ -77,6 +78,7 @@ class Spec:
         self.ready: Dict[str, int] = {}     # lane -> sublayer index after which it is valid
         self.embed: Dict[int, Lin] = {}     # local token id -> lane writes
         self.pos_lane: Optional[str] = None
+        self.pos_mod: Optional[int] = None  # positional lane = row mod pos_mod (None: = row)
         self.sub: List[list] = []           # sublayer list: even = attn heads, odd = ffn units
         self.unembed: Dict[int, Tuple[Lin, float]] = {}
         self.out_ids: List[int] = []        # local ids covered by the unembedding
@@ -205,12 +207,16 @@ class Spec:
         import hashlib, json
         def ser(c):
             d = dict(c.__dict__)
+            if isinstance(c, Head) and not d.get("dcap"):
+                d.pop("dcap", None)         # pre-unbounded builds keep their fingerprints
             return json.dumps(d, sort_keys=True, default=str)
         h = hashlib.sha256()
-        h.update(json.dumps([str(self.dtype), self.vocab, self.round_c, self.lanes,
-                             sorted(self.embed.items()), self.pos_lane,
-                             sorted(self.unembed.items()), self.out_ids],
-                            sort_keys=True, default=str).encode())
+        hdr = [str(self.dtype), self.vocab, self.round_c, self.lanes,
+               sorted(self.embed.items()), self.pos_lane,
+               sorted(self.unembed.items()), self.out_ids]
+        if self.pos_mod:
+            hdr.append(["pos_mod", self.pos_mod])
+        h.update(json.dumps(hdr, sort_keys=True, default=str).encode())
         for i, L in enumerate(self.sub):
             for c in L:
                 h.update(f"{i}:".encode() + ser(c).encode())
@@ -242,6 +248,7 @@ class Compiled:
             for l, w in wr:
                 self.E[tok, idx[l]] += w
         self.pos = idx[spec.pos_lane] if spec.pos_lane else None
+        self.pos_mod = spec.pos_mod
         self.layers = []
         for s, layer in enumerate(spec.sub):
             if s % 2 == 0:
@@ -329,35 +336,66 @@ class Runner:
     """Token-by-token causal evaluation with a per-head key/value cache.
 
     feed(token) processes ONE token (one forward) and returns the argmax local id.
+
+    Positions.  The row index r = start_pos + (number of tokens fed so far) is an unbounded
+    Python integer.  It enters the network in exactly two ways: the positional lane
+    (x[P] = r, or r mod pos_mod for the unbounded builds) and each head's ALiBi distance
+    d = r - r_i, computed as an exact integer and clipped to dcap where the head has one,
+    then converted to the network dtype.  (Before the unbounded builds the distance was
+    formed as dtype(r) - dtype(r_i); the two agree bit for bit while both rows are exactly
+    representable, i.e. always in float64 and below 2^24 in float32.)
+
+    evict (fast mode only): proven-exact KV eviction (docs/FRAMES_UNBOUNDED_EVICTION.md):
+      (D) dominance: when a support row j is appended to a head with rho > 0, every cached
+          entry i with a bit-identical key and j - r_i >= gmin(head) is dropped; its softmax
+          weight is exactly 0 for every later query (proofs/check_unbounded.py);
+      (Z) zero words: a memory-head entry whose value is exactly 0 and that is the only entry
+          with its key is not kept: reading it gives exactly 0, the same as a miss.
+    Non-support rows (flag 0) are never cached in fast mode (weight exactly 0, check_heads).
+    evict_log keeps what (D) dropped so truncate() (speculation rollback) can restore it.
     """
 
     def __init__(self, net: Compiled, mode: str = "fast", step_lane: str = "IS_STEP",
-                 cap: int = 4096, record: bool = False):
+                 cap: int = 4096, record: bool = False, evict: bool = False,
+                 start_pos: int = 0, evict_log: bool = False):
         assert mode in ("dense", "fast")
+        assert not (evict and mode != "fast"), "eviction is implemented on the fast cache"
         self.net = net
         self.mode = mode
         self.dt = net.spec.dtype
         self.C = self.dt(net.spec.round_c)
         self.step_idx = net.spec.lanes.get(step_lane)
+        self.start = int(start_pos)
         self.n = 0
         self.cap = cap
         self.record = record
         self.residuals = []
         self.cache = []
-        for kind, layer in net.layers:
+        self.evict = evict
+        self.evict_log = evict_log
+        self.log = []                   # (row j that evicted, li, hi, bucket key, entry)
+        self.n_dom = 0                  # entries dropped by (D)
+        self.n_zero = 0                 # entries not kept by (Z)
+        self.gmin = {}
+        if evict:
+            from .evict import dominance_gap
+        for li, (kind, layer) in enumerate(net.layers):
             if kind == "attn":
                 lc = []
-                for hd in layer["heads"]:
+                for hi, hd in enumerate(layer["heads"]):
                     dk, dv = hd["K"].shape[0], hd["V"].shape[0]
                     if mode == "dense":
                         lc.append(dict(K=np.zeros((cap, dk), self.dt),
                                        V=np.zeros((cap, dv), self.dt)))
                     else:   # fast: only support rows are kept (others weigh exactly 0)
-                        lc.append(dict(rows=[], Ks=[], Vs=[], cam={}))
+                        lc.append(dict(ents=[], cam={}, n=0))
+                    if evict and hd["h"].rho > 0:
+                        self.gmin[(li, hi)] = dominance_gap(hd["h"], self.dt)
                 self.cache.append(lc)
             else:
                 self.cache.append(None)
-        self.pos = np.zeros(cap, self.dt)
+        if mode == "dense":
+            self.rowpos = np.zeros(cap, np.int64)
 
     def _grow(self):
         new = self.cap * 2
@@ -369,19 +407,66 @@ class Runner:
                     continue
                 K = np.zeros((new, c["K"].shape[1]), self.dt); K[:self.cap] = c["K"]; c["K"] = K
                 V = np.zeros((new, c["V"].shape[1]), self.dt); V[:self.cap] = c["V"]; c["V"] = V
-        p = np.zeros(new, self.dt); p[:self.cap] = self.pos; self.pos = p
+        p = np.zeros(new, np.int64); p[:self.cap] = self.rowpos; self.rowpos = p
         self.cap = new
+
+    # ------------------------------------------------------------ fast cache --
+    def _bucket(self, h, c, k):
+        if h.support == "cam":
+            key = tuple(k[list(h.cam_dims)].tolist())
+            return key, c["cam"].setdefault(key, [])
+        return None, c["ents"]
+
+    def _insert(self, li, hi, h, c, r, k, v):
+        key, bucket = self._bucket(h, c, k)
+        if self.evict and h.rho > 0:
+            g = self.gmin[(li, hi)]
+            kb = k.tobytes()
+            keep = []
+            for e in bucket:
+                if r - e[0] >= g and e[1].tobytes() == kb:          # (D)
+                    self.n_dom += 1
+                    c["n"] -= 1
+                    if self.evict_log:
+                        self.log.append((r, li, hi, key, e))
+                else:
+                    keep.append(e)
+            if len(keep) != len(bucket):
+                bucket[:] = keep
+            if h.role == "memory" and not np.any(v) and \
+                    not any(e[1].tobytes() == kb for e in bucket):   # (Z)
+                self.n_zero += 1
+                if key is not None and not bucket:
+                    del c["cam"][key]
+                return
+        bucket.append((r, k, v))
+        c["n"] += 1
+
+    def _select(self, h, c, q, r):
+        dt = self.dt
+        if h.support == "flag":
+            ents = c["ents"]
+        else:
+            qa = q[list(h.cam_qdims)] * dt(h.cam_qscale)
+            ents = c["cam"].get(tuple(qa.tolist()), ())
+        if not ents:
+            return None
+        if not self.evict:
+            ents = self._window(ents, h, r)
+        return ents
 
     def feed(self, tok: int) -> int:
         net, dt = self.net, self.dt
         fast = self.mode == "fast"
-        if self.n >= self.cap:
+        if not fast and self.n >= self.cap:
             self._grow()
-        r = self.n
+        n = self.n
+        r = self.start + n
         x = net.E[tok].copy()
         if net.pos is not None:
-            x[net.pos] += dt(r)
-        self.pos[r] = r
+            x[net.pos] += dt(r % net.pos_mod if net.pos_mod else r)
+        if not fast:
+            self.rowpos[n] = r
         for li, (kind, layer) in enumerate(net.layers):
             if kind == "attn":
                 delta = None
@@ -397,15 +482,12 @@ class Runner:
                     k = kall[hd["ks"]]
                     v = vall[hd["vs"]]
                     if not fast:
-                        c["K"][r] = k
-                        c["V"][r] = v
+                        c["K"][n] = k
+                        c["V"][n] = v
                     elif k[h.flag_dim] != 0:
                         if k[h.flag_dim] != 1:
                             raise AssertionError(f"{h.name}: support flag {k[h.flag_dim]} != 1")
-                        c["rows"].append(r); c["Ks"].append(k.copy()); c["Vs"].append(v.copy())
-                        if h.support == "cam":
-                            key = tuple(k[list(h.cam_dims)].tolist())
-                            c["cam"].setdefault(key, []).append(len(c["rows"]) - 1)
+                        self._insert(li, hi, h, c, r, k.copy(), v.copy())
                     if h.step and fast:
                         if step_row is None:
                             step_row = self._is_step(x)
@@ -415,20 +497,22 @@ class Runner:
                         qall = layer["Q"] @ x + layer["qb"]
                     q = qall[hd["qs"]]
                     if not fast:
-                        K = c["K"][:r + 1]; V = c["V"][:r + 1]; P = self.pos[:r + 1]
+                        K = c["K"][:n + 1]; V = c["V"][:n + 1]
+                        d = r - self.rowpos[:n + 1]
                     else:
-                        if h.support == "flag":
-                            sel = range(len(c["rows"]))
-                        else:
-                            qa = q[list(h.cam_qdims)] * dt(h.cam_qscale)
-                            sel = c["cam"].get(tuple(qa.tolist()), [])
-                        if not len(sel):
+                        ents = self._select(h, c, q, r)
+                        if ents is None:
                             continue          # softmax1: only the sink -> output exactly 0
-                        sel = self._window(sel, h, c)
-                        K = np.stack([c["Ks"][i] for i in sel])
-                        V = np.stack([c["Vs"][i] for i in sel])
-                        P = np.array([c["rows"][i] for i in sel], dtype=dt)
-                    logits = K @ q - hd["rho"] * (dt(r) - P)
+                        if len(ents) == 1:
+                            K = ents[0][1][None, :]; V = ents[0][2][None, :]
+                            d = np.array([r - ents[0][0]], dtype=np.int64)
+                        else:
+                            K = np.stack([e[1] for e in ents])
+                            V = np.stack([e[2] for e in ents])
+                            d = np.array([r - e[0] for e in ents], dtype=np.int64)
+                    if h.dcap:
+                        d = np.minimum(d, h.dcap)
+                    logits = K @ q - hd["rho"] * d.astype(dt)
                     m = max(dt(0.0), logits.max())
                     e = np.exp(logits - m)
                     den = np.exp(-m) + e.sum()
@@ -468,39 +552,75 @@ class Runner:
         self.n += 1
         return int(net.out_ids[int(np.argmax(logits))])
 
-    def _window(self, idx, h, c):
-        """Support rows whose weight can be non-zero.  Every support row has flag
-        value exactly 1 (asserted), so its logit is T/2 - rho*dist (+ an exact-match
-        content term that is 0 on the support); a row more than WINDOW/rho positions
-        behind the latest support row trails it by > 800 logits and its exp()
-        underflows to exactly 0.0 in both float64 and float32."""
-        rows = c["rows"]
-        if h.rho > 0 and len(idx) > 1:
-            lim = rows[idx[-1]] - int(800.0 / float(h.rho)) - 1
-            lo = len(idx) - 1
-            while lo > 0 and rows[idx[lo - 1]] >= lim:
+    def _window(self, ents, h, r):
+        """Support rows whose weight can be non-zero (no-eviction fast mode).  Every support
+        row has flag value exactly 1 (asserted), so its logit is T/2 - rho*dist (+ an
+        exact-match content term that is 0 on the support); a row more than WINDOW/rho
+        positions behind the latest support row trails it by > 800 logits and its exp()
+        underflows to exactly 0.0 in both float64 and float32.  With a distance cap the
+        argument needs the latest row to be at least WINDOW/rho rows inside the cap."""
+        if h.rho > 0 and len(ents) > 1:
+            w = int(800.0 / float(h.rho))
+            latest = ents[-1][0]
+            if h.dcap and r - latest > h.dcap - w - 1:
+                return ents
+            lim = latest - w - 1
+            lo = len(ents) - 1
+            while lo > 0 and ents[lo - 1][0] >= lim:
                 lo -= 1
-            return list(idx[lo:])
-        return list(idx)
+            return ents[lo:]
+        return ents
 
     def truncate(self, n: int):
-        """Drop rows >= n from the cache (speculation rollback)."""
+        """Drop rows >= n (count of fed tokens) from the cache (speculation rollback);
+        with eviction, entries that rows >= n evicted are restored (needs evict_log)."""
         assert 0 <= n <= self.n
+        cut = self.start + n
         if self.mode == "fast":
             for lc in self.cache:
                 if lc is None:
                     continue
                 for c in lc:
-                    k = bisect.bisect_left(c["rows"], n)
-                    del c["rows"][k:], c["Ks"][k:], c["Vs"][k:]
-                    if c["cam"]:
-                        for key in list(c["cam"]):
-                            c["cam"][key] = [i for i in c["cam"][key] if i < k]
-                            if not c["cam"][key]:
-                                del c["cam"][key]
+                    for b in [c["ents"]] + list(c["cam"].values()):
+                        k = len(b)
+                        while k and b[k - 1][0] >= cut:
+                            k -= 1
+                        c["n"] -= len(b) - k
+                        del b[k:]
+                    for key in [kk for kk, b in c["cam"].items() if not b]:
+                        del c["cam"][key]
+            if self.evict:
+                assert self.evict_log or n == self.n, "rollback with eviction needs evict_log"
+                while self.log and self.log[-1][0] >= cut:
+                    j, li, hi, key, e = self.log.pop()
+                    c = self.cache[li][hi]
+                    b = c["ents"] if key is None else c["cam"].setdefault(key, [])
+                    pos = bisect.bisect_left([x[0] for x in b], e[0])
+                    b.insert(pos, e)
+                    c["n"] += 1
         if self.record:
             del self.residuals[n:]
         self.n = n
+
+    def commit(self, n: int):
+        """Rows < n will never be rolled back: forget their eviction log."""
+        cut = self.start + n
+        k = 0
+        while k < len(self.log) and self.log[k][0] < cut:
+            k += 1
+        del self.log[:k]
+
+    def cache_stats(self) -> dict:
+        """Cached KV entries (fast mode), total and per head role."""
+        per = {}
+        for li, lc in enumerate(self.cache):
+            if lc is None:
+                continue
+            for hi, c in enumerate(lc):
+                role = self.net.layers[li][1]["heads"][hi]["h"].role
+                per[role] = per.get(role, 0) + (c["n"] if "n" in c else self.n)
+        return dict(total=sum(per.values()), per_role=per, dominated=self.n_dom,
+                    zero=self.n_zero, rows=self.n)
 
     def _is_step(self, x) -> bool:
         return self.step_idx is not None and x[self.step_idx] != 0

@@ -33,14 +33,14 @@ STOP = (IO.EP.T_HALT, IO.T_TOOL_CALL)
 _NETS = {}
 
 
-def get_io_net(kind, mode):
-    key = (kind, mode)
+def get_io_net(kind, mode, unbounded=False):
+    key = (kind, mode, unbounded)
     if key not in _NETS:
         if kind == "fp64":
             from c4_min.minparam_frames import fp64 as M
         else:
             from c4_min.minparam_frames import fp32 as M
-        spec = M.build(io=mode)
+        spec = M.build(io=mode, unbounded=unbounded)
         _NETS[key] = (spec, spec.compile())
     return _NETS[key]
 
@@ -49,13 +49,15 @@ class FrameEngine:
     """io05b_run engine interface on the framed network: generate(ctx, n_check, limit) prefills
     ctx one token per forward, checks the argmax at the replayed positions, then decodes."""
 
-    def __init__(self, kind, mode, eval_mode="fast"):
-        self.spec, self.net = get_io_net(kind, mode)
+    def __init__(self, kind, mode, eval_mode="fast", unbounded=False, evict=False):
+        self.spec, self.net = get_io_net(kind, mode, unbounded)
         self.eval_mode = eval_mode
+        self.evict = evict
         self.forwards = 0
+        self.max_cache = 0
 
     def generate(self, ctx, n_check, limit):
-        run = Runner(self.net, mode=self.eval_mode, step_lane="ROLE_END_0")
+        run = Runner(self.net, mode=self.eval_mode, step_lane="ROLE_END_0", evict=self.evict)
         bad = None
         start = len(ctx) - n_check
         nxt = None
@@ -68,6 +70,8 @@ class FrameEngine:
             nxt = C.VBASE + run.feed(nxt - C.VBASE)
             out.append(nxt)
         self.forwards += run.n
+        if self.eval_mode == "fast":
+            self.max_cache = max(self.max_cache, run.cache_stats()["total"])
         return out, bad
 
 
@@ -81,8 +85,10 @@ def main():
     ap.add_argument("--eval", default="fast", choices=["fast", "dense"])
     ap.add_argument("--output", type=Path)
     ap.add_argument("--queue", action="store_true")
+    ap.add_argument("--unbounded", action="store_true")
+    ap.add_argument("--evict", action="store_true")
     a = ap.parse_args()
-    eng = FrameEngine(a.kind, a.mode, a.eval)
+    eng = FrameEngine(a.kind, a.mode, a.eval, a.unbounded, a.evict)
     rows = []
     for c in G.cases(a.mode, a.set):
         if a.names and c["name"] not in a.names:
@@ -112,7 +118,8 @@ def main():
                    requests_equal=[e["appended"] for e in run["events"]] == [len(x[1]) for x in ref["appended"]],
                    tool_log_equal=(run_runner.log == ref_runner.log) if run_runner else None,
                    prefills=run["prefills"], termination=run["termination"],
-                   replay_inconsistent=run["replay_inconsistent"][:5], seconds=round(time.time() - t0, 1))
+                   replay_inconsistent=run["replay_inconsistent"][:5], seconds=round(time.time() - t0, 1),
+                   max_cache_so_far=eng.max_cache)
         if c.get("src"):
             g = G.gcc_run(c["src"], c.get("stdin"), c.get("files"), c.get("argv"))
             row["gcc"] = dict(stdout_equal=g.get("stdout") == ref_out, exit_equal=g.get("exit") == (ref["exit"] & 255),
@@ -123,13 +130,14 @@ def main():
         rows.append(row)
         print(json.dumps(row), flush=True)
     rep = dict(kind=a.kind, mode=a.mode, sets=a.set, eval=a.eval, fingerprint=eng.spec.fingerprint(),
+               unbounded=a.unbounded, evict=a.evict, max_cache=eng.max_cache,
                programs=len(rows), passed=sum(r["pass"] for r in rows), tokens=sum(r["emitted"] for r in rows),
                forwards=eng.forwards, rows=rows)
     if a.output:
         a.output.parent.mkdir(parents=True, exist_ok=True)
         a.output.write_text(json.dumps(rep, indent=1))
     bad = [r["name"] for r in rows if not r["pass"]]
-    line = (f"{a.kind} frames, I/O {a.mode} {'/'.join(a.set)} ({a.eval} evaluator, build "
+    line = (f"{a.kind} frames{' unbounded' if a.unbounded else ''}{' evict' if a.evict else ''}, I/O {a.mode} {'/'.join(a.set)} ({a.eval} evaluator, build "
             f"{rep['fingerprint'][:8]}): {rep['passed']}/{rep['programs']} programs pass, every token "
             f"equal to the 0.5B I/O reference stream, stdout vs reference and gcc; {rep['tokens']} tokens")
     print(("PROOF_RESULT: PROVEN " if rows and not bad else "PROOF_RESULT: REFUTED ") + line

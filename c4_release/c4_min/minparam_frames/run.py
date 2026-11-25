@@ -12,23 +12,25 @@ from .core import Runner
 _NETS = {}
 
 
-def get_net(kind: str = "fp64"):
-    if kind not in _NETS:
+def get_net(kind: str = "fp64", unbounded: bool = False, cam_dcap=None):
+    key = (kind, unbounded, cam_dcap)
+    if key not in _NETS:
         if kind == "fp64":
             from . import fp64 as M
         elif kind == "fp32":
             from . import fp32 as M
         else:
             raise KeyError(kind)
-        spec = M.build()
-        _NETS[kind] = (spec, spec.compile())
-    return _NETS[kind]
+        spec = M.build(unbounded=unbounded, cam_dcap=cam_dcap) if unbounded else M.build()
+        _NETS[key] = (spec, spec.compile())
+    return _NETS[key]
 
 
 def generate(code, kind: str = "fp64", mode: str = "fast", max_tokens: int = 10 ** 7,
-             record: bool = False, net=None):
+             record: bool = False, net=None, evict: bool = False, start_pos: int = 0):
     spec, comp = net if net is not None else get_net(kind)
-    run = Runner(comp, mode=mode, step_lane="ROLE_END_0", record=record)
+    run = Runner(comp, mode=mode, step_lane="ROLE_END_0", record=record, evict=evict,
+                 start_pos=start_pos)
     prompt = C.build_prompt(code)
     t0 = time.perf_counter()
     nxt = None
@@ -113,7 +115,7 @@ def residuals_equal(spec, rd, rf):
                 first_bad_row=bad, step_only_lanes=len(so))
 
 
-def speculate(code, draft, kind="fp64", chunk=36, max_tokens=10 ** 7, net=None):
+def speculate(code, draft, kind="fp64", chunk=36, max_tokens=10 ** 7, net=None, evict=False):
     """Greedy draft->verify on the frame stream (the 0.5B rule, docs/SPECULATION_ALL_MODELS
     section 2.1): feed [e_last, d_n .. d_{n+S-2}] through the causal network; accept the
     leading draft tokens the network itself predicts, then append the network's own next
@@ -122,7 +124,7 @@ def speculate(code, draft, kind="fp64", chunk=36, max_tokens=10 ** 7, net=None):
     This evaluator runs the chunk rows one after another (no batching): it shows the rule
     applies to frames; it is not faster than plain decoding here."""
     spec, comp = net if net is not None else get_net(kind)
-    run = Runner(comp, mode="fast", step_lane="ROLE_END_0")
+    run = Runner(comp, mode="fast", step_lane="ROLE_END_0", evict=evict, evict_log=evict)
     prompt = C.build_prompt(code)
     for t in prompt[:-1]:
         run.feed(t - C.VBASE)
@@ -140,6 +142,7 @@ def speculate(code, draft, kind="fp64", chunk=36, max_tokens=10 ** 7, net=None):
         new = d[:j] + [preds[j]]
         accepted_draft += j
         run.truncate(base + j + 1)        # keep rows for [last] + d[:j]
+        run.commit(run.n)                 # nothing before this point is rolled back again
         rounds += 1
         stop = False
         for t in new:

@@ -53,11 +53,17 @@ def ln_pwl_slopes(f0=-60.0):
     return f0, s
 
 
-def build(verbose=False, io=None) -> Spec:
-    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory)."""
+def build(verbose=False, io=None, unbounded=False, cam_dcap=None) -> Spec:
+    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
+    unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
+    cam_dcap overrides the memory-head distance cap (test builds only)."""
     s = Spec(np.float64, C.VOCAB_IO if io else C.VOCAB, ROUND_C64)
     c = Cells(s)
     H = F.HEADS64
+    if unbounded:
+        H = F.unbounded(H, "fp64")
+        if cam_dcap:
+            H["cam_dcap"] = int(cam_dcap)
     F.build_frame_front(c, H, io)
     st = True
     # ------------------------------------------------ previous-frame words --

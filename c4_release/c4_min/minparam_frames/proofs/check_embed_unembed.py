@@ -48,12 +48,14 @@ def main():
     ap.add_argument("--dist-max", type=int, default=2 ** 24)
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--in-rows", type=int, default=0, help="E5: input-section rows checked")
+    ap.add_argument("--unbounded", action="store_true",
+                    help="the unbounded build (periodic position lane, capped memory distance)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     else:
         from c4_min.minparam_frames import fp32 as M
-    spec = M.build(io=args.io) if args.io else M.build()
+    spec = M.build(io=args.io, unbounded=args.unbounded)
     comp = spec.compile()
     dt = spec.dtype
     idx = spec.lanes

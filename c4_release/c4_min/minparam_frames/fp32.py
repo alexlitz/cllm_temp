@@ -48,11 +48,17 @@ def bytes_of_halves(c: Cells, lo, hi, outs, step=True):
     c.floordiv_pow2([(hi, 1.0)], 8, [(outs[2], -256.0), (outs[3], 1.0)], role="bytes_q", step=step)
 
 
-def build(verbose=False, io=None) -> Spec:
-    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory)."""
+def build(verbose=False, io=None, unbounded=False, cam_dcap=None) -> Spec:
+    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
+    unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
+    cam_dcap overrides the memory-head distance cap (test builds only)."""
     s = Spec(np.float32, C.VOCAB_IO if io else C.VOCAB, ROUND_C32)
     c = Cells(s)
     H = F.HEADS32
+    if unbounded:
+        H = F.unbounded(H, "fp32")
+        if cam_dcap:
+            H["cam_dcap"] = int(cam_dcap)
     F.build_frame_front(c, H, io)
     st = True
     # ------------------------------------------------ previous-frame words --

@@ -188,6 +188,8 @@ def main():
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--negative", action="store_true",
                     help="negative controls: wrong specifications must be refuted")
+    ap.add_argument("--unbounded", action="store_true",
+                    help="the unbounded build (periodic position lane, capped memory distance)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
@@ -196,7 +198,7 @@ def main():
         from c4_min.minparam_frames import fp32 as Mod
         mant, rlim = 24, Fr(2) ** 22
     IO_MODE[0] = args.io
-    spec = Mod.build(io=args.io) if args.io else Mod.build()
+    spec = Mod.build(io=args.io, unbounded=args.unbounded)
     fp32 = args.kind == "fp32"
     if args.io and args.ops == ",".join(ALL_OPS):
         args.ops = ",".join(ALL_OPS + IO_OPS)
