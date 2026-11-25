@@ -53,6 +53,7 @@ class PagedConfig:
     tail: int = 3
     compact_every: Optional[int] = None   # force a rebuild every N frames (testing)
     max_positions: int = 32768
+    mru: bool = True                  # fill the budget with most-recently-used pages
     drop_popped_stack: bool = False
     drop_zero_bytes: bool = False
     stack_hi: int = 0x400008          # R_SP applies to [lowest SP seen, current SP) below this
@@ -129,7 +130,7 @@ class Pager:
         if len(need) > self.max_pages:
             return None
         chosen = set(need)
-        for p in sorted(self.last_use, key=lambda q: -self.last_use[q]):
+        for p in ([] if not self.cfg.mru else sorted(self.last_use, key=lambda q: -self.last_use[q])):
             if len(chosen) >= self.max_pages:
                 break
             if p in chosen or (p % slots) in cls:
@@ -150,6 +151,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
     writer: Dict[int, int] = {}          # byte -> emission index of latest writer
     value: Dict[int, int] = {}           # byte -> latest emitted value (R_Z)
     min_sp = [M32]
+    prompt_len = [0]
     pc_of: Dict[int, int] = {0: 0}       # emission index -> PC token value (0 = seed)
     prev_pc = 0
     since = 0
@@ -164,6 +166,8 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
         return {w for b, w in writer.items() if needed(b)}
 
     def select(cur_sp: int) -> List[FrameMeta]:
+        if not context:
+            return []
         live = live_set(cur_sp)
         by = {m.index: m for m in context}
         while True:
@@ -195,7 +199,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
         if len(kept) < len(context):
             out.compactions += 1
         context = kept
-        need = {pc_of[m.index] for m in context} | {0}
+        need = {p for p in ({pc_of[m.index] for m in context} | {0}) if 0 <= p < len(code)}
         pages = pager.choose(need)
         if pages is None:
             return None, "code_set_too_large"
@@ -212,6 +216,7 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
         out.max_context = max(out.max_context, len(ids))
         out.max_kept_frames = max(out.max_kept_frames, len(context))
         out.max_resident = max(out.max_resident, len(res))
+        prompt_len[0] = len(prompt)
         nxt = engine.prefill(ids)
         out.prefill_seconds += time.monotonic() - t0
         if logf and (log_every and out.rebuilds % log_every == 0):
@@ -267,12 +272,11 @@ def run_paged(A, engine, code: Sequence[isa.Instr], cfg: PagedConfig, *, max_fra
             if time.monotonic() - t_start > max_seconds:
                 out.termination, stop = "wall_timeout", True
                 break
-            if not (0 <= prev_pc < len(code)):
-                out.termination, stop = "pc_outside_program", True
-                break
-            miss = pager.page(prev_pc) not in pager.resident
-            full = ctx_len - len(pending) + 1 + FRAME >= (
-                len(paged_prompt(A, code, pager.indices(pager.resident))) + cfg.frame_tokens)
+            # a PC past the program (the frame of HALT) is never fetched: the token after
+            # its END is HALT, decided by the frame's own (resident) op.
+            miss = 0 <= prev_pc < len(code) and pager.page(prev_pc) not in pager.resident
+            full = (ctx_len - len(pending) + 1 + FRAME - prompt_len[0] >= cfg.frame_tokens
+                    or ctx_len - len(pending) + 1 + 2 * FRAME >= cfg.max_positions)
             forced = bool(cfg.compact_every) and since >= cfg.compact_every
             if miss or full or forced:
                 out.page_misses += int(miss)
