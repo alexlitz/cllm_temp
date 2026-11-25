@@ -178,6 +178,18 @@ Certified divide programs include `div_small3`, `div_seventeen`, `div_sixteen` a
    - An unbounded key row then cannot be excluded by later queries.
    - This is a **limitation of the certifier**, not evidence of order sensitivity. Bounding |v| by FLT_MAX would remove it, but only under an extra "no overflow in any execution" assumption, which was not adopted.
 
+**Update 2026-11-25: verdicts under the widened A5.**
+- **Implementation checks.** `ca-cif-impl-cpu-2of8-r2` and `ca-cif-impl-cuda-r2` are **PROVEN**, so A3–A6 now hold for every finite fp32 input on torch CPU (8/8 shards) and on CUDA.
+- **Battery.** `ca-cif-battery-r3` is **PROVEN**: 11/11 programs, 1,831 tokens.
+- **Divide gate.** 21/34 programs fully certified (`-r3` shards; shard verdicts INCONCLUSIVE).
+- **DIV/MOD edge grid.** 78/128 fully certified.
+- **corpus88, ≤ 5,000 tokens.** 31 of 48 programs logged so far are certified (9,775/11,388 positions); the shards are still running.
+- **corpus88, the nine programs over 5,000 tokens: not attempted.**
+  - 475 and 776 were KILLED_MEMORY under the 8 GB cap, because the certifier holds whole-trace interval state.
+  - The six longer ones were withdrawn because they would hit the same cap.
+  - 900-r3 is still running.
+- **Failure classes** are unchanged: the divide-row accumulator, and prompt-row interval divergence.
+
 **Earlier certifier bug, fixed.** `0·∞ = NaN` from masked keys whose rows were unbounded made every position of a program fail. It is fixed in commit 265eb45b. All runs started before the fix were re-run as `-r2`; the superseded jobs show NO_RESULT_LINE because they were killed. Certification failures are never unsound, so the earlier PROVEN per-program results stay valid.
 
 
