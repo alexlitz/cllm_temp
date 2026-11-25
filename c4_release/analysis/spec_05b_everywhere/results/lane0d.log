@@ -13,3 +13,5 @@ rc=0 2026-11-25T16:53:30-05:00 em_v3v4b_depth2_sum_spec
 === 2026-11-25T16:53:30-05:00 em_v3v4b_ownstep_pshli_full_spec (try 1): python c4_min/emulation05b/run_paged_emulation.py --device cuda:0 --rz --what ownstep:pshli:full --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --spec --frame-tokens 11000
 rc=0 2026-11-25T17:45:51-05:00 em_v3v4b_ownstep_pshli_full_spec
 === 2026-11-25T17:45:51-05:00 em_v3v4b_depth2_div_plain (try 1): python c4_min/emulation05b/run_paged_emulation.py --device cuda:0 --rz --what depth2:div --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz
+rc=0 2026-11-25T18:22:36-05:00 em_v3v4b_depth2_div_plain
+=== 2026-11-25T18:22:36-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/io_v2_gate_print_neural_spec_gpu

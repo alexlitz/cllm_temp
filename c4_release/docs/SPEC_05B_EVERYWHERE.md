@@ -230,7 +230,7 @@ in EMULATION_05B, also speculative; v3 not run):
 | B depth 2 `cmp` | 144,726 | exact, exit 2 | 229 s | 221 s |
 | B depth 2 `sum` | 494,166 | exact, exit 15 | 631 s | 526 s |
 | **A own-step** `pshli` (frames ≤ 11,000) | 1,571,571 | **GATE PASS**: exact, HALT; the emulated continuation equals the real 0.5B's own stream on P | 3,130 s (502 tok/s) | 1,833 s |
-| B depth 2 `div`, **plain paged loop** | 77,386 | EMPLAIN | EMPLAINT | — |
+| B depth 2 `div`, **plain paged loop** (same driver, no draft) | 77,386 | exact, exit 14 | **2,200 s (35 tok/s) — spec is 28× faster** | — |
 
 B depth 2 total: 6/6 exact, 942,766 tokens (the same count as EMULATION_05B). The v3+v4b and v2 spec rows ran on different days
 under different GPU contention; the weights' compute is identical.
@@ -254,11 +254,67 @@ the lean one-token loop and the package `run_ar` (stock HF), and no wrong draft 
 and (where both were run) the same process. All on a contended machine; ratios between rows of
 different days are not meaningful.
 
-WXTABLE
+| workload | weights | device | plain (loop, rate, wall) | **spec (rate, wall)** | output check |
+|---|---|---|---|---|---|
+| 3 programs, 5,183 tokens (corpus88 425, 1046, 775), B=1 | v2 | GPU | package `run_ar` 22.5 tok/s (231 s); lean one-token 31.1 tok/s (167 s); lean CUDA graph 283 tok/s (18.3 s) | **1,096 tok/s (4.7 s)** | spec == package 3/3, == lean 3/3, == reference 3/3 |
+| same | v3 | GPU | 22.8 (227 s); 31.6 (164 s); graph 318 (16.3 s) | **704 tok/s (7.4 s)** | 3/3, 3/3, 3/3 |
+| same | v3+v4b | GPU | 18.6 (278 s); 30.8 (169 s); graph 315 (16.4 s) | **515 tok/s (10.1 s)** | 3/3, 3/3, 3/3 |
+| 8 corpus88 programs (6,483 tokens), B=1, 1 thread, same process | v2 / v3 / v3+v4b | CPU | lean 40.5 / 39.0 / 38.0 tok/s | **125 / 120 / 144 tok/s** (1.1–11× per program) | 8/8 == plain each |
+| 1,053 corpus programs ≤ 9,000 tokens, 64 lanes | v2 / v3 / v3+v4b | GPU | not run (≈14 h at 25 tok/s, SPECULATION_ALL_MODELS) | **7,939 / 5,990 / 3,893 tok/s (161 / 214 / 329 s)** | 1,053/1,053 == reference each |
+| 8 beyond-window programs (1.03M tokens), compaction, B=1 | v2 / v3 / v3+v4b | GPU | not run on GPU; v1 CPU lean compaction 26–42 tok/s per process | **374 / 371 / 682 tok/s (2,754 / 2,776 / 1,511 s)** | 8/8 each |
+| 1,096 corpus with I/O on (lanes ≤ 32,768) | v2 I/O | GPU | recorded plain lanes (IO_05B, same build, 16 lanes, graph): 1,056 programs in 5,016 s | **1,056 in 553 s; 1,072 in 692 s (progress log of the first run)**; see §4 for the finished runs | every token == I/O reference |
+| self-host one-liner, first 1,500 frames | v3 / v3+v4b | GPU | paged plain 32.7 / 33.1 tok/s (1,605 / 1,584 s) | **1,688 / 1,498 tok/s (31 / 35 s)** | both exact |
+| self-host compile one-liner / if-else, whole run | v3+v4b | GPU | not run (derived ≥ 4.6 h / 14 h at 33 tok/s) | **758 s / 6,928 s** (80 % / 91 % prefill) | exact, bytecode == host, exits 42 / 10 |
+| emulation B depth-2 `div` | v3+v4b | GPU | paged plain 35 tok/s (2,200 s) | **990 tok/s (78 s)** | exact, exit 14 |
+| emulation A own-step `pshli` | v3+v4b | GPU | not run | **502 tok/s (3,130 s)** | GATE PASS |
+| KV eviction, corpus88 (130,218 tokens), 1 thread | v2 / v3 | CPU | evicting loop 29.3–29.7 / 29.5–32.1 tok/s | **81.7–85.6 / 87.7–90.7 tok/s** | 88/88 == plain each |
+| KV eviction, `loop_sum:37` (31K positions) | v2 / v3 | CPU | evicting loop 25.1 / 25.7 tok/s | **51.0 / 48.7 tok/s** | == plain |
+| I/O asm battery (5 programs, ≤ 430 positions) | all three I/O builds | CPU | (in-process plain run) | 500–1,360 tok/s per program | 5/5 == plain each |
+| I/O C programs (tool_hello, tool_missing, hello, argv) | all three I/O builds | CPU | plain 14.9–32.7 tok/s | 17–61 tok/s (**0.8–1.9×**) | all == plain / reference |
+IOWX
 
 ## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
-PROPOSED
+FEATURE_MATRIX, 0.5B column (replacing the v1 numbers):
+
+* **Throughput, plain loop:** `GPU B=1: package run_ar 18.6–22.8 tok/s, lean one-token 30.8–31.6
+  tok/s (v2, v3, v3+v4b, 5,183 tokens). CPU 1 thread: lean 38–41 tok/s on 8 corpus88 programs.
+  Contended machine. [^tp05]`
+* **Throughput, fast paths (same weights):** `lean CUDA graph B=1: 283–318 tok/s. **Spec: 515–1,096
+  tok/s B=1** (== package run_ar 3/3 on each weight set); **3,893–7,939 tok/s over the 1,053
+  corpus programs ≤ 9,000 tokens at 64 lanes, no rowblock** (1,053/1,053 on v2, v3, v3+v4b); CPU
+  1 thread 120–144 tok/s (3.1–3.8× lean, 8/8 identical). [^tp05]`
+* **Self-host speed:** `v3+v4b, spec, GPU: compile one-liner 758 s (v3: 1,091 s), if/else 6,928 s
+  (v2-reach: 1,627 / 13,186 s); bytecode == host, exits correct. Over the first 1,500 frames the plain
+  paged loop takes 1,584 s, spec 35 s (45×; v3 52×). Whole compiles are 80–91 % rebuild prefill,
+  which speculation does not reduce. v2 cannot run the compile (age limit). [^sh05]`
+* **Emulation rows (A / B):** append `v3+v4b under spec, GPU: A own-step pshli PASS (1,571,571
+  tokens, 3,130 s); B depth 2 6/6 (942,766 tokens); B div 78 s vs 2,200 s for the plain paged loop.`
+* **KV eviction:** append `Composes with speculation (spec_evict_qwen05b): corpus88 88/88 and
+  loop_sum:37 token-identical to the plain evicting loop on v2 and v3, same evictions and drops;
+  2.0–3.0× its tok/s on CPU; adversarial 24/24; the age70 mutant is still caught.`
+* **Draft → verify:** `greedy chunked verify on every 0.5B workload: corpus lanes, compaction,
+  I/O builds (gate + 1,096 corpus with I/O), paged self-host and emulation, KV eviction. Equality
+  with plain decoding measured on every row that ran both (3/3 vs package run_ar on GPU per weight
+  set; 96/96 adversarial vs lean and package per weight set; I/O-protocol wrong drafts 33/33 per
+  I/O build). **`--rowblock` no longer needed on GPU** (v2, v3, v3+v4b: 1,053/1,053 and the DIV/MOD
+  shape sweep 64/64 without it; v1 fails the same sweep 61/64). [^tp05]`
+* **Long runs:** append `under spec on the GPU host engine: 8/8 beyond the window in 1,511–2,776 s
+  (longest 292,916 tokens in 865 s, v2).`
+* **I/O row** (0.5B): append `Speculation path run: see SPEC_05B_EVERYWHERE §4.`
+
+New footnote text for `[^tp05]`: `SPEC_05B_EVERYWHERE.md §2, §3, §8 (v2 8306321d, v3 e7aad237,
+v3+v4b 3528187f; 2026-11-25, contended GPUs, rates vary ~2× run to run). The v1 numbers
+(SPECULATION_ALL_MODELS §1) are superseded for the 0.5B column.`
+
+STATUS_MAP, 0.5B section (TEST rows, not proofs):
+
+> | S5-1 | `--rowblock` re-gate | PASS: no rowblock needed on v2/v3/v3+v4b (1,053/1,053; DIV/MOD sweep 64/64 ×3 shapes); v1 control 3/64 |
+> | S5-2 | 1,096 under spec | v2 1,082 + 14 compacted; v3 1,088 + 8; v3+v4b see §3 |
+> | S5-3 | adversarial (plain path) | 96/96 vs lean and package run_ar, on each of v2/v3/v3+v4b (localq `spec05b-adv-cpu-*`) |
+> | S5-4 | I/O under spec | asm 5/5 + 23 wrong drafts, argv 2/2, tool small 2/2 + 6 wrong drafts, hello + 4 wrong drafts, on all three I/O builds; corpus and C sets §4 |
+> | S5-5 | eviction + spec | corpus88 88/88 == plain evicting loop (v2, v3); loop_sum:37 == plain; adversarial 24/24; mutant caught |
+> | S5-6 | self-host / emulation under spec | v3+v4b one-liner + if/else exact; v3 one-liner exact; emulation A PASS, B 6/6 (v3+v4b) |
 
 ## 10. Caveats
 

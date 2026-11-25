@@ -106,7 +106,7 @@ def main():
                 cap += a.S * (a.sync + 2)
             if a.device.startswith('cuda'):
                 per = sum(len(d) for ly in vm.layers for d in ly['kd'] + ly['vd']) * cap * 2 * 4 / 2 ** 20
-                FQ.wait_gpu(a.device, per * len(bt) + (2500 if a.spec else 1500))
+                FQ.wait_gpu(a.device, per * len(bt) + (2500 if a.spec else 1500), minutes=600)
             if a.spec:
                 from c4_min import spec_qwen05b as SQ
                 st = SQ.SpecLanes(vm, [w['prompt'] for w in bt], [w['expected'] for w in bt], limits,

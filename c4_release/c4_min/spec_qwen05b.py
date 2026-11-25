@@ -460,7 +460,7 @@ def run_lanes(a, vm, A, items, drafts=None, label='honest'):
         limits = [len(w['expected']) + 70 for w in bt]
         cap = max(len(w['prompt']) + lim for w, lim in zip(bt, limits)) + a.S * (a.sync + 2) + 8
         if str(a.device).startswith('cuda'):
-            FQ.wait_gpu(a.device, lane_kv_mib(vm, len(bt), cap) + 2500)
+            FQ.wait_gpu(a.device, lane_kv_mib(vm, len(bt), cap) + 2500, minutes=600)
         g0 = FQ.host_state()
         t0 = time.perf_counter()
         st = SpecLanes(vm, [w['prompt'] for w in bt], dr, limits, A.T_HALT, a.S, cap,
