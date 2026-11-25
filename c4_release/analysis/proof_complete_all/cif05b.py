@@ -39,6 +39,7 @@ execution in F computes exactly C" (C is then an fp32 number).
 from __future__ import annotations
 
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -56,7 +57,8 @@ EPS_RS = 2.0 ** -22
 EPS_EXP = 2.0 ** -22
 EPS_SILU = 2.0 ** -20
 EPS_TRIG = 2.0 ** -22
-HARD_TINY = 2.0 ** -26     # total non-target softmax mass below which the target weight is exactly 1
+HARD_TINY = 2.0 ** -26
+THETA = 2.0 ** -100      # 'significant' magnitude threshold for the n_eff rounding counts     # total non-target softmax mass below which the target weight is exactly 1
 HID, NL, NH, NKV, HD = PM.HID, PM.NL, PM.NH, PM.NKV, PM.HD
 F32_MAX = float(np.finfo(np.float32).max)
 
@@ -95,12 +97,13 @@ def f32_cell(v):
     return below, above
 
 
-def round_cell(lo, hi):
-    """Result of ONE correctly rounded fp32 op whose exact real result lies in [lo, hi]."""
+def round_cell(lo, hi, slack=0.0):
+    """Result of ONE correctly rounded fp32 op whose exact real result lies in [lo, hi]
+    (lo/hi as computed in float64; `slack` bounds that float64 evaluation error)."""
     lo = np.asarray(lo, np.float64)
     hi = np.asarray(hi, np.float64)
-    lo = lo - np.abs(lo) * 4 * U64
-    hi = hi + np.abs(hi) * 4 * U64
+    lo = lo - np.abs(lo) * 4 * U64 - slack
+    hi = hi + np.abs(hi) * 4 * U64 + slack
     mid = (lo + hi) / 2
     v = np.clip(mid, -F32_MAX, F32_MAX).astype(np.float32).astype(np.float64)
     b, a = f32_cell(v)
@@ -194,6 +197,7 @@ class Linear:
         self.W = sp.csr_matrix((self.w, (self.rows, self.cols)), shape=shape)
         self.A = sp.csr_matrix((np.abs(self.w), (self.rows, self.cols)), shape=shape)
         self.n = np.bincount(self.rows, minlength=out_f).astype(np.float64)
+        self.Pat = sp.csr_matrix((np.ones(len(self.w)), (self.rows, self.cols)), shape=shape)
         self.lsbw, self.bitsw = lsb_bits(self.w)
         self.Ind = sp.csr_matrix((np.ones(len(self.w)), (np.arange(len(self.w)), self.rows)),
                                  shape=(len(self.w), out_f))
@@ -215,7 +219,13 @@ class Linear:
             A = (self.A @ np.abs(c).T).T
             B = (self.A @ r.T).T
             gen_C = (self.W @ c.T).T
-            gen_R = up64(B + gam(n) * (A + B) + gam(n) * 0 + 2 * n * U64 * A + 2 * n * SUB)
+            # rounding error <= sum over adding-nodes of min(u|node|, |smaller child|): nodes joining
+            # two subtrees that both hold a SIGNIFICANT term (|x| > THETA) are <= n_sig - 1, every
+            # other node errs by at most the (tiny) insignificant mass below it (<= n times)
+            sig = (np.abs(c) + r) > THETA
+            n_sig = (self.Pat @ sig.T.astype(np.float64)).T
+            tinym = (self.A @ np.where(sig, 0.0, np.abs(c) + r).T).T
+            gen_R = up64(B + gam(n_sig + 1) * (A + B) + 2 * n * U64 * A + n * tinym + 2 * n * SUB)
             cs = c[:, self.cols]                                         # [tc, nnz]
             lsbc, bitsc = lsb_bits(cs)
             P = self.w[None, :] * cs                                     # exact in float64 when bits fit
@@ -236,17 +246,22 @@ class Linear:
 
 
 def iv_add(C1, R1, C2, R2):
-    return round_cell((C1 - R1) + (C2 - R2), (C1 + R1) + (C2 + R2))
+    sl = 4 * U64 * (np.abs(C1) + R1 + np.abs(C2) + R2)
+    exact = (R1 == 0) & (R2 == 0) & is_f32(C1) & is_f32(C2)
+    # two fp32 numbers: their float64 sum is exact unless the exponent gap exceeds 29 bits,
+    # in which case the slack above still bounds it
+    return round_cell((C1 - R1) + (C2 - R2), (C1 + R1) + (C2 + R2), np.where(exact, sl * 0 + 2 * U64 * np.abs(C1 + C2), sl))
 
 
 def iv_mul(C1, R1, C2, R2):
     a = [(C1 - R1) * (C2 - R2), (C1 - R1) * (C2 + R2), (C1 + R1) * (C2 - R2), (C1 + R1) * (C2 + R2)]
     lo = np.minimum(np.minimum(a[0], a[1]), np.minimum(a[2], a[3]))
     hi = np.maximum(np.maximum(a[0], a[1]), np.maximum(a[2], a[3]))
-    exact = (R1 == 0) & (R2 == 0)
-    lo = np.where(exact, C1 * C2, lo)
+    exact = (R1 == 0) & (R2 == 0) & is_f32(C1) & is_f32(C2)
+    lo = np.where(exact, C1 * C2, lo)                     # fp32 x fp32 is exact in float64
     hi = np.where(exact, C1 * C2, hi)
-    return round_cell(lo, hi)
+    sl = np.where(exact, 0.0, 6 * U64 * (np.abs(C1) + R1) * (np.abs(C2) + R2))
+    return round_cell(lo, hi, sl)
 
 
 def silu64(x):
@@ -288,7 +303,7 @@ def rmsnorm(C, R, w):
     ok, gC, gR = snap_reduce(sq, 2 * lsb, (C != 0) & (bits <= 26), np.array([0]), np.array([HID]), A, Bp, n)
     ok, gC, gR, A, Bp = ok[:, 0], gC[:, 0], gR[:, 0], A[:, 0], Bp[:, 0]
     SC = np.where(ok, gC, A)
-    SR = np.where(ok, gR, up64(Bp + gam(HID) * (A + Bp) + 2 * HID * SUB))
+    SR = np.where(ok, gR, up64(Bp + gam(HID + 1) * (A + Bp) + 2 * HID * SUB))
     # A2: mean = fl(S/896), fl(S*fl32(1/896)) or fl(S*fl64(1/896)); union of the three
     outs = [round_cell((SC - SR) / 896, (SC + SR) / 896)]
     for k in (float(np.float32(1.0 / 896)), 1.0 / 896):
@@ -368,103 +383,122 @@ class CIF:
         return np.cos(ang), np.sin(ang)
 
     def attention(self, L, d, Q, K, V, T, stats):
-        """Q: (C,R) [T, NH, HD] after RoPE; K: (C,R) [T, NKV, HD]; V: (C,R) [T, NKV, HD]."""
+        """Q: (C,R) [T, NH, HD] after RoPE; K: (C,R) [T, NKV, HD]; V: (C,R) [T, NKV, HD].
+
+        Scores are bounded RELATIVE to the best key j* (largest center): the softmax depends
+        only on the differences s_j - s_j*, and the query's radius enters a difference as
+        qr . |k_j* - k_j| (correlated), not as qr . (|k_j*| + |k_j|).  Rounding of each score
+        (any order, n_big significant terms) and the key radii are independent per score.
+        """
         QC, QR = Q
         KC, KR = K
         VC, VR = V
         OC = np.zeros((T, NH * HD))
         OR = np.zeros((T, NH * HD))
-        sl = 4 * U + gam(HD)
         FR = (1 + EPS_EXP) ** (math.ceil(T / 16) + 1)   # A4: online-softmax key blocks >= 16
-        tq = max(1, int(4e6 // max(T, 1)))
+        tq = max(1, int(2e6 // max(T, 1)))
         info = dict(hard=0, soft=0, min_gap=np.inf)
+        ar = np.arange(T)
         for h in d["heads"]:
             g = h // (NH // NKV)
             qc, qr = QC[:, h], QR[:, h]
             kc, kr = KC[:, g], KR[:, g]
             vc, vr = VC[:, g], VR[:, g]
             vabs = np.abs(vc) + vr
+            ka = np.abs(kc) + kr
+            nk = (ka > THETA).sum(1)
+            qr_sig = float(qr.max()) > 0
             for s in range(0, T, tq):
                 e_ = min(T, s + tq)
-                c = (qc[s:e_] @ kc.T) / 8
-                rad = (np.abs(qc[s:e_]) @ kr.T + qr[s:e_] @ np.abs(kc).T + qr[s:e_] @ kr.T) / 8
-                rad += sl * ((np.abs(qc[s:e_]) + qr[s:e_]) @ (np.abs(kc) + kr).T) / 8
-                rad = up64(rad)
-                lo, hi = c - rad, c + rad
-                tpos = np.arange(s, e_)[:, None]
-                mask = np.arange(T)[None, :] > tpos
-                lo[mask] = -np.inf
-                hi[mask] = -np.inf
-                # slack for the exponent argument (s*c - m*c rounding, A4)
-                jstar = lo.argmax(1)
-                lstar = lo[np.arange(e_ - s), jstar]
-                hi2 = hi.copy()
-                hi2[np.arange(e_ - s), jstar] = -np.inf
-                slack = 3 * U * (np.abs(hi2) + np.abs(lstar)[:, None])
-                slack[mask] = 0
-                arg = np.where(mask, -np.inf, hi2 - lstar[:, None] + slack)
-                tiny = np.where(mask, 0.0, np.minimum(1.0, (1 + EPS_EXP) * np.exp(np.minimum(arg, 0.0)) + SUB))
-                tiny[np.arange(e_ - s), jstar] = 0.0
-                tiny = np.where(arg >= 0, 1.0, tiny)
+                n_ = e_ - s
+                rows = np.arange(n_)
+                q_c, q_r = qc[s:e_], qr[s:e_]
+                qa = np.abs(q_c) + q_r
+                c = (q_c @ kc.T) / 8
+                nq = (qa > THETA).sum(1)
+                nbig = np.minimum(nq[:, None], nk[None, :])
+                # independent part of each score's radius: key radius x |q center|, rounding
+                ind = (np.abs(q_c) @ kr.T) / 8 + (5 * U + gam(nbig + 1)) * (qa @ ka.T) / 8
+                ind += HD * ((np.where(qa > THETA, 0.0, qa) @ ka.T) + (qa @ np.where(ka > THETA, 0.0, ka).T)) / 8
+                qkr = (q_r @ kr.T) / 8                                     # q radius x k radius
+                mask = ar[None, :] > (ar[s:e_])[:, None]
+                cm = np.where(mask, -np.inf, c)
+                jstar = cm.argmax(1)
+                cst = c[rows, jstar]
+                Dc = cst[:, None] - c                                      # >= 0 by choice of j*
+                # correlated q-radius part: sum_d qr_d |k_j*,d - k_j,d|
+                if qr_sig:
+                    kst = kc[s:e_][:0]  # placeholder (unused)
+                    corr = np.zeros((n_, T))
+                    kjs = kc[jstar]                                        # [n_, HD]
+                    for dd in range(HD):
+                        if q_r[:, dd].max() > 0:
+                            corr += q_r[:, dd:dd + 1] * np.abs(kjs[:, dd:dd + 1] - kc[None, :, dd])
+                    corr /= 8
+                else:
+                    corr = 0.0
+                Dr = up64(ind[rows, jstar][:, None] + ind + corr + qkr[rows, jstar][:, None] + qkr)
+                sl = 3 * U * (np.abs(c) + np.abs(cst)[:, None] + Dr)       # exponent-argument formation
+                lowD = np.where(mask, np.inf, Dc - Dr - sl)                # s_j* - s_j >= lowD (every execution)
+                lowD[rows, jstar] = np.inf
+                tiny = np.where(np.isinf(lowD), 0.0, np.minimum(1.0, (1 + EPS_EXP) * np.exp(-np.maximum(lowD, -50.0)) + SUB))
                 mass = tiny.sum(1)
-                hard = (mass < HARD_TINY) & np.isfinite(lstar)
+                hard = (mass < HARD_TINY) & (lowD.min(1) > 0)
                 info["hard"] += int(hard.sum())
                 info["soft"] += int((~hard).sum())
-                gap = (lstar - np.where(np.isfinite(hi2), hi2, -np.inf).max(1))
                 if hard.any():
-                    info["min_gap"] = min(info["min_gap"], float(gap[hard].min()))
-                # hard rows: numerator = v_j* + sum tiny_j v_j; denominator == 1 exactly
-                # tiny_j holds one exp error; FR = (1+EPS_EXP)^(T+1) covers online-softmax rescale chains (A4)
-                pn = up64(FR * (1 + U) ** (T + 1) * (tiny @ vabs) + (T + 2) * SUB)   # [tq, HD]
+                    info["min_gap"] = min(info["min_gap"], float(lowD[hard].min()))
+                if os.environ.get("CIF_DEBUG_ROW") and s <= int(os.environ["CIF_DEBUG_ROW"]) < e_ and L == int(os.environ.get("CIF_DEBUG_L", -1)):
+                    rr = int(os.environ["CIF_DEBUG_ROW"]) - s
+                    o = np.argsort(lowD[rr])[:3]
+                    print(f"DEBUG L{L} h{h} row {rr + s}: j*={jstar[rr]} mass={mass[rr]:.3g} hard={hard[rr]} "
+                          f"closest {list(zip(o.tolist(), lowD[rr][o].tolist(), Dc[rr][o].tolist(), Dr[rr][o].tolist()))}", flush=True)
+                # hard rows (see module doc): numerator = 1*v* + tiny terms; denominator exactly 1
+                pn = up64(FR * (1 + U) ** (T + 1) * (tiny @ vabs) + (T + 2) * SUB)
                 vstar_c, vstar_r = vc[jstar], vr[jstar]
-                # Numerator tree: the target leaf is 1*v* (exact), every other leaf is tiny.
-                # v* exact & non-zero & pn < half-gap(v*): every node holding the target
-                # rounds back to v* (lemma SNAP); v* == 0: |o| <= pn; else general bound.
                 cb, ca = f32_cell(vstar_c)
                 snapv = (vstar_r == 0) & (vstar_c != 0) & (pn < np.minimum(cb, ca))
                 zerov = (vstar_r == 0) & (vstar_c == 0)
                 genR = up64(vstar_r + pn + gam(T + 1) * (np.abs(vstar_c) + vstar_r + pn) + SUB)
                 hC = vstar_c.copy()
                 hR = np.where(snapv, 0.0, np.where(zerov, pn, genR))
-                # (the denominator is exactly 1: mass < 2^-26 < half-gap above 1)
-                # soft rows: weight intervals relative to M = max hi
                 if (~hard).any():
                     idx = np.nonzero(~hard)[0]
-                    lo_s, hi_s, m_s = lo[idx], hi[idx], mask[idx]
-                    M = hi_s.max(1, keepdims=True)
-                    sl_lo = 3 * U * (np.abs(lo_s) + np.abs(M))
-                    sl_hi = 3 * U * (np.abs(hi_s) + np.abs(M))
-                    el = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_s - M - sl_lo, -745)) / FR * (1 - EPS_EXP) - SUB))
-                    eh = np.where(m_s, 0.0, FR * np.exp(np.minimum(hi_s - M + sl_hi, 50.0)) * (1 + EPS_EXP) + SUB)
-                    Sl, Sh = el.sum(1, keepdims=True), eh.sum(1, keepdims=True)
+                    m_s = mask[idx]
+                    Dc_s, Dr_s, sl_s = Dc[idx], Dr[idx], sl[idx]
+                    js = jstar[idx]
+                    # ratios r_j = e_j / e_j* in [rl, rh]; r_j* = 1 (both exps carry A4 error)
+                    up_ = np.minimum(-Dc_s + Dr_s + sl_s, 60.0)
+                    lo_ = -Dc_s - Dr_s - sl_s
+                    big = np.exp(np.maximum(0.0, np.where(m_s, 0.0, up_)).max(1, keepdims=True))   # e_j*'s scale floor
+                    rl = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_, -745)) / FR ** 2 * (1 - EPS_EXP) ** 2 - SUB * big))
+                    rh = np.where(m_s, 0.0, np.exp(up_) * FR ** 2 * (1 + EPS_EXP) ** 2 + SUB * big)
+                    rl[np.arange(len(idx)), js] = 1.0
+                    rh[np.arange(len(idx)), js] = 1.0
+                    Sl, Sh = rl.sum(1, keepdims=True), rh.sum(1, keepdims=True)
                     n_t = (~m_s).sum(1, keepdims=True)
-                    pl = el / np.maximum(el + (Sh - eh), 1e-300) * (1 - gam(n_t + 3))
-                    ph = np.minimum(1.0, eh / np.maximum(eh + (Sl - el), 1e-300) * (1 + gam(n_t + 3)))
+                    pl = rl / np.maximum(rl + (Sh - rh), 1e-300) * (1 - gam(n_t + 3))
+                    ph = np.minimum(1.0, rh / np.maximum(rh + (Sl - rl), 1e-300) * (1 + gam(n_t + 3)))
                     pl = np.where(m_s, 0.0, np.maximum(pl, 0.0))
                     ph = np.where(m_s, 0.0, ph)
-                    # rows whose unmasked scores are all EXACTLY equal (radius 0): every
-                    # e_j = exp(0) = 1 exactly (A4), D = n exactly, p_j = fl(1/n) (or o = fl(N/n))
-                    cc_s = c[idx]
-                    rr_s = rad[idx]
+                    # rows whose unmasked scores are all EXACTLY equal: e_j = exp(0) = 1 exactly (A4)
+                    cc_s, ind_s = c[idx], ind[idx]
                     cmax = np.where(m_s, -np.inf, cc_s).max(1, keepdims=True)
                     cmin = np.where(m_s, np.inf, cc_s).min(1, keepdims=True)
-                    eq = ((cmax == cmin) & (np.where(m_s, 0.0, rr_s).max(1, keepdims=True) == 0))[:, 0]
+                    exact_sc = (np.where(m_s, 0.0, ind_s).max(1, keepdims=True) == 0) & (q_r[idx].max(1, keepdims=True) == 0)
+                    eq = ((cmax == cmin) & exact_sc)[:, 0]
                     if eq.any():
                         nn = n_t[eq].astype(np.float64)
                         pl[eq] = np.where(m_s[eq], 0.0, (1.0 / nn) * (1 - 2 * U))
                         ph[eq] = np.where(m_s[eq], 0.0, (1.0 / nn) * (1 + 2 * U))
                     pc, pr = (pl + ph) / 2, (ph - pl) / 2
-                    # shift by the value of the best key a = v_j*: in reals sum p = 1, so
-                    # o = a + sum p_j (v_j - a); weight uncertainty only multiplies deviations
-                    a_ = vc[jstar[idx]]                                   # [k, HD]
+                    a_ = vc[js]
                     dev = pc @ vc - pc.sum(1, keepdims=True) * a_
                     devr = pr @ np.abs(vc) + pr.sum(1, keepdims=True) * np.abs(a_)
-                    # |v_j - a| bound, computed exactly enough: sum_j pr_j |v_j - a|
-                    devr2 = np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])) if pr.shape[0] * vc.shape[0] * HD < 4e7 else devr
-                    oc = a_ + dev
-                    orr = np.minimum(devr, devr2) + ph @ vr + gam(n_t + 3) * (ph @ vabs) + (n_t + 2) * SUB
-                    hC[idx] = oc
-                    hR[idx] = up64(orr)
+                    if pr.shape[0] * vc.shape[0] * HD < 4e7:
+                        devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
+                    hC[idx] = a_ + dev
+                    hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
                 OC[s:e_, h * HD:(h + 1) * HD] = hC
                 OR[s:e_, h * HD:(h + 1) * HD] = hR
         stats[f"attn{L}"] = info
@@ -509,6 +543,12 @@ class CIF:
             mC, mR = iv_mul(sC_, sR_, uC, uR)
             dC, dR = d["down_proj"](mC, mR, stats)
             C, R = iv_add(C, R, dC, dR)
+            if os.environ.get("CIF_TRACE_ROW"):
+                tr_ = int(os.environ["CIF_TRACE_ROW"])
+                ln = int(np.argmax(R[tr_]))
+                print(f"TRACE L{L} row {tr_}: max R {R[tr_].max():.3g} at lane {ln} (C {C[tr_, ln]:.6g}); "
+                      f"attn-out max R {float(oR[tr_].max()) if d['heads'] else 0:.3g}; ffn-out max R {float(dR[tr_].max()):.3g}; "
+                      f"gate-in-transition units {int(((gC[tr_] - gR[tr_] < 32) & (gC[tr_] + gR[tr_] > -104) & (gR[tr_] > 0)).sum())}", flush=True)
             if log is not None:
                 log(f"L{L}: resid max R {float(R.max()):.3g}  exact rows {(R.max(1) == 0).sum()}/{T}  "
                     f"attn {stats.get(f'attn{L}')}  linear snap/gen {stats.get('snap', 0)}/{stats.get('gen', 0)}")
@@ -528,6 +568,6 @@ def certify(cif, ids, npr, log=None):
     other = up.max(1)
     margin = lo - other
     bad = np.nonzero(~(margin > 0))[0]
-    return dict(positions=len(rows), bad=bad.tolist()[:50], n_bad=int(len(bad)),
+    return dict(positions=len(rows), bad=bad.tolist(), n_bad=int(len(bad)),
                 min_margin=float(margin.min()) if len(margin) else None,
                 max_head_radius=float(lR[rows].max()) if len(rows) else None, stats=stats)

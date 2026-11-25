@@ -48,7 +48,21 @@ def programs(which, A=None, V=None):
     M = importlib.import_module("c4_min.fast_qwen05b")
     A, V = M.load_A()
     out = []
-    for e in M.entries_for(V, which, A):
+    if which == "divgate":
+        from c4_min import validate_divmod_integrated as VD
+        ents = [dict(id=n, desc=n, code=c) for n, (c, _) in sorted(VD.cases().items())]
+    elif which == "divmod":
+        # fixed edge grid (no sampling): a, b over 8 edge values each, DIV and MOD
+        vals = [0, 1, 7, 0xFF, 0x100, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF]
+        ents = []
+        for a_ in vals:
+            for b_ in vals:
+                for op in ("DIV", "MOD"):
+                    code = A.isa.assemble([("IMM", a_), ("PSH", 0), ("IMM", b_), (op, 0), ("HALT", 0)])
+                    ents.append(dict(id=f"{op}:{a_:#x}:{b_:#x}", desc=op, code=code))
+    else:
+        ents = M.entries_for(V, which, A)
+    for e in ents:
         prompt, expected, ref = M.draft(A, V, e["code"], 100000)
         if ref["status"] != "halted":
             continue
@@ -65,11 +79,24 @@ def main():
     ap.add_argument("--ids", nargs="*")
     ap.add_argument("--out", default="")
     ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--weights-ref", default="", help="git commit whose package weights to certify instead "
+                    "(negative control: 33b9847f = v1, whose COO order flips DIV/MOD bytes)")
+    ap.add_argument("--expect-fail", default="", help="program:pos,pos,... that MUST fail certification "
+                    "(soundness control); PROVEN iff all of them fail")
     a = ap.parse_args()
     import numpy as np
     import cif05b as C
     sys.path.insert(0, str(HERE.parent / "proof_05b_step"))
     import p05b_model as PM
+    if a.weights_ref:
+        import subprocess, tempfile
+        d = Path(tempfile.mkdtemp(prefix="cif_w_"))
+        (d / "weights").mkdir()
+        for rel in ("weights/llmvm_qwen05b.sparse.npz", "build_manifest.json"):
+            blob = subprocess.check_output(["git", "show", f"{a.weights_ref}:hf_release/llmvm-qwen2.5-0.5b/{rel}"], cwd=REPO)
+            (d / rel).write_bytes(blob)
+        man = json.loads((d / "build_manifest.json").read_text())
+        PM.NPZ, PM.SHA, PM.NONZERO = d / "weights/llmvm_qwen05b.sparse.npz", man["state_dict_sha256"], man["nonzero"]
     npz_sha = hashlib.sha256(PM.NPZ.read_bytes()).hexdigest()
     t0 = time.time()
     cif = C.CIF()
@@ -91,7 +118,7 @@ def main():
         log = (lambda m: print("   ", m, flush=True)) if a.verbose else None
         r = C.certify(cif, p["ids"], p["npr"], log=log)
         row = dict(id=p["id"], desc=p["desc"], tokens=len(p["ids"]), prompt=p["npr"], positions=r["positions"],
-                   n_bad=r["n_bad"], bad=r["bad"][:10], min_margin=r["min_margin"],
+                   n_bad=r["n_bad"], bad=r["bad"], min_margin=r["min_margin"],
                    max_head_radius=r["max_head_radius"], seconds=round(time.time() - t, 1),
                    attn={k: v for k, v in r["stats"].items() if k.startswith("attn")},
                    snap=r["stats"].get("snap"), gen=r["stats"].get("gen"))
@@ -107,6 +134,19 @@ def main():
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     Path(out).write_text(json.dumps(res, indent=1, default=float))
     pos = sum(r["positions"] for r in rows)
+    if a.expect_fail:
+        prog, ps = a.expect_fail.split(":")
+        want = [int(x) for x in ps.split(",")]
+        row = [r for r in rows if r["id"] == prog][0]
+        res_bad = set(json.loads(Path(out).read_text())["rows"][[r["id"] for r in rows].index(prog)]["bad"])
+        missed = [p for p in want if p not in res_bad]
+        if missed:
+            print(f"PROOF_RESULT: REFUTED soundness control: weights {PM.SHA[:8]} program {prog} positions {missed} "
+                  f"are known order-flips but were certified")
+            sys.exit(1)
+        print(f"PROOF_RESULT: PROVEN soundness control: every known order-flip position {want} of {prog} on weights "
+              f"{PM.SHA[:8]} is rejected by the certifier ({row['n_bad']} positions rejected in total)")
+        return
     if bad:
         b = bad[0]
         print(f"PROOF_RESULT: INCONCLUSIVE certification fails at {sum(r['n_bad'] for r in bad)} of {pos} positions "
