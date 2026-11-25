@@ -74,16 +74,31 @@ pub fn run_battery(inp: &[f64], words: &[f64], out: &[f64], target: &str) -> (bo
             dm_bad += 1;
         }
     };
+    for (a, b) in divmod_pairs() {
+        check(a, b);
+    }
+    let verdict = res.iter().all(|r| r.1 == 0) && dm_bad == 0;
+    let j = format!(
+        "{{\"what\":\"Rust port (doom_rt::fp64) vs the package CleverVM.step (Fp64WholeFullISAVM) on the port_battery.py cases; DIV/MOD cell vs exact division\",\"target\":\"{}\",\"cases\":{},\"stepAll_mismatches\":{},\"stepSel_mismatches\":{},\"firstBad\":{:?},\"divmod\":{{\"cases\":{},\"mismatches\":{}}},\"verdict\":\"{}\"}}",
+        target, n, res[0].1, res[1].1, res[0].2.clone().or(res[1].2.clone()).unwrap_or_default(), dm_n, dm_bad, if verdict { "PASS" } else { "FAIL" }
+    );
+    (verdict, j)
+}
+
+/// the DIV/MOD case set (same as gate_port_battery.mjs): edges x edges, near-2^32 / small divisors,
+/// powers of two, 2,000,000 LCG pairs
+pub fn divmod_pairs() -> Vec<(f64, f64)> {
+    let mut pairs = Vec::new();
     let edges = [0.0, 1.0, 2.0, 3.0, 7.0, 10.0, 255.0, 256.0, 65535.0, 65536.0, 2147483647.0, 2147483648.0, 4294967295.0, 4294967294.0, 46341.0, (3037000499u64 % (1u64 << 32)) as f64];
     for &a in &edges {
         for &b in &edges {
-            check(a, b);
+            pairs.push((a, b));
         }
     }
     for b in 1..=4096u64 {
-        check(4294967295.0, b as f64);
-        check((4294967296 - b) as f64, b as f64);
-        check(((b * 977) % (1 << 32)) as f64, b as f64);
+        pairs.push((4294967295.0, b as f64));
+        pairs.push(((4294967296 - b) as f64, b as f64));
+        pairs.push((((b * 977) % (1 << 32)) as f64, b as f64));
     }
     let mut seed: u32 = 12345;
     let mut rnd = || {
@@ -92,7 +107,6 @@ pub fn run_battery(inp: &[f64], words: &[f64], out: &[f64], target: &str) -> (bo
         seed = seed.wrapping_mul(1103515245).wrapping_add(12345);
         ((hi * 65536 + (seed >> 16) as u64) % (1u64 << 32)) as f64
     };
-    let mut pairs = Vec::new();
     for kk in 0..32 {
         for j in 0..64u64 {
             pairs.push((rnd(), 2f64.powi(kk)));
@@ -104,13 +118,5 @@ pub fn run_battery(inp: &[f64], words: &[f64], out: &[f64], target: &str) -> (bo
         let b = if i % 3 == 0 { rnd() % 65536.0 } else { rnd() };
         pairs.push((a, b));
     }
-    for (a, b) in pairs {
-        check(a, b);
-    }
-    let verdict = res.iter().all(|r| r.1 == 0) && dm_bad == 0;
-    let j = format!(
-        "{{\"what\":\"Rust port (doom_rt::fp64) vs the package CleverVM.step (Fp64WholeFullISAVM) on the port_battery.py cases; DIV/MOD cell vs exact division\",\"target\":\"{}\",\"cases\":{},\"stepAll_mismatches\":{},\"stepSel_mismatches\":{},\"firstBad\":{:?},\"divmod\":{{\"cases\":{},\"mismatches\":{}}},\"verdict\":\"{}\"}}",
-        target, n, res[0].1, res[1].1, res[0].2.clone().or(res[1].2.clone()).unwrap_or_default(), dm_n, dm_bad, if verdict { "PASS" } else { "FAIL" }
-    );
-    (verdict, j)
+    pairs
 }

@@ -8,6 +8,8 @@ pub mod aot;
 pub mod battery;
 pub mod draft;
 pub mod fp64;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod gpu;
 pub mod io;
 pub mod json;
 pub mod mem;

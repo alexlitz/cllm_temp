@@ -147,7 +147,7 @@ pub struct Verifier {
     pub lane: Lane,
     pub boot_regs: [f64; 4],
     boot_ext: Option<String>,
-    pc_ok: Vec<u8>,
+    pub pc_ok: Vec<u8>,
     stamps: Vec<Option<Box<[u32]>>>,
     gen: u32,
     pub verified_steps: u64,
