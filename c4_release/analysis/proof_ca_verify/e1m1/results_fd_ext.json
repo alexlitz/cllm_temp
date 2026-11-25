@@ -1,0 +1,71 @@
+{
+ "part1": {
+  "seam_ext_fds": [
+   [
+    3,
+    "x",
+    1
+   ]
+  ],
+  "next_fd": 4,
+  "serial_next_byte": "b'B'",
+  "lane_next_byte": "b'A'",
+  "differs": true
+ },
+ "part2": {
+  "steps": 11850000,
+  "opens": [
+   {
+    "step": 751624,
+    "path": "./doom2f.wad",
+    "result": 4294967295,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 751673,
+    "path": "./1.wad",
+    "result": 4294967295,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 751722,
+    "path": "./plutonia.wad",
+    "result": 4294967295,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 751771,
+    "path": "./tnt.wad",
+    "result": 4294967295,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 751820,
+    "path": "./doomu.wad",
+    "result": 4294967295,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 751869,
+    "path": "./0.wad",
+    "result": 4294967295,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 751918,
+    "path": "./doom1.wad",
+    "result": 3,
+    "resolves_to_wad_dir_basename": true
+   },
+   {
+    "step": 11518572,
+    "path": "./doom1.wad",
+    "result": 4,
+    "resolves_to_wad_dir_basename": true
+   }
+  ],
+  "open_files_now": {
+   "4": "./doom1.wad"
+  }
+ }
+}

@@ -122,18 +122,24 @@ def _draft_proc(q_out, code, mem0, K, SB, pc0, sp0, base, max_total, tamper):
 # stage 2: the trusted packer (host half of the sound rule + C0')
 # --------------------------------------------------------------------------- #
 class Packer:
-    def __init__(self, code, K, SB, boot, code_base=0):
+    def __init__(self, code, K, SB, boot, code_base=0, first_c=0, stride=1):
         self.code, self.K, self.SB, self.boot, self.base = code, K, SB, boot, code_base
         self.prev_tail = None           # chunk c-1's tail checkpoint (regs + nz memory)
         self.prev_full = True           # chunk c-1 had its full SB*K+1 shape
         self.t = 0.0
+        # the chunk index is TRUSTED state of the packer (chunks arrive in order on its
+        # queue), never the draft's label: a draft that re-sent chunk 0 labelled c=0 at a
+        # later position would otherwise pass C0 (boot) instead of C0' and have a replay
+        # counted as new steps (analysis/proof_ca_verify/pipeline/label_replay_cex.py)
+        self.next_c, self.stride = first_c, stride
 
     def pack(self, raw):
         t0 = time.perf_counter()
         dr = T.DraftResult()
         dr.states, dr.cps, dr.halted, dr.io = raw["states"], raw["cps"], raw["halted"], raw["io"]
         dr.nsteps, dr.final_mem, dr.ax = raw["nsteps"], raw["final_mem"], raw["ax"]
-        c = raw["c"]
+        c = self.next_c
+        self.next_c += self.stride
         pack = T.SegmentPack(self.K)
         boot = self.boot if c == 0 else (int(dr.cps[0][0]) if dr.cps else -1,
                                          self.boot[1], self.boot[2])
@@ -160,12 +166,13 @@ class Packer:
         return pack
 
 
-def _pack_proc_par(q_in, q_out, code, K, SB, boot, code_base):
+def _pack_proc_par(q_in, q_out, code, K, SB, boot, code_base, w=0, W=1):
     """One of W parallel packers (trusted code).  C0' needs the previous chunk, which
     another packer holds, so it is decided in the main process from the head/tail
-    summaries attached here (pack.head / pack.tail)."""
+    summaries attached here (pack.head / pack.tail).  Packer w receives the global
+    chunks w, w+W, w+2W, ... in order (the main process reads qout[c % W])."""
     import native_draft as N
-    P_ = Packer(code, K, SB, boot, code_base)
+    P_ = Packer(code, K, SB, boot, code_base, first_c=w, stride=W)
     while True:
         a = q_in.get()
         if a.get("end"):
@@ -309,7 +316,7 @@ def run_stream(machine, instrs, code, mem0, boot_sp, B, K, device, mode, pipelin
                                                               tamper),
                              daemon=True)]
         procs += [ctx.Process(target=_pack_proc_par, args=(qin[w], qout[w], code, K, SB, boot,
-                                                           code_base), daemon=True)
+                                                           code_base, w, W), daemon=True)
                   for w in range(W)]
         for p_ in procs:
             p_.start()

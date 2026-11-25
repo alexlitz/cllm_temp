@@ -1,0 +1,141 @@
+{
+ "A1": {
+  "ok": true,
+  "removed_statements": 1
+ },
+ "A2": {
+  "ok": true,
+  "after_output_args_normalised": 1
+ },
+ "A3": {
+  "ok": true,
+  "DoomIO_stdout_uses": 2,
+  "DoomIO_stdout_writes_guarded": 2,
+  "DoomIO_no_super": true,
+  "DoomIO_ends_with_raise": true,
+  "DoomIOBC_stdout_refs": 0,
+  "InteractiveIO_stdout_only_passed_to_after_output": [
+   true,
+   true
+  ],
+  "host_attrs_used_by_io": [
+   "after_output",
+   "read_stdin"
+  ],
+  "after_output_guard": true,
+  "format_mentions_stdout": false
+ },
+ "A4": {
+  "ok": true,
+  "read_stdin": {
+   "reads": [
+    "owed",
+    "pending",
+    "stdin_reads"
+   ],
+   "writes": [
+    "owed",
+    "pending",
+    "stdin_reads"
+   ]
+  },
+  "after_output": {
+   "reads": [
+    "frames",
+    "line_len",
+    "loop_script",
+    "owed",
+    "prefix",
+    "seen",
+    "tail"
+   ],
+   "writes": [
+    "frames",
+    "line_len",
+    "owed",
+    "prefix",
+    "seen",
+    "tail"
+   ],
+   "buffer_uses": [
+    "len(buf)",
+    "buf[self.seen:]"
+   ],
+   "prelude": [
+    "data = self.tail + bytes(buf[self.seen:])",
+    "self.seen = len(buf)",
+    "self.tail = b''"
+   ]
+  },
+  "state": [
+   "return (bytes(self.pending), bytes(self.owed), int(self.frames), int(self.stdin_reads), int(self.line_len), bytes(self.prefix), self.tail + bytes(buf[self.seen:]))"
+  ],
+  "__init__": [
+   "self.loop_script = loop_script",
+   "if st is None:\n    st = (C.batch_for_frame(0, loop_script), b'', 0, 0, 0, b'', b'')",
+   "p, o, self.frames, self.stdin_reads, self.line_len, pre, tail = st",
+   "self.pending, self.owed = (bytearray(p), bytearray(o))",
+   "self.prefix, self.tail = (bytearray(pre), bytes(tail))",
+   "self.seen = 0"
+  ],
+  "ok_parts": {
+   "read_stdin": true,
+   "after_output_reads": true,
+   "buffer": true,
+   "prelude": true,
+   "loop": true,
+   "state": true,
+   "init": true,
+   "no_extra_methods": true
+  }
+ },
+ "A5": {
+  "ok": true,
+  "calls": [
+   [
+    "e1m1_verify",
+    "C.build(tcode, data, 'fp64', hdr['stack_top'])"
+   ],
+   [
+    "e1m1_verify",
+    "LiteHost(host)"
+   ],
+   [
+    "e1m1_verify",
+    "LiteHost()"
+   ],
+   [
+    "e1m1_verify",
+    "LiteHost()"
+   ],
+   [
+    "common",
+    "Host(new.stdout, loop_script)"
+   ],
+   [
+    "common",
+    "Host(self.stdout, loop_script)"
+   ],
+   [
+    "run_loop",
+    "C.build(tcode, data, a.machine, hdr['stack_top'])"
+   ]
+  ]
+ },
+ "E": [
+  {
+   "ok": true,
+   "T": 2,
+   "P": 1,
+   "N": 6,
+   "events": 17,
+   "nodes": 18412891,
+   "raised_sequences": 1644594,
+   "max_frames": 4,
+   "seams": 1179852,
+   "counterexample": [],
+   "wall_s": 5017.9
+  }
+ ],
+ "wall_s": 5034.869628667831
+}
