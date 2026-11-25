@@ -199,11 +199,11 @@ def cmd_l3(a):
     save(a, "l3" + ("b" if a.self_only else ("ab" if a.self else "a")) + ("" if a.key == "c1" else "_" + a.key), out)
     parts = []
     for r in out.get("l3a_programs", []):
-        parts.append(f"C1 compiles {r['program']} ({r['run']['accepted']} steps) == host "
+        parts.append(f"{a.key.upper()} compiles {r['program']} ({r['run']['accepted']} steps) == host "
                      f"{r['code_equal_host'] and r['data_equal_host']}, exit {r['compiled_run']['exit']}")
     if "l3b_self" in out:
         r = out["l3b_self"]
-        parts.append(f"C1 compiles itself in {r['run']['accepted']:,} steps: C2 == C1 "
+        parts.append(f"{a.key.upper()} compiles itself in {r['run']['accepted']:,} steps: C2 == C1 "
                      f"{r['c2_equal_c1']}, == host {r['code_equal_host'] and r['data_equal_host']}")
     print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} L3 {a.machine} runtime: " + "; ".join(parts))
     return 0 if ok else 1

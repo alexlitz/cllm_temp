@@ -1,0 +1,54 @@
+[seg 4] [chain fp64] w14 accepted 910,336 (0 I/O) 306s 2,976 steps/s M=65536 rss=2.18GB draft=6 pack=95 verify=204 io=0
+[seg 3] [chain fp64] w11 accepted 715,264 (0 I/O) 314s 2,282 steps/s M=65536 rss=2.04GB draft=5 pack=90 verify=218 io=0
+[seg 1] [chain fp64] w7 accepted 455,168 (0 I/O) 315s 1,446 steps/s M=65536 rss=1.73GB draft=3 pack=109 verify=202 io=0
+[seg 0] [chain fp64] w2 accepted 129,449 (2 I/O) 316s 410 steps/s M=65536 rss=1.48GB draft=151 pack=90 verify=74 io=150
+[seg 2] [chain fp64] w7 accepted 455,168 (0 I/O) 322s 1,415 steps/s M=65536 rss=1.70GB draft=2 pack=109 verify=210 io=0
+[seg 3] [chain fp64] w25 accepted 1,625,600 (0 I/O) 614s 2,650 steps/s M=65536 rss=2.28GB draft=10 pack=135 verify=467 io=0
+[seg 1] [chain fp64] w19 accepted 1,235,456 (0 I/O) 623s 1,982 steps/s M=65536 rss=2.14GB draft=6 pack=141 verify=475 io=0
+[seg 2] [chain fp64] w19 accepted 1,235,456 (0 I/O) 631s 1,957 steps/s M=65536 rss=2.05GB draft=5 pack=177 verify=449 io=0
+[seg 4] [chain fp64] w24 accepted 1,370,877 (454 I/O) 634s 2,163 steps/s M=65536 rss=3.59GB draft=34 pack=189 verify=389 io=1
+[seg 0] [chain fp64] w9 accepted 584,617 (2 I/O) 663s 882 steps/s M=65536 rss=1.38GB draft=153 pack=155 verify=355 io=150
+[seg 3] [chain fp64] w41 accepted 2,665,984 (0 I/O) 930s 2,868 steps/s M=65536 rss=2.32GB draft=17 pack=192 verify=718 io=0
+[seg 2] [chain fp64] w33 accepted 2,145,792 (0 I/O) 942s 2,278 steps/s M=65536 rss=1.71GB draft=11 pack=224 verify=706 io=0
+[seg 1] [chain fp64] w34 accepted 2,210,816 (0 I/O) 948s 2,332 steps/s M=65536 rss=1.57GB draft=11 pack=191 verify=745 io=0
+[seg 4] [chain fp64] w30 accepted 1,452,909 (1,173 I/O) 964s 1,508 steps/s M=65536 rss=4.02GB draft=79 pack=293 verify=535 io=5
+[seg 0] [chain fp64] w15 accepted 974,761 (2 I/O) 976s 998 steps/s M=65536 rss=1.44GB draft=154 pack=212 verify=609 io=150
+[seg 2] [chain fp64] w47 accepted 3,056,128 (0 I/O) 1253s 2,440 steps/s M=65536 rss=2.05GB draft=19 pack=277 verify=955 io=0
+[seg 3] [chain fp64] w50 accepted 3,251,200 (0 I/O) 1260s 2,580 steps/s M=65536 rss=2.28GB draft=24 pack=242 verify=992 io=0
+[seg 1] [chain fp64] w42 accepted 2,731,008 (0 I/O) 1271s 2,148 steps/s M=65536 rss=1.45GB draft=15 pack=222 verify=1033 io=0
+[seg 4] [chain fp64] w37 accepted 1,548,799 (2,016 I/O) 1286s 1,204 steps/s M=65536 rss=4.00GB draft=123 pack=393 verify=670 io=8
+[seg 0] [chain fp64] w22 accepted 1,429,929 (2 I/O) 1305s 1,096 steps/s M=65536 rss=1.43GB draft=157 pack=256 verify=890 io=150
+[seg 2] [chain fp64] w68 accepted 4,395,008 (0 I/O) 1574s 2,793 steps/s M=65536 rss=2.12GB draft=29 pack=346 verify=1196 io=0
+[seg 2] done {"machine": "fp64", "device": "cpu", "mode": "eager", "B": 128, "K": 512, "accepted": 4395008, "io_steps_accepted": 0, "windows": 68, "stopped": {"window": 68, "piece": 0, "why": "target_reached"}, "final_regs": [554, 311296, 4193596, 4193608], "wall_s": 1573.5899624228477, "accepted_per_s": 2792.981720112799, "lanes_M": 65536, "max_pack_M": 65536, "timing": {"draft": 28.681239718571305, "pack": 3
+[seg 1] [chain fp64] w60 accepted 3,901,440 (0 I/O) 1575s 2,477 steps/s M=65536 rss=2.31GB draft=20 pack=278 verify=1275 io=0
+[seg 3] [chain fp64] w62 accepted 4,031,488 (0 I/O) 1590s 2,536 steps/s M=65536 rss=1.63GB draft=30 pack=299 verify=1258 io=0
+[seg 4] [chain fp64] w46 accepted 1,672,431 (3,106 I/O) 1612s 1,038 steps/s M=65536 rss=4.77GB draft=176 pack=514 verify=774 io=12
+[seg 0] [chain fp64] w30 accepted 1,950,121 (2 I/O) 1635s 1,193 steps/s M=65536 rss=1.45GB draft=160 pack=300 verify=1174 io=150
+[seg 1] done {"machine": "fp64", "device": "cpu", "mode": "eager", "B": 128, "K": 512, "accepted": 4395008, "io_steps_accepted": 0, "windows": 68, "stopped": {"window": 68, "piece": 0, "why": "target_reached"}, "final_regs": [2409, 4193900, 4193888, 4193892], "wall_s": 1715.5217298921198, "accepted_per_s": 2561.9075080304456, "lanes_M": 65536, "max_pack_M": 65536, "timing": {"draft": 21.74745112657547, "pack":
+[seg 3] done {"machine": "fp64", "device": "cpu", "mode": "eager", "B": 128, "K": 512, "accepted": 4395008, "io_steps_accepted": 0, "windows": 68, "stopped": {"window": 68, "piece": 0, "why": "target_reached"}, "final_regs": [577, 165102, 4193844, 4193860], "wall_s": 1800.3556385356933, "accepted_per_s": 2441.188788441071, "lanes_M": 65536, "max_pack_M": 65536, "timing": {"draft": 33.06757176481187, "pack": 33
+[seg 4] [chain fp64] w55 accepted 1,793,738 (4,181 I/O) 1945s 922 steps/s M=65536 rss=4.39GB draft=228 pack=639 verify=879 io=15
+[seg 0] [chain fp64] w38 accepted 2,470,313 (2 I/O) 1961s 1,260 steps/s M=65536 rss=1.36GB draft=162 pack=356 verify=1442 io=150
+[seg 4] [chain fp64] w64 accepted 1,914,752 (5,257 I/O) 2264s 846 steps/s M=65536 rss=4.46GB draft=277 pack=759 verify=979 io=18
+[seg 0] [chain fp64] w54 accepted 3,510,697 (2 I/O) 2269s 1,547 steps/s M=65536 rss=1.29GB draft=166 pack=404 verify=1697 io=150
+[seg 0] done {"machine": "fp64", "device": "cpu", "mode": "eager", "B": 128, "K": 512, "accepted": 4395945, "io_steps_accepted": 2, "windows": 68, "stopped": {"window": 68, "piece": 0, "why": "target_reached"}, "final_regs": [1437, 61, 4194128, 4194156], "wall_s": 2564.27649416402, "accepted_per_s": 1714.3022642077146, "lanes_M": 65536, "max_pack_M": 65536, "timing": {"draft": 169.2495174985379, "pack": 493.75
+[seg 4] [chain fp64] w75 accepted 2,062,628 (6,565 I/O) 2570s 803 steps/s M=65536 rss=4.38GB draft=328 pack=880 verify=1063 io=21
+[seg 4] [chain fp64] w86 accepted 2,209,117 (7,870 I/O) 2883s 766 steps/s M=65536 rss=4.03GB draft=378 pack=1001 verify=1156 io=23
+[seg 4] [chain fp64] w97 accepted 2,357,030 (9,179 I/O) 3205s 736 steps/s M=65536 rss=4.19GB draft=429 pack=1118 verify=1258 io=26
+[seg 4] [chain fp64] w107 accepted 2,490,633 (10,370 I/O) 3519s 708 steps/s M=65536 rss=4.36GB draft=476 pack=1240 verify=1354 io=29
+[seg 4] [chain fp64] w119 accepted 2,650,676 (11,789 I/O) 3838s 691 steps/s M=65536 rss=4.78GB draft=527 pack=1373 verify=1436 io=31
+[seg 4] [chain fp64] w132 accepted 2,821,043 (13,308 I/O) 4159s 678 steps/s M=65536 rss=4.66GB draft=577 pack=1509 verify=1515 io=33
+[seg 4] [chain fp64] w148 accepted 3,032,310 (15,195 I/O) 4481s 677 steps/s M=65536 rss=4.68GB draft=634 pack=1644 verify=1589 io=34
+[seg 4] [chain fp64] w161 accepted 3,204,373 (16,726 I/O) 4782s 670 steps/s M=65536 rss=4.83GB draft=683 pack=1770 verify=1661 io=36
+[seg 4] [chain fp64] w174 accepted 3,375,876 (18,257 I/O) 5092s 663 steps/s M=65536 rss=4.77GB draft=732 pack=1901 verify=1734 io=37
+[seg 4] [chain fp64] w187 accepted 3,549,608 (19,801 I/O) 5394s 658 steps/s M=65536 rss=4.72GB draft=780 pack=2033 verify=1800 io=39
+[seg 4] [chain fp64] w200 accepted 3,721,372 (21,334 I/O) 5708s 652 steps/s M=65536 rss=4.63GB draft=828 pack=2169 verify=1874 io=40
+[seg 4] [chain fp64] w209 accepted 3,844,114 (22,420 I/O) 6029s 638 steps/s M=131072 rss=5.05GB draft=864 pack=2286 verify=1999 io=41
+[seg 4] [chain fp64] w218 accepted 3,961,646 (23,479 I/O) 6359s 623 steps/s M=131072 rss=5.66GB draft=904 pack=2398 verify=2131 io=42
+[seg 4] [chain fp64] w228 accepted 4,095,772 (24,672 I/O) 6683s 613 steps/s M=131072 rss=5.91GB draft=953 pack=2531 verify=2218 io=44
+[seg 4] [chain fp64] w239 accepted 4,244,139 (25,993 I/O) 7002s 606 steps/s M=131072 rss=5.75GB draft=1000 pack=2662 verify=2306 io=46
+[seg 4] [chain fp64] w249 accepted 4,378,995 (27,192 I/O) 7307s 599 steps/s M=131072 rss=5.73GB draft=1042 pack=2783 verify=2397 io=47
+[seg 4] [chain fp64] w258 accepted 4,498,165 (28,258 I/O) 7613s 591 steps/s M=131072 rss=5.08GB draft=1084 pack=2907 verify=2486 io=49
+[seg 4] [chain fp64] w267 accepted 4,618,759 (29,332 I/O) 7915s 584 steps/s M=131072 rss=5.00GB draft=1125 pack=3016 verify=2592 io=50
+[seg 4] [chain fp64] w275 accepted 4,727,587 (30,296 I/O) 8221s 575 steps/s M=131072 rss=5.52GB draft=1166 pack=3124 verify=2706 io=51
+[seg 4] [chain fp64] w284 accepted 4,845,943 (31,419 I/O) 8534s 568 steps/s M=131072 rss=5.29GB draft=1212 pack=3240 verify=2805 io=52
+[seg 4] done {"machine": "fp64", "device": "cpu", "mode": "eager", "B": 128, "K": 512, "accepted": 4874237, "io_steps_accepted": 31723, "windows": 287, "stopped": {"window": 287, "piece": 100, "why": "halted_verified"}, "final_regs": [6183, 0, 4194244, 4194288], "wall_s": 8618.454946231097, "accepted_per_s": 565.5580994980468, "lanes_M": 131072, "max_pack_M": 131072, "timing": {"draft": 1223.4876349177212, "pa
