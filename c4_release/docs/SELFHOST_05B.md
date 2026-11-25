@@ -252,7 +252,7 @@ steps or fps is projected.
 
 ## 8. Proof/test jobs
 
-All in `~/c4_runs/proof_queue/done/`. **49 of 49 PROVEN.**
+All in `~/c4_runs/proof_queue/done/`. **43 of 43 PROVEN.**
 
 | job(s) | method | verdict |
 |---|---|---|
