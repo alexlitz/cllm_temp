@@ -31,10 +31,14 @@ Status: __FINALSTATUS__
   fl32(inv_freq · fl32(position)).
   * From 2^24 = 16,777,216 on, consecutive positions round to the same float. No weight can
     separate them.
-  * Below that, the fast selector pairs lose up to ~1 rad of angle accuracy as N grows. Measured:
-    exact through N = 14M, and 2 of 7 programs fail at N = 16M (§5).
-  * **v5's position range is therefore [0, ~1.4·10^7].** The end of that range is set by fp32,
-    not by the construction.
+  * Below that, the fast selector pairs (1..3) lose up to ~0.5 rad of angle accuracy per side as
+    N grows.
+  * The FIXED selector bank keeps its design margin for every N < 12,917,856. That is proven
+    exhaustively; the margin turns negative at 12,917,953.
+  * Jump runs: exact at 10M (182/182), 12M (91/91) and 14M (182/182); 61/91 at 16M.
+  * **v5's position range: proven [0, 12.9M), measured exact to 14M.** The limit is set by fp32,
+    not by the construction. A tried selector re-weighting reaches 2^24 in jump tests but breaks
+    one prompt relay (§7).
 * **Gates.** Every emitted token was compared with the reference VM; eviction and speculation were
   on: 1,096/1,096 corpus (2,819,436 tokens, no compaction); 1,007,826-token and 1,024,066-token runs; 10M-token runs __TENM__; DIV/MOD 464/464, 5,200/5,200, edge __EDGE__; the stock-HF literal loop at positions 0, 10M and 14M (jump emulation).
 * **Owner-rule changes, both explicit:**
@@ -134,13 +138,16 @@ o_proj applies R(a) and the gain D/(2β), so the head writes cos/sin(θ_n N):
 | `05b-v5c-readout-{fetch,memory}-{0..3}of4` | EXH | for every query position N in [33, 2^24) (4 shards), the readout's cos/sin residual against e^{i fl32(θ_n fl32(N))} (the angle RoPE actually applies) is ≤ 1e-3 in the robust tier (any fp32 summation order after RoPE: scores, max subtraction, exp, softmax sum, value sums, o_proj); every non-anchor row of age ≤ 900,000 scores ≤ −103.4 nats | **PROVEN 8/8** (r2 ids; E_real ≤ 4.53e-5, E_robust ≤ 2.742e-4 in every shard). The first submission (`-0of4` … without `-r2`) counted BOS as an anchor row and was REFUTED at N ≈ 1.045M: BOS's shift turns positive past 1.02M. The policy evicts BOS, and the proof now treats BOS as a non-anchor row (bounded by the shift check) |
 | `05b-v5c-memcam` | analytic interval bound on the real weights | hit and zero sink win by ≥ 13,168 nats, at every N < 2^24, every key age and every cache of ≤ 2^40 rows satisfying the eviction invariant. Inputs: E_comp ≤ 1e-3 from the readout jobs; E_RAW ≤ 2e-6, an assumption carried over from v3 | **PROVEN** (5 s) |
 | `05b-v5-selbank-{00..15}of16` | EXH | FIXED selector bank (pairs 0..3, the real fp32 inv_freq), every absolute query position N < 2^24, every distance d in 0..68 and every tail competitor δ' ≤ 104: the target beats every competitor by ≥ 0.0968 G² (the base design's class-gate swing) | **PROVEN for N < 12,582,912** (shards 00–11; min margin 0.2796 G²). Shard 12 is REFUTED: below the need first at N = 12,917,856, negative first at N = 12,917,953 (fp32 angle rounding of pairs 1–3). Shards 13–15 are REFUTED from their first positions (min −0.19 G²) |
+| `05b-v5-evict-invariant-lean` | LEAN (core 4.36.0-rc2) | the incremental eviction step for memory keys never caches two keys of one address, and caches (a, r) iff r is a's last write | __LEANV__ (compiles locally, no sorry; axioms propext, Classical.choice, Quot.sound) |
 | HF RoPE / position collision | code + arithmetic | fl32(2^24 + 1) = 2^24; any two positions in [2^24, 2^25) that differ by 1 share the same RoPE | trivially true (stated) |
 
 **Not machine-checked:**
 
-* the eviction invariant (≤ 1 key per byte, a sink within 68) as an algebraic property of the
-  host code. It is derived from the emitted tokens and the program, the same bookkeeping as
-  compaction's PROOF_05B_COMPACTION; the gates exercise it;
+* the link from emitted tokens to the abstract events of the Lean lemma. This covers the
+  MEM-marker / MADDR / width parsing and the SI/SC early-key address = predecessor STK. It is
+  checked at run time by the fail-stop monitor and by every gate, not proven;
+* that a sink is always within 68 tokens. This is structural: the previous frame's END, or
+  T_SEED for frame 1, is in the tail;
 * FIXED-head margins at large N under fp32 rounding (measured: §5);
 * the census assumptions S1/S3/E1 (unchanged from v1).
 
@@ -166,7 +173,7 @@ causal in layers whose caches are shorter.
 | DIV/MOD edge cross product (10,201 pairs × 2) | same | __EDGE__ |
 | stock HF literal loop (`Qwen2ForCausalLM` + evicting `DynamicCache`), CPU | `unbounded_hf.py` | `base:si_li`, `func`, `loop`, `pshgap35`: **4/4 at jump 0, 4/4 at jump 10M, 4/4 at jump 14M** (last position 14,000,537) |
 | stock HF literal loop, GPU 0 | same | **3/3 at jump 10M** (`loop_sum:3`, `loop_mix:2`, `pshgap100`; last position 10,002,726…); jump 0 with `loop_sum:37`: __HFGPU0__ |
-| eviction-invariant monitor (fail-stop if two cached store keys share an address) | runs on code ≥ ca6e5066 (11:48): the corpus re-run (`c1096_r2`, commit bb3d5389) and `loop_mix:6100` | __MON__ |
+| eviction-invariant monitor (fail-stop if two cached store keys share an address) | runs on code ≥ ca6e5066 (11:48): the corpus re-run (`c1096_r2`, commit bb3d5389) and `loop_mix:6100` | corpus re-run **1,096/1,096 exact, 0 stops** (2,819,436 tokens); `loop_mix:6100`: __MON6100__ |
 | without eviction (`--no-evict`, control) | lean | `loop_sum:3` **wrong at token 301**: two equal keys of an overwritten variable tie |
 
 **Jump emulation** (`--jump J`):
