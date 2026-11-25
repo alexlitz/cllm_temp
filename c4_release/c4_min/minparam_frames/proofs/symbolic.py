@@ -198,6 +198,26 @@ def zabs(e):
     return z3.If(e >= 0, e, -e)
 
 
+def live_units(model, targets):
+    """Units that can influence the target lanes: backward over the schedule, a SwiGLU
+    gate whose value is the constant 0 does not propagate liveness to its value input
+    (its output is exactly 0 whatever that input is, as long as it is finite)."""
+    live = set(targets)
+    out, dead = set(), set()
+    for u in reversed(model.units):
+        if not any(l in live for l, _ in u.out):
+            continue
+        out.add(u.name)
+        G = model.gate_val.get(u.name)
+        dead_up = G is not None and z3.is_rational_value(G) and G.as_fraction() == 0
+        live |= {l for l, _ in u.gw} | {l for kw, _ in u.keys for l, _ in kw}
+        if dead_up:
+            dead.add(u.name)
+        else:
+            live |= {l for l, _ in u.w}
+    return out, dead
+
+
 class Z3Model:
     """Exact rational semantics of a unit slice (Real sort), plus the float-exactness
     obligations: by induction in schedule order, if every product and every partial
@@ -220,6 +240,8 @@ class Z3Model:
         self.gran = dict(gran or {})
         self.gacc: Dict[str, list] = {}
         self.mant, self.rlim, self.exactness = mant, round_lim, exactness
+        self.gate_val = {}
+        self.units = list(units)
         for u in units:
             self._unit(u)
         for l in list(self.acc):
@@ -283,6 +305,7 @@ class Z3Model:
             elif u.kind == "swiglu":
                 G0, gg = self.aff(u.gw, u.gb, u.name + ".gate")
                 G = z3.simplify(G0 / 64)
+                self.gate_val[u.name] = G
                 up = z3.simplify(z * 64)
                 gh = gz * 64 if gz is not None else None
                 if z3.is_rational_value(G):

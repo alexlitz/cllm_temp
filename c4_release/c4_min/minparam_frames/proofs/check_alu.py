@@ -171,6 +171,8 @@ def main():
     ap.add_argument("--ops", default=",".join(ALL_OPS))
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--skip-exact", action="store_true")
+    ap.add_argument("--negative", action="store_true",
+                    help="negative controls: wrong specifications must be refuted")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
@@ -187,12 +189,7 @@ def main():
     print("byte-cells", r, f"{time.time() - t0:.0f}s", flush=True)
     if r["verdict"] != "proven":
         fails.append("byte-cells")
-    if not args.skip_exact:
-        r = check_exactness(spec, fp32, mant, rlim, args.timeout)
-        results["float-exactness"] = r
-        print("float-exactness", r, f"{time.time() - t0:.0f}s", flush=True)
-        if r["verdict"] != "proven":
-            fails.append("float-exactness")
+    CHECK_EXACT[0] = not args.skip_exact
     for op in args.ops.split(","):
         t0 = time.time()
         r = check_op(spec, op, fp32, mant, rlim, args.timeout)
@@ -200,6 +197,12 @@ def main():
         print(op, r, f"{time.time() - t0:.0f}s", flush=True)
         if r["verdict"] != "proven":
             fails.append(op)
+    if args.negative:
+        neg = negative_controls(spec, fp32, mant, rlim, args.timeout)
+        results["negative-controls"] = neg
+        print("negative-controls", neg, flush=True)
+        if not all(v == "cex" for v in neg.values()):
+            fails.append("negative-controls")
     if fails:
         print("PROOF_RESULT: REFUTED" if any(results[o]["verdict"] == "cex" for o in fails)
               else "PROOF_RESULT: INCONCLUSIVE", {o: results[o] for o in fails})
@@ -208,6 +211,28 @@ def main():
           f"({','.join(results)}) equal the reference step for all 32-bit inputs; float "
           f"certificate clean; no round ties; gates integral")
     return 0
+
+
+def negative_controls(spec, fp32, mant, rlim, timeout):
+    """Each mutated specification must yield a counterexample (the checker can fail)."""
+    global spec_step
+    real = spec_step
+    muts = {
+        "ADD-as-SUB": ("ADD", lambda op, R, n5=None: {**real("SUB", R, n5)}),
+        "PSH-no-store": ("PSH", lambda op, R, n5=None: {**real(op, R, n5), "STORE": 0, "MA": 0, "MV": 0}),
+        "LT-unsigned": ("LT", lambda op, R, n5=None: {**real(op, R, n5),
+                                                    "AX": z3.If(R["STK"] < R["AX"], 1, 0)}),
+        "JSR-ret-pc": ("JSR", lambda op, R, n5=None: {**real(op, R, n5), "MV": R["PC"]}),
+    }
+    out = {}
+    for name, (op, fn) in muts.items():
+        spec_step = fn
+        try:
+            r = check_op(spec, op, fp32, mant, rlim, timeout)
+        finally:
+            spec_step = real
+        out[name] = r["verdict"]
+    return out
 
 
 def word_lanes(fp32, name):
@@ -282,7 +307,7 @@ BOOL_GATES = {"pw_step", "shr_sign", "shift_big", "div_fix", "div_zero", "barrel
               "dispatch"}
 
 
-def prod_defs(model, div, base=()):
+def prod_defs(model, div, base=(), defs_all=False):
     """Definitions of abstracted products (kept linear where possible)."""
     ex = []
     for v, G, up in model.products:
@@ -290,7 +315,7 @@ def prod_defs(model, div, base=()):
             a, b, r, d = div["a"], div["b"], div["r"], div["d"]
             db = z3.If(d == -1, -b, z3.If(d == 0, 0, b))
             ex.append(z3.If(b == 0, v == 0, v == z3.ToReal(a - r + db)))
-        elif model.prod_roles.get(str(v)) in ("mul_half", "mul_byte", "square"):
+        elif model.prod_roles.get(str(v)) in ("mul_half", "mul_byte", "square") and not defs_all:
             # kept abstract: the MUL claim is linear in these products; each product is
             # matched to its operand pair separately (check_generic) and the schoolbook
             # identity is proven over abstract products (mul_identity)
@@ -318,7 +343,11 @@ def check_exactness(spec, fp32, mant, rlim, timeout):
         if model.prod_roles.get(str(v)) in BOOL_GATES:
             obl.append((f"{v}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
     bad = []
-    for desc, ob in obl:
+    t0 = time.time()
+    print(f"  exactness: {len(obl)} obligations over {len(units)} cells", flush=True)
+    for k, (desc, ob) in enumerate(obl):
+        if k % 100 == 0:
+            print(f"  ... {k}/{len(obl)} {time.time() - t0:.0f}s", flush=True)
         v, m = prove(ob, ex, timeout)
         if v != "proven":
             bad.append((desc, v))
@@ -328,8 +357,58 @@ def check_exactness(spec, fp32, mant, rlim, timeout):
                 obligations=len(obl), units=len(units), bad=bad)
 
 
+CHECK_EXACT = [True]
+
+
+def satisfiable(cons, timeout=60):
+    sv = z3.Solver()
+    sv.set("timeout", timeout * 1000)
+    for c in cons:
+        sv.add(c)
+    return sv.check() == z3.sat
+
+
+def unit_of(desc):
+    return desc.split(":")[0].split(" ")[0].split(".")[0]
+
+
+def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
+    """Float exactness + round no-tie + gate integrality, for the cells that are live
+    for this opcode (concrete one-hot; zero-gated value paths excluded)."""
+    inp, W, cons, units, gran, div = setup(spec, fp32, op)
+    if case is not None:
+        cons = cons + [W["AX"] % 32 == case]
+    model = S.Z3Model(spec, units, inp, abstract_prod=True, gran=gran, mant=mant,
+                      round_lim=rlim, exactness=True)
+    ex = cons + prod_defs(model, div, cons, defs_all=True)
+    targets = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
+    targets += ["STORE", "HALT_NEXT"] + [f"NB_{f}_{j}" for f in list(FIELDS) for j in range(4)]
+    targets += [f"BP4_b{j}" for j in range(4)]
+    live, dead = S.live_units(model, targets)
+    # a zero-gated unit's value side may be anything finite: keep only its gate obligations
+    obl = [(d, o) for d, o in model.obligations + model.exact_obl if unit_of(d) in live
+           and (unit_of(d) not in dead or d.startswith(unit_of(d) + ".gate"))]
+    for v_, G, up in model.products:
+        if model.prod_roles.get(str(v_)) in BOOL_GATES and str(v_)[len("prod_"):].split(")")[0] in live:
+            obl.append((f"{v_}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
+    for desc, ob in obl:
+        v, m = prove(ob, ex, timeout)
+        if v != "proven":
+            return dict(verdict=v, why="exactness " + desc, model=str(m)[:300])
+    return dict(verdict="proven", obligations=len(obl), live_cells=len(live))
+
+
 def check_op(spec, op, fp32, mant, rlim, timeout):
     inp, W, cons, units, gran, div = setup(spec, fp32, op)
+    if not satisfiable(cons):
+        return dict(verdict="unknown", why="assumptions not satisfiable (vacuous)")
+    if CHECK_EXACT[0] and not (op in ("DIV", "MOD") and fp32):
+        cases = list(range(32)) if op in ("SHL", "SHR") else [None]
+        for case in cases:
+            r = check_op_exactness(spec, fp32, op, mant, rlim, timeout, case)
+            if r["verdict"] != "proven":
+                r["case"] = case
+                return r
     cases = list(range(32)) if op in ("SHL", "SHR") else [None]
     res = None
     for case in cases:
@@ -447,6 +526,15 @@ def prove_chain(goals, ex, timeout):
 def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
     model = S.Z3Model(spec, units, inp, abstract_prod=True)
     ex = list(extra) + prod_defs(model, div, extra)
+    if op.startswith("DIVDISPATCH_"):
+        base = op.split("_", 1)[1]
+        g, sp = claims_common(model, W, base, None, expect_ax=False, fp32=fp32)
+        g += [model.get(f"AXN_{h}") == model.get(f"{base}_{h}") for h in ("lo", "hi")]
+        for c in g:
+            v, m = prove(c, ex, timeout)
+            if v != "proven":
+                return dict(verdict=v, why="dispatch claims", model=str(m)[:300])
+        return dict(verdict="proven")
     # round-tie / gate-integrality obligations are op-independent: proven once in
     # check_exactness with a symbolic opcode (which covers every concrete opcode)
     # Two-level proof: (1) intermediate lanes (operand bits; fp64 shifts: 2^n, 2^-n)
@@ -468,6 +556,13 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             if not fp32:
                 lv2["PW_5"] = z3.RealVal(2 ** n5)
                 lv2["PI_5"] = z3.RealVal(str(Fr(1, 2 ** n5)))
+    if fp32:
+        # fp32 explodes bits per byte: state each lemma on the byte (bit i of the word is
+        # bit i%8 of byte i//8 -- a bit-vector tautology, bytes_bits_identity())
+        for lane in list(lv1):
+            t, i = lane[3], int(lane.split("_")[1])
+            src = "GSTK" if t == "a" else "GAX"
+            lv1[lane] = (z3.Int(f"{src}_b{i // 8}") / 2 ** (i % 8)) % 2
     for lane, want in lv1.items():
         v, m = prove(model.get(lane) == z3.ToReal(want), ex, timeout)
         if v != "proven":
@@ -504,6 +599,19 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             u2, _ = S.slice_units(spec, targets, stop=set(lv1) | set(lv2) | {"Q0"})
             model = S.Z3Model(spec, u2, inp2, abstract_prod=True)
             ex = list(extra) + prod_defs(model, div, extra)
+            if op == "SHR" and not fp32:
+                # level 3: the floor cell, then substitute it
+                a31 = (W["STK"] / 2 ** 31) % 2
+                lv3 = {"SHRF": z3.ToReal(W["STK"] / 2 ** n5 - a31 * 2 ** (32 - n5))}
+                for lane, want in lv3.items():
+                    v, m = prove(model.get(lane) == want, ex, timeout)
+                    if v != "proven":
+                        return dict(verdict=v, why=f"lemma {lane}", model=str(m)[:300])
+                inp3 = dict(inp2)
+                inp3.update(lv3)
+                u3, _ = S.slice_units(spec, targets, stop=set(lv1) | set(lv2) | set(lv3) | {"Q0"})
+                model = S.Z3Model(spec, u3, inp3, abstract_prod=True)
+                ex = list(extra) + prod_defs(model, div, extra)
     g, sp = claims_common(model, W, op, n5, expect_ax=(op not in ("MUL", "DIV", "MOD") and not absbits),
                           fp32=fp32)
     if op in ("DIV", "MOD"):
@@ -547,6 +655,8 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             v, m = prove(c, ex, timeout)
             if v != "proven":
                 return dict(verdict=v, why="claims", model=str(m)[:400])
+        if fp32 and ident == "proven":
+            ident = bytes_bits_identity(timeout)
         return dict(verdict=ident, note="lanes == operand bits (lemmas); cell == bit-form "
                     "spec on abstract bits; bit-form == ISA (BV identities)")
     if op in ("AND", "OR", "XOR"):
@@ -626,6 +736,13 @@ def bitwise_identities(timeout):
     return "proven" if all(x == "proven" for x in r) else "unknown"
 
 
+def bytes_bits_identity(timeout):
+    a = z3.BitVec("a", 32)
+    goals = [z3.Extract(i, i, a) == z3.Extract(i % 8, i % 8, z3.Extract(8 * (i // 8) + 7, 8 * (i // 8), a))
+             for i in range(32)]
+    return prove(z3.And(*goals), (), timeout)[0]
+
+
 def shift_identity(op, n, timeout):
     """BV: the bit-form shift (bits moved by n, sign fill for SHR) equals the ISA shift
     for count n (0 <= n < 32)."""
@@ -692,43 +809,42 @@ def check_div64(spec, units, inp, W, extra, op, timeout):
 
 
 def check_div32(spec, units, inp, W, extra, op, timeout):
-    """Every long-division round: from a normalised remainder r < b and the next dividend
-    bit, the round outputs r' = 2r + bit - ge*b (normalised) with ge = [2r + bit >= b]."""
-    rounds = sorted({u.name for u in units if u.role == "div_ge"},
-                    key=lambda n: int(n.split("#")[1]))
-    W_ = S.writers(spec)
-    for i, gname in enumerate(rounds):
-        # outputs of round i: the DRLO/DRHI lanes written by its div_sel units
-        ge_unit = [u for u in units if u.name == gname][0]
-        sel = [u for u in units if u.role == "div_sel"][4 * i:4 * i + 4]
+    """fp32 DIV/MOD = 32 restoring long-division rounds.
+    Per round i (all 32 checked on the real cells): from a normalised remainder r < b
+    (halves) and dividend bit a_{31-i}, the round's cells give ge = [2r + bit >= b] and
+    the normalised r' = 2r + bit - ge*b (so again r' < b).  Induction over the rounds
+    gives q = sum_i ge_i 2^(31-i), r = r_32 (restoring division).  The assembly cells
+    are then proven: DIV = (b == 0 ? 0 : q) and MOD = (b == 0 ? 0 : r_32) in halves."""
+    sel_all = sorted([u for L in spec.sub[1::2] for u in L if u.role == "div_sel"],
+                     key=lambda u: int(u.name.split("#")[1]))
+    assert len(sel_all) == 4 * 32, len(sel_all)
+    rounds = [sel_all[4 * i:4 * i + 4] for i in range(32)]
+    rlo, rhi, bit = z3.Int("rlo"), z3.Int("rhi"), z3.Int("bit")
+    blo, bhi = z3.Int("blo"), z3.Int("bhi")
+    b = blo + 65536 * bhi
+    r = rlo + 65536 * rhi
+    base = [0 <= rlo, rlo < 65536, 0 <= rhi, rhi < 65536, 0 <= blo, blo < 65536,
+            0 <= bhi, bhi < 65536, z3.Or(bit == 0, bit == 1)]
+    ge_lanes, prev = [], None
+    for i, sel in enumerate(rounds):
+        ge_l = sel[0].gw[0][0]
         lo_l, hi_l = sel[0].out[0][0], sel[2].out[0][0]
-        prev = {}
-        if i:
-            psel = [u for u in units if u.role == "div_sel"][4 * (i - 1):4 * i]
-            prev = {psel[0].out[0][0]: "rlo", psel[2].out[0][0]: "rhi"}
-        sub, free = S.slice_units(spec, [lo_l, hi_l, ge_unit.out[0][0]], stop=set(prev))
-        rlo, rhi, bit = z3.Int("rlo"), z3.Int("rhi"), z3.Int("bit")
-        blo, bhi = z3.Int("blo"), z3.Int("bhi")
-        rin = {k: v for k, v in inp.items()}
-        for l, nm in prev.items():
-            rin[l] = z3.ToReal(rlo if nm == "rlo" else rhi)
-        # the dividend bit lane and the divisor halves come from earlier cells: free here
+        assert sel[1].out[0][0] == lo_l and sel[3].out[0][0] == hi_l
         bitlane = f"bita_{31 - i}"
-        rin[bitlane] = z3.ToReal(bit)
-        rin["AX_lo"], rin["AX_hi"] = z3.ToReal(blo), z3.ToReal(bhi)
-        sub = [u for u in sub if not any(l == bitlane for l, _ in u.out)
-               and u.out[0][0] not in ("AX_lo", "AX_hi")]
-        for l in free:
-            if l not in rin:
-                rin[l] = z3.Real(f"free_{l}")
-        model = S.Z3Model(spec, sub, rin)
-        r = rlo + 65536 * rhi
-        b = blo + 65536 * bhi
-        ex = [z3.And(0 <= rlo, rlo < 65536, 0 <= rhi, rhi < 65536, 0 <= blo, blo < 65536,
-                     0 <= bhi, bhi < 65536, z3.Or(bit == 0, bit == 1))]
-        if i == 0:
-            ex.append(z3.And(rlo == 0, rhi == 0))
-        ex.append(z3.Or(b == 0, r < b))
+        stop = {bitlane, "AX_lo", "AX_hi"} | (set(prev) if prev else set())
+        sub, free = S.slice_units(spec, [lo_l, hi_l, ge_l], stop=stop)
+        rin = {bitlane: z3.ToReal(bit), "AX_lo": z3.ToReal(blo), "AX_hi": z3.ToReal(bhi)}
+        if prev:
+            rin[prev[0]], rin[prev[1]] = z3.ToReal(rlo), z3.ToReal(rhi)
+        unknown = set(free) - set(rin)
+        if unknown:
+            return dict(verdict="unknown", why=f"round {i}: unexpected inputs {sorted(unknown)[:4]}")
+        model = S.Z3Model(spec, sub, rin, gran={l: Fr(1) for l in rin}, mant=24,
+                          round_lim=Fr(2) ** 22, exactness=True)
+        ex = list(base) + ([z3.And(rlo == 0, rhi == 0)] if i == 0 else []) + [z3.Or(b == 0, r < b)]
+        # b == 0 is excluded from the remainder hypothesis; there r' = 2r + bit stays
+        # below 2^32 (it is a prefix of a), so the exactness obligations also hold
+        model.obligations += [(d, o) for d, o in model.exact_obl]
         bad = side_obligations(model, ex, timeout)
         if bad:
             bad["round"] = i
@@ -736,15 +852,52 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
         rp = 2 * r + bit
         ge = z3.If(rp >= b, 1, 0)
         rn = rp - ge * b
-        g = [model.get(ge_unit.out[0][0]) == z3.ToReal(ge)]
-        g += [z3.Implies(b > 0, z3.And(model.get(lo_l) == z3.ToReal(rn % 65536),
-                                       model.get(hi_l) == z3.ToReal(rn / 65536)))]
-        v, m = prove(z3.And(*g), ex, timeout)
+        goals = [model.get(ge_l) == z3.ToReal(ge),
+                 z3.Implies(b > 0, z3.And(model.get(lo_l) == z3.ToReal(rn % 65536),
+                                          model.get(hi_l) == z3.ToReal(rn / 65536)))]
+        for g_ in goals:
+            v, m = prove(g_, ex, timeout)
+            if v != "proven":
+                return dict(verdict=v, why=f"round {i}", model=str(m)[:300])
+        ge_lanes.append(ge_l)
+        prev = (lo_l, hi_l)
+    # assembly: quotient bits -> halves; final remainder; b == 0 -> 0
+    gs = [z3.Int(f"ge{i}") for i in range(32)]
+    flo, fhi = z3.Int("flo"), z3.Int("fhi")
+    stop = set(ge_lanes) | set(prev) | {"AX_lo", "AX_hi"}
+    outs = ["DIV_lo", "DIV_hi", "MOD_lo", "MOD_hi"]
+    sub, free = S.slice_units(spec, outs, stop=stop)
+    rin = {l: z3.ToReal(gs[i]) for i, l in enumerate(ge_lanes)}
+    rin.update({prev[0]: z3.ToReal(flo), prev[1]: z3.ToReal(fhi),
+                "AX_lo": z3.ToReal(blo), "AX_hi": z3.ToReal(bhi)})
+    if set(free) - set(rin):
+        return dict(verdict="unknown", why=f"assembly inputs {sorted(set(free) - set(rin))[:4]}")
+    model = S.Z3Model(spec, sub, rin, gran={l: Fr(1) for l in rin}, mant=24,
+                      round_lim=Fr(2) ** 22, exactness=True)
+    model.obligations += [(d, o) for d, o in model.exact_obl]
+    ex = [z3.Or(g_ == 0, g_ == 1) for g_ in gs] + [0 <= blo, blo < 65536, 0 <= bhi, bhi < 65536,
+                                                  0 <= flo, flo < 65536, 0 <= fhi, fhi < 65536]
+    bad = side_obligations(model, ex, timeout)
+    if bad:
+        return bad
+    qlo = sum(gs[i] * 2 ** (31 - i) for i in range(32) if 31 - i < 16)
+    qhi = sum(gs[i] * 2 ** (31 - i - 16) for i in range(32) if 31 - i >= 16)
+    z = (blo + bhi == 0)
+    goals = [model.get("DIV_lo") == z3.ToReal(z3.If(z, 0, qlo)),
+             model.get("DIV_hi") == z3.ToReal(z3.If(z, 0, qhi)),
+             model.get("MOD_lo") == z3.ToReal(z3.If(z, 0, flo)),
+             model.get("MOD_hi") == z3.ToReal(z3.If(z, 0, fhi))]
+    for g_ in goals:
+        v, m = prove(g_, ex, timeout)
         if v != "proven":
-            return dict(verdict=v, why=f"round {i}", model=str(m)[:300])
-    # final assembly: Q bits -> DIV/MOD lanes -> bytes, and b == 0 -> 0 (linear)
-    return dict(verdict="proven", rounds=len(rounds),
-                note="each round proven for all normalised r < b; quotient bits = ge")
+            return dict(verdict=v, why="assembly", model=str(m)[:300])
+    # dispatch of DIV/MOD into AX' and the rest of the frame (generic claims)
+    r = check_generic(spec, units, inp, W, extra, "DIVDISPATCH_" + op, None, True, timeout, {})
+    if r["verdict"] != "proven":
+        return r
+    return dict(verdict="proven", rounds=32,
+                note="32 rounds each proven for every normalised r < b; assembly proven; "
+                     "q, r by induction over the rounds (restoring division)")
 
 
 if __name__ == "__main__":
