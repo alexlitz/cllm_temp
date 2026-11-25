@@ -1,6 +1,9 @@
 # Status map — tests and proofs for every claim (2026-11-23)
 *[draft — AI-written, pending review]*
 
+> **Superseded by `STATUS_MAP_2026_11_25.md`** for current status. Kept unchanged below as a
+> record of the 11-23 snapshot and its test-job table.
+
 Snapshot **v6, 2026-11-23 22:25 local** (v1 18:30 … v5 21:45). 21 of 22 TEST jobs done, all PASS; one running. Rows = `FEATURE_MATRIX.md` rows + `COVERAGE_CHECKLIST.md`
 items, one table per canonical model. Packages tested ("current"):
 
