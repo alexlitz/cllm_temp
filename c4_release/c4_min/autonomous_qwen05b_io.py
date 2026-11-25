@@ -303,6 +303,18 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
         att.k_proj.weight[kr, c] = COUNT_KG
     if getattr(vm, 'anchor_tokens', None):        # v5: the anchor tokens carry no ONE; exclude them
         att.k_proj.weight[kr, vm.anchor_tokens['flag_lane']] = -COUNT_KG
+        # v5 mid-run input: L0 g0 keeps BOS and every input row cached for the counter at any
+        # distance, so they lose their selector-bank key there (the FIXED heads of the group then
+        # score them by the bounded class/park lanes only, never by a RoPE alias).
+        Kg = att.k_proj.weight[g * HD:(g + 1) * HD]
+        for j in EP.SEL_PAIRS:
+            for d in (j, j + HD // 2):
+                v = float(Kg[d, one])
+                if v != 0.0:
+                    for c in (CH_INB, CH_INS, CH_INMARK, MID("BOS")):
+                        assert float(Kg[d, c]) == 0.0
+                        Kg[d, c] = -v
+        vm.io_l0g0_selector_veto = True
     att.o_proj.weight[CH_IN_RECIP, h * HD + bos_lane] = 1.0
 
     # ------------------------------------------------------------------ 2. threshold banks

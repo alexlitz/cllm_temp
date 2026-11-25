@@ -33,6 +33,7 @@ def main():
     ap.add_argument('--spec', action='store_true')
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--gcc', action='store_true')
+    ap.add_argument('--appends', action='store_true', help='answer READ requests by appending input rows (no re-prefill)')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
@@ -53,15 +54,15 @@ def main():
     for c in GT.cases(a.mode, a.set):
         if a.names and c['name'] not in a.names:
             continue
-        if c.get('blocks'):
-            rows.append(dict(name=c['name'], set=c['set'], skipped='mid-run input request (needs input append)'))
+        blocks = [list(x) for x in (c.get('blocks') or [])]
+        ref = R.reference(c['code'], a.mode, c['input'], stdin_blocks=[list(x) for x in blocks])
+        if (blocks or ref['appended']) and not a.appends:
+            rows.append(dict(name=c['name'], set=c['set'], skipped='mid-run input request'))
             print(json.dumps(rows[-1]), flush=True)
             continue
-        ref = R.reference(c['code'], a.mode, c['input'], stdin_blocks=[])
-        if ref['appended']:
-            rows.append(dict(name=c['name'], set=c['set'], skipped='reference issued a READ request'))
-            print(json.dumps(rows[-1]), flush=True)
-            continue
+        b.blocks = blocks if a.appends else None
+        b.keep_input_rows = a.appends
+        b.requests = 0
         exp = ref['tokens']
         prompt = IO.build_prompt_io(c['code'], c['input'], v5=True)
         t0 = time.perf_counter()
@@ -80,7 +81,7 @@ def main():
         rows.append(dict(name=c['name'], set=c['set'], input_rows=len(c['input']), steps=ref['steps'],
                          tokens=len(exp), exact=bad is None, first_bad=bad, stdout=out.decode('latin-1'),
                          stdout_equals_reference=out == ref_out, stdout_equals_gcc=gcc,
-                         max_cached_rows=b.max_cached, live_bytes=len(b.latest), seconds=round(dt, 1)))
+                         max_cached_rows=b.max_cached, live_bytes=len(b.latest), requests=b.requests, reference_requests=len(ref['appended']), seconds=round(dt, 1)))
         print(json.dumps(rows[-1]), flush=True)
     ran = [r for r in rows if 'skipped' not in r]
     rep = dict(npz=a.npz, mode=a.mode, spec=a.spec, programs=len(ran), exact=sum(r['exact'] for r in ran),
