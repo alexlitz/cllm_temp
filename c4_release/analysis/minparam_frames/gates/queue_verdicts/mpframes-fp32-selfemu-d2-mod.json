@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp32-selfemu-d2-mod",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp32 machine (commit a5417836): depth-2 self-emulation of the mod ALU program through the frame path; every token equals the 0.5B reference stream, exit equals the guest's",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-a5417836/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.selfemu --kind fp32 --which alu:mod --out analysis/minparam_frames/q_selfemu_fp32_mod.json",
+ "threads": 1,
+ "timeout_s": 1500,
+ "mem_gb": 3,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp32 depth-2 alu:mod: emulator 646 instr, 1941 machine steps, 67936 tokens all equal to the 0.5B reference stream: True; exit 2 (guest 2); 324s",
+ "exit": 0,
+ "wall_s": 366.4,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp32-selfemu-d2-mod.log",
+ "finished": "2026-11-24 19:26:16"
+}

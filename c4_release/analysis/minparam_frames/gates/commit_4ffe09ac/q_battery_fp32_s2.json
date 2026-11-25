@@ -1,0 +1,8 @@
+{
+ "kind": "fp32",
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "n_cases": 330,
+ "passed": 330,
+ "fails": [],
+ "wall_s": 400.6499648094177
+}

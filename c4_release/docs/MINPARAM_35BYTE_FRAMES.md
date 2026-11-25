@@ -167,9 +167,9 @@ markers, zero memory fields and the final `HALT`. Results are in
 
 | gate | llmvm-fp64-frames | llmvm-fp32-frames |
 |---|---|---|
-| 88-program corpus, dense evaluator, every token | **88/88**, 130,218 tokens (`mpframes-fp64-c88-both-*`) | FP32_C88 |
-| fast == dense (bit-identical residuals, 88 programs) | **88/88** | FP32_C88_EQ |
-| full 1,096 corpus, fast evaluator, every token | **1096/1096**, 2,819,436 tokens = 80,524 frames + 1,096 HALT; longest program 293,257 positions, no compaction (`mpframes-fp64-c1096-*`) | FP32_C1096 |
+| 88-program corpus, dense evaluator, every token | **88/88**, 130,218 tokens (`mpframes-fp64-c88-both-*`) | **88/88**, 130,218 tokens (`mpframes-fp32-c88-both-{0,1}of8`, `…-{2..7}of8-r2`) |
+| fast == dense (bit-identical residuals, 88 programs) | **88/88** | **88/88** |
+| full 1,096 corpus, fast evaluator, every token | **1096/1096**, 2,819,436 tokens = 80,524 frames + 1,096 HALT; longest program 293,257 positions, no compaction (`mpframes-fp64-c1096-*of16`; 12,558 s decode summed over 16 processes) | **1096/1096**, same 2,819,436 tokens (`mpframes-fp32-c1096-*of32`; 9,469 s summed over 32 processes) |
 | operand battery (16 binary ops × edge + random operands, 8 memory/call/branch programs) | **1,320/1,320** (`mpframes-fp64-battery-*`) | **1,320/1,320** |
 | self-emulation depth 2 (machine runs a C interpreter of its own bytecode; frame ABI, no malloc) | **sum: exit 15, 13,651 steps, 477,786 tokens all equal**, 1,958 s; ALU programs div/mod/subneg/mul/cmp **5/5** | **sum: same, 1,848 s**; ALU **5/5** |
 | self-host one-liner | **not done** — §7 | **not done** |
@@ -181,11 +181,12 @@ RoPE reach limit (memory horizon above).
 
 | queue id | verdict | what |
 |---|---|---|
-| `mpframes-fp64-embed-unembed-exh-r2` | PROOF_E64 | §3 |
-| `mpframes-fp32-embed-unembed-exh-r2` | PROOF_E32 | (first submission REFUTED: the check used positions up to 2^24 + 1000, beyond float32's exact range; the check now uses P − PM with P < 2^24 — no weight changed; local re-run PROVEN) |
+| `mpframes-fp64-embed-unembed-exh-r2` | **PROVEN** (290 s) | 308 embedding rows; role decode for every position difference < 2^24 × 9 type states (8 marker types + none); 28 emit-select units × 256 × 2; 57,456 emission cases (35 offsets × 256 bytes × STORE/HALT), argmax == codec token, min logit margin 1. (First submission TIMEOUT at 3,600 s; the check was made faster, unchanged logic.) |
+| `mpframes-fp32-embed-unembed-exh-r2` | **PROVEN** (100 s) | same statement for float32. First submission REFUTED: the *check* placed positions up to 2^24 + 1000, beyond float32's exact-integer range; it now uses P − PM with P < 2^24 (the stated domain). No weight changed. |
 | `mpframes-fp64-heads`, `mpframes-fp32-heads` | **PROVEN** (5 s each) | 45 heads each select exactly one row; underflow U = 747.7 (fp64) / 104.3 (fp32); content heads exact on all 256×256 byte-term pairs; memory latest-wins horizon 1.7·10^10 rows (fp64) / 3.4·10^7 rows (fp32) |
 | `mpframes-fp64-recip-bound` | **PROVEN** | stored-constant error 2.9·10⁻¹⁴, dot error 3.2·10⁻¹², RECIP relative error ≤ 1.3·10⁻¹¹, \|a·RECIP − a/b\| ≤ 0.055 < ½ for all a, b < 2^32; b = 0 → Q0 = 0 |
-| `mpframes-fp64-stepcore-z3`, `mpframes-fp32-stepcore-z3` | PROOF_S | 30 opcodes each + negative controls |
+| `mpframes-fp64-stepcore-z3-r3` | **PROVEN** (905 s) | all 30 wired opcodes equal the reference step for all 32-bit inputs; next-frame byte cells exact; float evaluation exact on live cells; negative controls ADD-as-SUB, PSH-no-store, LT-unsigned, JSR-ret-pc refuted. (Earlier submissions withdrawn while the checker was being completed; the weights never changed.) |
+| `mpframes-fp32-stepcore-z3-r3` | PROOF_S32 | same statement, float32; DIV/MOD by 32 proven long-division rounds + assembly |
 
 Negative controls (in the step-core jobs): ADD specified as SUB, PSH without its store,
 LT unsigned, JSR storing PC instead of PC+1 — each must produce a counterexample.
@@ -253,8 +254,9 @@ separately. Not done here (no package files were changed).
 
 * **Step frame** — fp64 and fp32: "**35 byte tokens** (frame build, branch
   `feat/minparam-35byte-frames`): same codec and ids as the 0.5B; every token equal to the
-  0.5B reference stream on 88/88 and 1096/1096 (fp64) / … (fp32); embed/unembed proven
-  exact (EXH); the state-vector `step()` stays as the fast path."
+  0.5B reference stream on 88/88 and 1096/1096 (2,819,436 tokens) for both fp64 and fp32;
+  embed/unembed proven exact (EXH), heads proven exact, step core proven per opcode (Z3);
+  the state-vector `step()` stays as the fast path."
 * **Step anatomy** — "35 tokens per VM step, one forward per token. The frame-end row
   (input END/SEED) computes the whole step with step-scoped cells; the other 34 rows decode
   their position and emit one byte or marker. Memory is read from MEM rows earlier frames

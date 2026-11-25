@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-battery-0of4",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (build 4ffe09ac): operand battery shard 0/4 (16 binary ops x edge+random operands, memory/call/branch micro-programs), every token exact",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-4ffe09ac/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/queue_gate.py --battery --kind fp64 --n 40 --shard 0/4 --out analysis/minparam_frames/q_battery_fp64_s0.json",
+ "threads": 1,
+ "timeout_s": 1800,
+ "mem_gb": 3,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 battery: 330/330; build 67c15c679dbf",
+ "exit": 0,
+ "wall_s": 300.4,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-battery-0of4.log",
+ "finished": "2026-11-24 19:34:43"
+}
