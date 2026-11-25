@@ -87,8 +87,9 @@ const dom = (x) => (x >>> 0) === x && x <= HI_OK;
 
 export class Verifier {
   // cells: "sel" (selected-candidate evaluation) | "all" (every candidate + one-hot commit)
-  constructor({ prog, img, files, interactive, cells }) {
+  constructor({ prog, img, files, interactive, cells, K }) {
     this.prog = prog; this.files = files; this.interactive = interactive;
+    this.K = K;                 // segment length bound (trusted config); undefined = unbounded
     this.cells = cells || "sel";
     this.pm = new PagedMem();
     this.pm.writeBytesRaw(img.dataBase, img.data);
@@ -134,12 +135,45 @@ export class Verifier {
     for (let k = 0; k < dAddr.length; k++) pm.setByte(dAddr[k], dVal[k]);
   }
 
+  _shapeOk(msg) {
+    const { states, segLen, segExt, outs, dAddr, dVal, dOff, n } = msg;
+    if (!segLen || !dOff || !states || !dAddr || !dVal || !outs || !segExt) return false;
+    const S = segLen.length;
+    if (S < 1 || !Number.isInteger(n) || n < 1) return false;
+    if (outs.length !== S || segExt.length !== S || dOff.length !== S + 1) return false;
+    if (states.length < 4 * n || dVal.length !== dAddr.length) return false;   // draft buffers may be longer
+    let sum = 0;
+    for (let i = 0; i < S; i++) {
+      const L = segLen[i];
+      if (!Number.isInteger(L) || L < 1 || (this.K !== undefined && L > this.K)) return false;
+      sum += L;
+    }
+    if (sum !== n) return false;
+    if (dOff[0] !== 0 || dOff[S] !== dAddr.length) return false;
+    for (let i = 0; i < S; i++) if (!(dOff[i] <= dOff[i + 1])) return false;
+    return true;
+  }
+
   verify(msg, round0) {
     const { states, segLen, segExt, outs, dAddr, dVal, dOff, endExt, halted } = msg;
     const prog = this.prog, lane = this.lane, mem = this.mem, n = prog.n;
     const ops = prog.ops, imms = prog.imms, pcOk = this.pcOk;
     const S = segLen.length;
     const res = { prefix: 0, n: msg.n, why: null, ioSteps: 0, haltVerified: false, stdout: [] };
+    // C7 shape (trusted): the round's layout is draft-supplied, so it is checked before
+    // anything is accepted.  n == sum(segLen), every segment 1..K steps, states holds
+    // at least n proposals (only the first n are read), and dOff partitions the WHOLE
+    // delta (dOff[0] = 0, nondecreasing,
+    // dOff[S] = dAddr.length) -- the orchestrator composes all of dAddr for the other
+    // verifier threads, so an entry outside every segment's range would reach their memory
+    // unchecked; and n != sum(segLen) let a round be accepted for more steps than the
+    // orchestrator chains from (a replay).  [fix/spec-verifier-soundness; the JS analogues
+    // of proof jobs ca-verify-pipe-label-cex / ca-verify-e1m1-shortround-cex,
+    // gates/soundness_node.mjs]
+    if (!this._shapeOk(msg)) {
+      res.why = { check: "C7_shape", seg: 0, step: 0 };
+      return res;
+    }
     if (round0) {
       const b = this.bootRegs;
       const s = msg.start;
