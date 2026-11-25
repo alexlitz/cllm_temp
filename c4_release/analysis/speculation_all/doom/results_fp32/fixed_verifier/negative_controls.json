@@ -1,0 +1,94 @@
+{
+ "machine": "fp32",
+ "window": {
+  "checkpoint": "/home/alexlitz/c4_runs/speculation_doom/start.ckpt",
+  "steps": 300000,
+  "K": 200,
+  "B": 256
+ },
+ "rows": [
+  {
+   "tamper": "honest",
+   "accepted": 300000,
+   "expected": 300000,
+   "first_failed_check": null,
+   "expected_check": null,
+   "ok": true
+  },
+  {
+   "tamper": "reg@123457",
+   "accepted": 123457,
+   "expected": 123457,
+   "first_failed_check": "C1_step_regs",
+   "expected_check": "C1_step_regs",
+   "ok": true
+  },
+  {
+   "tamper": "seedreg@300",
+   "accepted": 59999,
+   "expected": 59999,
+   "first_failed_check": "C1_step_regs",
+   "expected_check": "C1_step_regs",
+   "ok": true
+  },
+  {
+   "tamper": "mem@150000",
+   "accepted": 150200,
+   "expected": 150200,
+   "first_failed_check": "C3_seam_mem",
+   "expected_check": "C3_seam_mem",
+   "ok": true
+  },
+  {
+   "tamper": "memnew@150000",
+   "accepted": 150200,
+   "expected": 150200,
+   "first_failed_check": "C3_seam_mem",
+   "expected_check": "C3_seam_mem",
+   "ok": true
+  },
+  {
+   "tamper": "IO honest",
+   "accepted": 60000,
+   "expected": 60000,
+   "first_failed_check": null,
+   "expected_check": null,
+   "io_steps": 18,
+   "ok": true
+  },
+  {
+   "tamper": "IO out@5277",
+   "accepted": 5400,
+   "expected": 5400,
+   "first_failed_check": "C3_seam_io",
+   "expected_check": "C3_seam_io",
+   "io_steps": 16,
+   "ok": true
+  },
+  {
+   "tamper": "IO reg@5277",
+   "accepted": 5277,
+   "expected": 5277,
+   "first_failed_check": "C1_step_regs",
+   "expected_check": "C1_step_regs",
+   "io_steps": 16,
+   "ok": true
+  },
+  {
+   "tamper": "IO fdoff@100",
+   "accepted": 20000,
+   "expected": 20000,
+   "first_failed_check": "C3_seam_io",
+   "expected_check": "C3_seam_io",
+   "io_steps": 16,
+   "ok": true
+  },
+  {
+   "tamper": "checkpoint AX^1, digest kept",
+   "refused": true,
+   "exit_code": 1,
+   "ok": true
+  }
+ ],
+ "all_ok": true
+}
