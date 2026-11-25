@@ -41,9 +41,9 @@ on CPU, the AST extraction of the reference loop body.
 | Item | Claim / domain | Status |
 |---|---|---|
 | Composition (item 1) | theorem above; Lean induction + all lemma verdicts | QUEUED `ca-mpstep-compose` (needs the two step jobs) |
-| Per-step lemma fp64 | 36 opcodes x {in range, out of range} x {halted, not} x argc 0..7; every fp64 op exact; growth of max(\|SP\|,\|BP\|) <= 2^34+8 | QUEUED `ca-mpstep-step-fp64` (old code: `minparam-step-fp64` PROVEN) |
-| Per-step lemma fp32 | same, every fp32 op exact, halves invariant preserved | QUEUED `ca-mpstep-step-fp32` |
-| fp32 PRTF (item 4) | argc 0..7, all 3^(argc-1) string/no-string classes of the format args | PROVEN locally argc 0..5 (argc 5: 16.8 s); full in `ca-mpstep-step-fp32` |
+| Per-step lemma fp64 | 36 opcodes x {in range, out of range} x {halted, not} x argc 0..7; every fp64 op exact; growth of max(\|SP\|,\|BP\|) <= 2^34+8 | PROVEN `ca-mpstep-step-fp64` (172/172 cases, 83,218 exactness obligations, 216 s) |
+| Per-step lemma fp32 | same, every fp32 op exact, halves invariant preserved | PROVEN `ca-mpstep-step-fp32` (172/172 cases, 189,734 obligations, 1,262 s) |
+| fp32 PRTF (item 4) | argc 0..7, all 3^(argc-1) string/no-string classes of the format args | PROVEN in `ca-mpstep-step-fp32`: argc 5 (81 paths) 24 s, argc 6 (243) 163 s, argc 7 (729 paths, 40,095 obligations) 846 s |
 | Step-method selftest | 5 seeded defects rejected by the modified method | PROVEN `ca-mpstep-step-selftest` |
 | Unit lemmas incl. U-BIT32 (item 3) | U-POW2, U-GATE, U-ALG, U-BRIDGE, U-MASK, U-SHIFT64, U-MUL64, U-BIT64, U-MUL32, U-DIV32, U-SHR32, U-BIT32 on their full domains | PROVEN `ca-mpstep-units` (60.9 s) |
 | U-FETCH unbounded (item 2) | `CodeCAM.fetch` (fp64) and `Fp32LimbFullISAVM._fetch`: for every n >= 1, all table contents, all integer PC (\|PC\| <= 2^53; fp32 halves): in_range == [0 <= PC < n], op/imm == table[PC]; table constructors exact | see `ca-mpstep-camfetch` |
