@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp64-neural-stdin",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64 I/O build (neural, commit 50505774), driven by the 0.5B I/O host loop io05b_run.run_io: every emitted token equal to the 0.5B I/O reference stream (io05b_oracle, the stream the 0.5B I/O build is gated against) on the io05b gate set(s) stdin; stdout == reference == gcc; requests/tool log equal; replay consistent",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-50505774/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.io_gate --kind fp64 --mode neural --set stdin --output analysis/minparam_frames/io/gate_fp64_neural_stdin.json",
+ "threads": 1,
+ "timeout_s": 7200,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 frames, I/O neural stdin (fast evaluator, build 74cb0371): 6/6 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 384656 tokens",
+ "exit": 0,
+ "wall_s": 1010.7,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp64-neural-stdin.log",
+ "finished": "2026-11-25 03:24:18"
+}

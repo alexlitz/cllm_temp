@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp32-c88-2of4",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp32 I/O build (neural, commit 50505774): 88-corpus shard 2/4, every emitted token identical to the 0.5B reference frame stream",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-50505774/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/queue_gate.py --corpus 88 --kind fp32 --io neural --mode fast --shard 2/4 --out analysis/minparam_frames/io/c88_fp32_s2.json",
+ "threads": 1,
+ "timeout_s": 3600,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp32 io-neural corpus88 shard 2/4 mode fast: 22 pass, 0 unsupported, 0 fail; tokens 18432; fast==dense residuals 0; build fe1504089753",
+ "exit": 0,
+ "wall_s": 73.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp32-c88-2of4.log",
+ "finished": "2026-11-25 02:17:24"
+}

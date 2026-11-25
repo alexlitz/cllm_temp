@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp64-tool-embed-unembed-exh",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64 I/O build (tool, build bd21c0c4): all 856 embedding rows exact incl. input-section / think / tool tokens; role decode for every position difference < 2^24; emit select; unembedding argmax == codec token (margin >= 1) for every frame offset, byte value and STORE/HALT/output/request flag combination; input-row memory keys exact for 3 kinds x every index < 8388608",
+ "method": "EXH",
+ "domain": "856 tokens; dist < 2^24; offsets x bytes x flags; 3 x 8388608 input rows",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-3c6b8f52/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_embed_unembed.py --kind fp64 --io tool --dist-max 16777216 --in-rows 8388608",
+ "threads": 1,
+ "timeout_s": 7200,
+ "mem_gb": 6,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 embed/unembed exact: 856 embedding rows; role decode for all dist < 16777216 x 9 type states; 28 emit-select units x 256 x 2; 86184 emission cases over 35 offsets x 256 bytes x flags, argmax == codec token, min logit margin 1.0; I/O (tool): think/tool/input rows, output/request frames, input-row memory keys for 25165824 rows (3 kinds x every index < 8388608)",
+ "exit": 0,
+ "wall_s": 220.0,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp64-tool-embed-unembed-exh.log",
+ "finished": "2026-11-25 03:11:49"
+}

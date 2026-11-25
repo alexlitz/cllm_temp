@@ -320,9 +320,31 @@ here means: both equal the same reference stream on the same program (the 0.5B p
 asm, print, stdin, argv and tool sets it ran; our asm stream totals 1,230 tokens, the 0.5B
 asm gate's total).
 
-IO_GATES_TABLE
+| gate (io05b set) | fp64 | fp32 |
+|---|---|---|
+| neural asm (5) + argv (1) | **6/6**, 24,331 tokens | **6/6** |
+| neural print (6: hello, ints, chars, loop sum, widths, strings) | **6/6**, 612,856 tokens | **6/6** |
+| neural stdin (6, incl. interactive: 3 re-prefills) | **6/6**, 384,656 tokens | **6/6** |
+| tool: flag_read, tool_hello, tool_missing, tool_stdin, argv_echo | **5/5**, 85,055 tokens | **5/5** |
+| tool: tool_cat_file (22 tool calls, each a full re-prefill, ~2.8M token forwards) | **1/1**, 208,496 tokens (4,299 s) | FP32_CATFILE |
+| 88 corpus on the I/O builds (no input rows) | **88/88** | **88/88** |
+| 1,096 corpus on the I/O builds | **1096/1096**, 2,819,436 tokens | **1096/1096**, 2,819,436 tokens |
+| fast == dense, 12 asm I/O contexts incl. generated frames (`mpfio-dense-check`) | PROVEN | PROVEN |
 
-**Proofs (queue).** IO_PROOFS_TABLE
+Every row also checks stdout == reference == gcc, request/tool-log equality and replay
+consistency across re-prefills. Queue ids `mpfio-*`; per-program JSONs in
+`analysis/minparam_frames/gates/io_commit_50505774/`. (The first tool job
+`mpfio-*-tool-asm-tool-argv` hit its 5,400 s timeout inside `tool_cat_file` — re-prefill
+cost is quadratic in tool calls — and was re-run split as `-tool-small` + `-tool-catfile`.)
+
+**Proofs (queue).**
+
+| queue id (each × fp64/fp32 × neural/tool) | verdict |
+|---|---|
+| `mpfio-*-heads` | **PROVEN** 4/4: all 55 heads exact (incl. the input-start head up to 2^23 / 2^21 rows and the 16 byte-memory heads) |
+| `mpfio-*-embed-unembed-exh` | **PROVEN** 4/4: 856 embedding rows; I/O emission cases (output and request frames); input-row keys, 3 kinds × every index < 2^23 (fp64) / 2^21 (fp32) |
+| `mpfio-*-stepcore-z3-r2` (fp64), `-r3` (fp32) | **PROVEN** 4/4: all 36 opcodes (30 + LC SC PRTF READ OPEN CLOS) for all 32-bit inputs and read bytes; byte-memory key cells; STK' byte override; float exactness; negative controls refuted. Earlier attempts (`-stepcore-z3`, fp32 `-r2`) ended NO_RESULT_LINE on checker crashes (missing I/O lanes in the bit-substituted models; tuple claims on the fp32 DIV path) — fixed in the checker only |
+| `mpfio-fp64-*-recip-bound` | **PROVEN** 2/2 |
 
 **Self-host through the frame path (neural I/O build).** The original READ/PRTF compiler
 (`hf_release/c4-vm-minflop/handwritten/system_prompt.c`, linked by `io05b_link.compile_io`:
@@ -333,7 +355,15 @@ the 4 trailing zero bytes the on-machine compiler lists and the host omits — k
 FEATURE_MATRIX), and the compiled program run on the frame machine exact with its exit code.
 No paging, compaction or memory-I/O compiler variant is needed (contrast `SELFHOST_05B.md`).
 
-SELFHOST_TABLE
+| program | fp64 | fp32 |
+|---|---|---|
+| one-liner `return 6*7` | **pass**: 929,741 tokens exact, 5 words == host, compiled program exit 42 (2,633 s) | **pass** (3,268 s) |
+| if/else | **pass**: 3,533,706 tokens exact, 34 words == host, exit 10 (10,218 s) | **pass** (13,764 s) |
+| loop | **pass**: 4,026,191 tokens exact, 39 words == host, exit 45 (12,053 s) | **pass** (15,348 s) |
+
+Run locally (nice 10, frozen worktree `50505774`, same command as the queue jobs, which were
+withdrawn because ~110 jobs were ahead of them); JSONs in
+`analysis/minparam_frames/gates/io_commit_50505774/selfhost_*.json`. Speed ≈ 2.8–3.8 ms/token.
 
 ### 10.1 BLOG_SPEC disagreement and proposed update
 
