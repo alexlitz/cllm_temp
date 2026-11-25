@@ -227,11 +227,14 @@ class Combined:
                 n = h.shape[1]
                 if n not in pos:
                     pid = torch.arange(n, device=self.device)[None]
-                    pos[n] = (pid, self.rot(h, pid))
-                pid, pe = pos[n]
+                    # the default causal mask, written out (additive 0 / -inf) so that SDPA can
+                    # use its memory-efficient kernel on long sequences
+                    mask = torch.full((n, n), float('-inf'), device=self.device).triu(1)[None, None]
+                    pos = {n: (pid, self.rot(h, pid), mask)}
+                pid, pe, mask = pos[n]
                 from torch.nn.attention import sdpa_kernel, SDPBackend
                 with sdpa_kernel([SDPBackend.EFFICIENT_ATTENTION]):
-                    out = self.layer(h, attention_mask=None, position_ids=pid,
+                    out = self.layer(h, attention_mask=mask, position_ids=pid,
                                      position_embeddings=pe, use_cache=False)
                 hs[i] = out[0] if isinstance(out, tuple) else out
             if log:
