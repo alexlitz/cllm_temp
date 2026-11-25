@@ -281,8 +281,17 @@ def stage_vm(a):
     print(f'{len(items)} programs, {sum(len(w["prompt"]) + len(w["expected"]) for w in items)} tokens',
           flush=True)
     rows, t0 = [], time.time()
+    part = a.output.with_suffix('.partial.jsonl') if a.output else None
+    done = set()
+    if part and part.exists():
+        for l in part.read_text().splitlines():
+            r = json.loads(l); rows.append(r); done.add(str(r['id']))
+        items = [w for w in items if str(w['id']) not in done]
+        print(f'resume: {len(done)} done', flush=True)
     for b0 in range(0, len(items), a.batch_programs):
         bt = items[b0:b0 + a.batch_programs]
+        while str(a.device).startswith('cuda') and torch.cuda.mem_get_info(torch.device(a.device))[0] < 6 * 2**30:
+            print('waiting for GPU memory', flush=True); time.sleep(60)
         seqs = [[vm_id(t) for t in w['prompt'] + w['expected'][:-1]] for w in bt]
         hs = comb.hidden(seqs, log=print if a.verbose else None)
         for w, s, h in zip(bt, seqs, hs):
@@ -297,7 +306,11 @@ def stage_vm(a):
                              min_vm_over_text_margin=float(marg[P - 1:].min()),
                              min_vm_top2_gap=float(gap[P - 1:].min())))
             print(json.dumps(rows[-1]), flush=True)
+            if part:
+                with part.open('a') as fh:
+                    fh.write(json.dumps(rows[-1]) + '\n')
         del hs
+        torch.cuda.empty_cache()
     return dict(programs=len(rows), exact=sum(r['exact'] for r in rows),
                 tokens=sum(r['tokens'] for r in rows), seconds=time.time() - t0,
                 min_vm_over_text_margin=min(r['min_vm_over_text_margin'] for r in rows),
