@@ -1,0 +1,61 @@
+{
+ "task": "agegap",
+ "weights": {
+  "state_dict_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "nonzero": 915996,
+  "total": 494032768
+ },
+ "npz": "../hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz",
+ "config": {
+  "frame_tokens": 31000,
+  "code_tokens": 400,
+  "page": 4,
+  "tail": 3,
+  "compact_every": null,
+  "max_positions": 32768,
+  "mru": true,
+  "prefetch": 2,
+  "drop_popped_stack": false,
+  "drop_zero_bytes": false,
+  "stack_hi": 4194312
+ },
+ "device": "cpu",
+ "spec": true,
+ "S": 140,
+ "rows": [
+  {
+   "label": "agegap:165",
+   "program_instructions": 12,
+   "tokens": 23381,
+   "frames": 668,
+   "halted": true,
+   "termination": "halt",
+   "first_mismatch": 23316,
+   "exact": false,
+   "reference_halted": true,
+   "halt_matches": false,
+   "rebuilds": 1,
+   "page_misses": 0,
+   "compactions": 0,
+   "prefill_tokens": 133,
+   "max_context": 23514,
+   "max_kept_frames": 0,
+   "max_resident": 12,
+   "discarded_tokens": 0,
+   "rounds": 175,
+   "wall_seconds": 1115.2,
+   "prefill_seconds": 0.2,
+   "tokens_per_second": 21.0,
+   "steps_per_second": 0.6,
+   "mismatch": {
+    "step": 666,
+    "offset": 6,
+    "got": 100000,
+    "want": [
+     100018
+    ]
+   }
+  }
+ ],
+ "all_exact": false
+}

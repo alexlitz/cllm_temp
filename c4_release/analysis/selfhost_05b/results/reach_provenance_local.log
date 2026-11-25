@@ -1,0 +1,6 @@
+{"v2_nonzero_matrices": 260909, "reach_nonzero_matrices": 260909, "changed": [["model.layers.22.self_attn.q_proj.weight", [470, 0], 6206.9638671875, 6199.1611328125], ["model.layers.22.self_attn.q_proj.weight", [471, 0], -800.0, -320.0], ["model.layers.22.self_attn.q_proj.weight", [471, 359], 1600.0, 640.0]], "reach_state_dict_sha256": "a822f1a404ae32e4f658ce8ca79ab4d743cd1ee1d6e2221e748d951bf443c304", "reach_dump_sha256": "59d946938a4c517558e53e559251193c7c439d588de6094c324f9173c04bf111"}
+PROOF_RESULT: PROVEN v2 memread dump == v2 package export on all 168 attention/FFN matrices (260909 non-zeros); v2-reach export differs from v2 only in 3 recorded L22 q_proj entries; patched dump == v2-reach export (dump sha256 59d946938a4c, state dict a822f1a4)
+nice python3 analysis/selfhost_05b/reach_provenance.py     2>&1  5.75s user 30.29s system 17% cpu 3:25.31 total
+tail -3  0.00s user 0.00s system 0% cpu 3:25.27 total
+
+[exited with code 0]
