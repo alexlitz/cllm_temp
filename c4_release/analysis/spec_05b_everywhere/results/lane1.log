@@ -1,0 +1,3 @@
+skip q05b_v2_c1096_le9000_norb_b64
+skip q05b_v3_c1096_le9000_norb_b64
+=== 2026-11-25T10:36:05-05:00 q05b_v3v4b_c1096_le9000_norb_b64 (try 1): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 64 --S 140 --max-tokens 9000 --verbose

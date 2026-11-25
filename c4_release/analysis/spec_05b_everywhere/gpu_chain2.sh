@@ -29,6 +29,9 @@ case $CH in
       run q05b_${W}_c1096_beyondwindow_longrun_gpu --stage longrun --set corpus1096 --npz ${NPZ[$W]} --S 140 --compact-tokens 9000 --max-steps 20000 --verbose
     done
     run q05b_v2_c1096_recfib6_longrun_gpu --stage longrun --set corpus1096 --npz ${NPZ[v2]} --S 140 --compact-tokens 9000 --ids 727 730 735 741 746 749 --verbose ;;
+ V1) for BS in "64 140" "16 35" "32 140"; do set -- $BS
+      run q05b_v1_divmod64_norb_b$1_s$2 --stage gate --set corpus1096 --npz ${NPZ[v1]} --graph --batch $1 --S $2 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+    done ;;
  P) for W in v2 v3 v3v4b; do
       run q05b_${W}_c88_3prog_b1_vs_package_gpu --stage gate --set corpus88 --npz ${NPZ[$W]} --ids 425 1046 775 --batch 1 --graph --S 140 --compare-plain 3 --plain-device cuda:0 --compare-lean 3
     done ;;

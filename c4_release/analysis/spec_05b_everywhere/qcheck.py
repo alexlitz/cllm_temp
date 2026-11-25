@@ -22,6 +22,11 @@ if kind == 'evict':
     line = (f"{label}: {s['exact']}/{s['programs']} exact (every token vs reference), {s['tokens']} tokens, "
             f"spec {s['tokens'] / s['seconds']:.1f} tok/s{extra}; weights {d['weights']['state_dict_sha256'][:8]}, "
             f"mode {d['config']['mode']}, spec={d['config'].get('spec')}")
+elif kind == 'evict_mutant':
+    s = d['summary']
+    ok = s['programs'] > 0 and s['exact'] < s['programs']
+    line = (f"{label}: mis-evicting mutant {d['config']['mutant']} under speculation is caught: "
+            f"{s['programs'] - s['exact']}/{s['programs']} programs leave the reference stream {s['not_exact']}")
 elif kind == 'iocorpus':
     ok = d['programs'] > 0 and d['all_ok'] == d['programs']
     line = (f"{label}: {d['all_ok']}/{d['programs']} exact + empty stdout + no I/O token, {d['tokens']} tokens, "

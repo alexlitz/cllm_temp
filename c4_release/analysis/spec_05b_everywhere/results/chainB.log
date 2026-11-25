@@ -1,0 +1,24 @@
+=== 2026-11-25T10:11:22-05:00 q05b_v2_c1096_le9000_norb_b64: --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 64 --S 140 --max-tokens 9000 --verbose
+rc=0 2026-11-25T10:14:23-05:00 q05b_v2_c1096_le9000_norb_b64
+=== 2026-11-25T10:14:23-05:00 q05b_v3_c1096_le9000_norb_b64: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 64 --S 140 --max-tokens 9000 --verbose
+rc=0 2026-11-25T10:18:43-05:00 q05b_v3_c1096_le9000_norb_b64
+=== 2026-11-25T10:18:43-05:00 q05b_v3v4b_c1096_le9000_norb_b64: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 64 --S 140 --max-tokens 9000 --verbose
+rc=1 2026-11-25T10:22:43-05:00 q05b_v3v4b_c1096_le9000_norb_b64
+=== 2026-11-25T10:22:43-05:00 q05b_v2_divmod64_norb_b16_s35: --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 16 --S 35 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:23:08-05:00 q05b_v2_divmod64_norb_b16_s35
+=== 2026-11-25T10:23:08-05:00 q05b_v2_divmod64_norb_b32_s140: --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 32 --S 140 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:23:35-05:00 q05b_v2_divmod64_norb_b32_s140
+=== 2026-11-25T10:23:35-05:00 q05b_v2_divmod64_norb_b64_s70: --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 64 --S 70 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:23:58-05:00 q05b_v2_divmod64_norb_b64_s70
+=== 2026-11-25T10:23:58-05:00 q05b_v3_divmod64_norb_b16_s35: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 16 --S 35 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:24:33-05:00 q05b_v3_divmod64_norb_b16_s35
+=== 2026-11-25T10:24:33-05:00 q05b_v3_divmod64_norb_b32_s140: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 32 --S 140 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:24:57-05:00 q05b_v3_divmod64_norb_b32_s140
+=== 2026-11-25T10:24:57-05:00 q05b_v3_divmod64_norb_b64_s70: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 64 --S 70 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:25:21-05:00 q05b_v3_divmod64_norb_b64_s70
+=== 2026-11-25T10:25:21-05:00 q05b_v3v4b_divmod64_norb_b16_s35: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 16 --S 35 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:25:44-05:00 q05b_v3v4b_divmod64_norb_b16_s35
+=== 2026-11-25T10:25:44-05:00 q05b_v3v4b_divmod64_norb_b32_s140: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 32 --S 140 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:26:08-05:00 q05b_v3v4b_divmod64_norb_b32_s140
+=== 2026-11-25T10:26:08-05:00 q05b_v3v4b_divmod64_norb_b64_s70: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 64 --S 70 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+rc=0 2026-11-25T10:26:31-05:00 q05b_v3v4b_divmod64_norb_b64_s70

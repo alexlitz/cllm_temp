@@ -1,0 +1,3 @@
+=== 2026-11-25T10:22:55-05:00 q05b_v2_c1096_le9000_rb140_b32 (try 1): --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 32 --S 140 --rowblock 140 --max-tokens 9000 --verbose
+rc=0 2026-11-25T10:29:17-05:00 q05b_v2_c1096_le9000_rb140_b32
+=== 2026-11-25T10:29:17-05:00 q05b_v3_c1096_le9000_rb140_b32 (try 1): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 32 --S 140 --rowblock 140 --max-tokens 9000 --verbose

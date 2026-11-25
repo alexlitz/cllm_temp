@@ -1,0 +1,6 @@
+=== 2026-11-25T10:11:21-05:00 q05b_v2_c1096_le9000_rb140_b64: --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 64 --S 140 --rowblock 140 --max-tokens 9000 --verbose
+rc=1 2026-11-25T10:14:00-05:00 q05b_v2_c1096_le9000_rb140_b64
+=== 2026-11-25T10:14:00-05:00 q05b_v3_c1096_le9000_rb140_b64: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 64 --S 140 --rowblock 140 --max-tokens 9000 --verbose
+rc=1 2026-11-25T10:16:22-05:00 q05b_v3_c1096_le9000_rb140_b64
+=== 2026-11-25T10:16:22-05:00 q05b_v3v4b_c1096_le9000_rb140_b64: --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 64 --S 140 --rowblock 140 --max-tokens 9000 --verbose
+rc=0 2026-11-25T10:21:58-05:00 q05b_v3v4b_c1096_le9000_rb140_b64

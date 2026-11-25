@@ -1,0 +1,82 @@
+{
+ "stage": "gate",
+ "set": "corpus1096",
+ "model_source": "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+ "model_source_sha256": "ea73c113dd865ceb1c9bcc00bd364ab7a2f74fee801c1a63e0aa0e15c96d7f7b",
+ "npz": "/home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz",
+ "weights": {
+  "state_dict_sha256": "e7aad23703918b036c9097ab8801593958a43eb4c1770527ce26703fcb373900",
+  "nonzero": 915992,
+  "total": 494032768
+ },
+ "config": {
+  "device": "cuda:0",
+  "linear": "dense",
+  "threads": 1,
+  "batch": 32,
+  "S": 140,
+  "sync": 4,
+  "graph": true,
+  "rowblock": 0,
+  "attn_kernel": "bmm",
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "load_seconds": 2.2735071536153555,
+ "host_start": {
+  "loadavg": [
+   103.7880859375,
+   105.0927734375,
+   96.7705078125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 14036,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 15580,
+    "util_pct": 87
+   }
+  ]
+ },
+ "label": "honest",
+ "programs": 64,
+ "exact": 64,
+ "steps": 320,
+ "tokens": 11264,
+ "total_seconds": 6.099916452541947,
+ "tokens_per_s": 1846.5826684078736,
+ "steps_per_s": 52.45973489795096,
+ "accepted_draft_tokens": 11136,
+ "rounds": 10,
+ "not_exact": [],
+ "host_end": {
+  "loadavg": [
+   105.12548828125,
+   105.30029296875,
+   97.01611328125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 13409,
+    "util_pct": 91
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 18206,
+    "util_pct": 100
+   }
+  ]
+ },
+ "peak_rss_mib": 1349.95703125
+}
