@@ -65,6 +65,7 @@ def log(msg, **kw):
 class Params:
     def __init__(self, seed, names):
         g = torch.Generator().manual_seed(seed)
+        self.seed = seed
         self.u = {k: torch.randn(T.SPEC[k] or (), generator=g, dtype=DT) for k in names}
         for v in self.u.values():
             v.requires_grad_(True)
@@ -152,42 +153,99 @@ def ext_candidates(x, max_n=28):
     return out[:max_n]
 
 
-def snap_refit(P, names, loss, exact, tag, budget_s=900):
-    """fallback when plain greedy snapping cannot reach exactness: fix ONE weight
-    element to a candidate, refit every other free weight (MSE then log-residual),
-    then greedy-snap the rest; accept the first combination that is exact."""
+def _lbfgs_free(P, names, loss, iters=300):
+    params = [P.u[k] for k in names if k not in P.fixed]
+    if not params:
+        return float(loss(P.theta(names)))
+    opt = torch.optim.LBFGS(params, lr=1, max_iter=iters, tolerance_grad=1e-40,
+                            tolerance_change=1e-40, history_size=50,
+                            line_search_fn="strong_wolfe")
+
+    def closure():
+        opt.zero_grad()
+        L = loss(P.theta(names))
+        if L.requires_grad:
+            L.backward()
+        return L
+    try:
+        opt.step(closure)
+    except Exception:
+        pass
+    return float(loss(P.theta(names)).detach())
+
+
+def snap_refit(P, names, loss, exact, tag, budget_s=900, tol=1e-24):
+    """sequential snapping with refit: elements are snapped most-confident first
+    (smallest relative distance to their coarsest candidate); for each, the
+    coarse->fine candidates are tried and the first one after which an L-BFGS
+    refit of the still-free elements brings the loss back under `tol` is kept.
+    No backtracking: if an element has no feasible candidate the attempt fails."""
     free = [k for k in names if k not in P.fixed and k not in P.cont]
     t0 = time.time()
-    base = {k: P.u[k].detach().clone() for k in free}
-    tries = 0
+    elems = []
     for k in free:
-        n = P.u[k].numel()
-        for i in range(n):
-            x = float(torch.sinh(base[k].reshape(-1)[i]))
+        flat = P.values([k])[k].reshape(-1)
+        for i in range(flat.numel()):
+            x = float(flat[i])
+            c0 = ext_candidates(x)
+            dist = min(abs(c - x) / (abs(x) + 1e-12) for c in c0[:8]) if c0 else 1.0
+            elems.append((dist, k, i))
+    elems.sort()
+    fixedvals = {k: P.values([k])[k].clone() for k in free}
+    fixmask = {k: torch.zeros_like(fixedvals[k], dtype=torch.bool) for k in free}
+    tries = [0]
+    deadline = t0 + budget_s
+
+    def set_fix():
+        for kk in free:
+            if fixmask[kk].any():
+                P.efix[kk] = (fixmask[kk].clone(), fixedvals[kk].clone())
+            else:
+                P.efix.pop(kk, None)
+
+    def dfs(done):
+        """depth-first with backtracking and DYNAMIC element order: at each node
+        any not-yet-snapped element may be snapped next (most-confident first);
+        a (element, candidate) pair is feasible if an L-BFGS refit of the still
+        free elements brings the loss under tol (or, at the last element, the
+        unit is exact)."""
+        if len(done) == len(elems):
+            return exact(P.values(names))
+        saved_u = {kk: P.u[kk].detach().clone() for kk in free}
+        for _d, k, i in elems:
+            if (k, i) in done:
+                continue
+            x = float(P.values([k])[k].reshape(-1)[i])
             for cnd in ext_candidates(x):
-                if time.time() - t0 > budget_s:
-                    return False, tries
-                tries += 1
+                if time.time() > deadline:
+                    return False
+                tries[0] += 1
                 for kk in free:
-                    P.u[kk].data.copy_(base[kk])
-                mask = torch.zeros(n, dtype=torch.bool); mask[i] = True
-                P.efix[k] = (mask.reshape(P.u[k].shape), torch.full(P.u[k].shape, cnd, dtype=DT))
-                saved = dict(P.fixed)
-                try:
-                    adam_fit(P, names, loss, 600, 0.01, tag=tag)
-                    adam_fit(P, names, lambda th: torch.log(loss(th) + 1e-300), 600, 0.003, tag=tag)
-                except FloatingPointError:
-                    P.efix.pop(k, None)
-                    continue
-                if greedy_snap(P, names, exact, tag) and exact(P.values(names)):
-                    P.efix.pop(k, None)
-                    log(f"{tag}: snap-refit accepted", element=f"{k}[{i}]", value=cnd, tries=tries)
-                    return True, tries
-                P.fixed = saved
-                P.efix.pop(k, None)
+                    P.u[kk].data.copy_(saved_u[kk])
+                fixmask[k].reshape(-1)[i] = True
+                fixedvals[k].reshape(-1)[i] = cnd
+                set_fix()
+                L = _lbfgs_free(P, names, loss)
+                last = len(done) == len(elems) - 1
+                if L <= tol or (last and exact(P.values(names))):
+                    if dfs(done | {(k, i)}):
+                        return True
+                fixmask[k].reshape(-1)[i] = False
+                set_fix()
+        for kk in free:
+            P.u[kk].data.copy_(saved_u[kk])
+        return False
+
+    ok = dfs(frozenset())
+    th = P.values(names)
     for kk in free:
-        P.u[kk].data.copy_(base[kk])
-    return False, tries
+        P.efix.pop(kk, None)
+    if ok and exact(th):
+        for kk in free:
+            P.fixed[kk] = th[kk].clone()
+        log(f"{tag}: snap-refit (DFS) exact", tries=tries[0])
+        return True, tries[0]
+    return False, tries[0]
 
 
 def adam_fit(P, names, loss_fn, steps, lr, ste_bits=None, tol=0.0, every=200, tag=""):
@@ -281,9 +339,15 @@ def u_add():
     rng = np.random.default_rng(11)
     W = torch.tensor(rng.integers(0, 1 << 32, (4096, 2)), dtype=DT)
 
+    # class-balanced weights: every (sum t, carry-in c) class weighs the same, so the
+    # rare small sums (where a non-saturated silu is wrong) are not drowned out
+    cls = (t * 2 + c).to(torch.int64)
+    cnt = torch.bincount(cls).to(DT)
+    wbal = (1.0 / cnt[cls]); wbal = wbal / wbal.sum()
+
     def loss(th):
         raw = th["add.wd"] * T.silu(th["add.wa"] * a + th["add.wb"] * b + th["add.wc"] * c)
-        l1 = (((raw - t) / (1 + t)) ** 2).mean()
+        l1 = ((((raw - t) / (1 + t)) ** 2) * wbal).sum() + (((raw - t) / (1 + t)) ** 2).max()
         l2 = (((raw - th["add.mb"] * k - r) / 256) ** 2).mean()
         # radix: recombine of exact columns
         cols = [((W[:, 0].to(torch.int64) >> (8 * j)) & 0xFF).to(DT) for j in range(4)]
@@ -301,7 +365,25 @@ def u_add():
         wi = W.to(torch.int64)
         return bool((s.to(torch.int64) == ((wi[:, 0] + wi[:, 1]) & 0xFFFFFFFF)).all()
                     and (d.to(torch.int64) == ((wi[:, 0] - wi[:, 1]) & 0xFFFFFFFF)).all())
-    return names, loss, exact, None
+
+    def phase_a(P):
+        # curriculum on operand magnitude (a, b < M, M = 2..256): from random init the
+        # full domain lands in silu's flat negative side (measured: 4/4 restarts at
+        # loss 0.228); small operands keep the gate in its active region first
+        full = (a, b, c, t, k, r, wbal)
+        for M in (2, 4, 16, 64, 256):
+            m = (full[0] < M) & (full[1] < M)
+            sub = [x[m] for x in full]
+            sub[6] = sub[6] / sub[6].sum()
+            set_data(*sub)
+            adam_fit(P, names, loss, 800, 0.05, tag="add")
+        set_data(*full)
+        return adam_fit(P, names, loss, 2000, 0.005, tag="add")
+
+    def set_data(*xs):
+        nonlocal a, b, c, t, k, r, wbal
+        a, b, c, t, k, r, wbal = xs
+    return names, loss, exact, phase_a
 
 
 def u_mul():
@@ -483,9 +565,26 @@ def u_div():
                               list(rng.integers(1, 1 << 32, 8000)), dtype=DT)}
 
     def loss(th):
+        # residual of y = 1/(r b) = denominator/(route b), target 1, with a
+        # Huber-like damping (the denominator crosses zero for bad signs;
+        # (r b - 1)^2 and (log r b)^2 both measured to stall from random init)
         b = data["b"]
-        r = T.recip(th, b)
-        return ((r * b - 1) ** 2).mean() * 1e2
+        e = 1.0 / (T.recip(th, b) * b) - 1.0
+        return torch.nan_to_num(e * e / (1 + e.abs()), nan=1e6, posinf=1e6).mean()
+
+    def phase_a(P):
+        # curriculum by nibble POSITION: divisors whose (b-1) is one non-zero nibble
+        # at positions <= J, J = 0..7; then all training divisors; then L-BFGS
+        full = data["b"]
+        for J in range(8):
+            data["b"] = torch.tensor([1.0] + [d * 16 ** j + 1 for j in range(J + 1)
+                                             for d in range(1, 16) if d * 16 ** j + 1 < 2 ** 32],
+                                     dtype=DT)
+            adam_fit(P, names, loss, 1500, 0.01, tag="div")
+        data["b"] = full
+        adam_fit(P, names, loss, 2000, 0.001, tag="div")
+        lbfgs_polish(P, names, loss)
+        return float(loss(P.theta(names)).detach())
 
     def exact(th):
         bs = torch.cat([torch.arange(1, 1 << 17, dtype=DT),
@@ -504,7 +603,7 @@ def u_div():
         q, rr = T.divmod32(th, a, b)
         ai, bi = a.to(torch.int64), b.to(torch.int64)
         return bool((q.to(torch.int64) == ai // bi).all() and (rr.to(torch.int64) == ai % bi).all())
-    return names, loss, exact, None
+    return names, loss, exact, phase_a
 
 
 def u_cam():
@@ -524,61 +623,82 @@ def u_cam():
     return names, loss, exact, None
 
 
+# random restarts of a unit's weights in phase A (best continuous loss kept);
+# every restart is a fresh N(0,1) draw, counted in the report
+SKIP_SNAP = {"add": 1e-3, "div": 1e-3, "mul": 1e-3, "bit": 1e-3}
+RESTARTS = {"add": 12, "div": 12, "mul": 4, "bit": 4, "cmp": 4}
+
 UNITS = {"dec": u_dec, "add": u_add, "mul": u_mul, "bit": u_bit, "cmp": u_cmp,
          "shift": u_shift, "div": u_div, "cam": u_cam}
 
 
-def train_unit(P, uname, max_rounds=8):
+def train_unit(P, uname, max_rounds=3):
+    """random restarts (fresh N(0,1) draws of this unit's weights) around the
+    whole A -> STE -> snap -> exact-check/CEGIS pipeline; the first restart whose
+    snapped weights pass the unit's exact check is kept."""
     names, loss, exact, phase_a = UNITS[uname]()
-    for n in names:
-        if n not in P.u:
-            continue
     if uname == "div":
         P.cont |= {"div.L16", "div.Ld"}
     hist = []
     t0 = time.time()
-    if phase_a is not None:
-        L1 = phase_a(P)
-    else:
-        L0 = adam_fit(P, names, loss, 3000, 0.05, tag=uname)
-        L1 = adam_fit(P, names, loss, 3000, 0.005, tag=uname)
-    # log-residual polish: d log(L) = dL / L does not vanish as the residual
-    # shrinks, so saturating units (silu gates) keep moving toward fp-exactness
-    if uname not in ("dec", "cam"):
-        adam_fit(P, names, lambda th: torch.log(loss(th) + 1e-300), 2000, 0.01, tag=uname)
-    hist.append(dict(phase="A", loss=L1))
-    cont_exact = exact(P.values(names))
-    log(f"{uname}: continuous Adam done", loss=L1, exact_without_snap=cont_exact)
     ok = False
-    for rnd in range(max_rounds):
-        saved_fixed = dict(P.fixed)
-        Ls = adam_fit(P, names, loss, 2000, 0.002, ste_bits=8, tag=uname)
-        if uname == "div":
-            # snap the non-log weights, then polish the log seeds (continuous)
-            for k in ("div.wq", "div.route", "div.sinkv"):
-                P.fixed[k] = snap_bits(P.w(k).detach(), 8)
-            lbfgs_polish(P, names, loss)
-        snapped = greedy_snap(P, names, exact, uname) and exact(P.values(names))
-        if not snapped and uname != "div":
-            P.fixed = dict(saved_fixed)
-            snapped, tries = snap_refit(P, names, loss, exact, uname)
-            hist.append(dict(phase=f"snap_refit{rnd}", ok=snapped, tries=tries))
-        if uname == "div" and snapped:
-            for k in ("div.L16", "div.Ld"):
-                P.fixed.pop(k, None)
-            lbfgs_polish(P, names, loss)
-        ok = snapped and exact(P.values(names))
-        hist.append(dict(phase=f"cegis{rnd}", ste_loss=Ls, snapped=snapped, exact=ok))
-        log(f"{uname}: CEGIS round {rnd}", ste_loss=Ls, exact=ok)
+    cont_exact = None
+    fixed0 = dict(P.fixed)
+    for rs in range(RESTARTS.get(uname, 1)):
+        P.fixed = dict(fixed0)
+        if rs > 0:
+            g = torch.Generator().manual_seed(P.seed * 1000 + 17 * rs + len(uname))
+            for k in names:
+                P.u[k].data.copy_(torch.randn(P.u[k].shape, generator=g, dtype=DT))
+        try:
+            if phase_a is not None:
+                L1 = phase_a(P)
+            else:
+                adam_fit(P, names, loss, 3000, 0.05, tag=uname)
+                L1 = adam_fit(P, names, loss, 3000, 0.005, tag=uname)
+            # log-residual polish: d log(L) = dL / L does not vanish as the residual
+            # shrinks, so saturating units (silu gates) keep moving to fp-exactness
+            if uname not in ("dec", "cam", "div"):
+                adam_fit(P, names, lambda th: torch.log(loss(th) + 1e-300), 2000, 0.01, tag=uname)
+        except FloatingPointError:
+            L1 = float("inf")
+        cont_exact = exact(P.values(names)) if math.isfinite(L1) else False
+        hist.append(dict(phase=f"A-restart{rs}", loss=L1, exact_without_snap=cont_exact))
+        log(f"{uname}: restart {rs} continuous done", loss=L1, exact_without_snap=cont_exact)
+        if not math.isfinite(L1) or L1 > SKIP_SNAP.get(uname, float("inf")):
+            continue                 # not converged: next restart, no snapping attempt
+        for rnd in range(max_rounds):
+            saved_fixed = dict(P.fixed)
+            try:
+                Ls = adam_fit(P, names, loss, 2000, 0.002, ste_bits=8, tag=uname)
+            except FloatingPointError:
+                Ls = float("inf")
+            if uname == "div":
+                for k in ("div.wq", "div.route", "div.sinkv"):
+                    P.fixed[k] = snap_bits(P.w(k).detach(), 8)
+                lbfgs_polish(P, names, loss)
+            snapped = greedy_snap(P, names, exact, uname) and exact(P.values(names))
+            if not snapped and uname != "div":
+                P.fixed = dict(saved_fixed)
+                snapped, tries = snap_refit(P, names, loss, exact, uname, budget_s=300)
+                hist.append(dict(phase=f"r{rs}-snap_refit{rnd}", ok=snapped, tries=tries))
+            if uname == "div" and snapped:
+                for k in ("div.L16", "div.Ld"):
+                    P.fixed.pop(k, None)
+                lbfgs_polish(P, names, loss)
+            ok = snapped and exact(P.values(names))
+            hist.append(dict(phase=f"r{rs}-cegis{rnd}", ste_loss=Ls, snapped=snapped, exact=ok))
+            log(f"{uname}: restart {rs} CEGIS round {rnd}", ste_loss=Ls, exact=ok)
+            if ok:
+                break
+            P.fixed = {k: v for k, v in saved_fixed.items()}
         if ok:
             break
-        # undo snapping of this unit and retrain with the enlarged data
-        P.fixed = {k: v for k, v in saved_fixed.items()}
-    for k in ("div.L16", "div.Ld"):
-        if uname == "div" and k in P.u:
+    if uname == "div":
+        for k in ("div.L16", "div.Ld"):
             P.fixed[k] = P.w(k).detach().clone()
-    return dict(unit=uname, exact=ok, rounds=len(hist) - 1, wall_s=round(time.time() - t0, 1),
-                cont_exact=cont_exact, hist=hist)
+    return dict(unit=uname, exact=ok, restarts_used=rs + 1, rounds=len(hist),
+                wall_s=round(time.time() - t0, 1), cont_exact=cont_exact, hist=hist)
 
 
 def lbfgs_polish(P, names, loss):
@@ -694,6 +814,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--units", default=",".join(UNITS))
     ap.add_argument("--out", default=None)
+    ap.add_argument("--stage", choices=["1", "2", "all"], default="all")
     args = ap.parse_args()
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "2")))
     T0 = time.time()
@@ -703,6 +824,17 @@ def main():
                 json.load(open(os.path.join(HERE, "results", "route_mask.json"))).items()}
     P = Params(args.seed, list(T.SPEC))
     rep = dict(arm=args.arm, seed=args.seed, init="w = sinh(u), u ~ N(0,1)", units={})
+    udir = os.path.join(HERE, "results", "units")
+    os.makedirs(udir, exist_ok=True)
+    if args.stage == "2":
+        # load every unit result of this seed (stage 1 run per unit group, in parallel)
+        for fn in sorted(os.listdir(udir)):
+            if fn.startswith(f"seed{args.seed}_"):
+                d = json.load(open(os.path.join(udir, fn)))
+                for k, v in d["fixed"].items():
+                    P.fixed[k] = torch.tensor(v, dtype=DT)
+                rep["units"].update(d["units"])
+        args.units = ""
     # stage 1 (fold is trained inside cmp; shift's exact check needs fold)
     order = ["dec", "add", "mul", "bit", "cmp", "shift", "div", "cam"]
     for u in order:
@@ -713,6 +845,16 @@ def main():
         r = train_unit(P, u)
         rep["units"][u] = r
         log(f"UNIT {u}: exact={r['exact']} rounds={r['rounds']}")
+    if args.stage == "1":
+        us = [u for u in order if u in args.units.split(",")]
+        keys = [k for k in P.fixed if T.UNIT_OF(k) in us or (k.startswith("fold.") and "cmp" in us)]
+        json.dump(dict(units=rep["units"], fixed={k: P.fixed[k].numpy().tolist() for k in keys},
+                       init={k: P.init[k].numpy().tolist() for k in P.init if T.UNIT_OF(k) in us},
+                       log=LOG),
+                  open(os.path.join(udir, f"seed{args.seed}_{'-'.join(us)}.json"), "w"),
+                  indent=1, default=str)
+        log("STAGE1 DONE", units={u: rep["units"][u]["exact"] for u in us})
+        return
     # stage 2
     rep["stage2"] = stage2(P, mask, seed=args.seed)
     theta = {k: P.values([k])[k].numpy().tolist() for k in T.SPEC}

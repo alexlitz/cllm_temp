@@ -116,6 +116,35 @@ class MaskedParams:
             p.grad = None
 
 
+class BF16Adam(torch.optim.Optimizer):
+    """Adam with bfloat16 first/second-moment buffers (fp32 weights and update
+    math) — halves optimizer-state memory for the unmasked 0.5B arm."""
+
+    def __init__(self, params, lr=3e-4, betas=(0.9, 0.98), eps=1e-10):
+        super().__init__(params, dict(lr=lr, betas=betas, eps=eps))
+
+    @torch.no_grad()
+    def step(self):
+        for g in self.param_groups:
+            b1, b2 = g["betas"]
+            for p in g["params"]:
+                if p.grad is None:
+                    continue
+                st = self.state[p]
+                if not st:
+                    st["t"] = 0
+                    st["m"] = torch.zeros_like(p, dtype=torch.bfloat16)
+                    st["v"] = torch.zeros_like(p, dtype=torch.bfloat16)
+                st["t"] += 1
+                gr = p.grad
+                m = st["m"].float().mul_(b1).add_(gr, alpha=1 - b1)
+                v = st["v"].float().mul_(b2).addcmul_(gr, gr, value=1 - b2)
+                st["m"].copy_(m); st["v"].copy_(v)
+                mh = m / (1 - b1 ** st["t"]); vh = v / (1 - b2 ** st["t"])
+                p.add_(mh / (vh.sqrt() + g["eps"]), alpha=-g["lr"])
+                del m, v, mh, vh
+
+
 def seq_tensors(s, dev):
     ids = s["prompt"] + s["target"]
     x = torch.tensor(ids, dtype=torch.long, device=dev)
@@ -174,11 +203,13 @@ def main():
     ap.add_argument("--eval-long", action="store_true")
     args = ap.parse_args()
     dev = torch.device(args.device)
-    tag = f"{args.arm}_seed{args.seed}" + (f"_L{args.layers}H{args.hidden}" if args.arm == "proxy" else "")
+    tag = f"{args.arm}_seed{args.seed}" + (f"_L{args.layers}H{args.hidden}" if args.arm == "proxy" else "") + ("_cpu" if args.device == "cpu" else "")
     outj = HERE / "results" / f"rung2_{tag}.json"
     ckpt = Path(os.environ.get("C4_RUNG2_CKPT", "/home/alexlitz/c4_runs/train_from_random")) / f"{tag}.pt"
     ckpt.parent.mkdir(parents=True, exist_ok=True)
-    free = wait_gpu(dev, args.need_mib)
+    free = wait_gpu(dev, args.need_mib) if dev.type == "cuda" else None
+    if dev.type == "cpu":
+        torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "4")))
     data = json.loads((HERE / "results" / "rung2_data.json").read_text())
     train = [s for s in data["train"] if len(s["prompt"]) + len(s["target"]) <= args.max_len]
     model = build_model(args, dev)
@@ -196,7 +227,10 @@ def main():
         rep["trainable"] = sum(p.numel() for p in params)
         lr = args.lr or 3e-4
         MP = None
-    opt = torch.optim.Adam(params, lr=lr, betas=(0.9, 0.98), eps=1e-10)
+    if MP is None:
+        opt = BF16Adam(params, lr=lr)
+    else:
+        opt = torch.optim.Adam(params, lr=lr, betas=(0.9, 0.98), eps=1e-10)
     step0 = 0
     if args.resume and ckpt.exists():
         st = torch.load(ckpt, map_location=dev)
