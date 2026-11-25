@@ -246,7 +246,37 @@ The total depends on the program, not on the run length. It grows only with the 
 * **Eviction is required, not optional.** Latest-wins and the readouts' suppression of old rows
   both assume it.
 * **The HF literal loop** has no multi-token speculation here (see §5), so its long runs are slow.
-* **Doom prefix: not run** (time).
+* **I/O, self-host and Doom are not gated on v5: the I/O wrapper does not compose with v5 as
+  built.** `feat/05b-io` (`autonomous_qwen05b_io.build_io`) and the self-host runs on top of it
+  (the L1 if/else/loop with the original compiler, `feat/selfhost-05b-levels`) were requested as
+  gates. They need READ/PRTF and an input section. Applying the wrapper to `build(version=5)`
+  collides in three places (checked against the code):
+  1. **Token ids.** The wrapper's T_IB = VBASE + 320 … 575 overlaps v5's anchor tokens
+     VBASE + 308 … 339.
+  2. **Attention head.** Its counting head is L0 q-head 5, which is v5's fetch readout head.
+  3. **Input-row addressing is a count.** Each input row's address is IN_BASE + its index. The
+     wrapper computes that index from a uniform-attention reciprocal (CH_IN_RECIP) decoded by
+     threshold banks that resolve only N_MAX = 1,024 rows. This count runs over prompt rows only, so
+     it does not limit run length. It does limit input size, and v5 does not lift it.
+
+  **What lifting 1,024 would take (derived, not built).**
+  * Address input rows by position instead of by count. Every prompt row already gets cos/sin(θN)
+    from the L0 readout, so a row can know its own position.
+  * Turning that into an exact integer row index needs a fine-phase readout: the 8 content pairs
+    resolve a position only to ~9 tokens (θ₂₄ · 2.7e-4 residual), so pairs 0–7 would be needed.
+  * It also needs an FFN decoder from phases to the 16 address nibbles, i.e. extra layers.
+  * The alternative is to leave input addressing count-based with wider threshold banks. Then the
+    limit only moves.
+
+  **What v5 does give the self-host working sets you measured.**
+  * Run length and kept frames are unbounded: no compaction, no window, ≤ 14M positions.
+  * The cache holds about 1,300 rows plus one row per live byte plus the program. Superseded store
+    keys are evicted (on v3 they could not be).
+  * So 73,127 frames' worth of history at L2 costs nothing. 3,507 live words = 14,028 byte keys
+    in L22 g1, well inside the memcam proof's 2^40 rows.
+  * The binding limits for those levels are then the I/O port (above) and the 14M-position fp32
+    range.
+* **Doom prefix: not run.** It needs the I/O build (above).
 
 ## 8. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
