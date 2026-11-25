@@ -98,10 +98,37 @@ def install_chunked_prefill(SQ, chunk=512):
     def prefill(self, ids, cap):
         self.vm.reset(1, cap=cap)
         nxt = None
+        if not chunk:
+            return self.vm.forward([ids])[0]
         for i in range(0, len(ids), chunk):
             nxt = self.vm.forward([ids[i:i + chunk]])[0]
         return nxt
     SQ.SpecDecoder.prefill = prefill
+
+
+class Diverged(Exception):
+    pass
+
+
+def install_failfast(SQ, every=200):
+    """Honest draft = reference stream: a round that accepts fewer draft tokens than it was
+    offered means the model's argmax differs from the reference there -> stop at once (the
+    run would otherwise crawl at one token per forward).  Progress line every `every` rounds."""
+    orig = SQ.SpecDecoder.advance
+    t0 = [time.perf_counter()]
+    tot = [0]
+
+    def advance(self, last, draft, limit=None):
+        d = list(draft[:max(0, limit - 1)] if limit is not None else draft)
+        new = orig(self, last, draft, limit)
+        tot[0] += len(new)
+        if len(new) < len(d) + 1:
+            raise Diverged(f'model token != reference after {tot[0]} tokens of this decoder')
+        if self.rounds % every == 0:
+            dt = time.perf_counter() - t0[0]
+            print(f'progress rounds={self.rounds} tokens={tot[0]} {tot[0] / dt:.0f} tok/s', flush=True)
+        return new
+    SQ.SpecDecoder.advance = advance
 
 
 def main():
@@ -117,6 +144,7 @@ def main():
     ap.add_argument('--device', default='cpu')
     ap.add_argument('--rowblock', type=int, default=0,
                     help='GPU: every linear map on blocks of exactly this many rows (zero-padded)')
+    ap.add_argument('--prefill-chunk', type=int, default=512)
     ap.add_argument('--plan', action='store_true')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
@@ -136,10 +164,12 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     if a.rowblock:
         install_rowblock(FQ, a.rowblock)
-    install_chunked_prefill(SQ, 512)
+    install_chunked_prefill(SQ, a.prefill_chunk)
+    install_failfast(SQ)
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 3000)
     vm = FQ.LeanVM(device=a.device, linear='csr' if a.device == 'cpu' else 'dense')
+    vm.softmax_lastdim = True     # same math, last-dim softmax layout (feat/05b-selfhost-paging)
     assert vm.info['state_dict_sha256'] == V2_SHA, vm.info
     prompt_len = case['prompt_tokens']
     frames = case['ref_steps'] + 8 if not a.max_frames else a.max_frames

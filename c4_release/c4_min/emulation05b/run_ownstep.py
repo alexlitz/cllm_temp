@@ -41,6 +41,7 @@ def main():
     ap.add_argument('--S', type=int, default=140)
     ap.add_argument('--context-budget', type=int, default=11000)
     ap.add_argument('--max-steps', type=int, default=2_000_000)
+    ap.add_argument('--prefill-chunk', type=int, default=512)
     ap.add_argument('--plan', action='store_true')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
@@ -70,10 +71,12 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = False
     if a.rowblock:
         R.install_rowblock(FQ, a.rowblock)
-    R.install_chunked_prefill(SQ, 512)
+    R.install_chunked_prefill(SQ, a.prefill_chunk)
+    R.install_failfast(SQ)
     if a.device.startswith('cuda'):
         FQ.wait_gpu(a.device, 3500)
     vm = FQ.LeanVM(device=a.device, linear='csr' if a.device == 'cpu' else 'dense')
+    vm.softmax_lastdim = True     # same math, last-dim softmax layout (feat/05b-selfhost-paging)
     assert vm.info['state_dict_sha256'] == R.V2_SHA, vm.info
     # 1. the real 0.5B on P
     t0 = time.perf_counter()
