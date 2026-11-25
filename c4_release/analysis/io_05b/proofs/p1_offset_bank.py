@@ -86,10 +86,10 @@ def main():
     B = EP.Bands()
     w = W(a.mode)
     base = W.__new__(W)
-    base.z = np.load(os.path.join(os.path.dirname(ROOT), 'hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz'))
+    base.z = np.load(os.environ.get('IO05B_BASE_NPZ', os.path.join(os.path.dirname(ROOT), 'hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz')))
     import json
     base.info = json.loads(bytes(base.z['meta']).decode())
-    assert base.info['state_dict_sha256'].startswith('8306321d'), 'base must be v2'
+    assert base.info['state_dict_sha256'].startswith(os.environ.get('IO05B_BASE_SHA', '8306321d')), 'base must be v2'
     ONE = B.ONE[0]
     kinds = {'T_IB': (IO.CH_INB, IO.IN_BASE), 'T_IS': (IO.CH_INS, IO.STDIN_BASE), 'T_IE': (IO.CH_INMARK, IO.FLAG_BASE)}
     scratch = list(range(B.ANIB[0], B.ANIB[0] + 32)) + list(range(B.BNIB[0], B.BNIB[0] + 16))
