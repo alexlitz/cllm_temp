@@ -19,42 +19,92 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <cuda_runtime.h>
 #include <cub/cub.cuh>
 
+#ifndef KV_MINB
+#define KV_MINB 1
+#endif
 #define NUM_OPS 40
 #define T32 4294967296.0
 #define INV_T32 (1.0 / 4294967296.0)
 #define HI_OK (4294967295.0 - 8.0)
 
 // ---------------------------------------------------------------- scalar helpers
+// fmod(y, 2^k) for INTEGRAL 0 <= y < 2^53 (the only operands it gets below): y - 2^k floor(y 2^-k)
+// is exact (every product is a power-of-two scaling of an integer < 2^53, floor of an exactly
+// representable value, and an exact integer subtraction), so it equals fmod bit for bit.  CUDA's
+// fmod is a software loop; on a warp it serializes whole steps.
+__device__ __forceinline__ double fmod_p2(double y, double m, double inv_m) { return y - m * floor(y * inv_m); }
+// rhe tie: fmod(f, 2) == 0 for f = floor(x).  f - 2 floor(f/2) is 0 exactly when fmod(f, 2) is 0
+// (both are exact for |f| < 2^53; for |f| >= 2^53 both are 0; inf/NaN give NaN in both).
+__device__ __noinline__ double rhe_tie(double f) { return (f - 2.0 * floor(f * 0.5) == 0.0) ? f : f + 1.0; }
+// integrality / range PREDICATES from the IEEE-754 bit pattern (integer ops; the same truth value as
+// the fp64 formulas for every double, incl. +-0, subnormals, inf, NaN).  Values are untouched.
+__device__ __forceinline__ bool is_integral_bits(double x) {   // floor(x) == x, NaN excluded
+    unsigned long long b = (unsigned long long)__double_as_longlong(x);
+    int e = (int)((b >> 52) & 0x7ff) - 1023;
+    if ((b << 1) == 0) return true;               // +-0
+    if (e < 0) return false;                      // 0 < |x| < 1 (and subnormals)
+    if (e >= 52) return e != 1024 || (b << 12) == 0;  // large integers; inf yes, NaN no
+    return (b << (12 + e)) == 0;
+}
 __device__ __forceinline__ double rhe(double x) {
+    if (is_integral_bits(x)) return x;            // floor(x) == x bit for bit; d = 0 < 0.5
     double f = floor(x);
     double d = x - f;
     if (d < 0.5) return f;
     if (d > 0.5) return f + 1.0;
-    return (fmod(f, 2.0) == 0.0) ? f : f + 1.0;
+    return rhe_tie(f);
 }
 __device__ __forceinline__ double u32i(double v) { return v - T32 * floor(v * INV_T32); }
-__device__ __forceinline__ bool is_u32(double x) { return x >= 0.0 && x < T32 && x == trunc(x); }
+// x >= 0 && x < 2^32 && x == trunc(x), from the bits (-0 included, NaN excluded)
+__device__ __forceinline__ bool is_u32(double x) {
+    unsigned long long b = (unsigned long long)__double_as_longlong(x);
+    if ((b << 1) == 0) return true;
+    if (b >> 63) return false;
+    int e = (int)(b >> 52) - 1023;
+    if (e < 0 || e > 31) return false;
+    return (b << (12 + e)) == 0;
+}
+// the u32 value of an is_u32 double (exact)
+__device__ __forceinline__ uint32_t u32_of(double x) {
+    unsigned long long b = (unsigned long long)__double_as_longlong(x);
+    if ((b << 1) == 0) return 0u;
+    int e = (int)(b >> 52) - 1023;
+    unsigned long long m = (b & ((1ull << 52) - 1)) | (1ull << 52);
+    return (uint32_t)(m >> (52 - e));
+}
+__device__ __noinline__ double fpm32_slow(double x) { return x - T32 * floor(x * INV_T32); }
 __device__ __forceinline__ double fpm32(double x) {
     if (is_u32(x) && x != 0.0) return x;
-    return x - T32 * floor(x * INV_T32);
+    return fpm32_slow(x);
 }
 __device__ __forceinline__ double fpm8(double x) { return x - 256.0 * floor(x * (1.0 / 256.0)); }
 __device__ __forceinline__ double silu(double x) { return x / (1.0 + exp(-x)); }
+__global__ void k_silu(double* o) { const double S = 1.0e6; o[0] = silu(S * 0.0); o[1] = silu(S * 1.0); }
 
+#ifdef GV_COUNT
+__device__ unsigned long long g_cnt[8];
+__device__ unsigned long long g_opcyc[64], g_opn[64];  // steps, view calls (overlay), bsearch iters, own probes, hash probes, base word reads
+#define CNT(i, v) atomicAdd(&g_cnt[i], (unsigned long long)(v))
+#else
+#define CNT(i, v)
+#endif
 __constant__ double POW2[64];
 __constant__ double POW16[8];
 __constant__ double INV_POW2[64];
 __constant__ double INV_POW16[8];
+__constant__ double SILU01[2];
 
-__device__ double reciprocal_logsink(double b) {
+__device__ __noinline__ double reciprocal_logsink(double b) {
     double m = u32i(rhe(b) - 1.0);
     double mx = -INFINITY;
     double logv[8];
     for (int j = 0; j < 8; j++) {
-        double d = fmod(floor(m * INV_POW16[j]), 16.0);
+        double d = fmod_p2(floor(m * INV_POW16[j]), 16.0, 1.0 / 16.0);
         double lv = d > 0.0 ? log(POW16[j] * d) : -1e30;
         logv[j] = lv;
         if (lv > mx) mx = lv;
@@ -66,7 +116,7 @@ __device__ double reciprocal_logsink(double b) {
     return e0 / (e0 + s);
 }
 
-__device__ void divmod_candidates(double v, double d, double* qo, double* ro) {
+__device__ __noinline__ void divmod_candidates(double v, double d, double* qo, double* ro) {
     double a = fpm32(v);
     double b = fpm32(d);
     double recip = reciprocal_logsink(b);
@@ -88,13 +138,13 @@ __device__ void divmod_candidates(double v, double d, double* qo, double* ro) {
     *ro = fpm32(r);
 }
 
-__device__ double mul_candidate(double v, double d) {
+__device__ __noinline__ double mul_candidate(double v, double d) {
     double ai = u32i(rhe(fpm32(v)));
     double bi = u32i(rhe(fpm32(d)));
-    double al = fmod(ai, 65536.0);
-    double ah = fmod(floor(ai * (1.0 / 65536.0)), 65536.0);
-    double bl = fmod(bi, 65536.0);
-    double bh = fmod(floor(bi * (1.0 / 65536.0)), 65536.0);
+    double al = fmod_p2(ai, 65536.0, 1.0 / 65536.0);
+    double ah = fmod_p2(floor(ai * (1.0 / 65536.0)), 65536.0, 1.0 / 65536.0);
+    double bl = fmod_p2(bi, 65536.0, 1.0 / 65536.0);
+    double bh = fmod_p2(floor(bi * (1.0 / 65536.0)), 65536.0, 1.0 / 65536.0);
     double pll = al * bl;
     double plh = al * bh;
     double phl = ah * bl;
@@ -102,16 +152,17 @@ __device__ double mul_candidate(double v, double d) {
     return fpm32(u32i(rhe(low)));
 }
 
-__device__ void bitwise_candidates(double v, double d, double* o_or, double* o_and, double* o_xor) {
+__device__ __noinline__ void bitwise_candidates(double v, double d, double* o_or, double* o_and, double* o_xor) {
     double ai = u32i(rhe(fpm32(v)));
     double bi = u32i(rhe(fpm32(d)));
     const double S = 1.0e6;
-    double s0 = silu(S * 0.0);
-    double s1 = silu(S * 1.0);
+    // silu(S*0), silu(S*1): the same expressions, evaluated once on this device at init (k_silu)
+    double s0 = SILU01[0];
+    double s1 = SILU01[1];
     double sor = 0.0, sand = 0.0, sxor = 0.0;
     for (int i = 0; i < 32; i++) {
-        double ab = fmod(floor(ai * INV_POW2[i]), 2.0);
-        double bb = fmod(floor(bi * INV_POW2[i]), 2.0);
+        double ab = fmod_p2(floor(ai * INV_POW2[i]), 2.0, 0.5);
+        double bb = fmod_p2(floor(bi * INV_POW2[i]), 2.0, 0.5);
         double prod = ((ab == 1.0 ? s1 : s0) * bb) / S;
         sor += ((1.0 * ab + 1.0 * bb) + -1.0 * prod) * POW2[i];
         sand += ((0.0 * ab + 0.0 * bb) + 1.0 * prod) * POW2[i];
@@ -122,17 +173,20 @@ __device__ void bitwise_candidates(double v, double d, double* o_or, double* o_a
     *o_xor = fpm32(sxor);
 }
 
+__device__ __noinline__ double pow2_slow(double e) { return pow(2.0, e); }
 __device__ __forceinline__ double pow2c(double n) {
     double e = n > 32.0 ? 32.0 : n;
     if (e >= 0.0 && e == floor(e)) return POW2[(int)e];
-    return pow(2.0, e);
+    return pow2_slow(e);
 }
-__device__ __forceinline__ double shl_candidate(double v, double n) { return fpm32(v * pow2c(n)); }
-__device__ __forceinline__ double shr_candidate(double v, double n) {
+__device__ __noinline__ double shl_candidate(double v, double n) { return fpm32(v * pow2c(n)); }
+__device__ __noinline__ double shr_candidate(double v, double n) {
     double vs = v >= 2147483648.0 ? v - 4294967296.0 : v;
     return fpm32(floor(vs / pow2c(n)));
 }
 __device__ __forceinline__ double b2f(bool b) { return b ? 1.0 : 0.0; }
+
+struct __align__(16) Ins { int op; int pad; double imm; };   // packed (op, imm): one 16-byte fetch
 
 struct LaneRegs {
     double pc, ax, sp, bp;
@@ -205,6 +259,86 @@ __device__ __forceinline__ void step_sel(LaneRegs& L, const int* __restrict__ op
     default:
         if (op >= NUM_OPS || op < 0) { npc = 0.0; nsp = 0.0; nbp = 0.0; nax = 0.0; }
     }
+    L.pc = npc; L.sp = nsp; L.bp = nbp; L.ax = nax;
+    if (op == 38) L.halted = true;
+}
+
+// step_sel with the memory accesses hoisted out of the opcode switch, so a warp whose lanes hold
+// different opcodes issues ONE converged read (two for LEV) and ONE converged write instead of
+// one serialized chain per opcode.  Same reads (addresses, order: all reads precede the write in
+// every opcode), same write, same arithmetic as step_sel (gated equal by the port battery).
+template <class M>
+__device__ __forceinline__ void step_conv(LaneRegs& L, const Ins* __restrict__ P, int n, M& mem) {
+    double idx = rhe(L.pc);
+    bool in_range = idx >= 0.0 && idx < (double)n;
+    if (L.halted || !in_range) {
+        L.op = in_range ? P[(int)idx].op : -1;
+        L.alive = false;
+        L.halted = true;
+        return;
+    }
+    int iu = (int)idx;
+    Ins ins = P[iu];
+    int op = ins.op;
+    double imm = ins.imm;
+    L.op = op;
+    L.alive = true;
+    double pc = L.pc, sp = L.sp, bp = L.bp, ax = L.ax;
+    // reads
+    bool r1 = op == 8 || op == 9 || op == 10 || op == 11 || op == 12 || (op >= 14 && op <= 29);
+    double v1 = 0.0, v2 = 0.0;
+    if (r1) v1 = mem.read(op == 8 ? bp : ((op == 9 || op == 10) ? ax : sp));
+    if (op == 8) v2 = mem.read(bp + 4.0);
+    double npc = pc + 1.0, nsp = sp, nbp = bp, nax = ax;
+    bool wr = false, wbyte = false;
+    double wa = 0.0, wv = 0.0;
+    switch (op) {
+    case 0: nax = fpm32(bp + 4.0 * imm); break;
+    case 1: nax = fpm32(imm); break;
+    case 2: npc = imm; break;
+    case 3: nsp = sp - 4.0; npc = imm; wr = true; wa = sp - 4.0; wv = fpm32(pc + 1.0); break;
+    case 4: npc = ax == 0.0 ? imm : pc + 1.0; break;
+    case 5: npc = ax != 0.0 ? imm : pc + 1.0; break;
+    case 6: { double e = sp - 4.0; nbp = e; nsp = e - 4.0 * imm; wr = true; wa = sp - 4.0; wv = fpm32(bp); } break;
+    case 7: nsp = sp + 4.0 * imm; break;
+    case 8: nbp = v1; npc = v2; nsp = bp + 8.0; break;
+    case 9: nax = fpm32(v1); break;
+    case 10: { double b = fpm8(v1); nax = fpm32(b >= 128.0 ? b - 256.0 : b); } break;
+    case 11: nsp = sp + 4.0; wr = true; wa = v1; wv = fpm32(ax); break;
+    case 12: nsp = sp + 4.0; wr = true; wbyte = true; wa = v1; wv = fpm8(ax); break;
+    case 13: nsp = sp - 4.0; wr = true; wa = sp - 4.0; wv = fpm32(ax); break;
+    case 14: case 15: case 16: {
+        nsp = sp + 4.0;
+        double o1, o2, o3;
+        bitwise_candidates(fpm32(v1), fpm32(ax), &o1, &o2, &o3);
+        nax = op == 14 ? o1 : (op == 16 ? o2 : o3);
+    } break;
+    case 17: case 18: case 19: case 20: case 21: case 22: {
+        nsp = sp + 4.0;
+        double v = v1;
+        if (op == 17) nax = b2f(v == ax);
+        else if (op == 18) nax = b2f(v != ax);
+        else {
+            double vs = v >= 2147483648.0 ? v - 4294967296.0 : v;
+            double as_ = ax >= 2147483648.0 ? ax - 4294967296.0 : ax;
+            nax = op == 19 ? b2f(vs < as_) : op == 20 ? b2f(vs > as_) : op == 21 ? b2f(vs <= as_) : b2f(vs >= as_);
+        }
+    } break;
+    case 23: nsp = sp + 4.0; nax = shl_candidate(fpm32(v1), ax); break;
+    case 24: nsp = sp + 4.0; nax = shr_candidate(fpm32(v1), ax); break;
+    case 25: nsp = sp + 4.0; nax = fpm32(v1 + ax); break;
+    case 26: nsp = sp + 4.0; nax = fpm32(v1 - ax); break;
+    case 27: nsp = sp + 4.0; nax = mul_candidate(fpm32(v1), fpm32(ax)); break;
+    case 28: case 29: {
+        nsp = sp + 4.0;
+        double q, r;
+        divmod_candidates(fpm32(v1), fpm32(ax), &q, &r);
+        nax = op == 28 ? q : r;
+    } break;
+    default:
+        if (op >= NUM_OPS || op < 0) { npc = 0.0; nsp = 0.0; nbp = 0.0; nax = 0.0; }
+    }
+    if (wr) mem.write(wa, wv, wbyte);
     L.pc = npc; L.sp = nsp; L.bp = nbp; L.ax = nax;
     if (op == 38) L.halted = true;
 }
@@ -300,7 +434,7 @@ struct BatMem {
 
 // inp: 6 per case (op, imm, pc, ax, sp, bp); words: 8 per case (addr, word) x4
 // out: 9 per case (pc, ax, sp, bp, wa, wv, wrote, wbyte, halted)
-__global__ void k_battery(const double* inp, const double* words, double* out, const int* ops, const double* imms, int n, int mode_all) {
+__global__ void k_battery(const double* inp, const double* words, double* out, const int* ops, const double* imms, const Ins* P, int n, int mode_all) {
     int b = blockIdx.x * blockDim.x + threadIdx.x;
     if (b >= n) return;
     BatMem m;
@@ -313,7 +447,7 @@ __global__ void k_battery(const double* inp, const double* words, double* out, c
     L.halted = false; L.op = -1; L.alive = false;
     // each case is its own one-instruction program: ops[b], imms[b] -- but the lane's PC
     // indexes the program, so the battery program is the n-instruction list (as battery.rs)
-    if (mode_all) step_all(L, ops, imms, n, m); else step_sel(L, ops, imms, n, m);
+    if (mode_all == 1) step_all(L, ops, imms, n, m); else if (mode_all == 2) step_conv(L, P, n, m); else step_sel(L, ops, imms, n, m);
     double* o = out + 9 * b;
     o[0] = L.pc; o[1] = L.ax; o[2] = L.sp; o[3] = L.bp;
     o[4] = m.wa; o[5] = m.wv; o[6] = m.wrote ? 1.0 : 0.0; o[7] = m.wb ? 1.0 : 0.0; o[8] = L.halted ? 1.0 : 0.0;
@@ -337,7 +471,7 @@ __global__ void k_divmod(const double* a, const double* b, double* q, double* r,
 
 struct Dev {
     // program
-    const int* ops; const double* imms; const uint8_t* pc_ok; int n;
+    const int* ops; const double* imms; const Ins* prog; const uint8_t* pc_ok; int n;
     // base memory
     uint8_t* base; uint64_t flat_len;
     // overlay (claimed deltas of the batch's earlier segments)
@@ -352,6 +486,8 @@ struct Dev {
     unsigned long long* tab; uint16_t* used; uint32_t tbits; uint32_t tcap;
 };
 
+__constant__ Dev cD;   // the verifier context (constant cache; never on the thread stack)
+
 __device__ __forceinline__ uint32_t ohash(uint32_t a, uint32_t mask) {
     uint32_t h = a * 0x9E3779B1u;
     h ^= h >> 15;
@@ -360,103 +496,135 @@ __device__ __forceinline__ uint32_t ohash(uint32_t a, uint32_t mask) {
     return h & mask;
 }
 
+// own table entry (u64): bits 63..37 word index + 1 (0 = empty); bit 36 CACHED (the bytes not
+// written by the lane hold the segment-start view, filled once); bits 35..32 WRITTEN byte
+// mask; bits 31..0 the 4 bytes (little-endian).  Only WRITTEN bytes are the lane's stores (C3).
+#define E_KEY_SHIFT 37
+#define E_CACHED (1ull << 36)
+// view of byte a before segment `lim` (base (+) claimed deltas of segments < lim)
+__device__ __noinline__ uint32_t ovl_view(uint32_t a, uint32_t lim) {
+    uint32_t w = a >> 2;
+    if (cD.obits[w >> 5] & (1u << (w & 31))) {
+        CNT(1, 1);
+        uint32_t h = ohash(a, cD.omask);
+        while (true) {
+            CNT(4, 1);
+            uint32_t k = cD.okeys[h];
+            if (k == 0xFFFFFFFFu) break;
+            if (k == a) {
+                uint32_t u = cD.oidx[h];
+                uint32_t lo = cD.ooff[u], hi = cD.ooff[u + 1];
+                uint32_t L = lo, R = hi;
+                while (L < R) { uint32_t m = (L + R) >> 1; if ((cD.oent[m] >> 8) < lim) L = m + 1; else R = m; }
+                if (L > lo) return cD.oent[L - 1] & 0xff;
+                break;
+            }
+            h = (h + 1) & cD.omask;
+        }
+    }
+    return cD.base[a];
+}
+__device__ __noinline__ uint32_t ovl_view_word(uint32_t w, uint32_t lim) {
+    uint32_t a = 4 * w;
+    return ovl_view(a, lim) | (ovl_view(a + 1, lim) << 8) | (ovl_view(a + 2, lim) << 16) | (ovl_view(a + 3, lim) << 24);
+}
+__device__ __noinline__ double canon_slow(double q) { return u32i(rhe(q)); }
+
 struct LaneMemG {
-    const Dev* D;
-    unsigned long long* tab; uint16_t* used; uint32_t nused; uint32_t tmask, tcap;
+    unsigned long long* tab; uint16_t* used; uint32_t nused; uint32_t tmask, tcap, tbits;
     uint32_t seg;
     bool bad, host;
 
-    __device__ __forceinline__ uint32_t hslot(uint32_t w) const { return (w * 2654435761u) >> (32 - __popc(tmask)); }
-    // view of byte a before segment `lim` (base (+) claimed deltas of segments < lim)
-    __device__ uint8_t view(uint32_t a, uint32_t lim) const {
-        uint32_t w = a >> 2;
-        if (D->obits[w >> 5] & (1u << (w & 31))) {
-            uint32_t h = ohash(a, D->omask);
-            while (true) {
-                uint32_t k = D->okeys[h];
-                if (k == 0xFFFFFFFFu) break;
-                if (k == a) {
-                    uint32_t u = D->oidx[h];
-                    uint32_t lo = D->ooff[u], hi = D->ooff[u + 1];
-                    // last entry with seg < lim
-                    uint32_t L = lo, R = hi;  // find first entry with seg >= lim
-                    while (L < R) { uint32_t m = (L + R) >> 1; if ((D->oent[m] >> 8) < lim) L = m + 1; else R = m; }
-                    if (L > lo) return (uint8_t)(D->oent[L - 1] & 0xff);
-                    break;
-                }
-                h = (h + 1) & D->omask;
-            }
-        }
-        return D->base[a];
-    }
+    __device__ __forceinline__ uint32_t hslot(uint32_t w) const { return (w * 2654435761u) >> (32 - tbits); }
+    __device__ __forceinline__ uint8_t view(uint32_t a, uint32_t lim) const { return (uint8_t)ovl_view(a, lim); }
+    __device__ __forceinline__ bool ovl_word(uint32_t w) const { return (cD.obits[w >> 5] >> (w & 31)) & 1u; }
+    // slot of word w, or -1 - (empty slot) if absent
     __device__ __forceinline__ int find(uint32_t w) const {
         uint32_t h = hslot(w);
         unsigned long long key = (unsigned long long)(w + 1);
         while (true) {
-            unsigned long long e = tab[h];
-            unsigned long long k = e >> 36;
-            if (k == 0) return -1 - (int)h;  // empty slot (negative-encoded)
+            CNT(3, 1);
+            unsigned long long k = tab[h] >> E_KEY_SHIFT;
+            if (k == 0) return -1 - (int)h;
             if (k == key) return (int)h;
             h = (h + 1) & tmask;
         }
     }
-    __device__ __forceinline__ uint8_t cur(uint32_t a) const {
-        int s = find(a >> 2);
+    // the 4 view bytes of word w at the segment start, as a u32
+    __device__ __forceinline__ uint32_t view_word(uint32_t w) const {
+        uint32_t a = 4 * w;
+        if (!ovl_word(w)) return *(const uint32_t*)(cD.base + a);
+        return ovl_view_word(w, seg);
+    }
+    // current word w (own writes over the segment-start view); caches overlay-derived words
+    __device__ __forceinline__ uint32_t cur_word(uint32_t w) {
+        int s = find(w);
         if (s >= 0) {
             unsigned long long e = tab[s];
-            uint32_t bi = a & 3;
-            if ((e >> (32 + bi)) & 1) return (uint8_t)((e >> (8 * bi)) & 0xff);
+            uint32_t m = (uint32_t)(e >> 32) & 0xf;
+            if ((e & E_CACHED) || m == 0xf) return (uint32_t)e;
+            // partially written, not cached: fill the other bytes from the view and cache
+            uint32_t v = view_word(w);
+            uint32_t own = (uint32_t)e;
+            uint32_t bm = (m & 1 ? 0xffu : 0) | (m & 2 ? 0xff00u : 0) | (m & 4 ? 0xff0000u : 0) | (m & 8 ? 0xff000000u : 0);
+            uint32_t r = (own & bm) | (v & ~bm);
+            tab[s] = (e & ~0xffffffffull) | E_CACHED | r;
+            return r;
         }
-        return view(a, seg);
+        if (!ovl_word(w)) return *(const uint32_t*)(cD.base + 4 * w);
+        uint32_t v = view_word(w);
+        if (nused < tcap) {  // cache it (a read-only entry: WRITTEN mask 0)
+            int h = -1 - s;
+            used[nused++] = (uint16_t)h;
+            tab[h] = ((unsigned long long)(w + 1) << E_KEY_SHIFT) | E_CACHED | v;
+        }
+        return v;
     }
-    __device__ __forceinline__ void setb(uint32_t a, uint8_t v) {
-        uint32_t w = a >> 2;
+    __device__ __forceinline__ uint8_t cur(uint32_t a) { return (uint8_t)(cur_word(a >> 2) >> (8 * (a & 3))); }
+    // write bytes of word w under byte mask m (value bytes in v, positioned)
+    __device__ __forceinline__ void setw(uint32_t w, uint32_t m, uint32_t v) {
         int s = find(w);
         unsigned long long e;
         if (s < 0) {
             if (nused >= tcap) { host = true; return; }
             s = -1 - s;
             used[nused++] = (uint16_t)s;
-            e = (unsigned long long)(w + 1) << 36;
+            e = (unsigned long long)(w + 1) << E_KEY_SHIFT;
         } else e = tab[s];
-        uint32_t bi = a & 3;
-        e &= ~(0xffull << (8 * bi));
-        e |= ((unsigned long long)v) << (8 * bi);
-        e |= 1ull << (32 + bi);
+        uint32_t bm = (m & 1 ? 0xffu : 0) | (m & 2 ? 0xff00u : 0) | (m & 4 ? 0xff0000u : 0) | (m & 8 ? 0xff000000u : 0);
+        uint32_t val = ((uint32_t)e & ~bm) | (v & bm);
+        e = (e & ~0xffffffffull) | val | ((unsigned long long)m << 32);
         tab[s] = e;
     }
     __device__ __forceinline__ double word_at(uint32_t a) {
-        if ((uint64_t)a + 4 > D->flat_len) { host = true; return 0.0; }
-        if ((a & 3) == 0) {
-            uint32_t w = a >> 2;
-            int s = find(w);
-            if (s >= 0) {
-                unsigned long long e = tab[s];
-                if (((e >> 32) & 0xf) == 0xf) return (double)(uint32_t)(e & 0xffffffffu);
-            } else if (!(D->obits[w >> 5] & (1u << (w & 31)))) {
-                return (double)*(const uint32_t*)(D->base + a);
-            }
-        }
-        uint32_t v = (uint32_t)cur(a) | ((uint32_t)cur(a + 1) << 8) | ((uint32_t)cur(a + 2) << 16) | ((uint32_t)cur(a + 3) << 24);
-        return (double)v;
+        if ((uint64_t)a + 4 > cD.flat_len) { host = true; return 0.0; }
+        uint32_t w = a >> 2, o = a & 3;
+        if (o == 0) return (double)cur_word(w);
+        uint64_t lo = cur_word(w), hi = cur_word(w + 1);
+        return (double)(uint32_t)(((hi << 32) | lo) >> (8 * o));
     }
-    __device__ __forceinline__ uint32_t to_idx(double x) const { return isnan(x) ? 0u : (uint32_t)x; }
-    __device__ double read(double q) {
-        double a = is_u32(q) ? q : u32i(rhe(q));
+    // the address/value as a u32: x is is_u32 here (or NaN -> 0, as ToUint32)
+    __device__ __forceinline__ uint32_t to_idx(double x) const { return is_u32(x) ? u32_of(x) : (isnan(x) ? 0u : (uint32_t)x); }
+    __device__ __forceinline__ double read(double q) {
+        double a = is_u32(q) ? q : canon_slow(q);
         return word_at(to_idx(a));
     }
-    __device__ void write(double addr, double val, bool is_byte) {
-        double a = is_u32(addr) ? addr : u32i(rhe(addr));
-        double v = is_u32(val) ? val : u32i(rhe(val));
+    __device__ __forceinline__ void write(double addr, double val, bool is_byte) {
+        double a = is_u32(addr) ? addr : canon_slow(addr);
+        double v = is_u32(val) ? val : canon_slow(val);
         if (a > HI_OK) bad = true;
         uint32_t ai = to_idx(a), vi = to_idx(v);
+        uint32_t w = ai >> 2, o = ai & 3;
         if (is_byte) {
-            if ((uint64_t)ai + 1 > D->flat_len) { host = true; return; }
-            setb(ai, (uint8_t)vi);
+            if ((uint64_t)ai + 1 > cD.flat_len) { host = true; return; }
+            setw(w, 1u << o, (vi & 0xff) << (8 * o));
             return;
         }
-        if ((uint64_t)ai + 4 > D->flat_len) { host = true; return; }
-        setb(ai, (uint8_t)vi); setb(ai + 1, (uint8_t)(vi >> 8)); setb(ai + 2, (uint8_t)(vi >> 16)); setb(ai + 3, (uint8_t)(vi >> 24));
+        if ((uint64_t)ai + 4 > cD.flat_len) { host = true; return; }
+        if (o == 0) { setw(w, 0xf, vi); return; }
+        uint64_t x = (uint64_t)vi << (8 * o);
+        setw(w, (0xfu << o) & 0xf, (uint32_t)x);
+        setw(w + 1, (0xfu << o) >> 4, (uint32_t)(x >> 32));
     }
     // IoMem::load_word (verifier LaneMem): a = u32i(rhe(addr)), bad if a > HI_OK
     __device__ double load_word(double addr) {
@@ -486,28 +654,52 @@ struct LaneOut {
     int halted;
 };
 
-__global__ void k_verify(Dev D, const LaneIn* __restrict__ lin, LaneOut* __restrict__ lout, const uint32_t* __restrict__ states,
+template <int USE_ALL>
+__global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __restrict__ lin, LaneOut* __restrict__ lout, const uint32_t* __restrict__ states,
                          const uint32_t* __restrict__ d_addr, const uint8_t* __restrict__ d_val, uint32_t* put_t, uint8_t* put_b,
-                         uint32_t put_cap, uint32_t* cput_t, uint8_t* cput_b, uint32_t* cput_n, int nlanes, int use_all) {
+                         uint32_t put_cap, uint32_t* cput_t, uint8_t* cput_b, uint32_t* cput_n, int nlanes, int abl) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= nlanes) return;
     LaneIn in = lin[i];
+    if (abl) {  // ablation timing only (GV_ABL): 1 = states loop, 2 = + instruction fetch, 3 = + one base read per step
+        const uint32_t* sp_ = states + 4ull * in.st_off;
+        uint32_t acc = 0; double dacc = 0;
+        for (uint32_t t = 0; t < in.len; t++) {
+            uint4 q = *(const uint4*)(sp_ + 4ull * t);
+            acc ^= q.x + q.y + q.z + q.w;
+            if (abl >= 2 && q.x < (uint32_t)D.n) { acc += D.ops[q.x]; dacc += D.imms[q.x]; }
+            if (abl >= 3 && (uint64_t)q.z + 4 <= D.flat_len) acc += *(const uint32_t*)(D.base + (q.z & ~3u));
+        }
+        LaneOut o; o.status = (acc == 0x12345678u && dacc == 1.5) ? 7 : 0; o.fail_t = in.len; o.nput = 0; o.put_off = 0; o.last_op = 0; o.halted = 0;
+        lout[i] = o;
+        return;
+    }
     LaneMemG M;
-    M.D = &D;
+
     M.tab = D.tab + ((size_t)i << D.tbits);
     M.used = D.used + ((size_t)i << D.tbits);
-    M.nused = 0; M.tmask = (1u << D.tbits) - 1; M.tcap = D.tcap; M.seg = (uint32_t)i; M.bad = false; M.host = false;
+    M.nused = 0; M.tmask = (1u << D.tbits) - 1; M.tbits = D.tbits; M.tcap = D.tcap; M.seg = (uint32_t)i; M.bad = false; M.host = false;
     LaneRegs L; L.pc = in.seed[0]; L.ax = in.seed[1]; L.sp = in.seed[2]; L.bp = in.seed[3]; L.halted = false; L.op = -1; L.alive = false;
     const double n = (double)D.n;
     const uint32_t* stp = states + 4ull * in.st_off;
     int status = ST_OK;
     uint32_t fail_t = in.len;
     uint32_t nput = 0;
+    CNT(0, in.len);
     for (uint32_t t = 0; t < in.len; t++) {
         double ppc = L.pc, pax = L.ax, psp = L.sp, pbp = L.bp;
         bool pre_halted = L.halted;
         M.bad = false;
-        if (use_all) step_all(L, D.ops, D.imms, D.n, M); else step_sel(L, D.ops, D.imms, D.n, M);
+#ifdef GV_COUNT
+        long long c0 = clock64();
+#endif
+        if (USE_ALL == 1) step_all(L, D.ops, D.imms, D.n, M); else if (USE_ALL == 2) step_sel(L, D.ops, D.imms, D.n, M); else step_conv(L, D.prog, D.n, M);
+#ifdef GV_COUNT
+        long long c1_ = clock64();
+        if ((threadIdx.x & 31) == 0) { CNT(5, c1_ - c0); CNT(7, 1); }
+        if ((threadIdx.x & 31) == 0 && L.op >= 0 && L.op < 64) atomicAdd(&g_opcyc[L.op], (unsigned long long)(c1_ - c0));
+        if ((threadIdx.x & 31) == 0 && L.op >= 0 && L.op < 64) atomicAdd(&g_opn[L.op], 1ull);
+#endif
         if (M.host) { status = ST_HOST; fail_t = t; break; }
         int op = L.op;
         bool bad = M.bad;
@@ -530,7 +722,10 @@ __global__ void k_verify(Dev D, const LaneIn* __restrict__ lin, LaneOut* __restr
         bool c4 = inr && D.pc_ok[(int)ppc] == 1;
         int opc = inr ? D.ops[(int)ppc] : -1;
         double pc = L.pc, ax = L.ax, sp = L.sp, bp = L.bp;
-        bool c6 = is_u32(pc) && is_u32(ax) && is_u32(sp) && is_u32(bp) && sp <= HI_OK && bp <= HI_OK;
+        bool u_pc = is_u32(pc), u_ax = is_u32(ax), u_sp = is_u32(sp), u_bp = is_u32(bp);
+        uint32_t i_pc = u_pc ? u32_of(pc) : 0, i_ax = u_ax ? u32_of(ax) : 0, i_sp = u_sp ? u32_of(sp) : 0, i_bp = u_bp ? u32_of(bp) : 0;
+        const uint32_t HI_OKU = 4294967287u;
+        bool c6 = u_pc && u_ax && u_sp && u_bp && i_sp <= HI_OKU && i_bp <= HI_OKU;
         if (opc >= 0) {
             if (opc < 64 && pop_op(opc) && !dom(psp)) c6 = false;
             else if ((opc == 9 || opc == 10) && !dom(pax)) c6 = false;
@@ -538,7 +733,11 @@ __global__ void k_verify(Dev D, const LaneIn* __restrict__ lin, LaneOut* __restr
         }
         if (bad) c6 = false;
         uint4 s = *(const uint4*)(stp + 4ull * t);
-        bool c1 = pc == (double)s.x && ax == (double)s.y && sp == (double)s.z && bp == (double)s.w;
+        // pc == (double)s.x  <=>  pc is a u32-valued double equal to s.x (a non-u32 double never equals one)
+        bool c1 = u_pc && u_ax && u_sp && u_bp && i_pc == s.x && i_ax == s.y && i_sp == s.z && i_bp == s.w;
+#ifdef GV_COUNT
+        if ((threadIdx.x & 31) == 0) CNT(6, clock64() - c1_);
+#endif
         if (!(c1 && c4 && c6)) {
             status = !c4 ? ST_C4 : (!c6 ? ST_C6 : ST_C1);
             fail_t = t;
@@ -557,7 +756,7 @@ __global__ void k_verify(Dev D, const LaneIn* __restrict__ lin, LaneOut* __restr
         if (status == ST_OK) {
             for (uint32_t j = 0; j < M.nused && status == ST_OK; j++) {
                 unsigned long long e = M.tab[M.used[j]];
-                uint32_t w = (uint32_t)(e >> 36) - 1;
+                uint32_t w = (uint32_t)(e >> E_KEY_SHIFT) - 1;
                 for (uint32_t bi = 0; bi < 4; bi++) {
                     if (!((e >> (32 + bi)) & 1)) continue;
                     uint8_t own = (uint8_t)((e >> (8 * bi)) & 0xff);
@@ -674,6 +873,10 @@ static int upload_consts() {
     for (int i = 0; i < 8; i++) ip16[i] = 1.0 / p16[i];
     CK(cudaMemcpyToSymbol(POW2, p2, sizeof p2)); CK(cudaMemcpyToSymbol(POW16, p16, sizeof p16));
     CK(cudaMemcpyToSymbol(INV_POW2, ip2, sizeof ip2)); CK(cudaMemcpyToSymbol(INV_POW16, ip16, sizeof ip16));
+    double* ds; double hs[2];
+    CK(cudaMalloc(&ds, 16)); k_silu<<<1, 1>>>(ds); CK(cudaDeviceSynchronize());
+    CK(cudaMemcpy(hs, ds, 16, cudaMemcpyDeviceToHost)); cudaFree(ds);
+    CK(cudaMemcpyToSymbol(SILU01, hs, sizeof hs));
     return 0;
 }
 
@@ -687,10 +890,13 @@ extern "C" int gv_battery(const double* inp, const double* words, double* out, i
     CK(cudaMalloc(&dinp, sizeof(double) * 6 * n)); CK(cudaMalloc(&dw, sizeof(double) * 8 * n)); CK(cudaMalloc(&dout, sizeof(double) * 9 * n));
     CK(cudaMemcpy(ops, hops, sizeof(int) * n, cudaMemcpyHostToDevice)); CK(cudaMemcpy(imms, himm, sizeof(double) * n, cudaMemcpyHostToDevice));
     CK(cudaMemcpy(dinp, inp, sizeof(double) * 6 * n, cudaMemcpyHostToDevice)); CK(cudaMemcpy(dw, words, sizeof(double) * 8 * n, cudaMemcpyHostToDevice));
-    k_battery<<<(n + 127) / 128, 128>>>(dinp, dw, dout, ops, imms, n, mode_all);
+    Ins* hp = (Ins*)malloc(sizeof(Ins) * n); Ins* dp;
+    for (int b = 0; b < n; b++) { hp[b].op = hops[b]; hp[b].pad = 0; hp[b].imm = himm[b]; }
+    CK(cudaMalloc(&dp, sizeof(Ins) * n)); CK(cudaMemcpy(dp, hp, sizeof(Ins) * n, cudaMemcpyHostToDevice));
+    k_battery<<<(n + 127) / 128, 128>>>(dinp, dw, dout, ops, imms, dp, n, mode_all);
     CK(cudaGetLastError()); CK(cudaDeviceSynchronize());
     CK(cudaMemcpy(out, dout, sizeof(double) * 9 * n, cudaMemcpyDeviceToHost));
-    cudaFree(ops); cudaFree(imms); cudaFree(dinp); cudaFree(dw); cudaFree(dout); free(hops); free(himm);
+    cudaFree(ops); cudaFree(imms); cudaFree(dinp); cudaFree(dw); cudaFree(dout); cudaFree(dp); free(hops); free(himm); free(hp);
     return 0;
 }
 
@@ -710,13 +916,19 @@ extern "C" int gv_divmod(const double* a, const double* b, double* q, double* r,
 extern "C" int gv_init(const int* ops, const double* imms, const uint8_t* pc_ok, int n, const uint8_t* flat, unsigned long long flat_len,
                        int max_lanes, unsigned long long max_steps_batch, unsigned int max_d, int tbits, unsigned int tcap, unsigned int put_cap) {
     if (upload_consts()) return -1;
-    if (flat_len >= (1ull << 30)) { fprintf(stderr, "flat too large\n"); return -1; }
+    if (flat_len >= (1ull << 29)) { fprintf(stderr, "flat too large\n"); return -1; }
     memset(&C, 0, sizeof C);
     Dev& D = C.D;
     D.n = n; D.flat_len = flat_len;
     CK(cudaMalloc(&D.ops, sizeof(int) * n)); CK(cudaMemcpy((void*)D.ops, ops, sizeof(int) * n, cudaMemcpyHostToDevice));
     CK(cudaMalloc(&D.imms, sizeof(double) * n)); CK(cudaMemcpy((void*)D.imms, imms, sizeof(double) * n, cudaMemcpyHostToDevice));
     CK(cudaMalloc(&D.pc_ok, n)); CK(cudaMemcpy((void*)D.pc_ok, pc_ok, n, cudaMemcpyHostToDevice));
+    {
+        Ins* hp = (Ins*)malloc(sizeof(Ins) * n);
+        for (int b = 0; b < n; b++) { hp[b].op = ops[b]; hp[b].pad = 0; hp[b].imm = imms[b]; }
+        CK(cudaMalloc((void**)&D.prog, sizeof(Ins) * n)); CK(cudaMemcpy((void*)D.prog, hp, sizeof(Ins) * n, cudaMemcpyHostToDevice));
+        free(hp);
+    }
     CK(cudaMalloc(&D.base, flat_len + 16)); CK(cudaMemcpy(D.base, flat, flat_len, cudaMemcpyHostToDevice));
     size_t nwords = flat_len / 4 + 2;
     size_t bitwords = nwords / 32 + 2;
@@ -751,6 +963,7 @@ extern "C" int gv_init(const int* ops, const double* imms, const uint8_t* pc_ok,
     CK(cudaMalloc(&C.cub_tmp, C.cub_tmp_bytes));
     CK(cudaStreamCreateWithFlags(&C.st, cudaStreamNonBlocking));
     CK(cudaStreamCreateWithFlags(&C.cp, cudaStreamNonBlocking));
+    CK(cudaMemcpyToSymbol(cD, &C.D, sizeof(Dev)));
     CK(cudaDeviceSynchronize());
     return 0;
 }
@@ -789,6 +1002,10 @@ extern "C" int gv_launch(int s, int nlanes, unsigned long long nsteps, unsigned 
     CK(cudaEventRecord(S.start, st));
     Dev D = C.D;
     int nd1 = (int)nd;
+    static int timing = getenv("GV_TIMING") != nullptr;
+    static int abl = getenv("GV_ABL") ? atoi(getenv("GV_ABL")) : 0;
+    cudaEvent_t te[4];
+    if (timing) { for (int q = 0; q < 4; q++) cudaEventCreate(&te[q]); cudaEventRecord(te[0], st); }
     if (nd > 0) {
         k_ovl_keys<<<(nlanes + 127) / 128, 128, 0, st>>>(S.lin, nlanes, S.d_addr, S.d_val, D.flat_len, C.k_in, C.v_in);
         size_t tb = C.cub_tmp_bytes;
@@ -801,15 +1018,31 @@ extern "C" int gv_launch(int s, int nlanes, unsigned long long nsteps, unsigned 
         k_ovl_insert<<<(nd1 + 255) / 256, 256, 0, st>>>(D, D.ouniq, C.nuniq);
     }
     CK(cudaMemsetAsync(S.cput_n, 0, 4, st));
-    k_verify<<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
-                                                            S.cput_t, S.cput_b, S.cput_n, nlanes, use_all);
+    if (timing) cudaEventRecord(te[1], st);
+    if (block > 128) block = 128;
+    if (use_all == 2)
+        k_verify<2><<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
+                                                                   S.cput_t, S.cput_b, S.cput_n, nlanes, abl);
+    else if (use_all)
+        k_verify<1><<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
+                                                                   S.cput_t, S.cput_b, S.cput_n, nlanes, abl);
+    else
+        k_verify<0><<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
+                                                                   S.cput_t, S.cput_b, S.cput_n, nlanes, abl);
     CK(cudaGetLastError());
+    if (timing) cudaEventRecord(te[2], st);
     if (nd > 0) {
         // base <- base (+) the batch's claimed deltas (last writer); clear the overlay
         k_ovl_apply_clear<<<(nd1 + 255) / 256, 256, 0, st>>>(D, D.ouniq, C.nuniq);
         k_fill_u32<<<(C.ohash_size + 255) / 256, 256, 0, st>>>(D.okeys, 0xFFFFFFFFu, C.ohash_size);
     }
     CK(cudaEventRecord(S.done, st));
+    if (timing) {
+        cudaEventRecord(te[3], st); cudaEventSynchronize(te[3]);
+        float a, b, c; cudaEventElapsedTime(&a, te[0], te[1]); cudaEventElapsedTime(&b, te[1], te[2]); cudaEventElapsedTime(&c, te[2], te[3]);
+        fprintf(stderr, "GV_TIMING lanes %d steps %llu nd %u: overlay build %.2f ms, verify %.2f ms, apply+clear %.2f ms\n", nlanes, nsteps, nd, a, b, c);
+        for (int q = 0; q < 4; q++) cudaEventDestroy(te[q]);
+    }
     S.used = 1;
     return 0;
 }
@@ -831,3 +1064,54 @@ extern "C" int gv_wait(int s, void* lout, int nlanes, uint32_t* put_t, uint8_t* 
 
 extern "C" int gv_host_register(void* p, unsigned long long bytes) { CK(cudaHostRegister(p, bytes, cudaHostRegisterDefault)); return 0; }
 extern "C" int gv_host_unregister(void* p) { CK(cudaHostUnregister(p)); return 0; }
+
+// calibration: achieved fp64 add rate and dependent global-load latency on this (shared) GPU
+__global__ void k_calib_fp64(double* out, int iters) {
+    double a = threadIdx.x * 1e-3, b = 1.0000001, c = 0.5, d = 0.25;
+    for (int i = 0; i < iters; i++) { a = a * b + c; c = c * b + d; d = d * b + a; }
+    out[blockIdx.x * blockDim.x + threadIdx.x] = a + c + d;
+}
+__global__ void k_calib_chase(const uint32_t* nxt, uint32_t* out, int iters, uint32_t n) {
+    uint32_t p = (blockIdx.x * blockDim.x + threadIdx.x) * 7919u % n;
+    for (int i = 0; i < iters; i++) p = nxt[p];
+    out[blockIdx.x * blockDim.x + threadIdx.x] = p;
+}
+extern "C" int gv_calib(double* gflops, double* chase_ns, double* chase_gloads) {
+    double* o; CK(cudaMalloc(&o, 8ull * 64 * 1024));
+    cudaEvent_t a, b; cudaEventCreate(&a); cudaEventCreate(&b);
+    int iters = 20000;
+    k_calib_fp64<<<64 * 4, 256>>>(o, 10); cudaDeviceSynchronize();
+    cudaEventRecord(a); k_calib_fp64<<<64 * 4, 256>>>(o, iters); cudaEventRecord(b); cudaEventSynchronize(b);
+    float ms; cudaEventElapsedTime(&ms, a, b);
+    // 3 FMAs (6 flops) per iteration (compiled with --fmad=false: 3 mul + 3 add = 6 ops)
+    *gflops = 64.0 * 4 * 256 * iters * 6.0 / (ms * 1e6);
+    uint32_t n = 1u << 25;  // 128 MB random permutation-ish chain
+    uint32_t* h = (uint32_t*)malloc(4ull * n);
+    uint64_t x = 88172645463325252ull;
+    for (uint32_t i = 0; i < n; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; h[i] = (uint32_t)(x % n); }
+    uint32_t *dn, *dout; CK(cudaMalloc(&dn, 4ull * n)); CK(cudaMalloc(&dout, 4ull * 65536));
+    CK(cudaMemcpy(dn, h, 4ull * n, cudaMemcpyHostToDevice));
+    int ci = 2000;
+    cudaEventRecord(a); k_calib_chase<<<1, 32>>>(dn, dout, ci, n); cudaEventRecord(b); cudaEventSynchronize(b);
+    cudaEventElapsedTime(&ms, a, b);
+    *chase_ns = ms * 1e6 / ci;
+    cudaEventRecord(a); k_calib_chase<<<256, 256>>>(dn, dout, ci, n); cudaEventRecord(b); cudaEventSynchronize(b);
+    cudaEventElapsedTime(&ms, a, b);
+    *chase_gloads = 256.0 * 256 * ci / (ms * 1e6);
+    cudaFree(dn); cudaFree(dout); cudaFree(o); free(h);
+    return 0;
+}
+
+extern "C" int gv_counts(unsigned long long* out) {
+#ifdef GV_COUNT
+    CK(cudaMemcpyFromSymbol(out, g_cnt, sizeof(unsigned long long) * 8));
+    unsigned long long oc[64], on[64];
+    CK(cudaMemcpyFromSymbol(oc, g_opcyc, sizeof oc)); CK(cudaMemcpyFromSymbol(on, g_opn, sizeof on));
+    fprintf(stderr, "per-op mean cycles (warp lane 0): ");
+    for (int o = 0; o < 64; o++) if (on[o]) fprintf(stderr, "%d:%.0f(n%llu) ", o, (double)oc[o] / on[o], on[o]);
+    fprintf(stderr, "\n");
+    return 0;
+#else
+    return 1;
+#endif
+}

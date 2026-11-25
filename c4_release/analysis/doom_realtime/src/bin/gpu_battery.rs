@@ -45,7 +45,7 @@ fn main() {
     let prog = Prog { ops: (0..n).map(|b| inp[6 * b] as i32).collect(), imms: (0..n).map(|b| inp[6 * b + 1]).collect(), n };
     let mut parts = Vec::new();
     let mut all_ok = true;
-    for (mode, mode_all) in [("all", 1), ("sel", 0)] {
+    for (mode, mode_all) in [("all", 1), ("sel", 0), ("conv", 2)] {
         let mut g = vec![0f64; 9 * n];
         let t0 = std::time::Instant::now();
         assert_eq!(unsafe { (lib.battery)(inp.as_ptr(), words.as_ptr(), g.as_mut_ptr(), n as i32, mode_all) }, 0);

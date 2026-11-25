@@ -109,6 +109,14 @@ pub struct Draft {
     pub aot_steps: u64,
     /// states buffers handed back by verifiers (reused: fresh 4 MB buffers cost page faults)
     pub pool: Vec<Vec<u32>>,
+    /// optional profile (seconds): [AOT calls, seam-state strings, delta values, states alloc]
+    pub prof: Option<[f64; 4]>,
+    /// reuse the previous segment's seam-state string when no I/O op ran since (untrusted
+    /// draft-side caching; the verifier checks every string as before)
+    pub ext_cache: bool,
+    last_ext: Option<String>,
+    io_gen: u64,
+    last_ext_gen: u64,
 }
 
 struct DraftIoMem<'a> {
@@ -146,13 +154,13 @@ impl Draft {
         mem.write_bytes_raw(img.data_base, &img.data);
         let io = DoomIO::from_ext(files, &boot_ext(&log), log.interactive()).expect("boot ext");
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
-        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new() }
+        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, last_ext: None, io_gen: 1, last_ext_gen: 0 }
     }
     /// a draft resumed from an arbitrary state (for adversarial tests)
     pub fn with_state(prog: std::sync::Arc<Prog>, mem: PagedMem, regs: [u32; 4], io: DoomIO, log: InputLog) -> Draft {
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
         let mem = FlatMem::from_paged(&mem, 1 << 29);
-        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new() }
+        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, last_ext: None, io_gen: 1, last_ext_gen: 0 }
     }
 
     #[inline(always)]
@@ -169,6 +177,7 @@ impl Draft {
         let imm32 = &self.imm32;
         let limit = ((n_seg * k) as u64).min(max_steps) as usize;
         // (not zero-filled: every entry 0..4t is written before it is read; truncated to 4t)
+        let tp = std::time::Instant::now();
         let mut states: Vec<u32> = self.pool.pop().unwrap_or_default();
         states.clear();
         states.reserve(4 * limit);
@@ -187,8 +196,24 @@ impl Draft {
         let (mut pc, mut ax, mut sp, mut bp) = (self.pc as i32, self.ax as i32, self.sp as i32, self.bp as i32);
         let mut halted = self.halted;
         let mut d_val: Vec<u8> = Vec::new();
+        if let Some(p) = self.prof.as_mut() {
+            p[3] += tp.elapsed().as_secs_f64();
+        }
         while t < limit && !halted && need_input.is_none() {
-            seg_ext.push(self.io.ext());
+            let te = self.prof.map(|_| std::time::Instant::now());
+            if self.ext_cache && self.last_ext_gen == self.io_gen {
+                seg_ext.push(self.last_ext.clone().unwrap());
+            } else {
+                let e = self.io.ext();
+                if self.ext_cache {
+                    self.last_ext = Some(e.clone());
+                    self.last_ext_gen = self.io_gen;
+                }
+                seg_ext.push(e);
+            }
+            if let (Some(p), Some(te)) = (self.prof.as_mut(), te) {
+                p[1] += te.elapsed().as_secs_f64();
+            }
             self.delta.new_segment();
             self.io.stdout.clear();
             let t_end = (t + k).min(limit);
@@ -221,7 +246,11 @@ impl Draft {
                             t: t as u64,
                             t_end: t_end as u64,
                         };
+                        let ta = self.prof.map(|_| std::time::Instant::now());
                         let r = unsafe { (aot.run)(&mut st) };
+                        if let (Some(p), Some(ta)) = (self.prof.as_mut(), ta) {
+                            p[0] += ta.elapsed().as_secs_f64();
+                        }
                         unsafe { delta.addrs.set_len(st.naddrs as usize) };
                         self.aot_steps += st.t - t as u64;
                         pc = st.pc as i32;
@@ -351,6 +380,7 @@ impl Draft {
                         38 => halted = true,
                         _ => {
                             if is_io_op(op) {
+                                self.io_gen += 1;
                                 let mut im = DraftIoMem { mem, delta };
                                 match self.io.dispatch(op, ax as u32 as f64, imm as u32 as f64, sp as u32 as f64, &mut im, &self.log) {
                                     Ok(r) => ax = to_int32(r),
@@ -391,10 +421,14 @@ impl Draft {
             }
             seg_len.push(l as i32);
             outs.push(std::mem::take(&mut self.io.stdout));
+            let td = self.prof.map(|_| std::time::Instant::now());
             let lo = *d_off.last().unwrap() as usize;
             d_off.push(self.delta.addrs.len() as i32);
             for &a in &self.delta.addrs[lo..] {
                 d_val.push(self.mem.get_byte(a));
+            }
+            if let (Some(p), Some(td)) = (self.prof.as_mut(), td) {
+                p[2] += td.elapsed().as_secs_f64();
             }
         }
         self.pc = pc as u32;

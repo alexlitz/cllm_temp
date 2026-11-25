@@ -72,7 +72,9 @@ fn main() {
     let mode = arg(&args, "mode", "e1m1");
     let k: usize = arg(&args, "K", "1024").parse().unwrap();
     let s: usize = arg(&args, "S", "128").parse().unwrap();
-    let cells_all = arg(&args, "cells", "sel") == "all";
+    let cells_s = arg(&args, "cells", "conv");
+    let cells_all = cells_s == "all";
+    let cells_mode: i32 = match cells_s.as_str() { "all" => 1, "sel" => 2, _ => 0 };
     let max_steps: u64 = args.get("steps").map(|x| x.parse().unwrap()).unwrap_or(u64::MAX);
     let max_frames: usize = args.get("frames").map(|x| x.parse().unwrap()).unwrap_or(usize::MAX);
     let batch_steps: usize = arg(&args, "batch-steps", "16777216").parse().unwrap();
@@ -80,7 +82,7 @@ fn main() {
     let max_lanes: usize = arg(&args, "max-lanes", &(batch_steps / k + 2 * s).to_string()).parse().unwrap();
     let tbits: i32 = arg(&args, "tbits", "11").parse().unwrap();
     let block: i32 = arg(&args, "block", "128").parse().unwrap();
-    let max_d: usize = arg(&args, "max-d", "16777216").parse().unwrap();
+    let max_d: usize = arg(&args, "max-d", "4194304").parse().unwrap();
     let pin_draft: Option<usize> = args.get("pin-draft").map(|x| x.parse().unwrap());
     let gpu_pref: Option<i32> = args.get("gpu").and_then(|x| x.parse().ok());
     let lib_path = arg(&args, "lib", "/tmp/doom_gpu_target/libgpu_verify.so");
@@ -120,8 +122,37 @@ fn main() {
         a
     });
 
+    let ext_cache = !args.contains_key("no-ext-cache");
+    if args.contains_key("draft-only") {
+        // the untrusted draft alone (no verifier): steps/s and where its time goes
+        if let Some(c) = pin_draft { pin_to(c); }
+        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        d.aot = aot;
+        d.ext_cache = ext_cache;
+        d.prof = Some([0.0; 4]);
+        let recycle = args.contains_key("recycle");
+        let t0 = Instant::now();
+        let mut total = 0u64;
+        let mut sc = Scanner::new();
+        let mut segs = 0usize;
+        loop {
+            let r = d.run_round(s, k, max_steps - total).expect("draft");
+            total += r.n as u64;
+            segs += r.seg_len.len();
+            for o in &r.outs { sc.scan(o, total, t0.elapsed().as_secs_f64()); }
+            let end = r.n == 0 || r.halted || total >= max_steps || sc.frames.len() >= max_frames;
+            if recycle { d.pool.push(r.states); }
+            if end { break; }
+        }
+        let dt = t0.elapsed().as_secs_f64();
+        let p = d.prof.unwrap();
+        let eq = sc.frames.iter().filter(|f| want.get(&f.k).map(|w| Some(w.as_str()) == f.sha256.as_deref()) == Some(true)).count();
+        println!("{{\"draftOnly\":true,\"mode\":{},\"K\":{k},\"S\":{s},\"pin\":{},\"extCache\":{ext_cache},\"recycle\":{recycle},\"steps\":{total},\"segments\":{segs},\"wallS\":{dt:.3},\"stepsPerS\":{:.0},\"aotS\":{:.3},\"extS\":{:.3},\"dvalS\":{:.3},\"allocS\":{:.3},\"aotSteps\":{},\"frames\":{},\"framesEqualCommitted\":{eq},\"stdoutSha256\":\"{}\",\"loadavg\":{}}}",
+            jstr(&mode), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), total as f64 / dt, p[0], p[1], p[2], p[3], d.aot_steps, sc.frames.len(), sc.stdout_hash.hex(), jstr(&loadavg()));
+        return;
+    }
     // ---------------- GPU (wait for free memory) ----------------
-    let cfg = GpuCfg { max_lanes, max_steps: batch_steps + 2 * s * k, max_d, tbits, tcap: (3u32 << tbits) / 4, put_cap: k as u32, block, use_all: cells_all };
+    let cfg = GpuCfg { max_lanes, max_steps: batch_steps + 2 * s * k, max_d, tbits, tcap: (3u32 << tbits) / 4, put_cap: k as u32, block, cells: cells_mode };
     // device bytes (approx): own tables 10 B/slot/lane, 2 slots x (states 16 B/step + compact puts 5 B/step + deltas 5 B), overlay ~24 B/delta, base
     let need = (cfg.max_lanes as u64 * (10u64 << tbits) + cfg.max_lanes as u64 * 5 * k as u64 + 2 * (21 * cfg.max_steps as u64 + 5 * max_d as u64) + 30 * max_d as u64 + img.mem_size as u64 + (1 << 28)) >> 20;
     let smi0 = nvidia_smi_free_mib();
@@ -134,8 +165,70 @@ fn main() {
     };
     let lib = Lib::load(&lib_path).expect("gpu lib");
     unsafe { (lib.set_device)(dev) };
-    let dev_info = lib.device_info();
+    let calib = lib.calib();
+    let dev_info = format!("{{\"info\":{},\"calib\":{{\"fp64Gflops\":{:.1},\"chaseNs\":{:.0},\"randLoadsGps\":{:.2}}}}}", lib.device_info(), calib.0, calib.1, calib.2);
+    eprintln!("device {dev_info}");
     let t_build = Instant::now();
+    if args.contains_key("bench-gpu") {
+        // GPU verifier alone on the first --steps drafted steps (rounds pre-drafted, batches one at a time)
+        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        d.aot = aot;
+        let lim = if max_steps == u64::MAX { 100_000_000 } else { max_steps };
+        let mut rounds: Vec<Round> = Vec::new();
+        let mut total = 0u64;
+        let mut prev: Option<([f64; 4], String)> = None;
+        while total < lim {
+            let mut r = d.run_round(s, k, lim - total).expect("draft");
+            if r.n == 0 { break; }
+            if let Some((st, ex)) = &prev { r.start = *st; r.ext0 = ex.clone(); }
+            let l = r.n;
+            prev = Some(([r.states[4 * l - 4] as f64, r.states[4 * l - 3] as f64, r.states[4 * l - 2] as f64, r.states[4 * l - 1] as f64], r.end_ext.clone()));
+            total += l as u64;
+            let h = r.halted;
+            rounds.push(r);
+            if h { break; }
+        }
+        let host = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        let mut gv = GpuVerifier::new(lib, host, cfg).expect("gpu init");
+        let t0 = Instant::now();
+        let mut acc = 0u64;
+        let mut ri = 0usize;
+        let mut it = rounds.into_iter().peekable();
+        let overlap = args.contains_key("overlap");
+        let mut rej = None;
+        let mut batch_ms = Vec::new();
+        'b: loop {
+            let mut b = Vec::new();
+            let mut st = 0usize;
+            let mut nd = 0usize;
+            let mut nl = 0usize;
+            while let Some(r) = it.peek() {
+                if !b.is_empty() && (st + r.n > batch_steps || nd + r.d_addr.len() > cfg.max_d || nl + r.seg_len.len() > cfg.max_lanes) { break; }
+                st += r.n;
+                nd += r.d_addr.len();
+                nl += r.seg_len.len();
+                b.push((ri, Arc::new(it.next().unwrap())));
+                ri += 1;
+            }
+            if b.is_empty() && gv.in_flight() == 0 { break; }
+            if !b.is_empty() { gv.submit(b).expect("submit"); }
+            if gv.in_flight() >= if overlap && it.peek().is_some() { 2 } else { 1 } {
+                let ms0 = gv.stats.gpu_ms;
+                for (_, res) in gv.complete_oldest().expect("complete") {
+                    acc += res.prefix as u64;
+                    if res.why.is_some() { rej = res.why.clone(); break 'b; }
+                }
+                batch_ms.push(gv.stats.gpu_ms - ms0);
+            }
+        }
+        let dt = t0.elapsed().as_secs_f64();
+        if let Some(c) = lib.counts(&lib_path) { eprintln!("counts steps {} view {} bsearch {} ownprobe {} ohash {}  per step: view {:.3} bs {:.3} own {:.3} oh {:.3}; warp step cycles {:.0} check cycles {:.0}", c[0], c[1], c[2], c[3], c[4], c[1] as f64 / c[0] as f64, c[2] as f64 / c[0] as f64, c[3] as f64 / c[0] as f64, c[4] as f64 / c[0] as f64, c[5] as f64 / c[7] as f64, c[6] as f64 / c[7] as f64); }
+        let st = gv.stats.clone();
+        println!("{{\"benchGpu\":true,\"mode\":{},\"K\":{k},\"S\":{s},\"batchSteps\":{batch_steps},\"tbits\":{tbits},\"block\":{block},\"steps\":{total},\"accepted\":{acc},\"rejected\":{},\"wallS\":{dt:.3},\"stepsPerS\":{:.0},\"gpuKernelS\":{:.3},\"gpuStepsPerKernelS\":{:.0},\"hostFallbackSegs\":{},\"hostFallbackSteps\":{},\"stageS\":{:.3},\"waitS\":{:.3},\"hostCheckS\":{:.3},\"lanes\":{},\"batchMs\":{:?},\"device\":{dev_info},\"smi\":{},\"loadavg\":{}}}",
+            jstr(&mode), rej.map(|w| jstr(&w.check)).unwrap_or("null".into()), acc as f64 / dt, st.gpu_ms / 1000.0, st.gpu_steps as f64 / (st.gpu_ms / 1000.0), st.host_segs, st.host_steps, st.stage_s, st.wait_s, st.host_check_s, st.lanes,
+            batch_ms.iter().map(|x| (x * 10.0).round() / 10.0).collect::<Vec<_>>(), jstr(&format!("{:?}", nvidia_smi_free_mib())), jstr(&loadavg()));
+        return;
+    }
 
     // ---------------- threads ----------------
     let (up_tx, up_rx) = channel::<Up>();
@@ -239,6 +332,7 @@ fn main() {
             let img = load_c4img(&img_b).unwrap();
             let mut d = Draft::new(prog, &img, files, log);
             d.aot = aot;
+            d.ext_cache = ext_cache;
             let mut drafted = 0u64;
             loop {
                 if tok_rx.recv().is_err() {
@@ -296,6 +390,7 @@ fn main() {
     let mut batch: Vec<(usize, Arc<Round>)> = Vec::new();
     let mut batch_steps_acc = 0usize;
     let mut batch_lanes = 0usize;
+    let mut batch_nd = 0usize;
     let mut batches_sent = 0usize;
     let mut results: BTreeMap<usize, Res> = BTreeMap::new();
     let mut first_draft_round_s: Option<f64> = None;
@@ -321,13 +416,15 @@ fn main() {
                     prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
                     drafted += l as u64;
                     // capacity: a round that would overflow the batch closes it first
-                    if !batch.is_empty() && (batch_steps_acc + l > cfg.max_steps || batch_lanes + rd.seg_len.len() > cfg.max_lanes) {
+                    if !batch.is_empty() && (batch_steps_acc + l > cfg.max_steps || batch_lanes + rd.seg_len.len() > cfg.max_lanes || batch_nd + rd.d_addr.len() > cfg.max_d) {
                         gpu_batches_inflight.fetch_add(1, Ordering::SeqCst);
                         gtx.send(std::mem::take(&mut batch)).unwrap();
                         batches_sent += 1;
                         batch_steps_acc = 0;
                         batch_lanes = 0;
+                        batch_nd = 0;
                     }
+                    batch_nd += rd.d_addr.len();
                     batch_steps_acc += l;
                     batch_lanes += rd.seg_len.len();
                     batch.push((r, Arc::new(rd)));
@@ -402,6 +499,7 @@ fn main() {
                 batches_sent += 1;
                 batch_steps_acc = 0;
                 batch_lanes = 0;
+                batch_nd = 0;
             }
         }
         orch_s += tm.elapsed().as_secs_f64();
@@ -430,7 +528,7 @@ fn main() {
     let gstats = gpu_stats.lock().unwrap().clone();
     let out = format!(
         "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"gpu\":{},\"host\":{}}}",
-        jstr(&mode), k, s, batch_steps, jstr(if cells_all { "all" } else { "sel" }), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), dev_info,
+        jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), dev_info,
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,

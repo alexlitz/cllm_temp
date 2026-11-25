@@ -70,6 +70,7 @@ type FSlot = unsafe extern "C" fn(i32) -> i32;
 type FStage = unsafe extern "C" fn(i32, i32, u64, *const c_void, u64) -> i32;
 type FLaunch = unsafe extern "C" fn(i32, i32, u64, u32, i32, i32) -> i32;
 type FWait = unsafe extern "C" fn(i32, *mut c_void, i32, *mut u32, *mut u8, *mut u32, *mut f32) -> i32;
+type FCalib = unsafe extern "C" fn(*mut f64, *mut f64, *mut f64) -> i32;
 type FReg = unsafe extern "C" fn(*mut c_void, u64) -> i32;
 
 #[derive(Clone, Copy)]
@@ -87,6 +88,7 @@ pub struct Lib {
     pub launch: FLaunch,
     pub wait: FWait,
     pub host_register: FReg,
+    pub calib: FCalib,
 }
 unsafe impl Send for Lib {}
 
@@ -121,7 +123,26 @@ impl Lib {
                 launch: std::mem::transmute::<*mut c_void, FLaunch>(sym("gv_launch")?),
                 wait: std::mem::transmute::<*mut c_void, FWait>(sym("gv_wait")?),
                 host_register: std::mem::transmute::<*mut c_void, FReg>(sym("gv_host_register")?),
+                calib: std::mem::transmute::<*mut c_void, FCalib>(sym("gv_calib")?),
             })
+        }
+    }
+    /// (fp64 GFLOP/s achieved, dependent-load latency ns, random-load G/s) on this shared GPU
+    pub fn calib(&self) -> (f64, f64, f64) {
+        let (mut a, mut b, mut c) = (0.0, 0.0, 0.0);
+        unsafe { (self.calib)(&mut a, &mut b, &mut c) };
+        (a, b, c)
+    }
+    /// debug counters of a GV_COUNT build (steps, overlay view calls, bsearch iters, own-table probes, overlay hash probes)
+    pub fn counts(&self, path: &str) -> Option<[u64; 8]> {
+        unsafe {
+            let c = CString::new(path).unwrap();
+            let h = dlopen(c.as_ptr(), 2);
+            let p = dlsym(h, c"gv_counts".as_ptr());
+            if p.is_null() { return None; }
+            let f: unsafe extern "C" fn(*mut u64) -> i32 = std::mem::transmute(p);
+            let mut o = [0u64; 8];
+            if f(o.as_mut_ptr()) == 0 { Some(o) } else { None }
         }
     }
     pub fn device_info(&self) -> String {
@@ -183,7 +204,8 @@ pub struct GpuCfg {
     pub tcap: u32,
     pub put_cap: u32,
     pub block: i32,
-    pub use_all: bool,
+    /// lane step evaluation: 0 = step_conv (default), 1 = step_all, 2 = step_sel
+    pub cells: i32,
 }
 
 struct Pending {
@@ -340,7 +362,7 @@ impl GpuVerifier {
                 if !ok2 {
                     return Err("gv_stage failed".into());
                 }
-                if (lib.launch)(slot as i32, lanes.len() as i32, nsteps as u64, d_addr.len() as u32, self.cfg.use_all as i32, self.cfg.block) != 0 {
+                if (lib.launch)(slot as i32, lanes.len() as i32, nsteps as u64, d_addr.len() as u32, self.cfg.cells, self.cfg.block) != 0 {
                     return Err("gv_launch failed".into());
                 }
             }
