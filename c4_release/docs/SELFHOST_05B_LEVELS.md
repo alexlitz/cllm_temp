@@ -34,7 +34,7 @@ weights): a schedule measurement, not a model run. **—** = not run (reason giv
 | **L2** compile the compiler | does not fit | **does not fit**: input section 36,951 rows (data 464 + source 36,486 + EOF) > N_MAX 1,024 and > the window; and the working set at step 3,000,000 is 73,127 kept frames (2.56M tokens, 78× the window) (sim, §2) | input section + live memory |
 | **L3** run the machine-made compiler | blocked by L2 | blocked by L2 (no machine-made C1 on the 0.5B) | — |
 | **L4** no host compiler after the seed | blocked by L2 | blocked by L2 | — |
-| **L5a** self-simulation, mechanism form, depth 1 | **PASS, 5-step target** `pshli`: 1,571,571 tokens exact, emulated stream == the real 0.5B's (EMULATION_05B §A.2) | **PASS, 7-step target** `addsi` (store + load through the CAM): 2,603,511 tokens exact, emulated 246 tokens == the real 0.5B's stream (§5.1); 22-step `cnt5`: __CNT5__ | live words (kept frames ≤ window) |
+| **L5a** self-simulation, mechanism form, depth 1 | **PASS, 5-step target** `pshli`: 1,571,571 tokens exact, emulated stream == the real 0.5B's (EMULATION_05B §A.2) | **PASS, 7-step target** `addsi` (store + load through the CAM): 2,603,511 tokens exact, emulated 246 tokens == the real 0.5B's stream (§5.1); 22-step `cnt5`: model run still running at hand-back (sim fits at 23,000; no result claimed) | live words (kept frames ≤ window) |
 | L5a, depth 2 | — | — (the simulated network would have to run the 2,683-instruction emulator: millions of emulated steps at 0.003 emulated steps/s) | time + live memory |
 | **L5b** literal fp32 forward, even a 1-step target | does not fit | **does not fit**: ≥ 3,507 live words needed (measured on the real forward, ideal eviction, weights free as code immediates) vs at most 936 frames in the window (§5.2) | live memory, ≥ 3.7× |
 
@@ -164,7 +164,7 @@ emitted) == the target's prompt + the real 0.5B's own stream for the target
 | `addsi` IMM; PSH; IMM; SI; IMM; LI; HALT | 7 | does not fit: sim stops at frame 66,649, 313 kept | **PASS**: 2,603,511 tokens exact, 74,386 machine steps, emulated 246-token continuation == the real 0.5B's stream == reference; frames ≤ 18,000, max 320 kept, 552 rebuilds; 2,191 s (1,235 s prefill), 1,188 tok/s, 33.95 machine steps/s, **0.0032 emulated steps/s** |
 | `cnt2` countdown loop, 2 iterations | 10 | — | sim fits (103,394 machine steps, 356 kept) |
 | `cnt3` | 14 | — | sim fits (156,742, 436 kept) |
-| `cnt5` | 22 | — | sim: does not fit at 18,000 (stops at 200,785, 513 kept); fits at 23,000 (282,070 steps, 594 kept = 20.8K tokens). Model run: __CNT5__ |
+| `cnt5` | 22 | — | sim: does not fit at 18,000 (stops at 200,785, 513 kept); fits at 23,000 (282,070 steps, 594 kept = 20.8K tokens). Model run (GPU, frames ≤ 23,000, R_Z): **running at hand-back**, every token so far is only checked at the end; 134,233 of 282,070 frames after 6,696 s. Output: `~/c4_runs/selfhost05b_levels/runs/l5a_ownstep_cnt5_v3b.json` (`"gate"`). No result claimed |
 
 v3 extends L5a because the emulator's whole growing context is live memory: a larger target
 needs more kept frames, and v3 lets the frame region grow to the window instead of v2's
@@ -221,7 +221,7 @@ a longer window.
 > | L2 | does not fit: 36,951 input rows (> N_MAX 1,024, > window); working set 73,127 frames at
 > step 3M (sim). v3 and KV eviction do not change it. |
 > | L3, L4 | blocked by L2 |
-> | L5a | PASS depth 1: 5-step target (v2), 7-step target (v3, 2.6M tokens exact); 22-step: __CNT5S__ |
+> | L5a | PASS depth 1: 5-step target (v2), 7-step target (v3, 2.6M tokens exact); 22-step `cnt5` run pending |
 > | L5b | does not fit: ≥ 3,507 live words for a 1-step target vs ≤ 936 in the window |
 
 ### FEATURE_MATRIX, 0.5B column
