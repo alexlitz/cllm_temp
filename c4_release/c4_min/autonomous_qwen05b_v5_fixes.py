@@ -372,7 +372,7 @@ def apply_seed_park_and_sink(vm, divmod):
 # L0 readout (fetch phases, every row) and the L9 readout (memory phases); no layer before L9 writes
 # them.  This replaces the x = 1/N anchor steps above (kept for reference, unused by v5c) and removes
 # every use of the L0 uniform head.
-ANCH_BASE_OFFSET = 308          # T_ANCH(j) = VBASE + 308 + j (VBASE + 307 is T_HALT)
+ANCH_BASE_OFFSET = 900          # T_ANCH(j) = VBASE + 900 + j (clear of the I/O wrapper's VBASE+320..855)
 
 
 def T_ANCH(divmod, j):
@@ -495,11 +495,11 @@ def apply_anchor_tokens(vm, divmod):
         for w in (lay.self_attn.q_proj.weight, lay.self_attn.k_proj.weight, lay.self_attn.v_proj.weight,
                   lay.mlp.gate_proj.weight, lay.mlp.up_proj.weight):
             assert not bool((w[:, x_lane] != 0).any()), (L, 'x still read')
-    # -- L0 readout (head 5): fetch phases for every row; L1 FFN rotates PCB and IDXB with them --------
+    # -- L1 readout (q-head 6, kv group 0): fetch phases for every row; the L1 FFN rotates PCB and IDXB
+    #    with them.  (L0 q-head 5 and L0 g0's pair-31 lane stay free for the I/O counting head.)
     out0 = _pick_free(model, 16, range(0, 2), exclude=set(ak))
-    used_v = set(torch.nonzero(model.model.layers[0].self_attn.v_proj.weight[0:HD]).flatten()[0::2].tolist())
-    vfree = [d for d in range(HD) if not bool((model.model.layers[0].self_attn.v_proj.weight[d] != 0).any())][:16]
-    info0 = _token_anchor_readout(vm, divmod, 0, 5, ak, out0, vfree)
+    vfree = [d for d in range(HD) if not bool((model.model.layers[1].self_attn.v_proj.weight[d] != 0).any())][:16]
+    info0 = _token_anchor_readout(vm, divmod, 1, 6, ak, out0, vfree)
     mlp1 = model.model.layers[1].mlp
     G1, U1 = mlp1.gate_proj.weight, mlp1.up_proj.weight
     bands = set(range(B.PCB[0], B.PCB[0] + 16)) | set(range(B.IDXB[0], B.IDXB[0] + 16))
@@ -518,7 +518,13 @@ def apply_anchor_tokens(vm, divmod):
     vm.fetch_readout = dict(info0, moved_units=moved)
     info9 = _token_anchor_readout(vm, divmod, 9, 0, ak, phases, list(range(0, 16)))
     vm.memory_readout = info9
-    vm.anchor_tokens = dict(ids=[T_ANCH(divmod, j) for j in range(N_ANCHORS)], ak_lanes=ak,
+    # an exact anchor flag (1 on the anchor rows only, read by nothing in the base build): lets a
+    # count-based head (the I/O wrapper's input counter) exclude the anchors
+    io_channels = {895, 879, 751, 727, 744} | set(range(86, 94))      # autonomous_qwen05b_io's channels
+    flag = _pick_free(model, 1, range(0, 24), exclude=set(ak) | set(out0) | io_channels)[0]
+    for j in range(N_ANCHORS):
+        E[T_ANCH(divmod, j), flag] = 1.0
+    vm.anchor_tokens = dict(ids=[T_ANCH(divmod, j) for j in range(N_ANCHORS)], ak_lanes=ak, flag_lane=flag,
                             removed_spline_units=removed, uniform_head_removed=(0, uh))
     for W_ in [model.model.embed_tokens.weight] + [w for lay in model.model.layers for w in
                (lay.self_attn.q_proj.weight, lay.self_attn.k_proj.weight, lay.self_attn.v_proj.weight,

@@ -103,12 +103,33 @@ class BoundedVM:
         self.tokens = []
         self.latest = {}                            # byte address -> row id of its latest key
         self.key_addr = {}                          # registered key row -> byte address
+        self._register_input_rows(prompt)
         self.dead_keys = set()
         self.frames_done = 0
         self.base = 0
         self.rebases = 0
         self.max_cached = 0
         self.timeline = []
+
+    def _register_input_rows(self, prompt):
+        """I/O builds (docs/IO_05B.md): input-section row i (between the program and the seed) is a
+        one-byte store key at 0x10000 + i (T_IB), 0xC00000 + i (T_IS) or 0xE00000 + i (T_IE/T_IEOF).
+        They enter the latest-writer map like any store (later stores to the address supersede them)."""
+        io = getattr(self, 'io', None)
+        if io is None:
+            return
+        start = 1 + N_ANCHORS + 8 * len(self.code)
+        for i, t in enumerate(prompt[start:self.seed0]):
+            if io.T_IB0 <= t < io.T_IB0 + 256:
+                a = io.IN_BASE + i
+            elif io.T_IS0 <= t < io.T_IS0 + 256:
+                a = io.STDIN_BASE + i
+            elif t in (io.T_IE, io.T_IEOF):
+                a = io.FLAG_BASE + i
+            else:
+                raise ValueError(t)
+            self.latest[a] = start + i
+            self.key_addr[start + i] = a
 
     def position(self, t):
         return t + (self.jump if t >= self.seed0 else 0) - self.base
@@ -248,7 +269,7 @@ class BoundedVM:
                     keep |= r == 0
                 if (L, g) == (9, 0):
                     keep = (r >= 1) & (r <= N_ANCHORS)
-                elif (L, g) == (0, 0):
+                elif (L, g) == (self.readout_group if hasattr(self, "readout_group") else (1, 0)):
                     keep |= (r >= 1) & (r <= N_ANCHORS)
                 elif L == 2:
                     keep |= np.isin(r, self.entry_rows)

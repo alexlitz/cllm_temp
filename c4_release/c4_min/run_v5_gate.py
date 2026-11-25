@@ -75,6 +75,11 @@ def main():
         bvm = UB.BoundedVM(vm, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
     bvm.progress = a.log_every > 0
     bvm.rebase_above, bvm.rebase_to = a.rebase_above, a.rebase_to
+    # fetch readout location: v5c/v5e builds (anchors at VBASE+308) read it at L0 g0, later builds at L1 g0
+    _meta = json.loads(open(a.npz + '.json').read()) if os.path.exists(a.npz + '.json') else {}
+    _fr = (_meta.get('fetch_readout') or {})
+    bvm.readout_group = (int(_fr.get('layer', 1)), int(_fr.get('kv_group', 0)))
+    bvm.readout_layer = bvm.readout_group[0]
     jobs = []
     for spec in a.specs:
         jobs.append((spec, G.program(spec, A, V)))
