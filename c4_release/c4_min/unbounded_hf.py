@@ -25,6 +25,7 @@ class HFBounded(UB.BoundedVM):
         self.evict_on, self.jump, self.w_tail = evict, jump, w_tail
         self.T_MST = A.T_MST
         self.record = None
+        self.bos_early = False
         self.device = next(model.parameters()).device
 
     def reset(self, prompt, code):
@@ -75,6 +76,8 @@ class HFBounded(UB.BoundedVM):
         for L in range(len(self.rows)):
             r = self.rows[L]
             keep = now - r <= self.w_tail
+            if not self.bos_early and now <= self.P + 2 * FRAME:
+                keep |= r == 0
             anchors = (r >= 1) & (r <= N_ANCHORS)
             if L == 9:
                 keep = anchors

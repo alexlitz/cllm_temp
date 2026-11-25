@@ -82,6 +82,7 @@ class BoundedVM:
         self.evict_on, self.jump, self.w_tail, self.every = evict, jump, w_tail, every
         self.T_MST = A.T_MST
         self.record = None
+        self.bos_early = False      # option: evict BOS (and the policy's prompt rows) right after the prefill
 
     # ------------------------------------------------------------------ state
     def reset(self, prompt, code):
@@ -210,6 +211,8 @@ class BoundedVM:
                     continue
                 r = c.rows[:c.n]
                 keep = now - r <= self.w_tail
+                if not self.bos_early and now <= self.P + 2 * FRAME:   # BOS parks prompt rows / frames 1-2
+                    keep |= r == 0
                 if (L, g) == (9, 0):
                     keep = (r >= 1) & (r <= N_ANCHORS)
                 elif (L, g) == (0, 0):
@@ -309,7 +312,7 @@ class BoundedVM:
             out = [self.forward(prompt[self.seed0:])]
         else:
             out = [self.forward(prompt)]
-        if self.evict_on:
+        if self.evict_on and self.bos_early:
             self.evict()
         return out
 
