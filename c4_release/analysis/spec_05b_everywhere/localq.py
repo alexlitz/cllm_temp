@@ -21,7 +21,12 @@ while True:
         print(time.strftime('%H:%M:%S'), jid, verdict, flush=True)
     pend = sorted(glob.glob(f'{Q}/pending/*.json'), key=lambda f: json.load(open(f))['timeout_s'])
     while pend and len(run) < N:
-        f = pend.pop(0); job = json.load(open(f)); os.remove(f)
+        f = pend.pop(0)
+        try:
+            os.rename(f, f + '.claimed')          # atomic claim: only one runner wins
+        except FileNotFoundError:
+            continue
+        job = json.load(open(f + '.claimed')); os.remove(f + '.claimed')
         lp = f"{Q}/logs/{job['id']}.log"
         env = dict(os.environ, OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', PYTHONHASHSEED='0', CUDA_VISIBLE_DEVICES='')
         p = subprocess.Popen(['nice', '-n', '10', 'timeout', '-k', '30', str(job['timeout_s']), 'bash', '-c', job['cmd']],

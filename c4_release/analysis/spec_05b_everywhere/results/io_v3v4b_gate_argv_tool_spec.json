@@ -1,0 +1,58 @@
+{
+ "mode": "tool",
+ "sets": [
+  "argv"
+ ],
+ "engine": "spec",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "decd848ce5ab92d84690189f99e2ca5cb18f7ad3a2cb9beb9c44dc99f2400918",
+  "nonzero": 933154
+ },
+ "programs": 1,
+ "passed": 1,
+ "tokens": 15856,
+ "rows": [
+  {
+   "name": "argv_echo",
+   "set": "argv",
+   "mode": "tool",
+   "instructions": 173,
+   "input_rows": 88,
+   "steps": 453,
+   "tokens": 15856,
+   "emitted": 15856,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "ab;c d;",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": null,
+   "exit": 3,
+   "requests": 2,
+   "reference_requests": 2,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "prefills": 4,
+   "compactions": 1,
+   "max_context": 10504,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 717.2,
+   "tokens_per_s": 22.11,
+   "spec": {
+    "S": 140,
+    "rounds": 114,
+    "accepted_draft_tokens": 15740,
+    "fed_tokens": 15924
+   },
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

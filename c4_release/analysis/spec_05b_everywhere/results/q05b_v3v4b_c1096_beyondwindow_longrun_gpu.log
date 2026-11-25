@@ -1,0 +1,86 @@
+{"id": 738, "desc": "rec_fib_13: fib(8)", "tokens": 42176, "emitted": 42176, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 5, "max_context": 8985, "rounds": 303, "accepted_draft_tokens": 41868, "seconds": 47.326469115912914, "tokens_per_s": 891.17149003239}
+{"id": 743, "desc": "rec_fib_18: fib(9)", "tokens": 68636, "emitted": 68636, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 9, "max_context": 8985, "rounds": 493, "accepted_draft_tokens": 68133, "seconds": 97.44589585997164, "tokens_per_s": 704.3498281203033}
+{"id": 728, "desc": "rec_fib_3: fib(10)", "tokens": 111476, "emitted": 111476, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 16, "max_context": 8985, "rounds": 802, "accepted_draft_tokens": 110657, "seconds": 181.37726533971727, "tokens_per_s": 614.6084504648744}
+{"id": 732, "desc": "rec_fib_7: fib(10)", "tokens": 111476, "emitted": 111476, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 16, "max_context": 8985, "rounds": 802, "accepted_draft_tokens": 110657, "seconds": 170.95186722651124, "tokens_per_s": 652.0899818677867}
+{"id": 737, "desc": "rec_fib_12: fib(10)", "tokens": 111476, "emitted": 111476, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 16, "max_context": 8985, "rounds": 802, "accepted_draft_tokens": 110657, "seconds": 161.7969177979976, "tokens_per_s": 688.9871668580057}
+{"id": 745, "desc": "rec_fib_20: fib(10)", "tokens": 111476, "emitted": 111476, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 16, "max_context": 8985, "rounds": 802, "accepted_draft_tokens": 110657, "seconds": 153.19877497293055, "tokens_per_s": 727.6559490746401}
+{"id": 747, "desc": "rec_fib_22: fib(11)", "tokens": 180776, "emitted": 180776, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 27, "max_context": 8985, "rounds": 1302, "accepted_draft_tokens": 179447, "seconds": 256.10470913909376, "tokens_per_s": 705.867536007775}
+{"id": 734, "desc": "rec_fib_9: fib(12)", "tokens": 292916, "emitted": 292916, "exact": true, "first_bad_token": null, "termination": "halt", "compactions": 46, "max_context": 8985, "rounds": 2106, "accepted_draft_tokens": 290764, "seconds": 442.61112814582884, "tokens_per_s": 661.7908619403075}
+{
+ "stage": "longrun",
+ "set": "corpus1096",
+ "model_source": "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/autonomous_qwen05b_divmod_endpark.py",
+ "model_source_sha256": "ea73c113dd865ceb1c9bcc00bd364ab7a2f74fee801c1a63e0aa0e15c96d7f7b",
+ "npz": "/home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz",
+ "weights": {
+  "state_dict_sha256": "3528187f2ef599ed274b83c3bb29d62e9541846d2547d28eb2d19ce73574a2f1",
+  "nonzero": 913351,
+  "total": 494032768
+ },
+ "config": {
+  "device": "cuda:0",
+  "linear": "dense",
+  "threads": 1,
+  "batch": 1,
+  "S": 140,
+  "sync": 4,
+  "graph": false,
+  "rowblock": 0,
+  "attn_kernel": "bmm",
+  "shard": [
+   0,
+   1
+  ]
+ },
+ "load_seconds": 1.184145249426365,
+ "host_start": {
+  "loadavg": [
+   89.947265625,
+   74.7568359375,
+   80.54736328125
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 21731,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 17492,
+    "util_pct": 100
+   }
+  ]
+ },
+ "programs": 8,
+ "exact": 8,
+ "tokens": 1030408,
+ "seconds": 1510.8130275979638,
+ "tokens_per_s": 682.0221835379868,
+ "compactions": 151,
+ "not_exact": [],
+ "host_end": {
+  "loadavg": [
+   69.81201171875,
+   69.23046875,
+   72.0927734375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 23390,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 19568,
+    "util_pct": 82
+   }
+  ]
+ },
+ "peak_rss_mib": 1227.3984375
+}

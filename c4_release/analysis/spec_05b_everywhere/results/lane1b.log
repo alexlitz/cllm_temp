@@ -1,0 +1,15 @@
+=== 2026-11-25T13:14:12-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/lean_v2_c88_3prog_graph_b1_gpu
+rc=0 2026-11-25T13:14:39-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/lean_v2_c88_3prog_graph_b1_gpu
+=== 2026-11-25T13:14:39-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/lean_v3_c88_3prog_graph_b1_gpu
+rc=0 2026-11-25T13:15:03-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/lean_v3_c88_3prog_graph_b1_gpu
+=== 2026-11-25T13:15:03-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/lean_v3v4b_c88_3prog_graph_b1_gpu
+rc=0 2026-11-25T13:15:28-05:00 /home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/analysis/spec_05b_everywhere/results/lean_v3v4b_c88_3prog_graph_b1_gpu
+=== 2026-11-25T13:15:28-05:00 sh_v3v4b_oneliner_spec (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --spec --frame-tokens 22000 --code-tokens 10400 --page 8
+rc=0 2026-11-25T13:28:17-05:00 sh_v3v4b_oneliner_spec
+=== 2026-11-25T13:28:17-05:00 sh_v3v4b_oneliner_plain_1500f (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --frame-tokens 22000 --code-tokens 10400 --page 8 --max-frames 1500
+rc=0 2026-11-25T13:54:53-05:00 sh_v3v4b_oneliner_plain_1500f
+=== 2026-11-25T13:54:53-05:00 sh_v3v4b_oneliner_spec_1500f (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --spec --frame-tokens 22000 --code-tokens 10400 --page 8 --max-frames 1500
+rc=0 2026-11-25T13:55:37-05:00 sh_v3v4b_oneliner_spec_1500f
+=== 2026-11-25T13:55:37-05:00 sh_v3_oneliner_spec (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --spec --frame-tokens 22000 --code-tokens 10400 --page 8
+rc=0 2026-11-25T14:13:58-05:00 sh_v3_oneliner_spec
+=== 2026-11-25T14:13:58-05:00 sh_v3_oneliner_plain_1500f (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --frame-tokens 22000 --code-tokens 10400 --page 8 --max-frames 1500

@@ -128,6 +128,7 @@ def main():
     ap.add_argument('--bench-plain', action='store_true', help='spec engine: also run the plain lean loop and compare')
     ap.add_argument('--adversarial', action='store_true',
                     help='spec engine: also run wrong drafts (I/O-token attacks); each must reproduce plain')
+    ap.add_argument('--adv-kinds', default='', help='comma list of wrong-draft kinds (default: all)')
     ap.add_argument('--compact-every', type=int, default=0)
     ap.add_argument('--compact-tokens', type=int, default=0)
     ap.add_argument('--output', type=Path)
@@ -198,7 +199,10 @@ def main():
                                 speedup=round(plain_stats['seconds'] / run['seconds'], 2))
         if a.adversarial:
             adv = {}
+            kinds = set(a.adv_kinds.split(',')) if a.adv_kinds else None
             for kind, d in io_wrong_drafts(exp).items():
+                if kinds is not None and kind not in kinds:
+                    continue
                 rr = mk_runner()
                 ae = R.SpecLeanEngine.on(eng, d, S=a.S)
                 ar = R.run_io(ae, c['code'], a.mode, c['input'], stdin_blocks=c['blocks'], tool_runner=rr,
