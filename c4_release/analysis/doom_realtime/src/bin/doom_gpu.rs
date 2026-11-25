@@ -50,6 +50,24 @@ fn loadavg() -> String {
 extern "C" {
     fn sched_setaffinity(pid: i32, cpusetsize: usize, mask: *const u64) -> i32;
 }
+fn set_affinity(cpus: &[usize]) -> bool {
+    let mut m = [0u64; 16];
+    for &c in cpus {
+        m[c / 64] |= 1u64 << (c % 64);
+    }
+    unsafe { sched_setaffinity(0, std::mem::size_of_val(&m), m.as_ptr()) == 0 }
+}
+fn parse_cpus(s: &str) -> Vec<usize> {
+    let mut v = Vec::new();
+    for part in s.split(',') {
+        if let Some((a, b)) = part.split_once('-') {
+            v.extend(a.parse::<usize>().unwrap()..=b.parse::<usize>().unwrap());
+        } else if !part.is_empty() {
+            v.push(part.parse().unwrap());
+        }
+    }
+    v
+}
 fn pin_to(cpu: usize) -> bool {
     let mut m = [0u64; 16];
     m[cpu / 64] |= 1u64 << (cpu % 64);
@@ -98,9 +116,15 @@ fn main() {
     let block: i32 = arg(&args, "block", "128").parse().unwrap();
     let max_d: usize = arg(&args, "max-d", "4194304").parse().unwrap();
     let pin_draft: Option<usize> = args.get("pin-draft").map(|x| x.parse().unwrap());
+    let verifier_cpus: Vec<usize> = args.get("verifier-cpus").map(|x| parse_cpus(x)).unwrap_or_default();
     let gpu_pref: Option<i32> = args.get("gpu").and_then(|x| x.parse().ok());
     let lib_path = arg(&args, "lib", "/tmp/doom_gpu_target/libgpu_verify.so");
     let quiet = args.contains_key("quiet");
+    // round shapes: GPU rounds (K, S); with CPU verifier threads the draft makes (cpu-K, cpu-S)
+    // rounds while those threads have room (a scheduling choice of the untrusted draft)
+    let cpu_k: usize = arg(&args, "cpu-K", "8192").parse().unwrap();
+    let cpu_s: usize = arg(&args, "cpu-S", "32").parse().unwrap();
+    let kmax = k.max(cpu_k);
     let rounds_per_batch = batch_steps.div_ceil(s * k).max(1);
     let inflight: usize = arg(&args, "inflight", &(3 * rounds_per_batch + 4).to_string()).parse().unwrap();
     let img_path = args.get("img").cloned().unwrap_or_else(|| {
@@ -262,9 +286,13 @@ fn main() {
         let up = up_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
+        let vc = verifier_cpus.clone();
         std::thread::spawn(move || {
+            if !vc.is_empty() {
+                set_affinity(&vc);
+            }
             let img = load_c4img(&img_b).unwrap();
-            let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(kmax));
             drop(img_b);
             while let Ok(m) = rx.recv() {
                 match m {
@@ -285,6 +313,8 @@ fn main() {
     let mut cpu_rounds = 0usize;
     let mut cpu_verify_s = 0.0f64;
     let gpu_batches_inflight = Arc::new(AtomicUsize::new(0));
+    // CPU-shaped rounds drafted but not yet decided (the draft makes CPU-shaped rounds while < cap)
+    let cpu_outstanding = Arc::new(AtomicUsize::new(0));
     let gpu_stats = Arc::new(std::sync::Mutex::new(String::new()));
     // GPU thread
     let gpu_handle = {
@@ -294,9 +324,13 @@ fn main() {
         let rec = rec_tx.clone();
         let gstats = gpu_stats.clone();
         let cross = args.contains_key("cross-check-base");
+        let vc = verifier_cpus.clone();
         std::thread::spawn(move || {
+            if !vc.is_empty() {
+                set_affinity(&vc);
+            }
             let img = load_c4img(&img_b).unwrap();
-            let host = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            let host = Verifier::new(prog, &img, files, log, cells_all, Some(kmax));
             let mut gv = match GpuVerifier::new(lib, host, cfg) {
                 Ok(g) => g,
                 Err(e) => {
@@ -366,6 +400,8 @@ fn main() {
         let up = up_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
+        let cpu_out = cpu_outstanding.clone();
+        let cpu_cap = cpu_workers * arg(&args, "cpu-queue", "2").parse::<usize>().unwrap();
         std::thread::spawn(move || {
             if let Some(c) = pin_draft {
                 pin_to(c);
@@ -385,7 +421,12 @@ fn main() {
                     }
                 }
                 let t0 = Instant::now();
-                match d.run_round(s, k, max_steps - drafted) {
+                let cpu_shape = cpu_cap > 0 && cpu_out.load(Ordering::SeqCst) < cpu_cap;
+                if cpu_shape {
+                    cpu_out.fetch_add(1, Ordering::SeqCst);
+                }
+                let (rs, rk) = if cpu_shape { (cpu_s, cpu_k) } else { (s, k) };
+                match d.run_round(rs, rk, max_steps - drafted) {
                     Ok(r) => {
                         let dt = t0.elapsed().as_secs_f64();
                         drafted += r.n as u64;
@@ -466,7 +507,6 @@ fn main() {
                         batch_nd = 0;
                     }
                     batch_nd += rd.d_addr.len();
-                    batch_steps_acc += l;
                     batch_lanes += rd.seg_len.len();
                     let rd = Arc::new(rd);
                     // CPU or GPU: a CPU thread with room takes it; every other CPU thread applies its claim
@@ -474,10 +514,15 @@ fn main() {
                     if cpu_workers > 0 {
                         let wbest = (0..cpu_workers).min_by_key(|&w| cpu_pending[w]).unwrap();
                         let c = Arc::new(dedup.compose(&rd.d_addr, &rd.d_val));
-                        if cpu_pending[wbest] < cpu_q {
+                        // a CPU-shaped round (first segment longer than the GPU K, or the CPU shape) goes to a CPU thread
+                        let cpu_shaped = cpu_k != k && rd.seg_len[0] as usize > k;
+                        if cpu_shaped || (cpu_k == k && cpu_pending[wbest] < cpu_q) {
                             on_cpu = true;
                             cpu_pending[wbest] += 1;
                             cpu_rounds += 1;
+                        }
+                        if cpu_shaped && !on_cpu {
+                            cpu_outstanding.fetch_sub(1, Ordering::SeqCst);
                         }
                         for (w, tx) in vtx.iter().enumerate() {
                             if on_cpu && w == wbest {
@@ -486,6 +531,9 @@ fn main() {
                                 tx.send(Down::ApplyComposed(c.clone())).unwrap();
                             }
                         }
+                    }
+                    if !on_cpu {
+                        batch_steps_acc += l;
                     }
                     batch.push((r, rd, on_cpu));
                 } else {
@@ -504,6 +552,9 @@ fn main() {
                 match m {
                     Up::CpuResult(w, r, res, dt) => {
                         cpu_pending[w] -= 1;
+                        if cpu_k != k {
+                            cpu_outstanding.fetch_sub(1, Ordering::SeqCst);
+                        }
                         cpu_verify_s += dt;
                         results.insert(r, res);
                     }
@@ -563,7 +614,10 @@ fn main() {
         // send the open batch when it is full, when the GPU is idle and it is big enough, or at the end
         if !batch.is_empty() {
             let idle = gpu_batches_inflight.load(Ordering::SeqCst) == 0;
-            if batch_steps_acc >= batch_steps || (idle && batch_steps_acc >= min_batch) || draft_done {
+            // flush when full; when the GPU is idle and the batch is big enough OR holds the next
+            // round to be consumed (otherwise in-order consumption could wait on it forever); at the end
+            let holds_next = batch.first().is_some_and(|b| b.0 <= consume_r);
+            if batch_steps_acc >= batch_steps || (idle && (batch_steps_acc >= min_batch || holds_next)) || draft_done {
                 gpu_batches_inflight.fetch_add(1, Ordering::SeqCst);
                 gtx.send(std::mem::take(&mut batch)).unwrap();
                 batches_sent += 1;
@@ -597,8 +651,8 @@ fn main() {
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
     let gstats = gpu_stats.lock().unwrap().clone();
     let out = format!(
-        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"gpu\":{},\"host\":{}}}",
-        jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), dev_info,
+        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"gpu\":{},\"host\":{}}}",
+        jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), verifier_cpus.len(), dev_info,
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,

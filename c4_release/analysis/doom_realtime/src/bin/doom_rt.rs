@@ -42,6 +42,37 @@ fn jstr(s: &str) -> String {
     o
 }
 
+extern "C" {
+    fn sched_setaffinity(pid: i32, cpusetsize: usize, mask: *const u64) -> i32;
+    fn setpriority(which: i32, who: u32, prio: i32) -> i32;
+    fn syscall(n: i64, ...) -> i64;
+}
+fn set_affinity(cpus: &[usize]) -> bool {
+    let mut m = [0u64; 16];
+    for &c in cpus {
+        m[c / 64] |= 1u64 << (c % 64);
+    }
+    unsafe { sched_setaffinity(0, std::mem::size_of_val(&m), m.as_ptr()) == 0 }
+}
+/// nice the calling thread (Linux: setpriority(PRIO_PROCESS, tid))
+fn nice_thread(n: i32) -> bool {
+    unsafe {
+        let tid = syscall(186 /* SYS_gettid x86_64 */) as u32;
+        setpriority(0, tid, n) == 0
+    }
+}
+fn parse_cpus(s: &str) -> Vec<usize> {
+    let mut v = Vec::new();
+    for part in s.split(',') {
+        if let Some((a, b)) = part.split_once('-') {
+            v.extend(a.parse::<usize>().unwrap()..=b.parse::<usize>().unwrap());
+        } else if !part.is_empty() {
+            v.push(part.parse().unwrap());
+        }
+    }
+    v
+}
+
 fn loadavg() -> String {
     std::fs::read_to_string("/proc/loadavg").unwrap_or_default().trim().to_string()
 }
@@ -74,6 +105,11 @@ fn main() {
     let inflight: usize = arg(&args, "inflight", &(2 * workers + 2).to_string()).parse().unwrap();
     let apply_mode = arg(&args, "apply", "composed");
     let quiet = args.contains_key("quiet");
+    // scheduling knobs (task: diagnose the in-pipeline draft slowdown)
+    let pin_draft: Option<usize> = args.get("pin-draft").map(|x| x.parse().unwrap());
+    let nice_verifiers: i32 = arg(&args, "nice-verifiers", "0").parse().unwrap();
+    let verifier_cpus: Vec<usize> = args.get("verifier-cpus").map(|x| parse_cpus(x)).unwrap_or_default();
+    let ext_cache = args.contains_key("ext-cache");
     let img_path = args.get("img").cloned().unwrap_or_else(|| {
         if mode == "title" {
             format!("{here}/../web_canonical/web/doom_title.c4img")
@@ -221,7 +257,14 @@ fn main() {
         let rec = rec_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
+        let vc = verifier_cpus.clone();
         std::thread::spawn(move || {
+            if nice_verifiers != 0 {
+                nice_thread(nice_verifiers);
+            }
+            if !vc.is_empty() {
+                set_affinity(&vc);
+            }
             let img = load_c4img(&img_b).unwrap();
             let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
             drop(img_b);
@@ -250,9 +293,13 @@ fn main() {
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
         std::thread::spawn(move || {
+            if let Some(c) = pin_draft {
+                set_affinity(&[c]);
+            }
             let img = load_c4img(&img_b).unwrap();
             let mut d = Draft::new(prog, &img, files, log);
             d.aot = aot;
+            d.ext_cache = ext_cache;
             let mut drafted = 0u64;
             loop {
                 if tok_rx.recv().is_err() {
@@ -423,14 +470,14 @@ fn main() {
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()));
     let out = format!(
-        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"rawDeltaBytes\":{},\"composedBytes\":{},\"textTail\":{},\"host\":{}}}",
+        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"textTail\":{},\"host\":{}}}",
         jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
         fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()),
         title_line, stdout_sha.starts_with("f2a03561"), halt_verified, accepted == 97552051,
-        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, verify_s, orch_s, raw_delta_bytes, composed_bytes,
+        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, verify_s, orch_s, drafted as f64 / draft_s.max(1e-9), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), nice_verifiers, verifier_cpus.len(), ext_cache, raw_delta_bytes, composed_bytes,
         jstr(&scanner.text_tail.chars().rev().take(600).collect::<Vec<_>>().into_iter().rev().collect::<String>()), host
     );
     println!("{out}");

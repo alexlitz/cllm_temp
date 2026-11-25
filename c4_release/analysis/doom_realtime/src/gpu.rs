@@ -370,12 +370,14 @@ impl GpuVerifier {
                     let w = 4 * (base - 1);
                     [r.states[w] as f64, r.states[w + 1] as f64, r.states[w + 2] as f64, r.states[w + 3] as f64]
                 };
-                lanes.push(LaneIn { seed, st_off: (so + base) as u64, len: l as u32, d_lo: dof + r.d_off[i] as u32, d_hi: dof + r.d_off[i + 1] as u32, pad: cpu as u32 });
+                lanes.push(LaneIn { seed, st_off: if cpu { 0 } else { (so + base) as u64 }, len: l as u32, d_lo: dof + r.d_off[i] as u32, d_hi: dof + r.d_off[i + 1] as u32, pad: cpu as u32 });
                 base += l;
             }
             d_addr.extend_from_slice(&r.d_addr);
             d_val.extend_from_slice(&r.d_val);
-            nsteps += r.n;
+            if !cpu {
+                nsteps += r.n; // CPU-verified rounds' proposals are not staged
+            }
             kept.push((ri, r, cpu));
         }
         if lanes.len() > self.cfg.max_lanes || nsteps > self.cfg.max_steps || d_addr.len() > self.cfg.max_d {
@@ -392,8 +394,8 @@ impl GpuVerifier {
                     let b = (r.n * 16) as u64;
                     if !*cpu {
                         ok2 &= (lib.stage)(slot as i32, 1, off, r.states.as_ptr() as *const c_void, b) == 0;
+                        off += b;
                     }
-                    off += b;
                 }
                 ok2 &= (lib.stage)(slot as i32, 2, 0, d_addr.as_ptr() as *const c_void, (4 * d_addr.len()) as u64) == 0;
                 ok2 &= (lib.stage)(slot as i32, 3, 0, d_val.as_ptr() as *const c_void, d_val.len() as u64) == 0;
