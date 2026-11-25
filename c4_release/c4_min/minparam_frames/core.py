@@ -349,8 +349,11 @@ class Runner:
                 lc = []
                 for hd in layer["heads"]:
                     dk, dv = hd["K"].shape[0], hd["V"].shape[0]
-                    lc.append(dict(K=np.zeros((cap, dk), self.dt), V=np.zeros((cap, dv), self.dt),
-                                   flag_rows=[], cam={}))
+                    if mode == "dense":
+                        lc.append(dict(K=np.zeros((cap, dk), self.dt),
+                                       V=np.zeros((cap, dv), self.dt)))
+                    else:   # fast: only support rows are kept (others weigh exactly 0)
+                        lc.append(dict(rows=[], Ks=[], Vs=[], cam={}))
                 self.cache.append(lc)
             else:
                 self.cache.append(None)
@@ -362,6 +365,8 @@ class Runner:
             if lc is None:
                 continue
             for c in lc:
+                if "K" not in c:
+                    continue
                 K = np.zeros((new, c["K"].shape[1]), self.dt); K[:self.cap] = c["K"]; c["K"] = K
                 V = np.zeros((new, c["V"].shape[1]), self.dt); V[:self.cap] = c["V"]; c["V"] = V
         p = np.zeros(new, self.dt); p[:self.cap] = self.pos; self.pos = p
@@ -391,16 +396,16 @@ class Runner:
                     h = hd["h"]
                     k = kall[hd["ks"]]
                     v = vall[hd["vs"]]
-                    c["K"][r] = k
-                    c["V"][r] = v
-                    if fast and h.support in ("flag", "cam") and k[h.flag_dim] != 0:
+                    if not fast:
+                        c["K"][r] = k
+                        c["V"][r] = v
+                    elif k[h.flag_dim] != 0:
                         if k[h.flag_dim] != 1:
                             raise AssertionError(f"{h.name}: support flag {k[h.flag_dim]} != 1")
-                        if h.support == "flag":
-                            c["flag_rows"].append(r)
-                        else:
+                        c["rows"].append(r); c["Ks"].append(k.copy()); c["Vs"].append(v.copy())
+                        if h.support == "cam":
                             key = tuple(k[list(h.cam_dims)].tolist())
-                            c["cam"].setdefault(key, []).append(r)
+                            c["cam"].setdefault(key, []).append(len(c["rows"]) - 1)
                     if h.step and fast:
                         if step_row is None:
                             step_row = self._is_step(x)
@@ -409,18 +414,20 @@ class Runner:
                     if qall is None:
                         qall = layer["Q"] @ x + layer["qb"]
                     q = qall[hd["qs"]]
-                    if not fast or h.support == "dense":
+                    if not fast:
                         K = c["K"][:r + 1]; V = c["V"][:r + 1]; P = self.pos[:r + 1]
                     else:
                         if h.support == "flag":
-                            idx = c["flag_rows"]
+                            sel = range(len(c["rows"]))
                         else:
                             qa = q[list(h.cam_qdims)] * dt(h.cam_qscale)
-                            idx = c["cam"].get(tuple(qa.tolist()), [])
-                        if not idx:
+                            sel = c["cam"].get(tuple(qa.tolist()), [])
+                        if not len(sel):
                             continue          # softmax1: only the sink -> output exactly 0
-                        idx = self._window(idx, h, c)
-                        K = c["K"][idx]; V = c["V"][idx]; P = self.pos[idx]
+                        sel = self._window(sel, h, c)
+                        K = np.stack([c["Ks"][i] for i in sel])
+                        V = np.stack([c["Vs"][i] for i in sel])
+                        P = np.array([c["rows"][i] for i in sel], dtype=dt)
                     logits = K @ q - hd["rho"] * (dt(r) - P)
                     m = max(dt(0.0), logits.max())
                     e = np.exp(logits - m)
@@ -467,14 +474,14 @@ class Runner:
         content term that is 0 on the support); a row more than WINDOW/rho positions
         behind the latest support row trails it by > 800 logits and its exp()
         underflows to exactly 0.0 in both float64 and float32."""
+        rows = c["rows"]
         if h.rho > 0 and len(idx) > 1:
-            last = idx[-1]
-            lim = last - int(800.0 / float(h.rho)) - 1
-            lo = bisect.bisect_left(idx, lim)
-            sel = idx[lo:]
-        else:
-            sel = idx
-        return np.asarray(sel)
+            lim = rows[idx[-1]] - int(800.0 / float(h.rho)) - 1
+            lo = len(idx) - 1
+            while lo > 0 and rows[idx[lo - 1]] >= lim:
+                lo -= 1
+            return list(idx[lo:])
+        return list(idx)
 
     def _is_step(self, x) -> bool:
         return self.step_idx is not None and x[self.step_idx] != 0
