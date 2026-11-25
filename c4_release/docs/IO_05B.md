@@ -216,7 +216,35 @@ Proposed FEATURE_MATRIX text (0.5B column, I/O row):
 > input rows; one re-prefill per request.
 
 
-## 5. Files
+## 5. Interface for other branches (self-host: `feat/05b-selfhost-paging`)
+
+* **Weights.** Call `autonomous_qwen05b_io.build_io("neural" | "tool")`. It returns the vm
+  (`vm.model`, `vm.io`), built on the unchanged v2 builder. Sparse exports come from
+  `analysis/io_05b/build_export.py <mode>`.
+* **Compiling.** Call `io05b_link.compile_io(src, mode, argv=None)`. It returns:
+  * `code`: isa.Instr list, already linked;
+  * `data`: the bytes of the data-segment rows;
+  * `input_tokens`: the T_IB rows;
+  * `symbols`.
+
+  printf/read/open/close/getchar/putchar may be used freely. In neural mode, `read(0, buf, n)`
+  returns the bytes delivered so far (at least 1), requesting more at a boundary, and 0 at EOF.
+  This matches the compiler's slurp loop.
+* **Prompt.** `build_prompt_io(code, input_tokens + io05b_link.stdin_tokens(stdin_bytes,
+  eof=True))`. The input section is at most 1,024 rows in total.
+* **argv / the compiler ABI.** Pass `compile_io(..., argv=[b"prog", ...])`; a `main` with
+  parameters gets `[b"prog"]` by default.
+  * The data rows are zero-padded to cover every compiler32 global slot (4·len(data)).
+  * After the padding come the argv strings, then the word-aligned pointer array with a NULL
+    terminator.
+  * `code[0]` becomes `JMP` to an appended stub `IMM argc; PSH; IMM argv; PSH; JSR main;
+    ADJ 2; HALT`.
+  * The stack stays the 0.5B's SP_INIT = 0x10000, below the data.
+* **Running.** `io05b_run.run_io(engine, code, mode, input_tokens, stdin_blocks=...,
+  tool_runner=..., compact_tokens=...)` is the host loop: re-prefill on TOOL_CALL plus
+  R1–R4 compaction. `io05b_run.reference(...)` is the matching reference VM.
+
+## 6. Files
 
 * `c4_min/autonomous_qwen05b_io.py` — the wrapper (`build_io`, token ids, `build_prompt_io`).
 * `c4_min/io05b_oracle.py` — the reference VM and token serialiser.

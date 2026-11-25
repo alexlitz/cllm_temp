@@ -64,13 +64,34 @@ def libc_source(mode: str, user_src: str) -> str:
     return head + "".join(secs[n] for n in want)
 
 
-def compile_io(user_src: str, mode: str = "neural", link_libc=None):
-    """-> dict(code, data, input_tokens (data rows), symbols, sites)."""
+def compile_io(user_src: str, mode: str = "neural", link_libc=None, argv=None):
+    """-> dict(code, data, input_tokens (data rows), symbols, sites).
+
+    ``argv`` (list of bytes) or a ``main`` with parameters: the c4 compiler ABI's main(argc, argv).
+    compiler32 places globals up to 0x10000 + 4*len(data), so the data rows are zero-padded to
+    that length (the zeros ARE the globals' initial values), then the argv strings, then the
+    word-aligned pointer array (argv[argc] = 0).  code[0] (JSR main) becomes JMP to an appended
+    start stub ``IMM argc; PSH; IMM argv; PSH; JSR main; ADJ 2; HALT``.  No address moves."""
     assert mode in IO.MODES
     uses_io = link_libc if link_libc is not None else bool(re.search(
         r"\b(printf|getchar|putchar|read|open|close)\s*\(", user_src))
     src = user_src + ("\n" + libc_source(mode, user_src) if uses_io else "")
     words, data, comp = _compile(src)
+    main_params = comp.function_param_counts.get('main', 0)
+    if argv is None and main_params:
+        argv = [b"prog"]
+    argv_ptr = None
+    if argv is not None:
+        data = list(data) + [0] * (3 * len(data) + 4)          # cover every global slot
+        ptrs = []
+        for a_ in argv:
+            ptrs.append(0x10000 + len(data))
+            data += list(a_) + [0]
+        while len(data) % 4:
+            data.append(0)
+        argv_ptr = 0x10000 + len(data)
+        for p_ in ptrs + [0]:
+            data += [(p_ >> (8 * j)) & 255 for j in range(4)]
     n = len(words)
     code = ABI.tag_syscalls([int(w) & 255 for w in words], [int(w) >> 8 for w in words], n)
     code = [I(i.op, i.imm) for i in code]
@@ -123,7 +144,13 @@ def compile_io(user_src: str, mode: str = "neural", link_libc=None):
         hits = [k for k in range(n) if code[k].op == isa.IMM and code[k].imm == DLEN_MAGIC]
         assert len(hits) == 1, hits
         code[hits[0]] = I(isa.IMM, len(data))
-    return dict(code=code, data=data, input_tokens=IO.data_tokens(data), symbols=sym,
+    if argv is not None:
+        assert code[0].op == isa.JSR and code[0].imm == sym["main"]
+        start = len(code)
+        code += [I(isa.IMM, len(argv)), I(isa.PSH, 0), I(isa.IMM, argv_ptr), I(isa.PSH, 0),
+                 I(isa.JSR, sym["main"]), I(isa.ADJ, 2), I(isa.HALT, 0)]
+        code[0] = I(isa.JMP, start)
+    return dict(argv=argv, argv_ptr=argv_ptr, code=code, data=data, input_tokens=IO.data_tokens(data), symbols=sym,
                 sites=sites, stubs={str(k): v for k, v in stubs.items()}, uses_io=uses_io)
 
 

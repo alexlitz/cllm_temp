@@ -41,7 +41,7 @@ def asm_programs():
     }
 
 
-def gcc_run(src, stdin, files):
+def gcc_run(src, stdin, files, argv=None):
     """compile with gcc and run in a temp dir (files written there); returns (stdout, exit) or None."""
     with tempfile.TemporaryDirectory() as d:
         c = Path(d) / 'p.c'
@@ -52,7 +52,7 @@ def gcc_run(src, stdin, files):
             return dict(error=r.stderr.decode()[-400:])
         for name, data in (files or {}).items():
             (Path(d) / name).write_bytes(data)
-        p = subprocess.run([str(exe)], input=stdin or b'', capture_output=True, cwd=d, timeout=20)
+        p = subprocess.run([str(exe)] + [x.decode() for x in (argv or [b''])[1:]], input=stdin or b'', capture_output=True, cwd=d, timeout=20)
         return dict(stdout=p.stdout, exit=p.returncode & 255)
 
 
@@ -67,7 +67,7 @@ def cases(mode, sets):
                                 blocks=e.get('blocks', []), runner=({}, b'') if mode == 'tool' else None, gcc=None))
             continue
         for name, e in PG.SETS[sname].items():
-            lk = LK.compile_io(e['src'], mode)
+            lk = LK.compile_io(e['src'], mode, argv=e.get('argv'))
             stdin = e.get('stdin', b'')
             if mode == 'neural':
                 blocks = e.get('blocks') or [stdin]
@@ -78,7 +78,7 @@ def cases(mode, sets):
                 inp, rest = lk['input_tokens'], []
                 runner = (e.get('files'), stdin)
             out.append(dict(name=name, set=sname, code=lk['code'], input=inp, blocks=rest, runner=runner,
-                            src=e['src'], stdin=stdin, files=e.get('files'), sites=lk['sites']))
+                            src=e['src'], stdin=stdin, files=e.get('files'), sites=lk['sites'], argv=e.get('argv')))
     return out
 
 
@@ -142,7 +142,7 @@ def main():
                    termination=run['termination'], replay_inconsistent=run['replay_inconsistent'][:5],
                    seconds=round(run['seconds'], 1))
         if c.get('src'):
-            g = gcc_run(c['src'], c.get('stdin'), c.get('files'))
+            g = gcc_run(c['src'], c.get('stdin'), c.get('files'), c.get('argv'))
             row['gcc'] = dict(stdout_equal=g.get('stdout') == ref_out, exit_equal=g.get('exit') == (ref['exit'] & 255),
                               error=g.get('error'))
         row['pass'] = bool(row['exact'] and row['stdout_equals_reference'] and row['requests_equal']

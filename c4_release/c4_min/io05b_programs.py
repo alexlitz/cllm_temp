@@ -77,4 +77,10 @@ TOOL = {
   printf("%d\\n", n); return n; }''', stdin=b"abc"),
 }
 
-SETS = {"print": PRINT, "stdin": STDIN, "tool": TOOL}
+ARGV = {
+    "argv_echo": dict(src='''int main(int argc, char **argv) { int i; i = 1;
+  while (i < argc) { printf("%s;", argv[i]); i = i + 1; }
+  return argc; }''', argv=[b"prog", b"ab", b"c d"]),
+}
+
+SETS = {"print": PRINT, "stdin": STDIN, "tool": TOOL, "argv": ARGV}
