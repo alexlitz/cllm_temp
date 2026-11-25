@@ -207,7 +207,11 @@ that takes the base version from `LLMVM_05B_VERSION` and writes the exports to
   asserts passing. That includes the ADRB / G_MEME reader checks, which touch the memory CAM
   inputs.
 * Gates (lean CPU, every token vs the I/O reference VM, stdout vs reference and gcc):
-  __IOGATES__
+  asm I/O battery (neural build `c4bd9031…`, 935,907 non-zeros): **5/5 lean** and **5/5 on the
+  stock-HF loop**; C `hello` (neural, 16,836 tokens, 1 compaction) **pass**; `tool_hello` (tool
+  build `9869f5f6…`) **pass**, stdout equal to the reference and to gcc. `hello` and `tool_hello` ran
+  on exports built before the −0.0 fix. The lean runner loads only non-zeros, so the arrays it ran
+  are identical to the fixed ones.
 * For the I/O branch (proposed, not applied): replace `EP.build(version=2); assert vm.version == 2`
   with `EP.build(version=version)` (default `EP.DEFAULT_VERSION`). With the package on v3, input
   rows read more than 12k tokens after the prompt also stop hitting the age limit, since stdin
@@ -219,7 +223,32 @@ __PKG__
 
 ## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
-__MATRIX__
+FEATURE_MATRIX, 0.5B column (replaces the v2 "Remaining limit" sentence):
+
+> v3 weights (sha256 664819cd…; v2 8306321d… kept recoverable). The memory CAM's recency lane is
+> re-derived (docs/REBUILD_05B_V3.md). A stored value is now proven readable at **every age up to
+> 32,767 tokens**, at every query position, in both the real and the fp32 any-order tier. The
+> six deep-recursion corpus programs that needed compaction under v1/v2 (rec_fib 727/730/735/741/
+> 746/749) run exact without it. Latest-write-wins is proven for duplicate gaps ≥ 50 tokens
+> (real) / ≥ 7,000 (any order). Gaps of 11–49 tokens remain battery-only, and a proof-model
+> bound shows no recency construction on this head can certify them together with full-horizon
+> reads.
+
+STATUS_MAP, 0.5B section:
+
+> | V3-1 | memcam (a) live hit, every age ≤ pq, every pq < 32,768 | PROVEN EXH `05b-memread-memcam-{real,robust}-{0..7}of8-v3` |
+> | V3-2 | memcam (c) zero read with the END sink | PROVEN (same jobs; sink frontier 434 real / 156 robust ≥ 24) |
+> | V3-3 | memcam (b) latest-wins | PROVEN gap ≥ 50 (real) / ≥ 7,000 (robust); 11–49 BATTERY; certifiable-gap lower bound 29 / 3,277 for any recency (`05b-memread-dupgap-bound-v3`) |
+> | V3-4 | KV eviction on v3 | PROVEN `kvevict05b-*-v3`; store keys no longer age-droppable |
+> | V3-5 | gates | see REBUILD_05B_V3 §5 |
+
+Corrections to existing text (the suffix-LSE bug, §4):
+
+* PROOF_05B_MEMORY_READ_PATH, results table, row "(b) gaps proven on the whole (a) region":
+  robust "≥ 1,400" → "≥ 7,000 (corrected 2026-11-24: the original computation under-counted
+  duplicates older than ~770 tokens; `-v2fix` jobs)".
+* REBUILD_05B_V2 §4 memread bullet: "latest-wins proven for gaps ≥ 70 real / ≥ 1,400 robust" →
+  "≥ 50 real / ≥ 7,000 robust (corrected; see REBUILD_05B_V3 §4)".
 
 ## 10. Files and rerun
 
