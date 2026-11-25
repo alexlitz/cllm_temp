@@ -341,6 +341,7 @@ def rmsnorm(C, R, w):
     rhi = 1.0 / np.sqrt(np.maximum(lo, 1e-300)) * (1 + EPS_RS)
     rC = np.where(pow4, 2.0 ** (-k), (rlo + rhi) / 2)
     rR = np.where(pow4, 0.0, up64((rhi - rlo) / 2))
+    rmsnorm.last = (rC.copy(), rR.copy())        # per-row rsqrt box (used by lemma CLR)
     # x * r, then w * (.)
     hC, hR = iv_mul(C, R, rC[:, None] + 0 * C, rR[:, None] + 0 * C)
     wv = w[None, :] + 0 * C
@@ -368,6 +369,7 @@ class CIF:
             # active q-heads = non-zero o_proj column block
             oc = d["o_proj"].cols
             d["heads"] = sorted(set((oc // HD).tolist()))
+            d["clear"] = self._clear_channels(d)
             self.layers.append(d)
         idx, val, shape = raw["model.norm.weight"]
         self.nf = np.zeros(shape[0])
@@ -383,6 +385,28 @@ class CIF:
         r, c = np.nonzero(E)
         self.head = Linear(r * D + c, E[r, c].astype(np.float32), E.shape)
         self.inv_freq = self._hf_inv_freq()
+
+    @staticmethod
+    def _clear_channels(d):
+        """Lemma CLR channels of one layer's FFN: channel c whose down row has exactly one non-zero
+        unit u, with gate row {ONE: g}, g >= 32 a power of two, up row {c: 1} and down[c, u] = -1/g."""
+        dn, gt, up = d["down_proj"], d["gate_proj"], d["up_proj"]
+        Wd = dn.W.tocsr(); Wg = gt.W.tocsr(); Wu = up.W.tocsr()
+        out = []
+        for c in range(Wd.shape[0]):
+            row = Wd[c]
+            if row.nnz != 1:
+                continue
+            u = int(row.indices[0]); w = float(row.data[0])
+            g = Wg[u]; uu = Wu[u]
+            if g.nnz != 1 or int(g.indices[0]) != 0 or uu.nnz != 1 or int(uu.indices[0]) != c or float(uu.data[0]) != 1.0:
+                continue
+            gv = float(g.data[0])
+            if gv >= 32 and np.frexp(gv)[0] == 0.5 and w == -1.0 / gv:
+                # the unit must write nothing else
+                if dn.W.tocsc()[:, u].nnz == 1:
+                    out.append(c)
+        return np.array(out, dtype=np.int64)
 
     @staticmethod
     def _hf_inv_freq():
@@ -603,12 +627,33 @@ class CIF:
                 oC, oR = d["o_proj"](aC, aR, stats)
                 C, R = san(*iv_add(C, R, oC, oR))
             hC, hR = san(*rmsnorm(C, R, d["n2"]))
+            nrC, nrR = rmsnorm.last
+            Cp, Rp = C, R
             gC, gR = d["gate_proj"](hC, hR, stats)
             uC, uR = d["up_proj"](hC, hR, stats)
             sC_, sR_ = san(*iv_silu(*san(gC, gR)))
             mC, mR = san(*iv_mul(sC_, sR_, uC, uR))
             dC, dR = d["down_proj"](mC, mR, stats)
             C, R = san(*iv_add(C, R, dC, dR))
+            cl = d["clear"]
+            if len(cl) and not os.environ.get("CIF_NO_EXACT_CLEAR"):
+                # Lemma CLR (rebuild/05b-order-gaps): channel c's FFN output is the single unit
+                # silu(g)*h_c*(-1/g) with g >= 32 exact (A5: silu = identity) and powers of two, so it is
+                # exactly -h_c; if the row's norm is an exact power-of-two scaling with rsqrt*w_c == 1
+                # (rsqrt box exact, A3 on powers of 4), h_c = x_c exactly (no under/overflow when
+                # |x_c| >= 2^-100 or x_c == 0), and the residual x_c + (-x_c) is exactly 0 in every
+                # execution in F, whatever x_c is.  The gate reads ONE: required exact (1, radius 0) with
+                # rsqrt*w_ONE == 1 as well.  (Tiny |x_c| < 2^-100: |result| <= 2^-100.)
+                ident = ((nrR[:, None] == 0) & (nrC[:, None] * d["n2"][cl][None, :] == 1.0)
+                         & (nrC * d["n2"][0] == 1.0)[:, None] & (Cp[:, 0] == 1.0)[:, None] & (Rp[:, 0] == 0)[:, None])
+                xc, xr = Cp[:, cl], Rp[:, cl]
+                fin = np.isfinite(xc) & np.isfinite(xr)
+                zero = (xc == 0) & (xr == 0)
+                big = (np.abs(xc) - xr) >= 2.0 ** -100
+                Cn = np.where(ident & fin, 0.0, C[:, cl])
+                Rn = np.where(ident & fin, np.where(zero | big, 0.0, 2.0 ** -100), R[:, cl])
+                C[:, cl], R[:, cl] = Cn, Rn
+                stats["clear"] = stats.get("clear", 0) + int((ident & fin).sum())
             if os.environ.get("CIF_TRACE_ROW"):
                 tr_ = int(os.environ["CIF_TRACE_ROW"])
                 ln = int(np.argmax(R[tr_]))
