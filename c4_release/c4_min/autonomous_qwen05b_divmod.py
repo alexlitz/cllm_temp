@@ -379,9 +379,16 @@ def _wire_sign_restore(vm, B, predicate, conj, od, om, mid, one):
     #   VBIT_jj += 8 * NEG * [bits < j not all clear] * (1 - 2 x_j)
     #           = 8*( P(N,~x_j) - P(N,x_j) - P(N,~x_j,~x_<j) + P(N,x_j,~x_<j) )
     # with 0/1 inputs: literal +1 for "= 1", -1 for "= 0"; threshold (#positive) - 1/2.
-    def lit_pred(lits, writes):
+    # The row one-hot and NEG23 carry weight GUARD: on other rows ARITH_BYTE / CMP_STK hold
+    # other values (CPAXB, +-1.5 bits, immediates), whose literal sum is assumed < GUARD - 1/2 (gated runs),
+    # so a unit can only be ON on its own byte row with NEG23 = 1 (where its literals are 0/1).
+    GUARD = 65536.
+
+    def lit_pred(lits, writes, ones):
         pos = sum(1 for v in lits.values() if v > 0)
-        predicate(23, {c: float(v) for c, v in lits.items()}, pos - 0.5, writes)
+        terms = {c: float(v) for c, v in lits.items()}
+        terms.update({c: GUARD for c in ones})
+        predicate(23, terms, GUARD * len(ones) + pos - 0.5, writes)
     for k in range(4):
         row = B.ARITH_ROWS[0] + k
         for jj in range(8):
@@ -393,8 +400,8 @@ def _wire_sign_restore(vm, B, predicate, conj, od, om, mid, one):
             for i in range(j):           # bits below j: this byte's (ARITH_BYTE), lower bytes (LOWB)
                 low[(B.ARITH_BYTE[0] + i - 8 * k) if i >= 8 * k else (lowb + i)] = -1
             vb = B.VBIT[0] + jj
-            base = {row: 1, NEG23_CH: 1}
-            lit_pred({**base, xj: -1}, {vb: 8.})
-            lit_pred({**base, xj: 1}, {vb: -8.})
-            lit_pred({**base, xj: -1, **low}, {vb: -8.})
-            lit_pred({**base, xj: 1, **low}, {vb: 8.})
+            ones = (row, NEG23_CH)
+            lit_pred({xj: -1}, {vb: 8.}, ones)
+            lit_pred({xj: 1}, {vb: -8.}, ones)
+            lit_pred({xj: -1, **low}, {vb: -8.}, ones)
+            lit_pred({xj: 1, **low}, {vb: 8.}, ones)

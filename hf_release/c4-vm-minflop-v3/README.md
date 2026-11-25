@@ -11,6 +11,8 @@ tags:
 
 # llmvm-fp64 — a min-param c4 VM (fp64) that compiles and runs C
 
+> **Version note (v3, prepared 2026-11-25, not uploaded)** *[draft — AI-written, pending review]*: DIV and MOD are now c4.c's **signed** truncating division (previous versions divided the 32-bit words as unsigned). See `CHANGELOG.md`; results in the research repository `docs/SIGNED_DIVMOD.md`. Figures below that were measured on the previous version are not re-stated here; SHA256SUMS is not regenerated for this version.
+
 **Family: min-param** (the hand-built "clever" c4 VM; also called min-flop). **32-bit.**
 
 The **min-param** c4 virtual machine: every weight is placed by hand (no

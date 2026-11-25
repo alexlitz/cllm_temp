@@ -2,6 +2,28 @@
 
 *[draft — AI-written, pending review]*
 
+## Version 3 (prepared 2026-11-25; not uploaded)
+
+**Changed (machine and reference): DIV and MOD are signed.**
+* c4.c computes `*sp++ / a` and `*sp++ % a` on signed ints (`old/c4_original.c:514-515`,
+  `#define int long long`); the compiler has no unsigned type, so every DIV/MOD it emits is a
+  signed int division.  Versions 1-2 divided the two's-complement words as unsigned numbers,
+  so `-7 / 2` gave 2147483644.  Version 3 gives C's truncating result (`-3`, remainder `-1`).
+* Corners: `x / 0 = x % 0 = 0` (unchanged ISA rule); `INT_MIN / -1 = INT_MIN`,
+  `INT_MIN % -1 = 0` (two's-complement wrap; undefined in C).
+* Construction: three cells around the unchanged version-2 log-sink divider
+  (`fp64_whole.signed_divmod_cells`): sign read + magnitude (`sign_magnitude_cell`), the
+  unsigned divider on the magnitudes, sign restore (`sign_restore_cell`, quotient sign =
+  `sign_xor_cell`, remainder sign = dividend's).  The unsigned divider's source is
+  byte-identical to version 2 (DIV64 applies by source hash).
+* References: `isa.sdiv32` / `isa.smod32` in `isa.interpret`, `abi.ref_trace_compiler_abi`,
+  `vm_fullisa` (both reference traces and the base long-division cell).
+* Behaviour change visible to programs: only DIV/MOD with a negative operand.  None of the
+  1,096 corpus programs executes one (scan in the research repository,
+  `analysis/signed_divmod/corpus_semantics_scan.py`).
+* Files: `isa.py`, `abi.py`, `vm_fullisa.py`, `fp64_whole.py`.
+
+
 ## Version 2 (prepared 2026-11-24/25; not uploaded)
 
 **Changed (machine):**

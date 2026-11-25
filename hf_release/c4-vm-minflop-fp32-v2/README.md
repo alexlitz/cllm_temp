@@ -13,6 +13,8 @@ tags:
 
 # llmvm-fp32 — a min-param c4 VM on a pure-fp32 datapath that compiles and runs C
 
+> **Version note (v2, prepared 2026-11-25, not uploaded)** *[draft — AI-written, pending review]*: DIV and MOD are now c4.c's **signed** truncating division (previous versions divided the 32-bit words as unsigned). See `CHANGELOG.md`; results in the research repository `docs/SIGNED_DIVMOD.md`. Figures below that were measured on the previous version are not re-stated here; SHA256SUMS is not regenerated for this version.
+
 **Family: min-param** (the hand-built "clever" c4 VM; also called min-flop). **32-bit.
 fp32 sibling of [`llmvm-fp64`](../c4-vm-minflop).**
 

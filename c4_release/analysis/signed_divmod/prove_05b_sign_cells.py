@@ -8,7 +8,7 @@ Every new unit is a conjunction predicate (the v2 exact-setup cell): gate = g*(s
 literal terms - threshold), up = ONE, down = w/(g/2).  Part S checks that structure on
 every unit read from the weights: each bit literal has gate weight exactly +-g (inputs
 +-1.5: CMP_STK / AZB at L2 and L12) or +-g on a 0/1 input (L23), each one-hot "ones" term
-exactly 1.5g (L2/L12) or g (L23), and the bias puts the threshold exactly 1/2 (in input
+exactly 1.5g (L2/L12) or GUARD*g = 65536g (L23 row one-hot and NEG23), and the bias puts the threshold exactly 1/2 (in input
 units) below the all-literals-hold maximum, so the gate is exactly +g/2 when all hold and
 <= -g/2 otherwise -- the ON/OFF values of the existing exact-step argument (silu(g/2)
 exact; OFF gates exact zeros at this g, A5).  The unit then contributes exactly w*[all
@@ -96,7 +96,7 @@ def as_predicate(u, gain, bitch, onech, onew):
     if onew == 1.5:                           # +-1.5 literals: max = 1.5*(n_ones + n_lits)
         top = 1.5 * (len(ones) + len(lits))
     else:                                     # 0/1 inputs: max = #positive literals + #ones
-        top = len(ones) + sum(1 for v in lits.values() if v > 0)
+        top = onew * len(ones) + sum(1 for v in lits.values() if v > 0)
     assert bias == -gain * (top - 0.5), (idx, bias, top)
     assert len(up) == 1 and list(up.values())[0] == 1.0, (idx, up)
     eff = {c: w * gain / 2 for c, w in dn.items()}
@@ -304,7 +304,7 @@ def part_l23(vm, kmax):
     us = [u for u in units_of(vm, 23, vb)]
     rows = {B.ARITH_ROWS[0] + k for k in range(4)}
     bitch = set(range(ab, ab + 8)) | set(range(lowb, lowb + 24))
-    preds = [as_predicate(u, gain, bitch, rows | {DM.NEG23_CH}, 1.0) for u in us]
+    preds = [as_predicate(u, gain, bitch, rows | {DM.NEG23_CH}, 65536.0) for u in us]
     effs = [p[2] for p in preds]
     out = []
     for k in range(kmax + 1):
