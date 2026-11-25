@@ -34,9 +34,13 @@ from c4_min import fast_qwen05b as FQ
 
 HD, NKV, NL, GROUP, HALF = FQ.HD, FQ.NKV, FQ.NL, FQ.GROUP, FQ.HD // 2
 FRAME = 35
-DEFAULT_POLICY = Path(__file__).resolve().parents[1] / 'analysis/kv_evict_05b/results/policy.json'
-# classes matched with a per-lane tolerance (any kernel / device, e.g. the package's dense GPU loop)
+# Default: classes matched with a per-lane tolerance (1e-6 rel + 1e-4 abs, charged in the proof slack).
+# Needed on every path: past position ~28,380 the L1 prompt-only heads' dead queries carry 1e-7 / 1e-24
+# residues that no short capture contains, and other kernels/devices differ in the last bits.
 DEFAULT_POLICY_TOL = Path(__file__).resolve().parents[1] / 'analysis/kv_evict_05b/results/policy_tol.json'
+DEFAULT_POLICY = DEFAULT_POLICY_TOL
+# bit-exact class matching (lean CPU runner only; fail-stops on the >28k residues)
+EXACT_POLICY = Path(__file__).resolve().parents[1] / 'analysis/kv_evict_05b/results/policy.json'
 
 
 class EvictionMonitorError(RuntimeError):
