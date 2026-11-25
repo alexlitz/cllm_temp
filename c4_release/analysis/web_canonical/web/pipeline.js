@@ -119,6 +119,23 @@ export class Pipeline {
     if (t.done) t.round = r;
   }
 
+  // last-writer-wins composition of a round's byte deltas (exactly sequential application)
+  _dedup(dAddr, dVal) {
+    if (!this._st) { this._st = new Array(65536).fill(null); this._gen = 0; }
+    const st = this._st, gen = ++this._gen, n = dAddr.length;
+    const ua = new Uint32Array(n), uv = new Uint8Array(n);
+    let m = 0;
+    for (let k = n - 1; k >= 0; k--) {
+      const a = dAddr[k], p = a >>> 16;
+      let s = st[p];
+      if (s === null) { s = new Int32Array(65536); st[p] = s; }
+      if (s[a & 0xffff] === gen) continue;
+      s[a & 0xffff] = gen;
+      ua[m] = a; uv[m] = dVal[k]; m++;
+    }
+    return { a: ua.subarray(0, m), v: uv.subarray(0, m) };
+  }
+
   _onMsg(w, m) {
     if (m.type === "ready") { w._ready(); return; }
     if (m.type === "need") {
@@ -144,9 +161,14 @@ export class Pipeline {
         this.drafted += L;
         if (rd.halted) this.draftHalted = true;
         const wi = r % this.vers.length;
-        for (let i = 0; i < this.vers.length; i++) {
-          if (i === wi) continue;
-          this.vers[i].postMessage({ type: "apply", r, round: { dAddr: rd.dAddr, dVal: rd.dVal } });
+        if (this.vers.length > 1) {
+          // the other verifiers only need base_{next round} = base (+) D_0 (+) ... (+) D_{S-1};
+          // computed HERE (trusted) from the claimed segment deltas: last write per address
+          const u = this._dedup(rd.dAddr, rd.dVal);
+          for (let i = 0; i < this.vers.length; i++) {
+            if (i === wi) continue;
+            this.vers[i].postMessage({ type: "apply", r, round: { dAddr: u.a.slice(), dVal: u.v.slice() } });
+          }
         }
         const tr = [rd.states.buffer, rd.dAddr.buffer, rd.dVal.buffer, rd.dOff.buffer, rd.segLen.buffer];
         for (const o of rd.outs) tr.push(o.buffer);

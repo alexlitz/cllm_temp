@@ -23,20 +23,20 @@
  "frames": [],
  "framesEqualCommitted": 0,
  "framesWithCommitted": 0,
- "wallS": 1.512,
- "pipelineWallS": 0.883471006,
- "acceptedStepsPerS": 1706143.14421542,
- "draftCpuS": 0.6872879620000004,
+ "wallS": 1.374,
+ "pipelineWallS": 0.8992316079999999,
+ "acceptedStepsPerS": 1676240.0104601306,
+ "draftCpuS": 0.6993403990000001,
  "textTail": "DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
  "host": {
   "node": "v26.1.0",
   "cpus": 64,
   "loadavg": [
-   120.63,
-   137.97,
-   128.29
+   114.23,
+   119.59,
+   122.98
   ],
-  "time": "2026-11-25T00:23:43.075Z"
+  "time": "2026-11-25T00:30:36.821Z"
  },
  "titleLineSha256": [],
  "titleGate": {
