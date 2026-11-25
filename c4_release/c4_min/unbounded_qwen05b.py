@@ -103,6 +103,7 @@ class BoundedVM:
         self.tokens = []
         self.latest = {}                            # byte address -> row id of its latest key
         self.key_addr = {}                          # registered key row -> byte address
+        self.input_start = self.seed0
         self._register_input_rows(prompt)
         self.dead_keys = set()
         self.frames_done = 0
@@ -119,6 +120,7 @@ class BoundedVM:
         if io is None:
             return
         start = 1 + N_ANCHORS + 8 * len(self.code)
+        self.input_start = start
         for i, t in enumerate(prompt[start:self.seed0]):
             if io.T_IB0 <= t < io.T_IB0 + 256:
                 a = io.IN_BASE + i
@@ -273,6 +275,8 @@ class BoundedVM:
                     keep |= (r >= 1) & (r <= N_ANCHORS)
                 elif L == 2:
                     keep |= np.isin(r, self.entry_rows)
+                elif (L, g) == (0, 0) and getattr(self, 'in_prefill', False):
+                    keep |= (r >= self.input_start) & (r < self.seed0)      # the I/O input counter
                 elif (L, g) == (22, 1):
                     # a superseded store key goes even inside the tail; the latest key of every byte stays
                     keep = (keep & ~np.isin(r, self._dead_array())) | np.isin(r, live)
@@ -362,6 +366,20 @@ class BoundedVM:
         """Prefill, then evict once before frame 1: BOS (the prompt rows' park target) and every prompt
         row outside the policy go, so frame 1's dead queries park on the seed's T_SEED rows and its
         selectors see only the tail, exactly like every later frame."""
+        ch = getattr(self, 'prefill_chunk', 0)
+        if ch and len(prompt) > ch and not self.jump:
+            # chunked prefill with eviction between chunks (prompts longer than the readout's
+            # 900k-age suppression bound, or simply too long to attend all at once): prompt rows
+            # then see only the tail, the policy's kept rows and (L0 g0) the input section.
+            self.in_prefill = True
+            for s0 in range(0, len(prompt) - 1, ch):
+                piece = prompt[s0:min(len(prompt) - 1, s0 + ch)]
+                self.forward(piece)
+                if self.evict_on:
+                    self.evict()
+            self.in_prefill = False
+            out = [self.forward(prompt[-1:])]
+            return out
         if self.jump:
             self.forward(prompt[:self.seed0])
             self.evict(late=True)
