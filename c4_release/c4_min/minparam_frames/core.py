@@ -593,6 +593,8 @@ class Runner:
                 assert self.evict_log or n == self.n, "rollback with eviction needs evict_log"
                 while self.log and self.log[-1][0] >= cut:
                     j, li, hi, key, e = self.log.pop()
+                    if e[0] >= cut:
+                        continue                  # the evicted row itself is rolled back
                     c = self.cache[li][hi]
                     b = c["ents"] if key is None else c["cam"].setdefault(key, [])
                     pos = bisect.bisect_left([x[0] for x in b], e[0])
