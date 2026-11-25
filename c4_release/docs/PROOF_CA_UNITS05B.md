@@ -96,8 +96,8 @@ computed-V heads: L6 h11 (A_BITS/B_BITS), L23 h0–3 (ARITH_BITS) and L1 h9/L2 h
 | dead | For queries whose enable is off: the output is within 1e-6 of 0 for every position ≤ P_DEAD. |
 
 Results (job `ca-units05b-selector-all-r3`; hypotheses N and H_Q(2e-5); the numbers are
-from the identical local run `results/selector_local_r3.json`, to be confirmed by the queue
-verdict):
+from the queue run, PROVEN in 101 s; the local run `results/selector_local_r3.json` gives
+identical counts):
 
 Per head family, counting roles (query configuration × query role, over frames 1/3 and
 records 1/3). The last column gives the dead-query horizon as P_DEAD (output within 1e-6 of
