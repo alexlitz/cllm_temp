@@ -822,6 +822,12 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
     if op.startswith("DIVDISPATCH_"):
         base = op.split("_", 1)[1]
         g, sp = claims_common(model, W, base, None, expect_ax=False, fp32=fp32)
+        stk = [x for x in g if isinstance(x, tuple)]
+        g = [x for x in g if not isinstance(x, tuple)]
+        if stk:
+            r = stk_claims(spec, model, inp, W, ex, sp, stk, fp32, timeout, extra, div)
+            if r["verdict"] != "proven":
+                return r
         g += [model.get(f"AXN_{h}") == model.get(f"{base}_{h}") for h in ("lo", "hi")]
         for c in g:
             v, m = prove(c, ex, timeout)
