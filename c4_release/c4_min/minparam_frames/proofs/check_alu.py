@@ -298,7 +298,14 @@ def setup(spec, fp32, op):
     nb = {f: [f"NB_{f}_{j}" for j in range(4)] for f in regs + ["MA", "MV"]}
     targets = [l for f in nb for l in nb[f]] + ["STORE", "HALT_NEXT"] + \
               [f"BP4_b{j}" for j in range(4)]
-    units, free = S.slice_units(spec, targets, stop=set() if fp32 else {"Q0"})
+    stop = set() if fp32 else {"Q0"}
+    if fp32 and DIV_CUT[0]:
+        # exactness pass for fp32 DIV/MOD: the division rounds and assembly are checked in
+        # check_div32 (which proves DIV/MOD lanes are 16-bit halves); cut the slice there
+        stop |= {"DIV_lo", "DIV_hi", "MOD_lo", "MOD_hi"}
+        for l in stop:
+            inp[l] = z3.ToReal(I(l, 0, 65535))
+    units, free = S.slice_units(spec, targets, stop=stop)
     for l in free:
         if l not in inp:
             inp[l] = z3.Real(f"free_{l}")
@@ -361,6 +368,7 @@ def check_exactness(spec, fp32, mant, rlim, timeout):
 
 
 CHECK_EXACT = [True]
+DIV_CUT = [False]
 
 
 def satisfiable(cons, timeout=60):
@@ -504,10 +512,14 @@ def check_op(spec, op, fp32, mant, rlim, timeout):
     inp, W, cons, units, gran, div = setup(spec, fp32, op)
     if not satisfiable(cons):
         return dict(verdict="unknown", why="assumptions not satisfiable (vacuous)")
-    if CHECK_EXACT[0] and not (op in ("DIV", "MOD") and fp32):
+    if CHECK_EXACT[0]:
         cases = list(range(32)) if op in ("SHL", "SHR") else [None]
         for case in cases:
-            r = check_op_exactness(spec, fp32, op, mant, rlim, timeout, case)
+            DIV_CUT[0] = op in ("DIV", "MOD") and fp32
+            try:
+                r = check_op_exactness(spec, fp32, op, mant, rlim, timeout, case)
+            finally:
+                DIV_CUT[0] = False
             if r["verdict"] != "proven":
                 r["case"] = case
                 return r
