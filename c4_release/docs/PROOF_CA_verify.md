@@ -34,6 +34,8 @@ being `CleverVM.step` is S3/R2/R5 plus code reading (PROOF_FASTPATH_SOUNDNESS §
 fp32 the lane datapath equality (`Fp32Adapter` vs `Fp32LimbFullISAVM.step`) is still only
 BATTERY (84,908 corpus steps), so the composition holds for fp32 only modulo that.
 
+| V5 | **Defect: the I/O hybrid returned unverified output.** `io_hybrid.run_io` runs every draft stretch's I/O step with the package executor while packing, before verification, on the draft's pre-state and memory. It then returned the executor's whole stdout. Draft: honest, except that the memory at the 3rd printf has the loop variable 2 changed to 3. | Shipped code from git `e825890a`, printf loop, fp64 CPU. | **REFUTED** (`ca-verify-io-stdout-cex`, queued; in-session the result is `REFUTED`). The run stops at `C3_end_memory_at_io` with 2 I/O steps accepted, but the returned stdout is `0\n1\n3\n` (honest: `0\n1\n2\n`). The existing IO1/IO2 adversarial rows already show it: 0 and 1 accepted I/O steps, but 3 lines of stdout. Scope: the self-host gate is not affected, because it requires `halted_verified`, where every I/O step is accepted. **Fixed**: `run_io` records the stdout length after each I/O step and returns only the output of accepted I/O steps (`0\n1\n` here; the honest run is unchanged). |
+
 **I/O hybrid (`io_hybrid.py`).** It uses its own stretch counter j, so V1 does not apply
 there. Its induction is V2's with an executor step between blocks: C3-END ties the memory
 at the I/O op, and C0″ ties the next block to the executor's output. The executor is the
