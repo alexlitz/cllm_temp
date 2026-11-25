@@ -163,11 +163,55 @@ __GATES__
 
 ## 6. KV eviction on v3
 
-__KVEVICT__
+The eviction policies are generated from real forwards and depend on the weights. They were
+regenerated for v3 (`analysis/kv_evict_05b/results/policy_v3.json`, `policy_tol_v3.json`; queue
+jobs `kvevict05b-v3-generate-policy-{exact,tol}`) and proven again:
+
+| job | verdict |
+|---|---|
+| `kvevict05b-dominance-policy-exact-v3` | PROVEN (152 s) |
+| `kvevict05b-dominance-policy-tol-v3` | PROVEN (147 s) |
+| `kvevict05b-policy-code-exact-v3`, `-tol-v3` | PROVEN |
+| `kvevict05b-compose-lean-v3` | PROVEN (weight-independent; re-run in this tree) |
+| `kvevict05b-softmax-underflow-cpu` | not re-run: weight-independent (an fp32 exp/softmax fact) |
+
+What changed in the tables (only L22 g1 = the memory CAM; every other group's table is the same
+function of identical weights):
+
+| L22 g1 class | v2 | v3 |
+|---|---|---|
+| store keys (rows 6–9, 30–33), TAIL rule | droppable from age **12,070** (the age limit, proven from above) | **never droppable by age within 32,767**: a live store key is never provably dead |
+| store keys, PAIR rule (superseded by a newer same-address key) | gap ≥ 136 | gap ≥ 162 |
+| sinks (rows 33/34) | 144 | 149 |
+| plain rows | 70 | 70 |
+
+So on v3 eviction can no longer drop old, un-superseded store keys. That is exactly the
+correctness change: under v2 those entries had weight exactly 0 *because* the read was broken.
+Measured (lean CPU, drop mode, `policy_tol_v3.json`, every token vs reference):
+
+* `rec_fib` id 727 **without compaction**, 26,137 positions: exact, 0 monitor stops.
+  * v2 could not run it this way: wrong at token 16,086.
+  * End-of-run cache: 2.72 M floats with eviction against 13.36 M plain (4.9×). v2's long loops
+    reached ~10× because their old store keys were provably dead.
+* Mask mode + hidden-state bit check against plain decoding on `base:func`, `base:si_li` and
+  `src:loop_sum:3`: 3/3 bit-identical and exact.
 
 ## 7. I/O wrapper
 
-__IO__
+`feat/05b-io` hard-codes `EP.build(version=2)`. I checked it on a throwaway detached worktree
+(`~/c4_wt/io-v3-check`): feat/05b-io merged with this branch, plus a two-line, local-only change
+that takes the base version from `LLMVM_05B_VERSION` and writes the exports to
+`~/c4_runs/v3_memhead/io05b`. Nothing was committed to feat/05b-io.
+
+* `build_io('neural')` and `build_io('tool')` build on v3 with all of the wrapper's structure
+  asserts passing. That includes the ADRB / G_MEME reader checks, which touch the memory CAM
+  inputs.
+* Gates (lean CPU, every token vs the I/O reference VM, stdout vs reference and gcc):
+  __IOGATES__
+* For the I/O branch (proposed, not applied): replace `EP.build(version=2); assert vm.version == 2`
+  with `EP.build(version=version)` (default `EP.DEFAULT_VERSION`). With the package on v3, input
+  rows read more than 12k tokens after the prompt also stop hitting the age limit, since stdin
+  rows are prompt-position store keys.
 
 ## 8. Package
 
@@ -179,4 +223,30 @@ __MATRIX__
 
 ## 10. Files and rerun
 
-__FILES__
+* `c4_min/autonomous_qwen05b_v3_fixes.py`: `derive_memcam_v3` (the derivation in §2) and
+  `apply_memcam_recency_v3` (asserts v2 structure, patches 16 entries, asserts no −0.0).
+* `c4_min/autonomous_qwen05b_divmod_endpark.py`: `build(version=3)`; `LLMVM_05B_VERSION` default
+  switch (research tree only).
+* `analysis/rebuild_05b_v3/build_v3.py`: build + hash + sparse export.
+* `analysis/rebuild_05b_v3/dupgap_bound.py`: §4 lower bound.
+* `analysis/proof_05b_memread/prove_memcam.py`: (b) suffix-LSE fix.
+* `analysis/proof_05b_memread/extract_weights.py`: honours `LLMVM_05B_VERSION`.
+* `analysis/proof_05b_step/p05b_model.py`: `LLMVM_05B_PKG_DIR`.
+* `analysis/kv_evict_05b/results/policy_v3.json`, `policy_tol_v3.json`.
+* Outputs:
+  * sparse weights: `~/c4_runs/v3_memhead/v3.sparse.npz` (664819cd);
+  * memread dump: `~/c4_runs/v3_memhead/memread_weights_v3`;
+  * proof outputs: `memread_out{,_v2fix}/`;
+  * gates: `gates/` (status: `python3 ~/c4_runs/v3_memhead/status.py`);
+  * eviction: `kvevict/`;
+  * I/O: `io05b/`;
+  * staged package: `pkg_stage/`.
+
+Rerun (from `c4_release/`):
+```
+PYTHONPATH=. python analysis/rebuild_05b_v3/build_v3.py OUT.sparse.npz
+LLMVM_05B_VERSION=3 PYTHONPATH=. python analysis/proof_05b_memread/extract_weights.py DUMP
+python analysis/proof_05b_memread/prove_memcam.py --weights DUMP --tier real --pq 0:11585 --gaps 1,11,...,7000
+python analysis/rebuild_05b_v3/dupgap_bound.py --weights DUMP
+LLMVM_05B_NPZ=OUT.sparse.npz python -m c4_min.run_v2_program_gate --path lean --max-steps 20000 c1096:727
+```
