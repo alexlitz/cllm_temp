@@ -88,10 +88,10 @@ class Machine:
                 ax = (v - ax) & M
             elif op == isa.MUL:
                 ax = (v * ax) & M
-            elif op == isa.DIV:
-                ax = 0 if ax == 0 else v // ax
-            elif op == isa.MOD:
-                ax = 0 if ax == 0 else v % ax
+            elif op in (isa.DIV, isa.MOD):
+                # unsigned floor (default) or, with LLMVM_SIGNED_DIVMOD=1, c4.c's signed truncation
+                from .byte_memory_oracle_divmod import divmod_word
+                ax = divmod_word(op, v, ax)
             elif op == isa.SHL:
                 ax = 0 if ax >= 32 else (v << ax) & M
             elif op == isa.SHR:
