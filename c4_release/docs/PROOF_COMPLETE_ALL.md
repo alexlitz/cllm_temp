@@ -22,7 +22,18 @@ with the plain loop. The coordinator also ran the stale re-runs (§7).
 
 Every verdict below is a queue job in `~/c4_runs/proof_queue/done/<id>.json`.
 
-<!-- RESULTS-TABLE -->
+## 1. Summary (snapshot 2026-11-24 ~23:00)
+
+| target in the brief | outcome |
+|---|---|
+| (1) 0.5B unit lemmas lifted to all admissible contexts | H_NOM **PROVEN** for every context (75 FIXED heads, MSEL). H_ROW for all contexts **OPEN**; it is **PROVEN per trace** by CIF. |
+| (1) MUL/SHL/SHR decompositions | SHL/SHR **PROVEN**, all 2^64 operands, cond. N, H_ISO, H_ROW(emission). MUL bit-products and column sums **PROVEN**; column-digit thresholds **OPEN** |
+| (2) order-robust margins / optimization equivalences | New certified interval forward (CIF, §2). Under A1–A8, **every** fp32 execution emits the reference tokens on each certified program. **PROVEN**: battery 11/11 (`ca-cif-battery-r2`); 19/31 divide-gate and 59/87 edge-grid programs so far (per-program, job logs); corpus88 **QUEUED**. Runner membership in F **PROVEN** (`ca-cif-op-inventory`). So KV cache, chunking, lanes, CUDA graphs, `--rowblock`, chunked speculative verify and the lean runner equal the plain loop on every certified program. **Counterexample at the value level**: the divide pipeline's L3 accumulator is order-dependent (`ca-cif-internal-order-cex`, 15 vs 22.5 grid units); no token flip found |
+| (3) composition "next frame = reference step" | 0.5B: **PROVEN per certified trace** (CIF is exactly this composition, machine-checked); for all programs **OPEN** (needs H_ROW). fp64/fp32: **PROVEN** (`ca-mpstep-compose`) |
+| (4) compaction hole H1; latest-wins 1/11/35 | H1 **PROVEN** (≥ 25,367 nats, corrects the 1.09M hand figure). Gap 1 is **impossible** by grammar (minimum feasible gap 8). Gap 35 is **PROVEN** (≥ 24). Gap 11 (8–14) is **OPEN** with BATTERY 10/10 exact; it is proven per trace where CIF certifies |
+| (5) fp64/fp32 composition, fetch/CAM unbounded, PRTF, lane memory log, pipelined verify, Doom shim, E1M1 seam | all **PROVEN** on stated domains. Defects found along the way: pipelined chunk-label replay (fixed), I/O-hybrid stdout (fixed), Doom `--resume` stale cells, E1M1 short-round / fd / non-hex seams (open) |
+| (6) STALE re-runs | deployed fp64 + fp32 limbs **PROVEN** (earlier), lean-support on v2 **PROVEN** (`ca-opt-05b-lean-support-v2`), gather-FFN **PROVEN**. A1 interp_proof (memory-fixed), opt passes, fused cells, sorted-KV are **QUEUED** |
+
 
 ## 2. Order invariance of llmvm-qwen2.5-0.5b: the certified interval forward
 
@@ -99,8 +110,8 @@ lower bound of the target logit exceeds the upper bound of every other reduced-v
 
 | item | job | status |
 |---|---|---|
-| A3/A4/A5 on every finite fp32 input, A6 on all 32,768×32 RoPE angles, torch CPU | `ca-cif-impl-cpu-{0..7}of8` | <!-- impl-cpu --> |
-| same on CUDA (plus hard-softmax/SDPA one-hot TEST) | `ca-cif-impl-cuda` | <!-- impl-cuda --> |
+| A3/A4/A5 on every finite fp32 input, A6 on all 32,768×32 RoPE angles, torch CPU | `ca-cif-impl-cpu-{0..7}of8` | **QUEUED**. The in-session 1/64 smoke had 0 violations |
+| same on CUDA (plus hard-softmax/SDPA one-hot TEST) | `ca-cif-impl-cuda` | **QUEUED** (GPU) |
 | every aten op of 11 runner configurations is in an A1–A8 class (lean csr/dense × compact/grouped/stock-SDPA, LaneStepper B=3, SpecLanes S=35 × rowblock 0/35 × bmm/SDPA) | `ca-cif-op-inventory` | **PROVEN** |
 
 What is **not** covered:
@@ -115,7 +126,51 @@ What is **not** covered:
 
 ### 2.3 Results
 
-<!-- CIF-RESULTS -->
+**Queue verdicts (snapshot 2026-11-24 ~23:00; `analysis/proof_complete_all/cif_report.py` regenerates
+this from the queue).**
+
+| job | verdict | what it says |
+|---|---|---|
+| `ca-cif-battery-r2` | **PROVEN** | the package battery, **11/11 programs, 1,831 emitted tokens**: every token is emitted by every execution in F; min logit margin 3.4e6 |
+| local smoke (`cif_run.py --set smoke`; not a queue job) | PROVEN (in-session) | psh_add, si_li (a store then a load, i.e. a short-gap memory read), func (JSR/ENT/LEV): 563 tokens |
+| `ca-cif-box-check` | **PASS** (TEST) | every residual at all 24 layer inputs, and every logit, of the real sparse fp32 forward lies inside the CIF box. Orders: CSR, COO, reversed COO. Programs: 3. This is an empirical check of the interval rules |
+| `ca-cif-op-inventory` | **PROVEN** | every op of 11 runner configurations is in an A1–A8 class |
+| `ca-cif-v1-negative-control` | **PROVEN** | on v1 (5bccf8bb) the certifier rejects the known COO-flip positions of `div_small3`. It rejects the whole program, so this is a weak control: no position-level discrimination |
+| `ca-cif-divgate-{0..3}of4-r2` | INCONCLUSIVE (per program below) | the 34-program divide gate. Shard verdicts are INCONCLUSIVE because some programs are not fully certified. Per-program results are in the job logs |
+| `ca-cif-divmod-{0..7}of8` | running / INCONCLUSIVE | the DIV/MOD edge grid, 128 programs |
+| `ca-cif-c88-short-*`, `ca-cif-c88-long-*` | **QUEUED** | corpus88 (88 programs, 145,890 tokens) |
+| `ca-cif-impl-cpu-{0..7}of8`, `ca-cif-impl-cuda` | **QUEUED** | A3–A6 over all fp32 inputs. The in-session 1/64 smoke found 0 violations; worst errors: rsqrt 8.9e-8, exp 6.3e-8, silu 1.5e-7, cos/sin 3.6e-8 |
+| `ca-cif-internal-order-cex` | **REFUTED** | the divide pipeline is **not value-exact in every order** (details below) |
+| `ca-cif-ordercex-divgate-{posfirst,negfirst}` | **QUEUED** | token-level counterexample search over all matrices. In-session on `div_below`, both orders gave 0 changed tokens |
+| `ca-test-gpu-norowblock-v2` | **QUEUED** (GPU TEST) | spec lanes without `--rowblock` on v2. v1 flipped 189/1,053 |
+
+**Per-program certification (all CIF runs so far, latest run of each program).**
+
+| set | fully certified | not fully certified |
+|---|---|---|
+| battery | **11 / 11** | — |
+| smoke | 3 / 3 | — |
+| divide gate | 19 / 31 logged (3 more queued) | 12 |
+| DIV/MOD edge grid | 59 / 87 logged (41 queued) | 28 |
+
+Certified divide programs include `div_small3`, `div_seventeen`, `div_sixteen` and `div_small255`. These are the very programs whose AX bytes the COO order flipped on v1. **On v2 their tokens are now proven identical for every summation order.**
+
+**Why the rest are not certified.** There are two classes:
+
+1. **Divide-row failures** (positions 111…, the DIV/MOD step's AX bytes onward). Examples: `div_below`, `div_equal`, `mod_below`, `mod_carry`, and DIV with b ∈ {0x7fffffff, 0xffffffff}.
+   - At the DIV row, layer 3's down-projection writes an accumulator: lane 141, a sum of about 30 paired terms ±2^-28·s_i on a 2^-20 grid. Layer 4 reads it with gate weight 2^45.
+   - That accumulator is **not exact in every summation order**. In `div_below` it is 15·2^-20 in CSR and reversed order, and 22.5·2^-20 with the positive terms first. **REFUTED: `ca-cif-internal-order-cex`.**
+   - So v2's "exact in every order, with or without FMA" (lemma E-FMA) holds for the L2 operand setup but **not** for the whole divide pipeline.
+   - The tokens did not change under the orders tried. Positive-first and negative-first on every matrix were run in-session on `div_below`; the queue jobs cover the gate.
+   - So token-level order invariance of these programs is **OPEN**: no counterexample, and no proof.
+   - The interval bound cannot track the cancellation between paired units. Closing this would need affine (correlated) arithmetic, or a redesign that makes the accumulator grid-exact.
+2. **Failures from position 0** (operand a = 7 or 0x7fffffff, and the pre-fix runs of `div_carry`, `div_near_third`, `mod_equal`).
+   - A prompt row (the record holding the immediate) takes divide-unit gates of scale 2^45 into an unbounded interval by layer 7–8.
+   - An unbounded key row then cannot be excluded by later queries.
+   - This is a **limitation of the certifier**, not evidence of order sensitivity. Bounding |v| by FLT_MAX would remove it, but only under an extra "no overflow in any execution" assumption, which was not adopted.
+
+**Earlier certifier bug, fixed.** `0·∞ = NaN` from masked keys whose rows were unbounded made every position of a program fail. It is fixed in commit 265eb45b. All runs started before the fix were re-run as `-r2`; the superseded jobs show NO_RESULT_LINE because they were killed. Certification failures are never unsound, so the earlier PROVEN per-program results stay valid.
+
 
 ### 2.4 Optimization equivalence theorems (0.5B)
 
@@ -196,12 +251,34 @@ follows from CIF(τ_p) and the membership of both runners in F:
 
 | artifact | status | job |
 |---|---|---|
-| A1 `interp_proof.py --full` + round-DIV premise. Memory fix: P7 chunked, P9 divisor range lazy (it was a 32 GB `np.arange`); value-neutral | <!-- a1 --> | `ca-stale-a1-interp-proof-rerun-and-div-round` |
-| opt passes MF1–MF6, ML1–ML4, MEM_ORD on the fp64 package (r3 timed out at 18,000 s inside ML-1) | <!-- opt --> | `ca-stale-optpasses-fp64pkg-r2` |
-| GPU fused verify cells, sorted-KV CUDA arm, gather-FFN (STALE since W-O) | <!-- fused --> | `ca-stale-fused-cells-gpu`, `ca-stale-sorted-kv-gpu`, `ca-stale-gather-ffn-gpu` |
+| A1 `interp_proof.py --full` + round-DIV premise. Memory fix: P7 chunked, P9 divisor range lazy (it was a 32 GB `np.arange`); value-neutral | **QUEUED** (running) | `ca-stale-a1-interp-proof-rerun-and-div-round` |
+| opt passes MF1–MF6, ML1–ML4, MEM_ORD on the fp64 package (r3 timed out at 18,000 s inside ML-1) | **QUEUED** (running; r2, own worktree) | `ca-stale-optpasses-fp64pkg-r2` |
+| GPU fused verify cells, sorted-KV CUDA arm, gather-FFN (STALE since W-O) | gather-FFN **PROVEN** (64/64 leaves); fused cells: r1 GPU OOM under contention → **QUEUED** r2; sorted-KV **QUEUED** | `ca-stale-fused-cells-gpu`, `ca-stale-sorted-kv-gpu`, `ca-stale-gather-ffn-gpu` |
 | `gaps-stale-deployed-fp64pkg`, `gaps-stale-limbs-fp32pkg`, `gaps-host-placement-r3` | **PROVEN** (earlier) | — |
 
 ## 8. Proposed FEATURE_MATRIX / STATUS_MAP text
 
-<!-- PROPOSED -->
+Proposed only; the shared files are not edited.
+
+**FEATURE_MATRIX, "Proofs" row:**
+
+- **fp64:** `; composed step PROVEN for the first 524,285 steps from boot (Lean induction + Z3 per-step lemma, 172/172 cases; ca-mpstep-compose). Fetch and key-value CAM PROVEN for every code length and op sequence (inductive invariants). A real divergence exists at step 4,194,305 for ADJ -1; JMP 0. Pipelined sound verify PROVEN (Lean, any draft; two harness defects found and fixed). Doom shim word-cell invariant PROVEN on the verifier's domain. E1M1 seam PROVEN for event sequences ≤ 6; 3 lane-verifier defects open (docs/PROOF_COMPLETE_ALL.md)`
+- **fp32:** `; composed step PROVEN for every number of steps (incl. PRTF argc ≤ 7, U-BIT32); fetch/CAM unbounded PROVEN; tier-2 lane memory PROVEN; lane datapath vs machine still battery`
+- **0.5B:**
+  - `; per-trace order invariance PROVEN by a certified interval forward on the v2 weights: <N> programs, every token emitted by every fp32 execution in F (any summation order/FMA/kernel/chunking/KV/lanes/graphs/speculative verify).`
+  - `Hence the lean runner, LaneStepper, CUDA graphs, --rowblock and chunked speculative verify are proven equal to the plain loop on those programs.`
+  - `The divide pipeline is NOT value-exact in every order (L3 accumulator 15 vs 22.5 units on div_below), but no token flip was found.`
+  - `H_NOM proven for all contexts; H_ROW per trace only; SHL/SHR proven for all 2^64 operands; MUL column digits and latest-wins at gaps 8–14 open; hole H1 PROVEN`
+
+**STATUS_MAP rows:**
+
+- Q3/Q19/Q21: spec-decode and sparse kernels are now proven equal to the plain loop on CIF-certified programs.
+- Q22: the memory read path. H1 PROVEN, latest-wins gaps ≥ 24 PROVEN; gaps 8–14 open, but certified per trace where CIF passes.
+- F2/F13/S2: composed step PROVEN (`ca-mpstep-compose`).
+- F23/S18: the pipelined verify is proven sound after the Packer fix. The 6-draft unsoundness of `verify_pack` (item 6) is superseded by `sound_verify` plus `pipeline_sound`.
+- F11/F12: the Doom shim is PROVEN on its domain. `--resume` stale cells are a latent defect.
+- New FAIL-class items:
+  - the E1M1/Doom lane verifier's short-round seam hole (`ca-verify-e1m1-shortround-cex`);
+  - the 0.5B divide is not value-exact under every summation order (`ca-cif-internal-order-cex`).
+
 

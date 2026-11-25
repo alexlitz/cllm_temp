@@ -34,7 +34,8 @@ are unchanged from that file. Maintainer: `proof/complete-all` (detail in `PROOF
 | §591/§600 ADD/SUB columns, §653 log-sink divide, dispatch/commit/fetch one-hots (Nov-13, STALE) | **PROVEN** on the shipped package | `gaps-stale-deployed-fp64pkg` |
 | §593 MUL_LEAN, §555 magic fold, MEM_ORD (Nov-13, STALE) | **QUEUED** (re-run, longer timeout) | `ca-stale-optpasses-fp64pkg-r2` |
 | A1 interp_proof re-run + round-DIV premise | **QUEUED** (memory fix applied) | `ca-stale-a1-interp-proof-rerun-and-div-round` |
-| GPU fused verify cell / sorted-KV CUDA / gather-FFN (STALE) | **QUEUED** (GPU) | `ca-stale-fused-cells-gpu`, `-sorted-kv-gpu`, `-gather-ffn-gpu` |
+| gather-FFN (STALE) | **PROVEN** (64/64 leaves) | `ca-stale-gather-ffn-gpu` |
+| GPU fused verify cell / sorted-KV CUDA (STALE) | **QUEUED** (r1 OOM under GPU contention) | `ca-stale-fused-cells-gpu-r2`, `ca-stale-sorted-kv-gpu` |
 | pipelined sound verify (control + data), any draft | **PROVEN** (Lean, abstract) + **PROVEN** finite 2^14-draft family on the real code; code→model step for arbitrary drafts argued | `ca-verify-pipe-lean`, `ca-verify-pipe-exh` |
 | pipelined `Packer` chunk label | **REFUTED → fixed** (cd336041) | `ca-verify-pipe-label-cex`, regress `ca-verify-pipe-adv-regress-fp64(-r2)` PASS |
 | I/O hybrid returned unaccepted stdout | **REFUTED → fixed** | `ca-verify-io-stdout-cex` |
@@ -82,9 +83,16 @@ are unchanged from that file. Maintainer: `proof/complete-all` (detail in `PROOF
 | compaction invariant (Z3, Lean G0–G6), select-closure, programs ≤ 4 instr. | **PROVEN** | `05b-compaction-*-v2d` |
 | compaction census incl. hole H1 | **PROVEN** (cond. S1/S3/E1) | `05b-compaction-head-census-v2d`, `ca-mem05b-h1-nonkey-margin` |
 | **order invariance / step correctness per trace (CIF)**: every execution in F emits the reference trace | see the CIF rows below | `ca-cif-*` |
-<!-- CIF-LEDGER -->
+| CIF: package battery (11 programs, 1,831 tokens) | **PROVEN** | `ca-cif-battery-r2` |
+| CIF: divide gate / DIV-MOD edge grid | **PROVEN per program** for 19/31 and 59/87 logged programs (job logs; shard verdicts INCONCLUSIVE); the rest not certified (divide-row accumulator, prompt-row interval divergence) | `ca-cif-divgate-*-r2`, `ca-cif-divmod-*` |
+| CIF: corpus88 | **QUEUED** | `ca-cif-c88-*` |
+| CIF implementation assumptions A3–A6 (CPU, CUDA) | **QUEUED** (1/64 smoke: 0 violations) | `ca-cif-impl-*` |
+| CIF interval rules vs real executions (CSR/COO/rev-COO) | PASS (TEST) | `ca-cif-box-check` |
+| divide pipeline value-exact in every summation order | **REFUTED** (L3 lane 141: 15 vs 22.5 units of 2^-20, div_below; tokens unchanged) | `ca-cif-internal-order-cex` |
+| token-level order counterexample on the divide gate | **QUEUED** (posfirst / negfirst, all matrices); in-session `div_below`: none | `ca-cif-ordercex-divgate-*` |
+| GPU spec lanes without `--rowblock` on v2 | **QUEUED** (TEST) | `ca-test-gpu-norowblock-v2` |
 | optimizations: KV cache vs recompute, chunking, CSR/COO/dense, CPU/GPU GEMM shapes, `--rowblock`, LaneStepper lanes, CUDA graphs, chunked speculative verify (SpecLanes), lean runner | **PROVEN for every CIF-certified program** (membership in F: `ca-cif-op-inventory` PROVEN; A3–A6 checked per backend: `ca-cif-impl-*`) | §2.4 of PROOF_COMPLETE_ALL |
-| lean runner skips only exact zeros; dedup head | **STALE**: PROVEN on v1 weights (5bccf8bb). The script pins the v1 npz sha, so a v2 re-run needs its pin updated. The Lean lemmas are weight-independent | `opt-05b-lean-support`, `opt-lean-dedup-argmax` |
+| lean runner skips only exact zeros; dedup head | **PROVEN on v2** | `ca-opt-05b-lean-support-v2`, `opt-lean-dedup-argmax` |
 | LaneStepper lane separation | **PROVEN** (an op-trace property of the runner code; the weights only enter as lane-free tensors) | `opt-05b-lane-separation` |
 | bf16 / fp16 | **UNSOUND** (measured) | PROOF_OPTIMIZATIONS O9 |
 
