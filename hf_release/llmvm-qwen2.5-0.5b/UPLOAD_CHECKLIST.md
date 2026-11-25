@@ -35,6 +35,18 @@ huggingface-cli tag alexlitz/llmvm-qwen2.5-0.5b pre-v2 -m "state before the v2 u
 
 ## 3. Upload
 
+The index (`hf_release/README.md`) records the remote repo as holding a **placeholder**.
+List what is there first:
+
+```bash
+python3 -c "from huggingface_hub import list_repo_files; print(list_repo_files('alexlitz/llmvm-qwen2.5-0.5b'))"
+```
+
+Any remote file that is not in `SHA256SUMS` would survive a plain upload. To make the
+remote an exact mirror of this directory, add `--delete "*"` to the command below. With
+`--delete "*"`, files that are being uploaded are kept and every other remote file is
+removed in the same commit; `.gitattributes` is managed by the Hub.
+
 ```bash
 huggingface-cli upload alexlitz/llmvm-qwen2.5-0.5b . . --repo-type model --private \
     --exclude "UPLOAD_CHECKLIST.md" ".gitignore" "__pycache__/*" "*/__pycache__/*" "*/*/__pycache__/*" "*.pyc" ".pytest_cache/*" \
