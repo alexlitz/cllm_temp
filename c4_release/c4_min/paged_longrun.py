@@ -351,7 +351,7 @@ class LeanEngine:
         SAME computation (prefill rebuilds from scratch; advance restores the KV length)."""
         import torch
         for attempt in range(1000):
-            T0 = self.vm.T
+            T0 = getattr(self.vm, "T", 0)
             try:
                 return fn()
             except torch.OutOfMemoryError:
