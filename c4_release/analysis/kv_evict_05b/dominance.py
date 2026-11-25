@@ -99,15 +99,22 @@ def score_curve(q, k, theta, deltas):
     return SF2 * (A @ c - B @ s)
 
 
-def slack(qn, kn, etab, nlanes, eq=0.0, ek=0.0):
+EPS_REL = 0.0     # runtime class match: every pre-RoPE lane within EPS_REL*|class lane| + EPS_ABS
+EPS_ABS = 0.0     # (0, 0 = bit-exact classes, the lean CPU runner; > 0 for other kernels / devices)
+
+
+def slack(qn, kn, etab, nlanes):
     """upper bound on |fp32 score - float64 score_curve| in nats, any summation order.
-    qn, kn: per-pair norms (bounds) of q and k; etab: per-pair table error;
-    eq, ek: per-lane absolute deviation allowed by the runtime checks."""
+    qn, kn: per-pair norms (bounds) of q and k; etab: per-pair table error.  Includes the deviation the
+    runtime class match admits (EPS_REL, EPS_ABS per lane, both sides)."""
     rot = 4.0 * etab + 12 * U                              # both sides' table + rope/scale rounding
     dot = 1.01 * nlanes * U                                # gamma_n of the cached-lane dot product
-    base = np.sum(qn * kn * (rot + dot + rot * dot))
-    dev = math.sqrt(2) * (eq * np.sum(kn) * 2 + ek * np.sum(qn) * 2) + 4 * HD * eq * ek
-    return SF2 * (base + dev * (1 + rot.max() + dot))
+    dq = EPS_REL * qn + math.sqrt(2) * EPS_ABS             # per-pair deviation of q / k from the class
+    dk = EPS_REL * kn + math.sqrt(2) * EPS_ABS
+    qn2, kn2 = qn + dq, kn + dk
+    base = np.sum(qn2 * kn2 * (rot + dot + rot * dot))
+    dev = np.sum(dq * kn + qn * dk + dq * dk)
+    return SF2 * (base + dev)
 
 
 # ----------------------------------------------------------------------------- tables
@@ -190,6 +197,21 @@ def build_tables(vm, captures):
                     ci = qidx[kk]
                     qn[ci] = np.maximum(qn[ci], pair_norms(c))
                     qo.setdefault((p - plen) % FRAME, set()).add(ci)
+    return tabs
+
+
+CN_REL, CN_ABS = 2.0 ** -16, 1e-6   # stored content-norm bounds = observed max * (1 + CN_REL) + CN_ABS
+
+
+def inflate_norms(tabs):
+    """Content-lane norms vary with the address phasor (rounding); the tables store the observed maximum
+    inflated by CN_REL/CN_ABS.  The analysis uses the stored bound and the runtime monitor enforces
+    exactly the stored bound."""
+    for tb in tabs.values():
+        tb.kcontent_norm = [np.where(np.asarray(v) > 0, np.asarray(v) * (1 + CN_REL) + CN_ABS, 0.0)
+                            for v in tb.kcontent_norm]
+        tb.qcontent_norm = {h: [np.where(np.asarray(v) > 0, np.asarray(v) * (1 + CN_REL) + CN_ABS, 0.0)
+                                for v in vs] for h, vs in tb.qcontent_norm.items()}
     return tabs
 
 

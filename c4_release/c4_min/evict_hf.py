@@ -28,7 +28,8 @@ HD, HALF, FRAME = 64, 32, 35
 
 
 class EvictingCache(DynamicCache):
-    def __init__(self, model, policy=E.DEFAULT_POLICY, every=120, monitor=True):
+    def __init__(self, model, policy=None, every=120, monitor=True):
+        policy = policy or E.DEFAULT_POLICY_TOL
         super().__init__()
         cfg = model.config
         assert cfg._attn_implementation == 'sdpa', 'eviction path needs sdpa (no materialised mask)'
@@ -39,7 +40,8 @@ class EvictingCache(DynamicCache):
         self.pol = {}
         for key, d in P['groups'].items():
             pair = P.get('pair_L22g1') if key == '22,1' else None
-            self.pol[tuple(map(int, key.split(',')))] = E.GroupPolicy(key, d, P['T_REQ'], P['A_MIN'], P['HMAX'], pair)
+            self.pol[tuple(map(int, key.split(',')))] = E.GroupPolicy(key, d, P['T_REQ'], P['A_MIN'], P['HMAX'], pair,
+                                                                      P.get('EPS_REL', 0.0), P.get('EPS_ABS', 0.0))
         # heads that write output: o_proj column block non-zero
         self.out_heads = []
         for L, layer in enumerate(model.model.layers):
@@ -92,6 +94,10 @@ class EvictingCache(DynamicCache):
                     o = (p - self.plen) % FRAME
                     if self.monitor and (c < 0 or c not in gp.koff.get(o, ())):
                         raise E.EvictionMonitorError(f'key L{layer_idx}g{g} pos {p}: class {c} not in table')
+                    if self.monitor:
+                        cn = E._pair_norms(np.where(E.CMASK, kpre[i, g], 0).astype(np.float64))
+                        if np.any(cn > gp.kcn[c]):
+                            raise E.EvictionMonitorError(f'key L{layer_idx}g{g} pos {p}: content norm out of table')
                     cl[i] = c
                 else:
                     cl[i] = -2
@@ -110,13 +116,11 @@ class EvictingCache(DynamicCache):
             gp = self.pol.get((L, h // self.group))
             if gp is None:
                 continue
-            nc = q[h].astype(np.float32) + np.float32(0.0)
-            nc[E.CMASK] = 0
-            ci = gp.qidx.get(h, {}).get(nc.tobytes(), -1)
+            ci = gp.qclass(h, q[h]) if h in gp.qmat else -1
             if ci < 0 or ci not in gp.qoff[h].get(off, ()):
                 raise E.EvictionMonitorError(f'query L{L}h{h} pos {t}: class {ci} not in table')
             cn = E._pair_norms(np.where(E.CMASK, q[h], 0).astype(np.float64))
-            if np.any(cn > gp.qcn[h][ci] * (1 + 1e-6) + 1e-9):
+            if np.any(cn > gp.qcn[h][ci]):
                 raise E.EvictionMonitorError(f'query L{L}h{h} pos {t}: content norm out of table')
             if h in gp.prompt_heads:
                 # H_P: the best prompt (instruction-key) score of a fetch head >= prompt_lb (+1 nat for the
@@ -173,7 +177,7 @@ class EvictingCache(DynamicCache):
         return [int(l.keys.shape[2]) if l.is_initialized else 0 for l in self.layers]
 
 
-def run_ar_evict(model, prompt_ids, max_new_tokens, halt, policy=E.DEFAULT_POLICY, every=120, monitor=True):
+def run_ar_evict(model, prompt_ids, max_new_tokens, halt, policy=None, every=120, monitor=True):
     """The literal greedy loop with an EvictingCache.  Returns (emitted, cache)."""
     cache = EvictingCache(model, policy=policy, every=every, monitor=monitor)
     dev = next(model.parameters()).device

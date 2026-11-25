@@ -67,11 +67,14 @@ def main():
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--gmax', type=int, default=4096)
     ap.add_argument('--save-tables', type=Path)
+    ap.add_argument('--eps-rel', type=float, default=0.0)
+    ap.add_argument('--eps-abs', type=float, default=0.0)
     ap.add_argument('--check', type=Path, default=None,
                     help='recompute everything and require equality with this policy file (proof mode)')
     ap.add_argument('--groups', nargs='*', default=None, help='only these "L,g" groups')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
+    Dm.EPS_REL, Dm.EPS_ABS = a.eps_rel, a.eps_abs
     t0 = time.time()
     A, V = C.FQ.load_A()
     vm = C.FQ.LeanVM()
@@ -79,7 +82,7 @@ def main():
     caps = run_captures(vm, A, V, progs, a.max_steps, a.max_tokens)
     print(f'captures: {len(caps)} programs, {sum(c[4] for c in caps)} tokens, '
           f'teacher-forced exact {sum(c[3] for c in caps)}/{len(caps)}, {time.time()-t0:.0f}s', flush=True)
-    tabs = Dm.build_tables(vm, [(c[1], c[2]) for c in caps])
+    tabs = Dm.inflate_norms(Dm.build_tables(vm, [(c[1], c[2]) for c in caps]))
     del caps
     if a.save_tables:
         import pickle
@@ -87,6 +90,7 @@ def main():
     theta = Dm.inv_freq_f32()
     etab = Dm.table_error(theta)
     report = dict(weights=vm.info, programs=[p[0] for p in progs], T_REQ=Dm.T_REQ, A_MIN=Dm.A_MIN,
+                  EPS_REL=Dm.EPS_REL, EPS_ABS=Dm.EPS_ABS,
                   HMAX=Dm.HMAX, etab=etab.tolist(), groups={})
     for (L, g), tb in sorted(tabs.items()):
         if a.groups is not None and f'{L},{g}' not in a.groups:
@@ -146,8 +150,8 @@ def check(report, path, secs):
     probs = []
     if ref['weights'] != report['weights']:
         probs.append('weights differ')
-    for k in ('T_REQ', 'A_MIN', 'HMAX', 'programs'):
-        if ref[k] != report[k]:
+    for k in ('T_REQ', 'A_MIN', 'HMAX', 'programs', 'EPS_REL', 'EPS_ABS'):
+        if ref.get(k, 0.0) != report[k]:
             probs.append(f'{k} differs')
     if set(ref['groups']) != set(report['groups']):
         probs.append('group set differs')

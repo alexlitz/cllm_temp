@@ -43,12 +43,46 @@ def mutate(ev, kind):
             gp.pair = None
 
 
+def run_longrun_one(vm, A, V, e, a, policy):
+    """eviction (any mode, incl. off) composed with frame-selection compaction (run_longrun)."""
+    from c4_min import autonomous_longrun as LR
+    prompt, expected, ref = FQ.draft(A, V, e['code'], a.max_steps)
+    row = dict(id=e['id'], desc=e.get('desc'), prompt_tokens=len(prompt), steps=len(ref['trace']),
+               tokens=len(expected), status=ref['status'], longrun=True)
+    if ref['status'] != 'halted':
+        row['skipped'] = 'not halted'
+        return row
+    ev = E.EvictVM(vm, policy=policy, mode=a.mode, every=a.every, monitor=not a.no_monitor)
+    model = E.EvictAsHF(ev, len(prompt))
+    err = None
+    t0 = time.perf_counter()
+    try:
+        run = LR.run_longrun(A, model, e['code'], max_frames=len(ref['trace']) + 8,
+                             compact_tokens=a.compact_tokens, compact_every=a.compact_every or None)
+        emitted = run.emitted
+    except E.EvictionMonitorError as exc:
+        err, run, emitted = str(exc), None, []
+    dt = time.perf_counter() - t0
+    bad = FQ.first_diff(emitted, expected) if err is None else len(emitted)
+    row.update(emitted=len(emitted), exact=(bad is None and err is None), first_bad_token=bad, monitor_error=err,
+               bitcheck_first_diff='not run', seconds=dt, tokens_per_s=len(emitted) / dt if dt else None,
+               evictions=ev.stats['evictions'], dropped=ev.stats['dropped'],
+               compactions=run.compactions if run else None, max_context=run.max_context if run else None,
+               termination=run.termination if run else 'monitor', cache_floats_max_live=int(model.max_live),
+               cache_floats_live=None, cache_floats_plain=None)
+    return row
+
+
 def run_one(vm, A, V, e, a, policy):
+    if a.longrun:
+        return run_longrun_one(vm, A, V, e, a, policy)
     prompt, expected, ref = FQ.draft(A, V, e['code'], a.max_steps)
     row = dict(id=e['id'], desc=e.get('desc'), prompt_tokens=len(prompt), steps=len(ref['trace']),
                tokens=len(expected), status=ref['status'])
     if ref['status'] != 'halted' or len(prompt) + len(expected) > 32768:
         row['skipped'] = 'not halted' if ref['status'] != 'halted' else 'beyond 32768 positions'
+        return row
+    if a.no_run:
         return row
     ev = E.EvictVM(vm, policy=policy, mode=a.mode, every=a.every, monitor=not a.no_monitor,
                    log_sizes=True)
@@ -62,11 +96,15 @@ def run_one(vm, A, V, e, a, policy):
         ev.reset(len(prompt))
         if ref_vm:
             ref_vm.reset(len(prompt))
-        nxt = ev.forward(prompt)
+        nxt = ev.prefill(prompt)
         if ref_vm:
-            r = ref_vm.forward(prompt)
+            r = ref_vm.prefill(prompt)
         out.append(nxt)
+        timeline = [(len(prompt), 0.0, 0)]
         while len(out) < limit and nxt != A.T_HALT:
+            if len(out) % 1000 == 0:
+                timeline.append((len(prompt) + len(out), time.perf_counter() - t0,
+                                 sum(ev.live(k) * (ev.K[k].shape[2] + ev.V[k].shape[2]) for k in ev.K)))
             nxt = ev.forward([nxt])
             if ref_vm:
                 r = ref_vm.forward([out[-1]])
@@ -75,6 +113,7 @@ def run_one(vm, A, V, e, a, policy):
             out.append(nxt)
     except E.EvictionMonitorError as exc:
         err = str(exc)
+        timeline = locals().get('timeline', [])
     dt = time.perf_counter() - t0
     bad = FQ.first_diff(out, expected) if err is None else len(out)
     sizes = ev.stats['sizes']
@@ -89,7 +128,8 @@ def run_one(vm, A, V, e, a, policy):
                dropped=ev.stats['dropped'], final_positions=full,
                final_live={f'{k[0]},{k[1]}': final[k] for k in ev.K},
                cache_floats_live=int(live_floats), cache_floats_plain=int(full_floats),
-               size_trace=[(t, sum(v[k] * dims[k] for k in v)) for t, v in sizes[::max(1, len(sizes) // 40)]])
+               size_trace=[(t, sum(v[k] * dims[k] for k in v)) for t, v in sizes[::max(1, len(sizes) // 40)]],
+               timeline=timeline)
     return row
 
 
@@ -111,6 +151,11 @@ def main():
     ap.add_argument('--threads', type=int, default=1)
     ap.add_argument('--device', default='cpu')
     ap.add_argument('--output', type=Path)
+    ap.add_argument('--no-run', action='store_true', help='list only')
+    ap.add_argument('--longrun', action='store_true', help='compose with frame-selection compaction')
+    ap.add_argument('--compact-tokens', type=int, default=9000)
+    ap.add_argument('--compact-every', type=int, default=0)
+    ap.add_argument('--min-total', type=int, default=0, help='only programs with prompt+trace > this')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     A, V = FQ.load_A()
@@ -123,6 +168,9 @@ def main():
         ents.append(dict(id=s, desc=s, code=G.program(s, A, V)))
     if a.ids:
         ents = [e for e in ents if str(e['id']) in set(a.ids)]
+    if a.min_total:
+        ents = [e for e in ents if (lambda d: len(d[0]) + len(d[1]))(FQ.draft(A, V, e['code'], a.max_steps))
+                > a.min_total]
     if a.max_tokens or a.min_tokens:
         keep = []
         for e in ents:
@@ -139,11 +187,14 @@ def main():
     for e in ents:
         row = run_one(vm, A, V, e, a, a.policy)
         rep['rows'].append(row)
-        print(json.dumps({k: v for k, v in row.items() if k not in ('size_trace', 'final_live')}), flush=True)
+        print(json.dumps({k: v for k, v in row.items() if k not in ('size_trace', 'final_live', 'timeline')}),
+              flush=True)
         if a.output:
             a.output.parent.mkdir(parents=True, exist_ok=True)
             a.output.write_text(json.dumps(rep))
     rows = [r for r in rep['rows'] if 'skipped' not in r]
+    for r in rows:
+        r.setdefault('bitcheck_first_diff', 'not run')
     rep['summary'] = dict(programs=len(rows), exact=sum(r['exact'] for r in rows),
                           skipped=len(rep['rows']) - len(rows),
                           tokens=sum(r['emitted'] for r in rows),

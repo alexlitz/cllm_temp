@@ -35,6 +35,8 @@ from c4_min import fast_qwen05b as FQ
 HD, NKV, NL, GROUP, HALF = FQ.HD, FQ.NKV, FQ.NL, FQ.GROUP, FQ.HD // 2
 FRAME = 35
 DEFAULT_POLICY = Path(__file__).resolve().parents[1] / 'analysis/kv_evict_05b/results/policy.json'
+# classes matched with a per-lane tolerance (any kernel / device, e.g. the package's dense GPU loop)
+DEFAULT_POLICY_TOL = Path(__file__).resolve().parents[1] / 'analysis/kv_evict_05b/results/policy_tol.json'
 
 
 class EvictionMonitorError(RuntimeError):
@@ -56,8 +58,11 @@ def _pair_norms(v):
 
 
 class GroupPolicy:
-    def __init__(self, key, d, T_REQ, A_MIN, HMAX, pair=None):
+    def __init__(self, key, d, T_REQ, A_MIN, HMAX, pair=None, eps_rel=0.0, eps_abs=0.0):
         tb = d['table']
+        self.eps_rel, self.eps_abs = eps_rel, eps_abs
+        self.kmat = np.asarray(tb['kclasses'], np.float32)
+        self.qmat = {int(h): np.asarray(vs, np.float32) for h, vs in tb['qclasses'].items()}
         self.L, self.g = map(int, key.split(','))
         self.heads = tb['heads']
         self.kclasses = [np.asarray(v, np.float32) for v in tb['kclasses']]
@@ -96,10 +101,20 @@ class GroupPolicy:
                 for v in self.qcn[h]:
                     self.rq = np.maximum(self.rq, v)
 
-    def kclass(self, kpre):
-        nc = kpre.astype(np.float32) + np.float32(0.0)
+    def _match(self, mat, idx, v):
+        nc = v.astype(np.float32) + np.float32(0.0)
         nc[CMASK] = 0
-        return self.kidx.get(nc.tobytes(), -1)
+        if self.eps_rel == 0.0 and self.eps_abs == 0.0:
+            return idx.get(nc.tobytes(), -1)                 # bit-exact classes
+        ok = np.all(np.abs(nc[None] - mat) <= self.eps_rel * np.abs(mat) + self.eps_abs, axis=1)
+        hit = np.nonzero(ok)[0]
+        return int(hit[0]) if len(hit) else -1
+
+    def kclass(self, kpre):
+        return self._match(self.kmat, self.kidx, kpre)
+
+    def qclass(self, h, qpre):
+        return self._match(self.qmat[h], self.qidx[h], qpre)
 
 
 def group_drops(gp, pos, cls, alive, t, content_fn):
@@ -173,8 +188,8 @@ class EvictVM:
                 if groups is not None and key not in groups:
                     continue
                 pair = P.get('pair_L22g1') if key == '22,1' else None
-                self.pol[tuple(map(int, key.split(',')))] = GroupPolicy(key, d, P['T_REQ'], P['A_MIN'], P['HMAX'],
-                                                                         pair)
+                self.pol[tuple(map(int, key.split(',')))] = GroupPolicy(
+                    key, d, P['T_REQ'], P['A_MIN'], P['HMAX'], pair, P.get('EPS_REL', 0.0), P.get('EPS_ABS', 0.0))
         self.stats = dict(evictions=0, dropped=0, monitor_checks=0, sizes=[])
 
     # --------------------------------------------------------------- cache
@@ -264,7 +279,7 @@ class EvictVM:
                                 raise EvictionMonitorError(f'key L{L}g{g} pos {p} off {o}: class {c} not in table')
                             if self.monitor and c >= 0:
                                 cn = _pair_norms(np.where(CMASK, kp[i], 0).astype(np.float64))
-                                if np.any(cn > gp.kcn[c] * (1 + 1e-6) + 1e-9):
+                                if np.any(cn > gp.kcn[c]):
                                     raise EvictionMonitorError(f'key L{L}g{g} pos {p}: content norm out of table')
                             self.cls[key][n + i] = c
                         else:
@@ -278,13 +293,11 @@ class EvictVM:
                         gp = self.pol.get((L, hh // GROUP))
                         if gp is None:
                             continue
-                        nc = qp[hi].astype(np.float32) + np.float32(0.0)
-                        nc[CMASK] = 0
-                        ci = gp.qidx.get(hh, {}).get(nc.tobytes(), -1)
+                        ci = gp.qclass(hh, qp[hi]) if hh in gp.qmat else -1
                         if ci < 0 or ci not in gp.qoff[hh].get(off, ()):
                             raise EvictionMonitorError(f'query L{L}h{hh} pos {t0} off {off}: class {ci} not in table')
                         cn = _pair_norms(np.where(CMASK, qp[hi], 0).astype(np.float64))
-                        if np.any(cn > gp.qcn[hh][ci] * (1 + 1e-6) + 1e-9):
+                        if np.any(cn > gp.qcn[hh][ci]):
                             raise EvictionMonitorError(f'query L{L}h{hh} pos {t0}: content norm out of table')
                         self.stats['monitor_checks'] += 1
                 a = vm._z(1, S, nh, HD)
@@ -298,7 +311,8 @@ class EvictVM:
                     qg = (q.index_select(1, members).index_select(-1, kd) * vm.sf)
                     sc = torch.bmm(Kg, qg.reshape(1, m * S, -1).transpose(1, 2))       # [1,T1,m*S]
                     if S > 1:
-                        assert t0 == 0
+                        # chunked prefill on a fresh cache: slots == positions (nothing dropped yet)
+                        assert not self.dropped_any[key] and T1 == t0 + S
                         causal = ~torch.ones(S, T1, dtype=torch.bool, device=vm.device).tril(T1 - S)
                         sc = sc.masked_fill(causal.t().repeat(1, m)[None], float('-inf'))
                     if self.mode == 'mask' and self.dropped_any[key]:
@@ -377,12 +391,56 @@ class EvictVM:
         return K, kd[cl]
 
     # --------------------------------------------------------------- loop
+    def prefill(self, ids, chunk=512):
+        nxt = None
+        for i in range(0, len(ids), chunk):
+            nxt = self.forward(ids[i:i + chunk])
+        return nxt
+
     def run(self, prompt, max_new, halt):
-        """Greedy loop: prefill the prompt in one forward, then one forward per emitted token."""
+        """Greedy loop: prefill the prompt, then one forward per emitted token."""
         self.reset(len(prompt))
-        nxt = self.forward(prompt)
+        nxt = self.prefill(prompt)
         out = [nxt]
         while len(out) < max_new and nxt != halt:
             nxt = self.forward([nxt])
             out.append(nxt)
         return out
+
+
+class EvictAsHF:
+    """Presents an EvictVM as the `model(input_ids=, past_key_values=, use_cache=True)` object that
+    c4_min.autonomous_longrun.run_longrun drives (frame-selection compaction + re-prefill), so eviction
+    and compaction compose: a new cache object means a fresh prefill of prompt + kept frames (rows past
+    the program prompt are generated-frame rows at their frame offsets); eviction runs between."""
+
+    def __init__(self, ev, plen):
+        self.ev, self.plen = ev, plen
+        self._cache_id = None
+        self._p = torch.zeros(1, device=ev.vm.device)
+        self.max_live = 0
+
+    def parameters(self):
+        yield self._p
+
+    def __call__(self, **kw):
+        return self.forward(**kw)
+
+    def forward(self, input_ids, past_key_values, use_cache):
+        ids = input_ids[0].tolist()
+        if id(past_key_values) != self._cache_id:
+            self._cache_id = id(past_key_values)
+            self.ev.reset(self.plen)
+            nxt = self.ev.prefill(ids)
+        else:
+            nxt = self.ev.forward(ids)
+        self.max_live = max(self.max_live, sum(self.ev.live(k) * (self.ev.K[k].shape[2] + self.ev.V[k].shape[2])
+                                               for k in self.ev.K))
+        logits = torch.zeros(1, 1, nxt + 1)
+        logits[0, -1, nxt] = 1.0
+
+        class _R:
+            pass
+        r = _R()
+        r.logits = logits
+        return r
