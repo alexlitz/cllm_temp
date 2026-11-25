@@ -12,6 +12,14 @@ name = "doom_rt"
 path = "src/bin/doom_rt.rs"
 
 [[bin]]
+name = "doom_gpu"
+path = "src/bin/doom_gpu.rs"
+
+[[bin]]
+name = "gpu_battery"
+path = "src/bin/gpu_battery.rs"
+
+[[bin]]
 name = "port_battery"
 path = "src/bin/port_battery.rs"
 

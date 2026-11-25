@@ -475,6 +475,16 @@ impl DoomIO {
         self.files.get(name).cloned().ok_or_else(|| IoErr::Error("no such file in the seam state".into()))
     }
 
+    /// the PUTCHAR side effect on the I/O state (shared by dispatch and the GPU verifier's
+    /// host-side replay of the PUTCHAR bytes a GPU lane recorded)
+    pub fn putchar_byte(&mut self, b: u8) -> Result<(), IoErr> {
+        self.stdout.push(b);
+        if let Some(h) = self.host.as_mut() {
+            h.after_output(&[b])?;
+        }
+        Ok(())
+    }
+
     /// FullISACleverVM.step I/O branch: returns the new AX
     pub fn dispatch<M: IoMem>(&mut self, op: i32, ax: f64, imm: f64, sp: f64, mem: &mut M, log: &InputLog) -> Result<f64, IoErr> {
         let mut bad = self.bad;
@@ -590,10 +600,7 @@ impl DoomIO {
             PUTCHAR => {
                 let a0 = arg(mem, bad, 0.0);
                 let b = (a0 as u32 & 0xff) as u8;
-                self.stdout.push(b);
-                if let Some(h) = self.host.as_mut() {
-                    h.after_output(&[b])?;
-                }
+                self.putchar_byte(b)?;
                 Ok(a0)
             }
             GETCHAR => Ok(MASK),

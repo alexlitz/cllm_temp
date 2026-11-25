@@ -1,0 +1,447 @@
+//! Native driver with the GPU verifier: one untrusted draft thread (optionally pinned) + the
+//! trusted orchestrator (C2 seeding, frame scan of VERIFIED stdout, tampers) + one GPU thread
+//! (batches of whole rounds on CUDA lanes; every verdict decided in order by the host side of
+//! src/gpu.rs, NEED_HOST segments on the unchanged CPU verifier).
+//! *[draft -- AI-written, pending review]*
+//!
+//!   doom_gpu --mode e1m1 --frames 12 --aot /tmp/aot_e1m1/libaot_e1m1.so --json out.json
+//!   doom_gpu --mode title --json t.json
+//!   doom_gpu ... --tamper reg@1234567      (negative control: must be REJECTED)
+
+use doom_rt::draft::Draft;
+use doom_rt::gpu::{nvidia_smi_free_mib, wait_for_gpu, GpuCfg, GpuVerifier, Lib};
+use doom_rt::io::{Files, InputLog};
+use doom_rt::json;
+use doom_rt::pipeline::{Scanner, Tamper};
+use doom_rt::program::{load_c4img, translate, translation_bytes};
+use doom_rt::sha256::sha256_hex;
+use doom_rt::verifier::{Res, Verifier};
+use doom_rt::Round;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{channel, sync_channel};
+use std::sync::Arc;
+use std::time::Instant;
+
+enum Up {
+    Round(Round, f64),
+    DraftEnd(Option<String>),
+    Results(Vec<(usize, Res)>),
+    GpuErr(String),
+}
+
+fn arg(args: &HashMap<String, String>, k: &str, d: &str) -> String {
+    args.get(k).cloned().unwrap_or_else(|| d.to_string())
+}
+fn jstr(s: &str) -> String {
+    let mut o = String::new();
+    json::write_str(&mut o, s.as_bytes());
+    o
+}
+fn loadavg() -> String {
+    std::fs::read_to_string("/proc/loadavg").unwrap_or_default().trim().to_string()
+}
+
+extern "C" {
+    fn sched_setaffinity(pid: i32, cpusetsize: usize, mask: *const u64) -> i32;
+}
+fn pin_to(cpu: usize) -> bool {
+    let mut m = [0u64; 16];
+    m[cpu / 64] |= 1u64 << (cpu % 64);
+    unsafe { sched_setaffinity(0, std::mem::size_of_val(&m), m.as_ptr()) == 0 }
+}
+
+fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    let mut args = HashMap::new();
+    let mut i = 1;
+    while i < argv.len() {
+        if let Some(k) = argv[i].strip_prefix("--") {
+            if i + 1 < argv.len() && !argv[i + 1].starts_with("--") {
+                args.insert(k.to_string(), argv[i + 1].clone());
+                i += 2;
+            } else {
+                args.insert(k.to_string(), "1".to_string());
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    let here = env!("CARGO_MANIFEST_DIR");
+    let mode = arg(&args, "mode", "e1m1");
+    let k: usize = arg(&args, "K", "1024").parse().unwrap();
+    let s: usize = arg(&args, "S", "128").parse().unwrap();
+    let cells_all = arg(&args, "cells", "sel") == "all";
+    let max_steps: u64 = args.get("steps").map(|x| x.parse().unwrap()).unwrap_or(u64::MAX);
+    let max_frames: usize = args.get("frames").map(|x| x.parse().unwrap()).unwrap_or(usize::MAX);
+    let batch_steps: usize = arg(&args, "batch-steps", "16777216").parse().unwrap();
+    let min_batch: usize = arg(&args, "min-batch-steps", "2097152").parse().unwrap();
+    let max_lanes: usize = arg(&args, "max-lanes", &(batch_steps / k + 2 * s).to_string()).parse().unwrap();
+    let tbits: i32 = arg(&args, "tbits", "11").parse().unwrap();
+    let block: i32 = arg(&args, "block", "128").parse().unwrap();
+    let max_d: usize = arg(&args, "max-d", "16777216").parse().unwrap();
+    let pin_draft: Option<usize> = args.get("pin-draft").map(|x| x.parse().unwrap());
+    let gpu_pref: Option<i32> = args.get("gpu").and_then(|x| x.parse().ok());
+    let lib_path = arg(&args, "lib", "/tmp/doom_gpu_target/libgpu_verify.so");
+    let quiet = args.contains_key("quiet");
+    let rounds_per_batch = batch_steps.div_ceil(s * k).max(1);
+    let inflight: usize = arg(&args, "inflight", &(3 * rounds_per_batch + 4).to_string()).parse().unwrap();
+    let img_path = args.get("img").cloned().unwrap_or_else(|| {
+        if mode == "title" {
+            format!("{here}/../web_canonical/web/doom_title.c4img")
+        } else {
+            format!("{here}/../browser_webgpu/web/doom_interactive_level32.c4img")
+        }
+    });
+    let wad_path = arg(&args, "wad", &format!("{here}/../browser_webgpu/web/doom1.wad"));
+    let ref_path = arg(&args, "ref", &format!("{here}/../browser_webgpu/web/doom_interactive_level32_ref.json"));
+    let img_bytes = std::fs::read(&img_path).expect("image");
+    let img = load_c4img(&img_bytes).expect("c4img");
+    let prog = Arc::new(translate(&img, mode == "e1m1").expect("translate"));
+    let tsha = sha256_hex(&translation_bytes(&prog));
+    let wad = std::fs::read(&wad_path).expect("wad");
+    let mut fm = HashMap::new();
+    fm.insert(b"doom1.wad".to_vec(), Arc::new(wad));
+    let files: Files = Arc::new(fm);
+    let log = if mode == "e1m1" { InputLog::Script } else { InputLog::None };
+    let want: BTreeMap<usize, String> = if mode == "e1m1" {
+        let r = json::parse(&std::fs::read(&ref_path).expect("ref")).expect("ref json");
+        r.get("frames")
+            .and_then(|f| f.arr())
+            .map(|a| a.iter().filter_map(|f| Some((f.get("frame")?.int()? as usize, String::from_utf8(f.get("sha256")?.str()?.to_vec()).ok()?))).collect())
+            .unwrap_or_default()
+    } else {
+        BTreeMap::new()
+    };
+    let aot = args.get("aot").map(|p| {
+        let a = doom_rt::aot::Aot::load(p).expect("aot");
+        assert_eq!(a.n as usize, prog.n, "AOT library is for a different program");
+        a
+    });
+
+    // ---------------- GPU (wait for free memory) ----------------
+    let cfg = GpuCfg { max_lanes, max_steps: batch_steps + 2 * s * k, max_d, tbits, tcap: (3u32 << tbits) / 4, put_cap: k as u32, block, use_all: cells_all };
+    // device bytes (approx): own tables 10 B/slot/lane, 2 slots x (states 16 B/step + compact puts 5 B/step + deltas 5 B), overlay ~24 B/delta, base
+    let need = (cfg.max_lanes as u64 * (10u64 << tbits) + cfg.max_lanes as u64 * 5 * k as u64 + 2 * (21 * cfg.max_steps as u64 + 5 * max_d as u64) + 30 * max_d as u64 + img.mem_size as u64 + (1 << 28)) >> 20;
+    let smi0 = nvidia_smi_free_mib();
+    let dev = match wait_for_gpu(need + 512, arg(&args, "gpu-wait-s", "7200").parse().unwrap(), gpu_pref) {
+        Some(d) => d,
+        None => {
+            println!("{{\"error\":\"no GPU with {need} MiB free\",\"smi\":{:?}}}", format!("{smi0:?}"));
+            std::process::exit(2);
+        }
+    };
+    let lib = Lib::load(&lib_path).expect("gpu lib");
+    unsafe { (lib.set_device)(dev) };
+    let dev_info = lib.device_info();
+    let t_build = Instant::now();
+
+    // ---------------- threads ----------------
+    let (up_tx, up_rx) = channel::<Up>();
+    let (tok_tx, tok_rx) = sync_channel::<()>(inflight + 1);
+    let (rec_tx, rec_rx) = channel::<Vec<u32>>();
+    for _ in 0..inflight {
+        tok_tx.send(()).unwrap();
+    }
+    let (gtx, grx) = channel::<Vec<(usize, Arc<Round>)>>();
+    let gpu_batches_inflight = Arc::new(AtomicUsize::new(0));
+    let gpu_stats = Arc::new(std::sync::Mutex::new(String::new()));
+    // GPU thread
+    let gpu_handle = {
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        let rec = rec_tx.clone();
+        let gstats = gpu_stats.clone();
+        let cross = args.contains_key("cross-check-base");
+        std::thread::spawn(move || {
+            let img = load_c4img(&img_b).unwrap();
+            let host = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            let mut gv = match GpuVerifier::new(lib, host, cfg) {
+                Ok(g) => g,
+                Err(e) => {
+                    let _ = up.send(Up::GpuErr(e));
+                    return;
+                }
+            };
+            let mut open = true;
+            let mut rejected = false;
+            loop {
+                // keep up to two batches on the GPU
+                while open && gv.in_flight() < 2 {
+                    let got = if gv.in_flight() == 0 {
+                        grx.recv().ok()
+                    } else {
+                        match grx.try_recv() {
+                            Ok(b) => Some(b),
+                            Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                            Err(std::sync::mpsc::TryRecvError::Disconnected) => None,
+                        }
+                    };
+                    match got {
+                        Some(b) => {
+                            if !rejected {
+                                if let Err(e) = gv.submit(b) {
+                                    let _ = up.send(Up::GpuErr(e));
+                                    return;
+                                }
+                            }
+                        }
+                        None => open = false,
+                    }
+                }
+                if gv.in_flight() == 0 {
+                    if open {
+                        continue;
+                    }
+                    break;
+                }
+                match gv.complete_oldest() {
+                    Ok(v) => {
+                        if v.iter().any(|x| x.1.why.is_some() || x.1.prefix < x.1.n) {
+                            rejected = true;
+                        }
+                        for r in gv.done_rounds.drain(..) {
+                            if let Ok(rd) = Arc::try_unwrap(r) {
+                                let _ = rec.send(rd.states);
+                            }
+                        }
+                        if up.send(Up::Results(v)).is_err() {
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = up.send(Up::GpuErr(e));
+                        return;
+                    }
+                }
+            }
+            let mismatch = if cross && !rejected { Some(gv.cross_check_base()) } else { None };
+            let st = &gv.stats;
+            *gstats.lock().unwrap() = format!(
+                "{{\"batches\":{},\"lanes\":{},\"gpuSteps\":{},\"hostFallbackSegs\":{},\"hostFallbackSteps\":{},\"gpuKernelS\":{:.3},\"stageS\":{:.3},\"waitS\":{:.3},\"hostCheckS\":{:.3},\"laneStatus\":{{\"ok\":{},\"c1\":{},\"c4\":{},\"c6\":{},\"c3mem\":{},\"needHost\":{}}},\"baseVsHostMismatchBytes\":{}}}",
+                st.batches, st.lanes, st.gpu_steps, st.host_segs, st.host_steps, st.gpu_ms / 1000.0, st.stage_s, st.wait_s, st.host_check_s,
+                st.host_status[0], st.host_status[1], st.host_status[2], st.host_status[3], st.host_status[4], st.host_status[5],
+                mismatch.map(|m| m.to_string()).unwrap_or("null".into())
+            );
+        })
+    };
+    // draft
+    {
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        std::thread::spawn(move || {
+            if let Some(c) = pin_draft {
+                pin_to(c);
+            }
+            let img = load_c4img(&img_b).unwrap();
+            let mut d = Draft::new(prog, &img, files, log);
+            d.aot = aot;
+            let mut drafted = 0u64;
+            loop {
+                if tok_rx.recv().is_err() {
+                    return;
+                }
+                while let Ok(b) = rec_rx.try_recv() {
+                    if d.pool.len() < 256 {
+                        d.pool.push(b);
+                    }
+                }
+                let t0 = Instant::now();
+                match d.run_round(s, k, max_steps - drafted) {
+                    Ok(r) => {
+                        let dt = t0.elapsed().as_secs_f64();
+                        drafted += r.n as u64;
+                        let end = r.n == 0 || r.halted || drafted >= max_steps;
+                        if up.send(Up::Round(r, dt)).is_err() {
+                            return;
+                        }
+                        if end {
+                            let _ = up.send(Up::DraftEnd(None));
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = up.send(Up::DraftEnd(Some(e)));
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    drop(up_tx);
+    drop(rec_tx);
+
+    // ---------------- trusted orchestrator ----------------
+    let mut tamper = args.get("tamper").and_then(|t| Tamper::parse(t));
+    let mut scanner = Scanner::new();
+    let (mut next_r, mut consume_r) = (0usize, 0usize);
+    let mut drafted: u64 = 0;
+    let mut accepted: u64 = 0;
+    let mut io_steps: u64 = 0;
+    let mut halt_verified = false;
+    let mut draft_done = false;
+    let mut draft_err: Option<String> = None;
+    let mut gpu_err: Option<String> = None;
+    let mut rejected: Option<String> = None;
+    let mut prev_end: Option<([f64; 4], String)> = None;
+    let (mut draft_s, mut orch_s) = (0.0f64, 0.0f64);
+    let t_start = Instant::now();
+    let mut last_print = 0.0;
+    let mut frames_json: Vec<String> = Vec::new();
+    let mut equal_committed = 0usize;
+    let mut with_committed = 0usize;
+    let mut batch: Vec<(usize, Arc<Round>)> = Vec::new();
+    let mut batch_steps_acc = 0usize;
+    let mut batch_lanes = 0usize;
+    let mut batches_sent = 0usize;
+    let mut results: BTreeMap<usize, Res> = BTreeMap::new();
+    let mut first_draft_round_s: Option<f64> = None;
+    'outer: while let Ok(m) = up_rx.recv() {
+        let tm = Instant::now();
+        match m {
+            Up::Round(mut rd, dt) => {
+                draft_s += dt;
+                if first_draft_round_s.is_none() {
+                    first_draft_round_s = Some(t_start.elapsed().as_secs_f64());
+                }
+                if rd.n > 0 {
+                    let r = next_r;
+                    next_r += 1;
+                    if let Some((st, ex)) = &prev_end {
+                        rd.start = *st;
+                        rd.ext0 = ex.clone();
+                    }
+                    if let Some(t) = tamper.as_mut() {
+                        t.apply(r, &mut rd, drafted);
+                    }
+                    let l = rd.n;
+                    prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
+                    drafted += l as u64;
+                    // capacity: a round that would overflow the batch closes it first
+                    if !batch.is_empty() && (batch_steps_acc + l > cfg.max_steps || batch_lanes + rd.seg_len.len() > cfg.max_lanes) {
+                        gpu_batches_inflight.fetch_add(1, Ordering::SeqCst);
+                        gtx.send(std::mem::take(&mut batch)).unwrap();
+                        batches_sent += 1;
+                        batch_steps_acc = 0;
+                        batch_lanes = 0;
+                    }
+                    batch_steps_acc += l;
+                    batch_lanes += rd.seg_len.len();
+                    batch.push((r, Arc::new(rd)));
+                } else {
+                    let _ = tok_tx.try_send(());
+                }
+            }
+            Up::DraftEnd(e) => {
+                draft_done = true;
+                draft_err = e;
+            }
+            Up::GpuErr(e) => {
+                gpu_err = Some(e);
+                break 'outer;
+            }
+            Up::Results(v) => {
+                gpu_batches_inflight.fetch_sub(1, Ordering::SeqCst);
+                for (r, res) in v {
+                    results.insert(r, res);
+                }
+                while let Some(res) = results.remove(&consume_r) {
+                    accepted += res.prefix as u64;
+                    io_steps += res.io_steps;
+                    let wall = t_start.elapsed().as_secs_f64();
+                    for chunk in &res.stdout {
+                        let before = scanner.frames.len();
+                        scanner.scan(chunk, accepted, wall);
+                        for f in &scanner.frames[before..] {
+                            let eq = want.get(&f.k).map(|w| Some(w.as_str()) == f.sha256.as_deref());
+                            if eq == Some(true) {
+                                equal_committed += 1;
+                            }
+                            if eq.is_some() {
+                                with_committed += 1;
+                            }
+                            if !quiet {
+                                eprintln!("frame {} sha {} line {} committed {:?} at {} steps, {:.2} s", f.k, f.sha256.as_deref().unwrap_or("null").get(..16).unwrap_or(""), &f.line_sha256[..8], eq, f.accepted_steps, f.wall_s);
+                            }
+                            frames_json.push(format!("{{\"k\":{},\"sha256\":{},\"lineSha256\":\"{}\",\"equalsCommitted\":{},\"acceptedSteps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), f.line_sha256, eq.map(|x| x.to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s));
+                        }
+                    }
+                    if res.halt_verified {
+                        halt_verified = true;
+                    }
+                    if res.why.is_some() || res.prefix < res.n {
+                        let w = res.why.clone();
+                        rejected = Some(match w {
+                            Some(w) => format!("{{\"round\":{},\"acceptedSteps\":{},\"check\":{},\"seg\":{},\"step\":{}}}", consume_r, accepted, jstr(&w.check), w.seg, w.step),
+                            None => format!("{{\"round\":{consume_r},\"acceptedSteps\":{accepted},\"check\":\"short\"}}"),
+                        });
+                        break 'outer;
+                    }
+                    consume_r += 1;
+                    let _ = tok_tx.try_send(());
+                    if scanner.frames.len() >= max_frames {
+                        break 'outer;
+                    }
+                }
+                let el = t_start.elapsed().as_secs_f64();
+                if !quiet && el - last_print > 5.0 {
+                    last_print = el;
+                    eprintln!("  accepted {accepted} drafted {drafted} {:.1}M steps/s frames {}", accepted as f64 / el / 1e6, scanner.frames.len());
+                }
+            }
+        }
+        // send the open batch when it is full, when the GPU is idle and it is big enough, or at the end
+        if !batch.is_empty() {
+            let idle = gpu_batches_inflight.load(Ordering::SeqCst) == 0;
+            if batch_steps_acc >= batch_steps || (idle && batch_steps_acc >= min_batch) || draft_done {
+                gpu_batches_inflight.fetch_add(1, Ordering::SeqCst);
+                gtx.send(std::mem::take(&mut batch)).unwrap();
+                batches_sent += 1;
+                batch_steps_acc = 0;
+                batch_lanes = 0;
+            }
+        }
+        orch_s += tm.elapsed().as_secs_f64();
+        if draft_done && consume_r == next_r {
+            break;
+        }
+    }
+    let wall = t_start.elapsed().as_secs_f64();
+    drop(gtx);
+    let full_stop = rejected.is_none() && gpu_err.is_none() && draft_done && consume_r == next_r;
+    if full_stop {
+        let _ = gpu_handle.join();
+    }
+    let smi1 = nvidia_smi_free_mib();
+    let all_accepted = rejected.is_none() && accepted == drafted && draft_err.is_none() && gpu_err.is_none();
+    let title_line = scanner.frames.iter().any(|f| f.line_sha256.starts_with("2e883404"));
+    let stdout_sha = scanner.stdout_hash.hex();
+    let fps = if scanner.frames.len() >= 2 {
+        let a = &scanner.frames[0];
+        let b = scanner.frames.last().unwrap();
+        Some((scanner.frames.len() - 1) as f64 / (b.wall_s - a.wall_s))
+    } else {
+        None
+    };
+    let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
+    let gstats = gpu_stats.lock().unwrap().clone();
+    let out = format!(
+        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"gpu\":{},\"host\":{}}}",
+        jstr(&mode), k, s, batch_steps, jstr(if cells_all { "all" } else { "sel" }), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), dev_info,
+        args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
+        draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
+        scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
+        fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()),
+        title_line, stdout_sha.starts_with("f2a03561"), halt_verified, accepted == 97552051,
+        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent,
+        if gstats.is_empty() { "null".to_string() } else { gstats }, host
+    );
+    println!("{out}");
+    if let Some(j) = args.get("json") {
+        std::fs::write(j, &out).unwrap();
+    }
+    std::process::exit(0);
+}
