@@ -1,0 +1,33 @@
+{
+ "oneliner": {
+  "program_instructions": 6282,
+  "image": {
+   "stub": 2,
+   "init": 128,
+   "prologue": 4,
+   "body": 6148,
+   "init_words": 32,
+   "init_bytes": 103
+  },
+  "steps": 15716,
+  "halted": true,
+  "exit_ax": 0,
+  "bytecode_equal": true,
+  "ncode": 5,
+  "ndata": 0,
+  "tokens": 550060,
+  "distinct_pcs": 2585,
+  "store_frames": 3981,
+  "sc_frames": 27,
+  "written_bytes": 1047,
+  "latest_writer_frames_at_exit": 282,
+  "compaction": {
+   "limit_frames": 1000000000,
+   "verdict": "ok",
+   "at_step": 15716,
+   "max_kept": null,
+   "compactions": 0
+  },
+  "seconds": 0.3
+ }
+}
