@@ -37,10 +37,16 @@ DONE = os.path.expanduser("~/c4_runs/proof_queue/done")
 
 
 def verdict(jid):
-    p = os.path.join(DONE, jid + ".json")
-    if not os.path.exists(p):
+    """Verdict of job ``jid`` or of its latest resubmission ``jid-rN`` (highest N)."""
+    import glob
+    cands = [os.path.join(DONE, jid + ".json")] + glob.glob(os.path.join(DONE, jid + "-r*.json"))
+    cands = [p for p in cands if os.path.exists(p) and re.fullmatch(re.escape(jid) + r"(-r\d+)?\.json",
+                                                                    os.path.basename(p))]
+    if not cands:
         return None, None
-    d = json.load(open(p))
+    rank = lambda p: int(re.search(r"-r(\d+)\.json$", p).group(1)) if re.search(r"-r(\d+)\.json$", p) else 0  # noqa: E731
+    d = json.load(open(max(cands, key=rank)))
+    d["_job_file"] = os.path.basename(max(cands, key=rank))
     return d.get("verdict"), d
 
 

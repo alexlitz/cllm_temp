@@ -113,6 +113,31 @@ def fdecide(cond):
 st.decide = fdecide                       # used by SymPyBool / SymPyInt truthiness
 
 
+def robust_valid(ctx, phi, seeds=8):
+    """ctx.valid, retried on 'unknown' with fresh solvers over the same assertions and
+    different random seeds (quantifier instantiation order is seed/term-id sensitive:
+    the identical CELL query was unsat in 0.1 s locally and unknown in one queue run).
+    Any unsat answer is a proof; unknown on every seed is reported as a failure."""
+    try:
+        return ctx.valid(phi)
+    except RuntimeError:
+        pass
+    for seed in range(1, seeds + 1):
+        s2 = z3.Solver()
+        s2.set("timeout", 120000)
+        s2.set("random_seed", seed)
+        s2.set("smt.random_seed", seed)
+        s2.add(*ctx.solver.assertions())
+        s2.add(*ctx.path)
+        s2.add(z3.Not(phi))
+        r = s2.check()
+        if r == z3.unsat:
+            return True
+        if r == z3.sat:
+            return False
+    raise RuntimeError(f"Z3 unknown on every seed: {str(phi)[:200]}")
+
+
 def _e(x):
     if isinstance(x, ZT):
         return x.e
@@ -435,7 +460,7 @@ def check_paths(ctx, paths, post):
             bad.append({"obligations": fails[:3]})
             continue
         for name, phi in post(r):
-            if not ctx.valid(phi):
+            if not robust_valid(ctx, phi):
                 bad.append({"post": name, "path": [str(c)[:150] for c in cond][:6]})
     ctx.path = []
     return bad
@@ -942,8 +967,8 @@ def prove_cell(cells, first_max=False):
     spec_hit = z3.Implies(z3.And(0 <= last, last < S, match(last),
                                  z3.ForAll([j], z3.Implies(z3.And(last < j, j < S), z3.Not(match(j))))),
                           out.e == Vv[last])
-    ok1 = ctx.valid(spec_hit)
-    ok2 = ctx.valid(z3.Implies(z3.Not(exists), out.e == 0))
+    ok1 = robust_valid(ctx, spec_hit)
+    ok2 = robust_valid(ctx, z3.Implies(z3.Not(exists), out.e == 0))
     ok = ok1 and ok2 and not Obl.fails and log["argmax"] == 1
     st.set_ctx(None)
     return ok, dict(last_match=ok1, no_match_zero=ok2, obligations=Obl.fails[:2])
