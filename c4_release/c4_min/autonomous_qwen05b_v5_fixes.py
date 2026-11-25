@@ -583,6 +583,9 @@ def apply_v5(vm, divmod):
     apply_anchor_tokens(vm, divmod)
     apply_l2_entry_selector_veto(vm, divmod)
     apply_memcam_no_recency(vm, divmod)
+    import os as _os
+    if _os.environ.get('LLMVM_05B_SELW'):          # research switch: selector re-weighting (v5 variants)
+        apply_selector_reweight(vm, divmod, tuple(float(x) for x in _os.environ['LLMVM_05B_SELW'].split(',')))
     # apply_selector_reweight is NOT part of v5 (v5d experiment, docs §7): it raises pair 0's near-returns
     # (cos 6 = 0.96) and breaks a prompt relay of instruction 0 next to the anchor block (base:imm token 1).
     return vm

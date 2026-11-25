@@ -36,6 +36,7 @@ def main():
     ap.add_argument('--W', type=int, default=104)
     ap.add_argument('--chunk', type=int, default=2048)
     ap.add_argument('--out')
+    ap.add_argument('--npz', help='read the per-pair bank weights from the real weights (ratio of |q| per pair over all 77 FIXED heads)')
     a = ap.parse_args()
     torch.set_num_threads(2)
     lo, hi = (int(v) for v in a.range.split(':'))
@@ -45,8 +46,27 @@ def main():
     D = 69
     d = torch.arange(D, dtype=torch.float64)
     # q_d on pair j = (cos(theta_j d), -sin(theta_j d)) (float64 design value, stored as fp32 weights)
-    qd_c = torch.cos(d[:, None] * th.double()[None, :]).float()       # [D,4]
-    qd_s = (-torch.sin(d[:, None] * th.double()[None, :])).float()
+    WW = torch.ones(4, dtype=torch.float64)
+    if a.npz:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from sparse_load import load
+        info, T, mat = load(a.npz)
+        ratios = set()
+        for L in range(24):
+            q = mat(f'model.layers.{L}.self_attn.q_proj.weight')
+            for h in set((q['r'] // HD).tolist()):
+                for c in set(q['c'][q['r'] // HD == h].tolist()):
+                    amp = []
+                    for j in pairs:
+                        v = lambda dd: float(q['v'][(q['r'] == h * HD + dd) & (q['c'] == c)].sum())
+                        amp.append(math.hypot(v(j), v(j + 32)))
+                    if amp[2] > 0:
+                        ratios.add(tuple(round(x / amp[2], 6) for x in amp))
+        assert len(ratios) == 1, ratios
+        WW = torch.tensor(list(ratios)[0], dtype=torch.float64)
+    print('bank weights', WW.tolist())
+    qd_c = (WW[None, :] * torch.cos(d[:, None] * th.double()[None, :])).float()       # [D,4]
+    qd_s = (-WW[None, :] * torch.sin(d[:, None] * th.double()[None, :])).float()
     deltas = torch.arange(a.W + 1, dtype=torch.int64)
     worst, argN = 1e9, None
     first_bad = None
