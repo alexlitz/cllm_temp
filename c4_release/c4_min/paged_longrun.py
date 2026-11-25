@@ -346,17 +346,34 @@ class LeanEngine:
         self.vm, self.cap, self.chunk = vm, cap, chunk
         vm.softmax_lastdim = True        # opt-in kernel layout (fast_qwen05b), same math
 
+    def _retry(self, fn):
+        """A shared GPU can run out of memory transiently: free the cache, wait, redo the
+        SAME computation (prefill rebuilds from scratch; advance restores the KV length)."""
+        import torch
+        for attempt in range(1000):
+            T0 = self.vm.T
+            try:
+                return fn()
+            except torch.OutOfMemoryError:
+                self.vm.T = T0
+                torch.cuda.empty_cache()
+                self.oom_retries = getattr(self, "oom_retries", 0) + 1
+                time.sleep(60)
+        raise RuntimeError("out of memory for 1000 minutes")
+
     def prefill(self, ids):
         """Chunked prefill (KV cache of the earlier chunks + the next chunk, causal): bounds
         the attention-score memory at long contexts; same tokens, same positions."""
-        self.vm.reset(1, cap=self.cap)
-        nxt = None
-        for a in range(0, len(ids), self.chunk):
-            nxt = self.vm.forward([ids[a:a + self.chunk]])[0]
-        return nxt
+        def go():
+            self.vm.reset(1, cap=self.cap)
+            nxt = None
+            for a in range(0, len(ids), self.chunk):
+                nxt = self.vm.forward([ids[a:a + self.chunk]])[0]
+            return nxt
+        return self._retry(go)
 
     def advance(self, last, draft):
-        return self.dec.advance(last, draft)
+        return self._retry(lambda: self.dec.advance(last, draft))
 
 
 class HFEngine:
