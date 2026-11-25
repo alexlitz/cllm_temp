@@ -1,0 +1,124 @@
+C0: checkpoint at translated step 0 digest 0c400719f294f81f == recorded
+  drafted 2,048,000 steps / 10 rounds; verified rounds 0 (0 steps accepted); failing rounds []; 21s
+  drafted 4,096,000 steps / 20 rounds; verified rounds 0 (0 steps accepted); failing rounds []; 34s
+  drafted 6,144,000 steps / 30 rounds; verified rounds 8 (1,638,400 steps accepted); failing rounds []; 46s
+  drafted 8,192,000 steps / 40 rounds; verified rounds 10 (2,048,000 steps accepted); failing rounds []; 60s
+  drafted 10,240,000 steps / 50 rounds; verified rounds 16 (3,276,800 steps accepted); failing rounds []; 74s
+  drafted 12,288,000 steps / 60 rounds; verified rounds 24 (4,915,200 steps accepted); failing rounds []; 90s
+  drafted 14,336,000 steps / 70 rounds; verified rounds 24 (4,915,200 steps accepted); failing rounds []; 103s
+  drafted 16,384,000 steps / 80 rounds; verified rounds 32 (6,553,600 steps accepted); failing rounds []; 115s
+  drafted 18,432,000 steps / 90 rounds; verified rounds 40 (8,192,000 steps accepted); failing rounds []; 132s
+  drafted 20,480,000 steps / 100 rounds; verified rounds 41 (8,396,800 steps accepted); failing rounds []; 150s
+  drafted 22,528,000 steps / 110 rounds; verified rounds 48 (9,830,400 steps accepted); failing rounds []; 167s
+  drafted 24,576,000 steps / 120 rounds; verified rounds 56 (11,468,800 steps accepted); failing rounds []; 188s
+  drafted 26,624,000 steps / 130 rounds; verified rounds 71 (14,540,800 steps accepted); failing rounds []; 227s
+  drafted 28,672,000 steps / 140 rounds; verified rounds 80 (16,384,000 steps accepted); failing rounds []; 254s
+  drafted 30,720,000 steps / 150 rounds; verified rounds 88 (18,022,400 steps accepted); failing rounds []; 283s
+  drafted 32,768,000 steps / 160 rounds; verified rounds 97 (19,865,600 steps accepted); failing rounds []; 310s
+  drafted 34,816,000 steps / 170 rounds; verified rounds 110 (22,528,000 steps accepted); failing rounds []; 348s
+  drafted 36,864,000 steps / 180 rounds; verified rounds 119 (24,371,200 steps accepted); failing rounds []; 372s
+  drafted 38,912,000 steps / 190 rounds; verified rounds 127 (26,009,600 steps accepted); failing rounds []; 397s
+  drafted 40,960,000 steps / 200 rounds; verified rounds 137 (28,057,600 steps accepted); failing rounds []; 422s
+  drafted 43,008,000 steps / 210 rounds; verified rounds 149 (30,515,200 steps accepted); failing rounds []; 456s
+  drafted 45,056,000 steps / 220 rounds; verified rounds 158 (32,358,400 steps accepted); failing rounds []; 482s
+  drafted 47,104,000 steps / 230 rounds; verified rounds 167 (34,201,600 steps accepted); failing rounds []; 508s
+  drafted 49,152,000 steps / 240 rounds; verified rounds 177 (36,249,600 steps accepted); failing rounds []; 539s
+  drafted 51,200,000 steps / 250 rounds; verified rounds 189 (38,707,200 steps accepted); failing rounds []; 569s
+  drafted 53,248,000 steps / 260 rounds; verified rounds 198 (40,550,400 steps accepted); failing rounds []; 599s
+  drafted 55,296,000 steps / 270 rounds; verified rounds 207 (42,393,600 steps accepted); failing rounds []; 623s
+  drafted 57,344,000 steps / 280 rounds; verified rounds 219 (44,851,200 steps accepted); failing rounds []; 655s
+  drafted 59,392,000 steps / 290 rounds; verified rounds 228 (46,694,400 steps accepted); failing rounds []; 679s
+  drafted 61,440,000 steps / 300 rounds; verified rounds 238 (48,742,400 steps accepted); failing rounds []; 703s
+  drafted 63,488,000 steps / 310 rounds; verified rounds 247 (50,585,600 steps accepted); failing rounds []; 731s
+  drafted 65,536,000 steps / 320 rounds; verified rounds 258 (52,838,400 steps accepted); failing rounds []; 767s
+  drafted 67,584,000 steps / 330 rounds; verified rounds 270 (55,296,000 steps accepted); failing rounds []; 798s
+  drafted 69,632,000 steps / 340 rounds; verified rounds 280 (57,344,000 steps accepted); failing rounds []; 825s
+  drafted 71,680,000 steps / 350 rounds; verified rounds 288 (58,982,400 steps accepted); failing rounds []; 850s
+  drafted 73,728,000 steps / 360 rounds; verified rounds 301 (61,644,800 steps accepted); failing rounds []; 891s
+  drafted 75,776,000 steps / 370 rounds; verified rounds 312 (63,897,600 steps accepted); failing rounds []; 918s
+  drafted 77,824,000 steps / 380 rounds; verified rounds 321 (65,740,800 steps accepted); failing rounds []; 945s
+  drafted 79,872,000 steps / 390 rounds; verified rounds 329 (67,379,200 steps accepted); failing rounds []; 970s
+  drafted 81,920,000 steps / 400 rounds; verified rounds 343 (70,246,400 steps accepted); failing rounds []; 1004s
+  drafted 83,968,000 steps / 410 rounds; verified rounds 353 (72,294,400 steps accepted); failing rounds []; 1030s
+  drafted 86,016,000 steps / 420 rounds; verified rounds 361 (73,932,800 steps accepted); failing rounds []; 1053s
+  drafted 88,064,000 steps / 430 rounds; verified rounds 369 (75,571,200 steps accepted); failing rounds []; 1083s
+  drafted 90,112,000 steps / 440 rounds; verified rounds 383 (78,438,400 steps accepted); failing rounds []; 1120s
+  drafted 92,160,000 steps / 450 rounds; verified rounds 393 (80,486,400 steps accepted); failing rounds []; 1145s
+  drafted 94,208,000 steps / 460 rounds; verified rounds 401 (82,124,800 steps accepted); failing rounds []; 1168s
+  drafted 96,256,000 steps / 470 rounds; verified rounds 409 (83,763,200 steps accepted); failing rounds []; 1191s
+{
+ "machine": "fp32",
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "commit": "218b8934af2f084469c738da870c4177fb7338b4",
+  "source_sha256_16": {
+   "fp32_limb.py": "cff4d9c3f77cfd8b",
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "5dc2a8dfa98a599f"
+  }
+ },
+ "verifier_git_head": "40f7fb8e07e0a6c65aac01457a75cd1084c9ef33",
+ "what": "sound speculate-and-verify, Doom window on the shipped fp32 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "BOOT (shipped machine built from the program image)",
+  "tsteps_abs": 0,
+  "digest": "0c400719f294f81f6e89d87c5b4bdc2b9cecd3ea621025e67c2d70f3cb368306",
+  "c0_digest_matches": true,
+  "source": "boot state built by run_machine_bc.build (the shipped machine + shim from the program image), digest == the reference's boot digest"
+ },
+ "window": {
+  "start": 0,
+  "steps_drafted": 97552051,
+  "end": 97552051
+ },
+ "B": 1024,
+ "K": 200,
+ "workers": 8,
+ "rounds": 477,
+ "tamper": null,
+ "accepted_steps": 97552051,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 129457,
+ "draft_halted": true,
+ "halt_verified": true,
+ "stdout_bytes": 135377,
+ "stdout_sha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+ "draft_stdout_sha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+ "verified_stdout_equals_reference_stdout": true,
+ "title_frame_line_sha256_with_newline": [
+  "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9"
+ ],
+ "wall_s": 1393.4170478619635,
+ "draft_s": 647.7977019269019,
+ "draft_loop_wall_s": 1214.1925823036581,
+ "accepted_steps_per_s": 70009.22742382281,
+ "draft_steps_per_s": 150590.30112306244,
+ "verify_cpu_s": [
+  1292.4895176049322,
+  1302.723702577874,
+  1327.9554989803582,
+  1326.2440888937563,
+  1329.907127186656,
+  1333.4241392202675,
+  1330.8888575788587,
+  1340.6149082351476
+ ],
+ "worker_peak_rss_mib": [
+  546.5703125,
+  570.6015625,
+  551.125,
+  548.59765625,
+  547.4921875,
+  677.58203125,
+  658.6640625,
+  549.83203125
+ ],
+ "main_peak_rss_mib": 1602.98828125,
+ "end_state_digest": "d82cfee48a1cdc7a9d2d3876a30603027890bcf81baf5f5837f97edcfd8e99ec",
+ "end_state_note": "registers / file table / stdout are the verified chain; pages = M0 (+) every segment delta, each checked equal to the lane's computed stores by C3",
+ "fp64_package": null,
+ "fp64_has_pointer_wrap_cell": false
+}
+PROOF_RESULT: PROVEN (TEST) doom_verify accepted=97552051 all_accepted=True halt_verified=True title_sha=['2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9'] pkg=None

@@ -1,0 +1,168 @@
+{
+ "what": "sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) on the shipped fp32 machine from boot: signed-divide translated stream; lanes call the package's own step code; I/O per lane through the serial boundary code + the interactive host rules as checked seam state",
+ "machine": "fp32",
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "commit": "218b8934af2f084469c738da870c4177fb7338b4",
+  "source_sha256_16": {
+   "fp32_limb.py": "cff4d9c3f77cfd8b",
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "5dc2a8dfa98a599f"
+  }
+ },
+ "image": {
+  "n_code": 574721,
+  "n_data": 35280,
+  "data_base": 65536,
+  "stack_top": 268435456,
+  "mem_size": 269484032,
+  "n_argc": 125,
+  "sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8"
+ },
+ "boot_digest": "32099ee3a21748375f94b5e02f7cab6152023ff973ea2966c9e73a2bb8703b2c",
+ "translated_instructions": 894559,
+ "B": 1024,
+ "K": 200,
+ "workers": 10,
+ "rounds": 1753,
+ "tamper": null,
+ "steps_drafted": 359014400,
+ "accepted_steps": 359014400,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 1028557,
+ "verified_stdout_bytes": 1027818,
+ "draft_stdout_bytes": 1027818,
+ "verified_stdout_equals_draft": true,
+ "frames_verified": 8,
+ "frames_equal_committed": 8,
+ "frames_with_committed_reference": 8,
+ "frames": [
+  {
+   "frame": 0,
+   "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "committed_c4vm32_sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "equals_committed": true,
+   "verified_by_wall_s": 3691.4,
+   "wall_since_previous_frame_s": 3691.4,
+   "verified_steps_at_round_end": 224665600
+  },
+  {
+   "frame": 1,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 3947.2,
+   "wall_since_previous_frame_s": 255.8,
+   "verified_steps_at_round_end": 243916800
+  },
+  {
+   "frame": 2,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 4202.1,
+   "wall_since_previous_frame_s": 254.9,
+   "verified_steps_at_round_end": 263168000
+  },
+  {
+   "frame": 3,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 4440.0,
+   "wall_since_previous_frame_s": 237.9,
+   "verified_steps_at_round_end": 282009600
+  },
+  {
+   "frame": 4,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 4692.4,
+   "wall_since_previous_frame_s": 252.4,
+   "verified_steps_at_round_end": 301056000
+  },
+  {
+   "frame": 5,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 4945.3,
+   "wall_since_previous_frame_s": 252.9,
+   "verified_steps_at_round_end": 320102400
+  },
+  {
+   "frame": 6,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 5183.7,
+   "wall_since_previous_frame_s": 238.4,
+   "verified_steps_at_round_end": 338944000
+  },
+  {
+   "frame": 7,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 5425.5,
+   "wall_since_previous_frame_s": 241.8,
+   "verified_steps_at_round_end": 357990400
+  }
+ ],
+ "wall_s": 5450.651614550501,
+ "draft_s": 3250.5263821966946,
+ "accepted_steps_per_s": 65866.32670516163,
+ "draft_steps_per_s": 110448.08064513517,
+ "verify_cpu_s": [
+  5166.298605442047,
+  5024.373425131664,
+  4968.367633868009,
+  5070.381570151076,
+  5053.090153487399,
+  5063.998363045976,
+  5068.666806206107,
+  5152.83858593367,
+  5060.656815998256,
+  5062.1158617809415
+ ],
+ "worker_peak_rss_mib": [
+  597.30078125,
+  597.33203125,
+  596.29296875,
+  597.07421875,
+  596.83984375,
+  596.60546875,
+  596.61328125,
+  618.79296875,
+  598.16015625,
+  598.234375
+ ],
+ "main_peak_rss_mib": 1002.6015625,
+ "host_start": {
+  "loadavg": [
+   159.71435546875,
+   154.01806640625,
+   130.037109375
+  ],
+  "time": "2026-11-24T19:20:30",
+  "nvidia_smi": [
+   "0, 10146 MiB, 100 %",
+   "1, 15852 MiB, 17 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   105.93310546875,
+   104.783203125,
+   111.2685546875
+  ],
+  "time": "2026-11-24T20:51:21",
+  "nvidia_smi": [
+   "0, 23447 MiB, 100 %",
+   "1, 20488 MiB, 100 %"
+  ]
+ }
+}
