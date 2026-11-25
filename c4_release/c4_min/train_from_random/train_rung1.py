@@ -135,7 +135,7 @@ def candidates(x):
     return out
 
 
-def ext_candidates(x, max_n=28):
+def ext_candidates(x, max_n=40):
     """candidates for snap-and-refit: 0, every power of two 2^k (k in [-24, 40]) by
     log-distance, integers |n| <= 64 by distance, then 2..8-bit mantissas."""
     c = [0.0]
@@ -146,6 +146,9 @@ def ext_candidates(x, max_n=28):
     c += sorted({float(n) for n in range(-64, 65) if n != 0}, key=lambda v: abs(v - x))[:6]
     for b in range(2, 9):
         c.append(float(snap_bits(torch.tensor(x, dtype=DT), b)))
+    # sign-flipped powers of two last (a weight may need to cross zero, e.g. a
+    # gate that trained into silu's negative side)
+    c += [-s * 2.0 ** k for k in sorted(range(-8, 11), key=lambda k: abs(k - l2))[:12]]
     out = []
     for v in c:
         if v not in out:
@@ -153,7 +156,7 @@ def ext_candidates(x, max_n=28):
     return out[:max_n]
 
 
-def _lbfgs_free(P, names, loss, iters=300):
+def _lbfgs_free(P, names, loss, iters=100):
     params = [P.u[k] for k in names if k not in P.fixed]
     if not params:
         return float(loss(P.theta(names)))
@@ -189,12 +192,27 @@ def snap_refit(P, names, loss, exact, tag, budget_s=900, tol=1e-24):
             x = float(flat[i])
             c0 = ext_candidates(x)
             dist = min(abs(c - x) / (abs(x) + 1e-12) for c in c0[:8]) if c0 else 1.0
-            elems.append((dist, k, i))
+            elems.append((dist, k, i, x))
     elems.sort()
+    # TIED GROUPS: elements whose trained values agree to 1e-3 (relative) are
+    # snapped together (a coupled scale direction, e.g. the three up-weights of a
+    # gate, cannot be moved one element at a time by a local refit)
+    groups, used = [], set()
+    for d, k, i, x in elems:
+        if (k, i) in used:
+            continue
+        mem = [(k, i)]
+        used.add((k, i))
+        for d2, k2, i2, x2 in elems:
+            if (k2, i2) not in used and x != 0 and abs(x2 - x) <= 1e-3 * abs(x):
+                mem.append((k2, i2)); used.add((k2, i2))
+        groups.append((d, mem, x))
+    elems = groups
     fixedvals = {k: P.values([k])[k].clone() for k in free}
     fixmask = {k: torch.zeros_like(fixedvals[k], dtype=torch.bool) for k in free}
     tries = [0]
     deadline = t0 + budget_s
+    deadline_box = [deadline]
 
     def set_fix():
         for kk in free:
@@ -212,31 +230,73 @@ def snap_refit(P, names, loss, exact, tag, budget_s=900, tol=1e-24):
         if len(done) == len(elems):
             return exact(P.values(names))
         saved_u = {kk: P.u[kk].detach().clone() for kk in free}
-        for _d, k, i in elems:
-            if (k, i) in done:
+        for gi, (_d, mem, _x0) in enumerate(elems):
+            if gi in done:
                 continue
-            x = float(P.values([k])[k].reshape(-1)[i])
+            k0, i0 = mem[0]
+            x = float(P.values([k0])[k0].reshape(-1)[i0])
             for cnd in ext_candidates(x):
-                if time.time() > deadline:
+                if time.time() > deadline_box[0]:
                     return False
                 tries[0] += 1
                 for kk in free:
                     P.u[kk].data.copy_(saved_u[kk])
-                fixmask[k].reshape(-1)[i] = True
-                fixedvals[k].reshape(-1)[i] = cnd
+                for k, i in mem:
+                    fixmask[k].reshape(-1)[i] = True
+                    fixedvals[k].reshape(-1)[i] = cnd
                 set_fix()
                 L = _lbfgs_free(P, names, loss)
                 last = len(done) == len(elems) - 1
                 if L <= tol or (last and exact(P.values(names))):
-                    if dfs(done | {(k, i)}):
+                    if dfs(done | {gi}):
                         return True
-                fixmask[k].reshape(-1)[i] = False
+                for k, i in mem:
+                    fixmask[k].reshape(-1)[i] = False
                 set_fix()
         for kk in free:
             P.u[kk].data.copy_(saved_u[kk])
         return False
 
-    ok = dfs(frozenset())
+    # pass 1 (rooted): every group may be the FIRST one snapped; for each feasible
+    # (group, candidate) root a depth-first completion runs with a 4 s budget
+    saved0 = {kk: P.u[kk].detach().clone() for kk in free}
+    ok = False
+    # roots: least-confident group first (the weight furthest from any coarse value
+    # is the one the continuous basin got "wrong")
+    for gi in sorted(range(len(elems)), key=lambda g: -elems[g][0]):
+        _d, mem, x = elems[gi]
+        for cnd in ext_candidates(x):
+            if time.time() > deadline:
+                break
+            tries[0] += 1
+            for kk in free:
+                P.u[kk].data.copy_(saved0[kk])
+            for k, i in mem:
+                fixmask[k].reshape(-1)[i] = True
+                fixedvals[k].reshape(-1)[i] = cnd
+            set_fix()
+            L = _lbfgs_free(P, names, loss)
+            if L <= tol:
+                # bounded depth-first completion from this root choice
+                sub = [time.time() + 4.0]
+                outer = deadline
+                deadline_box[0] = min(outer, sub[0])
+                if dfs(frozenset({gi})):
+                    ok = True
+                    break
+                deadline_box[0] = outer
+            for k, i in mem:
+                fixmask[k].reshape(-1)[i] = False
+            set_fix()
+        if ok:
+            break
+    if ok:
+        log(f"{tag}: snap-refit (rooted DFS) found", tries=tries[0])
+    else:
+        for kk in free:
+            P.u[kk].data.copy_(saved0[kk])
+        deadline_box[0] = deadline
+        ok = dfs(frozenset())
     th = P.values(names)
     for kk in free:
         P.efix.pop(kk, None)
@@ -248,7 +308,7 @@ def snap_refit(P, names, loss, exact, tag, budget_s=900, tol=1e-24):
     return False, tries[0]
 
 
-def adam_fit(P, names, loss_fn, steps, lr, ste_bits=None, tol=0.0, every=200, tag=""):
+def adam_fit(P, names, loss_fn, steps, lr, ste_bits=None, tol=float("-inf"), every=200, tag=""):
     params = [P.u[k] for k in names if k not in P.fixed]
     if not params:
         return float(loss_fn(P.theta(names, ste_bits)))
@@ -348,7 +408,9 @@ def u_add():
     def loss(th):
         raw = th["add.wd"] * T.silu(th["add.wa"] * a + th["add.wb"] * b + th["add.wc"] * c)
         l1 = ((((raw - t) / (1 + t)) ** 2) * wbal).sum() + (((raw - t) / (1 + t)) ** 2).max()
-        l2 = (((raw - th["add.mb"] * k - r) / 256) ** 2).mean()
+        # the modulus sees the exact sum (teacher forcing), so its error does not
+        # leak into the gate weights through raw
+        l2 = (((t - th["add.mb"] * k - r) / 256) ** 2).mean()
         # radix: recombine of exact columns
         cols = [((W[:, 0].to(torch.int64) >> (8 * j)) & 0xFF).to(DT) for j in range(4)]
         rec = sum(cols[j] * th["add.rad"] ** j for j in range(4))
@@ -438,14 +500,15 @@ def u_bit():
     W[0] = 0xFFFFFFFF
     wi = W.to(torch.int64)
     ref = [wi[:, 0] | wi[:, 1], wi[:, 0] & wi[:, 1], wi[:, 0] ^ wi[:, 1]]
+    Wl = W[:256]                       # loss uses 256 words; the exact check all 4096
 
     def loss(th):
         rs = T.bit_lane(th, a, b)
         l1 = sum(((r - t) ** 2).mean() for r, t in zip(rs, tg))
         sh = torch.arange(32)
-        bits = ((wi[:, 0].unsqueeze(-1) >> sh) & 1).to(DT)
+        bits = ((Wl[:, 0].to(torch.int64).unsqueeze(-1) >> sh) & 1).to(DT)
         rec = (bits * th["bit.w2"] ** sh.to(DT)).sum(-1)
-        return l1 + (((rec - W[:, 0]) / 2 ** 32) ** 2).mean()
+        return l1 + (((rec - Wl[:, 0]) / 2 ** 32) ** 2).mean()
 
     def exact(th):
         rs = T.bit_lane(th, a, b)
@@ -680,7 +743,7 @@ def train_unit(P, uname, max_rounds=3):
             snapped = greedy_snap(P, names, exact, uname) and exact(P.values(names))
             if not snapped and uname != "div":
                 P.fixed = dict(saved_fixed)
-                snapped, tries = snap_refit(P, names, loss, exact, uname, budget_s=300)
+                snapped, tries = snap_refit(P, names, loss, exact, uname, budget_s=1200)
                 hist.append(dict(phase=f"r{rs}-snap_refit{rnd}", ok=snapped, tries=tries))
             if uname == "div" and snapped:
                 for k in ("div.L16", "div.Ld"):
