@@ -35,7 +35,7 @@ class HFBounded(UB.BoundedVM):
         self.entry_rows = np.array([1 + N_ANCHORS + 8 * i + 7 for i in range(len(code))], dtype=np.int64)
         self.cache = DynamicCache()
         self.rows = [np.zeros(0, np.int64) for _ in range(self.model.config.num_hidden_layers)]
-        self.tokens, self.latest, self.dead_keys = [], {}, set()
+        self.tokens, self.latest, self.dead_keys, self.key_addr = [], {}, set(), {}
         self.frames_done, self.max_cached, self.timeline = 0, 0, []
 
     @torch.no_grad()

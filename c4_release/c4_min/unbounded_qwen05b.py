@@ -95,6 +95,7 @@ class BoundedVM:
                         for g in range(NKV)] for ly in vm.layers]
         self.tokens = []
         self.latest = {}                            # byte address -> row id of its latest key
+        self.key_addr = {}                          # registered key row -> byte address
         self.dead_keys = set()
         self.frames_done = 0
         self.max_cached = 0
@@ -193,6 +194,7 @@ class BoundedVM:
             if old is not None:
                 self.dead_keys.add(old)
             self.latest[a] = base + self.A.O_V0 + k
+            self.key_addr[base + self.A.O_V0 + k] = a
 
     def evict(self, late=False):
         """Keep, per (layer, kv group), only the rows the policy names (module docstring).
@@ -255,6 +257,7 @@ class BoundedVM:
             if old is not None:
                 self.dead_keys.add(old)
             self.latest[a] = base + 6 + k
+            self.key_addr[base + 6 + k] = a
         c = self.caches[22][1]
         live = np.fromiter(self.latest.values(), dtype=np.int64)
         now = len(self.tokens) - 1
@@ -269,6 +272,16 @@ class BoundedVM:
             self.dead_keys &= cached
         return np.fromiter(self.dead_keys, dtype=np.int64) if self.dead_keys else np.zeros(0, np.int64)
 
+    def check_invariant(self):
+        """monitor: the registered store-key rows cached in L22 g1 have pairwise distinct addresses."""
+        rows = self.caches[22][1].rows[:self.caches[22][1].n] if hasattr(self, 'caches') else self.rows[22]
+        addrs = [self.key_addr[r] for r in rows.tolist() if r in self.key_addr]
+        if len(addrs) != len(set(addrs)):
+            raise RuntimeError(f'eviction invariant violated: duplicate key addresses at row {len(self.tokens)}')
+        # prune the map to cached rows
+        cached = set(rows.tolist())
+        self.key_addr = {r: a for r, a in self.key_addr.items() if r in cached or r >= len(self.tokens) - FRAME}
+
     def _after_row(self, t, log_every):
         g = t - self.P
         if g >= 0 and self.evict_on and self._early_point(g):
@@ -278,6 +291,7 @@ class BoundedVM:
             self._account_frame(self.frames_done)
             if self.evict_on:
                 self.evict()
+                self.check_invariant()
             cr = self.cached_rows()
             self.max_cached = max(self.max_cached, cr)
             if log_every and self.frames_done % log_every == 0:
