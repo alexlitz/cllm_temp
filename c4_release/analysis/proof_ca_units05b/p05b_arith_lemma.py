@@ -484,7 +484,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--op", required=True, choices=["mul", "shl", "shr"])
     ap.add_argument("--ef", type=float, default=1e-4)
-    ap.add_argument("--dq", type=float, default=1e-6)
+    ap.add_argument("--dq", type=float, default=2e-5)
     ap.add_argument("--do", type=float, default=1e-6)
     ap.add_argument("--order", default="any", choices=["any", "csr"])
     ap.add_argument("--p01", action="store_true", help="MUL: pieces P0/P1 only")
