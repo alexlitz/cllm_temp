@@ -489,3 +489,72 @@ the reference and to gcc; argv 1/1; stdin echo, upper, sum_numbers exact.
 | `05b-v5-evict-invariant-lean` | PROVEN (weight-independent) |
 
 The `05b-v5gio-selbank-*` jobs ended NO_RESULT_LINE: v5g had two bank-weight classes, because the I/O char head was not re-weighted. v5h fixes the build.
+
+## 11. Third round: mid-run input, signed-safe libc, v5h if/else
+
+*[draft — AI-written, pending review]*
+
+### 11.1 Self-host if/else on the v5h candidate
+
+* **Exact**: 3,533,706 tokens / 100,963 steps.
+* Listing == host compiler (34 words, data equal).
+* Max 17,419 cached rows. Same result as on v5f+io.
+
+### 11.2 Signed-safe libc and signed I/O oracle
+
+**The libc fix** (`io05b_libc_neural.c`, both `__pf_num` and `__pf_u`):
+* A word ≥ 2^31 is negative under signed DIV/MOD. For such a word the digit loop takes one
+  unsigned step: q = ((v >> 1) & INT_MAX) / (base / 2), d = v − q·base.
+* Under unsigned DIV/MOD this gives the same results, so one libc serves both builds.
+
+**The oracle fix.** `io05b_oracle` takes DIV/MOD from `byte_memory_oracle_divmod.divmod_word`,
+which honours `LLMVM_SIGNED_DIVMOD`.
+
+**Result.** print_ints is exact on signed v5h and unsigned v5f, with stdout equal to gcc. hello
+and print_chars are also exact on both; the other print programs are __P__.
+
+### 11.3 Mid-run input without re-prefill (v5i = v5h + one L0 change)
+
+**Host** (`BoundedVM.append_input`, `_maybe_answer`).
+* When a frame ends in T_TOOL_CALL (neural READ request), the host appends the next stdin block,
+  or [T_IEOF], as input rows. It does this before feeding the END row.
+* The rows get the positions a re-prefill would have given them: `input_start + n_input + j`, the
+  end of the input section. Those positions are behind every frame.
+* Attention is causal **by position**: a row sees cached rows with a smaller position, so the
+  appended rows see the program and the earlier input rows and no frame.
+* The rows become store keys at index n_input + j and supersede older keys for the same address.
+* Speculation rounds stop before a request END, so it is answered before it is fed.
+* Every cached row carries its own position. The tail rule uses positions, and generated-frame
+  bookkeeping skips appended rows.
+
+**The counter at any distance.**
+* The wrapper's L0 counter keys in-class rows (input rows, BOS) at exactly 0. A cached in-class
+  row therefore scores 0 at every distance.
+* L0 g0 now keeps BOS and every input row for the whole run. This is bounded by the input
+  size.
+* So that the group's FIXED heads can never alias onto those far rows, the rows lose their
+  selector-bank key in L0 g0 (`io_l0g0_selector_veto`, the same construction as the L2 entry-row
+  veto). v5i sha256 `b5c793ba…`.
+* Out-of-class rows present at append time are tail frame rows. They are hidden by the
+  position-causal mask, because their positions are larger.
+
+**Gates (v5i, signed reference, eviction + speculation, no re-prefill)**
+
+| gate | result |
+|---|---|
+| asm battery including the READ request | **5/5** |
+| C stdin set including `interactive` (2 requests answered mid-run) | **6/6**, stdout == reference == gcc |
+| argv | 1/1 |
+| C print set | __P__ |
+| self-host L1 one-liner with the source in 2 stdin blocks (1 READ request mid-compile) | __TWO__ |
+
+**Not proven.** The v5h queue proofs cover the readouts, the selector bank and the memcam. v5i's
+L0 g0 veto changes only K entries of input/BOS rows in one group, and no separate proof was run
+for it.
+
+### 11.4 Still open
+
+* **The 1,024-row input limit** (§10.2: fine-bank unit budget). With mid-run input, the index
+  keeps growing, so this limit, not the protocol, now blocks long interactive input.
+* **Doom.** It reads its WAD through tool calls, i.e. thousands of input rows; tool mode on v5 is
+  also not wired. Doom needs the position-based input decoder first.
