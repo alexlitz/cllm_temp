@@ -18,9 +18,11 @@ held-out random single steps, and **the full 1,096 corpus runs 1096/1096 program
 stdout equal; local run of `gate_corpus.py`, 4 shards, `results/gate_masked-seed0_s*.json`).
 The composed-step theorem of `proof_step.py`, re-run on the trained twin, is **PROVEN
 locally** for opcodes 0..29, 38, 39 × control (128/128 cases, 13,764 exactness
-obligations) modulo the trained-unit lemmas; the small-domain unit lemmas (decode, CAM,
-add, mul, bit, shift) are PROVEN locally; the full-domain CMP (2^33 deltas) and DIV
-(2^32 divisors) lemmas and the step proof are **queued** (31 jobs `tfr-masked-seed0-*`).
+obligations), and **every lemma it cites is PROVEN on the queue on the real trained
+weights**: decode, CAM, add, mul, bit, shift, the step proof itself, CMP on all
+2^33 − 1 deltas (8 shards) and DIV on all 2^32 − 1 divisors (16 shards) — 31 jobs
+`tfr-masked-seed0-*`, all PROVEN (fetch/CAM-memory lemmas bounded, as for the shipped
+machine).
 **Honest scope:** gradient descent alone did not produce exact weights for any unit
 with a SiLU gate or a large constant; exactness came from a discrete snap-and-refit
 search seeded by the trained values (12,296 tries for the bit cell), random restarts
@@ -200,15 +202,15 @@ on the trained machine (`proof_step_trained.py`; the trained producers enter as 
 
 | item | method | local result | queue job |
 |---|---|---|---|
-| composed step, opcodes 0..29, 38, 39 × in-range × halted (decode, framing, lanes, commit mux, LC/SC byte fold) | Z3 symbolic execution vs the AST-extracted reference | **PROVEN** 128/128 cases, 13,764 obligations, 15 s | `tfr-masked-seed0-step` (queued) |
-| T-DEC decode head | EXH 40 | PROVEN | `…-unit-dec` |
-| T-CAM match cell + value read | EXH 256 patterns | PROVEN | `…-unit-cam` |
-| T-ADD column + ripple + SUB identity | EXH 131,072 + Z3 | PROVEN | `…-unit-add` |
-| T-MUL gate | EXH 65,536 halves + power-of-two scaling; recombination = U-MUL64 | PROVEN | `…-unit-mul` |
-| T-BIT lanes | EXH per lane × background (U-BIT64 method) | PROVEN | `…-unit-bit` |
-| T-SHIFT | Z3 via `twin.shift2` | PROVEN | `…-unit-shift` |
-| T-CMP decisions on every delta in [−(2^32−1), 2^32−1], fold on every v < 2^32 | EXH, 8 shards | not run locally (minutes per shard) | `…-cmp-s0of8` … `s7of8` (queued) |
-| T-DIV reciprocal bound on every divisor in [1, 2^32) + Z3 ±1 correction | EXH + Z3, 16 shards | one 2^20-divisor shard on the design theta only (checker smoke) | `…-div-s0of16` … `s15of16` (queued) |
+| composed step, opcodes 0..29, 38, 39 × in-range × halted (decode, framing, lanes, commit mux, LC/SC byte fold) | Z3 symbolic execution vs the AST-extracted reference | **PROVEN** 128/128 cases, 13,764 obligations, 15 s | **PROVEN** `tfr-masked-seed0-step` |
+| T-DEC decode head | EXH 40 | PROVEN | **PROVEN** `tfr-masked-seed0-unit-dec` |
+| T-CAM match cell + value read | EXH 256 patterns | PROVEN | **PROVEN** `tfr-masked-seed0-unit-cam` |
+| T-ADD column + ripple + SUB identity | EXH 131,072 + Z3 | PROVEN | **PROVEN** `tfr-masked-seed0-unit-add` |
+| T-MUL gate | EXH 65,536 halves + power-of-two scaling; recombination = U-MUL64 | PROVEN | **PROVEN** `tfr-masked-seed0-unit-mul` |
+| T-BIT lanes | EXH per lane × background (U-BIT64 method) | PROVEN | **PROVEN** `tfr-masked-seed0-unit-bit` |
+| T-SHIFT | Z3 via `twin.shift2` | PROVEN | **PROVEN** `tfr-masked-seed0-unit-shift` |
+| T-CMP decisions on every delta in [−(2^32−1), 2^32−1], fold on every v < 2^32 | EXH, 8 shards | — | **PROVEN** `tfr-masked-seed0-cmp-s0of8` … `s7of8` (8/8; 329–703 s each) |
+| T-DIV reciprocal bound on every divisor in [1, 2^32) + Z3 ±1 correction | EXH + Z3, 16 shards | smoke shard 1000/4096 PROVEN (E = 2.55e-15) | **PROVEN** `tfr-masked-seed0-div-s0of16-r2` … `s15of16-r2` (16/16; 276–599 s each; the first submission `…-div-s*of16` was KILLED_MEMORY at the 2^23 chunk size and is superseded) |
 
 Negative controls: three mutated thetas (stride 8; ADD routed to the SUB lane;
 pc_inc = 1 + 2^-52) are REFUTED by the step proof; opcodes 34..37 fail exactly as on the
@@ -270,7 +272,17 @@ PC bytes, copies) is learned, every arithmetic byte is not. A first attempt at t
 unmasked arm with fp32 Adam states ran out of GPU memory next to other jobs (11.2 GiB
 in use at the failure); the bf16-state optimiser fixed that, so no proxy was needed for
 the reported run (a CPU 4-layer proxy was started and stopped at step 500: token accuracy
-0.81 / 0.91, 0 exact). MASKED_LR3
+0.81 / 0.91, 0 exact). A second masked run at lr 3e-3 (`results/rung2_masked_seed0_lr0.003.json`, GPU 0,
+3,385 s) reaches the same plateau: 0/77, 0/128, token accuracy 0.756 / 0.904 / 0.866
+at step 4,000 (best 0.788 / 0.904 / 0.874).
+
+**Why it stops here (measured, not projected):** neither arm learns a single arithmetic
+byte; the masked arm, which has the exact non-zero support of a working machine, does
+not do better than the dense model. The hand-built 0.5B relies on large exact gains
+(e.g. `NORM_GAIN = 2^20`, per-unit SiLU gate gains of 512) and float32-ulp-thin margins
+(`A5_CANONICAL_05B_BASIN.md`); rung 1 shows that each such gain needed a discrete snap
+search even in a 4-parameter cell, and the 0.5B has ~10^5–10^6 of them coupled through
+attention. Rung 1's method does not transfer by scaling up the gradient phase.
 
 ## 3. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
@@ -278,11 +290,12 @@ FEATURE_MATRIX.md, new row "**Trained from random weights**":
 
 | | llmvm-qwen2.5-0.5b | llmvm-fp64 | llmvm-fp32 |
 |---|---|---|---|
-| Trained from random weights *[draft — AI-written, pending review]* | **not reached**: 4,000-step runs, masked to the v2 sparsity 0/77 corpus-88 and 0/128 operand programs exact, unmasked full model 1/77 and 0/128; both plateau at 0.8–0.9 token accuracy and first fail on the first AX value byte (`TRAIN_BYTEEXACT_FROM_RANDOM.md`) | **yes, with the routing sparsity given**: every weight drawn at random, trained + snapped to dyadic values; 1096/1096 corpus programs, 84,908/84,908 steps equal to the shipped machine; composed-step theorem PROVEN locally on the trained weights (full-domain CMP/DIV lemmas queued); exactness needed a discrete snap search, restarts and per-unit curricula on top of gradient descent; dense routing not reached | not attempted |
+| Trained from random weights *[draft — AI-written, pending review]* | **not reached**: 4,000-step runs, masked to the v2 sparsity 0/77 corpus-88 and 0/128 operand programs exact, unmasked full model 1/77 and 0/128; both plateau at 0.8–0.9 token accuracy and first fail on the first AX value byte (`TRAIN_BYTEEXACT_FROM_RANDOM.md`) | **yes, with the routing sparsity given**: every weight drawn at random, trained + snapped to dyadic values; 1096/1096 corpus programs, 84,908/84,908 steps equal to the shipped machine; composed-step theorem PROVEN on the trained weights with every unit lemma PROVEN on its full domain (queue `tfr-masked-seed0-*`, 31/31); exactness needed a discrete snap search, restarts and per-unit curricula on top of gradient descent; dense routing not reached | not attempted |
 
 STATUS_MAP_2026_11_23.md, new item: "F-train: fp64 twin trained from random (masked
-routing) — 1096/1096 per step, step proof PROVEN locally modulo queued unit lemmas
-`tfr-masked-seed0-*`; 0.5B from random — FAIL (plateau), rung 3 not started."
+routing) — 1096/1096 per step; step proof + all unit lemmas PROVEN on the trained
+weights (`tfr-masked-seed0-*`, 31/31); seed 1 fails at the divide; unmasked routing
+fails; 0.5B from random — FAIL (plateau at 0.8–0.9 token accuracy), rung 3 not started."
 
 ## 4. Reproduce
 
