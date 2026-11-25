@@ -1,0 +1,48 @@
+{
+ "what": "node worker_threads run of analysis/web_canonical/web (draft + llmvm-fp64 step verifier)",
+ "mode": "title",
+ "workers": 3,
+ "K": 8192,
+ "S": 32,
+ "cells": "sel",
+ "tamper": "reg@1234567",
+ "drafted": 2621440,
+ "acceptedSteps": 1234567,
+ "allAccepted": false,
+ "rejected": {
+  "round": 4,
+  "acceptedSteps": 1234567,
+  "check": "C1_step_regs",
+  "seg": 22,
+  "step": 185991
+ },
+ "haltVerified": false,
+ "ioSteps": 10,
+ "stdoutBytes": 82,
+ "stdoutSha256": "16905207a43f2323b5f374673bf4f30a62710143482032bc1da48801a085cd2f",
+ "frames": [],
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 0,
+ "wallS": 1.373,
+ "pipelineWallS": 0.812610569,
+ "acceptedStepsPerS": 1519260.3284981395,
+ "draftCpuS": 0.6894627400000002,
+ "textTail": "DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
+ "host": {
+  "node": "v26.1.0",
+  "cpus": 64,
+  "loadavg": [
+   114.25,
+   119.68,
+   123.03
+  ],
+  "time": "2026-11-25T00:30:33.088Z"
+ },
+ "titleLineSha256": [],
+ "titleGate": {
+  "lineSha_2e883404": false,
+  "stdoutSha_f2a03561": false,
+  "haltVerified": false,
+  "steps_97552051": false
+ }
+}

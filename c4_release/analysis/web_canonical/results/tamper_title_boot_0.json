@@ -1,0 +1,48 @@
+{
+ "what": "node worker_threads run of analysis/web_canonical/web (draft + llmvm-fp64 step verifier)",
+ "mode": "title",
+ "workers": 3,
+ "K": 8192,
+ "S": 32,
+ "cells": "sel",
+ "tamper": "boot@0",
+ "drafted": 262144,
+ "acceptedSteps": 0,
+ "allAccepted": false,
+ "rejected": {
+  "round": 0,
+  "acceptedSteps": 0,
+  "check": "C0_boot",
+  "seg": 0,
+  "step": 0
+ },
+ "haltVerified": false,
+ "ioSteps": 0,
+ "stdoutBytes": 0,
+ "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "frames": [],
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 0,
+ "wallS": 1.027,
+ "pipelineWallS": 0.38725028600000005,
+ "acceptedStepsPerS": 0,
+ "draftCpuS": 0.36699474899999995,
+ "textTail": "",
+ "host": {
+  "node": "v26.1.0",
+  "cpus": 64,
+  "loadavg": [
+   114.25,
+   119.68,
+   123.03
+  ],
+  "time": "2026-11-25T00:30:31.455Z"
+ },
+ "titleLineSha256": [],
+ "titleGate": {
+  "lineSha_2e883404": false,
+  "stdoutSha_f2a03561": false,
+  "haltVerified": false,
+  "steps_97552051": false
+ }
+}

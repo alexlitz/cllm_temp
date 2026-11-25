@@ -1,0 +1,15 @@
+{
+ "title": {
+  "c4img_sha256": "b25432165f855b703236af0dc5e2dc17a6eab84dc2ee6339b474065185c16949",
+  "translated": 863695,
+  "translated_sha256": "8640ce91e72f1a50d863775f4989875fc88fd91bab5a57e5db175eb0466c9c8f",
+  "equal": true
+ },
+ "e1m1": {
+  "c4img_sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8",
+  "translated": 894559,
+  "translated_sha256": "1e1d2217ba84efee8150fd6ca500eb5e449f32fbdf2c182bbf3d62e27637ceed",
+  "equal": true
+ },
+ "verdict": "PASS"
+}
