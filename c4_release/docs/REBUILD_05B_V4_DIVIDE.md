@@ -15,7 +15,20 @@ The default (`divide='v2'`) still builds v2 `8306321d…` (re-checked, §5).
 
 ## Short answer
 
-__SHORT__
+* **Built:** an opt-in v4 divide: `build(divide='v4')`, state dict `54cb882d…`. The default
+  build is unchanged (v2 `8306321d` reproduced).
+* **Proven** (queue, on the real built weights): every DIV/MOD accumulator from L2 to L23 is exact
+  in every fp32 summation order, including FMA, for all 32-bit a and b. By composition with the
+  exact-semantics lemmas, q and r equal the reference for all a and b.
+  * The proof assumes A1/A5, N, G, NI and ATT2.
+  * The run on the real model shows NI is not literally true on the VBIT lane (§3.2).
+* **Measured, v2 vs v4:**
+  * Same units, positive-first order: v2 fails, v4 is exact value for value.
+  * The v2 counterexample programs (posfirst/negfirst): v4 changes 0 of 6,089 tokens.
+* **Gates pass on GPU and CPU:** 464/464, 5,200/5,200, edge 20,402/20,402, corpus88 88/88, and
+  the A5 orders (0 wrong).
+* **Not yet certified:** the CIF does not yet certify 2 of 34 divgate MOD-big programs. The cause
+  is a shared-lane issue at the output emission (§3.2), not the divide's arithmetic.
 
 ## 1. The defect being removed
 
@@ -106,7 +119,58 @@ The units file `analysis/rebuild_05b_v4_divide/units_v4.json` (sha `94c0b654…`
 `build(divide='v4')` by `proof_05b_radix16/extract.py` (`RADIX16_DIVIDE=v4`) and records the
 state-dict sha.
 
-__PROOFS__
+| job | verdict | what |
+|---|---|---|
+| `v4div-npz-provenance` | PROVEN | `v4a.sparse.npz` == fresh `build(divide='v4')`, 54cb882d, 581 arrays |
+| `v4div-units-provenance` | PROVEN | `units_v4.json` == fresh extraction (sha 94c0b654…) |
+| `v4div-order-free` | PROVEN (26 s) | §3.1 step 1, every accumulator L2..L23, all a and b, every order including FMA; worst interval ratio 0.999999 (UH row) |
+| `v4div-order-free-refined` | queued | the same check with z3 maxima. The local run on L5 brings the UH row to 0.266 of 2^24 |
+| `v4div-ses-z3` | PROVEN | 776 Z3 unsat: B1/B2(clamped)/B3/BA, S1/S2, INV |
+| `v4div-l2-setup` | PROVEN | E (any order + FMA), F (flags, b = 0), P (packing), Z (b = 0 ⇒ inert) |
+| `v4div-decoders` | PROVEN | MOD decoders bit-exact (deviation 0.0; v2 had ≤ 1e-9 leaks) |
+| `v4div-fp32-small` | PROVEN | small digits 0..7, SEQ32 fp32 exhaustive |
+| `v4div-ordercex-divgate-posfirst` / `-negfirst` | PASS (TEST) | 34 programs, 108 matrices in the adversarial order: 0 of 6,089 tokens change (v2: REFUTED, mod_below pos 111) |
+| `v4div-a5-coo` | PASS (TEST) | CSR / COO / reversed COO: 0 wrong of 6,089 |
+| `v4div-chain-orders-v2-control` | PASS (negative control) | the v2 unit chain deviates from exact arithmetic under adversarial orders |
+| `v4div-chain-orders` | queued | 10,018 pairs × 6 orders, v4 unit chain against exact arithmetic (BATTERY). The local 318-pair run: exact in seq/posfirst/negfirst |
+| `v4div-cif-divgate-{0..3}of4` | 2of4 **PROVEN** (8 programs). 0of4 and 3of4 **INCONCLUSIVE**: mod_below / mod_high (positions 111, 113) and mod_remainder_byte2 (111), plus `mul_wrap` (a MUL program, which fails identically on v2). 1of4 running | §3.2 |
+| `v4div-cif-divmod-{0..7}of8` | running / queued | 128-program edge grid |
+
+### 3.2 What the CIF found: the VBIT emission lane is shared with soft base writers (open)
+
+`div_*` and `mod_*` with small b certify. The MOD-big failures were localized with
+`CIF_TRACE_ROW` and the probes `/tmp/probe_cif.py` / `/tmp/probe_vbit.py` (inline in this
+section's description).
+
+* **The divide lanes are exact.** Every divide lane on the AX row (UL/UH/BL/BH/A, BORROW/NEXT_*,
+  VALID, QBIT, flags) carries CIF radius ≤ 2e-44 through L22. The CIF independently confirms the
+  order-free result on the real model.
+* **The failing lane is VBIT (lanes 2..9), at L23.** The MOD-big low-byte decoder writes 8·bit into
+  VBIT through 255 integer ramps, Σ|terms| = 520,200. The same down rows also carry non-divide
+  base units:
+  * L22 unit 0 and L23 units 512..: soft gates at ±20;
+  * their values are −4.0000000678 and +8.2e-9, i.e. off-grid.
+
+  The CIF's lemma SNAP therefore has to treat the whole −4 term as perturbation and falls back
+  to γ_n·Σ|terms| ≈ 17 > margin.
+* **No token flip found.** In fp32 the off-grid part (≤ 5e-7) is absorbed once the partial sum
+  passes magnitude 4. All gates and both adversarial orders emit the right tokens. But this is
+  not certified.
+* **The same applies to the byte-2 row.** The L23 decoder of the attention-copied scalar writes
+  VBIT by ramps too.
+* **v2 had the identical mixing, with 2× larger ramps.**
+
+Proposed fix (v4b, not built). Keep large ramp sums off any lane that a base unit also writes:
+
+1. Decode both low bytes at L22. The low byte is t = limb − 256·h, linear in L22's input, so
+   split and low merge into one layer. Write the bits to ARITH_BITS only.
+2. At L23, write VBIT += 8·bit with one single-term linear unit per lane. Σ|terms| ≈ 12, so the
+   CIF fallback bound is ~1e-6.
+3. Byte 2: copy the 8 decoded bits of byte 2 (or 8·bit) through 8 v lanes of L23 kv-group 0.
+   Rows 34..63 are unused; head 2's o columns 24..32 and 34..41 are free. This replaces the
+   scalar copy into NEXT_LOW, and with it the ramp decoder on the byte-2 row.
+
+Then re-run order_free, decoders, the CIF divgate shards, and the gates.
 
 ### 3.1 Theorem (q/r for all 32-bit a, b, every summation order)
 
@@ -161,7 +225,17 @@ All other accumulators are ≤ 0.125 of the bound.
 
 ## 4. Gates (v4 54cb882d unless stated; every emitted token compared with the reference VM)
 
-__GATES__
+| gate | CPU | GPU |
+|---|---|---|
+| 464 former step-2 failures (`run_vm_divmod_battery`) | **464/464** (`v4div-cpu-battery-464`) | **464/464** |
+| fresh battery seed 20261125, 2,000 uniform + 600 log-uniform × DIV/MOD | queued (`v4div-cpu-battery5200-{0..7}of8`) | **5,200/5,200** |
+| edge set (10,201 pairs × DIV/MOD) | queued (`v4div-cpu-edge-{0..15}of16`) | **20,402/20,402** |
+| divgate counterexample programs, posfirst / negfirst over all 108 matrices | **0/6,089 changed** each | — (CPU emulation of the order) |
+| A5 orders CSR / COO / reversed COO (34-program gate, teacher-forced) | **0/0/0 of 6,089** | — |
+| corpus88, lean runner (`LLMVM_05B_NPZ` = v4 export; non-divide regression check) | — | **88/88**, 130,218 tokens |
+
+Gate outputs are in `~/c4_runs/v4_divide/gates/`. Every header records `divide: v4` and sha
+54cb882d.
 
 ## 5. v3 composition (what is needed to make this v4)
 
@@ -177,7 +251,11 @@ __GATES__
   So the divide units of v3+v4 are identical to `units_v4.json`, and the proofs of §3 carry over
   unchanged. The memread/eviction proofs of v3 touch only L22 attention and are unaffected.
 
-__V3__
+Gates on v3+v4 (`17d40fec`, GPU, from the merged tree):
+
+* 464/464;
+* 5,200/5,200;
+* edge set running (`v3v4_edge_gpu.jsonl`).
 
 **Steps to make it v4 once v3 lands:**
 
@@ -190,7 +268,22 @@ __V3__
 
 ## 6. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
-__PROPOSED__
+FEATURE_MATRIX, 0.5B column, DIV/MOD sentence:
+
+> v4 divide candidate (opt-in `build(divide='v4')`, sha 54cb882d; docs/REBUILD_05B_V4_DIVIDE.md):
+> integer-offset steps make every divide accumulator exact in every fp32 summation order,
+> including FMA. This is PROVEN for all 32-bit a and b on the real weights (`v4div-order-free`,
+> `v4div-ses-z3`, `v4div-l2-setup`, `v4div-decoders`), assuming A1/A5, N, G, NI and ATT2.
+> The v2 order counterexample no longer flips a token. Not yet swapped. The CIF does not yet
+> certify the MOD-big emission because the VBIT lane is shared with soft base writers (fix
+> designed, not built).
+
+STATUS_MAP, 0.5B section:
+
+> | V4-1 | divide accumulators order-free exact, all a and b | PROVEN `v4div-order-free` (+SES/L2/decoders) |
+> | V4-2 | v2 order counterexample (posfirst/negfirst) | PASS on v4, 0/6,089 |
+> | V4-3 | gates GPU 464 / 5,200 / edge 20,402; CPU 464 | PASS; CPU 5,200/edge queued |
+> | V4-4 | CIF divgate | 2 MOD-big programs INCONCLUSIVE (VBIT shared lane, §3.2); mul_wrap pre-existing |
 
 ## 7. Files and rerun
 

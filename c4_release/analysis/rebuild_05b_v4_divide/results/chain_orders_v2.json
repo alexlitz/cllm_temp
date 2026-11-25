@@ -1,0 +1,170 @@
+{
+ "units": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/v4-divide/c4_release/analysis/rebuild_05b_v4_divide/units_v2.json",
+ "divide": "v2",
+ "sha": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+ "pairs": 2018,
+ "orders": {
+  "DIV:seq": {
+   "value_exact": false,
+   "max_abs_dev": 1.430511474609375e-05,
+   "first_dev": {
+    "layer": 4,
+    "channel": 109,
+    "pair": [
+     561284561,
+     2779093664
+    ],
+    "got": -9.70585823059082,
+    "exact": -9.705872535705566
+   },
+   "wrong_results": 0
+  },
+  "DIV:posfirst": {
+   "value_exact": false,
+   "max_abs_dev": 97.77148532867432,
+   "first_dev": {
+    "layer": 3,
+    "channel": 141,
+    "pair": [
+     4294967295,
+     65535
+    ],
+    "got": 2.1457672119140625e-05,
+    "exact": 1.430511474609375e-05
+   },
+   "wrong_results": 40
+  },
+  "DIV:negfirst": {
+   "value_exact": false,
+   "max_abs_dev": 98.39648532867432,
+   "first_dev": {
+    "layer": 3,
+    "channel": 141,
+    "pair": [
+     4294967295,
+     65535
+    ],
+    "got": 2.1457672119140625e-05,
+    "exact": 1.430511474609375e-05
+   },
+   "wrong_results": 40
+  },
+  "DIV:absdesc": {
+   "value_exact": false,
+   "max_abs_dev": 1.430511474609375e-05,
+   "first_dev": {
+    "layer": 4,
+    "channel": 109,
+    "pair": [
+     561284561,
+     2779093664
+    ],
+    "got": -9.70585823059082,
+    "exact": -9.705872535705566
+   },
+   "wrong_results": 0
+  },
+  "DIV:absasc": {
+   "value_exact": true,
+   "max_abs_dev": 0.0,
+   "first_dev": null,
+   "wrong_results": 0
+  },
+  "DIV:fma": {
+   "value_exact": false,
+   "max_abs_dev": 1.430511474609375e-05,
+   "first_dev": {
+    "layer": 4,
+    "channel": 109,
+    "pair": [
+     561284561,
+     2779093664
+    ],
+    "got": -9.70585823059082,
+    "exact": -9.705872535705566
+   },
+   "wrong_results": 0
+  },
+  "MOD:seq": {
+   "value_exact": false,
+   "max_abs_dev": 1.430511474609375e-05,
+   "first_dev": {
+    "layer": 4,
+    "channel": 109,
+    "pair": [
+     561284561,
+     2779093664
+    ],
+    "got": -9.70585823059082,
+    "exact": -9.705872535705566
+   },
+   "wrong_results": 0
+  },
+  "MOD:posfirst": {
+   "value_exact": false,
+   "max_abs_dev": 666432.0,
+   "first_dev": {
+    "layer": 3,
+    "channel": 141,
+    "pair": [
+     4294967295,
+     65535
+    ],
+    "got": 2.1457672119140625e-05,
+    "exact": 1.430511474609375e-05
+   },
+   "wrong_results": 327
+  },
+  "MOD:negfirst": {
+   "value_exact": false,
+   "max_abs_dev": 662336.0,
+   "first_dev": {
+    "layer": 3,
+    "channel": 141,
+    "pair": [
+     4294967295,
+     65535
+    ],
+    "got": 2.1457672119140625e-05,
+    "exact": 1.430511474609375e-05
+   },
+   "wrong_results": 327
+  },
+  "MOD:absdesc": {
+   "value_exact": false,
+   "max_abs_dev": 1.430511474609375e-05,
+   "first_dev": {
+    "layer": 4,
+    "channel": 109,
+    "pair": [
+     561284561,
+     2779093664
+    ],
+    "got": -9.70585823059082,
+    "exact": -9.705872535705566
+   },
+   "wrong_results": 0
+  },
+  "MOD:absasc": {
+   "value_exact": true,
+   "max_abs_dev": 0.0,
+   "first_dev": null,
+   "wrong_results": 0
+  },
+  "MOD:fma": {
+   "value_exact": false,
+   "max_abs_dev": 1.430511474609375e-05,
+   "first_dev": {
+    "layer": 4,
+    "channel": 109,
+    "pair": [
+     561284561,
+     2779093664
+    ],
+    "got": -9.70585823059082,
+    "exact": -9.705872535705566
+   },
+   "wrong_results": 0
+  }
+ }
+}
