@@ -424,6 +424,21 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     vm.io = io
     vm.io_bank = bank
     vm.io_mode = mode
+    sr = getattr(vm, 'selector_reweight', None)
+    if sr:      # v5 selector re-weighting: the wrapper's own FIXED heads get the same bank weights
+        import math as _m
+        w = sr['weights']
+        for L, lay in enumerate(model.model.layers):
+            Wq = lay.self_attn.q_proj.weight
+            for h in range(Wq.shape[0] // HD):
+                blk = Wq[h * HD:(h + 1) * HD]
+                cols = torch.nonzero(blk[[0, 1, 2, 3, 32, 33, 34, 35]].abs().sum(0)).flatten().tolist()
+                for c in cols:
+                    amp = [_m.hypot(float(blk[j, c]), float(blk[j + 32, c])) for j in range(4)]
+                    if amp[2] > 0 and abs(amp[0] / amp[2] - 1) < 1e-6:
+                        for j in range(4):
+                            blk[j, c] *= w[j]
+                            blk[j + 32, c] *= w[j]
     if device:
         model.to(device)
     return vm
