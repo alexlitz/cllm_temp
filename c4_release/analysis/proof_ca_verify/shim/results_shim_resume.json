@@ -1,0 +1,26 @@
+{
+ "vendored minimal": {
+  "read_0x10000": 7,
+  "LE_bytes": 0,
+  "page_snapshot_equals_checkpoint": true
+ },
+ "vendored doom data + start.ckpt (41.5M)": {
+  "data_bytes": 24032,
+  "ckpt_pages": 34,
+  "stale_cells": 0,
+  "first_stale": [],
+  "page_snapshot_equals_checkpoint": true
+ },
+ "fixed minimal": {
+  "read_0x10000": 7,
+  "LE_bytes": 0,
+  "page_snapshot_equals_checkpoint": true
+ },
+ "fixed doom data + start.ckpt (41.5M)": {
+  "data_bytes": 24032,
+  "ckpt_pages": 34,
+  "stale_cells": 0,
+  "first_stale": [],
+  "page_snapshot_equals_checkpoint": true
+ }
+}

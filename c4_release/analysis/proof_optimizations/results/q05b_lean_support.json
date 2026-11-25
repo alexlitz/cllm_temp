@@ -1,12 +1,12 @@
 {
- "npz_sha256": "5937e1cb8dde6e66983ceb89ed61455b6191ac9254c118ab9a85e3bcd9a61c6c",
+ "npz_sha256": "7bbecf5f721ad19d1354f7126c748db2577bf4db77748366829f602afb73c513",
  "snapshot": "b470686bad62a550bcd80ffaa26d2691c5891f04418c546c47e72328e2620ad6",
  "fails": [],
  "n_fail": 0,
  "stats": {
   "0": {
    "heads": 12,
-   "units": 44,
+   "units": 1349,
    "kdims": [
     10,
     12
@@ -18,7 +18,7 @@
   },
   "1": {
    "heads": 13,
-   "units": 29,
+   "units": 205,
    "kdims": [
     20,
     12
@@ -30,7 +30,7 @@
   },
   "2": {
    "heads": 7,
-   "units": 229,
+   "units": 395,
    "kdims": [
     30,
     18
@@ -42,7 +42,7 @@
   },
   "3": {
    "heads": 14,
-   "units": 4102,
+   "units": 4101,
    "kdims": [
     12,
     12
@@ -114,7 +114,7 @@
   },
   "9": {
    "heads": 0,
-   "units": 1706,
+   "units": 2105,
    "kdims": [
     0,
     0
@@ -299,5 +299,5 @@
    "classes": 309
   }
  },
- "seconds": 16.87420415878296
+ "seconds": 14.731176376342773
 }

@@ -39,6 +39,12 @@ sys.path.insert(0, str(HERE))
 import fq  # noqa: E402
 
 SD_SHA = '5bccf8bbd5c289d1997e29ba2dd32b4f610f769592d631384fa43e776c32ee09'
+import os as _os, json as _json
+if _os.environ.get('LEAN_SUPPORT_USE_MANIFEST'):          # re-run on the current package weights (v2)
+    _man = _json.loads((Path(__file__).resolve().parents[3] / 'hf_release/llmvm-qwen2.5-0.5b/build_manifest.json').read_text())
+    SD_SHA, SD_NNZ = _man['state_dict_sha256'], _man['nonzero']
+else:
+    SD_NNZ = 881546
 
 
 def rows_of(r, c, v, nrow):
@@ -83,7 +89,7 @@ def main():
             fails.append(msg)
 
     chk(info['state_dict_sha256'] == SD_SHA, 'S0 state dict sha')
-    chk(info['nonzero'] == 881546, 'S0 nnz')
+    chk(info['nonzero'] == SD_NNZ, 'S0 nnz')
 
     def coo(key):
         m = T[key]

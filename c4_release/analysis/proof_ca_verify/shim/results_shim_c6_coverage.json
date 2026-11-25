@@ -1,0 +1,126 @@
+{
+ "reads_in_order": [
+  "SP",
+  "AX",
+  "BP",
+  "BP+4",
+  "SP",
+  "AX"
+ ],
+ "deps": {
+  "LEA": [],
+  "IMM": [],
+  "JMP": [],
+  "JSR": [],
+  "BZ": [],
+  "BNZ": [],
+  "ENT": [],
+  "ADJ": [],
+  "LEV": [
+   "read:BP",
+   "read:BP+4"
+  ],
+  "LI": [
+   "read:AX"
+  ],
+  "LC": [
+   "read:AX"
+  ],
+  "SI": [
+   "read:SP"
+  ],
+  "SC": [
+   "read:SP"
+  ],
+  "PSH": [],
+  "OR": [
+   "read:SP"
+  ],
+  "XOR": [
+   "read:SP"
+  ],
+  "AND": [
+   "read:SP"
+  ],
+  "EQ": [
+   "read:SP"
+  ],
+  "NE": [
+   "read:SP"
+  ],
+  "LT": [
+   "read:SP"
+  ],
+  "GT": [
+   "read:SP"
+  ],
+  "LE": [
+   "read:SP"
+  ],
+  "GE": [
+   "read:SP"
+  ],
+  "SHL": [
+   "read:SP"
+  ],
+  "SHR": [
+   "read:SP"
+  ],
+  "ADD": [
+   "read:SP"
+  ],
+  "SUB": [
+   "read:SP"
+  ],
+  "MUL": [
+   "read:SP"
+  ],
+  "DIV": [
+   "read:SP"
+  ],
+  "MOD": [
+   "read:SP"
+  ],
+  "OPEN": [],
+  "READ": [],
+  "CLOS": [],
+  "PRTF": [],
+  "MALC": [],
+  "FREE": [],
+  "MSET": [],
+  "MCMP": [],
+  "HALT": [],
+  "NOP": []
+ },
+ "escaped": [],
+ "lost": [],
+ "uncovered": [],
+ "checked_but_not_read": [],
+ "c6_sets": {
+  "POP_OPS": [
+   11,
+   12,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29
+  ],
+  "LI_OPS": [
+   9,
+   10
+  ],
+  "LEV": 8
+ }
+}

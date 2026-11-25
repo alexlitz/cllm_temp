@@ -1,0 +1,15 @@
+{
+ "artifact": "analysis/interp_fused/results/proof_gather_ffn.json",
+ "ref": "minflop-canonical",
+ "ignored_prefixes": [],
+ "cmd": [
+  "python3",
+  "analysis/interp_fused/proof_gather_ffn.py"
+ ],
+ "rc": 0,
+ "wall_s": 23.0,
+ "compared": 64,
+ "diffs": [],
+ "missing": [],
+ "new_gated": []
+}
