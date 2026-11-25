@@ -255,4 +255,5 @@ On `perf/doom-gpu-verifier`:
 - `2759d253`: converged step, constant context, exact predicates, fmod_p2;
 - `081a6f01`: hybrid, soundness and tamper gates, first series;
 - `323a455f`: draft-shaped hybrid, flush fix, scheduling knobs, queue gate, series;
-- the commit that adds this doc.
+- `e7277ae8`: this doc;
+- `2fb6ca95`: gate fixes (hybrid C3 bound, gpuError reported as INCONCLUSIVE), tamper reruns.
