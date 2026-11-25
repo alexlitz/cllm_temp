@@ -282,6 +282,10 @@ class BoundedVM:
             self.max_cached = max(self.max_cached, cr)
             if log_every and self.frames_done % log_every == 0:
                 self.timeline.append((len(self.tokens), cr, self.cached_floats()))
+                if getattr(self, 'progress', False):
+                    import sys as _s, time as _t
+                    print(f'progress tokens={len(self.tokens)} pos={self.position(len(self.tokens) - 1)} '
+                          f'cached_rows={cr} live_bytes={len(self.latest)} t={_t.time():.0f}', file=_s.stderr, flush=True)
 
     def _prefill(self, prompt):
         if self.jump:

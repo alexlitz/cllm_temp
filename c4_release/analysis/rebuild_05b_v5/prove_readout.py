@@ -84,8 +84,10 @@ def extract(npz, layer, q_head, one=0, bos=272, vbase=100000, anch0=308, n_anch=
 def run(ex, N0, N1, theta=1e6, chunk=1 << 15):
     inv = (1.0 / (theta ** (torch.arange(0, HD, 2, dtype=torch.int64).to(torch.float) / HD)))
     q = torch.from_numpy(ex['q'])
-    K = torch.from_numpy(ex['K'])              # [33,64]: row p = position p (0 = BOS)
-    V = torch.from_numpy(ex['V'])
+    # rows = the 32 anchors (positions 1..32).  Every other cached row (BOS included) is a non-anchor
+    # row; shift_check bounds those for every age <= 900,000 (the policy evicts BOS after frame 2).
+    K = torch.from_numpy(ex['K'][1:33])
+    V = torch.from_numpy(ex['V'][1:33])
     O = torch.from_numpy(ex['O'])
     vd, out_lanes = ex['vd'], ex['out_lanes']
     assert len(out_lanes) == 16
@@ -96,7 +98,7 @@ def run(ex, N0, N1, theta=1e6, chunk=1 << 15):
         c, s = emb.cos(), emb.sin()
         half = torch.cat((-t[..., 32:], t[..., :32]), -1)
         return t * c + half * s, c, s
-    kpos = torch.arange(33, dtype=torch.float32)
+    kpos = torch.arange(1, 33, dtype=torch.float32)
     Kr, _, _ = rope(K, kpos)                    # anchors' cached keys
     sf = math.sqrt(HD ** -0.5)
     Ks = Kr * np.float32(sf)

@@ -71,6 +71,7 @@ def main():
     else:
         vm = FQ.LeanVM(npz=a.npz, device=a.device)
         bvm = UB.BoundedVM(vm, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
+    bvm.progress = a.log_every > 0
     jobs = []
     for spec in a.specs:
         jobs.append((spec, G.program(spec, A, V)))
