@@ -34,6 +34,14 @@ def progs(which):
             out[f"mulr:{x:#x}:{y:#x}"] = P([("IMM", x), ("PSH", 0), ("IMM", y), ("MUL", 0), ("HALT", 0)])
         out["mul_chain"] = P([("IMM", 12345), ("PSH", 0), ("IMM", 6789), ("MUL", 0), ("PSH", 0), ("IMM", 0xdeadbeef), ("MUL", 0),
                              ("PSH", 0), ("IMM", 3), ("SHL", 0), ("PSH", 0), ("IMM", 2), ("SHR", 0), ("HALT", 0)])
+    if which == "divgate":
+        from c4_min import validate_divmod_integrated as VD
+        out.update({n: c for n, (c, _) in sorted(VD.cases().items())})
+    if which == "mem":
+        sys.path.insert(0, str(HERE.parent / "proof_05b_h1"))
+        import short_dupgap_runs as SD
+        out.update(SD.programs())
+        out["chained"] = P([("IMM", 0xffffffff), ("PSH", 0), ("IMM", 3), ("DIV", 0), ("PSH", 0), ("IMM", 17), ("MOD", 0), ("HALT", 0)])
     return out
 
 

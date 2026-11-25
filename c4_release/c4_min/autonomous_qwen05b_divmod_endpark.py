@@ -92,9 +92,11 @@ DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
 # Order-certification fixes (opt-in over version 4, docs/REBUILD_05B_ORDER_GAPS.md,
 # c4_min/autonomous_qwen05b_order_fixes.py): a comma list of
-#   'mul'  = exact MUL (predicate enable, conjunction products, integer-offset digit banks).
+#   'mul'    = exact MUL (predicate enable, conjunction products, integer-offset digit banks);
+#   'memkey' = exact memory-CAM key address phases (L0 MSEL[6..9,30..33], L3 G_MEME, L6 KCARRY,
+#              L7 ADRB units re-expressed as conjunction predicates at the exact step gain).
 # LLMVM_05B_FIXES switches the default for tools that call build() with no argument.
-ORDER_FIXES = ("mul",)
+ORDER_FIXES = ("mul", "memkey")
 DEFAULT_FIXES = tuple(f for f in _os.environ.get("LLMVM_05B_FIXES", "").split(",") if f)
 
 
@@ -135,6 +137,9 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
     if "mul" in fixes:
         from . import autonomous_qwen05b_order_fixes as _OF
         _OF.apply_exact_mul(vm, _DIVMOD)
+    if "memkey" in fixes:
+        from . import autonomous_qwen05b_order_fixes as _OF
+        _OF.apply_exact_mem_key_phases(vm, _DIVMOD)
     vm.version = version
     vm.fixes = fixes
     vm.step_gain = step_gain
