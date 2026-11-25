@@ -26,8 +26,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/"
-                   "doom-minparam/hf_release/c4-vm-minflop")
+# C4_FP64_PKG overrides the package (e.g. hf_release/c4-vm-minflop-v3, the signed-DIV/MOD
+# version, docs/SIGNED_DIVMOD.md); unset keeps the original pinned copy
+sys.path.insert(0, os.environ.get("C4_FP64_PKG",
+                                  "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/"
+                                  "doom-minparam/hf_release/c4-vm-minflop"))
 
 from translate import translate_doom  # noqa: E402
 import m2_probe  # noqa: E402

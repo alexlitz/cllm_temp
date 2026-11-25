@@ -78,8 +78,11 @@ def helper(op, base):
     return [(o, base + labels[i] if isinstance(i, str) else i) for o, i in L]
 
 
-def translate_doom_signed(code: List[Tuple[int, int]], argc_at: dict
+def translate_doom_signed(code: List[Tuple[int, int]], argc_at: dict, bridge: bool = True
                           ) -> Tuple[List[Tuple[int, int]], List[Optional[int]]]:
+    """bridge=False: for a machine whose own DIV/MOD are signed (llmvm-fp64 version 3 /
+    llmvm-fp32 version 2, docs/SIGNED_DIVMOD.md): DIV/MOD stay machine DIV/MOD (translated
+    like every other pop op) and no helper routines are appended."""
     n = len(code)
 
     def tlen(i):
@@ -88,7 +91,7 @@ def translate_doom_signed(code: List[Tuple[int, int]], argc_at: dict
             return 2
         if op == JSR:
             return 4
-        if op in (DIV, MOD):
+        if bridge and op in (DIV, MOD):
             return 3
         if op in POP_OPS:
             return 2
@@ -98,9 +101,9 @@ def translate_doom_signed(code: List[Tuple[int, int]], argc_at: dict
     for i in range(n):
         start[i + 1] = start[i] + tlen(i)
     sdiv_at = start[n]
-    sdiv = helper(DIV, sdiv_at)
+    sdiv = helper(DIV, sdiv_at) if bridge else []
     smod_at = sdiv_at + len(sdiv)
-    smod = helper(MOD, smod_at)
+    smod = helper(MOD, smod_at) if bridge else []
 
     out: List[Tuple[int, int]] = []
     src: List[Optional[int]] = []
@@ -122,7 +125,7 @@ def translate_doom_signed(code: List[Tuple[int, int]], argc_at: dict
         elif op in (LEA, ENT, ADJ):
             assert imm % 4 == 0
             emit(op, imm // 4, s)
-        elif op in (DIV, MOD):
+        elif bridge and op in (DIV, MOD):
             emit(PSH, 0, None)                       # y under the return address
             emit(JSR, sdiv_at if op == DIV else smod_at, s)
             emit(ADJ, +3, None)                      # pop y (4) and x's slot (8)

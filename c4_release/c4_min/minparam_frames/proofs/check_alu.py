@@ -189,6 +189,8 @@ def main():
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--signed", action="store_true",
                     help="the signed-DIV/MOD build: DIV/MOD claims are c4.c's signed division")
+    ap.add_argument("--claims", choices=["auto", "signed", "unsigned"], default="auto",
+                    help="negative control: state the other DIV/MOD semantics than the build's")
     ap.add_argument("--negative", action="store_true",
                     help="negative controls: wrong specifications must be refuted")
     args = ap.parse_args()
@@ -199,7 +201,7 @@ def main():
         from c4_min.minparam_frames import fp32 as Mod
         mant, rlim = 24, Fr(2) ** 22
     IO_MODE[0] = args.io
-    SIGNED[0] = args.signed
+    SIGNED[0] = args.signed if args.claims == "auto" else args.claims == "signed"
     spec = Mod.build(io=args.io, signed_divmod=args.signed)
     print(f"build {args.kind} io={args.io} signed_divmod={args.signed} fingerprint {spec.fingerprint()}",
           flush=True)
@@ -964,12 +966,23 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             b0 = div["b"] == 0
             lane, want_l, z_ = ("QV", div["q"], zq) if op == "DIV" else ("RV", div["r"], zr)
             other = "RV" if op == "DIV" else "QV"
-            L_ = model.get(lane)
-            for goal in (z3.Implies(z3.Not(b0), L_ == z3.ToReal(want_l)),
-                         z3.Implies(b0, z3.And(L_ == z3.ToReal(z3.ToInt(L_)), L_ >= 0, L_ <= M))):
-                for va in (False, True):
-                    for vb in (False, True):
-                        v, m = prove(goal, ex + [sa == va, sb == vb], timeout)
+            tq = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
+            tq = [l for l in tq + ["STORE", "HALT_NEXT"] + (["PRT", "REQ"] + [f"NB_STK_{k}" for k in range(4)]
+                                                         if IO_MODE[0] else []) if l in spec.lanes]
+            for va in (False, True):
+                for vb in (False, True):
+                    # per sign case the sign-bit lanes are constants (= bit 31 of the words,
+                    # lemma lv1 above, which in this case is the constant va / vb)
+                    inpc = dict(inp)
+                    inpc.update({"bita_31": z3.RealVal(int(va)), "bitb_31": z3.RealVal(int(vb))})
+                    uc, _ = S.slice_units(spec, [lane], stop={"bita_31", "bitb_31", "Q0"})
+                    mc = S.Z3Model(spec, uc, inpc, abstract_prod=True)
+                    exc = list(extra) + prod_defs(mc, div, extra) + [sa == va, sb == vb]
+                    L_ = mc.get(lane)
+                    for goal in (z3.Implies(z3.Not(b0), L_ == z3.ToReal(want_l)),
+                                 z3.Implies(b0, z3.And(L_ == z3.ToReal(z3.ToInt(L_)), L_ >= 0,
+                                                       L_ <= M))):
+                        v, m = prove(goal, exc, timeout)
                         if v != "proven":
                             return dict(verdict=v, why=f"lemma {lane} (a<0={va}, b<0={vb})",
                                         model=str(m)[:300])
@@ -979,9 +992,6 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             inpq = dict(inp)
             inpq.update({l: z3.ToReal(w_) for l, w_ in lv1.items()})
             inpq.update(lvq)
-            tq = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
-            tq = [l for l in tq + ["STORE", "HALT_NEXT"] + (["PRT", "REQ"] + [f"NB_STK_{k}" for k in range(4)]
-                                                         if IO_MODE[0] else []) if l in spec.lanes]
             uq, _ = S.slice_units(spec, tq, stop=set(lv1) | set(lvq) | {"Q0"})
             model = S.Z3Model(spec, uq, inpq, abstract_prod=True)
             ex = list(extra) + prod_defs(model, div, extra) + [0 <= zq, zq <= M, 0 <= zr, zr <= M]
