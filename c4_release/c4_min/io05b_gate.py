@@ -94,11 +94,15 @@ def main():
     ap.add_argument('--compact-every', type=int, default=0)
     ap.add_argument('--compact-tokens', type=int, default=0)
     ap.add_argument('--output', type=Path)
+    ap.add_argument('--queue', action='store_true', help='print a PROOF_RESULT line (TEST job)')
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     torch.backends.cuda.matmul.allow_tf32 = False
     npz = NPZ / f'llmvm_qwen05b_io_{a.mode}.sparse.npz'
     man = json.loads((NPZ / f'llmvm_qwen05b_io_{a.mode}.manifest.json').read_text())
+    if a.device.startswith('cuda'):
+        from c4_min import fast_qwen05b as FQ
+        FQ.wait_gpu(a.device, 4000, minutes=600)
     if a.engine == 'lean':
         eng = R.LeanEngine(npz, device=a.device, linear=a.linear)
     else:
@@ -153,6 +157,13 @@ def main():
     print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}))
     if a.output:
         a.output.write_text(json.dumps(rep, indent=1))
+    if a.queue:
+        bad = [r['name'] for r in rows if not r['pass']]
+        line = (f"{a.mode} {'/'.join(a.set)} on {a.device} ({a.engine}, {a.linear}), weights {man['state_dict_sha256'][:8]}: "
+                f"{rep['passed']}/{rep['programs']} programs pass (every token vs reference, stdout vs reference and gcc), "
+                f"{rep['tokens']} tokens")
+        print(('PROOF_RESULT: PROVEN ' if not bad and rows else 'PROOF_RESULT: REFUTED ') + line + (f' failing {bad}' if bad else ''))
+        sys.exit(0 if not bad and rows else 1)
 
 
 if __name__ == '__main__':
