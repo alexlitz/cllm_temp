@@ -35,7 +35,8 @@ problems, notes = [], []
 for version, ship_manifest, ship_npz in [
         (None, "build_manifest.json", "weights/llmvm_qwen05b.sparse.npz"),
         (1, "build_manifest.v1.json", "weights/v1/llmvm_qwen05b.v1.sparse.npz")]:
-    out = scratch.parent / f"rebuilt_v{version or 2}.npz"
+    # tools/build_weights.py records --out relative to the package dir, so it must be inside it
+    out = scratch / "weights" / f"rebuilt_v{version or 2}.npz"
     step = f"script tools/build_weights.py --out {out}" + (f" --version {version}" if version else "")
     rc = subprocess.run([sys.executable, str(runner), "--pkg", str(scratch), "--venv", a.venv,
                          "--threads", "2", "--step", step]).returncode
