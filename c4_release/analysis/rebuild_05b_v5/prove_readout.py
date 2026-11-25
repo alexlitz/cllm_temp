@@ -39,7 +39,10 @@ from sparse_load import load, dense  # noqa: E402
 HD = 64
 
 
-def extract(npz, layer, q_head, bump_layer, x_lane=893, one=0, bos=272):
+def extract(npz, layer, q_head, one=0, bos=272, vbase=100000, anch0=308, n_anch=32):
+    """v5c: anchors are the token rows T_ANCH(j) at positions 1..32.  K and V of the readout's kv
+    group (restricted to the head's support) may read only ONE and lanes that no layer < `layer`
+    writes, so the anchor keys/values are the embedding rows mapped by the real W_k / W_v."""
     info, T, mat = load(npz)
     p = f'model.layers.{layer}.self_attn.'
     Wq, Wk, Wv, Wo = (dense(mat(p + f'{n}_proj.weight')) for n in 'qkvo')
@@ -48,49 +51,34 @@ def extract(npz, layer, q_head, bump_layer, x_lane=893, one=0, bos=272):
     assert set(np.nonzero(q)[1].tolist()) == {one}, 'readout q must read only ONE'
     qv = q[:, one].astype(np.float32)
     dims = np.nonzero(qv)[0]
-    # head support: dims the q touches, their RoPE partners
     sup = sorted(set(dims.tolist()) | set(((dims + 32) % 64).tolist()))
     K = Wk[g * HD:(g + 1) * HD][sup]
     cols = sorted(set(np.nonzero(K)[1].tolist()))
-    # value dims read by this head's o_proj
     O = Wo[:, q_head * HD:(q_head + 1) * HD]
     vd = sorted(set(np.nonzero(O)[1].tolist()))
     Vm = Wv[g * HD:(g + 1) * HD][vd]
     vcols = sorted(set(np.nonzero(Vm)[1].tolist()))
-    # AK lanes: K/V columns other than ONE and BOS
-    ak = sorted((set(cols) | set(vcols)) - {one, bos})
-    assert len(ak) == 32, len(ak)
-    # anchor patterns from the real step units of bump_layer
-    f = f'model.layers.{bump_layer}.mlp.'
-    G, U, Dn = mat(f + 'gate_proj.weight'), mat(f + 'up_proj.weight'), mat(f + 'down_proj.weight')
-    pat = np.zeros((34, 896), np.float32)          # rows: position 0..32 (+ a non-anchor p=40)
-    for lane_i, lane in enumerate(ak):
-        units = Dn['c'][Dn['r'] == lane]
-        assert len(units) == 2, (lane, units)
-        out = np.zeros(34, np.float32)
-        for u in units:
-            gw = {int(c): float(v) for c, v in zip(G['c'][G['r'] == u], G['v'][G['r'] == u])}
-            uw = {int(c): float(v) for c, v in zip(U['c'][U['r'] == u], U['v'][U['r'] == u])}
-            dw = float(Dn['v'][(Dn['r'] == lane) & (Dn['c'] == u)][0])
-            assert set(gw) <= {x_lane, one} and set(uw) == {one} and uw[one] == 1.0
-            for k, pp in enumerate(list(range(33)) + [40]):
-                x = np.float32(1.0) / np.float32(pp + 1)
-                z = torch.tensor([np.float32(gw.get(x_lane, 0.0)) * x], dtype=torch.float32) + \
-                    torch.tensor([np.float32(gw.get(one, 0.0))], dtype=torch.float32)
-                out[k] = np.float32(out[k] + np.float32(torch.nn.functional.silu(z).item()) * np.float32(dw))
-        assert set(out.tolist()) <= {0.0, 1.0}, (lane, out)
-        pat[:, lane] = out
-    pat[:, one] = 1.0
-    pat[0, bos] = 1.0
-    rows = np.zeros((34, 896), np.float32)
-    rows[:] = pat
-    Kfull = (Wk[g * HD:(g + 1) * HD] @ rows.T).T.astype(np.float32)     # [34, 64] (exact: small ints)
-    Vfull = (Wv[g * HD:(g + 1) * HD] @ rows.T).T.astype(np.float32)
-    anchors = [k for k in range(1, 33) if pat[k, ak[-1]] == 1.0]
-    assert anchors == list(range(1, 33)), anchors
-    assert np.all(pat[33, ak] == 0), 'p=40 must not be an anchor'
+    lanes = sorted(set(cols) | set(vcols))
+    for L in range(layer):                       # nothing before `layer` writes these lanes
+        for nm in ('self_attn.o_proj', 'mlp.down_proj'):
+            m = mat(f'model.layers.{L}.{nm}.weight')
+            assert not np.isin(m['r'], lanes).any(), (L, nm)
+    E = mat('model.embed_tokens.weight')
+    def emb(t):
+        row = np.zeros(896, np.float32)
+        sel = E['r'] == t
+        row[E['c'][sel]] = E['v'][sel]
+        return row
+    rows = [emb(vbase + 256)] + [emb(vbase + anch0 + j) for j in range(n_anch)] + [emb(vbase + 1000)]
+    R = np.stack(rows)
+    Kfull = (Wk[g * HD:(g + 1) * HD] @ R.T).T.astype(np.float32)
+    Vfull = (Wv[g * HD:(g + 1) * HD] @ R.T).T.astype(np.float32)
+    assert np.all(R[1:33, one] == 0) and R[0, one] == 1 and R[33, one] == 1
+    # every embedding row other than the anchors is zero on the lanes except ONE (a non-anchor key)
+    sel = np.isin(E['c'], [c for c in lanes if c != one]) & ~np.isin(E['r'], [vbase + anch0 + j for j in range(n_anch)])
+    assert not sel.any(), 'a non-anchor token carries an AK lane'
     return dict(q=qv, K=Kfull[:33], V=Vfull[:33], Kna=Kfull[33], O=O, vd=vd, g=g,
-                out_lanes=sorted(set(np.nonzero(O)[0].tolist())), ak=ak)
+                out_lanes=sorted(set(np.nonzero(O)[0].tolist())), ak=[c for c in lanes if c != one])
 
 
 def run(ex, N0, N1, theta=1e6, chunk=1 << 15):
@@ -188,8 +176,8 @@ def main():
     ap.add_argument('--out')
     a = ap.parse_args()
     torch.set_num_threads(2)
-    layer, qh, bl = (1, 6, 0) if a.which == 'fetch' else (9, 0, 8)
-    ex = extract(a.npz, layer, qh, bl)
+    layer, qh = (0, 5) if a.which == 'fetch' else (9, 0)
+    ex = extract(a.npz, layer, qh)
     lo, hi = (int(v) for v in a.range.split(':'))
     wr, ar, wb, ab = run(ex, lo, hi)
     sw, s0 = shift_check(ex)
