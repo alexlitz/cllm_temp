@@ -1,0 +1,62 @@
+{
+ "task": "doom",
+ "weights": {
+  "state_dict_sha256": "a822f1a404ae32e4f658ce8ca79ab4d743cd1ee1d6e2221e748d951bf443c304",
+  "nonzero": 915996,
+  "total": 494032768
+ },
+ "npz": "/home/alexlitz/c4_runs/selfhost_paging/weights/llmvm_qwen05b_v2reach.sparse.npz",
+ "config": {
+  "frame_tokens": 24000,
+  "code_tokens": 8400,
+  "page": 4,
+  "tail": 3,
+  "compact_every": null,
+  "max_positions": 32768,
+  "mru": true,
+  "prefetch": 2,
+  "drop_popped_stack": false,
+  "drop_zero_bytes": true,
+  "stack_hi": 4194312
+ },
+ "device": "cuda:1",
+ "spec": true,
+ "S": 140,
+ "rows": [
+  {
+   "label": "doom",
+   "program_instructions": 880217,
+   "tokens": 36680,
+   "frames": 1048,
+   "halted": false,
+   "termination": "code_set_too_large",
+   "first_mismatch": null,
+   "exact": true,
+   "reference_halted": false,
+   "halt_matches": false,
+   "rebuilds": 88,
+   "page_misses": 88,
+   "compactions": 88,
+   "prefill_tokens": 1189098,
+   "max_context": 26939,
+   "max_kept_frames": 524,
+   "max_resident": 1048,
+   "discarded_tokens": 88,
+   "rounds": 262,
+   "wall_seconds": 275.6,
+   "prefill_seconds": 250.4,
+   "tokens_per_second": 133.1,
+   "steps_per_second": 3.8
+  }
+ ],
+ "image": {
+  "doom_instructions": 553730,
+  "translated": 863695,
+  "stub": 2,
+  "init": 16520,
+  "init_words": 4130,
+  "data_bytes": 24032,
+  "program_instructions": 880217
+ },
+ "all_exact": true
+}
