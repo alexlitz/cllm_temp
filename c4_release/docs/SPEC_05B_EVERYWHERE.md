@@ -146,7 +146,7 @@ frame), `random`.
 |---|---|---|---|
 | v2 / v3 / v3+v4b neural, asm battery (5 programs, every kind that applies, incl. random) | 5 each | 23 each | **23/23 each**; spec == plain 5/5 each |
 | v2 / v3 / v3+v4b tool, tool_hello + tool_missing (I/O kinds, no random) | 2 each | 6 each | **6/6 each**; runner call log == reference |
-| neural hello (I/O kinds) | HELLOADV |
+| v2 / v3 / v3+v4b neural, hello (16,836 tokens, 1 compaction; I/O kinds that apply, no random) | 1 each | 4 each | **4/4 each**; spec == plain 1/1 each |
 
 `random` was dropped for the C programs: with a random draft every round advances one token, and a
 plain + speculative + 6-draft run of a 16K-token program with compaction re-prefills on CPU exceeded
@@ -178,7 +178,17 @@ Gates (CPU, 1 thread, drop mode, tolerant policy: v2 `policy_tol.json`, v3 `poli
 `--bench-plain` runs the plain evicting loop in the same process and requires the two streams to be
 identical):
 
-EVTABLE
+| run | v2 `8306321d` | v3 `e7aad237` |
+|---|---|---|
+| corpus88, 88 programs (130,218 tokens), shards 0+1 | **88/88** exact, **88/88 spec == plain evicting loop**; spec 81.7 / 85.6 tok/s vs plain evicting 29.3 / 29.7 tok/s (2.8–2.9×) | **88/88**, **88/88 == plain**; spec 90.7 / 87.7 vs plain 32.1 / 29.5 tok/s (2.8–3.0×) |
+| `src:loop_sum:37` (30,906 tokens, to position ~31.2K) | exact, == plain; **spec 51.0 tok/s (606 s) vs plain evicting 25.1 tok/s (1,230 s)**; both runs made 257 evictions and dropped 435,221 entries; live cache 1.68M floats vs 15.97M without eviction | exact, == plain; **spec 48.7 tok/s (635 s) vs plain evicting 25.7 tok/s (1,202 s)**; 257 evictions / 435,213 dropped in both runs |
+| adversarial A0–A7, corpus88 150 / 875 / 1046 | **24/24 == plain evicting loop**, 0 monitor errors | **24/24** |
+| mis-evicting mutant `age70` (drops every generated row older than 70 tokens), same 3 programs, spec on | **caught**: 1046 leaves the reference stream at token 321 (the gate fails, as required) | — |
+
+The identical eviction and drop counts on `loop_sum:37` (spec vs plain) are what the
+eviction-point cap is for: the two runs evict at the same positions from the same rows. Recorded
+earlier for the same program and weights (KV_EVICTION_05B §6, a different day): plain uncompacted
+12.1 tok/s, plain evicting 24.0 tok/s.
 
 No eviction policy exists for v3+v4b (it must be regenerated from real forwards and re-proven,
 KV_EVICTION_05B §4; not done here), so eviction is not measured on it.
@@ -190,9 +200,40 @@ The paged driver (`run_selfhost_05b.py` → `paged_longrun.run_paged`) already s
 compile**: it needs reads older than v2's ~12K-token live-read limit (SELFHOST_05B §5 used the
 v2-reach weights; v3 removes the limit). So self-host is measured on v3 and v3+v4b.
 
-SHTABLE
+All on one shared GPU (other jobs at 90–100 %), lean runner, last-dim softmax, R_Z; every token
+compared with the byte-memory reference; bytecode decoded from the model's own store frames.
 
-EMTABLE
+| run | config | v3 `e7aad237` | v3+v4b `3528187f` | earlier (v2-reach `a822f1a4`, SELFHOST_05B §5) |
+|---|---|---|---|---|
+| compile one-liner, spec | frames ≤ 22,000, code ≤ 10,400, page 8, prefetch 2 | **exact**, 543,831 tokens, bytecode == host, compiled program exit 42; **1,091 s** (869 s prefill), 499 tok/s | **exact**, same; **758 s** (606 s prefill), 717 tok/s | 1,627 s (1,265 s prefill), 334 tok/s |
+| compile one-liner, first 1,500 frames (52,500 tokens): **plain paged loop** | same | exact, **1,605 s (32.7 tok/s)**, 15 s prefill | exact, **1,584 s (33.1 tok/s)**, 13 s prefill | — |
+| same prefix, **spec** | same | exact, **31.1 s (1,688 tok/s)**, 15 s prefill — **52× plain** | exact, **35.0 s (1,498 tok/s)**, 18 s prefill — **45× plain** | — |
+| compile if/else, spec | frames ≤ 24,000, code ≤ 8,400, page 4, prefetch 3 | not run | **exact**, 1,668,346 tokens / 47,667 steps, bytecode == host (34 words), compiled program exit 10; **6,928 s** (6,279 s = 91 % prefill), 241 tok/s, 1,512 rebuilds, max context 32,501 | 13,186 s (12,006 s prefill), 127 tok/s |
+| compile loop | same | not run | not re-run (stopped to free the GPU; SELFHOST_05B: exact on v2-reach, 10,284 s) | 10,284 s |
+
+The plain paged loop was run only on a prefix (a full plain compile would take ~4.6 h for the
+one-liner at the measured 33 tok/s — *derived*, not run). Over that prefix, rebuild prefills are
+1 % of the plain wall and 50 % of the spec wall. Over a whole compile, prefill is 80–91 % of the spec
+wall: speculation has removed the per-token cost, and what is left is re-prefilling up to 32.5K
+tokens at each of 257–1,512 rebuilds, which it cannot touch (prefix-KV reuse at a rebuild is the
+remaining lever, SELFHOST_05B §7).
+
+Emulation (EMULATION_05B kinds A and B) through the same paged driver, v3+v4b only (v2 numbers are
+in EMULATION_05B, also speculative; v3 not run):
+
+| program | tokens | result | spec wall (v3+v4b) | v2 (EMULATION_05B, spec) |
+|---|---|---|---|---|
+| B depth 2 `div` | 77,386 | exact, exit 14 | **78 s** (990 tok/s) | 87 s |
+| B depth 2 `mod` | 77,596 | exact, exit 2 | 74 s | 76 s |
+| B depth 2 `mul` | 74,026 | exact | 73 s | 73 s |
+| B depth 2 `subneg` | 74,866 | exact | 76 s | 73 s |
+| B depth 2 `cmp` | 144,726 | exact, exit 2 | 229 s | 221 s |
+| B depth 2 `sum` | 494,166 | exact, exit 15 | 631 s | 526 s |
+| **A own-step** `pshli` (frames ≤ 11,000) | 1,571,571 | **GATE PASS**: exact, HALT; the emulated continuation equals the real 0.5B's own stream on P | 3,130 s (502 tok/s) | 1,833 s |
+| B depth 2 `div`, **plain paged loop** | 77,386 | EMPLAIN | EMPLAINT | — |
+
+B depth 2 total: 6/6 exact, 942,766 tokens (the same count as EMULATION_05B). The v3+v4b and v2 spec rows ran on different days
+under different GPU contention; the weights' compute is identical.
 
 ## 7. Adversarial drafts (plain corpus path)
 
@@ -201,7 +242,11 @@ EMTABLE
 non-canonical token id, A6 dropped step, A7 random; engines host and lanes. Each output must equal
 the lean one-token loop and the package `run_ar` (stock HF), and no wrong draft token may be emitted.
 
-ADVTABLE
+| weights | runs (6 programs × 8 drafts × 2 engines) | output == lean plain | output == package `run_ar` | wrong draft tokens emitted | wall (CPU, 1 thread) |
+|---|---|---|---|---|---|
+| v2 `8306321d` | 96 | **96/96** | **96/96** | 0 | 1,931 s |
+| v3 `e7aad237` | 96 | **96/96** | **96/96** | 0 | 1,890 s |
+| v3+v4b `3528187f` | 96 | **96/96** | **96/96** | 0 | 1,890 s |
 
 ## 8. Workload × weights: plain vs speculative
 
