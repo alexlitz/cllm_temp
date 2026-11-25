@@ -68,12 +68,18 @@ def _anchor_parks_on_end(vm):
 #      L2 operand setup whose products are exact in every summation order (GPU/COO fix).
 #   5. the instruction-fetch CAM RoPE-compensated like the memory CAM (fetch reach 32,767).
 #      plus a ROLE veto on the instruction-entry flag (no generated row is a fetch key).
+# v3 (opt-in candidate, docs/REBUILD_05B_V3.md) = v2 + the memcam recency re-derivation
+#   (autonomous_qwen05b_v3_fixes.apply_memcam_recency_v3): exact hits beat the zero sink at
+#   every age up to the horizon.
 V1_HORIZON = 20000
-DEFAULT_VERSION = 2
+# LLMVM_05B_VERSION selects the default for tools that call build() without arguments
+# (proof extractors, provenance checks); unset = 2, the released weights.
+import os as _os  # noqa: E402
+DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 
 
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION):
-    assert version in (1, 2), version
+    assert version in (1, 2, 3), version
     from . import divide_radix16_feasibility as _R
     from . import autonomous_qwen05b_v2_fixes as _FX
     step_gain = 128 if version == 1 else _R.silu_exact_step_gain()
@@ -90,6 +96,9 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION):
         _FX.apply_instruction_entry_role_veto(vm, _DIVMOD)
         _FX.apply_mnp_sink_fix(vm, _DIVMOD)
         _FX.apply_end_sink(vm, _DIVMOD)
+    if version >= 3:
+        from . import autonomous_qwen05b_v3_fixes as _FX3
+        _FX3.apply_memcam_recency_v3(vm, _DIVMOD)
     vm.version = version
     vm.step_gain = step_gain
     if device:
