@@ -60,7 +60,7 @@ def main():
         from llmvm_qwen05b import api
         from c4_min import unbounded_hf as UH
         if a.device.startswith('cuda'):
-            while torch.cuda.mem_get_info(torch.device(a.device))[0] < 6 * 2**30:
+            while torch.cuda.mem_get_info(torch.device(a.device))[0] < 3.5 * 2**30:
                 time.sleep(30)
         model = api.load_sparse(a.npz, device=a.device)
         torch.backends.cuda.matmul.allow_tf32 = False
