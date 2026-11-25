@@ -1,0 +1,191 @@
+# Sound speculation (chunked verify) on the fp64 / fp32 35-byte frame networks
+
+*[draft — AI-written, pending review]*
+
+Branch `perf/spec-frames` (off `minflop-canonical` 903de11e), 2026-11-25. No weight of any
+build or package was changed: every network here is the merged frame build
+(`MINPARAM_35BYTE_FRAMES.md`), with the same build fingerprints: fp64 `67c15c67`, fp32
+`6844352e`, fp64-io neural `74cb0371` / tool `bd21c0c4`, fp32-io neural `fe150408` / tool
+`ffb07cc1`. Code: `c4_min/minparam_frames/{batch,spec_run,spec_gate,spec_bench,doom_probe}.py`,
+plus `--engine spec` options in `selfhost_io.py` and `selfemu.py`. Results are in
+`analysis/spec_frames/`. Every run used the CPU with 1 thread per process, on the shared
+machine (load average 70–130 on 64 logical CPUs, swap in use). Rates for the same
+configuration varied up to ~2× between runs. Nothing below is projected. The one
+time estimate is labelled *derived*.
+
+## 1. What was built
+
+**Chunked verify** (`batch.speculate`). The network decodes as before (prompt, then the
+greedy loop), but each round feeds a drafted chunk `[e_last, d_1 … d_{S-1}]` through the
+network in **one batched pass**:
+* it accepts the longest prefix with `argmax_i == d_i`;
+* it appends the network's own argmax at the first mismatch (or after the chunk);
+* it rolls the cache back to the accepted rows.
+
+Every emitted token is therefore the network's argmax at its position, given the emitted
+prefix. That is the plain greedy stream **for any draft**: a wrong draft only costs time.
+The draft is cut at the first token outside the unembedding's id set, since such a token
+can never be accepted. It is also cut after a stop token (`HALT`, `TOOL_CALL`). The chunk
+size adapts: it doubles up to 1,120 rows on full acceptance and shrinks to about the
+accepted length on a mismatch (minimum 2).
+
+**Batched evaluator** (`batch.BatchRunner`). Same weights, and the same semantics as the
+fast evaluator `core.Runner(mode="fast")`:
+* step-scoped cells run only on step rows;
+* each head sums only over its support rows, inside the same ALiBi window rule.
+
+It works sublayer by sublayer over all rows of the chunk. At an attention sublayer the
+keys and values of all chunk rows are appended to the cache first. Then each query row
+attends only to cached rows at positions ≤ its own, which keeps it causal. Content
+(CAM) heads look up the query's key, then drop entries later than the query row.
+Weight matrices are used in gathered form: each sublayer multiplies only the lanes its
+cells read and adds only into the lanes they write. The dense lane width is never
+multiplied through.
+
+**Why the float results are identical.** The only change from `Runner.feed` is how the
+float work is grouped: a matrix product over the chunk instead of one matrix-vector
+product per row, and a padded softmax over each query's window.
+* Products of dyadic or integer operands are exact in any order (the proven bounds in
+  `MINPARAM_35BYTE_FRAMES.md` §3).
+* Every head selects exactly one row with weight exactly 1, or nothing (`*-heads` proofs),
+  so the padded softmax sums one nonzero term.
+* The one deliberately inexact path is fp64's log-sink reciprocal: its PWL-ln layer
+  (112 relu cells) and its sink cell. The runner detects it mechanically (any non-dyadic
+  weight in a sublayer group) and evaluates it **row by row with the per-token code
+  itself**, so its rounding is identical too.
+
+This is checked, not assumed. The gates compare every residual lane of every row with
+the plain evaluator (`np.array_equal`, values; −0.0 and +0.0 count as equal), as well as
+every token.
+
+**Cache eviction for long runs** (`BatchRunner.prune`). A support row older than "the
+latest committed support row of the same head (for content heads, of the same key) −
+800/ρ − 1" lies outside every later query's window, so the fast evaluator never reads it
+again. Prune drops these rows. The host is evicting entries the network gives weight
+exactly 0; it computes no value. On the depth-3 run this kept the cache at 30–80K rows
+while 39M rows were dropped.
+
+**Drafters** (`spec_run`). Any callable `drafter(pos, n) -> ids` works:
+* `TokenDrafter(ref_tokens, kind)` with kind honest, empty, corrupt (every 97th token
+  changed), shift (one position early), random, or io_tamper (stdout bytes after
+  `</think>` flipped, `TOOL_CALL`→`END`, and a third of `END`s→`TOOL_CALL`);
+* `TraceStream(trace)`, which serves the reference trace lazily for long runs.
+
+The drafts here come from the reference VM (`validate_autonomous_corpus88.reference` /
+`io05b_oracle`). Any faster VM would do, because the draft is untrusted.
+
+**Import surface** (for the self-host levels agent and others):
+
+```python
+from c4_min.minparam_frames import spec_run as S
+g = S.generate(code, "fp64", drafter=S.TokenDrafter(ref_tokens))       # base builds
+eng = S.SpecFrameEngine("fp64", "neural", S.TokenDrafter(ref["tokens"]))  # I/O builds:
+io05b_run.run_io(eng, code, "neural", inp, ...)                         # drop-in for io_gate.FrameEngine
+S.generate_stream(code, S.TraceStream(trace))                           # long runs, streamed check
+python -m c4_min.minparam_frames.selfhost_io --kind fp64 --src loop --engine spec --out x.json
+python -m c4_min.minparam_frames.selfemu --kind fp64 [--depth 3] --engine spec --out y.json
+```
+
+`SpecFrameEngine` also batches the re-prefill after each `TOOL_CALL`. The replay check
+(the network's argmax over the replayed frames must equal them) is computed from the
+same batched pass.
+
+**Not built:** a GPU or torch evaluator, and multi-thread evaluation. After batching,
+the cost per chunk is mostly Python/numpy calls per sublayer (36 sublayers in fp64, 208
+in fp32), plus per-query dictionary lookups for the CAM heads. A GPU would pay a kernel
+launch per call instead. Bit-identity of the fp64 reciprocal path would also need its
+rows on the CPU. Nothing was measured, so no claim is made.
+
+@@GATES@@
+
+## 3. Speed, plain vs speculative (CPU, 1 thread, B = 1)
+
+`spec_bench` on corpus88 programs 501, 900 and 575 (13,918 tokens). Plain means
+`core.Runner(fast)`, decode only. Spec means the honest draft, timed end to end
+**including the prompt prefill**, as the median of 3 runs after a warm-up. Both streams
+were asserted equal to the reference. Load average was 97–131. Files:
+`analysis/spec_frames/bench_*.json`.
+
+| build | plain tok/s | spec tok/s, chunk 280 | **spec tok/s, chunk 1,120** | speed-up (1,120) |
+|---|---|---|---|---|
+| fp64 | 522 | 14,940 | **17,811** | 34× |
+| fp32 | 410 | 9,507 | **16,858** | 41× |
+| fp64-io neural | 428 | 10,278 | **16,818** | 39× |
+| fp64-io tool | 390 | 8,707 | **12,365** | 32× |
+| fp32-io neural | 344 | 7,291 | **9,910** | 29× |
+| fp32-io tool | 348 | 7,434 | **12,473** | 36× |
+
+With 35 tokens per VM step, 17K tok/s is about 490 VM steps/s through the frame network.
+That is of the same order as the packages' state-vector `step()` (793–810 fp64 / 43–45
+fp32 steps/s, quoted from `MINPARAM_35BYTE_FRAMES.md` §6). On the long workloads below
+it reached 14–23K tok/s end to end (depth 3: 23.3K tok/s, 665 steps/s).
+
+## 4. The slow frame workloads, with chunked verify
+
+Every row below compares every emitted token with the reference. The "plain" column is
+the merged branch's plain run of the same build and command
+(`MINPARAM_35BYTE_FRAMES.md` §4 and §10). Those runs were made at a different time
+under a different load, so the ratio is indicative only.
+
+### 4.1 Self-host L1 through frames (neural I/O build)
+
+The original READ/PRTF compiler (7,125 instructions) runs through the frame path. Pass
+requires all of:
+* every token equals the reference;
+* the words parsed from the model's own stdout equal the host compiler32's;
+* the compiled program, re-run on the frame machine, is exact with the right exit code.
+
+| program | tokens | fp64 spec | fp64 plain (§10) | fp32 spec | fp32 plain (§10) |
+|---|---|---|---|---|---|
+| one-liner `return 6*7` | 929,741 | **pass, 65.6 s** | 2,633 s | **pass, 59.6 s** | 3,268 s |
+| if/else | 3,533,706 | **pass, 257.2 s** | 10,218 s | **pass, 223.0 s** | 13,764 s |
+| loop | 4,026,191 | **pass, 293.5 s** | 12,053 s | **pass, 269.4 s** | 15,348 s |
+
+All six give bytecode equal to the host (5 / 34 / 39 words) and exits 42 / 10 / 45. The
+plain runs took 44 min to 4.3 h each; the speculative runs take 1–5 min. Files:
+`analysis/spec_frames/selfhost_*_spec.json`.
+
+### 4.2 Self-emulation (base builds)
+
+| run | steps | tokens | fp64 spec | fp32 spec | plain (§4) |
+|---|---|---|---|---|---|
+| depth 2, sum (exit 15) | 13,651 | 477,786 | **pass, 26.5 s** | **pass, 20.4 s** | fp64 1,958 s, fp32 1,848 s |
+| depth 2, ALU div/mod/subneg/mul/cmp | 1,935–3,949 | 67,726–138,216 | **5/5**, 3–8 s each | **5/5**, 4–6 s each | 5/5 |
+| **depth 3**, sum: E2 = emulator of E1 = emulator of the guest (14,193 instructions) | 1,337,090 | 46,798,151 | **pass, 2,011 s** (23.3K tok/s, 665 steps/s), exit 15 | not run: 46.8M positions exceed fp32's exact-position limit 2^24 | not run before |
+
+Depth 3 is new on the frame path. It was streamed with `generate_stream`: every token is
+checked on the fly against the reference trace, and the stream is hashed. Pruning held
+the cache at 30–80K rows. File: `analysis/spec_frames/selfemu3_fp64_sum_spec.json`.
+
+### 4.3 Doom on the frame networks: blocked before step 0 (measured)
+
+`doom_probe.py` loads the Doom bytecode used by `test/doom-on-minparam` and translates
+it with that branch's `translate.py` to the 4-byte-slot ABI the frame networks speak.
+It then tries to build the frame prompt. Result: `analysis/spec_frames/doom_probe.json`.
+
+| fact | value |
+|---|---|
+| Doom instructions (c4vm32 ABI) → translated | 553,730 → **863,695** |
+| frame prompt / fetch head range | 2 index bytes per entry → **65,536 instructions**; `codec.build_prompt` raises *"The prompt encodes only 16 instruction-index bits"* |
+| instructions beyond the fetch range | 798,159 |
+| opcodes outside the frame networks' 40 opcode one-hots | LSEEK (40) ×3, FSTAT (41) ×2, GETCHAR (64) ×1, PUTCHAR (65) ×3 |
+
+So neither the title boot→HALT nor the E1M1 frames can start on any of the six frame
+builds: the program does not fit the prompt. No frame hash can be compared. Getting
+there needs a new build version (not a speculation change):
+1. A 3-byte instruction index in the prompt entry, and a 3-byte fetch match. This changes
+   the entry layout the frame codec shares with the 0.5B, so it is a codec decision for
+   the owner.
+2. Opcode one-hots plus tool-request frames for LSEEK, FSTAT, GETCHAR and PUTCHAR, with
+   matching ToolRunner and oracle handlers.
+3. Doom's 24,032-byte data segment placed as input rows at the addresses its ABI uses.
+4. Re-running the embed/heads/step-core proofs for the new build.
+
+The frame I/O builds already have the byte-coherent memory Doom needs, so no
+driver-side shim would be required.
+
+*Derived, not measured:* boot→HALT is 97.55M translated steps (from
+`DOOM_ON_MINPARAM_SHIPPED.md`). At 35 tokens per step that is 3.41G tokens. At the
+25–30K tok/s measured on the depth-3 run, that is about 32–38 h in one process.
+
+@@PROPOSE@@

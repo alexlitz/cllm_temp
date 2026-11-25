@@ -5,10 +5,11 @@
  "engine": "spec",
  "draft": "honest",
  "engine_stats": {
-  "rounds": 1,
-  "accepted_draft": 176,
-  "fed_rows": 257,
-  "rejected_rows": 0
+  "rounds": 831,
+  "accepted_draft": 928911,
+  "fed_rows": 987269,
+  "rejected_rows": 0,
+  "emitted": 929741
  },
  "fingerprint": "74cb0371d21232dfa18eecbe97bb6fc383db823571b124e91b3408f8b173bf63",
  "compiler_instructions": 7125,
@@ -44,8 +45,8 @@
  "bytecode_equal_host": true,
  "termination": "halt",
  "replay_inconsistent": [],
- "seconds": 117.0,
- "ms_per_token": 0.126,
+ "seconds": 65.6,
+ "ms_per_token": 0.071,
  "phase2": {
   "steps": 5,
   "tokens": 176,
