@@ -1,0 +1,116 @@
+{
+ "level": "L1",
+ "compiler": "C0 system_prompt.json",
+ "compiler_sha": "429054a9f270779fb4b6e13475736a840c1e061b39acb8d27aca3a8d085d8b20",
+ "programs": [
+  {
+   "label": "C0:oneliner",
+   "machine": "fp32",
+   "src_bytes": 25,
+   "run": {
+    "machine": "fp32",
+    "device": "cpu",
+    "mode": "eager",
+    "B": 64,
+    "K": 64,
+    "accepted": 17744,
+    "io_steps_accepted": 25,
+    "windows": 5,
+    "stopped": {
+     "window": 5,
+     "piece": 36,
+     "why": "halted_verified"
+    },
+    "final_regs": [
+     6183,
+     0,
+     4194244,
+     4194288
+    ],
+    "wall_s": 16.797398259863257,
+    "accepted_per_s": 1056.3540689749918,
+    "lanes_M": 4096,
+    "max_pack_M": 4096,
+    "timing": {
+     "draft": 0.11634429357945919,
+     "pack": 0.14171786233782768,
+     "verify": 16.533924136310816,
+     "io": 0.07233567722141743
+    },
+    "rss_gb": 0.655708
+   },
+   "halted_verified": true,
+   "compiler_exit": 0,
+   "listing_well_formed": true,
+   "words": 5,
+   "data": 0,
+   "host_words": 5,
+   "host_data": 0,
+   "code_equal_host": true,
+   "data_equal_host": true,
+   "sha_machine": "83bd7cd6aaa0436eecafcb251d77e5b8f79fb76062d4074fbd305844ec0ef21e",
+   "sha_host": "83bd7cd6aaa0436eecafcb251d77e5b8f79fb76062d4074fbd305844ec0ef21e",
+   "program": "oneliner",
+   "compiled_run": {
+    "label": "C0:oneliner:run",
+    "run": {
+     "machine": "fp32",
+     "device": "cpu",
+     "mode": "eager",
+     "B": 64,
+     "K": 64,
+     "accepted": 9,
+     "io_steps_accepted": 0,
+     "windows": 1,
+     "stopped": {
+      "window": 1,
+      "piece": 0,
+      "why": "halted_verified"
+     },
+     "final_regs": [
+      9,
+      42,
+      4194296,
+      4194304
+     ],
+     "wall_s": 3.6421086955815554,
+     "accepted_per_s": 2.471095937064811,
+     "lanes_M": 4096,
+     "max_pack_M": 4096,
+     "timing": {
+      "draft": 3.8743019104003906e-05,
+      "pack": 0.0012359432876110077,
+      "verify": 3.6407709904015064,
+      "io": 0.0
+     },
+     "rss_gb": 0.641712
+    },
+    "halted_verified": true,
+    "exit": 42,
+    "want": 42,
+    "exit_ok": true,
+    "stdout": ""
+   },
+   "pass": true
+  }
+ ],
+ "args": {
+  "cmd": "l1",
+  "machine": "fp32",
+  "device": "cpu",
+  "mode": "eager",
+  "B": 64,
+  "K": 64,
+  "threads": 2,
+  "only": [
+   "oneliner"
+  ],
+  "nul": false,
+  "c1": null,
+  "self": false,
+  "self_only": false,
+  "max_steps": 60000000,
+  "progress": 120.0,
+  "tag": "smoke"
+ }
+}
