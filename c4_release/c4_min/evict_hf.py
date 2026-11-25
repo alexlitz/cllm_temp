@@ -89,16 +89,9 @@ class EvictingCache(DynamicCache):
             cl = np.empty(S, np.int64)
             for i in range(S):
                 p = t0 + i
-                c = gp.kclass(kpre[i, g])
                 if p >= self.plen:
                     o = (p - self.plen) % FRAME
-                    if self.monitor and (c < 0 or c not in gp.koff.get(o, ())):
-                        raise E.EvictionMonitorError(f'key L{layer_idx}g{g} pos {p}: class {c} not in table')
-                    if self.monitor:
-                        cn = E._pair_norms(np.where(E.CMASK, kpre[i, g], 0).astype(np.float64))
-                        if np.any(cn > gp.kcn[c]):
-                            raise E.EvictionMonitorError(f'key L{layer_idx}g{g} pos {p}: content norm out of table')
-                    cl[i] = c
+                    cl[i] = gp.key_ok(kpre[i, g], o) if self.monitor else gp.kclass(kpre[i, g], gp.koff.get(o, ()))[0]
                 else:
                     cl[i] = -2
             self.cls[(layer_idx, g)] = np.concatenate([self.cls[(layer_idx, g)], cl])
@@ -116,12 +109,7 @@ class EvictingCache(DynamicCache):
             gp = self.pol.get((L, h // self.group))
             if gp is None:
                 continue
-            ci = gp.qclass(h, q[h]) if h in gp.qmat else -1
-            if ci < 0 or ci not in gp.qoff[h].get(off, ()):
-                raise E.EvictionMonitorError(f'query L{L}h{h} pos {t}: class {ci} not in table')
-            cn = E._pair_norms(np.where(E.CMASK, q[h], 0).astype(np.float64))
-            if np.any(cn > gp.qcn[h][ci]):
-                raise E.EvictionMonitorError(f'query L{L}h{h} pos {t}: content norm out of table')
+            gp.query_ok(h, q[h], off)
             if h in gp.prompt_heads:
                 # H_P: the best prompt (instruction-key) score of a fetch head >= prompt_lb (+1 nat for the
                 # rounding difference between this recomputation and the kernel's)

@@ -107,14 +107,44 @@ class GroupPolicy:
         if self.eps_rel == 0.0 and self.eps_abs == 0.0:
             return idx.get(nc.tobytes(), -1)                 # bit-exact classes
         ok = np.all(np.abs(nc[None] - mat) <= self.eps_rel * np.abs(mat) + self.eps_abs, axis=1)
-        hit = np.nonzero(ok)[0]
-        return int(hit[0]) if len(hit) else -1
+        return [int(i) for i in np.nonzero(ok)[0]]
 
-    def kclass(self, kpre):
-        return self._match(self.kmat, self.kidx, kpre)
+    @staticmethod
+    def _pick(hits, allowed):
+        """-> (class id for dropping, the matching classes allowed here).  Exact mode has at most one
+        match.  Tolerant mode can match several classes that differ only by signed zeros; then the
+        monitor needs >= 1 allowed match and the entry is kept (id -3) unless exactly one."""
+        if isinstance(hits, int):
+            hits = [] if hits < 0 else [hits]
+        ok = [h for h in hits if h in allowed]
+        return (ok[0] if len(ok) == 1 else (-1 if not ok else -3)), ok
 
-    def qclass(self, h, qpre):
-        return self._match(self.qmat[h], self.qidx[h], qpre)
+    def kclass(self, kpre, allowed=()):
+        return self._pick(self._match(self.kmat, self.kidx, kpre), allowed)
+
+    def qclass(self, h, qpre, allowed=()):
+        return self._pick(self._match(self.qmat[h], self.qidx[h], qpre), allowed)
+
+    def key_ok(self, kpre, off):
+        """monitor H_K for a generated row at frame offset off -> class id for dropping (or raises)."""
+        c, ok = self.kclass(kpre, self.koff.get(off, ()))
+        if not ok:
+            raise EvictionMonitorError(f'key L{self.L}g{self.g} off {off}: no allowed class')
+        cn = _pair_norms(np.where(CMASK, kpre, 0).astype(np.float64))
+        if any(np.any(cn > self.kcn[i]) for i in ok):
+            raise EvictionMonitorError(f'key L{self.L}g{self.g} off {off}: content norm out of table')
+        return c
+
+    def query_ok(self, h, qpre, off):
+        """monitor H_Q for head h at frame offset off (raises on violation)."""
+        if h not in self.qmat:
+            raise EvictionMonitorError(f'query L{self.L}h{h}: head not in table')
+        c, ok = self.qclass(h, qpre, self.qoff[h].get(off, ()))
+        if not ok:
+            raise EvictionMonitorError(f'query L{self.L}h{h} off {off}: no allowed class')
+        cn = _pair_norms(np.where(CMASK, qpre, 0).astype(np.float64))
+        if any(np.any(cn > self.qcn[h][i]) for i in ok):
+            raise EvictionMonitorError(f'query L{self.L}h{h} off {off}: content norm out of table')
 
 
 def group_drops(gp, pos, cls, alive, t, content_fn):
@@ -271,16 +301,13 @@ class EvictVM:
                 if gp is not None:
                     kp = kpre[0, g].float().cpu().numpy()
                     for i in range(S):
-                        c = gp.kclass(kp[i])
                         p = t0 + i
                         if p >= self.plen:
                             o = (p - self.plen) % FRAME
-                            if self.monitor and (c < 0 or c not in gp.koff.get(o, ())):
-                                raise EvictionMonitorError(f'key L{L}g{g} pos {p} off {o}: class {c} not in table')
-                            if self.monitor and c >= 0:
-                                cn = _pair_norms(np.where(CMASK, kp[i], 0).astype(np.float64))
-                                if np.any(cn > gp.kcn[c]):
-                                    raise EvictionMonitorError(f'key L{L}g{g} pos {p}: content norm out of table')
+                            if self.monitor:
+                                c = gp.key_ok(kp[i], o)
+                            else:
+                                c = gp.kclass(kp[i], gp.koff.get(o, ()))[0]
                             self.cls[key][n + i] = c
                         else:
                             self.cls[key][n + i] = -2            # prompt rows: never dropped
@@ -293,12 +320,7 @@ class EvictVM:
                         gp = self.pol.get((L, hh // GROUP))
                         if gp is None:
                             continue
-                        ci = gp.qclass(hh, qp[hi]) if hh in gp.qmat else -1
-                        if ci < 0 or ci not in gp.qoff[hh].get(off, ()):
-                            raise EvictionMonitorError(f'query L{L}h{hh} pos {t0} off {off}: class {ci} not in table')
-                        cn = _pair_norms(np.where(CMASK, qp[hi], 0).astype(np.float64))
-                        if np.any(cn > gp.qcn[hh][ci]):
-                            raise EvictionMonitorError(f'query L{L}h{hh} pos {t0}: content norm out of table')
+                        gp.query_ok(hh, qp[hi], off)
                         self.stats['monitor_checks'] += 1
                 a = vm._z(1, S, nh, HD)
                 for g, members, kd, vd in ly['groups']:

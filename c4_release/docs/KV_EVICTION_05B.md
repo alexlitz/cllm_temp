@@ -36,9 +36,9 @@ package changes; eviction is an opt-in decode path.
     dropped. An output-preserving eviction is, by its proof, bit-identical to plain decoding,
     so it cannot change a failing token.
   * As a by-product, the tail rule proves the limit **from above**: on these weights, every
-    store key older than **12,021** tokens has weight exactly 0 for every query. Together with
+    store key older than **12,070** tokens has weight exactly 0 for every query. Together with
     PROOF_05B_MEMORY_READ_PATH's guaranteed hits below age 11,956, the age frontier is
-    bracketed to [11,956, 12,021].
+    bracketed to [11,956, 12,070].
 
 ## 1. The criterion
 
@@ -129,7 +129,22 @@ early in a run; an entry written at position p_k only has to clear the bad dista
 so late entries clear sooner. Policy sha256 and the per-class bad-distance lists are in
 `analysis/kv_evict_05b/results/policy.json`.
 
-TABLE_GROUPS
+| kv group | output heads | floats / entry | markers (rows 0,5,…,25) | byte rows | END (row 34) | kind |
+|---|---|---|---|---|---|---|
+| L0 g0 | 0–4 (h4 = uniform 1/N) | 25 | never | never | never | position count |
+| L0 g1 | 7–13 | 29 | 28,736 | 28,736 | 28,736 | selector aliases (8–12 bad distances) |
+| L1 g0 | 0–5 | 28 | 70 | 70 | 70 | FIXED |
+| L1 g1 | 7–13 | 61 | 70 | 70 | 6,217 | FIXED + park |
+| L2 g0 | 0 (fetch op), 1,2,4–6 | 79 | 70 | 70 | 1,604 | fetch (H_P) + FIXED |
+| L2 g1 | 7 (fetch imm) | 50 | 70 | 70 | 70 | fetch (H_P) |
+| L3 g0 | 0–6 | 21 | 28,762 | 28,762 | 28,762 | selector aliases (3–5 bad distances) |
+| L3 g1, L4 g0/g1, L5 g0/g1 | all 7 each | 20 each | 70 | 70 | 1,355 | FIXED + park |
+| L6 g0 | 4 | 20 | 28,737 | 12,124 | 28,737 | selector aliases |
+| L6 g1 | 11 | 26 | 28,729 | 28,729 | 28,729 | selector aliases |
+| L22 g1 | 7 (memory CAM) | 29 | 70 (plain rows 0–32) | store keys rows 6–9, 30–33: superseded ≥ 136 tokens (PAIR) or age 12,070 | sinks rows 33/34: 144 | CAM |
+| L23 g0 | 0–3 | 43 | 12,118 | 12,118 | 12,118 | selector aliases |
+
+Of the 511 cached floats per position, entries worth **347** (L1, L2, L3 g1–L5, L22 plain/sink rows) become droppable within ≤ 70 tokens (END rows within 1,355–6,217); **121** (L0 g0, L0 g1, L3 g0, L6) are effectively never droppable inside a 32,768-position run; **43** (L23 g0) after 12,118. So the cache still grows linearly, at roughly a quarter of the plain rate (121 of 511 floats per position) once a run is past ~12k positions; that rate is *derived* from the table, the measured curves are in §6.
 
 Notes:
 * **L0 g0 can never be evicted.** L0 h4 (Q = 0, V = BOS bit) computes 1/N by attending uniformly
@@ -146,7 +161,7 @@ Notes:
   * plain rows at 70;
   * sinks at 144, dominated by the newer END in the tail;
   * a store key superseded by a same-address key ≥ 136 tokens newer (PAIR);
-  * any store key at age 12,021 (TAIL: from then on, the nearest END sink beats a full
+  * any store key at age 12,070 (TAIL: from then on, the nearest END sink beats a full
     exact-address match by ≥ 104.5 nats for every query class).
 
 ## 4. Proof jobs (queue `~/c4_runs/proof_queue/done/<id>.json`)
@@ -165,8 +180,8 @@ What is **not** machine-checked:
 
 * **Per-frame zero sinks (v2 fix 3).** They are the dominators. The END row of the previous frame is
   in every query's tail, at distance ≤ 35. It beats every plain memory-CAM row, and every store key
-  older than 12,021 tokens, by ≥ 104.5 nats. Older sinks are dominated by newer ones after 144
-  tokens, so only ~5 sinks stay cached.
+  older than 12,070 tokens, by ≥ 104.5 nats. Older sinks are dominated by newer ones after 144
+  tokens, so only about 8 sinks stay cached.
 * **END-park re-anchor.** Park heads read END/BOS through pairs 21/22. The newest END is the park
   target; older ENDs are dropped once the slow pair has separated them by 104.5 nats (1,355–6,217
   tokens, §3). BOS (position 0) is a prompt row and is never dropped.
@@ -182,7 +197,7 @@ What is **not** machine-checked:
     compaction's re-prefill, or the host re-rotating cached keys (computing values: not allowed).
 
   What eviction contributes is the upper end of the frontier: by the TAIL rule, store keys are
-  provably unreadable from age 12,021. A construction fix would have to reduce the recency span
+  provably unreadable from age 12,070. A construction fix would have to reduce the recency span
   below the exact-match advantage. With 2·R_REC² < (1 − cos π/8)·G_MEM², i.e. R_REC ≲ 430 at
   G_MEM = 2,200, an exact match beats a fresh sink at every age. The price is longer gaps for
   latest-wins between duplicate keys: about 4× the 136-token PAIR gap. *Derived, not built or
