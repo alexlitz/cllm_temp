@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp64-neural-recip-bound",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64 I/O build (neural, commit 4e127057): the log-sink reciprocal cell gives Q0 in floor(a/b)+{-1,0,1} for every a, b < 2^32 (b=0 -> 0), any summation order",
+ "method": "other",
+ "domain": "all a, b < 2^32",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-4e127057/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_recip.py --io neural",
+ "threads": 1,
+ "timeout_s": 900,
+ "mem_gb": 3,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "stored-constant error 2.853e-14, dot error 3.193e-12, zero-nibble weight 2.507e-18, RECIP relative error <= 1.290e-11, |a*RECIP - a/b| <= 5.542e-02 < 0.5 for all a, b < 2^32; b = 0 -> Q0 = 0: True",
+ "exit": 0,
+ "wall_s": 5.3,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp64-neural-recip-bound.log",
+ "finished": "2026-11-25 02:25:24"
+}

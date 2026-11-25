@@ -21,7 +21,7 @@ import torch  # noqa: E402
 from c4_min import isa, autonomous_qwen05b_io as IO, io05b_link as LK, io05b_run as R  # noqa: E402
 from c4_min import io05b_programs as PG  # noqa: E402
 
-NPZ = Path(os.path.expanduser('~/c4_runs/io05b'))
+NPZ = Path(os.path.expanduser(os.environ.get('IO05B_DIR', '~/c4_runs/io05b')))  # IO05B_DIR: another export dir (e.g. the v3 base)
 
 
 def asm_programs():

@@ -1,0 +1,104 @@
+{
+ "label": "ownstep:pshli:full",
+ "program_instructions": 2628,
+ "tokens": 1571571,
+ "frames": 44902,
+ "halted": true,
+ "termination": "halt",
+ "first_mismatch": null,
+ "exact": true,
+ "reference_halted": true,
+ "halt_matches": true,
+ "rebuilds": 632,
+ "page_misses": 264,
+ "compactions": 631,
+ "prefill_tokens": 9416251,
+ "max_context": 19132,
+ "max_kept_frames": 268,
+ "max_resident": 1000,
+ "discarded_tokens": 23703,
+ "rounds": 11459,
+ "wall_seconds": 1833.3,
+ "prefill_seconds": 1279.7,
+ "tokens_per_second": 857.2,
+ "steps_per_second": 24.49,
+ "what": "ownstep:pshli:full",
+ "target_program": [
+  [
+   "IMM",
+   7
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   65532
+  ],
+  [
+   "LI",
+   0
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "ops": "full",
+ "target_steps": 5,
+ "weights": {
+  "state_dict_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "nonzero": 915996,
+  "total": 494032768
+ },
+ "config": {
+  "frame_tokens": 11000,
+  "code_tokens": 8000,
+  "page": 8,
+  "tail": 3,
+  "compact_every": null,
+  "max_positions": 32768,
+  "mru": true,
+  "prefetch": 2,
+  "drop_popped_stack": false,
+  "drop_zero_bytes": true,
+  "stack_hi": 4194312
+ },
+ "device": "cuda:0",
+ "spec": true,
+ "S": 140,
+ "emulated": {
+  "context_tokens": 253,
+  "prompt_prefix_equal": true,
+  "continuation_tokens": 176,
+  "equals_reference_stream": true,
+  "first_diff": null,
+  "real_0p5b_stream_equals_reference": true,
+  "equals_real_0p5b_stream": true,
+  "emulated_steps_per_s": 0.002727322314951181,
+  "emulated_tokens_per_s": 0.09600174548628157
+ },
+ "gate": "PASS",
+ "host": {
+  "loadavg": [
+   77.74755859375,
+   84.5546875,
+   86.0068359375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 14824,
+    "util_pct": 100
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 19287,
+    "util_pct": 98
+   }
+  ]
+ }
+}

@@ -10,7 +10,7 @@ torch.set_num_threads(2)
 from llmvm_qwen05b import sparse_io
 from c4_min import autonomous_qwen05b_io as IO
 mode = sys.argv[1]
-out = os.path.expanduser(f'~/c4_runs/io05b/llmvm_qwen05b_io_{mode}.sparse.npz')
+out = os.path.join(os.path.expanduser(os.environ.get('IO05B_DIR', '~/c4_runs/io05b')), f'llmvm_qwen05b_io_{mode}.sparse.npz')
 t = time.time()
 vm = IO.build_io(mode)
 info = sparse_io.export_sparse(vm.model, out)

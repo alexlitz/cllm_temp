@@ -68,21 +68,29 @@ def _anchor_parks_on_end(vm):
 #      L2 operand setup whose products are exact in every summation order (GPU/COO fix).
 #   5. the instruction-fetch CAM RoPE-compensated like the memory CAM (fetch reach 32,767).
 #      plus a ROLE veto on the instruction-entry flag (no generated row is a fetch key).
+# v3 (opt-in candidate, docs/REBUILD_05B_V3.md) = v2 + the memcam recency re-derivation
+#   (autonomous_qwen05b_v3_fixes.apply_memcam_recency_v3): exact hits beat the zero sink at
+#   every age up to the horizon; and four prompt-entry relays stop reading the shared gate lane
+#   (apply_prompt_relay_gate_fix): fetch keys are exact at every prompt position <= 32,767.
 V1_HORIZON = 20000
-DEFAULT_VERSION = 2
+# Research tree: LLMVM_05B_VERSION selects the default for tools that call build() without
+# arguments (proof extractors, provenance checks); unset = 2.  The vendored package
+# (hf_release/llmvm-qwen2.5-0.5b, tools/vendor.py) pins its own default instead.
+import os as _os  # noqa: E402
+DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 # Divide construction (opt-in research switch, independent of `version`):
-#   'v2' = the radix-16 divide of v1/v2 (paired-SiLU half-integer steps);
+#   'v2' = the radix-16 divide of v1/v2/v3 (paired-SiLU half-integer steps);
 #   'v4' = integer-offset steps + clamped candidate high residue + IMM_ENT clear
 #          (c4_min/divide_radix16_v4.py, docs/REBUILD_05B_V4_DIVIDE.md);
 #   'v4b' = v4 + a two-layer MOD decoder writing ARITH_BITS only (all remainder bits ready at
 #          L22, emitted by the base VM's own DIV path; the divide writes no VBIT lane and the
 #          byte-2 scalar copy/decoder is gone).
-# LLMVM_05B_DIVIDE=v4 switches the default for tools that call build() with no argument.
-DEFAULT_DIVIDE = __import__("os").environ.get("LLMVM_05B_DIVIDE", "v2")
+# LLMVM_05B_DIVIDE=v4b switches the default for tools that call build() with no argument.
+DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
 
 
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None):
-    assert version in (1, 2), version
+    assert version in (1, 2, 3), version
     divide = DEFAULT_DIVIDE if divide is None else divide
     assert divide in ("v2", "v4", "v4b"), divide
     assert divide == "v2" or version >= 2, "the v4 divide needs the v2 exact setup"
@@ -103,6 +111,10 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
         _FX.apply_instruction_entry_role_veto(vm, _DIVMOD)
         _FX.apply_mnp_sink_fix(vm, _DIVMOD)
         _FX.apply_end_sink(vm, _DIVMOD)
+    if version >= 3:
+        from . import autonomous_qwen05b_v3_fixes as _FX3
+        _FX3.apply_memcam_recency_v3(vm, _DIVMOD)
+        _FX3.apply_prompt_relay_gate_fix(vm, _DIVMOD)
     vm.version = version
     vm.step_gain = step_gain
     if device:

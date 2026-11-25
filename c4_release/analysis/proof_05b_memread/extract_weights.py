@@ -15,7 +15,7 @@ from c4_min import autonomous_qwen05b_divmod_endpark as M
 out_dir = sys.argv[1] if len(sys.argv) > 1 else "/tmp/p2"
 os.makedirs(out_dir, exist_ok=True)
 pre_units = {}
-vm = M.build()
+vm = M.build(**({'version': int(os.environ['LLMVM_05B_VERSION'])} if os.environ.get('LLMVM_05B_VERSION') else {}))
 m, B = vm.model, vm.B
 out = {}
 h = hashlib.sha256()

@@ -1,0 +1,23 @@
+{
+ "tokenizer_class": "ByteTokenizer",
+ "vocab_size": 264,
+ "chat_template": "{% for m in messages %}<|{{ m['role'] }}|>{{ m['content'] }}<|end|>{% endfor %}{% if add_generation_prompt %}<|assistant|>{% endif %}",
+ "additional_special_tokens": [
+  "<|system|>",
+  "<|user|>",
+  "<|assistant|>",
+  "<|end|>",
+  "<|stdin|>",
+  "<think>",
+  "</think>",
+  "<|exit|>"
+ ],
+ "bos_token": null,
+ "eos_token": "<|end|>",
+ "auto_map": {
+  "AutoTokenizer": [
+   "c4vm_minflop_fp32.prompt.ByteTokenizer",
+   null
+  ]
+ }
+}

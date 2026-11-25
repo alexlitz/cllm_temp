@@ -1,0 +1,33 @@
+{
+ "windows": 64,
+ "window_len": 1024,
+ "tokens_scored": 65472,
+ "corpus_tokens": 298938,
+ "ppl_host": 10.359126625511394,
+ "ppl_combined": 10.359071193795149,
+ "top1_agreement": 0.9996490478515625,
+ "positions": 65536,
+ "max_abs_logprob_diff_host_vocab": 0.11767959594726562,
+ "mean_kl_host_to_combined": 7.23552105341696e-07,
+ "max_vm_id_minus_text_top_on_text": -11.21617317199707,
+ "ablate": "",
+ "stage": "host",
+ "device": "cuda:0",
+ "host_checkpoint": "/home/alexlitz/.cache/huggingface/hub/models--Qwen--Qwen2.5-1.5B/snapshots/8faed761d45a263340a0528343f099c05c9a4323",
+ "vm_sha": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+ "combined": {
+  "hidden": 3584,
+  "layers": 52,
+  "q_heads": 14,
+  "kv_heads": 2,
+  "head_dim": 128,
+  "ffn": 8960,
+  "vocab": 152244,
+  "vm_layers": "0..23",
+  "host_layers": "24..51",
+  "vm_dims": "1536..2431",
+  "host_dims": "0..1535"
+ },
+ "wall_seconds": 496.79864144325256,
+ "gpu_peak_mib": 7148.68603515625
+}

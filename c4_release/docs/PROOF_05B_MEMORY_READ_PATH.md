@@ -40,10 +40,9 @@ build, array for array: **PROVEN** (389 arrays, 72.6 s).
   exact up to emitted token 24,661 and wrong from there on. That fits this
   frontier, but the frame has not been attributed.
 * **(b) Latest write wins** (an older same-address key with a different value
-  added to the wrong mass) is proven inside the (a) region for every gap ≥ 700
-  tokens (real tier) or ≥ 1,400 (robust tier). In the real tier, gaps ≥ 70
-  are also proven for query positions < 16,384, and gaps ≥ 140 for positions
-  < 20,066. The smallest admissible gap (11 tokens) is not proven in either
+  added to the wrong mass) is proven inside the (a) region, for query positions < 20,066, for
+  every gap ≥ 100 tokens (real tier) or ≥ **3,500** (robust tier; this doc first said 1,400, see
+  the erratum below). In the real tier, gaps ≥ 50 are proven for query positions < 16,384. The smallest admissible gap (11 tokens) is not proven in either
   tier and rests on the battery.
 * **BOS-park / END-park:** for all 59 ONE-driven dead-query park heads, END
   re-anchoring keeps the park score ≥ 0.99999 of full at every one-frame
@@ -117,6 +116,8 @@ and δ ∈ [1, 35]. It also reports the BOS-only first non-positive position.
 
 ## Results
 
+**Erratum (2026-11-25, docs/REBUILD_05B_V3.md §4):** the (b) check in `prove_memcam.py` normalised the duplicate suffix log-sum-exp by the global maximum and underflowed to −inf for duplicates more than ~745 nats below the age-0 score (older than ~770 tokens), so those duplicates were counted as zero mass. Re-run with the fix (commit 3483def1): jobs `05b-memread-memcam-{real,robust}-{0..7}of8-v1fix` on this dump (`89b2642e…`): (b) real tier ≥ 100 for pq < 20,066 (≥ 50 for pq < 16,384), robust tier ≥ **3,500** (the original 1,400 was vacuous for duplicates older than ~770 tokens). (a) and (c) are unaffected. The v2 weights are corrected the same way (REBUILD_05B_V2 §4).
+
 Queue verdicts (all `PROVEN` = the frontier statement was computed over the
 whole shard, nothing sampled). Merged by `merge_memcam.py`; shards are
 contiguous over 0..32,767.
@@ -138,7 +139,7 @@ contiguous over 0..32,767.
 | (c) max guaranteed sink distance, all pq < 20,066 | 1,230 | 1,180 |
 | (c) no sink distance guaranteed from pq | 22,091 | 22,005 |
 | (c) BOS-only (no sink) fails from pq | 1,231 | 1,184 |
-| (b) gaps proven on the whole (a) region | ≥ 700 | ≥ 1,400 |
+| (b) gaps proven on the whole (a) region, pq < 20,066 (corrected, see erratum) | ≥ 100 (≥ 50 for pq < 16,384) | ≥ 3,500 (was stated as ≥ 1,400) |
 | smallest margin inside the proven region | 1.48 nats | 1.46 nats |
 
 The criterion is the wrong-row softmax mass W < 1/4, not a fixed logit
@@ -163,7 +164,7 @@ Parks (`prove_parks.py`):
 | L22 memcam structure (Q/K/V channels, L0 scalar, L8 clear, L9 spline inputs, L10 rotation pattern, write sets L0-L21) | ✅ asserted in every memcam job | ➖ | ➖ | ➖ | ❌ |
 | phase compensation residual ∀ p ≤ 32,767 | ✅ both tiers (horizon defect located) | ➖ | ➖ | ❌ | ❌ |
 | (a) live hit wins, ∀ pq, ∀ age | ✅ frontier: age < 11,958 / 11,392 for pq ≤ 20.2k; none past 22.1k | ➖ | ➖ | ❌ | ❌ |
-| (b) latest-write-wins | 🟡 gap ≥ 700 / 1,400 proven; 11-token gap BATTERY | | | ❌ | ❌ |
+| (b) latest-write-wins | 🟡 gap ≥ 100 / 3,500 proven (corrected); 11-token gap BATTERY | | | ❌ | ❌ |
 | (c) zero read (sink/park wins) | ✅ frontier: sink < 1,231 / 1,181; counterexample pshgap35 (real model) | ➖ | ➖ | ❌ | ❌ |
 | END-park / BOS-park lane, 59 heads | ✅ `05b-memread-parks` | ➖ | ➖ | ➖ | ❌ |
 | full competitor analysis of L0-L6/L23 relay+park heads | ❌ `prove_heads.py` unfinished (over-coarse prompt model) | | | | |
@@ -242,7 +243,7 @@ INTERP_PROOF_COVERAGE.md, new section:
 | dump == fresh build | ✅ 05b-memread-dump-provenance | ➖ | ➖ | ➖ | ➖ |
 | phase-compensation residual ∀ p<32768 | ✅ ≤3e-6 (real)/1.9e-4 (fp32-robust) to 20,000; 0.17 at 32,767 (horizon=20000 defect) | ➖ | ➖ | ❌ | ❌ |
 | (a) live hit ∀ pq, age | ✅ age<11,958 (real)/11,392 (robust) for pq≤20.2k; no guarantee past pq 22,150/22,067 | ➖ | ➖ | ❌ | ❌ |
-| (b) latest-write-wins | 🟡 gap≥700/1,400 proven; 11-token gap battery | | | ❌ | ❌ |
+| (b) latest-write-wins | 🟡 gap≥100/3,500 proven (corrected); 11-token gap battery | | | ❌ | ❌ |
 | (c) zero read | ✅ sink<1,231/1,181; REFUTED beyond (pshgap35, real model) | ➖ | ➖ | ❌ | ❌ |
 | END/BOS park lane, 59 heads | ✅ END ≥0.99999 ∀ pos; BOS-only zero at 13,603 | ➖ | ➖ | ➖ | ❌ |
 | relay/park heads full competitor analysis | ❌ | | | | |

@@ -63,16 +63,22 @@ def main():
     ap.add_argument("--mode", choices=["fast", "dense", "both"], default="fast")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--max-steps", type=int, default=100000)
+    ap.add_argument("--io", default=None, choices=[None, "neural", "tool"],
+                    help="run the I/O build (byte memory + I/O protocol) instead of the base build")
     ap.add_argument("--only", type=int, nargs="*")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     si, sn = map(int, args.shard.split("/"))
     from c4_min.minparam_frames import run as R
     t0 = time.time()
-    net = R.get_net(args.kind)
+    if args.io:
+        from c4_min.minparam_frames import io_gate as IG
+        net = IG.get_io_net(args.kind, args.io)
+    else:
+        net = R.get_net(args.kind)
     census = net[0].census()
     build_s = time.time() - t0
-    report = dict(corpus=args.corpus, kind=args.kind, mode=args.mode, shard=args.shard,
+    report = dict(corpus=args.corpus, kind=args.kind, mode=args.mode, shard=args.shard, io=args.io,
                   census={k: v for k, v in census.items() if k not in ("groups", "stored_groups")},
                   build_s=build_s, fingerprint=net[0].fingerprint(), programs={})
     if args.out.exists():
