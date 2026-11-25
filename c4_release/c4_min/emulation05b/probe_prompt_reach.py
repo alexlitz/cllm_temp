@@ -2,6 +2,7 @@ import sys; sys.path.insert(0,'.')
 from c4_min.emulation05b import run_isa_emulation as R
 from c4_min import fast_qwen05b as FQ
 A,V=FQ.load_A(); isa=V.isa
+import torch; torch.set_num_threads(4)
 dev=sys.argv[1]
 if dev.startswith('cuda'): R.install_rowblock(FQ,140)
 vm=FQ.LeanVM(device=dev, linear='dense' if dev.startswith('cuda') else 'csr'); vm.softmax_lastdim=(len(sys.argv)>0 and dev!="cpu")
