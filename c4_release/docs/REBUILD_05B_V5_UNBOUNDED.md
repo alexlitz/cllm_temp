@@ -1,0 +1,350 @@
+# REBUILD_05B_V5_UNBOUNDED — llmvm-qwen2.5-0.5b v5 candidate: no position counter, bounded KV cache
+
+*[draft — AI-written, pending review]*
+
+Branch `rebuild/05b-v5-unbounded` (rebased on `minflop-canonical` c96acb6d = v4). Opt-in build:
+`autonomous_qwen05b_divmod_endpark.build(version=5)` = v4 (v3 + v4b divide) + the v5 patches in
+`c4_min/autonomous_qwen05b_v5_fixes.py`. The default build and the package are unchanged.
+
+Status: all gates below complete except the stock-HF GPU run of corpus id 743 (68k tokens; it was still running at hand-off). Proofs: readout 8/8 PROVEN, memcam PROVEN, Lean eviction PROVEN, selector bank PROVEN for N < 12,582,912 and REFUTED from 12,917,856.
+
+## Short answer
+
+* **Every position dependency in the 82-head census is removed or bounded by the stock fp32 RoPE
+  itself.** v5 has no 1/N head, no spline, no recency lane and no RoPE-alias exposure. Each item is
+  in §2.
+* **The KV cache is bounded by the live state.** The host keeps, per (layer, kv group), only:
+  * the tail (the current and previous frame);
+  * the 32 anchor tokens, in the two readout groups;
+  * the instruction-entry rows, in the two fetch groups;
+  * the latest key of every written byte, in the memory CAM's group.
+
+  Everything else is dropped after every frame. Cached rows: constant 1,302 rows (46,867 floats) from 18k to 1,007,826 tokens on `loop_sum:1200`, against 576.7M floats for a plain cache (572 floats per position); at most 1,510 rows over the whole 1,096 corpus.
+* **What replaces the counter.** A readout head reads cos/sin(θ·N) of its own row from RoPE. It
+  attends to 32 constant anchor tokens placed after BOS in every prompt (§3). Two heads do this: L0
+  for the fetch CAM, L9 for the memory CAM. Readout residual: ≤ 4.6e-5 measured and ≤ 2.75e-4 in the any-order fp32 tier, for every query position in [33, 2^24): EXH, 8 queue jobs.
+* **Latest-write-wins has no recency term.** The memory CAM scores content and the zero sink only.
+  Eviction keeps exactly one key per byte: the latest writer, from the emitted tokens and the
+  program. Superseded keys go at the frame end, or right after the early-key rows of an SI/SC frame,
+  because that frame's own STK rows read memory. Margins: ≥ 13,168 nats at every position < 2^24, every key age and every cache that satisfies the invariant (analytic bound on the real weights, PROVEN).
+* **What cannot be removed: the stock fp32 RoPE.** HF computes the angle as
+  fl32(inv_freq · fl32(position)).
+  * From 2^24 = 16,777,216 on, consecutive positions round to the same float. No weight can
+    separate them.
+  * Below that, the fast selector pairs (1..3) lose up to ~0.5 rad of angle accuracy per side as
+    N grows.
+  * The FIXED selector bank keeps its design margin for every N < 12,917,856. That is proven
+    exhaustively; the margin turns negative at 12,917,953.
+  * Jump runs: exact at 10M (182/182), 12M (91/91) and 14M (182/182); 61/91 at 16M.
+  * **v5's position range: proven [0, 12.9M), measured exact to 14M.** The limit is set by fp32,
+    not by the construction. A tried selector re-weighting reaches 2^24 in jump tests but breaks
+    one prompt relay (§7).
+* **Gates.** Every emitted token was compared with the reference VM; eviction and speculation were
+  on: 1,096/1,096 corpus (2,819,436 tokens, no compaction); 1,007,826-token and 1,024,066-token runs; 10M-token runs 2/2 exact (10,079,826 and 10,247,266 tokens); DIV/MOD 464/464, 5,200/5,200, edge 20,402/20,402; the stock-HF literal loop at positions 0, 10M and 14M (jump emulation).
+* **Owner-rule changes, both explicit:**
+  * the prompt gains a fixed 33-token header (BOS + 32 anchor tokens); the frame format is
+    unchanged;
+  * eviction is part of the model's protocol. Without it, a byte that is written twice has two equal
+    keys, and the read returns their average (`loop_sum:3` fails at token 301 with plain decoding).
+
+## 1. Weights
+
+| | v4 (package 29530e9a) | v5c candidate |
+|---|---|---|
+| builder | `endpark.build(version=4)` | `endpark.build(version=5)` |
+| state-dict sha256 | `3528187f…` | `b64acf40789165190e9e093013d205599c72e652a89fb7abd145e243317163dd` |
+| sparse export | — | `~/c4_runs/v5_unbounded/v5c.sparse.npz` |
+| non-zeros | 913,351 | 863,971 (both 1/N splines and the uniform head are gone) |
+| shape / config | stock Qwen2.5-0.5B | unchanged (`max_position_embeddings` stays 32,768: metadata only, §2.0) |
+| vocab use | — | 32 new token ids `T_ANCH(j)` = VBASE + 308 + j |
+
+## 2. The position dependencies and what v5 does with each
+
+### 2.0 Does the stock model compute RoPE past 32,768?
+
+Yes; checked in transformers 4.57.6, `modeling_qwen2.py`.
+
+* `Qwen2RotaryEmbedding.forward` computes `freqs = inv_freq @ position_ids.float()` for whatever
+  `position_ids` it is given.
+* `max_position_embeddings` is only read into `max_seq_len_cached` / `original_max_seq_len`. Only
+  the `dynamic_rope_update` decorator uses those, and only for dynamic rope types. This config has
+  `rope_scaling = None`, so `rope_type = 'default'`.
+* `use_sliding_window = False`, so every layer is full attention.
+
+What does limit positions is the float32 product: positions p ≥ 2^24 collide (fl32(2^24 + 1) = 2^24).
+
+### 2.1 Table
+
+| dependency (v4) | where | v5 | status |
+|---|---|---|---|
+| 1/N uniform head (L0 h4); the count of cached entries drives the phase compensation | L0 g0 → L0 FFN spline (fetch), L9 FFN spline (memory) | head's o_proj entry zeroed; both splines removed (2 × 1,305 units); nothing reads ch 893 (asserted) | **removed** |
+| spline horizon 32,767 | same | no spline | **removed** |
+| query/key phase of the content CAMs | L1 FFN (PCB, IDXB), L10 FFN (MQB, ADRB) | rotation units unchanged; their cos/sin come from the anchor readouts (§3), valid at every N | **position-free** (EXH proof §4) |
+| memory-CAM recency (pair 23/55) for latest-wins | L22 h7 | zeroed; sink re-centred σ = (15 + cos π/8)/2 | **removed**; latest-wins by eviction |
+| zero-on-miss | END sink (v2), BOS | END sinks plus a new T_SEED sink (frame 1); always within 68 tokens | position-free |
+| park keys on BOS (pair 21: anti-park past 13.6k) | 6+ groups | END parks (v2) plus T_SEED parks (new, frame 1); BOS evicted from every group after frame 2 | position-free |
+| RoPE selector aliases (12,114, 28,727, …; ≥ 4.49M: deficit 0.0032 of the bank, §5) | every FIXED group | FIXED groups hold only the tail (≤ 104 tokens). The few far rows left anywhere cannot reach a selector: anchors have ONE = 0, so their L0 keys are exactly 0 on every other head's lanes; entry rows have their L2 selector key vetoed (K[0..3, G_INSTRE] = −K[0..3, ONE]); live memory keys sit in a group whose only head has no selector lanes | **no exposure** |
+| fp32 RoPE angle rounding | every head | — | **bounded: N < 2^24 hard; measured exact to 14M** |
+| prompt length | anchors' shift suppression | non-anchor rows stay ≥ 103 nats down for ages ≤ 955k (θ₃₁), and ≤ 900,000 is proven | prompt ≤ 900k tokens (the 16-bit fetch already limits it to 524k) |
+
+## 3. The anchor readout (construction)
+
+*Readout: L0 q-head 5 (kv group 0) and L9 q-head 0. Patch: `_token_anchor_readout`.*
+
+**The anchors.** 32 tokens T_ANCH(j) follow BOS in every v5 prompt. Their embedding rows:
+
+* have **no ONE lane**. Every key built from ONE or marker lanes is therefore exactly 0 on them at
+  L0;
+* carry an exact code e^{iφ_j} on one content pair's two AK lanes (16 lanes in total). No layer
+  before L9 writes those lanes (asserted);
+* are grouped four per pair, with φ = 0, π/2, 3π/2, π at positions j, j+1, j+2, j+3.
+
+**Keys, values and query.**
+
+* K is the identity from the AK lanes onto pair p; V is the identity onto two value dims per pair.
+* The query is the constant 1/8 on the real dim of each content pair.
+* Every row that has ONE (all non-anchors, BOS included) gets a key of −2^16 on pair 31:
+  * that is −1,024·cos(θ₃₁·age) nats;
+  * so its fp32 softmax weight is exactly 0 for every age ≤ 955k.
+
+**What the head computes.** Each anchor scores β·cos(θ_n(N − j) − φ_j), with β = 1/64. So
+
+    w(0) − w(π)       = 2 sinh(β cos(x − a)) / D
+    w(π/2) − w(3π/2)  = 2 sinh(β sin(x − a)) / D,      x = θ_n N,  a = θ_n (j_n + 1.5),  D = 32 I₀(β).
+
+o_proj applies R(a) and the gain D/(2β), so the head writes cos/sin(θ_n N):
+
+* the relative error is (βc)²/6 ≤ 4.1e-5;
+* the result does not depend on N, the cache size or the row type;
+* the only rows it needs are the 32 anchors.
+
+**Uses.**
+
+* L0 readout, feeding L1 FFN: the 128 PCB/IDXB product units read it. The fetch query and the
+  prompt keys therefore use the same phase source, and IDXB no longer needs 1/N.
+* L9 readout writes QAXB[0:16]; the L10 MQB/ADRB rotation is unchanged.
+
+**Other v5 patches.**
+
+* `apply_seed_park_and_sink`: T_SEED gets END's park keys and memcam sink, so frame 1 has a target
+  ≤ 35 tokens back.
+* `apply_l2_entry_selector_veto`: see the table in §2.1.
+* `apply_memcam_no_recency`: see the table in §2.1.
+
+## 4. Proofs (queue; real built weights v5c)
+
+| job | method | statement | verdict |
+|---|---|---|---|
+| `05b-v5c-readout-{fetch,memory}-{0..3}of4` | EXH | for every query position N in [33, 2^24) (4 shards), the readout's cos/sin residual against e^{i fl32(θ_n fl32(N))} (the angle RoPE actually applies) is ≤ 1e-3 in the robust tier (any fp32 summation order after RoPE: scores, max subtraction, exp, softmax sum, value sums, o_proj); every non-anchor row of age ≤ 900,000 scores ≤ −103.4 nats | **PROVEN 8/8** (r2 ids; E_real ≤ 4.53e-5, E_robust ≤ 2.742e-4 in every shard). The first submission (`-0of4` … without `-r2`) counted BOS as an anchor row and was REFUTED at N ≈ 1.045M: BOS's shift turns positive past 1.02M. The policy evicts BOS, and the proof now treats BOS as a non-anchor row (bounded by the shift check) |
+| `05b-v5c-memcam` | analytic interval bound on the real weights | hit and zero sink win by ≥ 13,168 nats, at every N < 2^24, every key age and every cache of ≤ 2^40 rows satisfying the eviction invariant. Inputs: E_comp ≤ 1e-3 from the readout jobs; E_RAW ≤ 2e-6, an assumption carried over from v3 | **PROVEN** (5 s) |
+| `05b-v5-selbank-{00..15}of16` | EXH | FIXED selector bank (pairs 0..3, the real fp32 inv_freq), every absolute query position N < 2^24, every distance d in 0..68 and every tail competitor δ' ≤ 104: the target beats every competitor by ≥ 0.0968 G² (the base design's class-gate swing) | **PROVEN for N < 12,582,912** (shards 00–11; min margin 0.2796 G²). Shard 12 is REFUTED: below the need first at N = 12,917,856, negative first at N = 12,917,953 (fp32 angle rounding of pairs 1–3). Shards 13–15 are REFUTED from their first positions (min −0.19 G²) |
+| `05b-v5-evict-invariant-lean` | LEAN (core 4.36.0-rc2) | the incremental eviction step for memory keys never caches two keys of one address, and caches (a, r) iff r is a's last write | **PROVEN** (queue; compiles locally, no sorry; axioms propext, Classical.choice, Quot.sound) |
+| HF RoPE / position collision | code + arithmetic | fl32(2^24 + 1) = 2^24; any two positions in [2^24, 2^25) that differ by 1 share the same RoPE | trivially true (stated) |
+
+**Not machine-checked:**
+
+* the link from emitted tokens to the abstract events of the Lean lemma. This covers the
+  MEM-marker / MADDR / width parsing and the SI/SC early-key address = predecessor STK. It is
+  checked at run time by the fail-stop monitor and by every gate, not proven;
+* that a sink is always within 68 tokens. This is structural: the previous frame's END, or
+  T_SEED for frame 1, is in the tail;
+* FIXED-head margins at large N under fp32 rounding (measured: §5);
+* the census assumptions S1/S3/E1 (unchanged from v1).
+
+## 5. Gates (every emitted token vs the reference VM; eviction on)
+
+Runner: `c4_min/unbounded_qwen05b.py`, the lean sparse arithmetic with per-group caches. A
+speculation round never crosses an eviction point.
+
+The HF literal loop is `c4_min/unbounded_hf.py`: stock `Qwen2ForCausalLM` plus transformers'
+`DynamicCache`, with rows removed per layer and explicit `position_ids`. It feeds one token per
+forward once rows are cached: HF builds one mask for all layers, so multi-token chunks would not be
+causal in layers whose caches are shorter.
+
+| gate | runner | result |
+|---|---|---|
+| full 1,096 corpus, no compaction, every program to HALT (incl. the 8 programs of 68k–293k tokens and the six rec_fib programs that needed compaction before v3) | lean bounded-KV, speculation, 6 shards | **1,096/1,096 exact**, 2,819,436 tokens; max cached rows 1,510; 293k-token program (id 734) max 1,436 rows, 160 live bytes |
+| `src:loop_sum:1200` (≥ 1M tokens) | lean, speculation, no compaction | **exact, 1,007,826 tokens**, last position 1,008,206, 1,384 s (728 tok/s, 1 CPU thread, contended machine) |
+| `src:loop_mix:610` (≥ 1M tokens; MUL, MOD every iteration) | same | **exact, 1,024,066 tokens**, last position 1,024,702, 712 tok/s |
+| `src:loop_sum:12000` (≥ 10M tokens) | same | **exact, 10,079,826 tokens**, last position 10,080,206, 12,006 s (840 tok/s, 1 CPU thread); cached rows 1,298–1,302 over 575 timeline points |
+| `src:loop_mix:6100` (≥ 10M tokens, MUL/MOD) | same | **exact, 10,247,266 tokens**, last position 10,247,902, 12,747 s (804 tok/s); cached rows 1,370–1,378; invariant monitor on, 0 stops |
+| DIV/MOD, 464 former step-2 failures | lean, speculation | **464/464** |
+| DIV/MOD fresh battery, seed 20261125 (2,000 uniform + 600 log-uniform pairs × DIV, MOD) | same | **5,200/5,200** |
+| DIV/MOD edge cross product (10,201 pairs × 2) | same | 20,402/20,402 |
+| stock HF literal loop (`Qwen2ForCausalLM` + evicting `DynamicCache`), CPU | `unbounded_hf.py` | `base:si_li`, `func`, `loop`, `pshgap35`: **4/4 at jump 0, 4/4 at jump 10M, 4/4 at jump 14M** (last position 14,000,537) |
+| stock HF literal loop, GPU 0 | same | **3/3 at jump 10M** (`loop_sum:3`, `loop_mix:2`, `pshgap100`; last position 10,002,726…); jump 0 with `loop_sum:37`: **3/3** (`loop_sum:37`: 30,906 tokens, last position 31,286) |
+| eviction-invariant monitor (fail-stop if two cached store keys share an address) | runs on code ≥ ca6e5066 (11:48): the corpus re-run (`c1096_r2`, commit bb3d5389) and `loop_mix:6100` | corpus re-run **1,096/1,096 exact, 0 stops** (2,819,436 tokens); `loop_mix:6100`: **exact, 10,247,266 tokens, 0 stops** |
+| without eviction (`--no-evict`, control) | lean | `loop_sum:3` **wrong at token 301**: two equal keys of an overwritten variable tie |
+
+**Jump emulation** (`--jump J`):
+
+* The program part of the prompt stays at positions 0..P−37. The seed frame and everything after
+  it start J positions later.
+* Before the seed is prefilled, the prompt rows are evicted as they would be in a long run.
+* This is the cache geometry of a run at absolute position ~J. It tests position dependence without
+  running J tokens; it is not counted as a long run.
+
+| jump (absolute position of the run) | programs | exact |
+|---|---|---|
+| 0 / 1e5 / 1e6 / 4.49e6 (the strongest selector alias) | 7 short programs incl. `loop_sum:3`, `loop_mix:2`, `pshgap35` | 7/7 each |
+| 10,000,000 | corpus1096 shards 0 and 2 of 12 (≤ 40k tokens): 182 programs | **182/182** |
+| 12,000,000 | corpus1096 shard 0/12: 91 | **91/91** |
+| 12,500,000 (inside the proven bank range) | corpus1096 shards 3 and 4 of 12: 182 | **182/182** |
+| 14,000,000 | corpus1096 shards 0 and 1 of 12: 182 | **182/182** |
+| 16,000,000 | corpus1096 shard 0/12 | 61/91 (30 wrong) (fp32 regime, §7) |
+
+**RoPE selector aliases over [70, 2^24)**, measured with the bank's real frequencies:
+
+* the four-pair bank Σ_j cos(θ_j δ) comes within 0.0032 of its peak at δ = 4,486,741, i.e. 32
+  logits;
+* also 0.0036 at 16,375,514 and 0.0036 at 6,019,392.
+
+So in a cache that kept far rows, a far row of the target's class would come within ~4 nats of the
+target. v5 keeps no such row (§2.1).
+
+## 6. Cache size vs tokens
+
+Cached rows, summed over every (layer, kv group) that has a head. Timeline every 500 frames;
+plain = 572 floats per position (the v5c compact layout).
+
+| run | tokens | cached rows (min–max over the run) | cached floats at the end | plain cache at the end |
+|---|---|---|---|---|
+| `loop_sum:1200` | 1,007,826 | 1,298–1,302 (constant from 17,881 tokens on) | 46,867 | 576.7 M floats |
+| `loop_mix:610` | 1,024,066 | 1,370–1,378 | 51,319 | 586.1 M floats |
+| corpus id 734 | 292,916 | ≤ 1,436 (160 live bytes) | — | 167.8 M floats |
+| `loop_sum:12000` | 10,079,826 | 1,298–1,302 (constant) | | |
+
+Composition of the ~1,300 rows (loop_sum):
+
+* 16 attention-bearing groups × ≤ 71 tail rows;
+* the 32 anchors in L0 g0 and in L9 g0;
+* the 39 instruction-entry rows in L2 g0 and L2 g1;
+* 24 live bytes in L22 g1.
+
+The total depends on the program, not on the run length. It grows only with the live state
+(written bytes) and the program size.
+
+## 7. What remains, and why
+
+* **Positions ≥ 2^24 are impossible on stock fp32 RoPE.** HF computes `position_ids.float()`, and
+  consecutive positions above 2^24 are identical floats. Going further would need a different
+  position datatype, which is an architecture change.
+* **Positions between 12.9M and 2^24 are not proven, and fail from ~16M.**
+  * The exhaustive bank proof holds the design margin up to N = 12,917,855.
+  * Jump runs are exact at 14M (182/182) and break at 16M (61/91 (30 wrong)). In the diagnosed case
+    (`loop_mix:2`, token 5) the FIXED heads pick the row one position off: fp32 rounding of pairs
+    1–3 (up to ~0.5 rad per angle near 2^24) shifts the bank's peak.
+  * **Tried (v5d, not adopted):** w = (4, ¼, 1, 1) on pairs 0..3 (`apply_selector_reweight`,
+    exact power-of-two rescale of 77 FIXED queries).
+    * Benefit: margin ≥ 0.087 G² up to 2^24 (EXH on 20k-position windows); jump runs 7/7 at 14M,
+      16M and 16.7M.
+    * Failure: it raises pair 0's near-return at Δ = ±6 (cos 6 = 0.96), so a prompt relay of
+      instruction 0, sitting next to the anchor block (anchors carry no keys), picks a T_MIN at the
+      wrong distance. `base:imm` is wrong at token 1 at position 0.
+    * Not built: a reweight that keeps Δ ≤ 8 sidelobes low, or a padding block between the
+      anchors and instruction 0. Either would extend the range to 2^24.
+* **Eviction is required, not optional.** Latest-wins and the readouts' suppression of old rows
+  both assume it.
+* **The HF literal loop** has no multi-token speculation here (see §5), so its long runs are slow.
+* **I/O, self-host and Doom are not gated on v5: the I/O wrapper does not compose with v5 as
+  built.** `feat/05b-io` (`autonomous_qwen05b_io.build_io`) and the self-host runs on top of it
+  (the L1 if/else/loop with the original compiler, `feat/selfhost-05b-levels`) were requested as
+  gates. They need READ/PRTF and an input section. Applying the wrapper to `build(version=5)`
+  collides in three places (checked against the code):
+  1. **Token ids.** The wrapper's T_IB = VBASE + 320 … 575 overlaps v5's anchor tokens
+     VBASE + 308 … 339.
+  2. **Attention head.** Its counting head is L0 q-head 5, which is v5's fetch readout head.
+  3. **Input-row addressing is a count.** Each input row's address is IN_BASE + its index. The
+     wrapper computes that index from a uniform-attention reciprocal (CH_IN_RECIP) decoded by
+     threshold banks that resolve only N_MAX = 1,024 rows. This count runs over prompt rows only, so
+     it does not limit run length. It does limit input size, and v5 does not lift it.
+
+  **What lifting 1,024 would take (derived, not built).**
+  * Address input rows by position instead of by count. Every prompt row already gets cos/sin(θN)
+    from the L0 readout, so a row can know its own position.
+  * Turning that into an exact integer row index needs a fine-phase readout: the 8 content pairs
+    resolve a position only to ~9 tokens (θ₂₄ · 2.7e-4 residual), so pairs 0–7 would be needed.
+  * It also needs an FFN decoder from phases to the 16 address nibbles, i.e. extra layers.
+  * The alternative is to leave input addressing count-based with wider threshold banks. Then the
+    limit only moves.
+
+  **What v5 does give the self-host working sets you measured.**
+  * Run length and kept frames are unbounded: no compaction, no window, ≤ 14M positions.
+  * The cache holds about 1,300 rows plus one row per live byte plus the program. Superseded store
+    keys are evicted (on v3 they could not be).
+  * So 73,127 frames' worth of history at L2 costs nothing. 3,507 live words = 14,028 byte keys
+    in L22 g1, well inside the memcam proof's 2^40 rows.
+  * The binding limits for those levels are then the I/O port (above) and the 14M-position fp32
+    range.
+* **Doom prefix: not run.** It needs the I/O build (above).
+
+## 8. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
+
+FEATURE_MATRIX, 0.5B column, new row "Unbounded positions / bounded KV (v5 candidate)":
+
+> **v5 candidate (opt-in, `build(version=5)`, sha256 `b64acf40…`; docs/REBUILD_05B_V5_UNBOUNDED.md).**
+>
+> * **What changed.** The phase compensation reads cos/sin(θN) from RoPE itself, through 32 constant
+>   anchor tokens after BOS and two readout heads (L0, L9). The 1/N uniform head and both
+>   32,767-position splines are removed. The memory CAM has no recency term.
+> * **KV cache.** The host keeps, per (layer, kv group), only:
+>   * the tail;
+>   * the anchors, in the readout groups;
+>   * the program's instruction-entry rows, in the fetch groups;
+>   * the latest key of every written byte.
+>
+>   Cache size is constant in the run length: ~1,300 rows at 1M tokens against 577M floats for a
+>   plain cache.
+> * **Gates (every token vs the reference, no compaction):**
+>   * 1,096/1,096 corpus;
+>   * 1.0M-token `loop_sum` and `loop_mix` runs;
+>   * 10M-token runs 2/2 exact (10,079,826 and 10,247,266 tokens);
+>   * DIV/MOD 464, 5,200, edge 20,402/20,402;
+>   * the stock HF loop at positions up to 14M.
+> * **Proofs:**
+>   * readout residual ≤ 2.75e-4 for every position < 2^24 (EXH);
+>   * memory reads win by ≥ 13k nats at every position < 2^24 and every key age, given the eviction
+>     invariant;
+>   * FIXED selector bank ≥ design margin for every position < 12.9M (EXH).
+> * **Limit.** Stock fp32 RoPE cannot separate positions ≥ 2^24. Selectors are proven to 12.9M,
+>   exact in tests to 14M, and fail from ~16M.
+> * **Protocol changes.** A 33-token prompt header; eviction is required.
+
+STATUS_MAP, 0.5B section:
+
+> | V5-1 | anchor readouts (fetch L0 h5, memory L9 h0), every N in [33, 2^24) | PROVEN EXH `05b-v5c-readout-{fetch,memory}-{0..3}of4-r2` |
+> | V5-2 | memory CAM without recency: hit / zero sink at every N < 2^24, every age | PROVEN `05b-v5c-memcam` (given V5-1, E_RAW, eviction invariant) |
+> | V5-3 | FIXED selector bank under fp32 RoPE | PROVEN N < 12,582,912 (`05b-v5-selbank-00..11of16`); REFUTED from 12,917,856 (shard 12) |
+> | V5-4 | gates | 1,096/1,096; 1M ×2; 10M 2/2 exact (10,079,826 and 10,247,266 tokens); DIV/MOD 464 / 5,200 / edge 20,402/20,402; jump 10M 182/182, 14M 182/182; HF loop to 14M |
+> | V5-5 | eviction invariant (≤ 1 key per byte, a sink within 68) | runtime monitor, 0 stops; not machine-checked |
+
+Package (proposed, not done): ship `build_prompt` (the 33-token header), `unbounded_hf.HFBounded`
+(evicting `DynamicCache` with explicit positions) and the v5 weights as a new package version, next
+to v4. The package default stays v4 until the owner decides on the two protocol changes.
+
+## 9. Files and rerun
+
+* `c4_min/autonomous_qwen05b_v5_fixes.py`: the patches (`apply_v5`), `build_prompt` (the v5
+  header), `T_ANCH`.
+* `c4_min/autonomous_qwen05b_divmod_endpark.py`: `build(version=5)`.
+* `c4_min/unbounded_qwen05b.py`: the bounded-KV lean runner (eviction policy, latest-writer map,
+  early-key point, speculation, jump emulation).
+* `c4_min/unbounded_hf.py`: the stock-HF literal loop with an evicting `DynamicCache`.
+* `c4_min/run_v5_gate.py`: the gate. It takes program specs, `--set corpus1096`, `--div edge|battery|pairs`,
+  `--jump`, `--spec`, `--hf`.
+* `analysis/rebuild_05b_v5/`:
+  * `build_v5.py`;
+  * `prove_readout.py`, `prove_memcam_v5.py`;
+  * `diag_jump.py` (per-head attention diff between two geometries);
+  * `liveness.py`, `sparse_load.py`.
+
+```
+PYTHONPATH=. python analysis/rebuild_05b_v5/build_v5.py OUT.sparse.npz
+python -m c4_min.run_v5_gate --npz OUT.sparse.npz --spec src:loop_sum:1200
+python -m c4_min.run_v5_gate --npz OUT.sparse.npz --spec --jump 10000000 base:si_li
+python -m c4_min.run_v5_gate --npz OUT.sparse.npz --spec --set corpus1096 --shard 0 6
+python -m c4_min.run_v5_gate --npz OUT.sparse.npz --spec --div battery --seed 20261125
+python -m c4_min.run_v5_gate --npz OUT.sparse.npz --hf --jump 10000000 base:si_li
+python analysis/rebuild_05b_v5/prove_readout.py --npz OUT.sparse.npz --which memory --range 33:16777216
+python analysis/rebuild_05b_v5/prove_memcam_v5.py --npz OUT.sparse.npz
+```

@@ -93,9 +93,10 @@ DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
 
 
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None):
-    assert version in (1, 2, 3, 4), version
+    assert version in (1, 2, 3, 4, 5), version
     if version >= 4:
         # v4 is defined as v3 + the v4b divide; any other divide on version 4 would be ambiguous.
+        # v5 = v4 + the v5 fixes (same divide).
         assert divide in (None, "v4b"), divide
         divide = "v4b"
     divide = DEFAULT_DIVIDE if divide is None else divide
@@ -122,6 +123,11 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
         from . import autonomous_qwen05b_v3_fixes as _FX3
         _FX3.apply_memcam_recency_v3(vm, _DIVMOD)
         _FX3.apply_prompt_relay_gate_fix(vm, _DIVMOD)
+    if version >= 5:
+        # v5 (opt-in candidate, docs/REBUILD_05B_V5_UNBOUNDED.md): RoPE anchor readouts replace the
+        # 1/N phase on generated rows (fetch query + memory CAM), memory CAM without recency.
+        from . import autonomous_qwen05b_v5_fixes as _FX5
+        _FX5.apply_v5(vm, _DIVMOD)
     vm.version = version
     vm.step_gain = step_gain
     if device:
