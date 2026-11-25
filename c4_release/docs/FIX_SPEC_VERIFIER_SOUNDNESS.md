@@ -48,7 +48,7 @@ the expectation was that the same steps would be accepted. The queue re-runs bel
 | fp64 1,096 corpus, CPU B=512 K=64 | 1096/1096, 84,908/84,908 steps, 1096/1096 exits | same: 1096/1096, 84,908/84,908, 1096/1096 (3 workers, 48 s queue wall) | `svfix-rerun-corpus-fp64` | **yes** |
 | fp32 1,096 corpus, same | same | same (140 s queue wall) | `svfix-rerun-corpus-fp32` | **yes** |
 | fp64 / fp32 self-host (3 programs, fixed `io_hybrid`) | 3/3 bytecode == host, exits correct | both machines 3/3: 19,815 / 67,092 / 76,478 steps accepted (33 / 181 / 207 I/O), bytecode == host, exits correct | `svfix-rerun-selfhost-fp64` / `-fp32` | **yes** |
-| fp64 / fp32 self-emulation (depth 2, depth 3, 5 ALU programs; native pipeline) | all exit_ok, depth 3 = 1,437,850 steps (CPU 290 s / 1,382 s) | PENDING_SELFEMU | `svfix-rerun-selfemu-fp64` / `-fp32` | PENDING |
+| fp64 / fp32 self-emulation (depth 2, depth 3, 5 ALU programs; native pipeline) | all exit_ok, depth 3 = 1,437,850 steps (CPU 290 s / 1,382 s) | fp32: all 7 exit_ok with the recorded step counts (depth 3: 1,437,850 steps, 2,315 s under load ~100). fp64: the first attempt timed out at 3,600 s (depth 2 alone took 214 s against 11.8 s recorded; load ~100) and was resubmitted as `-fp64-r2`: PENDING_SELFEMU64 | `svfix-rerun-selfemu-fp32` (PASS) / `-fp64-r2` | fp32 **yes**; fp64 PENDING |
 | fp64 loop300k + mulmod, CPU, serial-chunks **and** python-pipelined modes (the two modes the label hole affected) | 2,044,000 accepted each, no stop | identical: 2,044,000 accepted in all four (program × mode), no stop | `svfix-rerun-long-fp64` | **yes** |
 
 Scope: the corpus mode packs every program into one `SegmentPack` without the `Packer`, so
@@ -100,11 +100,23 @@ runs against any copy of `web/`). The control is the pre-fix `web/` taken from d
 | tamper controls (7) | 7/7 rejected by the predicted check | `results/tamper_node.json` |
 | queue copies | `svfix-web-soundness`, `svfix-web-title` (3 threads), `svfix-web-e1m1` (3 threads) | all PASS: title 97,552,051 accepted, HALT, `f2a03561`, 39 s; E1M1 12/12 == committed, 434,634,752 accepted, 202 s |
 
-**Redeploy needed (not done here):** the page deployed at `/doom/canonical/` runs the
-pre-fix `web/` (holes A, B and C). Rebuild the distribution from this branch
-(`analysis/web_canonical/make_dist.py`), deploy it, and re-run the headless gate
-(`gates/headless_gate.py`) against the deployed copy. The node gates above already pass on
-the fixed code.
+**Redeployed (by the coordinator, 2026-11-25).** The coordinator merged this branch into
+minflop-canonical (dcd7b49c), rebuilt `dist/` with `make_dist.py`, backed up the server
+directory to `~/doom_backups/doom_20261125T051622Z`, and rsynced `dist/canonical/`. All 15
+files match MANIFEST md5, and public requests still get 401.
+
+**Deployed copy, checked from here.** The tunnel was an ssh `-L` to 172.18.0.22:443, i.e.
+the allow-list path, with `--host-resolver-rules` mapping the real hostname. Over that path
+the served `verifier.js` contains `C7_shape` and `doom_io.js` contains `fromhexStep`. Then
+`gates/headless_gate.py --base-url https://alexlitzenberger.com/doom --only
+e1m1,title,tamper,keys` (Chromium headless) gave **PASS**:
+- E1M1: 12/12 frames == committed, 48.5 s.
+- Keyboard mode: frame 0 `615cc11b`.
+- Title: HALT, `f2a03561`, `2e883404`, 13.5 s.
+- 6/6 tampers rejected by the predicted check, with the banner shown.
+
+Result file: `results/headless_remote_deployed_fixedverif.json`. `--ignore-https-errors` was
+set, as the tunnel connects to 127.0.0.1.
 
 ## 5. For the other agents using these verifiers
 
