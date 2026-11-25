@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import *
 
 smoke = "--smoke" in sys.argv
+V4B = U.get("divide") == "v4b"
 f32 = np.float32; Sf = f32(2.0 ** -20)
 TOL = 1e-9
 res = {}; ok = True; bad = None
@@ -105,14 +106,23 @@ for od in (0, 1):
                                             **{VBIT + i: np.zeros(len(v)) for i in range(8)}})
         else:
             want = {QB + i: ((v >> (i % 16)) & 1).astype(np.float64) for i in range(32)}
-            want.update({VBIT + i: 8.0 * ((v >> i) & 1) for i in range(8)})
+            if V4B:   # v4b writes no VBIT: byte 0 is emitted by the base path from ARITH_BITS
+                want.update({VBIT + i: np.zeros(len(v)) for i in range(8)})
+            else:
+                want.update({VBIT + i: 8.0 * ((v >> i) & 1) for i in range(8)})
             check("D-big MOD", y, want)
 
-# ---- D-byte2
+# ---- D-byte2 (absent in v4b: byte 2 rides the base head-2 copy of ARITH_BITS[16..23])
 v = np.arange(0, 256)
-x = blank(len(v), f32, [M2]); x[:, NLO] = v.astype(f32) * Sf
-y = run((23,), x)
-check("D-byte2", y, {VBIT + i: 8.0 * ((v >> i) & 1) for i in range(8)})
+if V4B:
+    assert not any(M2 in g or M2 in u for g, u, d in units(23)), "v4b must have no MOD_BYTE2 units"
+    x = blank(len(v), f32, [M2]); x[:, NLO] = v.astype(f32) * Sf
+    y = run((23,), x)
+    check("D-byte2 (v4b: none)", y, {VBIT + i: np.zeros(len(v)) for i in range(8)})
+if not V4B:
+    x = blank(len(v), f32, [M2]); x[:, NLO] = v.astype(f32) * Sf
+    y = run((23,), x)
+    check("D-byte2", y, {VBIT + i: 8.0 * ((v >> i) & 1) for i in range(8)})
 
 sha = hashlib.sha256(open(UNITS_FILE, "rb").read()).hexdigest()[:16]
 if smoke:

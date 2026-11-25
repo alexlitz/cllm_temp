@@ -73,7 +73,10 @@ DEFAULT_VERSION = 2
 # Divide construction (opt-in research switch, independent of `version`):
 #   'v2' = the radix-16 divide of v1/v2 (paired-SiLU half-integer steps);
 #   'v4' = integer-offset steps + clamped candidate high residue + IMM_ENT clear
-#          (c4_min/divide_radix16_v4.py, docs/REBUILD_05B_V4_DIVIDE.md).
+#          (c4_min/divide_radix16_v4.py, docs/REBUILD_05B_V4_DIVIDE.md);
+#   'v4b' = v4 + a two-layer MOD decoder writing ARITH_BITS only (all remainder bits ready at
+#          L22, emitted by the base VM's own DIV path; the divide writes no VBIT lane and the
+#          byte-2 scalar copy/decoder is gone).
 # LLMVM_05B_DIVIDE=v4 switches the default for tools that call build() with no argument.
 DEFAULT_DIVIDE = __import__("os").environ.get("LLMVM_05B_DIVIDE", "v2")
 
@@ -81,7 +84,7 @@ DEFAULT_DIVIDE = __import__("os").environ.get("LLMVM_05B_DIVIDE", "v2")
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None):
     assert version in (1, 2), version
     divide = DEFAULT_DIVIDE if divide is None else divide
-    assert divide in ("v2", "v4"), divide
+    assert divide in ("v2", "v4", "v4b"), divide
     assert divide == "v2" or version >= 2, "the v4 divide needs the v2 exact setup"
     from . import divide_radix16_feasibility as _R
     from . import autonomous_qwen05b_v2_fixes as _FX

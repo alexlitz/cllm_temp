@@ -91,11 +91,13 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
     divide_radix16_v4 (integer-offset steps, clamped candidate high residue; every
     accumulator exact in every summation order, docs/REBUILD_05B_V4_DIVIDE.md), and L2 also
     clears the IMM_ENT scratch band (BORROW/NEXT_LOW) exactly, as it already clears IMMB.
+    divide='v4b': v4 with divide_radix16_v4.decoder_big_v4b (L21 floor bank, L22 all four
+    remainder bytes into ARITH_BITS) and without the L23 byte-2 scalar copy + decoder.
     """
     from . import divide_radix16_feasibility as R
     from . import divide_radix16_divmod as D
-    assert divide in ('v2','v4'),divide
-    if divide=='v4':
+    assert divide in ('v2','v4','v4b'),divide
+    if divide in ('v4','v4b'):
         assert exact_setup
         from . import divide_radix16_v4 as V
         STG=V
@@ -202,7 +204,7 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
             conj(2,(om,mid),hi24,{mb:-1.,ms:1.})
             conj(2,(om,mid),all32,{ms:-1.})
             for j in range(32):setup({B.IMMB[0]+j:-1.},{B.IMMB[0]+j:1.})   # single-term up: exact
-            if divide=='v4':
+            if divide in ('v4','v4b'):
                 for j in range(32):setup({B.IMM_ENT[0]+j:-1.},{B.IMM_ENT[0]+j:1.})
             for op in (od,om):
                 for i in range(16):
@@ -243,16 +245,17 @@ def _wire_divmod(vm,step_gain=128,exact_setup=False,divide='v2'):
             wire(3+2*digit,STG.small_stage1(),small)
             wire(4+2*digit,STG.small_stage2(digit),small)
         wire(19,STG.decoder_small()[0],ms)
-        for index,compiler in enumerate(STG.decoder_big()):
+        for index,compiler in enumerate(V.decoder_big_v4b() if divide=='v4b' else STG.decoder_big()):
             wire(21+index,compiler,mb,lowbyte=index==2)
         # Later byte2 cannot read QBIT16..23 written in L23. Its L23 attention
         # instead copies the scalar prepared at L22, then this FFN decodes it.
-        att=vm.model.model.layers[23].self_attn
-        att.v_proj.weight[33,mapping[R.L.BORROW+3]]=1.
-        att.o_proj.weight[mapping[R.L.NEXT_LOW],2*_BASE.HD+33]=1.
-        if V is not None:extra=V.byte2_decoder()
-        else:extra=R.Compiler();D.byte_bits(extra,R.L.NEXT_LOW,D.RB)
-        wire(23,extra,m2,byte2=True)
+        if divide!='v4b':   # v4b: byte 2 rides the base head-2 bit copy (bits ready at L22)
+            att=vm.model.model.layers[23].self_attn
+            att.v_proj.weight[33,mapping[R.L.BORROW+3]]=1.
+            att.o_proj.weight[mapping[R.L.NEXT_LOW],2*_BASE.HD+33]=1.
+            if V is not None:extra=V.byte2_decoder()
+            else:extra=R.Compiler();D.byte_bits(extra,R.L.NEXT_LOW,D.RB)
+            wire(23,extra,m2,byte2=True)
     vm.ffn_units=counts
     vm.div_added_units={i:counts[i]-original[i] for i in range(24)}
     vm.divide=divide
