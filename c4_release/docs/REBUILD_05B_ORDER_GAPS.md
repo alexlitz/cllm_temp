@@ -278,7 +278,26 @@ The v5 doc (`~/c4_wt/v5-unbounded`, REBUILD_05B_V5_UNBOUNDED) changes:
 
 ## 7. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
-@@PROPOSED@@
+FEATURE_MATRIX, 0.5B column, after the DIV/MOD sentence:
+
+> Order-certification fixes over v4 (opt-in, docs/REBUILD_05B_ORDER_GAPS.md):
+> * `build(version=4, fixes=('mul',))`, sha a7339143, makes every MUL accumulator exact in every fp32
+>   summation order, including FMA. This is PROVEN for all 32-bit operands on the real weights
+>   (`ogmul-mul-order-free`; `ogmul-npz-provenance`).
+> * The certified interval forward gains three sound lemmas, UNI, CLR and HULL. `mul_wrap`, `mul_0`,
+>   `div_1` and `if_var_0` (except one memory read) now certify.
+> * The memory-CAM latest-wins read (`chained`, the STK reads of the function programs) is not
+>   certifiable on v4's spline-compensated phases. The summation-order freedom of the L9 spline alone
+>   moves a key score by about ±250 nats, against about 100 nats of recency at gap 105. Closing it
+>   needs v5's exact phase codes or eviction.
+
+STATUS_MAP, 0.5B section:
+
+> | OG-1 | MUL accumulators order-free exact, all a and b | PROVEN `ogmul-mul-order-free` (+ provenance) |
+> | OG-2 | CIF lemmas UNI / CLR / HULL (certifier) | box-check PASS (local, psh_add + si_li × 3 orders; queue `ogmul-cif-box-check`) |
+> | OG-3 | prompt-row interval blow-up (151 / 425 / 875 class) | closed: v4 divide + HULL; only memory reads remain |
+> | OG-4 | memory latest-wins (`chained` 196–199, 550/551 STK reads) | OPEN: a real F-sensitivity of the spline phase compensation; v5 design |
+> | OG-5 | gates on a7339143 | see §5 |
 
 ## 8. Files and rerun
 
