@@ -107,6 +107,8 @@ pub struct Draft {
     #[cfg(not(target_arch = "wasm32"))]
     pub aot: Option<crate::aot::Aot>,
     pub aot_steps: u64,
+    /// states buffers handed back by verifiers (reused: fresh 4 MB buffers cost page faults)
+    pub pool: Vec<Vec<u32>>,
 }
 
 struct DraftIoMem<'a> {
@@ -144,13 +146,13 @@ impl Draft {
         mem.write_bytes_raw(img.data_base, &img.data);
         let io = DoomIO::from_ext(files, &boot_ext(&log), log.interactive()).expect("boot ext");
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
-        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0 }
+        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new() }
     }
     /// a draft resumed from an arbitrary state (for adversarial tests)
     pub fn with_state(prog: std::sync::Arc<Prog>, mem: PagedMem, regs: [u32; 4], io: DoomIO, log: InputLog) -> Draft {
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
         let mem = FlatMem::from_paged(&mem, 1 << 29);
-        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0 }
+        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new() }
     }
 
     #[inline(always)]
@@ -167,7 +169,9 @@ impl Draft {
         let imm32 = &self.imm32;
         let limit = ((n_seg * k) as u64).min(max_steps) as usize;
         // (not zero-filled: every entry 0..4t is written before it is read; truncated to 4t)
-        let mut states: Vec<u32> = Vec::with_capacity(4 * limit);
+        let mut states: Vec<u32> = self.pool.pop().unwrap_or_default();
+        states.clear();
+        states.reserve(4 * limit);
         #[allow(clippy::uninit_vec)]
         unsafe {
             states.set_len(4 * limit)

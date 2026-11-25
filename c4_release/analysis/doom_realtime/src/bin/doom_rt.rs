@@ -207,6 +207,7 @@ fn main() {
     // ---------------- threads ----------------
     let (up_tx, up_rx) = channel::<Up>();
     let (tok_tx, tok_rx) = sync_channel::<()>(inflight + 1);
+    let (rec_tx, rec_rx) = channel::<Vec<u32>>();
     for _ in 0..inflight {
         tok_tx.send(()).unwrap();
     }
@@ -217,6 +218,7 @@ fn main() {
         let (tx, rx) = channel::<Down>();
         vtx.push(tx);
         let up = up_tx.clone();
+        let rec = rec_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
         std::thread::spawn(move || {
@@ -229,6 +231,9 @@ fn main() {
                         let t0 = Instant::now();
                         let res = v.verify(&rd, r == 0);
                         let dt = t0.elapsed().as_secs_f64();
+                        if let Ok(rd) = Arc::try_unwrap(rd) {
+                            let _ = rec.send(rd.states);
+                        }
                         if up.send(Up::Result(r, res, dt)).is_err() {
                             return;
                         }
@@ -252,6 +257,11 @@ fn main() {
             loop {
                 if tok_rx.recv().is_err() {
                     return;
+                }
+                while let Ok(b) = rec_rx.try_recv() {
+                    if d.pool.len() < 64 {
+                        d.pool.push(b);
+                    }
                 }
                 let t0 = Instant::now();
                 match d.run_round(s, k, max_steps - drafted) {
