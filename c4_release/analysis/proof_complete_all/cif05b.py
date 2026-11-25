@@ -586,6 +586,29 @@ class CIF:
                                 hC[i_, ok_] = res[ok_]
                                 hR[i_, ok_] = 0.0
                                 info["uniform_exact"] = info.get("uniform_exact", 0) + int(ok_.sum())
+                if not os.environ.get("CIF_NO_HULL"):
+                    # Lemma HULL (rebuild/05b-order-gaps): on a row whose scores are all finite in every
+                    # execution (badrow False), the computed weights are >= 0 and sum to 1 within
+                    # gamma_{n+3}, so every fp32 output lies in the convex hull of the unmasked (causal:
+                    # j <= i) value boxes, widened by gamma_{n+3} * max|v| + (n+2) 2^-149 (normalised or
+                    # unnormalised softmax, any tree).  Intersect the CIF box with that hull box.
+                    if "hull_lo" not in locals() or hull_h != h:
+                        hull_lo = np.minimum.accumulate(vc - vr, axis=0)
+                        hull_hi = np.maximum.accumulate(vc + vr, axis=0)
+                        hull_h = h
+                    vlo, vhi = hull_lo[s:e_], hull_hi[s:e_]
+                    nn_ = (ar[s:e_] + 1)[:, None].astype(np.float64)
+                    vmx = np.maximum(np.abs(vlo), np.abs(vhi))
+                    sl_h = up64(gam(nn_ + 3) * vmx + (nn_ + 2) * SUB)
+                    hlo, hhi = vlo - sl_h, vhi + sl_h
+                    blo, bhi = hC - hR, hC + hR
+                    nlo, nhi = np.maximum(blo, hlo), np.minimum(bhi, hhi)
+                    tighter = (np.isfinite(nlo) & np.isfinite(nhi) & (nhi >= nlo) & ((nhi - nlo) < (bhi - blo))
+                               & ~badrow[:, None])
+                    if tighter.any():
+                        hC = np.where(tighter, (nlo + nhi) / 2, hC)
+                        hR = np.where(tighter, up64((nhi - nlo) / 2), hR)
+                        info["hull"] = info.get("hull", 0) + int(tighter.sum())
                 hR = np.where(badrow[:, None], np.inf, hR)
                 OC[s:e_, h * HD:(h + 1) * HD] = hC
                 OR[s:e_, h * HD:(h + 1) * HD] = hR
