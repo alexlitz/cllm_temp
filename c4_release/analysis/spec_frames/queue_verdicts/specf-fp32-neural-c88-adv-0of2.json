@@ -1,0 +1,19 @@
+{
+ "id": "specf-fp32-neural-c88-adv-0of2",
+ "claim": "fp32-neural frames: chunked-verify speculation with drafts {honest empty corrupt shift random io_tamper} emits exactly the reference stream on corpus88 shard 0/2 (every token), and for the honest draft the batched runner's residuals equal the plain per-token fast evaluator on every row/lane and the plain decode tokens are identical",
+ "cmd": "python3 -m c4_min.minparam_frames.spec_gate --corpus 88 --kind fp32 --io neural --drafts honest empty corrupt shift random io_tamper --plain --shard 0/2 --out analysis/spec_frames/c88_fp32-neural_adv_0of2.json",
+ "timeout_s": 7200,
+ "domain": "corpus88 shard 0/2",
+ "target": "spec-frames",
+ "method": "TEST",
+ "cwd": "/home/alexlitz/c4_wt/specf-gfd4ab502/c4_release",
+ "threads": 1,
+ "mem_gb": 4,
+ "author": "spec-frames agent",
+ "verdict": "PROVEN",
+ "detail": "fp32 io-neural frames, chunked-verify speculation, corpus88 shard 0/2, drafts honest/empty/corrupt/shift/random/io_tamper + plain decode & residuals: 44 pass, 0 fail, 0 unsupported; build fe150408",
+ "exit": 0,
+ "wall_s": 1391.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/specf-fp32-neural-c88-adv-0of2.log",
+ "finished": "2026-11-25 13:11:47"
+}

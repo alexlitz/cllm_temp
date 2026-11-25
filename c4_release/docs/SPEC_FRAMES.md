@@ -96,7 +96,45 @@ in fp32), plus per-query dictionary lookups for the CAM heads. A GPU would pay a
 launch per call instead. Bit-identity of the fp64 reciprocal path would also need its
 rows on the CPU. Nothing was measured, so no claim is made.
 
-@@GATES@@
+## 2. Gates (proof queue, TEST jobs; frozen worktree at `fd4ab502`)
+
+Every emitted token of every speculative run is compared with the reference stream. That
+is the stream the plain decoder of the same build fingerprint was gated equal to
+(`MINPARAM_35BYTE_FRAMES.md` §4, §10). Jobs marked "+ plain" also ran the plain
+one-token-per-forward decoder in the same job and required:
+* tokens identical to it;
+* for corpus jobs, **every residual lane of every row** equal to the per-token fast
+  evaluator (`np.array_equal`).
+
+Verdicts are copied in `analysis/spec_frames/queue_verdicts/`; per-program JSONs are in
+`analysis/spec_frames/gates/`.
+
+| gate | fp64 | fp32 | fp64-io neural | fp64-io tool | fp32-io neural | fp32-io tool |
+|---|---|---|---|---|---|---|
+| corpus88, drafts honest / empty / corrupt / shift / random (+ io_tamper on I/O builds) + plain tokens + residuals (`specf-*-c88-adv-{0,1}of2`) | **88/88**, residuals 88/88 | **88/88**, 88/88 | **88/88**, 88/88 | **88/88**, 88/88 | **88/88**, 88/88 | **88/88**, 88/88 |
+| full 1,096 corpus, drafts honest + corrupt, 2,819,436 tokens per draft (`specf-*-c1096-{0,1}of2`) | **1096/1096** | **1096/1096** | **1096/1096** | **1096/1096** | **1096/1096** | **1096/1096** |
+| I/O sets asm + argv + stdin through `run_io` (incl. interactive re-prefills), drafts honest / io_tamper / corrupt, + plain FrameEngine tokens (`specf-*-neural-io-small`) | — | — | **36/36** (12/12 == plain) | — | **36/36** (12/12 == plain) | — |
+| I/O set print (612,856 tokens), same drafts + plain (`specf-*-neural-io-print`) | — | — | **18/18** (6/6 == plain) | — | **18/18** (6/6 == plain) | — |
+| tool sets asm + tool + argv incl. tool_cat_file (22 re-prefills), same drafts + plain (`specf-*-tool-io-all`) | — | — | — | @@TOOL64@@ | — | @@TOOL32@@ |
+
+The I/O rows also require stdout == reference, requests (and the tool log) == reference,
+and no replay inconsistency across re-prefills.
+
+**Adversarial drafts cost time, never tokens.**
+
+| draft, corpus88 total over both shards | fp64 | fp32 | fp64-io neural |
+|---|---|---|---|
+| honest | 9 s | 13 s | 14 s |
+| corrupt (every 97th token) | 21 s | 35 s | 28 s |
+| io_tamper | — | — | 36 s |
+| shift (one early: nothing accepted) | 394 s | 571 s | 458 s |
+| empty | 491 s | 670 s | 533 s |
+| random | 510 s | 690 s | 586 s |
+| plain decoder, same jobs (prefill + decode) | 269 s | 349 s | 346 s |
+
+A draft that is never right costs 1.5–2× plain, since each round evaluates at least
+2 rows per emitted token. The emitted stream was identical in every case.
+
 
 ## 3. Speed, plain vs speculative (CPU, 1 thread, B = 1)
 
