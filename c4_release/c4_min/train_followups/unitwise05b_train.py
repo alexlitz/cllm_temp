@@ -53,7 +53,7 @@ def silu64(x):
 
 
 class LayerProblem:
-    def __init__(self, L, m_train=256, seed=0):
+    def __init__(self, L, m_train=192, seed=0):
         z, info = U.load_npz()
         assert info["state_dict_sha256"] == U.V4_SHA
         self.L = L
@@ -175,7 +175,7 @@ def unit_losses(P, ids, ug, uu, ud, data):
     return (e.sum((1, 2)) / nrm[:, 0])
 
 
-def train_continuous(P, ids, seed, steps=(2500, 1500, 1500)):
+def train_continuous(P, ids, seed, steps=(600, 400, 300)):
     g = torch.Generator().manual_seed(seed)
     n = len(ids)
     ug = torch.randn(n, P.rg, generator=g, dtype=DT).requires_grad_(True)
@@ -358,6 +358,190 @@ def snap_refit_unit(P, i, gw, uw, dw, budget_s=3.0):
     return out
 
 
+def _gauge_candidates(cb, w, top=3, tol=1e-6):
+    """scales a such that a*w lands on the codebook for as many entries as possible: a
+    ranges over cb_v / w_j for the largest-|.| entry j; scored by the number of entries of
+    a*w within relative `tol` of a codebook value (vectorised via sorted log|cb|)."""
+    nz = np.nonzero(w)[0]
+    if len(nz) == 0:
+        return [1.0]
+    j = nz[np.argmax(np.abs(w[nz]))]
+    same = cb[np.sign(cb) == np.sign(w[j])]
+    if len(same) == 0:
+        return [1.0]
+    alphas = same / w[j]
+    pos = np.sort(np.abs(cb)); lp = np.log(pos)
+    lw = np.log(np.abs(w[nz]))[None, :] + np.log(np.abs(alphas))[:, None]   # (A, n)
+    k = np.clip(np.searchsorted(lp, lw), 1, len(lp) - 1)
+    dist = np.minimum(np.abs(lw - lp[k]), np.abs(lw - lp[k - 1]))
+    score = (dist < tol).sum(1) - 1e-3 * dist.mean(1)
+    best = np.argsort(-score)[:top]
+    return [float(alphas[b]) for b in best]
+
+
+def _snap_vec(cb, w):
+    return np.array([nearest_cb(cb, a, 1)[0] if a != 0 else 0.0 for a in w])
+
+
+def _rank1(W):
+    Uu, S, Vt = np.linalg.svd(W, full_matrices=False)
+    return Uu[:, 0] * S[0], Vt[0]
+
+
+def lsq_snap(P, i, gw, uw, dw, iters=6):
+    """B (main path): closed-form refit + codebook gauge snap.  Refit on the unit's FULL
+    domain: the gate step uses the saturated (ReLU) limit on the rows where the canonical
+    contribution is non-zero (on those rows y_c = d_c (u.x)(g.x)), the up step uses the exact
+    silu(g.x); each is a least-squares problem whose (w, d) solution is factored rank-1.
+    Then g, u are snapped after a codebook gauge search and d is refit and snapped."""
+    gm, um, dm = P.gmask[i], P.umask[i], P.dmask[i]
+    X32 = P.gX[P.grp[i]]
+    X = X32.astype(np.float64)
+    Xg = X[:, P.gpos[i][gm]]; Xu = X[:, P.upos[i][um]]
+    Y = P.teacher_unit(i, X32).astype(np.float64)
+    ymax = np.abs(Y).max()
+    if ymax == 0:
+        return None, 0
+    on = np.abs(Y).max(1) > 1e-6 * ymax
+    g, u, d = gw[gm].astype(np.float64), uw[um].astype(np.float64), dw[dm].astype(np.float64)
+    for _ in range(iters):
+        zu = Xu[on] @ u
+        A = Xg[on] * zu[:, None]
+        Wg = np.linalg.lstsq(A, Y[on], rcond=None)[0]               # (rg, nw) = g d^T
+        g, d = _rank1(Wg)
+        if (Xg[on] @ g).mean() < 0:
+            g, d = -g, -d
+        h = F.silu(torch.from_numpy(Xg @ g)).numpy()
+        A2 = Xu * h[:, None]
+        Wu = np.linalg.lstsq(A2, Y, rcond=None)[0]                  # (ru, nw) = u d^T
+        u, d = _rank1(Wu)
+    tries = 0
+    for ag in _gauge_candidates(P.cb["g"], g):
+        gs = _snap_vec(P.cb["g"], g * ag)
+        h = F.silu(torch.from_numpy(Xg @ gs)).numpy()
+        A2 = Xu * h[:, None]
+        Wu = np.linalg.lstsq(A2, Y, rcond=None)[0]
+        u2, d2 = _rank1(Wu)
+        for au in _gauge_candidates(P.cb["u"], u2):
+            us = _snap_vec(P.cb["u"], u2 * au)
+            s = h * (Xu @ us)
+            den = s @ s
+            if den <= 0:
+                continue
+            dfit = (s @ Y) / den
+            ds = _snap_vec(P.cb["d"], dfit)
+            tries += 1
+            gv = np.zeros_like(P.gv[i]); gv[gm] = gs
+            uv = np.zeros_like(P.uv[i]); uv[um] = us
+            dv = np.zeros_like(P.dv[i]); dv[dm] = ds
+            ok, _ = P.exact_unit(i, gv, uv, dv)
+            if ok:
+                return (gv, uv, dv), tries
+    return None, tries
+
+
+def _null(A, tol=1e-9):
+    if A.shape[0] == 0:
+        return np.eye(A.shape[1])
+    _, S, Vt = np.linalg.svd(A, full_matrices=True)
+    r = int((S > tol * max(S.max(), 1e-300)).sum())
+    return Vt[r:].T                                            # (n, k)
+
+
+def _cb_hits(cb_sorted_log, w, tol=1e-6):
+    nz = w != 0
+    lw = np.log(np.abs(w[nz]))
+    k = np.clip(np.searchsorted(cb_sorted_log, lw), 1, len(cb_sorted_log) - 1)
+    dist = np.minimum(np.abs(lw - cb_sorted_log[k]), np.abs(lw - cb_sorted_log[k - 1]))
+    return int((dist < tol).sum()) + int((~nz).sum() * 0), int(nz.sum())
+
+
+def _solution_set_candidates(cb, base, N, max_c=4000):
+    """vectors base + N t (t over a 0/1-dim null space) whose entries all lie on the
+    codebook (within 1e-6 relative); dim 1: the entry with the largest |N| is pinned to each
+    codebook value in turn."""
+    lcb = np.log(np.sort(np.abs(cb)))
+    out = []
+    if N.shape[1] == 0:
+        return [base]
+    if N.shape[1] > 1:
+        return []
+    n = N[:, 0]
+    e = int(np.argmax(np.abs(n)))
+    vals = cb[:max_c]
+    T = (vals - base[e]) / n[e]                                  # (C,)
+    W = base[None, :] + T[:, None] * n[None, :]                  # (C, n)
+    with np.errstate(divide="ignore"):
+        lw = np.log(np.abs(W))
+    k = np.clip(np.searchsorted(lcb, lw), 1, len(lcb) - 1)
+    dist = np.minimum(np.abs(lw - lcb[k]), np.abs(lw - lcb[k - 1]))
+    good = np.all(dist < 1e-6, axis=1)
+    for c in np.nonzero(good)[0]:
+        out.append(W[c])
+    return out
+
+
+def nullspace_snap(P, i, gw, uw, dw, iters=6, max_checks=64):
+    """B'' : the exact-on-ON solution set of the gate (relu limit) is base + null(X_on);
+    enumerate its codebook points (gauge x null-space), refit (u, d), snap, check."""
+    gm, um, dm = P.gmask[i], P.umask[i], P.dmask[i]
+    X32 = P.gX[P.grp[i]]
+    X = X32.astype(np.float64)
+    Xg = X[:, P.gpos[i][gm]]; Xu = X[:, P.upos[i][um]]
+    Y = P.teacher_unit(i, X32).astype(np.float64)
+    ymax = np.abs(Y).max()
+    if ymax == 0:
+        return None, 0
+    on = np.abs(Y).max(1) > 1e-6 * ymax
+    g, u, d = gw[gm].astype(np.float64), uw[um].astype(np.float64), dw[dm].astype(np.float64)
+    for _ in range(iters):
+        zu = Xu[on] @ u
+        A = Xg[on] * zu[:, None]
+        Wg = np.linalg.lstsq(A, Y[on], rcond=None)[0]
+        g, d = _rank1(Wg)
+        if (Xg[on] @ g).mean() < 0:
+            g, d = -g, -d
+        h = F.silu(torch.from_numpy(Xg @ g)).numpy()
+        Wu = np.linalg.lstsq(Xu * h[:, None], Y, rcond=None)[0]
+        u, d = _rank1(Wu)
+    Ng = _null(Xg[on])
+    # project g onto the row space (min-norm representative)
+    if Ng.shape[1]:
+        g = g - Ng @ (Ng.T @ g)
+    checks = 0
+    cbg = P.cb["g"]
+    # gauge: entries of g OUTSIDE the null-space support are determined up to the scale
+    det = np.ones(len(g), bool)
+    if Ng.shape[1]:
+        det = np.abs(Ng).max(1) < 1e-9
+    gd = g * det
+    alphas = _gauge_candidates(cbg, gd if gd.any() else g, top=6)
+    for ag in alphas:
+        for gs in _solution_set_candidates(cbg, g * ag, Ng)[:16]:
+            gs = _snap_vec(cbg, gs)
+            h = F.silu(torch.from_numpy(Xg @ gs)).numpy()
+            Wu = np.linalg.lstsq(Xu * h[:, None], Y, rcond=None)[0]
+            u2, d2 = _rank1(Wu)
+            Nu = _null(Xu * h[:, None])
+            for au in _gauge_candidates(P.cb["u"], u2, top=4):
+                for us in _solution_set_candidates(P.cb["u"], u2 * au, Nu)[:8]:
+                    us = _snap_vec(P.cb["u"], us)
+                    s_ = h * (Xu @ us)
+                    den = s_ @ s_
+                    if den <= 0:
+                        continue
+                    ds = _snap_vec(P.cb["d"], (s_ @ Y) / den)
+                    checks += 1
+                    gv = np.zeros_like(P.gv[i]); gv[gm] = gs
+                    uv = np.zeros_like(P.uv[i]); uv[um] = us
+                    dv = np.zeros_like(P.dv[i]); dv[dm] = ds
+                    if P.exact_unit(i, gv, uv, dv)[0]:
+                        return (gv, uv, dv), checks
+                    if checks >= max_checks:
+                        return None, checks
+    return None, checks
+
+
 def relation(P, i, gv, uv, dv):
     if (np.array_equal(gv, P.gv[i]) and np.array_equal(uv, P.uv[i]) and np.array_equal(dv, P.dv[i])):
         return "identical"
@@ -400,12 +584,21 @@ def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
                 ids = todo[a:a + chunk]
                 (gw, uw, dw), lu, init = train_continuous(P, ids, seed=10_000 * rs + 100 * rnd + a + L)
                 for k, i in enumerate(ids):
-                    out, tries = snap_unit(P, i, gw[k], uw[k], dw[k])
+                    cont_ok = P.exact_unit(i, gw[k].astype(np.float32), uw[k].astype(np.float32),
+                                           dw[k].astype(np.float32))[0]
+                    out, tries = nullspace_snap(P, i, gw[k], uw[k], dw[k])
+                    if out is None:
+                        out, t1 = lsq_snap(P, i, gw[k], uw[k], dw[k])
+                        tries += t1
+                    if out is None:
+                        out, t2 = snap_unit(P, i, gw[k], uw[k], dw[k])
+                        tries += t2
                     if out is None and REFIT_FALLBACK[0] and lu[k] < 1e-3:
                         out = snap_refit_unit(P, i, gw[k], uw[k], dw[k])
                         tries += 1000
                     r = res[i]
                     r.setdefault("hist", []).append(dict(restart=rs, round=rnd, cont_loss=float(lu[k]),
+                                                         exact_without_snap=bool(cont_ok),
                                                          snap_tries=tries, exact=out is not None))
                     if out is not None:
                         r.update(exact=True, restart=rs, round=rnd, relation=relation(P, i, *out))

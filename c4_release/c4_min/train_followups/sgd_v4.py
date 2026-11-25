@@ -73,9 +73,35 @@ def full62_cases():
     return out
 
 
+DIV_BANDS = [(2, 2), (3, 5), (6, 8), (9, 11), (12, 14), (15, 17), (18, 20), (21, 21), (22, 22),
+             (23, 23)]
+_orig_masks = S.mechanism_masks
+
+
+DIVBAND = [False]
+
+
+def mechanism_masks(vm, sup, split="gain"):
+    """--mech-split divband: the divide's units per layer band (setup L2, the radix-16 digit
+    stages in triplets, the decoders L21/L22/L23); everything else as split='divide'."""
+    if not (split == "divide" and DIVBAND[0]):
+        return _orig_masks(vm, sup, split)
+    masks = _orig_masks(vm, sup, "divide")
+    for it, mk in zip(sup.items, masks):
+        if "ffn_divide" in mk:
+            li = it["layer"]
+            band = next(f"div_L{a:02d}-{b:02d}" for a, b in DIV_BANDS if a <= li <= b)
+            mk[band] = mk.pop("ffn_divide")
+    return masks
+
+
 if __name__ == "__main__":
     S.build = build
     S.divide_unit_ranges = divide_unit_ranges
+    S.mechanism_masks = mechanism_masks
+    if "--mech-split" in sys.argv and sys.argv[sys.argv.index("--mech-split") + 1] == "divband":
+        sys.argv[sys.argv.index("--mech-split") + 1] = "divide"
+        DIVBAND[0] = True
     if "--gate" in sys.argv and sys.argv[sys.argv.index("--gate") + 1] == "full62":
         i = sys.argv.index("--gate")
         sys.argv[i + 1] = "nodiv28"          # route through the n-program static path ...
