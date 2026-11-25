@@ -102,6 +102,27 @@ fn main() {
         BTreeMap::new()
     };
 
+    if let Some(path) = args.get("dump-prog") {
+        let mut b = Vec::with_capacity(4 + 8 * prog.n);
+        b.extend_from_slice(&(prog.n as u32).to_le_bytes());
+        for i in 0..prog.n {
+            b.extend_from_slice(&prog.ops[i].to_le_bytes());
+            b.extend_from_slice(&(prog.imms[i] as u32).to_le_bytes());
+        }
+        std::fs::write(path, b).unwrap();
+        println!("wrote {} instructions to {path}", prog.n);
+        return;
+    }
+    let aot = args.get("aot").map(|p| {
+        let a = doom_rt::aot::Aot::load(p).expect("aot");
+        assert_eq!(a.n as usize, prog.n, "AOT library is for a different program");
+        a
+    });
+    let mk_draft = |prog: Arc<doom_rt::fp64::Prog>, img: &doom_rt::program::Img, files: Files, log: InputLog| {
+        let mut d = Draft::new(prog, img, files, log);
+        d.aot = aot;
+        d
+    };
     if args.contains_key("translation-only") {
         println!("{{\"mode\":{},\"translated\":{},\"translated_sha256\":\"{}\",\"c4img_sha256\":\"{}\"}}", jstr(&mode), prog.n, tsha, sha256_hex(&img_bytes));
         return;
@@ -154,13 +175,18 @@ fn main() {
         return;
     }
     if args.contains_key("draft-only") {
-        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
         let t0 = Instant::now();
         let mut total = 0u64;
         let mut sc = Scanner::new();
+        let mut sh = doom_rt::sha256::Sha256::new();
         loop {
             let r = d.run_round(s, k, max_steps - total).expect("draft");
             total += r.n as u64;
+            if args.contains_key("hash-states") {
+                // digest of every proposal (pc, ax, sp, bp) u32le + the round's store set (addr, val)
+                sh.update(unsafe { std::slice::from_raw_parts(r.states.as_ptr() as *const u8, 4 * r.states.len()) });
+            }
             for o in &r.outs {
                 sc.scan(o, total, t0.elapsed().as_secs_f64());
             }
@@ -170,7 +196,7 @@ fn main() {
         }
         let dt = t0.elapsed().as_secs_f64();
         let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{},\"steps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s)).collect();
-        let out = format!("{{\"what\":\"draft only (UNTRUSTED interpreter, nothing verified)\",\"mode\":{},\"steps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"loadavg\":{}}}", jstr(&mode), total, dt, total as f64 / dt, sc.stdout_hash.hex(), frames.join(","), jstr(&loadavg()));
+        let out = format!("{{\"what\":\"draft only (UNTRUSTED interpreter, nothing verified)\",\"mode\":{},\"steps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"stdoutSha256\":\"{}\",\"statesSha256\":\"{}\",\"aotSteps\":{},\"frames\":[{}],\"loadavg\":{}}}", jstr(&mode), total, dt, total as f64 / dt, sc.stdout_hash.hex(), sh.hex(), d.aot_steps, frames.join(","), jstr(&loadavg()));
         println!("{out}");
         if let Some(j) = args.get("json") {
             std::fs::write(j, &out).unwrap();
@@ -221,6 +247,7 @@ fn main() {
         std::thread::spawn(move || {
             let img = load_c4img(&img_b).unwrap();
             let mut d = Draft::new(prog, &img, files, log);
+            d.aot = aot;
             let mut drafted = 0u64;
             loop {
                 if tok_rx.recv().is_err() {

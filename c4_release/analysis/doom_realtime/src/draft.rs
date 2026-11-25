@@ -37,8 +37,8 @@ fn u32f(x: f64) -> u32 {
 /// draft.
 pub struct Delta {
     pub addrs: Vec<u32>,
-    stamp: &'static mut [u32],
-    gen: u32,
+    pub(crate) stamp: &'static mut [u32],
+    pub(crate) gen: u32,
 }
 impl Delta {
     pub fn new(flat_len: usize) -> Delta {
@@ -103,6 +103,10 @@ pub struct Draft {
     pub log: InputLog,
     pub delta: Delta,
     pub steps: u64,
+    /// optional AOT-compiled fast path for the same program (native only)
+    #[cfg(not(target_arch = "wasm32"))]
+    pub aot: Option<crate::aot::Aot>,
+    pub aot_steps: u64,
 }
 
 struct DraftIoMem<'a> {
@@ -140,13 +144,13 @@ impl Draft {
         mem.write_bytes_raw(img.data_base, &img.data);
         let io = DoomIO::from_ext(files, &boot_ext(&log), log.interactive()).expect("boot ext");
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
-        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0 }
+        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0 }
     }
     /// a draft resumed from an arbitrary state (for adversarial tests)
     pub fn with_state(prog: std::sync::Arc<Prog>, mem: PagedMem, regs: [u32; 4], io: DoomIO, log: InputLog) -> Draft {
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
         let mem = FlatMem::from_paged(&mem, 1 << 29);
-        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0 }
+        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0 }
     }
 
     #[inline(always)]
@@ -194,6 +198,37 @@ impl Draft {
                     };
                 }
                 while t < t_end {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if let Some(aot) = self.aot {
+                        // run the compiled draft until the budget or a step it does not handle
+                        delta.addrs.reserve(8 * (t_end - t) + 16);
+                        let mut st = crate::aot::St {
+                            pc: pc as u32,
+                            ax: ax as u32,
+                            sp: sp as u32,
+                            bp: bp as u32,
+                            mem: mem.flat.as_mut_ptr(),
+                            mem_len: mem.flat.len() as u64,
+                            stamp: delta.stamp.as_mut_ptr(),
+                            gen: delta.gen,
+                            addrs: delta.addrs.as_mut_ptr(),
+                            naddrs: delta.addrs.len() as u64,
+                            states: states.as_mut_ptr(),
+                            t: t as u64,
+                            t_end: t_end as u64,
+                        };
+                        let r = unsafe { (aot.run)(&mut st) };
+                        unsafe { delta.addrs.set_len(st.naddrs as usize) };
+                        self.aot_steps += st.t - t as u64;
+                        pc = st.pc as i32;
+                        ax = st.ax as i32;
+                        sp = st.sp as i32;
+                        bp = st.bp as i32;
+                        t = st.t as usize;
+                        if r == crate::aot::AOT_BUDGET || t >= t_end {
+                            break;
+                        }
+                    }
                     if (pc as u32) >= n {
                         halted = true;
                         break;

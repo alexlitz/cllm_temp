@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Doom, every step verified by the llmvm-fp64 machine</title>
+<title>Doom, every step verified by the llmvm-fp64 machine (WebAssembly)</title>
 <!-- [draft — AI-written, pending review] -->
 <style>
   body { background: #111; color: #d8dadf; font: 14px/1.5 system-ui, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; }
@@ -21,15 +21,16 @@
 <body>
 <h1>Doom, with every machine step verified by the llmvm-fp64 machine in your browser</h1>
 <div class="sub" id="caption">
-  <b>What runs here.</b> An untrusted plain JavaScript interpreter (the <i>draft</i>) runs the Doom
-  program, translated to the llmvm-fp64 instruction set. Verifier threads recompute
+  <b>What runs here.</b> An untrusted interpreter (the <i>draft</i>, compiled to WebAssembly) runs the
+  Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute
   <b>every</b> step with the <b>llmvm-fp64</b> machine's step function (the min-param
   designed-cell machine of <code>hf_release/c4-vm-minflop</code>), ported line for line to
-  JavaScript doubles: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD,
+  Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD,
   16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the
-  one-hot commit, including the package's own exact integer shortcuts inside those cells.
-  A step counts only if it passes the sound speculation rule C0–C6 (boot state, registers every step,
-  segment seams, full memory at every seam, I/O output and seam state, op set, canonical state).
+  one-hot commit, including the package's own exact integer shortcuts inside those cells
+  (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build).
+  A step counts only if it passes the sound speculation rule C0–C7 (boot state, registers every step,
+  segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape).
   A frame is drawn only after every step that produced it has been accepted.
   <br><b>What is not the model.</b> Memory is byte-addressed driver-side memory (the semantics of the
   Python verifiers' byte-coherent shim), not the package's memory cell. File reads of
@@ -122,7 +123,7 @@ async function run() {
       w.onerror = (e) => { gate.error = String(e.message || e); statusEl.textContent = "worker error: " + gate.error; };
       return o;
     },
-    imgBytes, wadBytes, mode, workers, cells: $("cells").value, input: $("input").value,
+    imgBytes, wadBytes, mode, workers, cells: $("cells").value, input: $("input").value, draft: q.get("draft") || "wasm",
     tamper: q.get("tamper") || "", maxFrames: q.get("frames") ? Number(q.get("frames")) : Infinity,
     maxSteps: q.get("steps") ? Number(q.get("steps")) : Infinity,
     onFrame: (f) => {

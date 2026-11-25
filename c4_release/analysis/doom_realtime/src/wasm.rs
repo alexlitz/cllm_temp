@@ -345,3 +345,13 @@ pub unsafe extern "C" fn draft_run(h: u32, nseg: u32, k: u32, max_steps: f64) ->
 pub unsafe extern "C" fn draft_steps(h: u32) -> f64 {
     DRAFTS[h as usize].as_ref().unwrap().steps as f64
 }
+
+/// the port battery on the wasm target (libm differs from the native one); JSON in OUT
+#[no_mangle]
+pub unsafe extern "C" fn battery_run(inp: *const f64, ni: usize, words: *const f64, nw: usize, outp: *const f64, no: usize) -> u32 {
+    let (v, j) = crate::battery::run_battery(std::slice::from_raw_parts(inp, ni), std::slice::from_raw_parts(words, nw), std::slice::from_raw_parts(outp, no), "wasm32");
+    let o = out();
+    o.clear();
+    o.extend_from_slice(j.as_bytes());
+    v as u32
+}

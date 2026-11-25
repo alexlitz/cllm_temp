@@ -3,6 +3,9 @@
 //! program.js, draft.js) to Rust, so the same verifier code runs natively (threads) and in
 //! the browser (wasm32).  *[draft -- AI-written, pending review]*
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod aot;
+pub mod battery;
 pub mod draft;
 pub mod fp64;
 pub mod io;
