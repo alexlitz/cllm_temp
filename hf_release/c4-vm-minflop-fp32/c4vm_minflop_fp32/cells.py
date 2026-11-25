@@ -23,9 +23,11 @@ Three cell families, each an actual torch nn-module with named weight tensors
           detectors; a per-nibble reused cell, depth 8 over the 32-bit word.
 
   (c) MEMORY CAM cell (fp32):
-        - a real attention head: Q = query address (nibble one-hots), K = stored
-          addresses, V = stored values; softmax(match) gathers mem[addr]. Shared
-          by LI/LC/SI/SC. Verifies the store/load semantics byte-exact.
+        - attention-shaped tensors: Q = query address (nibble one-hots), K =
+          stored addresses, V = stored values; the result is picked by an exact
+          address match + a hard argmax over the newest matching row (0 if none),
+          in the cell's code -- not by a softmax over the weights. Shared by
+          LI/LC/SI/SC. Verifies the store/load semantics byte-exact.
 
 Every cell is a torch module holding real weight tensors; `count_nonzero()` sums
 every nonzero entry (the census counts REPLICAS, per the total-not-distinct rule
@@ -301,10 +303,17 @@ class BitwiseCell(torch.nn.Module):
 # (c) MEMORY CAM cell — REAL ATTENTION HEAD TENSORS
 # ============================================================================ #
 class MemoryCAMCell(torch.nn.Module):
-    """A real attention CAM: LI/LC/SI/SC gather mem[addr] by a softmax(match) over
-    stored (address,value) rows. Keys = stored-address nibble one-hots; Query =
-    query-address nibble one-hots; a large temperature makes the softmax a hard
-    exact-address match; V carries the stored value. Shared by all 4 memory ops.
+    """The memory CAM cell shared by LI/LC/SI/SC: gathers mem[addr] over stored
+    (address,value) rows. Keys = stored-address nibble one-hots; Query =
+    query-address nibble one-hots; the match score is the number of equal nibbles.
+    What decides the result is the selection code in ``read``: an exact address
+    match (all 8 nibbles) and a hard argmax that takes the LAST (newest) matching
+    row -- that is where latest-write-wins comes from -- and 0 when no row
+    matches (zero-on-miss). It is NOT a softmax over the stored weights: a literal
+    softmax(temp*score) would split weight across duplicate keys (two writes of 5
+    then 7 to one address read back 6) and, on a miss, return some other row's
+    value instead of 0. ``torch.softmax`` is computed in ``read`` but its output
+    is not used for the result.
 
     We model the store table as (K rows) and verify the READ semantics byte-exact:
     for a query address that was stored, the CAM returns the stored word (LI/LC add
@@ -342,10 +351,10 @@ class MemoryCAMCell(torch.nn.Module):
         """CAM read: (B_q,) query addresses gather over (S,) stored rows.
         Returns (B_q,) gathered word (0 if no match).
 
-        The attention SELECTION (which stored row matches the query address) runs
-        in the head dtype (fp32) on the nibble-match scores (values <= 8, exact);
-        a large temperature makes softmax a hard one-hot on the exact-address row.
-        The VALUE gather is then delivered exactly: the V-projection carries the
+        The SELECTION (which stored row matches the query address) runs in the
+        head dtype (fp32) on the nibble-match scores (values <= 8, exact) and is a
+        hard select in code: the last row with all 8 nibbles equal, or none (-> 0).
+        The softmax below is not what selects the row.  The VALUE gather is then delivered exactly: the V-projection carries the
         full 32-bit stored word, so once attention is a one-hot the returned word
         is bit-exact (a 32-bit word is NOT fp32-representable, so the gather-sum is
         accumulated in the value lane's own exact integer domain — the same way the
