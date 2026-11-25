@@ -360,7 +360,7 @@ relative squared error of the o_proj contribution under the canonical attention 
 | variant | what is trained | full62 | corpus-88 |
 |---|---|---|---|
 | **trained** (every FFN unit that reached exact carries its trained values; every other FFN unit is removed; attention, embeddings, norms canonical) | 11,611 FFN units | **0 / 62** (first wrong token = the first emitted token in all 40 recorded failures) | **0 / 88** (same) |
-| **diag** (same, but the non-exact and unconstrained units keep their canonical values) | 11,611 FFN units | **55 / 62** (all 28 non-divide pass) | @@DIAG88@@ |
+| **diag** (same, but the non-exact and unconstrained units keep their canonical values) | 11,611 FFN units | **55 / 62** (all 28 non-divide pass) | **87 / 88** (130,218 tokens; the one failure is `gcd_0`, a MOD loop, first wrong token 916) |
 
 `trained` fails at token 0: with 52 % of the constrained units missing (and every
 unconstrained unit) the machine cannot emit the first frame. `diag` isolates whether the
@@ -370,8 +370,9 @@ never produced — the local data was not exhaustive (§2.1) and the gate found 
 equal to the canonical values cannot cause a difference.) The 7 diag failures are all
 DIV/MOD programs (`div_one`, `mod_one`, `div_small3`, `mod_small3`, `div_remainder_byte2`,
 `mod_remainder_byte2`, `chained`), first wrong token at frame offset 111/114 (the result
-bytes of the divide step); all 28 non-divide programs pass. The divide proofs below find
-the same thing on the full operand domain.
+bytes of the divide step); all 28 non-divide programs pass, and on corpus-88 the only
+failure is the MOD program `gcd_0`. The divide proofs below find the same thing on the
+full operand domain.
 
 ### 2.5 CEGIS against the existing divide proofs
 
@@ -381,9 +382,18 @@ The composed models' divide units were written in the v4 proof's units-file form
 | variant | divide units identical / changed / removed | `order_free.py` (all a, b, every order) | `ses_z3.py` (stage semantics, Z3) | `decoders.py` |
 |---|---|---|---|---|
 | diag (round 0) | 7,673 / 1,379 / 0 | **REFUTED** `tfu-05b-unitwise-diag-order-free`: 44 accumulator checks off the grid, first L3 small-divide unit 241 (ratio 1.9e4) | **REFUTED** `tfu-05b-unitwise-diag-ses-z3`: 137 of 776 lemma instances SAT (B2 L4/L10/L13/L16/L19, B3 L5/L8/L20, S1 L3, S2 L10) | **REFUTED** `tfu-05b-unitwise-diag-decoders`: D-small MOD, b = 255, r = 254, ARITH_BITS lane 54 = −135 (want 0) |
-| trained (round 0) | 5,680 / 1,379 / 1,993 | **REFUTED** (44 checks) | no result line (KeyError: a removed unit's channel) | **REFUTED**: D-small MOD, b = 173, r = 172 |
-| diag, CEGIS round 1 | 7,674 / 1,378 / 0 | @@R1OF@@ | **REFUTED** `tfu-05b-unitwise-diag_r1-ses-z3`: 137 / 776 SAT, the same lemma instances as round 0 | **REFUTED**: new counterexample b = 253, r = 252 |
-| trained, CEGIS round 1 | 5,848 / 1,378 / 1,826 | **REFUTED** `tfu-05b-unitwise-trained_r1-order-free` (44 checks) | no result line (as round 0) | **REFUTED**: b = 173, r = 172 (that unit is still not exact) |
+| trained (round 0) | 5,680 / 1,379 / 1,993 | **REFUTED** (44 checks) | first run: no result line (`ses_z3.py` S1 reads `out[VALID_3]`, KeyError 112 because training removed every writer of that channel); re-run with the script's own missing-channel convention (`unitwise05b_ses_robust.py`): **REFUTED** `tfu-05b-unitwise-trained-ses-z3-r2`, 574 of 776 lemma instances SAT | **REFUTED**: D-small MOD, b = 173, r = 172 |
+| diag, CEGIS round 1 | 7,674 / 1,378 / 0 | **REFUTED** `tfu-05b-unitwise-diag_r1-order-free` (the same 44 checks) | **REFUTED** `tfu-05b-unitwise-diag_r1-ses-z3`: 137 / 776 SAT, the same lemma instances as round 0 | **REFUTED**: new counterexample b = 253, r = 252 |
+| trained, CEGIS round 1 | 5,848 / 1,378 / 1,826 | **REFUTED** `tfu-05b-unitwise-trained_r1-order-free` (44 checks) | first run: no result line (as round 0); re-run: **REFUTED** `tfu-05b-unitwise-trained_r1-ses-z3-r2`, 574 / 776 SAT | **REFUTED**: b = 173, r = 172 (that unit is still not exact) |
+
+**These refutations are findings about the trained weights, not script failures.** The
+same three scripts PROVE the canonical v4 divide units (`v4bdiv-order-free`,
+`v4bdiv-ses-z3`, `v4bdiv-decoders`). The S1 wrapper `unitwise05b_ses_robust.py` gives
+PROVEN, 776/776 unsat, on the canonical units file (local control run). The 1,378–1,379
+changed divide units are bit-exact on the observed domain, but their values are not
+dyadic, so `order_free` finds products off the 2^e grid (first: L3 unit 241, ratio 1.9e4).
+`ses_z3` finds Z3 models where their stage outputs leave the specification, and `decoders`
+finds explicit (b, r) operands.
 
 **The CEGIS round** (`unitwise05b.py --stage augment`, then `--repair` on L19–L23, the
 layers the decoder lemma covers): the two decoder counterexamples became programs
