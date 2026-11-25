@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doom, every step verified by the llmvm-fp64 machine (WebAssembly)</title>
+<!-- [draft — AI-written, pending review] -->
+<style>
+  body { background: #111; color: #d8dadf; font: 14px/1.5 system-ui, sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 20px; margin: 18px 0 4px; }
+  .sub { max-width: 820px; color: #aab0b8; font-size: 13px; }
+  canvas { image-rendering: pixelated; width: 640px; height: 400px; background: #000; margin: 12px 0 6px; border: 1px solid #333; }
+  #status { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre; max-width: 820px; }
+  #reject { display: none; background: #5a1010; color: #fff; padding: 8px 12px; margin: 8px; max-width: 800px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; }
+  #controls { margin: 8px 0; font-size: 13px; }
+  #controls select, #controls input, #controls button { background: #222; color: #ddd; border: 1px solid #444; padding: 2px 6px; }
+  details { max-width: 820px; color: #aab0b8; font-size: 13px; margin: 8px 0 30px; }
+  code { color: #e7c27d; }
+  a { color: #8fb8ff; }
+</style>
+</head>
+<body>
+<h1>Doom, with every machine step verified by the llmvm-fp64 machine in your browser</h1>
+<div class="sub" id="caption">
+  <b>What runs here.</b> An untrusted interpreter (the <i>draft</i>, compiled to WebAssembly) runs the
+  Doom program, translated to the llmvm-fp64 instruction set. Verifier threads recompute
+  <b>every</b> step with the <b>llmvm-fp64</b> machine's step function (the min-param
+  designed-cell machine of <code>hf_release/c4-vm-minflop</code>), ported line for line to
+  Rust doubles and compiled to WebAssembly: fetch, one-hot opcode decode, the per-op cells (log-sink DIV/MOD,
+  16-bit half-product MUL, bit-explosion OR/AND/XOR, place-value shifts, signed compare) and the
+  one-hot commit, including the package's own exact integer shortcuts inside those cells
+  (gated bit-identical to the package on 200,000 random single steps, in this WebAssembly build).
+  A step counts only if it passes the sound speculation rule C0–C7 (boot state, registers every step,
+  segment seams, full memory at every seam, I/O output and seam state, op set, canonical state, round shape).
+  A frame is drawn only after every step that produced it has been accepted.
+  <br><b>What is not the model.</b> Memory is byte-addressed driver-side memory (the semantics of the
+  Python verifiers' byte-coherent shim), not the package's memory cell. File reads of
+  <code>doom1.wad</code>, printf/putchar and keyboard input are executed per segment by driver code
+  ported from the Python verifier. The translation to the machine's 4-byte-slot ABI, including
+  the signed-divide helper routines (the machine's DIV/MOD are unsigned), is driver-side.
+  By default only the op the one-hot selects is evaluated (identical to the package's
+  all-candidate commit; <code>?cells=all</code> evaluates every candidate, much slower).
+  This is not a transformer forward pass and not llmvm-qwen2.5-0.5b.
+</div>
+<div id="controls">
+  program <select id="mode"><option value="e1m1">E1M1 gameplay (looping)</option><option value="title">title screen, boot → HALT</option></select>
+  verifier threads <input id="workers" type="number" min="1" max="32" style="width:48px">
+  input <select id="input"><option value="script">scripted (the committed reference's keys)</option><option value="keys">keyboard</option></select>
+  cells <select id="cells"><option value="sel">selected op</option><option value="all">all candidates (slow)</option></select>
+  <button id="go">start</button>
+</div>
+<canvas id="screen" width="320" height="200"></canvas>
+<div id="reject"></div>
+<div id="status">loading…</div>
+<details>
+  <summary>Checks, numbers and negative controls</summary>
+  <p>Draft proposals per segment of K steps: the registers after every step, the bytes stored, the bytes
+  printed, and the external state (open files and offsets, next fd, pending keyboard input, frame count).
+  The verifier seeds each segment with the draft's state at its start, runs the llmvm-fp64 step K times,
+  and requires: C1 the registers equal the proposal after every step; C3 the segment's end memory equals the
+  previous memory overwritten by the proposed stores (checked on every byte either side touched), its printed
+  bytes equal the proposal and its external state equals the next segment's seed; C4 every executed op is one
+  the lanes execute; C5 a halt is the lane's own HALT; C6 registers and accessed addresses are canonical
+  32-bit values; C0 the first segment starts from the boot state this page builds from the program image.
+  The first failed check stops acceptance; nothing after it is shown.</p>
+  <p>Keyboard batches are recorded by this page (trusted) and fed to both the draft and the verifiers;
+  the draft cannot choose them. Frame hashes are compared with the committed native <code>c4vm32</code>
+  reference (scripted input) — the status line shows the comparison.</p>
+  <p>Negative controls (the draft lies; the page must reject and stop drawing):
+  <a href="?mode=title&tamper=boot@0&autostart=1">wrong boot state</a> ·
+  <a href="?mode=e1m1&tamper=reg@3000000&autostart=1">wrong AX at step 3,000,000</a> ·
+  <a href="?mode=e1m1&tamper=mem@5000000&autostart=1">wrong stored byte</a> ·
+  <a href="?mode=e1m1&tamper=memnew@5000000&autostart=1">a store the program never made</a> ·
+  <a href="?mode=title&tamper=out@100&autostart=1">wrong printed output</a> ·
+  <a href="?mode=e1m1&tamper=inbyte@20000&autostart=1">wrong pending keyboard input</a></p>
+</details>
+<script type="module">
+import { Pipeline } from "./pipeline.js";
+
+const TITLE_LINE_SHA = "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9";
+const TITLE_STDOUT_SHA = "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215";
+const q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status"), rejectEl = $("reject");
+const ctx = $("screen").getContext("2d");
+const img = ctx.createImageData(320, 200);
+const KEYMAP = {
+  ArrowRight: 0xae, ArrowLeft: 0xac, ArrowUp: 0xad, ArrowDown: 0xaf,
+  Escape: 27, Enter: 13, Tab: 9, Backspace: 127, Control: 0x80 + 0x1d, " ": 32,
+  Alt: 0x80 + 0x38, Shift: 0x80 + 0x36, ",": 44, ".": 46, y: 121, n: 110,
+  1: 49, 2: 50, 3: 51, 4: 52, 5: 53, 6: 54, 7: 55, 8: 56, 9: 57,
+};
+const hw = navigator.hardwareConcurrency || 4;
+$("mode").value = q.get("mode") || "e1m1";
+$("workers").value = q.get("workers") || Math.max(1, Math.min(12, hw - 2));
+$("input").value = q.get("input") || "script";
+$("cells").value = q.get("cells") || "sel";
+
+async function bytes(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`fetch ${url}: ${r.status}`);
+  return await r.arrayBuffer();
+}
+const gate = window.__gate = { frames: [], stats: null, done: false, rejected: null, summary: null, error: null };
+let pipe = null;
+
+async function run() {
+  $("go").disabled = true;
+  const mode = $("mode").value, workers = Number($("workers").value);
+  statusEl.textContent = "loading program, doom1.wad and palette…";
+  const [imgBytes, wadBytes, pal, ref] = await Promise.all([
+    bytes(mode === "title" ? "./doom_title.c4img" : "./doom_interactive_level32.c4img"),
+    bytes("./doom1.wad"), fetch("./playpal.json").then((r) => r.json()),
+    fetch("./doom_interactive_level32_ref.json").then((r) => r.json())]);
+  const want = new Map(ref.frames.map((f) => [f.frame, f.sha256]));
+  const scripted = $("input").value === "script";
+  let lastFrameT = null, fpsEma = null, lastLine = "";
+  const t0 = performance.now();
+  pipe = new Pipeline({
+    spawn: () => {
+      const w = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+      const o = { postMessage: (m, t) => w.postMessage(m, t || []), terminate: () => w.terminate(), onmessage: null };
+      w.onmessage = (e) => o.onmessage && o.onmessage(e.data);
+      w.onerror = (e) => { gate.error = String(e.message || e); statusEl.textContent = "worker error: " + gate.error; };
+      return o;
+    },
+    imgBytes, wadBytes, mode, workers, cells: $("cells").value, input: $("input").value, draft: q.get("draft") || "wasm",
+    tamper: q.get("tamper") || "", maxFrames: q.get("frames") ? Number(q.get("frames")) : Infinity,
+    maxSteps: q.get("steps") ? Number(q.get("steps")) : Infinity,
+    onFrame: (f) => {
+      const px = f.pixels, d = img.data;
+      for (let i = 0; i < 64000; i++) { const c = pal[px[i]]; d[4 * i] = c[0]; d[4 * i + 1] = c[1]; d[4 * i + 2] = c[2]; d[4 * i + 3] = 255; }
+      ctx.putImageData(img, 0, 0);
+      const now = performance.now();
+      if (lastFrameT !== null) { const fps = 1000 / (now - lastFrameT); fpsEma = fpsEma === null ? fps : 0.8 * fpsEma + 0.2 * fps; }
+      lastFrameT = now;
+      let cmp;
+      if (mode === "title") cmp = f.lineSha256 === TITLE_LINE_SHA ? "title line sha == 2e883404 (golden)" : "title line sha " + f.lineSha256.slice(0, 8) + " != golden 2e883404";
+      else if (scripted && want.has(f.k)) cmp = want.get(f.k) === f.sha256 ? "== committed c4vm32 frame hash" : "!= committed c4vm32 frame hash";
+      else cmp = "(no committed reference for this frame/input)";
+      lastLine = `frame ${f.k}: sha256 ${f.sha256.slice(0, 16)}… ${cmp}`;
+      gate.frames.push({ k: f.k, sha256: f.sha256, lineSha256: f.lineSha256, equalsCommitted: mode === "e1m1" && scripted && want.has(f.k) ? want.get(f.k) === f.sha256 : null,
+        acceptedSteps: f.acceptedSteps, wallS: (now - t0) / 1000 });
+    },
+    onStats: (s) => {
+      gate.stats = s;
+      statusEl.textContent =
+        `program ${mode === "title" ? "title (boot → HALT)" : "E1M1 gameplay"} · ${workers} verifier threads · cells: ${$("cells").value}\n` +
+        `accepted ${s.accepted.toLocaleString()} / drafted ${s.drafted.toLocaleString()} machine steps · ` +
+        `${(s.acceptedPerS / 1e6).toFixed(2)}M accepted steps/s · I/O steps executed by lanes ${s.ioSteps.toLocaleString()}\n` +
+        `frames verified ${s.frames}` + (fpsEma !== null ? ` · ${fpsEma.toFixed(2)} verified frames/s (recent)` : "") +
+        ` · wall ${(s.wallMs / 1000).toFixed(1)} s\n` + lastLine;
+    },
+    onDone: (s) => {
+      gate.done = true; gate.summary = Object.assign({}, s, { frameList: undefined });
+      if (s.rejected) {
+        gate.rejected = s.rejected;
+        rejectEl.style.display = "block";
+        rejectEl.textContent = `REJECTED: the draft's claim failed check ${s.rejected.check} ` +
+          `(round ${s.rejected.round}, segment ${s.rejected.seg}). Accepted steps stop at ${s.rejected.acceptedSteps.toLocaleString()}; ` +
+          `nothing after that is shown.` + (q.get("tamper") ? `  (negative control: ?tamper=${q.get("tamper")})` : "");
+      }
+      let extra = "";
+      if (mode === "title") extra = `\nHALT verified: ${s.haltVerified} · verified stdout ${s.stdoutBytes} bytes, sha256 ${s.stdoutSha256.slice(0, 16)}… ` +
+        (s.stdoutSha256 === TITLE_STDOUT_SHA ? "== reference f2a03561" : "!= reference f2a03561");
+      statusEl.textContent += extra + `\ndone: ${s.accepted.toLocaleString()} steps accepted in ${(s.wallMs / 1000).toFixed(1)} s`;
+      $("go").disabled = false;
+    },
+  });
+  window.addEventListener("keydown", (e) => { const c = KEYMAP[e.key]; if (c !== undefined && pipe) { pipe.keyEvent(0, c); e.preventDefault(); } });
+  window.addEventListener("keyup", (e) => { const c = KEYMAP[e.key]; if (c !== undefined && pipe) { pipe.keyEvent(1, c); e.preventDefault(); } });
+  try { await pipe.start(); } catch (e) { gate.error = String(e); statusEl.textContent = "error: " + e; }
+}
+$("go").onclick = () => run().catch((e) => { gate.error = String(e); statusEl.textContent = "error: " + e; });
+if (q.get("autostart") === "1") $("go").click();
+else statusEl.textContent = "ready — press start (E1M1: the first frame appears after about 225 million verified steps).";
+</script>
+</body>
+</html>

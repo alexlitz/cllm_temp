@@ -1,0 +1,23 @@
+[package]
+name = "doom_rt"
+version = "0.1.0"
+edition = "2021"
+description = "Native/WASM sound speculative verifier: llmvm-fp64 step (port of analysis/web_canonical/web/fp64_step.js) + untrusted draft for Doom"
+
+[lib]
+crate-type = ["rlib"]
+
+[[bin]]
+name = "doom_rt"
+path = "src/bin/doom_rt.rs"
+
+[[bin]]
+name = "port_battery"
+path = "src/bin/port_battery.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
