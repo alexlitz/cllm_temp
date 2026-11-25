@@ -30,7 +30,8 @@ import torch.nn.functional as F
 
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[3]
-NPZ = REPO / "hf_release" / "llmvm-qwen2.5-0.5b" / "weights" / "llmvm_qwen05b.sparse.npz"
+# LLMVM_05B_PKG_DIR: prove/measure another package directory (e.g. a staged v3 package)
+NPZ = Path(os.environ.get("LLMVM_05B_PKG_DIR", REPO / "hf_release" / "llmvm-qwen2.5-0.5b")) / "weights" / "llmvm_qwen05b.sparse.npz"
 # The weights under proof are the package's: hash and non-zero count from its build
 # manifest (v1 = 5bccf8bb...ee09 / 881,546; v2 = docs/REBUILD_05B_V2.md).
 _MANIFEST = json.loads((NPZ.parents[1] / "build_manifest.json").read_text())
