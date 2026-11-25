@@ -39,11 +39,17 @@ from sparse_load import load, dense  # noqa: E402
 HD = 64
 
 
-def extract(npz, layer, q_head, one=0, bos=272, vbase=100000, anch0=308, n_anch=32):
+def extract(npz, layer, q_head, one=0, bos=272, vbase=100000, anch0=None, n_anch=32):
     """v5c: anchors are the token rows T_ANCH(j) at positions 1..32.  K and V of the readout's kv
     group (restricted to the head's support) may read only ONE and lanes that no layer < `layer`
     writes, so the anchor keys/values are the embedding rows mapped by the real W_k / W_v."""
     info, T, mat = load(npz)
+    if anch0 is None:                      # anchor ids: the 32 token rows with no ONE lane
+        E0 = mat('model.embed_tokens.weight')
+        ones = set(E0['r'][E0['c'] == one].tolist())
+        cand = sorted(set(range(vbase, vbase + 2000)) - ones)
+        anch0 = cand[0] - vbase
+        assert cand[:n_anch] == list(range(vbase + anch0, vbase + anch0 + n_anch)), cand[:40]
     p = f'model.layers.{layer}.self_attn.'
     Wq, Wk, Wv, Wo = (dense(mat(p + f'{n}_proj.weight')) for n in 'qkvo')
     g = q_head // 7
@@ -178,7 +184,11 @@ def main():
     ap.add_argument('--out')
     a = ap.parse_args()
     torch.set_num_threads(2)
-    layer, qh = (0, 5) if a.which == 'fetch' else (9, 0)
+    import os as _os
+    _meta = json.loads(open(a.npz + '.json').read()) if _os.path.exists(a.npz + '.json') else {}
+    _r = _meta.get('fetch_readout' if a.which == 'fetch' else 'memory_readout') or {}
+    layer, qh = (int(_r['layer']), int(_r['q_head'])) if _r else ((0, 5) if a.which == 'fetch' else (9, 0))
+    print('readout head', layer, qh)
     ex = extract(a.npz, layer, qh)
     lo, hi = (int(v) for v in a.range.split(':'))
     wr, ar, wb, ab = run(ex, lo, hi)
