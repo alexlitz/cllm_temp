@@ -107,7 +107,7 @@ class Case:
             if v0 in e2.t:
                 al = e2.t[v0] / ld.t[v0]
                 cand = e2 - ld * al + Lin.var(name, al)
-                if len(cand.t) < len(e2.t) + 1 and all(n not in cand.t for n in ld.t):
+                if len(cand.t) < len(e2.t) and all(n not in cand.t for n in ld.t):
                     e2 = cand
         if e2 is not e:
             l2, h2 = self._box(e2)
@@ -237,7 +237,7 @@ class Checker:
         return e, eg, max(abs(lo), abs(hi)), rad
 
     # -- one layer ------------------------------------------------------------------------------
-    def layer(self, L, case, fam, only=None):
+    def layer(self, L, case, fam, only=None, nxt=None):
         rows = {}                                   # ch -> list of (kind, bound, grid, leak, info)
         for ui, (gate, up, down) in enumerate(units(L)):
             if only is not None and not only(gate, up, down):
@@ -325,7 +325,14 @@ class Checker:
             xlo, xhi = case.rng(x)
             ex = grid(x)
             ea = min(e, ex)
-            rr = float((max(abs(xlo), abs(xhi)) + tot) / Fr(2) ** (ea + 24))
+            res = max(abs(xlo), abs(xhi)) + tot
+            if nxt is not None and ch in nxt.env and nxt.env[ch] is not ANY:
+                # the sum x + out is the next state's value, whose range the SES lemmas prove
+                nlo, nhi = nxt.rng(nxt.env[ch])
+                res = min(res, max(abs(nlo), abs(nhi)))
+                if grid(nxt.env[ch]) < ea and not (nxt.env[ch].const() and nxt.env[ch].c == 0):
+                    self.fail.append((f"{fam}:resid", "next-state grid finer than row grid", f"{case.name} L{L} ch{ch}"))
+            rr = float(res / Fr(2) ** (ea + 24))
             self.note(f"{fam}:resid", rr, f"{case.name} L{L} ch{ch}")
             newrad = max(newrad, leak * 2)
         return newrad
@@ -358,11 +365,12 @@ def base_case(name, od, flags):
 
 
 def add_limbs(c, big):
-    ul, uh, bl, bh = (c.var(n, 0, 65535) for n in ("ul", "uh", "bl", "bh"))
     if big:
+        ul, uh, bl, bh = (c.var(n, 0, 65535) for n in ("ul", "uh", "bl", "bh"))
         c.cons += [65536 * bh + bl >= 256, 65536 * uh + ul < 16 * (65536 * bh + bl)]
-    else:
-        c.cons += [bh == 0, uh == 0, bl >= 1, bl <= 255, ul < 16 * bl]
+    else:                                   # small path: b in [1, 255], u < 16 b, high limbs 0
+        ul, uh, bl, bh = c.var("ul", 0, 16 * 255 - 1), c.var("uh", 0, 0), c.var("bl", 1, 255), c.var("bh", 0, 0)
+        c.cons += [ul < 16 * bl]
     for n, ch in (("ul", UL), ("uh", UH), ("bl", BL), ("bh", BH)):
         c.env[ch] = Lin.var(n, S)
 
@@ -426,13 +434,22 @@ def add_stage2_out(c, digit):
             nh = c.var(f"nh{k}", mul * -(15 * 65535 + 15), mul * 65535 + (0 if digit == 7 else 15))
             c.cons += [nh == mul * e + (0 if digit == 7 else c.zv[f"c{k}"])]
         c.env[NHI + k] = Lin.var(f"nh{k}", S)
+    if digit != 7:
+        for k in range(1, 16):   # next-low-limb step between candidates: 16(r_k - r_{k-1}), |.| <= 16*4095
+            lin = (Lin.var("bl", -1) + Lin.var(f"be{k}", 65536) + (Lin.var(f"be{k-1}", -65536) if k > 1 else Lin(0))
+                   + Lin.var(f"c{k}", -4096) + Lin.var(f"c{k-1}", 4096))
+            c.derive(f"dr{k}", lin, -4095, 4095)
+    else:
+        for k in range(1, 16):   # digit 7: low_k - low_{k-1}
+            lin = (Lin.var("bl", -1) + Lin.var(f"be{k}", 65536) + (Lin.var(f"be{k-1}", -65536) if k > 1 else Lin(0)))
+            c.derive(f"dl{k}", lin, -65535, 65535)
 
 
 def common_rest(c, l23_any=False):
     # channels the divide units read that are fixed 0/flags on the AX row (assumption NI / FLAGS)
     for ch in SCR_ALL:
         c.env.setdefault(ch, Lin(0))
-    for j in range(3):
+    for j in range(4):
         c.env.setdefault(MSEL + 5 + j, Lin(0))
     for j in range(8):
         c.env.setdefault(VBIT + j, Lin(0))
@@ -489,7 +506,7 @@ def small_case(L, od):
                 c.cons += [(v == 1) == (z["ul"] >= k * z["bl"])]
                 c.env[VAL + k - 1] = Lin.var(f"v{k}", F)
     else:
-        c.cons += [z["ul"] < z["bl"]]
+        c.cons += [z["ul"] < z["bl"]]; c.hi["ul"] = 254
     common_rest(c, l23_any=(L == 23))
     return c
 
@@ -545,7 +562,7 @@ def byte2_case():
 
 def l8_extend(c):
     """L8 row predicates read MSEL[5..7] (one-hot row-type lanes, 0 on the AX row) -> flags."""
-    for j in range(3):
+    for j in range(4):
         c.env[MSEL + 5 + j] = Lin(0)
     for j in range(4):
         c.env.setdefault(AROWS + j, Lin(0))
@@ -571,11 +588,13 @@ def main():
             continue
         for od in (1, 0):
             for kind in a.cases.split(","):
-                c = {"big": big_case, "small": small_case, "b0": zero_case}[kind](L, od)
+                mk = {"big": big_case, "small": small_case, "b0": zero_case}[kind]
+                c = mk(L, od)
                 if L == 8:
                     l8_extend(c)
+                nxt = mk(L + 1, od) if L < 23 else None
                 fam = f"L{L}"
-                ck.layer(L, c, fam)
+                ck.layer(L, c, fam, nxt=nxt)
         if L == 23:
             ck.layer(23, byte2_case(), "L23b2", only=lambda g, u, d: set(u) == {M2})
         print(f"L{L} done {time.time()-t0:.0f}s q={ck.nq} fails={len(ck.fail)}", flush=True)
