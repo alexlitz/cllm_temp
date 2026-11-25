@@ -1,33 +1,95 @@
 {
  "oneliner": {
-  "program_instructions": 6282,
+  "program_instructions": 6040,
   "image": {
    "stub": 2,
    "init": 128,
    "prologue": 4,
-   "body": 6148,
+   "body": 5906,
    "init_words": 32,
    "init_bytes": 103
   },
-  "steps": 15716,
+  "steps": 15538,
   "halted": true,
   "exit_ax": 0,
   "bytecode_equal": true,
   "ncode": 5,
   "ndata": 0,
-  "tokens": 550060,
-  "distinct_pcs": 2585,
-  "store_frames": 3981,
+  "tokens": 543830,
+  "distinct_pcs": 2424,
+  "store_frames": 3909,
   "sc_frames": 27,
-  "written_bytes": 1047,
-  "latest_writer_frames_at_exit": 282,
+  "written_bytes": 903,
+  "latest_writer_frames_at_exit": 246,
   "compaction": {
    "limit_frames": 1000000000,
    "verdict": "ok",
-   "at_step": 15716,
+   "at_step": 15538,
    "max_kept": null,
    "compactions": 0
   },
-  "seconds": 0.3
+  "seconds": 0.4
+ },
+ "ifelse": {
+  "program_instructions": 6096,
+  "image": {
+   "stub": 2,
+   "init": 184,
+   "prologue": 4,
+   "body": 5906,
+   "init_words": 46,
+   "init_bytes": 161
+  },
+  "steps": 47667,
+  "halted": true,
+  "exit_ax": 0,
+  "bytecode_equal": true,
+  "ncode": 34,
+  "ndata": 0,
+  "tokens": 1668345,
+  "distinct_pcs": 2805,
+  "store_frames": 11438,
+  "sc_frames": 28,
+  "written_bytes": 1168,
+  "latest_writer_frames_at_exit": 313,
+  "compaction": {
+   "limit_frames": 1000000000,
+   "verdict": "ok",
+   "at_step": 47667,
+   "max_kept": null,
+   "compactions": 0
+  },
+  "seconds": 0.8
+ },
+ "loop": {
+  "program_instructions": 6104,
+  "image": {
+   "stub": 2,
+   "init": 192,
+   "prologue": 4,
+   "body": 5906,
+   "init_words": 48,
+   "init_bytes": 170
+  },
+  "steps": 54354,
+  "halted": true,
+  "exit_ax": 0,
+  "bytecode_equal": true,
+  "ncode": 39,
+  "ndata": 0,
+  "tokens": 1902390,
+  "distinct_pcs": 2776,
+  "store_frames": 13072,
+  "sc_frames": 29,
+  "written_bytes": 1213,
+  "latest_writer_frames_at_exit": 325,
+  "compaction": {
+   "limit_frames": 1000000000,
+   "verdict": "ok",
+   "at_step": 54354,
+   "max_kept": null,
+   "compactions": 0
+  },
+  "seconds": 0.9
  }
 }

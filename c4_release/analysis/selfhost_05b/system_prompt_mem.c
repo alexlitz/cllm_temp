@@ -46,11 +46,7 @@ int SRC_IN;
 int OUT_HDR;
 
 /* c4 opcodes (mirror compiler32.Op / c4_min.isa) */
-int LEA; int IMM; int JMP; int JSR; int BZ; int BNZ; int ENT; int ADJ;
-int LEV; int LI; int LC; int SI; int SC; int PSH;
-int OR; int XOR; int AND; int EQ; int NE; int LT; int GT; int LE; int GE;
-int SHL; int SHR; int ADD; int SUB; int MUL; int DIV; int MOD;
-int OPEN; int READ; int CLOS; int PRTF; int EXIT; int NOP;
+/* opcode numbers are inlined as literals (0.5B variant) */
 
 int WORD;        /* machine word = 4 */
 int FRAME_BASE;  /* 2*WORD = 8 */
@@ -398,10 +394,10 @@ int e_assign() {
         saved_type = EXPR_TYPE;
         next_tok();
         lo = last_op();
-        if (lo == LI || lo == LC) { CODE[NCODE - 1] = PSH; }
-        else { if (lo == LEA) { emit(PSH, 0); } }
+        if (lo == 9 || lo == 10) { CODE[NCODE - 1] = 13; }
+        else { if (lo == 0) { emit(13, 0); } }
         e_assign();
-        if (saved_type == TCHAR) { emit(SC, 0); } else { emit(SI, 0); }
+        if (saved_type == TCHAR) { emit(12, 0); } else { emit(11, 0); }
         EXPR_TYPE = saved_type;
     }
     return 0;
@@ -412,7 +408,7 @@ int e_lor() {
     e_land();
     while (is_punct(261)) {
         next_tok();
-        a = cur_addr(); emit(BNZ, 0);
+        a = cur_addr(); emit(5, 0);
         e_land();
         patch(a, cur_addr());
         EXPR_TYPE = TINT;
@@ -425,7 +421,7 @@ int e_land() {
     e_or();
     while (is_punct(260)) {
         next_tok();
-        a = cur_addr(); emit(BZ, 0);
+        a = cur_addr(); emit(4, 0);
         e_or();
         patch(a, cur_addr());
         EXPR_TYPE = TINT;
@@ -435,25 +431,25 @@ int e_land() {
 
 int e_or() {
     e_xor();
-    while (is_punct('|')) { next_tok(); emit(PSH, 0); e_xor(); emit(OR, 0); EXPR_TYPE = TINT; }
+    while (is_punct('|')) { next_tok(); emit(13, 0); e_xor(); emit(14, 0); EXPR_TYPE = TINT; }
     return 0;
 }
 int e_xor() {
     e_and();
-    while (is_punct('^')) { next_tok(); emit(PSH, 0); e_and(); emit(XOR, 0); EXPR_TYPE = TINT; }
+    while (is_punct('^')) { next_tok(); emit(13, 0); e_and(); emit(15, 0); EXPR_TYPE = TINT; }
     return 0;
 }
 int e_and() {
     e_eq();
-    while (is_punct('&')) { next_tok(); emit(PSH, 0); e_eq(); emit(AND, 0); EXPR_TYPE = TINT; }
+    while (is_punct('&')) { next_tok(); emit(13, 0); e_eq(); emit(16, 0); EXPR_TYPE = TINT; }
     return 0;
 }
 int e_eq() {
     int o;
     e_rel();
     while (is_punct(256) || is_punct(257)) {
-        o = TVAL; next_tok(); emit(PSH, 0); e_rel();
-        if (o == 256) { emit(EQ, 0); } else { emit(NE, 0); }
+        o = TVAL; next_tok(); emit(13, 0); e_rel();
+        if (o == 256) { emit(17, 0); } else { emit(18, 0); }
         EXPR_TYPE = TINT;
     }
     return 0;
@@ -462,11 +458,11 @@ int e_rel() {
     int o;
     e_shift();
     while (is_punct('<') || is_punct('>') || is_punct(258) || is_punct(259)) {
-        o = TVAL; next_tok(); emit(PSH, 0); e_shift();
-        if (o == '<') { emit(LT, 0); }
-        if (o == '>') { emit(GT, 0); }
-        if (o == 258) { emit(LE, 0); }
-        if (o == 259) { emit(GE, 0); }
+        o = TVAL; next_tok(); emit(13, 0); e_shift();
+        if (o == '<') { emit(19, 0); }
+        if (o == '>') { emit(20, 0); }
+        if (o == 258) { emit(21, 0); }
+        if (o == 259) { emit(22, 0); }
         EXPR_TYPE = TINT;
     }
     return 0;
@@ -475,8 +471,8 @@ int e_shift() {
     int o;
     e_add();
     while (is_punct(262) || is_punct(263)) {
-        o = TVAL; next_tok(); emit(PSH, 0); e_add();
-        if (o == 262) { emit(SHL, 0); } else { emit(SHR, 0); }
+        o = TVAL; next_tok(); emit(13, 0); e_add();
+        if (o == 262) { emit(23, 0); } else { emit(24, 0); }
         EXPR_TYPE = TINT;
     }
     return 0;
@@ -485,31 +481,31 @@ int e_add() {
     int o; int saved_type; int base_type; int elem_size;
     e_mul();
     while (is_punct('+') || is_punct('-')) {
-        o = TVAL; saved_type = EXPR_TYPE; next_tok(); emit(PSH, 0); e_mul();
+        o = TVAL; saved_type = EXPR_TYPE; next_tok(); emit(13, 0); e_mul();
         if (o == '+') {
             /* pointer + int: scale the int by sizeof(*p) */
             if (saved_type >= TPTR) {
                 base_type = saved_type - TPTR;
                 if (base_type == TCHAR) { elem_size = 1; } else { elem_size = WORD; }
-                if (elem_size > 1) { emit(PSH, 0); emit(IMM, elem_size); emit(MUL, 0); }
+                if (elem_size > 1) { emit(13, 0); emit(1, elem_size); emit(27, 0); }
             }
-            emit(ADD, 0);
+            emit(25, 0);
             EXPR_TYPE = saved_type;
         } else {
             if (saved_type >= TPTR && EXPR_TYPE >= TPTR) {
                 base_type = saved_type - TPTR;
                 if (base_type == TCHAR) { elem_size = 1; } else { elem_size = WORD; }
-                emit(SUB, 0);
-                if (elem_size > 1) { emit(PSH, 0); emit(IMM, elem_size); emit(DIV, 0); }
+                emit(26, 0);
+                if (elem_size > 1) { emit(13, 0); emit(1, elem_size); emit(28, 0); }
                 EXPR_TYPE = TINT;
             } else { if (saved_type >= TPTR) {
                 base_type = saved_type - TPTR;
                 if (base_type == TCHAR) { elem_size = 1; } else { elem_size = WORD; }
-                if (elem_size > 1) { emit(PSH, 0); emit(IMM, elem_size); emit(MUL, 0); }
-                emit(SUB, 0);
+                if (elem_size > 1) { emit(13, 0); emit(1, elem_size); emit(27, 0); }
+                emit(26, 0);
                 EXPR_TYPE = saved_type;
             } else {
-                emit(SUB, 0);
+                emit(26, 0);
                 EXPR_TYPE = TINT;
             } }
         }
@@ -520,10 +516,10 @@ int e_mul() {
     int o;
     e_unary();
     while (is_punct('*') || is_punct('/') || is_punct('%')) {
-        o = TVAL; next_tok(); emit(PSH, 0); e_unary();
-        if (o == '*') { emit(MUL, 0); }
-        if (o == '/') { emit(DIV, 0); }
-        if (o == '%') { emit(MOD, 0); }
+        o = TVAL; next_tok(); emit(13, 0); e_unary();
+        if (o == '*') { emit(27, 0); }
+        if (o == '/') { emit(28, 0); }
+        if (o == '%') { emit(29, 0); }
         EXPR_TYPE = TINT;
     }
     return 0;
@@ -531,19 +527,19 @@ int e_mul() {
 int e_unary() {
     if (is_punct('-')) {
         next_tok();
-        emit(IMM, 0 - 1);
-        emit(PSH, 0);
+        emit(1, 0 - 1);
+        emit(13, 0);
         e_unary();
-        emit(MUL, 0);
+        emit(27, 0);
         EXPR_TYPE = TINT;
         return 0;
     }
     if (is_punct('!')) {
         next_tok();
         e_unary();
-        emit(PSH, 0);
-        emit(IMM, 0);
-        emit(EQ, 0);
+        emit(13, 0);
+        emit(1, 0);
+        emit(17, 0);
         EXPR_TYPE = TINT;
         return 0;
     }
@@ -553,22 +549,22 @@ int e_unary() {
         next_tok();
         e_unary();
         if (EXPR_TYPE >= TPTR) { EXPR_TYPE = EXPR_TYPE - TPTR; }
-        if (EXPR_TYPE == TCHAR) { emit(LC, 0); } else { emit(LI, 0); }
+        if (EXPR_TYPE == TCHAR) { emit(10, 0); } else { emit(9, 0); }
         return 0;
     }
     if (is_punct('&')) {                      /* address-of: drop the trailing load */
         next_tok();
         e_unary();
-        if (last_op() == LI || last_op() == LC) { NCODE = NCODE - 1; }
+        if (last_op() == 9 || last_op() == 10) { NCODE = NCODE - 1; }
         EXPR_TYPE = EXPR_TYPE + TPTR;
         return 0;
     }
     if (is_punct('~')) {                      /* bitwise not: x ^ -1 */
         next_tok();
         e_unary();
-        emit(PSH, 0);
-        emit(IMM, 0 - 1);
-        emit(XOR, 0);
+        emit(13, 0);
+        emit(1, 0 - 1);
+        emit(15, 0);
         EXPR_TYPE = TINT;
         return 0;
     }
@@ -590,20 +586,20 @@ int postfix_index() {
     while (is_punct('[')) {
         saved_type = EXPR_TYPE;
         next_tok();
-        emit(PSH, 0);
+        emit(13, 0);
         e_assign();
         expect_punct(']');
         if (saved_type >= TPTR) {
             base_type = saved_type - TPTR;
             if (base_type == TCHAR) { elem_size = 1; } else { elem_size = WORD; }
-            if (elem_size > 1) { emit(PSH, 0); emit(IMM, elem_size); emit(MUL, 0); }
-            emit(ADD, 0);
+            if (elem_size > 1) { emit(13, 0); emit(1, elem_size); emit(27, 0); }
+            emit(25, 0);
             EXPR_TYPE = saved_type - TPTR;
-            if (EXPR_TYPE == TCHAR) { emit(LC, 0); } else { emit(LI, 0); }
+            if (EXPR_TYPE == TCHAR) { emit(10, 0); } else { emit(9, 0); }
         } else {
-            emit(ADD, 0);
+            emit(25, 0);
             EXPR_TYPE = TINT;
-            emit(LI, 0);
+            emit(9, 0);
         }
     }
     return 0;
@@ -612,8 +608,8 @@ int postfix_index() {
 int e_primary() {
     int v; int argc; int si; int cls; int t;
     char *nm; int nlen;
-    if (TK == 1) { v = TVAL; next_tok(); emit(IMM, v); EXPR_TYPE = TINT; postfix_index(); return 0; }
-    if (TK == 3) { v = DATA_BASE + TVAL; next_tok(); emit(IMM, v); EXPR_TYPE = TPTR + TCHAR; postfix_index(); return 0; }
+    if (TK == 1) { v = TVAL; next_tok(); emit(1, v); EXPR_TYPE = TINT; postfix_index(); return 0; }
+    if (TK == 3) { v = DATA_BASE + TVAL; next_tok(); emit(1, v); EXPR_TYPE = TPTR + TCHAR; postfix_index(); return 0; }
     if (is_punct('(')) {
         next_tok();
         /* cast: '(' ('int'|'char') '*'* ')' unary */
@@ -640,7 +636,7 @@ int e_primary() {
             argc = 0;
             while (!is_punct(')')) {
                 e_assign();
-                emit(PSH, 0);
+                emit(13, 0);
                 argc = argc + 1;
                 if (is_punct(',')) { next_tok(); }
             }
@@ -652,9 +648,9 @@ int e_primary() {
             else {
                 /* Fun: record a call-patch, emit JSR placeholder */
                 CPIDX[NCP] = NCODE; CPSYM[NCP] = si; NCP = NCP + 1;
-                emit(JSR, SYMVAL[si]);
+                emit(3, SYMVAL[si]);
             }
-            if (argc) { emit(ADJ, argc * WORD); }
+            if (argc) { emit(7, argc * WORD); }
             EXPR_TYPE = SYMTYPE[si];
             postfix_index();
             return 0;
@@ -663,13 +659,13 @@ int e_primary() {
         si = sym_find(nm, nlen);
         cls = SYMCLASS[si];
         if (cls == 1) {                                /* Loc */
-            emit(LEA, SYMVAL[si]);
+            emit(0, SYMVAL[si]);
             EXPR_TYPE = SYMTYPE[si];
-            if (EXPR_TYPE == TCHAR) { emit(LC, 0); } else { emit(LI, 0); }
+            if (EXPR_TYPE == TCHAR) { emit(10, 0); } else { emit(9, 0); }
         } else { if (cls == 2) {                       /* Glo */
-            emit(IMM, SYMVAL[si]);
+            emit(1, SYMVAL[si]);
             EXPR_TYPE = SYMTYPE[si];
-            if (EXPR_TYPE == TCHAR) { emit(LC, 0); } else { emit(LI, 0); }
+            if (EXPR_TYPE == TCHAR) { emit(10, 0); } else { emit(9, 0); }
         } }
         postfix_index();
         return 0;
@@ -687,11 +683,11 @@ int stmt() {
         expect_punct('(');
         expr();
         expect_punct(')');
-        bz = cur_addr(); emit(BZ, 0);
+        bz = cur_addr(); emit(4, 0);
         then_ret = stmt();
         if (is_kw("else")) {
             next_tok();
-            jmp = cur_addr(); emit(JMP, 0);
+            jmp = cur_addr(); emit(2, 0);
             patch(bz, cur_addr());
             else_ret = stmt();
             patch(jmp, cur_addr());
@@ -707,9 +703,9 @@ int stmt() {
         expect_punct('(');
         expr();
         expect_punct(')');
-        bz = cur_addr(); emit(BZ, 0);
+        bz = cur_addr(); emit(4, 0);
         stmt();
-        emit(JMP, loop);
+        emit(2, loop);
         patch(bz, cur_addr());
         return 0;
     }
@@ -717,7 +713,7 @@ int stmt() {
         next_tok();
         if (!is_punct(';')) { expr(); }
         expect_punct(';');
-        if (CURFN_IS_MAIN) { emit(EXIT, 0); } else { emit(LEV, 0); }
+        if (CURFN_IS_MAIN) { emit(38, 0); } else { emit(8, 0); }
         return 1;
     }
     if (is_punct('{')) {
@@ -800,7 +796,7 @@ int parse_function(char *name, int nlen, int ret_type) {
         i = i + 1;
     }
     ent_addr = cur_addr();
-    emit(ENT, 0);
+    emit(6, 0);
     /* local declarations: (int|char) *? a, *? b, ... ; ... */
     local_off = 0;
     while (is_kw("int") || is_kw("char")) {
@@ -826,7 +822,7 @@ int parse_function(char *name, int nlen, int ret_type) {
     while (!is_punct('}')) { if (stmt()) { body_ret = 1; } }
     expect_punct('}');
     if (!body_ret) {
-        if (is_main) { emit(EXIT, 0); } else { emit(LEV, 0); }
+        if (is_main) { emit(38, 0); } else { emit(8, 0); }
     }
     return 0;
 }
@@ -858,11 +854,6 @@ int main() {
     int *hdr;
 
     /* opcode constants */
-    LEA = 0; IMM = 1; JMP = 2; JSR = 3; BZ = 4; BNZ = 5; ENT = 6; ADJ = 7;
-    LEV = 8; LI = 9; LC = 10; SI = 11; SC = 12; PSH = 13;
-    OR = 14; XOR = 15; AND = 16; EQ = 17; NE = 18; LT = 19; GT = 20; LE = 21;
-    GE = 22; SHL = 23; SHR = 24; ADD = 25; SUB = 26; MUL = 27; DIV = 28; MOD = 29;
-    OPEN = 30; READ = 31; CLOS = 32; PRTF = 33; EXIT = 38; NOP = 39;
     SRC_IN = 114688; OUT_HDR = 126976;   /* 0x1C000, 0x1F000 */
     WORD = 4; FRAME_BASE = 8; DATA_BASE = 65536; IMM24 = 16777215;
 
@@ -897,16 +888,16 @@ int main() {
     prescan_strings();
 
     /* register syscalls (Sys, opcode) */
-    sym_add("open",   4, 3, TINT, OPEN);
-    sym_add("read",   4, 3, TINT, READ);
-    sym_add("close",  5, 3, TINT, CLOS);
-    sym_add("printf", 6, 3, TINT, PRTF);
-    sym_add("exit",   4, 3, TINT, EXIT);
+    sym_add("open",   4, 3, TINT, 30);
+    sym_add("read",   4, 3, TINT, 31);
+    sym_add("close",  5, 3, TINT, 32);
+    sym_add("printf", 6, 3, TINT, 33);
+    sym_add("exit",   4, 3, TINT, 38);
 
     /* prologue: JSR 0 ; EXIT ; NOP */
-    emit(JSR, 0);
-    emit(EXIT, 0);
-    emit(NOP, 0);
+    emit(3, 0);
+    emit(38, 0);
+    emit(39, 0);
 
     next_tok();
     /* program := ( (int|char) '*'* IDENT ( '(' ... )  |  ';' | ',' ... ) )*
@@ -962,7 +953,7 @@ int main() {
             while (idx < NCODE) {
                 op = CODE[idx] & 255;
                 imm = (CODE[idx] / 256) & IMM24;   /* 24-bit field */
-                if (op == JMP || op == JSR || op == BZ || op == BNZ) {
+                if (op == 2 || op == 3 || op == 4 || op == 5) {
                     if (imm >= prologue_width) {
                         CODE[idx] = op | (((imm - prologue_width) & IMM24) * 256);
                     }
