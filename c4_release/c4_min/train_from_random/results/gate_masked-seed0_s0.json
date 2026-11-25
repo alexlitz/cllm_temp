@@ -1,0 +1,13 @@
+{
+ "programs": 274,
+ "ok": 274,
+ "steps": 18875,
+ "steps_exact": 18875,
+ "cam_cell_ok": true,
+ "wall_s": 144.0,
+ "fails": [],
+ "n_fails": 0,
+ "PASS": true,
+ "theta": "rung1_masked_seed0.json",
+ "shard": "0/4"
+}
