@@ -189,6 +189,6 @@ speculation (reference as untrusted draft, every kept token the model's argmax).
 | L2 | does not fit | does not fit: 36,951 input rows > N_MAX 1,024 and > the window; working set 73,127 kept frames at step 3M (sim) |
 | L3a / L3b | blocked by L2 | blocked by L2 |
 | L4 | blocked by L2 | blocked by L2 |
-| L5a depth 1 | PASS 5-step target (EMULATION_05B) | PASS 7-step target `addsi` (2,603,511 tokens exact, output == the real 0.5B's stream); 22-step `cnt5`: see SELFHOST_05B_LEVELS §5.1 |
+| L5a depth 1 | PASS 5-step target (EMULATION_05B) | PASS 7-step target `addsi` (2,603,511 tokens exact, output == the real 0.5B's stream); PASS 22-step `cnt5` (9,872,451 tokens exact) |
 | L5a depth 2 | — | — (not attempted: time + live memory) |
 | L5b | does not fit | does not fit: ≥ 3,507 live words for a 1-step target (measured on the real forward with ideal eviction and weights as code immediates) vs ≤ 936 store frames in the window |
