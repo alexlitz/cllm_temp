@@ -334,15 +334,38 @@ The serial shipped machine runs at 427 steps/s under this load (~575 in the cont
 run). Derived: the same 97.55M steps would take 63 h at 427/s and 47 h at 575/s.
 Result: `doom/results/boot_to_halt_cpu_w4.json`.
 
-**Looping E1M1 image: not run.** Two pieces of verifier work are missing:
-1. The signed-divide translated stream (`translate_signed.py`).
-2. The fd-0 input-feed and frame-drain state (`c4_min/doom_indefinite/common.py`) as
-   verified external state in both the draft and the lanes.
+**Looping E1M1 image, from boot, every step checked (`doom/e1m1_verify.py`).**
+The image is `doom_interactive_level32.c4img` (sha `34e412e3…`). Two things were added to
+the doom_verify verifier:
+1. The signed-divide translated stream (`translate_signed.py`). The machine's DIV/MOD are
+   unsigned; the bridge code runs on the machine itself.
+2. The interactive host rules of `doom_indefinite/common.py` (fd-0 input feed, frame
+   detection) as checked seam state. The state is pending input, owed input, frame count,
+   read count, and the current line's length and prefix. The draft proposes it at every
+   segment start, and each lane must end in exactly the next segment's proposal
+   (C3_seam_io).
 
-The cost is also high. Derived, not run: the first frame comes after 155.3M doom
-instructions, which is ~228M translated steps at the measured 1.47 translated/doom ratio.
-At ~85K steps/s that is ~45 min before the first frame. Each later frame is ~19.1M steps,
-about 3.7 min.
+The start state is built by the shipped machine from the image; C0 requires machine ==
+reference boot digest. Frame hashes are computed from the verified stdout as
+`common.Host` computes them, and compared with the committed c4vm32 reference.
+
+| run (CPU, 7 verifier workers + 1 draft process, load 88–115) | steps | wall | accepted steps/s | frames | frame hashes |
+|---|---|---|---|---|---|
+| boot → frame 11, scripted keys (the committed 26-frame script) | 434,534,400 (1,541,525 lane-executed I/O steps) | 3,353 s | 129,604 (draft-bound: draft 139K/s) | **12** (frame 0 at 1,693 s; frames 1–11 every 145–160 s, ≈0.0067 fps) | **12/12 == committed c4vm32**; verified stdout == draft stdout |
+
+Negative controls (`--tamper`, 1M steps from boot, each rejected where predicted):
+
+| tamper | predicted step | rejected at | check |
+|---|---|---|---|
+| wrong signed quotient (AX after the first DIV) | 82 | 82 | C1 |
+| wrong pending input byte at a seam | 600,000 | 600,000 | C3_seam_io |
+| wrong frame count at a seam | 800,000 | 800,000 | C3_seam_io |
+| honest | — | all 1M accepted | — |
+
+The input-byte control tampers the claimed input-feed state at a seam. A tampered READ
+result inside a segment (the input bytes written to memory) is covered by the existing
+memory-delta control, but it was not run at an actual fd-0 READ: the first such READ
+comes after frame 0, about 228M steps in.
 
 **Measured vs derived.**
 - Measured: the speculative verifier covered the remaining 56.05M steps in 608 s.
