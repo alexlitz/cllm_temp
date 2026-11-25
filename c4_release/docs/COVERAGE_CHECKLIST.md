@@ -153,6 +153,7 @@ In flight (agent branches):
 - [ ] Train from random weights to byte-exact (`train/byteexact-from-random`)
 
 Not yet assigned:
+- [ ] 0.5B divide is not token-order-invariant: under a legal fp32 summation order (positive products first) `mod_below` emits 0 instead of 254 at position 111 (`ca-cif-ordercex-divgate-posfirst`). Localized to L21 down_proj (the decode 'high' bank: Σ|unit outputs| per row ≈ 3.98×2^24 grid units, so partial sums leave the fp32 grid); stage-1 borrow rows likewise (3.75×2^24). Fix needs every divide down_proj row ≤ 2^24 grid: split rows across ≥4 channels (only 1 free of 896), a hierarchical decode (+1 layer — none spare in the stock 24), or integer-offset steps (needs exact-integer inputs). A divide redesign, after v3 lands. CSR/COO/GPU orders pass.
 - [ ] fp64 step horizon: SP/BP not wrapped to 32 bits → exact only for 524,285 steps (proven); wrap them in the cell and re-prove
 - [ ] 0.5B memory head: reads of writes older than ~12K tokens lose to fresh zero sinks (design conflict) — redesign if KV eviction doesn't remove it
 - [ ] Realtime Doom on a canonical model (now ~130K verified steps/s ≈ 3–4 min/frame on fp64 CPU; needs GPU verify, step-fold, megakernel)
