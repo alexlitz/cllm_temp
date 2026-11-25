@@ -17,7 +17,7 @@ jobs = []
 
 
 def job(id_, claim, method, domain, cwd, cmd, threads=2, timeout=3600, mem=4, **kw):
-    id_ = id_.replace("v4div", PFX, 1)
+    id_ = id_.replace("v4div", PFX, 1) + os.environ.get("JOB_SUFFIX", "")
     jobs.append(dict(id=id_, target="0.5B v4 divide (order-free exact radix-16)", claim=claim, method=method,
                      domain=domain, cwd=str(cwd), cmd=cmd, threads=threads, timeout_s=timeout, mem_gb=mem,
                      author=AUTH, **kw))
@@ -93,6 +93,8 @@ elif which == "v3v4b-proofs":
 elif which == "units-proofs":
     pass
 elif which == "cpu-batteries":
+    if VAR == "v3v4b":   # the v3+v4b build exists only in the v3-merged tree
+        HERE = Path.home() / "c4_wt/v4-on-v3/c4_release/analysis/rebuild_05b_v4_divide"
     bt = f"python3 battery_test.py --expect-sha {SHA} --"
     pre = f"LLMVM_05B_DIVIDE={DIV}" + (" LLMVM_05B_VERSION=3" if VAR == "v3v4b" else "")
     job("v4div-cpu-battery-464", "TEST: the 464 former step-2 failures (232 pairs x DIV/MOD) exact on v4, CPU", "TEST",
