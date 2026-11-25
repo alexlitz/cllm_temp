@@ -161,6 +161,14 @@ All on the v3 memread dump `~/c4_runs/v3_memhead/memread_weights_v3`, weights.np
 | `05b-memread-dupgap-bound-v3`, `-v2d` | PROVEN | §4 lower bound |
 | `05b-memread-memcam-{real,robust}-{0..7}of8-v2fix` | PROVEN ×16 | v2 re-run with the fixed script (§4), for comparison |
 
+**Re-proven on the final e7aad237 dump** (`~/c4_runs/v3_memhead/memread_weights_v3b`, weights.npz `231f0571…`), all PROVEN:
+* `05b-memread-memcam-{real,robust}-{0..7}of8-v3b` (16), with identical frontiers to the table below;
+* `05b-memread-dump-provenance-v3b`, `05b-memread-parks-v3b`, `05b-memread-dupgap-bound-v3b`;
+* `ca-mem05b-latestwins-real-{0..7}of8-v3b`: correlated latest-wins ≥ 25 at every age (§4);
+* `05b-prompt-relays-{robust,real}-v3b` (§2b);
+* `kvevict05b-dominance-policy-tol-v3b` (§6);
+* `io05b-p1-offset-bank-{neural,tool}-v3b-r2`, `io05b-p2-putc-route-neural-v3b`, `io05b-p3-token-decode-{neural,tool}-v3b-r2` (§7).
+
 Merged frontiers (`merge_memcam.py`; shards contiguous over 0..32,767):
 
 | quantity | v2 real | v2 robust | **v3 real** | **v3 robust** |
@@ -268,21 +276,41 @@ strictly better on reach and real-tier latest-wins. v2-reach's idea (a smaller r
 of v3, which additionally re-shapes the quadrature (c = cot(X/2)) and re-centres the sink. The
 two cannot be combined further: both edit the same three lanes.
 
-## 5. Gates (v3 sha256 8cbf4668; every emitted token compared with the reference VM)
+## 5. Gates (every emitted token compared with the reference VM; every emitted token compared with the reference VM)
+
+### 5a. Final v3 candidate, e7aad237 (fix 1 + fix 2). Outputs: `~/c4_runs/v3_memhead/gates_v3b/`
+
+| gate | CPU | GPU |
+|---|---|---|
+| **prompt-reach probe** `JMP N+1; NOP×N; IMM; PSH; IMM; HALT`, N = 1,500 … 4,000 (prompts 12,077 … 32,077) | **9/9 exact** (v2 and 664819cd fail from N = 1,550) | — |
+| 1,096 corpus, prompt+trace ≤ 32,768, **no compaction** (lean) | **1,088/1,088** (8 shards) | **1,053/1,053** (≤ 9k tokens) + **35/35** (long, including the 6 rec_fib) = 1,088/1,088 |
+| package literal loop (`run_ar`): pshgap 35/100/500, rec_fib 746/727/730/735/741/749 without compaction, loop_sum:37/38 and loop_mix:19 past 30K | — | **12/12 exact** (to position 32,094) |
+| pshgap 35/100/500 and loop_sum:37/38, loop_mix:19 (lean) | **6/6 exact** | — |
+| corpus88 (lean lanes) | — | **88/88** |
+| 464 former step-2 DIV/MOD failures | **464/464** | **464/464** |
+| fresh DIV/MOD battery, seed 20261125, 5,200 | __CPU5200__ | **5,200/5,200** |
+| package `test_smoke` + `test_slow` (staged v3 package) | **6 passed** (corpus sample deselected) | **7 passed** |
+| self-host one-liner compile (paging + compaction + spec) | — | **exact, 543,831 tokens, bytecode == host, exit 42** |
+| I/O wrapper on v3: `build_io('neural'/'tool')` | builds (all capacity asserts pass); asm battery **5/5 lean, 5/5 stock HF** | — |
+
+Programs beyond 32,768 positions (8 of the 1,096, need compaction for the window, not the age):
+not re-run on e7aad237. On v2, 6/8 were exact, and the long two were unfinished.
+
+### 5b. Fix-1-only build 664819cd (labels 8cbf4668/664819cd), for the record
 
 Weights label: runs before the −0.0 fix report `8cbf4668`; the sparse arrays are identical to
 `664819cd` (§1). Outputs are in `~/c4_runs/v3_memhead/gates/`.
 
 | gate | CPU | GPU |
 |---|---|---|
-| **the 6 age-limit programs, no compaction** (lean runner) | **6/6 exact**: 727, 730, 735, 741, 749 to position 26,136 (25,796 tokens each); 746 to 16,056 (15,716 tokens). v2 was wrong at 16,086 / 15,596 | in the GPU 1,096 long-lane run and the package literal-loop run (rows below; status at hand-off) |
+| **the 6 age-limit programs, no compaction** (lean runner) | **6/6 exact**: 727, 730, 735, 741, 749 to position 26,136 (25,796 tokens each); 746 to 16,056 (15,716 tokens). v2 was wrong at 16,086 / 15,596 | see 5a (e7aad237: 6/6 literal loop + long lanes) |
 | 464 former step-2 failures (`run_vm_divmod_battery`) | **464/464** | **464/464** |
-| fresh DIV/MOD battery, seed 20261125, 5,200 | 2,048/2,048 so far (4 slices, running, 0 failures) | **5,200/5,200** |
+| fresh DIV/MOD battery, seed 20261125, 5,200 | **5,200/5,200** | **5,200/5,200** |
 | `pshgap` 35 / 100 / 500 | **exact / exact / exact** (lean) | exact / exact / exact (package literal loop) |
-| > 30,000 tokens, no compaction: `loop_sum:37` (31,254), `loop_mix:19` (31,790), `loop_sum:38` (32,094) | **3/3 exact** (lean) | package literal loop: running |
+| > 30,000 tokens, no compaction: `loop_sum:37` (31,254), `loop_mix:19` (31,790), `loop_sum:38` (32,094) | **3/3 exact** (lean) | **3/3 exact** (package literal loop); also rec_fib 746/727/730 exact |
 | corpus88 (lean lanes) | — | **88/88**, 130,218 tokens (CUDA graph) |
-| 1,096 corpus, prompt+trace ≤ 32,768, no compaction | **1,088/1,088** (1,789,028 tokens; v2: 1,082/1,088) | **1,053/1,053** (≤ 9k-token programs); long programs (35, including the six above) running |
-| package `test_smoke` + `test_slow` (staged v3 package, literal loop) | **6 passed** (corpus sample deselected, as for v2) | queued after the literal-loop run |
+| 1,096 corpus, prompt+trace ≤ 32,768, no compaction | **1,088/1,088** (1,789,028 tokens; v2: 1,082/1,088) | **1,053/1,053** (≤ 9k-token programs); long lanes died in CUDA-graph capture under contention (re-run on e7aad237, 5a) |
+| package `test_smoke` + `test_slow` (staged v3 package, literal loop) | **6 passed** (corpus sample deselected, as for v2) | superseded by 5a |
 | A5 summation order (34-program divmod gate, teacher-forced; `05bstep-coo-locate-v3`) | **CSR 0, COO 0, reversed COO 0 of 6,089** | — |
 | real-model dupgap battery (`05b-compaction-real-dupgap-v3`) | pass | — |
 | KV eviction: rec_fib 727, drop mode, no compaction | exact (§6) | — |
@@ -304,9 +332,11 @@ every matrix is summed sequentially with the positive terms first, or the negati
 * A fix needs Σ|outputs| ≤ 2^24 grid on every divide down-projection row: split rows across ≥ 4
   channels, or a hierarchical nibble decode (+1 layer). That redesigns the divide's channel and
   layer plan, so it is not part of v3 (a separate candidate).
-* v3 changes only L22 q/k, so these counterexample programs behave identically on v2 and v3.
+* Neither v3 fix touches the divide, and L21.down_proj alone reproduces the flip on v2 and v3 alike.
 
 ## 6. KV eviction on v3
+
+**Final e7aad237:** `policy_tol_v3b.json` was regenerated from real forwards and proven in one chained job, `kvevict05b-dominance-policy-tol-v3b` (dominance check + runner-code check, PROVEN, 453 s). The tables below are from the fix-1 build 664819cd. Fix 2 changes only four prompt-relay queries.
 
 The eviction policies are generated from real forwards and depend on the weights. They were
 regenerated for v3 (`analysis/kv_evict_05b/results/policy_v3.json`, `policy_tol_v3.json`; queue
@@ -357,7 +387,8 @@ that takes the base version from `LLMVM_05B_VERSION` and writes the exports to
   build `9869f5f6…`) **pass**, stdout equal to the reference and to gcc. `hello` and `tool_hello` ran
   on exports built before the −0.0 fix. The lean runner loads only non-zeros, so the arrays it ran
   are identical to the fixed ones.
-* For the I/O branch (proposed, not applied): replace `EP.build(version=2); assert vm.version == 2`
+* **On the final e7aad237** (this branch, `build_io` now builds on `EP.DEFAULT_VERSION`, exports in `~/c4_runs/v3_memhead/io05b_v3b`): both builds succeed, so the 4 channels and the L0–L3/L7/L23 FFN capacity are still free. The asm battery passes **5/5 lean and 5/5 stock HF**. P1–P3 are re-proven on the v3 exports: `io05b-p1-offset-bank-{neural,tool}-v3b-r2`, `io05b-p2-putc-route-neural-v3b`, `io05b-p3-token-decode-{neural,tool}-v3b-r2`, all PROVEN (`IO05B_BASE_NPZ`/`IO05B_BASE_SHA` select the v3 base).
+* For the I/O branch (now applied on this branch; default unchanged = v2): replace `EP.build(version=2); assert vm.version == 2`
   with `EP.build(version=version)` (default `EP.DEFAULT_VERSION`). With the package on v3, input
   rows read more than 12k tokens after the prompt also stop hitting the age limit, since stdin
   rows are prompt-position store keys.
