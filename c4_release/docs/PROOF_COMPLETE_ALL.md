@@ -224,6 +224,9 @@ follows from CIF(τ_p) and the membership of both runners in F:
 | short gaps under any summation order | **OPEN** in general (uncorrelated rounding ~1,000 nats at those score magnitudes). **PROVEN per trace** by CIF where certified (e.g. `si_li`: a store/load pair, all 246 tokens) | §2 |
 | live reads older than ~12K tokens | **design limit** (REBUILD_05B_V2 §3; PROOF_05B_MEMORY_READ_PATH): (a) frontier 11,956 real tier / 11,121 robust tier | — |
 
+> **Erratum (2026-11-25, docs/REBUILD_05B_V3.md §4):** `prove_latest_wins.py` and `prove_memcam.py` normalised the far-duplicate suffix log-sum-exp by the global maximum, which underflowed and counted duplicates older than ~770 tokens as zero mass. Both are fixed. Re-run on v2 (`ca-mem05b-latestwins-real-{0..3}of4-fix`): the correlated **gaps ≥ 24** result stands (smallest proven gap 23–24 per shard). prove_memcam's independent-bound robust-tier gap is corrected from 1,400 to 7,000 (`-v2fix`).
+
+
 ## 5. fp64 / fp32 composed step, units, fetch and CAM (`mpstep`, PROOF_CA_mpstep.md)
 
 | item | status | job(s) |
