@@ -78,6 +78,8 @@ for digit in range(2, 8):
         neg = []
         if k:
             neg.append(to_z3(out.get(VAL + k - 1, []), zv, bad) != z3.If(e >= 0, q(F), 0))
+        if U.get("divide", "v2") == "v4":
+            e = z3.If(e >= 0, e, 0)        # v4: candidate high residue clamped at 0 (only valid k are selected)
         if digit == 7:
             neg.append(to_z3(out.get(NHI + k, []), zv, bad) != q(S) * z3.ToReal(e))
             neg.append(z3.BoolVal(NLO + k in out))
@@ -202,10 +204,10 @@ ok_all &= prove("INV big-init", [b >= 256, aa >= 0, aa < (1 << 32)],
 # prefix bound keeps UH a 16-bit limb: u_i <= prefix of a < 2^32 (r <= P since Q>=0,b>=1)
 ok_all &= prove("INV limb-range", [b >= 1, r >= 0, r < b, Q >= 0, P == Q * b + r, a >= 0, a <= 15, 16 * P + a < (1 << 32)],
                 16 * r + a >= (1 << 32), [])
-json.dump({"all_unsat": bool(ok_all), "lemmas": RES}, open(os.path.join(HERE, "ses_z3_result.json"), "w"), indent=0)
+json.dump({"all_unsat": bool(ok_all), "lemmas": RES}, open(os.environ.get("RADIX16_SES_OUT", os.path.join(HERE, "ses_z3_result.json")), "w"), indent=0)
 print("TOTAL lemmas", len(RES), "all unsat:", ok_all, "max time", max(t for *_, t in RES))
 import hashlib
-sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
+sha = hashlib.sha256(open(UNITS_FILE, "rb").read()).hexdigest()[:16]
 if ok_all:
     print(f"PROOF_RESULT: PROVEN SES digit-step lemmas B1/B2/B3/BA (big, digits 2-7), S1/S2 (small, digits 0-7), INV (radix-16 invariant) -- {len(RES)} Z3 unsat queries over the full integer domains, units.json sha {sha}")
 else:

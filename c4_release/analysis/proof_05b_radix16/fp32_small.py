@@ -93,7 +93,7 @@ for od in (1, 0):
             break
     if not ok:
         break
-sha = hashlib.sha256(open(os.path.join(HERE, "units.json"), "rb").read()).hexdigest()[:16]
+sha = hashlib.sha256(open(UNITS_FILE, "rb").read()).hexdigest()[:16]
 dom = f"digit {digit} (layers {small_layer(digit,0)},{small_layer(digit,1)}), DIV+MOD, all 1<=b<={args.bmax}, 0<=u<16b, a in 0..{15 if digit != 7 else 0}"
 print(f"max |QBIT - bit| = {qdev:.3e}")
 print(f"rows {rows}  wall {time.time()-t0:.1f}s  units {len(L1)}+{len(L2)}")

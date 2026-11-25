@@ -18,7 +18,8 @@ from fractions import Fraction as Fr
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-U = json.load(open(os.path.join(HERE, "units.json")))
+UNITS_FILE = os.environ.get("RADIX16_UNITS", os.path.join(HERE, "units.json"))  # v4: units_v4.json
+U = json.load(open(UNITS_FILE))
 LAY, FLG = U["layout"], U["flags"]
 ONE = U["one"]; OD, OM = U["od"], U["om"]
 S = Fr(1, 1 << 20); F = Fr(1, 16)

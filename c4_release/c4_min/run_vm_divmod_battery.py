@@ -143,7 +143,8 @@ def main():
     assert len(vm.end_parks) >= 6
     header = dict(kind='header', set=set_name, pairs_total=len(pairs), slice=[args.start, stop],
                   model_module='autonomous_qwen05b_divmod_endpark', end_parks=len(vm.end_parks),
-                  version=getattr(vm, 'version', 1), state_dict_sha256=weights_sha,
+                  version=getattr(vm, 'version', 1), divide=getattr(vm, 'divide', 'v2'),
+                  state_dict_sha256=weights_sha,
                   allocated_channels=vm.B.D, layers=model.config.num_hidden_layers,
                   hidden=model.config.hidden_size, intermediate=model.config.intermediate_size,
                   parameters=sum(p.numel() for p in model.parameters()),
