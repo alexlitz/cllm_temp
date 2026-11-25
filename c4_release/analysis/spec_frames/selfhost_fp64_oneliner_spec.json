@@ -1,0 +1,59 @@
+{
+ "kind": "fp64",
+ "src": "oneliner",
+ "source": "int main(){ return 6*7; }",
+ "engine": "spec",
+ "draft": "honest",
+ "engine_stats": {
+  "rounds": 831,
+  "accepted_draft": 928911,
+  "fed_rows": 987269,
+  "rejected_rows": 0,
+  "emitted": 929741
+ },
+ "fingerprint": "74cb0371d21232dfa18eecbe97bb6fc383db823571b124e91b3408f8b173bf63",
+ "compiler_instructions": 7125,
+ "input_rows": 491,
+ "steps": 26564,
+ "tokens": 929741,
+ "emitted": 929741,
+ "exact": true,
+ "first_bad": null,
+ "stream_sha256": "5ecd430f9deaac4ad60d74256087c40d6fd6c9c0605c027edcd7f3a69ad27039",
+ "stdout": "5\n1537\n13\n1793\n27\n38\n4\n0\n0\n0\n0\n",
+ "stdout_equals_reference": true,
+ "words": [
+  1537,
+  13,
+  1793,
+  27,
+  38
+ ],
+ "host_words": [
+  1537,
+  13,
+  1793,
+  27,
+  38
+ ],
+ "data": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "bytecode_equal_host": true,
+ "termination": "halt",
+ "replay_inconsistent": [],
+ "seconds": 65.6,
+ "ms_per_token": 0.071,
+ "phase2": {
+  "steps": 5,
+  "tokens": 176,
+  "exact": true,
+  "seconds": 0.1,
+  "exit": 42,
+  "expected_exit": 42
+ },
+ "pass": true
+}

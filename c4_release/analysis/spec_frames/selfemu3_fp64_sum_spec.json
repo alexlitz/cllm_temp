@@ -1,0 +1,240 @@
+{
+ "kind": "fp64",
+ "which": "sum",
+ "depth": 3,
+ "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4",
+ "guest_instructions": 39,
+ "guest_steps": 139,
+ "e1_instructions": 981,
+ "e2_instructions": 14193,
+ "e2_steps": 1337090,
+ "e2_exit_reference": 15,
+ "expected_exit": 15,
+ "reference_s": 7.3,
+ "progress": [
+  {
+   "tokens": 2000320,
+   "steps": 57152,
+   "s": 77.5,
+   "tok_per_s": 25817,
+   "bad": null,
+   "cache_rows": 39745,
+   "pruned": 2380904
+  },
+  {
+   "tokens": 4000640,
+   "steps": 114304,
+   "s": 133.3,
+   "tok_per_s": 30005,
+   "bad": null,
+   "cache_rows": 60313,
+   "pruned": 4645948
+  },
+  {
+   "tokens": 6000960,
+   "steps": 171456,
+   "s": 216.6,
+   "tok_per_s": 27709,
+   "bad": null,
+   "cache_rows": 80749,
+   "pruned": 6910872
+  },
+  {
+   "tokens": 8000160,
+   "steps": 228576,
+   "s": 301.5,
+   "tok_per_s": 26536,
+   "bad": null,
+   "cache_rows": 24449,
+   "pruned": 9251072
+  },
+  {
+   "tokens": 10000480,
+   "steps": 285728,
+   "s": 386.9,
+   "tok_per_s": 25846,
+   "bad": null,
+   "cache_rows": 44949,
+   "pruned": 11516000
+  },
+  {
+   "tokens": 12000800,
+   "steps": 342880,
+   "s": 466.5,
+   "tok_per_s": 25726,
+   "bad": null,
+   "cache_rows": 65449,
+   "pruned": 13781016
+  },
+  {
+   "tokens": 14000000,
+   "steps": 400000,
+   "s": 550.0,
+   "tok_per_s": 25456,
+   "bad": null,
+   "cache_rows": 84645,
+   "pruned": 16045768
+  },
+  {
+   "tokens": 16000320,
+   "steps": 457152,
+   "s": 630.8,
+   "tok_per_s": 25364,
+   "bad": null,
+   "cache_rows": 29597,
+   "pruned": 18386096
+  },
+  {
+   "tokens": 18000640,
+   "steps": 514304,
+   "s": 711.3,
+   "tok_per_s": 25307,
+   "bad": null,
+   "cache_rows": 50081,
+   "pruned": 20650968
+  },
+  {
+   "tokens": 20000960,
+   "steps": 571456,
+   "s": 794.4,
+   "tok_per_s": 25178,
+   "bad": null,
+   "cache_rows": 70517,
+   "pruned": 22915944
+  },
+  {
+   "tokens": 22000160,
+   "steps": 628576,
+   "s": 874.0,
+   "tok_per_s": 25170,
+   "bad": null,
+   "cache_rows": 89677,
+   "pruned": 25180828
+  },
+  {
+   "tokens": 24000480,
+   "steps": 685728,
+   "s": 956.4,
+   "tok_per_s": 25095,
+   "bad": null,
+   "cache_rows": 34713,
+   "pruned": 27521040
+  },
+  {
+   "tokens": 26000800,
+   "steps": 742880,
+   "s": 1039.3,
+   "tok_per_s": 25018,
+   "bad": null,
+   "cache_rows": 55153,
+   "pruned": 29785940
+  },
+  {
+   "tokens": 28000000,
+   "steps": 800000,
+   "s": 1122.1,
+   "tok_per_s": 24954,
+   "bad": null,
+   "cache_rows": 74341,
+   "pruned": 32050920
+  },
+  {
+   "tokens": 30000320,
+   "steps": 857152,
+   "s": 1202.4,
+   "tok_per_s": 24950,
+   "bad": null,
+   "cache_rows": 94805,
+   "pruned": 34315664
+  },
+  {
+   "tokens": 32000640,
+   "steps": 914304,
+   "s": 1290.3,
+   "tok_per_s": 24800,
+   "bad": null,
+   "cache_rows": 39841,
+   "pruned": 36655988
+  },
+  {
+   "tokens": 34000960,
+   "steps": 971456,
+   "s": 1391.7,
+   "tok_per_s": 24431,
+   "bad": null,
+   "cache_rows": 60305,
+   "pruned": 38920988
+  },
+  {
+   "tokens": 36000160,
+   "steps": 1028576,
+   "s": 1485.3,
+   "tok_per_s": 24238,
+   "bad": null,
+   "cache_rows": 79461,
+   "pruned": 41185884
+  },
+  {
+   "tokens": 38000480,
+   "steps": 1085728,
+   "s": 1583.5,
+   "tok_per_s": 23998,
+   "bad": null,
+   "cache_rows": 24469,
+   "pruned": 43526096
+  },
+  {
+   "tokens": 40000800,
+   "steps": 1142880,
+   "s": 1686.8,
+   "tok_per_s": 23713,
+   "bad": null,
+   "cache_rows": 44929,
+   "pruned": 45790984
+  },
+  {
+   "tokens": 42000000,
+   "steps": 1200000,
+   "s": 1781.3,
+   "tok_per_s": 23578,
+   "bad": null,
+   "cache_rows": 64109,
+   "pruned": 48055924
+  },
+  {
+   "tokens": 44000320,
+   "steps": 1257152,
+   "s": 1875.9,
+   "tok_per_s": 23456,
+   "bad": null,
+   "cache_rows": 84569,
+   "pruned": 50320764
+  },
+  {
+   "tokens": 46000640,
+   "steps": 1314304,
+   "s": 1973.0,
+   "tok_per_s": 23315,
+   "bad": null,
+   "cache_rows": 29573,
+   "pruned": 52660960
+  }
+ ],
+ "exact": true,
+ "first_bad": null,
+ "emitted": 46798151,
+ "expected": 46798151,
+ "stream_sha256_u32le": "c6cdec86e547d567b8f3c2061d4acc54b4de69392fbeedc3b07ebfbb9e7945a0",
+ "seconds": 2011.0639995709062,
+ "prompt_tokens": 113581,
+ "stats": {
+  "rounds": 41785,
+  "accepted_draft": 46756367,
+  "fed_rows": 46911732,
+  "rejected_rows": 0,
+  "emitted": 46798151
+ },
+ "cache_rows": 34749,
+ "pruned": 53566708,
+ "pass": true
+}

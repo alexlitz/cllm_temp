@@ -1,0 +1,19 @@
+{
+ "id": "specf-fp32-neural-c1096-1of2",
+ "claim": "fp32-neural frames: chunked-verify speculation (honest and corrupted drafts) emits exactly the reference stream (every token) on corpus1096 shard 1/2",
+ "cmd": "python3 -m c4_min.minparam_frames.spec_gate --corpus 1096 --kind fp32 --io neural --drafts honest corrupt --shard 1/2 --out analysis/spec_frames/c1096_fp32-neural_1of2.json",
+ "timeout_s": 5400,
+ "domain": "corpus1096 shard 1/2",
+ "target": "spec-frames",
+ "method": "TEST",
+ "cwd": "/home/alexlitz/c4_wt/specf-gfd4ab502/c4_release",
+ "threads": 1,
+ "mem_gb": 4,
+ "author": "spec-frames agent",
+ "verdict": "PROVEN",
+ "detail": "fp32 io-neural frames, chunked-verify speculation, corpus1096 shard 1/2, drafts honest/corrupt: 548 pass, 0 fail, 0 unsupported; build fe150408",
+ "exit": 0,
+ "wall_s": 570.4,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/specf-fp32-neural-c1096-1of2.log",
+ "finished": "2026-11-25 12:30:14"
+}

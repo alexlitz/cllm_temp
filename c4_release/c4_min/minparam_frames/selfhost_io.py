@@ -74,6 +74,10 @@ def main():
     ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
     ap.add_argument("--src", default="oneliner", choices=list(SRCS))
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--engine", default="plain", choices=["plain", "spec"],
+                    help="spec: batched prefill + chunked verify with the reference stream as draft "
+                         "(spec_run.SpecFrameEngine); same tokens as plain by construction, gated")
+    ap.add_argument("--draft", default="honest")
     a = ap.parse_args()
     src, want_exit = SRCS[a.src]
     lk = LK.compile_io(COMPILER.read_text(), "neural")
@@ -81,7 +85,11 @@ def main():
     inp = lk["input_tokens"] + LK.stdin_tokens(stdin, eof=True)
     ref = O.run(lk["code"], "neural", inp, None, max_steps=10_000_000)
     assert ref["status"] == "halted"
-    eng = FrameEngine(a.kind, "neural")
+    if a.engine == "spec":
+        from c4_min.minparam_frames import spec_run as S
+        eng = S.SpecFrameEngine(a.kind, "neural", S.TokenDrafter(ref["tokens"], a.draft))
+    else:
+        eng = FrameEngine(a.kind, "neural")
     t0 = time.time()
     run = run_frames(eng, lk["code"], "neural", inp, len(ref["tokens"]) + 70)
     t1 = time.time()
@@ -99,9 +107,15 @@ def main():
     # phase 2: run the compiled program (from the model's listing) on the frame machine
     code2 = ABI.tag_syscalls([w & 255 for w in words], [w >> 8 for w in words], len(words))
     ref2 = O.run(code2, "neural", [IO.T_IB(b) for b in data], None, max_steps=1_000_000)
+    stats1 = dict(getattr(eng, "stats", None) or {})
+    if a.engine == "spec":
+        eng = S.SpecFrameEngine(a.kind, "neural", S.TokenDrafter(ref2["tokens"], a.draft))
+    t2 = time.time()
     run2 = run_frames(eng, code2, "neural", [IO.T_IB(b) for b in data], len(ref2["tokens"]) + 70)
     bad2 = compare(run2["emitted"], ref2["tokens"])
-    rep = dict(kind=a.kind, src=a.src, source=src, fingerprint=eng.spec.fingerprint(),
+    t3 = time.time()
+    rep = dict(kind=a.kind, src=a.src, source=src, engine=a.engine, draft=a.draft,
+               engine_stats=stats1 or None, fingerprint=eng.spec.fingerprint(),
                compiler_instructions=len(lk["code"]), input_rows=len(inp), steps=ref["steps"],
                tokens=len(ref["tokens"]), emitted=len(run["emitted"]), exact=bad is None, first_bad=bad,
                stream_sha256=hashlib.sha256(json.dumps(run["emitted"]).encode()).hexdigest(),
@@ -110,6 +124,7 @@ def main():
                termination=run["termination"], replay_inconsistent=run["replay_inconsistent"][:5],
                seconds=round(t1 - t0, 1), ms_per_token=round(1000 * (t1 - t0) / max(1, len(run["emitted"])), 3),
                phase2=dict(steps=ref2["steps"], tokens=len(ref2["tokens"]), exact=bad2 is None,
+                           seconds=round(t3 - t2, 1),
                            exit=ref2["exit"], expected_exit=want_exit))
     ok = (bad is None and bytecode_equal and rep["stdout_equals_reference"] and bad2 is None
           and ref2["exit"] == want_exit and not run["replay_inconsistent"])

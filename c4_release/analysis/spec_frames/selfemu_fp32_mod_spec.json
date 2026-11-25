@@ -1,0 +1,30 @@
+{
+ "kind": "fp32",
+ "which": "alu:mod",
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "guest_instructions": 19,
+ "guest_steps": 17,
+ "guest_exit": 2,
+ "emulator_instructions": 646,
+ "emulator_steps": 1941,
+ "emulator_exit_reference": 2,
+ "expected_exit": 2,
+ "prompt_tokens": 5205,
+ "emitted_tokens": 67936,
+ "token_exact": true,
+ "first_bad": null,
+ "decode_s": 4.257852636277676,
+ "prefill_s": 0.0,
+ "wall_s": 4.3431782722473145,
+ "engine": "spec",
+ "draft": "honest",
+ "engine_stats": {
+  "rounds": 61,
+  "accepted_draft": 67876,
+  "fed_rows": 73141,
+  "rejected_rows": 0,
+  "emitted": 67936
+ },
+ "stream_sha256": "31a8c06409480484d63820debe877efbe8fed273009635512a9d9b9408a95821",
+ "pass": true
+}
