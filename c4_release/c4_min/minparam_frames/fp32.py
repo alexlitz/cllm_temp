@@ -19,7 +19,7 @@ from . import codec as C
 from . import frame as F
 from .cells import Cells
 from .core import Spec
-from .fp64 import BIN, IO_KEEP, O, io_flags
+from .fp64 import BIN, IO_KEEP, O, io_flags, signed_divmod_default
 
 H16 = 65536.0
 ROUND_C32 = 1.5 * 2.0 ** 23
@@ -48,8 +48,11 @@ def bytes_of_halves(c: Cells, lo, hi, outs, step=True):
     c.floordiv_pow2([(hi, 1.0)], 8, [(outs[2], -256.0), (outs[3], 1.0)], role="bytes_q", step=step)
 
 
-def build(verbose=False, io=None) -> Spec:
-    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory)."""
+def build(verbose=False, io=None, signed_divmod=None) -> Spec:
+    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
+    signed_divmod: c4.c's signed truncating DIV/MOD (docs/SIGNED_DIVMOD.md); default from
+    LLMVM_SIGNED_DIVMOD=1 (else unsigned)."""
+    sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float32, C.VOCAB_IO if io else C.VOCAB, ROUND_C32)
     c = Cells(s)
     H = F.HEADS32
@@ -159,10 +162,33 @@ def build(verbose=False, io=None) -> Spec:
     c.lin("MUL_hi", [("MR_2", 1.0), ("MR_3", 256.0)], role="half", step=st)
     # ------------------------------------------------- div/mod: long division --
     c.relu([(Bl, -1.0), (Bh, -1.0)], 1.0, [("BZERO", 1.0)], role="zero_det", step=st)
+    dbit, DBl, DBh = "bita_{}", Bl, Bh
+    if sdm:
+        # signed: the long division below runs on |A|, |B|.  Negation (0 - x) mod 2^32 by
+        # the half-limb carry normaliser, selected by the sign bit; |A| is re-exploded into
+        # bits (per half, every value < 2^17: fp32-exact).
+        for (xl, xh), sb, tag in (((Al, Ah), "bita_31", "DA"), ((Bl, Bh), "bitb_31", "DB")):
+            norm(c, [(xl, -1.0)], [(xh, -1.0)], f"N{tag}_lo", f"N{tag}_hi", step=st)
+            for h, x in (("lo", xl), ("hi", xh)):
+                c.lin(f"{tag}_{h}", [(x, 1.0)], role="div_mag_id", step=st)
+                c.gate([(sb, 1.0)], 0, [(f"N{tag}_{h}", 1.0), (x, -1.0)], 0, [(f"{tag}_{h}", 1.0)],
+                       role="div_sign", step=st)
+        for h in ("lo", "hi"):
+            src = f"DA_{h}"
+            base = 0 if h == "lo" else 16
+            c.lin(f"dbit_{base}", [(src, 1.0)], role="bits_id", step=st)
+            for k in range(1, 17):
+                outs = [(f"dbit_{base + k - 1}", -2.0)]
+                if k < 16:
+                    outs.append((f"dbit_{base + k}", 1.0))
+                c.floordiv_pow2([(src, 1.0)], k, outs, role="bits_q", step=st)
+        dbit, DBl, DBh = "dbit_{}", "DB_lo", "DB_hi"
+    Bl_, Bh_ = Bl, Bh
+    Bl, Bh = DBl, DBh
     rlo: List = []
     rhi: List = []
     for i in range(32):
-        bit = f"bita_{31 - i}"
+        bit = dbit.format(31 - i)
         plo = [(l, 2 * w) for l, w in rlo] + [(bit, 1.0)]      # 2r + bit, low half (raw)
         phi = [(l, 2 * w) for l, w in rhi]
         tp, tt, ge = c._name("DTP"), c._name("DTT"), c._name("DGE")
@@ -181,8 +207,26 @@ def build(verbose=False, io=None) -> Spec:
         rlo, rhi = [(nlo, 1.0)], [(nhi, 1.0)]
         qb = 31 - i
         c.lin("Q_lo" if qb < 16 else "Q_hi", [(ge, float(2 ** (qb % 16)))], role="div_qbit", step=st)
-    c.gate([("BZERO", -1.0)], 1.0, [("Q_lo", 1.0)], 0, [("DIV_lo", 1.0)], role="div_zero", step=st)
-    c.gate([("BZERO", -1.0)], 1.0, [("Q_hi", 1.0)], 0, [("DIV_hi", 1.0)], role="div_zero", step=st)
+    Bl, Bh = Bl_, Bh_
+    qlo, qhi = [("Q_lo", 1.0)], [("Q_hi", 1.0)]
+    if sdm:
+        # sign restore: q negated iff exactly one operand is negative, r takes the dividend's
+        # sign; negation by the carry normaliser, selected by the sign
+        c.lin("NQ", [("bita_31", 1.0), ("bitb_31", 1.0)], role="div_xor", step=st)
+        c.relu([("bita_31", 1.0), ("bitb_31", 1.0)], -1.0, [("NQ", -2.0)], role="div_xor", step=st)
+        for (xl, xh), n, tag in ((("Q_lo", "Q_hi"), "NQ", "SQ"), ((rlo, rhi), "bita_31", "SR")):
+            xl = [(xl, 1.0)] if isinstance(xl, str) else xl
+            xh = [(xh, 1.0)] if isinstance(xh, str) else xh
+            norm(c, [(l, -w) for l, w in xl], [(l, -w) for l, w in xh], f"N{tag}_lo", f"N{tag}_hi",
+                 step=st)
+            for h, x in (("lo", xl), ("hi", xh)):
+                c.lin(f"{tag}_{h}", x, role="div_restore_id", step=st)
+                c.gate([(n, 1.0)], 0, [(f"N{tag}_{h}", 1.0)] + [(l, -w) for l, w in x], 0,
+                       [(f"{tag}_{h}", 1.0)], role="div_sign", step=st)
+        qlo, qhi = [("SQ_lo", 1.0)], [("SQ_hi", 1.0)]
+        rlo, rhi = [("SR_lo", 1.0)], [("SR_hi", 1.0)]
+    c.gate([("BZERO", -1.0)], 1.0, qlo, 0, [("DIV_lo", 1.0)], role="div_zero", step=st)
+    c.gate([("BZERO", -1.0)], 1.0, qhi, 0, [("DIV_hi", 1.0)], role="div_zero", step=st)
     c.gate([("BZERO", -1.0)], 1.0, rlo, 0, [("MOD_lo", 1.0)], role="div_zero", step=st)
     c.gate([("BZERO", -1.0)], 1.0, rhi, 0, [("MOD_hi", 1.0)], role="div_zero", step=st)
     # ------------------------------------------------------------ shifts --

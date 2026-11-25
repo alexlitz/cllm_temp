@@ -53,8 +53,18 @@ def ln_pwl_slopes(f0=-60.0):
     return f0, s
 
 
-def build(verbose=False, io=None) -> Spec:
-    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory)."""
+SIGNED_DEFAULT = __import__("os").environ.get("LLMVM_SIGNED_DIVMOD", "0") == "1"
+
+
+def signed_divmod_default(signed_divmod=None) -> bool:
+    return SIGNED_DEFAULT if signed_divmod is None else bool(signed_divmod)
+
+
+def build(verbose=False, io=None, signed_divmod=None) -> Spec:
+    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
+    signed_divmod: DIV/MOD are c4.c's signed truncating division (docs/SIGNED_DIVMOD.md)
+    instead of the unsigned floor; default from LLMVM_SIGNED_DIVMOD=1 (else unsigned)."""
+    sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float64, C.VOCAB_IO if io else C.VOCAB, ROUND_C64)
     c = Cells(s)
     H = F.HEADS64
@@ -134,6 +144,13 @@ def build(verbose=False, io=None) -> Spec:
     c.wrap32([("P_LL", 1.0), ("M16", 65536.0)], "MULV", step=st)
     # ----------------------------------------------------------- div/mod --
     c.relu([(B, -1.0)], 1.0, [("BZERO", 1.0)], role="zero_det", step=st)      # [AX == 0]
+    if sdm:
+        # signed: the unsigned divider below runs on the magnitudes |A|, |B| (sign read =
+        # bit 31 from the bit explosion; |x| = x + s*(2^32 - 2x), 2^31 -> 2^31)
+        for x, sb, mag in ((A, "bita_31", "DA"), (B, "bitb_31", "DB")):
+            c.lin(mag, [(x, 1.0)], role="div_mag_id", step=st)
+            c.gate([(sb, 1.0)], 0, [(x, -2.0)], M32, [(mag, 1.0)], role="div_sign", step=st)
+        A, B = "DA", "DB"
     # nibbles of (AX - 1) mod 2^32
     c.lin("NIB_0", [(B, 1.0)], b=-1.0, role="nib_id", step=st)
     for k in range(1, 9):
@@ -158,8 +175,20 @@ def build(verbose=False, io=None) -> Spec:
     c.lin("QV", [("Q1", 1.0), ("UNDER", 1.0)], role="div_q", step=st)
     c.lin("RV", [(A, 1.0), ("C1P", -1.0)], role="div_r", step=st)
     c.gate([("UNDER", 1.0)], 0, [(B, 1.0)], 0, [("RV", -1.0)], role="div_fix", step=st)
-    c.gate([("BZERO", -1.0)], 1.0, [("QV", 1.0)], 0, [("DIVV", 1.0)], role="div_zero", step=st)
-    c.gate([("BZERO", -1.0)], 1.0, [("RV", 1.0)], 0, [("MODV", 1.0)], role="div_zero", step=st)
+    qv, rv = "QV", "RV"
+    if sdm:
+        # sign restore: q negated iff exactly one operand is negative, r takes the dividend's
+        # sign; x -> x + n*(2^32 - 2x), then the mod-2^32 fold (2^32 -> 0)
+        c.lin("NQ", [("bita_31", 1.0), ("bitb_31", 1.0)], role="div_xor", step=st)
+        c.relu([("bita_31", 1.0), ("bitb_31", 1.0)], -1.0, [("NQ", -2.0)], role="div_xor", step=st)
+        for x, n, raw, out in (("QV", "NQ", "SQV", "SQW"), ("RV", "bita_31", "SRV", "SRW")):
+            c.lin(raw, [(x, 1.0)], role="div_restore_id", step=st)
+            c.gate([(n, 1.0)], 0, [(x, -2.0)], M32, [(raw, 1.0)], role="div_sign", step=st)
+            c.wrap32([(raw, 1.0)], out, role="div_wrap", step=st)
+        qv, rv = "SQW", "SRW"
+        A, B = "W_STK", "W_AX"
+    c.gate([("BZERO", -1.0)], 1.0, [(qv, 1.0)], 0, [("DIVV", 1.0)], role="div_zero", step=st)
+    c.gate([("BZERO", -1.0)], 1.0, [(rv, 1.0)], 0, [("MODV", 1.0)], role="div_zero", step=st)
     # ------------------------------------------------------------ shifts --
     c.ge([(B, 1.0)], 32, "BIG32", role="shift_big", step=st)
     c.lin("PW_0", [], b=1.0, role="pw_one", step=st)
