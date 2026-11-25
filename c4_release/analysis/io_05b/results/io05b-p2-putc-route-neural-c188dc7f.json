@@ -1,0 +1,19 @@
+{
+ "id": "io05b-p2-putc-route-neural-c188dc7f",
+ "target": "llmvm-qwen2.5-0.5b I/O build (neural, c188dc7f): output byte routing",
+ "claim": "(A) The L7 char head (q-head 0, fresh kv group 0) on a PRTF frame's MEM-marker row (MSEL[25]=1), at any position <= 32767, gives the Delta-19 byte key (the frame's AX byte-0 token) a score >= 53 nats above every other key (every distance 0..32767, byte / other / BOS-END park keys), fp32 RoPE angle error included, so IO_CH is within 5e-7 of the byte's +-1.5 pattern (BITB unwritten before L7, checked). (B) For all 256 bytes and all 64 assignments (+-0.005) of ROLE[MADDR], OPB[PRTF], BIDX[0..3], the 8 added L7 route units write A_BITS within 0.06 of the byte's bits when ROLE=OPB=1, BIDX=0, and within 1.1e-6 of 0 otherwise.",
+ "method": "EXH",
+ "domain": "all key distances 0..32767 x 3 key types; 256 bytes x 64 gate assignments; real exported weights",
+ "cmd": "python3 p2_putc_route.py --full",
+ "timeout_s": 1800,
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/feat-05b-io/c4_release/analysis/io_05b/proofs",
+ "threads": 1,
+ "mem_gb": 4,
+ "author": "w3-io (claude)",
+ "verdict": "PROVEN",
+ "detail": "weights sha c188dc7f38a1bd26: char head target score 5060.5, best competitor 5007.1 at (D, isbyte, park)=(12133, 1, 0) incl. RoPE angle error -> margin 53.4 nats, target weight >= 1.000000000000, IO_CH error <= 4.77e-07; route units: worst |A_BITS - bit| on 6.00e-02, off 1.01e-06 over 256 bytes x 64 gate assignments (+-0.005)",
+ "exit": 0,
+ "wall_s": 15.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/io05b-p2-putc-route-neural-c188dc7f.log",
+ "finished": "2026-11-24 19:36:11"
+}

@@ -1,0 +1,51 @@
+{
+ "mode": "tool",
+ "sets": [
+  "argv"
+ ],
+ "engine": "lean",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "61f0c8ad4b08b7da6e541aed21e45cfbb239ee104e9eb1de1d0806c4bb0b88cc",
+  "nonzero": 935799
+ },
+ "programs": 1,
+ "passed": 1,
+ "tokens": 15856,
+ "rows": [
+  {
+   "name": "argv_echo",
+   "set": "argv",
+   "mode": "tool",
+   "instructions": 173,
+   "input_rows": 88,
+   "steps": 453,
+   "tokens": 15856,
+   "emitted": 15856,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "ab;c d;",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": null,
+   "exit": 3,
+   "requests": 2,
+   "reference_requests": 2,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "prefills": 4,
+   "compactions": 1,
+   "max_context": 10504,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 1076.9,
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

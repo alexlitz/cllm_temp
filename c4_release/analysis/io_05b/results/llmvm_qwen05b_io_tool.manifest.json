@@ -1,0 +1,37 @@
+{
+ "mode": "tool",
+ "state_dict_sha256": "61f0c8ad4b08b7da6e541aed21e45cfbb239ee104e9eb1de1d0806c4bb0b88cc",
+ "nonzero": 935799,
+ "total": 494032768,
+ "io": {
+  "mode": "tool",
+  "bank_units": 1023,
+  "boosts": [
+   [
+    33,
+    30
+   ],
+   [
+    33,
+    31
+   ],
+   [
+    33,
+    32
+   ],
+   [
+    33,
+    33
+   ]
+  ],
+  "added_units": {
+   "0": 128,
+   "1": 60,
+   "2": 1920,
+   "3": 126,
+   "23": 6
+  }
+ },
+ "build_seconds": 44.0,
+ "peak_rss_mib": 3858.8671875
+}
