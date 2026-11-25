@@ -1,0 +1,48 @@
+{
+ "R1_attack_fixed": {
+  "round0": {
+   "prefix": 11,
+   "n": 11,
+   "why": {
+    "check": "C3_seam_mem",
+    "lane": 1,
+    "step_in_round": 11
+   }
+  },
+  "n_accepted": 11,
+  "first_divergent_step": null
+ },
+ "R2_honest_fixed": {
+  "round0": {
+   "prefix": 11,
+   "n": 11,
+   "why": null
+  },
+  "round1": {
+   "prefix": 2,
+   "n": 2,
+   "why": null
+  },
+  "n_accepted": 13,
+  "first_divergent_step": null
+ },
+ "R3_attack_unmasked_control": {
+  "round0": {
+   "prefix": 11,
+   "n": 11,
+   "why": null
+  },
+  "round1": {
+   "prefix": 2,
+   "n": 2,
+   "why": null
+  },
+  "n_accepted": 13,
+  "first_divergent_step": 12
+ },
+ "verdict": {
+  "R1": true,
+  "R2": true,
+  "R3": true
+ }
+}

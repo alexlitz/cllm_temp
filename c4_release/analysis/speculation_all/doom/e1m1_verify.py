@@ -230,6 +230,9 @@ def make_e1_class(base):
   return E1LaneVerifier
 
 
+E1LaneVerifier = make_e1_class(DV.LaneVerifierFp32 if DV.MACHINE == "fp32" else DV.LaneVerifier)
+
+
 def worker(wid, tcode, B, K, pages0, wad_dir, q_in, q_out, machine="fp64"):
     os.environ["OMP_NUM_THREADS"] = "1"
     DV.WAD_DIR = wad_dir
