@@ -20,7 +20,8 @@ check_units_trained.py on the same theta):
     CAM   memory read        -> the abstract memory M (Mem64Stub, as the shipped proof)
 The commit mux is executed symbolically with the trained routing coefficients.
 I/O opcodes (30..33) run the shipped intercept and are not re-proven here (the
-shipped proof covers them); the claim is for the 36 non-I/O opcodes.
+shipped proof covers them); opcodes 34..37 are reference intrinsics the shipped
+theorem also excludes (witness X1); the claim is for the 32 opcodes 0..29, 38, 39.
 """
 from __future__ import annotations
 
@@ -176,7 +177,7 @@ def main():
     PS.make_fp64_vm = make_maker(VM, theta, mask)
     body, _cond = PS.build_ref_body(p64["abi"])
     ops = [int(x) for x in args.ops.split(",")] if args.ops else \
-        [k for k in range(40) if k not in T.IO_OPS]
+        [k for k in range(40) if k not in T.IO_OPS and k not in PS.LIB_INTRINSIC_OPS]
     t0 = time.time()
     results = []
     for op in ops:

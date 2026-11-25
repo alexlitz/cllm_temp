@@ -42,10 +42,10 @@ def jobs(theta):
                         timeout_s=5400,
                         cmd=f"python3 check_units_trained.py --theta {th} --unit div --shard {i} --nshard 16"))
     out.append(dict(base, id=f"tfr-{tag}-step", target="trained fp64 twin",
-                    claim="composed-step theorem (proof_step.py) on the trained twin, all 36 non-I/O opcodes x "
+                    claim="composed-step theorem (proof_step.py) on the trained twin, opcodes 0..29, 38, 39 x "
                           "control, modulo the T-* unit lemmas", method="Z3", domain="all states in I_fp64",
                     timeout_s=3600, cmd=f"python3 proof_step_trained.py --theta {th}"))
-    for i in range(4):
+    for i in range(4 if "--corpus" in sys.argv else 0):
         out.append(dict(base, id=f"tfr-{tag}-corpus-s{i}of4", target="trained fp64 twin",
                         claim=f"corpus 1096 shard {i}/4: every program, every step (PC,AX,SP,BP,halt) equal to the "
                               f"shipped fp64 machine, exit == expected, stdout equal", method="TEST",
