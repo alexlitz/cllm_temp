@@ -1,0 +1,9 @@
+/home/alexlitz/c4_wt/train-followups/c4_release/c4_min/train_from_random/train_rung1.py:328: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  return float(L)
+[   61.4s] cmp: restart 0 continuous done {"loss": 0.0, "exact_without_snap": true}
+[  311.4s] cmp: snap-refit (rooted DFS) found {"tries": 2141}
+[  311.4s] cmp: snap-refit (DFS) exact {"tries": 2141}
+[  311.4s] cmp: restart 0 CEGIS round 0 {"ste_loss": 7.258521185980902e-06, "exact": true}
+[  311.4s] UNIT cmp: exact=True restarts=1
+[  311.6s] STAGE1 DONE {"units": {"cmp": true}}

@@ -171,12 +171,18 @@ def u_mul():
     names = ["mul.wu", "mul.wn", "mul.wg", "mul.wd", "mul.r"]
     a, b = torch.meshgrid(torch.arange(256.), torch.arange(256.), indexing="ij")
     a, b = a.reshape(-1).to(DT), b.reshape(-1).to(DT)
-    ab = a * b
+    a32, b32 = a.to(FP), b.to(FP)              # the exact check runs on all 65,536 pairs
     rng = np.random.default_rng(12)
+    # the loss runs on a subsample (as the fp64 mul unit: 4,000 random pairs + the small
+    # operands; measured: the full 65,536-pair loss makes each snap-refit L-BFGS too slow
+    # for the DFS budget, 0/3 rounds snapped on 2 converged restarts)
+    sel = torch.cat([torch.tensor(rng.integers(0, 65536, 4000)), torch.arange(0, 4 * 256),
+                     torch.tensor([65535, 65280, 255])])
+    a, b = a[sel], b[sel]
+    ab = a * b
     vi = torch.tensor(rng.integers(0, 1 << 19, 8000), dtype=torch.int64)
     v = vi.to(DT); vq = (vi >> 8).to(DT); vr = (vi & 0xFF).to(DT)
     W = rng.integers(0, 1 << 32, (4096, 2)); W[0] = [M32, M32]
-    a32, b32 = a.to(FP), b.to(FP)
     wa_ = torch.ones_like(a)
     wa_[a < 4] = 64.0                      # small-limb rows weigh more (unsaturated gates)
     wa_ = wa_ / wa_.sum()
@@ -381,6 +387,12 @@ UNITS = {"dec": u_dec, "cam": u_cam, "half": u_half, "add": u_add, "mul": u_mul,
          "cmp": u_cmp, "byte": u_byte, "shift": u_shift, "divs": u_divs}
 DEPENDS = {"mul": ["half"], "shift": ["half"], "divs": ["half", "add", "cmp"]}
 SKIP_SNAP = {"add": 1e-3, "mul": 1e-3, "bit": 1e-3}
+# snap-refit feasibility tolerance.  train_rung1 uses 1e-24 (an fp64 scale).  For the
+# fp32 two-node mul gate it is unreachable: with wu snapped to 32 the free near-zero
+# negative node wn = -2.5e-4 leaves an L-BFGS refit loss of 6.9e-15 (measured), so every
+# root was pruned (0 snaps in 4 restarts x 3 rounds).  1e-12 (~ (2^-20)^2, i.e. a few
+# fp32 ulps of relative error) only prunes; acceptance is still the fp32 exact check.
+SNAP_TOL = {"mul": 1e-12}
 RESTARTS = {"add": 12, "mul": 12, "bit": 4, "cmp": 4, "half": 4, "byte": 4, "shift": 4, "divs": 4}
 
 
@@ -439,7 +451,8 @@ def train_unit(P, uname, max_rounds=3):
             snapped = greedy_snap(P, names, exact, uname) and exact(P.values(names))
             if not snapped:
                 P.fixed = dict(saved_fixed)
-                snapped, tries = snap_refit(P, names, loss, exact, uname, budget_s=1200)
+                snapped, tries = snap_refit(P, names, loss, exact, uname, budget_s=1200,
+                                            tol=SNAP_TOL.get(uname, 1e-24))
                 tries_total += tries
                 hist.append(dict(phase=f"r{rs}-snap_refit{rnd}", ok=snapped, tries=tries))
             ok = snapped and exact(P.values(names))

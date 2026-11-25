@@ -1,0 +1,19 @@
+/home/alexlitz/c4_wt/train-followups/c4_release/c4_min/train_from_random/train_rung1.py:328: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  return float(L)
+[   17.6s] mul: log polish raised the loss; reverted {"before": 1.1635725323578787e-06, "after": 0.036635702187689884}
+[   17.6s] mul: restart 0 continuous done {"loss": 1.1635725323578787e-06, "exact_without_snap": false}
+[   40.9s] mul: restart 0 CEGIS round 0 {"ste_loss": 4.9382330560326815e-05, "exact": false}
+[   66.5s] mul: restart 0 CEGIS round 1 {"ste_loss": 1.0173659189095753e-05, "exact": false}
+[   91.0s] mul: restart 0 CEGIS round 2 {"ste_loss": 0.00027413515353871625, "exact": false}
+[  104.3s] mul: log polish raised the loss; reverted {"before": 0.015026241829756957, "after": 0.03305072575719249}
+[  104.3s] mul: restart 1 continuous done {"loss": 0.015026241829756957, "exact_without_snap": false}
+[  116.0s] mul: log polish raised the loss; reverted {"before": 8.573150890990477e-05, "after": 3970.335322064145}
+[  116.0s] mul: restart 2 continuous done {"loss": 8.573150890990477e-05, "exact_without_snap": false}
+[  138.6s] mul: restart 2 CEGIS round 0 {"ste_loss": 0.0001109236108264879, "exact": false}
+[  164.2s] mul: restart 2 CEGIS round 1 {"ste_loss": 4.575362907245296e-05, "exact": false}
+[  187.6s] mul: restart 2 CEGIS round 2 {"ste_loss": 8.516712019499166e-05, "exact": false}
+[  202.5s] mul: log polish raised the loss; reverted {"before": 1.8310930427010495e-05, "after": 630.0663616682139}
+[  202.5s] mul: restart 3 continuous done {"loss": 1.8310930427010495e-05, "exact_without_snap": false}
+[  225.5s] mul: restart 3 CEGIS round 0 {"ste_loss": 1.5326418198227003e-05, "exact": false}
+[  247.5s] mul: restart 3 CEGIS round 1 {"ste_loss": 2.8475132247337126e-05, "exact": false}

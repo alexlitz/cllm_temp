@@ -1,0 +1,8 @@
+/home/alexlitz/c4_wt/train-followups/c4_release/c4_min/train_from_random/train_rung1.py:328: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  return float(L)
+[   62.3s] divs: log polish raised the loss; reverted {"before": 2.6792457438930117e-32, "after": 0.012287647077933981}
+[   62.4s] divs: restart 0 continuous done {"loss": 2.6792457438930117e-32, "exact_without_snap": true}
+[   73.3s] divs: restart 0 CEGIS round 0 {"ste_loss": 0.0, "exact": true}
+[   73.3s] UNIT divs: exact=True restarts=1
+[   73.4s] STAGE1 DONE {"units": {"divs": true}}
