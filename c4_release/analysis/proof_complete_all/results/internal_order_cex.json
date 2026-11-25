@@ -1,0 +1,15 @@
+{
+ "weights": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+ "program": "div_below",
+ "row": 187,
+ "lane": 141,
+ "values": {
+  "csr": 1.430511474609375e-05,
+  "posfirst": 2.1457672119140625e-05
+ },
+ "grid_units": {
+  "csr": 15.0,
+  "posfirst": 22.5
+ },
+ "tokens_equal": true
+}

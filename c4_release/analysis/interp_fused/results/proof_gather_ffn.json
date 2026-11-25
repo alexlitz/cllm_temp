@@ -127,8 +127,8 @@
    "nnz_down": 1,
    "coo_vs_dense": {
     "bitwise": false,
-    "linf": 1.049041748046875e-05,
-    "rel": 9.66708526561888e-08
+    "linf": 2.288818359375e-05,
+    "rel": 2.1091823043661861e-07
    },
    "fused2launch_vs_dense": {
     "bitwise": false,
@@ -142,13 +142,13 @@
    },
    "fused2launch_vs_coo": {
     "bitwise": false,
-    "linf": 1.52587890625e-05,
-    "rel": 1.4061214415050927e-07
+    "linf": 2.288818359375e-05,
+    "rel": 2.1091817359319975e-07
    },
    "fusedfull_vs_coo": {
     "bitwise": false,
-    "linf": 1.52587890625e-05,
-    "rel": 1.4061214415050927e-07
+    "linf": 2.288818359375e-05,
+    "rel": 2.1091817359319975e-07
    },
    "fused2launch_deterministic": true,
    "fusedfull_deterministic": true,
@@ -284,7 +284,7 @@
  },
  "summary": {
   "failures": [],
-  "wall_s": 2.2,
+  "wall_s": 10.9,
   "device": "cuda:0",
   "all_ok": true
  }

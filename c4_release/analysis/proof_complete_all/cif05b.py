@@ -1,0 +1,599 @@
+"""CIF — certified interval forward of llmvm-qwen2.5-0.5b (stored v2 weights, never densified).
+
+Claim proved for one token stream tau = prompt + reference trace (see docs/PROOF_COMPLETE_ALL.md §2):
+
+  THEOREM (order invariance + per-trace step correctness).  Let F be the set of float32
+  executions of the stock Qwen2 forward on the stored weights described by assumptions
+  A1-A8 below (any summation order / tree / split-K / FMA or not / sparse or dense kernel /
+  KV cache or recompute / any chunking / lanes with masked padding / CUDA-graph replay of
+  the same ops).  If `certify(tau)` returns ok, then EVERY execution in F of the greedy
+  loop started on the prompt emits exactly tau's trace tokens (and its HALT).
+
+Proof structure: every value v that any execution in F computes for row t (prefix tau[:t+1])
+lies in the box [C - R, C + R] computed here (each op rule below is sound for every
+execution in F); the head boxes then force argmax = tau[t+1]; induction over t (the input
+at t+1 is tau[t+1] in every execution, by the previous step).
+
+Arithmetic model (A1-A8, checked by cif_impl_check.py for torch CPU and CUDA):
+  A1  sums  : any binary tree of fp32 additions of the terms (fused or separately rounded
+              products), each node rounded to nearest (or computed at >= fp32 precision and
+              rounded once); zero-weight terms (dense kernels) add exact zeros.  No TF32.
+  A2  mul/add/div of two values (RoPE, SiLU*up, residual add, RMS scale, mean): correctly
+              rounded fp32.  `mean` = fl(S/896) or fl(S*fl(1/896)) (both covered).
+  A3  rsqrt : relative error <= EPS_RS; exact (2^-k) on 4^k.
+  A4  exp   : exp(0) == 1 exactly; otherwise relative error <= EPS_EXP plus 2^-149 absolute;
+              softmax subtracts the computed max (or uses an online rescale whose factors are
+              exp(m_old - m_new) <= 1); the exponent argument may be formed as s*c - m*c
+              (c ~ log2 e) — covered by a 3u|s| slack.
+  A5  silu  : silu(x) == x exactly for x >= 32; silu(x) in [-2^-148, 0] for x <= -104;
+              otherwise relative error <= EPS_SILU plus 2^-149 absolute.
+  A6  rope  : inv_freq is the HF CPU table (1/(theta ** (arange(0,64,2)/64)) in fp32) on every
+              runner; angle = fl(pos * inv_freq); |cos/sin error| <= EPS_TRIG absolute.
+  A7  scores: q.k computed in any order, optionally with both q and k pre-multiplied by
+              fl(sqrt(1/8)) (lean runner / SDPA math), else times 1/8 (exact).
+  A8  masked keys contribute exactly 0 (mask = -inf); padding lanes never read (O3, PROVEN).
+
+Representation: per value a float64 center C and radius R >= 0.  R == 0 means "every
+execution in F computes exactly C" (C is then an fp32 number).
+"""
+from __future__ import annotations
+
+import math
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import scipy.sparse as sp
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "proof_05b_step"))
+import p05b_model as PM  # noqa: E402
+
+U = 2.0 ** -24
+U64 = 2.0 ** -53
+SUB = 2.0 ** -149          # smallest subnormal
+EPS_RS = 2.0 ** -22
+EPS_EXP = 2.0 ** -22
+EPS_SILU = 2.0 ** -20
+EPS_TRIG = 2.0 ** -22
+HARD_TINY = 2.0 ** -26
+THETA = 2.0 ** -100      # 'significant' magnitude threshold for the n_eff rounding counts     # total non-target softmax mass below which the target weight is exactly 1
+HID, NL, NH, NKV, HD = PM.HID, PM.NL, PM.NH, PM.NKV, PM.HD
+F32_MAX = float(np.finfo(np.float32).max)
+
+
+def gam(n):
+    n = np.asarray(n, dtype=np.float64)
+    return n * U / (1.0 - n * U)
+
+
+def up64(x):
+    """Outward slack for float64 evaluation of bounds (tiny, but keeps every bound sound)."""
+    return x * (1.0 + 8 * U64) + 1e-300
+
+
+def is_f32(x):
+    return np.asarray(x, np.float64) == np.asarray(x, np.float64).astype(np.float32).astype(np.float64)
+
+
+def san(C, R):
+    """Unknown (NaN/inf) values become the unbounded box: sound, and keeps NaN out of comparisons."""
+    bad = ~np.isfinite(C) | ~np.isfinite(R)
+    if bad.any():
+        C = np.where(bad, 0.0, C)
+        R = np.where(bad, np.inf, R)
+    return C, R
+
+
+def lsb_bits(x):
+    """For float64 x: (lsb exponent, significant bits); lsb=+inf / bits=0 for x == 0."""
+    x = np.asarray(x, np.float64)
+    m, e = np.frexp(np.abs(x))
+    M = (m * 2.0 ** 53).astype(np.int64)
+    low = M & -M
+    tz = np.where(M != 0, np.rint(np.log2(np.where(low > 0, low, 1).astype(np.float64))), 0).astype(np.int64)
+    lsb = np.where(x != 0, (e - 53 + tz).astype(np.float64), np.inf)
+    bits = np.where(x != 0, 53 - tz, 0)
+    return lsb, bits
+
+
+def f32_cell(v):
+    """Half-gaps below/above the fp32 number v (round-to-nearest cell is (v-lo, v+hi))."""
+    v32 = np.asarray(v, np.float32)
+    below = (v32.astype(np.float64) - np.nextafter(v32, np.float32(-np.inf)).astype(np.float64)) / 2
+    above = (np.nextafter(v32, np.float32(np.inf)).astype(np.float64) - v32.astype(np.float64)) / 2
+    return below, above
+
+
+def round_cell(lo, hi, slack=0.0):
+    """Result of ONE correctly rounded fp32 op whose exact real result lies in [lo, hi]
+    (lo/hi as computed in float64; `slack` bounds that float64 evaluation error)."""
+    lo = np.asarray(lo, np.float64)
+    hi = np.asarray(hi, np.float64)
+    lo = lo - np.abs(lo) * 4 * U64 - slack
+    hi = hi + np.abs(hi) * 4 * U64 + slack
+    mid = (lo + hi) / 2
+    v = np.clip(mid, -F32_MAX, F32_MAX).astype(np.float32).astype(np.float64)
+    b, a = f32_cell(v)
+    snap = (lo > v - b) & (hi < v + a)
+    lo2 = lo - np.abs(lo) * U - SUB
+    hi2 = hi + np.abs(hi) * U + SUB
+    C = np.where(snap, v, (lo2 + hi2) / 2)
+    R = np.where(snap, 0.0, up64((hi2 - lo2) / 2))
+    return C, R
+
+
+def recenter(C, R):
+    """Same set, simplest center: the coarsest dyadic inside [C-R, C+R] (0 if it is inside)."""
+    C = np.asarray(C, np.float64).copy()
+    R = np.asarray(R, np.float64).copy()
+    m = R > 0
+    if not m.any():
+        return C, R
+    c, r = C[m], R[m]
+    lo, hi = c - r, c + r
+    out = c.copy()
+    zero = (lo <= 0) & (hi >= 0)
+    out[zero] = 0.0
+    rest = ~zero
+    if rest.any():
+        a, b = np.minimum(np.abs(lo[rest]), np.abs(hi[rest])), np.maximum(np.abs(lo[rest]), np.abs(hi[rest]))
+        s = np.sign(c[rest])
+        g = np.floor(np.log2(b))          # coarsest grid 2^g with a multiple in [a, b]
+        best = np.full_like(a, np.nan)
+        for _ in range(80):
+            k = np.ceil(a / 2.0 ** g) * 2.0 ** g
+            ok = (k <= b) & np.isnan(best)
+            best[ok] = k[ok]
+            g = np.where(np.isnan(best), g - 1, g)
+            if not np.isnan(best).any():
+                break
+        best = np.where(np.isnan(best), np.abs(c[rest]), best)
+        out[rest] = s * best
+    newR = np.abs(c - out) + r
+    C[m] = out
+    R[m] = up64(newR)
+    return C, R
+
+
+def snap_reduce(P, lsbP, valid, starts, counts, A, B, n):
+    """Lemma SNAP for row sums sum_k P[:, k] (terms grouped by row: starts/counts, sorted).
+
+    P: exact term values (float64) of the CENTERS; lsbP: their lsb exponents; valid: term
+    exactly known & non-zero.  A = sum |P| per row (all terms), B = sum of the term
+    perturbation bounds (|w| r) per row, n = terms per row.
+    A term is GOOD if it is a multiple of 2^e, e = ceil(log2 A) - 24 (then every partial sum
+    of good terms is an fp32 number); all other terms + B are perturbations.  If every
+    non-zero good partial sum is >= 2^gg in magnitude (gg = min good lsb, or floor log2 of
+    the smallest good term when all good terms share a sign) and the total perturbation
+    (1+u)^(n+1)(bad + B) + 2n*2^-149 < 2^(gg-25) (strictly below every half-gap), then in
+    EVERY summation tree (fused or not) each node whose good-part is non-zero rounds back
+    to exactly that good-part, so the result is exactly sum(good) if that is non-zero, and
+    |result| <= (1+u)^n * perturbation otherwise.  Returns (ok, C, R) per row.
+    """
+    e = np.where(A > 0, np.ceil(np.log2(np.where(A > 0, A, 1.0))) - 24, np.inf)
+    e_rep = np.repeat(e, counts, axis=1)
+    good = valid & (lsbP >= e_rep)
+    goodsum = np.add.reduceat(np.where(good, P, 0.0), starts, axis=1)
+    bad = np.add.reduceat(np.where(good, 0.0, np.abs(P)), starts, axis=1)
+    g = np.minimum.reduceat(np.where(good, lsbP, np.inf), starts, axis=1)
+    ap = np.where(good, np.abs(P), np.inf)
+    pmin = np.minimum.reduceat(ap, starts, axis=1)
+    sg = np.where(good, np.sign(P), 0.0)
+    smax = np.maximum.reduceat(np.where(good, sg, -2.0), starts, axis=1)
+    smin = np.minimum.reduceat(np.where(good, sg, 2.0), starts, axis=1)
+    same = (smax == smin) & np.isfinite(pmin)
+    gg = np.where(same, np.maximum(g, np.floor(np.log2(np.where(np.isfinite(pmin), pmin, 1.0)))), g)
+    pert = up64((1 + U) ** (n + 1) * (bad + B) + 2 * n * SUB)
+    ok = np.isfinite(e) & np.isfinite(gg) & (gg - 25 >= -140)
+    thr = np.where(ok, 2.0 ** np.where(ok, gg - 25, 0.0), 0.0)
+    ok &= (pert < thr) & (np.abs(goodsum) <= 2.0 ** np.where(np.isfinite(e), e + 24, 0.0))
+    R = np.where(goodsum != 0, 0.0, up64(pert * (1 + U) ** n))
+    return ok, goodsum, R
+
+
+class Linear:
+    """y = W x, W the stored fp32 matrix [out, in]; snap-aware interval rule (lemma SNAP)."""
+
+    def __init__(self, idx, val, shape):
+        out_f, in_f = shape
+        rows, cols = idx // in_f, idx % in_f
+        o = np.lexsort((cols, rows))
+        self.rows, self.cols = rows[o].astype(np.int64), cols[o].astype(np.int64)
+        self.w = val[o].astype(np.float64)
+        self.shape = (out_f, in_f)
+        self.W = sp.csr_matrix((self.w, (self.rows, self.cols)), shape=shape)
+        self.A = sp.csr_matrix((np.abs(self.w), (self.rows, self.cols)), shape=shape)
+        self.n = np.bincount(self.rows, minlength=out_f).astype(np.float64)
+        self.Pat = sp.csr_matrix((np.ones(len(self.w)), (self.rows, self.cols)), shape=shape)
+        self.lsbw, self.bitsw = lsb_bits(self.w)
+        self.Ind = sp.csr_matrix((np.ones(len(self.w)), (np.arange(len(self.w)), self.rows)),
+                                 shape=(len(self.w), out_f))
+        self.nnz = len(self.w)
+        self.rnz, self.starts, self.counts = np.unique(self.rows, return_index=True, return_counts=True)
+
+    def __call__(self, C, R, stats=None):
+        T = C.shape[0]
+        out_f = self.shape[0]
+        Co = np.zeros((T, out_f))
+        Ro = np.zeros((T, out_f))
+        if self.nnz == 0:
+            return Co, Ro
+        C, R = recenter(C, R)
+        n = self.n[None, :]
+        tc = max(1, int(1.5e7 // self.nnz))
+        for s in range(0, T, tc):
+            c, r = C[s:s + tc], R[s:s + tc]
+            A = (self.A @ np.abs(c).T).T
+            B = (self.A @ r.T).T
+            gen_C = (self.W @ c.T).T
+            # rounding error <= sum over adding-nodes of min(u|node|, |smaller child|): nodes joining
+            # two subtrees that both hold a SIGNIFICANT term (|x| > THETA) are <= n_sig - 1, every
+            # other node errs by at most the (tiny) insignificant mass below it (<= n times)
+            sig = (np.abs(c) + r) > THETA
+            n_sig = (self.Pat @ sig.T.astype(np.float64)).T
+            tinym = (self.A @ np.where(sig, 0.0, np.abs(c) + r).T).T
+            gen_R = up64(B + gam(n_sig + 1) * (A + B) + 2 * n * U64 * A + n * tinym + 2 * n * SUB)
+            cs = c[:, self.cols]                                         # [tc, nnz]
+            lsbc, bitsc = lsb_bits(cs)
+            P = self.w[None, :] * cs                                     # exact in float64 when bits fit
+            valid = (cs != 0) & (bitsc + self.bitsw[None, :] <= 53)
+            ok, snapC, snapR = snap_reduce(P, self.lsbw[None, :] + lsbc, valid, self.starts, self.counts,
+                                           A[:, self.rnz], B[:, self.rnz], self.n[self.rnz][None, :])
+            zero_row = A == 0
+            zR = up64((1 + U) ** (n + 1) * B + 2 * n * SUB)
+            Cs = np.where(zero_row, 0.0, gen_C)
+            Rs = np.where(zero_row, zR, gen_R)
+            Cs[:, self.rnz] = np.where(ok, snapC, Cs[:, self.rnz])
+            Rs[:, self.rnz] = np.where(ok, snapR, Rs[:, self.rnz])
+            if stats is not None:
+                stats["snap"] = stats.get("snap", 0) + int(ok.sum())
+                stats["gen"] = stats.get("gen", 0) + int((~ok).sum() - zero_row[:, self.rnz].sum())
+            Co[s:s + tc], Ro[s:s + tc] = Cs, Rs
+        return Co, Ro
+
+
+def iv_add(C1, R1, C2, R2):
+    sl = 4 * U64 * (np.abs(C1) + R1 + np.abs(C2) + R2)
+    exact = (R1 == 0) & (R2 == 0) & is_f32(C1) & is_f32(C2)
+    # two fp32 numbers: their float64 sum is exact unless the exponent gap exceeds 29 bits,
+    # in which case the slack above still bounds it
+    return round_cell((C1 - R1) + (C2 - R2), (C1 + R1) + (C2 + R2), np.where(exact, sl * 0 + 2 * U64 * np.abs(C1 + C2), sl))
+
+
+def iv_mul(C1, R1, C2, R2):
+    a = [(C1 - R1) * (C2 - R2), (C1 - R1) * (C2 + R2), (C1 + R1) * (C2 - R2), (C1 + R1) * (C2 + R2)]
+    lo = np.minimum(np.minimum(a[0], a[1]), np.minimum(a[2], a[3]))
+    hi = np.maximum(np.maximum(a[0], a[1]), np.maximum(a[2], a[3]))
+    exact = (R1 == 0) & (R2 == 0) & is_f32(C1) & is_f32(C2)
+    lo = np.where(exact, C1 * C2, lo)                     # fp32 x fp32 is exact in float64
+    hi = np.where(exact, C1 * C2, hi)
+    sl = np.where(exact, 0.0, 6 * U64 * (np.abs(C1) + R1) * (np.abs(C2) + R2))
+    return round_cell(lo, hi, sl)
+
+
+def silu64(x):
+    return x / (1.0 + np.exp(-np.clip(x, -700, 700)))
+
+
+SILU_MIN_X = -1.2784645427610738
+
+
+def iv_silu(C, R):
+    lo, hi = C - R, C + R
+    flo, fhi = silu64(lo), silu64(hi)
+    rlo = np.where(hi <= SILU_MIN_X, fhi, np.where(lo >= SILU_MIN_X, flo, silu64(SILU_MIN_X)))
+    rhi = np.maximum(flo, fhi)
+    rlo = rlo - np.abs(rlo) * EPS_SILU - SUB
+    rhi = rhi + np.abs(rhi) * EPS_SILU + SUB
+    Co = (rlo + rhi) / 2
+    Ro = up64((rhi - rlo) / 2)
+    ident = lo >= 32                                   # A5: silu(x) == x exactly
+    Co = np.where(ident, C, Co)
+    Ro = np.where(ident, R, Ro)
+    neg = hi <= -104                                   # A5: |silu| <= 2^-148, <= 0
+    Co = np.where(neg, -2.0 ** -149, Co)
+    Ro = np.where(neg, 2.0 ** -149, Ro)
+    return Co, Ro
+
+
+def rmsnorm(C, R, w):
+    """y = w * fl(x * rsqrt(fl(mean(x^2)) + eps)); w = stored norm weight (fp32 vector)."""
+    T = C.shape[0]
+    C, R = recenter(C, R)
+    # sum of squares: SNAP lemma with terms x^2 (centers c^2, perturbation 2|c|r + r^2)
+    sq = C * C
+    lsb, bits = lsb_bits(C)
+    A = np.abs(sq).sum(1, keepdims=True)
+    pertterm = (2 * np.abs(C) * R + R * R)
+    Bp = pertterm.sum(1, keepdims=True)
+    n = np.array([[float(HID)]])
+    ok, gC, gR = snap_reduce(sq, 2 * lsb, (C != 0) & (bits <= 26), np.array([0]), np.array([HID]), A, Bp, n)
+    ok, gC, gR, A, Bp = ok[:, 0], gC[:, 0], gR[:, 0], A[:, 0], Bp[:, 0]
+    SC = np.where(ok, gC, A)
+    SR = np.where(ok, gR, up64(Bp + gam(HID + 1) * (A + Bp) + 2 * HID * SUB))
+    # A2: mean = fl(S/896), fl(S*fl32(1/896)) or fl(S*fl64(1/896)); union of the three
+    outs = [round_cell((SC - SR) / 896, (SC + SR) / 896)]
+    for k in (float(np.float32(1.0 / 896)), 1.0 / 896):
+        outs.append(round_cell((SC - SR) * k, (SC + SR) * k))
+    lo = np.minimum.reduce([c - r for c, r in outs])
+    hi = np.maximum.reduce([c + r for c, r in outs])
+    same = np.logical_and.reduce([(r == 0) & (c == outs[0][0]) for c, r in outs])
+    MC = np.where(same, outs[0][0], (lo + hi) / 2)
+    MR = np.where(same, 0.0, up64((hi - lo) / 2))
+    # + eps (correctly rounded add; eps = fl32(1e-6))
+    eps = float(np.float32(PM.EPS))
+    VC, VR = round_cell(MC - MR + eps, MC + MR + eps)
+    # rsqrt
+    lo, hi = VC - VR, VC + VR
+    pow4 = (VR == 0) & (VC > 0)
+    k = np.where(pow4, np.log2(np.where(VC > 0, VC, 1.0)) / 2, 0.5)
+    pow4 &= (k == np.round(k))
+    rlo = 1.0 / np.sqrt(np.maximum(hi, 1e-300)) * (1 - EPS_RS)
+    rhi = 1.0 / np.sqrt(np.maximum(lo, 1e-300)) * (1 + EPS_RS)
+    rC = np.where(pow4, 2.0 ** (-k), (rlo + rhi) / 2)
+    rR = np.where(pow4, 0.0, up64((rhi - rlo) / 2))
+    # x * r, then w * (.)
+    hC, hR = iv_mul(C, R, rC[:, None] + 0 * C, rR[:, None] + 0 * C)
+    wv = w[None, :] + 0 * C
+    return iv_mul(wv, np.zeros_like(wv), hC, hR)
+
+
+class CIF:
+    def __init__(self):
+        raw = PM._raw()
+        self.raw = raw
+        self.layers = []
+        for L in range(NL):
+            p = f"model.layers.{L}."
+            d = {}
+            for nm in ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj",
+                       "self_attn.o_proj", "mlp.gate_proj", "mlp.up_proj", "mlp.down_proj"):
+                d[nm.split(".")[1]] = Linear(*raw[p + nm + ".weight"])
+            for b in ("q_proj", "k_proj", "v_proj"):
+                assert len(raw[p + f"self_attn.{b}.bias"][0]) == 0
+            for nm, key in (("n1", "input_layernorm"), ("n2", "post_attention_layernorm")):
+                idx, val, shape = raw[p + key + ".weight"]
+                v = np.zeros(shape[0])
+                v[idx] = val
+                d[nm] = v
+            # active q-heads = non-zero o_proj column block
+            oc = d["o_proj"].cols
+            d["heads"] = sorted(set((oc // HD).tolist()))
+            self.layers.append(d)
+        idx, val, shape = raw["model.norm.weight"]
+        self.nf = np.zeros(shape[0])
+        self.nf[idx] = val
+        # reduced embedding / tied head (309 rows; generic rows identical: lemma V, PROVEN)
+        idx, val, (V, D) = raw["model.embed_tokens.weight"]
+        rows, cols = idx // D, idx % D
+        E = np.zeros((PM.NVM + 1, D))
+        sel = (rows >= PM.VBASE) & (rows < PM.VBASE + PM.NVM)
+        E[rows[sel] - PM.VBASE, cols[sel]] = val[sel]
+        E[PM.OTHER, cols[rows == 0]] = val[rows == 0]
+        self.E = E
+        r, c = np.nonzero(E)
+        self.head = Linear(r * D + c, E[r, c].astype(np.float32), E.shape)
+        self.inv_freq = self._hf_inv_freq()
+
+    @staticmethod
+    def _hf_inv_freq():
+        """A6: the HF CPU table, computed exactly as HF/fast_qwen05b do (torch, CPU, fp32)."""
+        import torch
+        t = 1.0 / (PM.THETA ** (torch.arange(0, HD, 2, dtype=torch.int64).to(torch.float) / HD))
+        assert t.dtype == torch.float32
+        return t.numpy().astype(np.float64)
+
+    def rope_tables(self, T):
+        pos = np.arange(T, dtype=np.float32)
+        ang = (pos[:, None] * self.inv_freq.astype(np.float32)[None, :]).astype(np.float32)  # fl(pos*inv)
+        ang = np.concatenate([ang, ang], 1).astype(np.float64)
+        return np.cos(ang), np.sin(ang)
+
+    @np.errstate(all='ignore')
+    def attention(self, L, d, Q, K, V, T, stats):
+        """Q: (C,R) [T, NH, HD] after RoPE; K: (C,R) [T, NKV, HD]; V: (C,R) [T, NKV, HD].
+
+        Scores are bounded RELATIVE to the best key j* (largest center): the softmax depends
+        only on the differences s_j - s_j*, and the query's radius enters a difference as
+        qr . |k_j* - k_j| (correlated), not as qr . (|k_j*| + |k_j|).  Rounding of each score
+        (any order, n_big significant terms) and the key radii are independent per score.
+        """
+        # unbounded rows (R = inf) become huge-but-finite so that a masked key (weight exactly 0)
+        # contributes 0 instead of 0*inf = NaN; an unmasked unbounded key still yields an
+        # unbounded output (sanitised by the caller)
+        cl = lambda a: np.clip(np.nan_to_num(a, nan=1e300, posinf=1e300, neginf=-1e300), -1e300, 1e300)
+        QC, QR = cl(Q[0]), cl(Q[1])
+        KC, KR = cl(K[0]), cl(K[1])
+        VC, VR = cl(V[0]), cl(V[1])
+        OC = np.zeros((T, NH * HD))
+        OR = np.zeros((T, NH * HD))
+        FR = (1 + EPS_EXP) ** (math.ceil(T / 16) + 1)   # A4: online-softmax key blocks >= 16
+        tq = max(1, int(2e6 // max(T, 1)))
+        info = dict(hard=0, soft=0, min_gap=np.inf)
+        ar = np.arange(T)
+        for h in d["heads"]:
+            g = h // (NH // NKV)
+            qc, qr = QC[:, h], QR[:, h]
+            kc, kr = KC[:, g], KR[:, g]
+            vc, vr = VC[:, g], VR[:, g]
+            vabs = np.abs(vc) + vr
+            ka = np.abs(kc) + kr
+            nk = (ka > THETA).sum(1)
+            qr_sig = float(qr.max()) > 0
+            for s in range(0, T, tq):
+                e_ = min(T, s + tq)
+                n_ = e_ - s
+                rows = np.arange(n_)
+                q_c, q_r = qc[s:e_], qr[s:e_]
+                qa = np.abs(q_c) + q_r
+                c = (q_c @ kc.T) / 8
+                nq = (qa > THETA).sum(1)
+                nbig = np.minimum(nq[:, None], nk[None, :])
+                # independent part of each score's radius: key radius x |q center|, rounding
+                ind = (np.abs(q_c) @ kr.T) / 8 + (5 * U + gam(nbig + 1)) * (qa @ ka.T) / 8
+                ind += HD * ((np.where(qa > THETA, 0.0, qa) @ ka.T) + (qa @ np.where(ka > THETA, 0.0, ka).T)) / 8
+                qkr = (q_r @ kr.T) / 8                                     # q radius x k radius
+                mask = ar[None, :] > (ar[s:e_])[:, None]
+                # a query that sees an unbounded score gets an unbounded output
+                badrow = (~mask & ~(np.isfinite(c) & np.isfinite(ind) & np.isfinite(qkr))).any(1)
+                c = np.where(np.isfinite(c), c, 0.0)
+                ind = np.where(np.isfinite(ind), ind, 0.0)
+                qkr = np.where(np.isfinite(qkr), qkr, 0.0)
+                cm = np.where(mask, -np.inf, c)
+                jstar = cm.argmax(1)
+                cst = c[rows, jstar]
+                Dc = cst[:, None] - c                                      # >= 0 by choice of j*
+                # correlated q-radius part sum_d qr_d |k_j*,d - k_j,d| (+ qr.kr of both keys).
+                # First an uncorrelated upper bound qr.(|k_j*|+kr_j*) + qr.(|k_j|+kr_j); the exact
+                # correlated term is computed only for pairs where the bound leaves < 80 nats.
+                Dr = ind[rows, jstar][:, None] + ind
+                if qr_sig:
+                    qka = (q_r @ ka.T) / 8
+                    unc = qka[rows, jstar][:, None] + qka
+                    need = (~mask) & ((Dc - Dr - unc - 3 * U * (np.abs(c) + np.abs(cst)[:, None] + Dr + unc)) < 80.0)
+                    need[rows, jstar] = False
+                    Dr = Dr + unc
+                    ri, ji = np.nonzero(need)
+                    for p0 in range(0, len(ri), 200000):
+                        r_, j_ = ri[p0:p0 + 200000], ji[p0:p0 + 200000]
+                        corr = (q_r[r_] * np.abs(kc[jstar[r_]] - kc[j_])).sum(1) / 8
+                        Dr[r_, j_] = ind[r_, jstar[r_]] + ind[r_, j_] + corr + qkr[r_, jstar[r_]] + qkr[r_, j_]
+                Dr = up64(Dr)
+                sl = 3 * U * (np.abs(c) + np.abs(cst)[:, None] + Dr)       # exponent-argument formation
+                lowD = np.where(mask, np.inf, Dc - Dr - sl)                # s_j* - s_j >= lowD (every execution)
+                lowD[rows, jstar] = np.inf
+                tiny = np.where(np.isinf(lowD), 0.0, np.minimum(1.0, (1 + EPS_EXP) * np.exp(-np.maximum(lowD, -50.0)) + SUB))
+                mass = tiny.sum(1)
+                hard = (mass < HARD_TINY) & (lowD.min(1) > 0)
+                info["hard"] += int(hard.sum())
+                info["soft"] += int((~hard).sum())
+                if hard.any():
+                    info["min_gap"] = min(info["min_gap"], float(lowD[hard].min()))
+                if os.environ.get("CIF_DEBUG_ROW") and s <= int(os.environ["CIF_DEBUG_ROW"]) < e_ and L == int(os.environ.get("CIF_DEBUG_L", -1)):
+                    rr = int(os.environ["CIF_DEBUG_ROW"]) - s
+                    o = np.argsort(lowD[rr])[:3]
+                    print(f"DEBUG L{L} h{h} row {rr + s}: j*={jstar[rr]} mass={mass[rr]:.3g} hard={hard[rr]} "
+                          f"closest {list(zip(o.tolist(), lowD[rr][o].tolist(), Dc[rr][o].tolist(), Dr[rr][o].tolist()))}", flush=True)
+                # hard rows (see module doc): numerator = 1*v* + tiny terms; denominator exactly 1
+                pn = up64(FR * (1 + U) ** (T + 1) * (tiny @ vabs) + (T + 2) * SUB)
+                vstar_c, vstar_r = vc[jstar], vr[jstar]
+                cb, ca = f32_cell(vstar_c)
+                snapv = (vstar_r == 0) & (vstar_c != 0) & (pn < np.minimum(cb, ca))
+                zerov = (vstar_r == 0) & (vstar_c == 0)
+                genR = up64(vstar_r + pn + gam(T + 1) * (np.abs(vstar_c) + vstar_r + pn) + SUB)
+                hC = vstar_c.copy()
+                hR = np.where(snapv, 0.0, np.where(zerov, pn, genR))
+                if (~hard).any():
+                    idx = np.nonzero(~hard)[0]
+                    m_s = mask[idx]
+                    Dc_s, Dr_s, sl_s = Dc[idx], Dr[idx], sl[idx]
+                    js = jstar[idx]
+                    # ratios r_j = e_j / e_j* in [rl, rh]; r_j* = 1 (both exps carry A4 error)
+                    up_ = np.minimum(-Dc_s + Dr_s + sl_s, 60.0)
+                    lo_ = -Dc_s - Dr_s - sl_s
+                    big = np.exp(np.maximum(0.0, np.where(m_s, 0.0, up_)).max(1, keepdims=True))   # e_j*'s scale floor
+                    rl = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_, -745)) / FR ** 2 * (1 - EPS_EXP) ** 2 - SUB * big))
+                    rh = np.where(m_s, 0.0, np.exp(up_) * FR ** 2 * (1 + EPS_EXP) ** 2 + SUB * big)
+                    rl[np.arange(len(idx)), js] = 1.0
+                    rh[np.arange(len(idx)), js] = 1.0
+                    Sl, Sh = rl.sum(1, keepdims=True), rh.sum(1, keepdims=True)
+                    n_t = (~m_s).sum(1, keepdims=True)
+                    pl = rl / np.maximum(rl + (Sh - rh), 1e-300) * (1 - gam(n_t + 3))
+                    ph = np.minimum(1.0, rh / np.maximum(rh + (Sl - rl), 1e-300) * (1 + gam(n_t + 3)))
+                    pl = np.where(m_s, 0.0, np.maximum(pl, 0.0))
+                    ph = np.where(m_s, 0.0, ph)
+                    # rows whose unmasked scores are all EXACTLY equal: e_j = exp(0) = 1 exactly (A4)
+                    cc_s, ind_s = c[idx], ind[idx]
+                    cmax = np.where(m_s, -np.inf, cc_s).max(1, keepdims=True)
+                    cmin = np.where(m_s, np.inf, cc_s).min(1, keepdims=True)
+                    exact_sc = (np.where(m_s, 0.0, ind_s).max(1, keepdims=True) == 0) & (q_r[idx].max(1, keepdims=True) == 0)
+                    eq = ((cmax == cmin) & exact_sc)[:, 0]
+                    if eq.any():
+                        nn = n_t[eq].astype(np.float64)
+                        pl[eq] = np.where(m_s[eq], 0.0, (1.0 / nn) * (1 - 2 * U))
+                        ph[eq] = np.where(m_s[eq], 0.0, (1.0 / nn) * (1 + 2 * U))
+                    pc, pr = (pl + ph) / 2, (ph - pl) / 2
+                    a_ = vc[js]
+                    dev = pc @ vc - pc.sum(1, keepdims=True) * a_
+                    devr = pr @ np.abs(vc) + pr.sum(1, keepdims=True) * np.abs(a_)
+                    if pr.shape[0] * vc.shape[0] * HD < 4e7:
+                        devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
+                    hC[idx] = a_ + dev
+                    hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
+                hR = np.where(badrow[:, None], np.inf, hR)
+                OC[s:e_, h * HD:(h + 1) * HD] = hC
+                OR[s:e_, h * HD:(h + 1) * HD] = hR
+        stats[f"attn{L}"] = info
+        return OC, OR
+
+    def forward(self, ids, log=None, record=None):
+        """ids: list of ORIGINAL token ids (one stream).  Returns head-logit boxes [T, 309]."""
+        T = len(ids)
+        red = np.array([PM.to_reduced(t) for t in ids])
+        C = self.E[red].copy()
+        R = np.zeros_like(C)
+        cos, sin = self.rope_tables(T)
+        stats = {}
+        for L, d in enumerate(self.layers):
+            if record is not None:
+                record[("pre", L)] = (C.copy(), R.copy())
+            hC, hR = san(*rmsnorm(C, R, d["n1"]))
+            if d["heads"]:
+                qC, qR = d["q_proj"](hC, hR, stats)
+                kC, kR = d["k_proj"](hC, hR, stats)
+                vC, vR = d["v_proj"](hC, hR, stats)
+                qC, qR = qC.reshape(T, NH, HD), qR.reshape(T, NH, HD)
+                kC, kR = kC.reshape(T, NKV, HD), kR.reshape(T, NKV, HD)
+                vC, vR = vC.reshape(T, NKV, HD), vR.reshape(T, NKV, HD)
+                cC, sC = cos[:, None, :], sin[:, None, :]
+                tr = EPS_TRIG
+
+                def rope(xC, xR):
+                    rC = np.concatenate([-xC[..., HD // 2:], xC[..., :HD // 2]], -1)
+                    rR = np.concatenate([xR[..., HD // 2:], xR[..., :HD // 2]], -1)
+                    aC, aR = iv_mul(xC, xR, cC + 0 * xC, tr + 0 * xC)
+                    bC, bR = iv_mul(rC, rR, sC + 0 * xC, tr + 0 * xC)
+                    return iv_add(aC, aR, bC, bR)
+
+                qC, qR = san(*rope(qC, qR))
+                kC, kR = san(*rope(kC, kR))
+                aC, aR = san(*self.attention(L, d, (qC, qR), (kC, kR), (vC, vR), T, stats))
+                oC, oR = d["o_proj"](aC, aR, stats)
+                C, R = san(*iv_add(C, R, oC, oR))
+            hC, hR = san(*rmsnorm(C, R, d["n2"]))
+            gC, gR = d["gate_proj"](hC, hR, stats)
+            uC, uR = d["up_proj"](hC, hR, stats)
+            sC_, sR_ = san(*iv_silu(*san(gC, gR)))
+            mC, mR = san(*iv_mul(sC_, sR_, uC, uR))
+            dC, dR = d["down_proj"](mC, mR, stats)
+            C, R = san(*iv_add(C, R, dC, dR))
+            if os.environ.get("CIF_TRACE_ROW"):
+                tr_ = int(os.environ["CIF_TRACE_ROW"])
+                ln = int(np.argmax(R[tr_]))
+                print(f"TRACE L{L} row {tr_}: max R {R[tr_].max():.3g} at lane {ln} (C {C[tr_, ln]:.6g}); "
+                      f"attn-out max R {float(oR[tr_].max()) if d['heads'] else 0:.3g}; ffn-out max R {float(dR[tr_].max()):.3g}; "
+                      f"gate-in-transition units {int(((gC[tr_] - gR[tr_] < 32) & (gC[tr_] + gR[tr_] > -104) & (gR[tr_] > 0)).sum())}", flush=True)
+            if log is not None:
+                log(f"L{L}: nan C/R {int(np.isnan(C).sum())}/{int(np.isnan(R).sum())} inf R {int(np.isinf(R).sum())} attn-nan {int(np.isnan(oR).sum()) if d['heads'] else 0} resid max R {float(np.nanmax(R)):.3g}  exact rows {(R.max(1) == 0).sum()}/{T}  "
+                    f"attn {stats.get(f'attn{L}')}  linear snap/gen {stats.get('snap', 0)}/{stats.get('gen', 0)}")
+        hC, hR = san(*rmsnorm(C, R, self.nf))
+        lC, lR = san(*self.head(hC, hR, stats))
+        return lC, lR, stats
+
+
+def certify(cif, ids, npr, log=None):
+    """Check every prediction position npr-1 .. len-2: lower(target) > upper(any other)."""
+    lC, lR, stats = cif.forward(ids, log=log)
+    tgt = np.array([PM.to_reduced(t) for t in ids[npr:]])
+    rows = np.arange(npr - 1, len(ids) - 1)
+    lo = lC[rows, tgt] - lR[rows, tgt]
+    up = lC[rows] + lR[rows]
+    up[np.arange(len(rows)), tgt] = -np.inf
+    other = up.max(1)
+    margin = lo - other
+    bad = np.nonzero(~(margin > 0))[0]
+    return dict(positions=len(rows), bad=bad.tolist(), n_bad=int(len(bad)),
+                min_margin=float(margin.min()) if len(margin) else None,
+                max_head_radius=float(lR[rows].max()) if len(rows) else None, stats=stats)

@@ -191,6 +191,7 @@ def run_io(machine, instrs, code, mem0, sp0, stdin, B, K, device, mode, max_step
                 post = (tuple(int(v) for v in regs), newm)
                 rec["io_ok"] = True
                 rec["io_op"] = int(code[pre[0]][0])
+                rec["stdout_after"] = len(ex.stdout)       # executor stdout after this I/O
             except Exception as e:        # not at an I/O op etc.: stop here
                 rec["io_ok"] = False
                 rec["io_error"] = str(e)[:120]
@@ -226,6 +227,8 @@ def run_io(machine, instrs, code, mem0, sp0, stdin, B, K, device, mode, max_step
     progs = {p["owner"]: p for p in rep["programs"]}
     # ---- acceptance in program order
     accepted, io_steps, stop = 0, 0, None
+    ok_len = 0                  # stdout produced by ACCEPTED I/O steps only (the executor
+    #                             ran every draft I/O step while packing, before acceptance)
     for r in meta:
         j, n = r["stretch"], r["steps"]
         if not r["c0"]:
@@ -261,6 +264,7 @@ def run_io(machine, instrs, code, mem0, sp0, stdin, B, K, device, mode, max_step
             break
         accepted += 1
         io_steps += 1
+        ok_len = r["stdout_after"]
     wall = time.perf_counter() - t0
     res = dict(machine=machine, device=device, mode=mode, B=B, K=K, stretches=len(meta),
                io_steps_accepted=io_steps, accepted=accepted, stopped=stop,
@@ -269,8 +273,10 @@ def run_io(machine, instrs, code, mem0, sp0, stdin, B, K, device, mode, max_step
                t_draft_s=t_draft, t_pack_s=t_pack, t_executor_s=t_exec, t_lanes_build_s=t_lanes,
                t_verify_s=t_verify, t_run_s=tm["run"], wall_s=wall,
                accepted_per_s_e2e=accepted / wall, graph_captured=lanes.graph is not None,
-               stdout_executor_equals_draft=(bytes(ex.stdout) == draft_stdout))
-    return res, bytes(ex.stdout)
+               stdout_executor_equals_draft=(bytes(ex.stdout) == draft_stdout),
+               stdout_unaccepted_bytes_dropped=len(ex.stdout) - ok_len)
+    # only the output of accepted I/O steps is returned (proof_ca_verify/pipeline/io_stdout_cex.py)
+    return res, bytes(ex.stdout[:ok_len])
 
 
 SRCS = {   # analysis/status_map/selfhost_pkg.py

@@ -1,0 +1,27 @@
+{
+ "op": "shl",
+ "byte": 3,
+ "contexts": [
+  {
+   "context": 0,
+   "row": 96,
+   "own": 0,
+   "eta": 0.015361080102245088,
+   "sens_max": 8.000000053252373,
+   "min_margin": 6510864.0,
+   "max_box_violation": -0.001,
+   "bad": []
+  },
+  {
+   "context": 1,
+   "row": 96,
+   "own": 0,
+   "eta": 0.015361080102245088,
+   "sens_max": 8.000000053252373,
+   "min_margin": 6510864.0,
+   "max_box_violation": -0.001,
+   "bad": []
+  }
+ ],
+ "up_units": 32
+}

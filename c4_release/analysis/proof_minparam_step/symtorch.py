@@ -62,6 +62,16 @@ class Ctx:
         self._fresh += 1
         return z3.Int(f"{stem}!{self._fresh}")
 
+    def memo_fresh(self, key, make):
+        """Fresh symbol(s) for a value that is a FUNCTION of ``key`` (e.g. floor(base/d),
+        the 16-bit halves of a 32-bit term): re-executing the same producer on another
+        explored path reuses the symbol and its defining assumptions instead of adding
+        a new copy to the shared solver (sound: equal keys denote equal values)."""
+        memo = self.__dict__.setdefault("_memo", {})
+        if key not in memo:
+            memo[key] = make()
+        return memo[key]
+
     def valid(self, phi) -> bool:
         """phi holds in every model of the assumptions (+ path condition)."""
         phi = z3.simplify(phi)
@@ -316,8 +326,13 @@ class SymT:
         d = 1 << (-self.j)
         if self.is_concrete():
             return SymT(_const(self.base) // d, 0, checked=True)
-        f = CTX.fresh("fl")
-        CTX.assume(d * f <= self.base, self.base < d * f + d)   # f == floor(base/d)
+        base = self.base
+
+        def make():
+            f = CTX.fresh("fl")
+            CTX.assume(d * f <= base, base < d * f + d)   # f == floor(base/d)
+            return f
+        f = CTX.memo_fresh(("fl", base.sexpr(), d), make)
         return SymT(f, 0, what="floor")
 
     def round(self):
@@ -423,6 +438,7 @@ F_XOR = z3.Function("F_XOR", _I, _I, _I)
 
 
 class Fork:
+    history: list = []
     decisions: list = []
     idx: int = 0
 
@@ -430,10 +446,15 @@ class Fork:
 def decide(cond) -> bool:
     """Path-forking truth value of a symbolic condition (reference side)."""
     cond = z3.simplify(cond)
-    if CTX.valid(cond):
-        return True
-    if CTX.valid(z3.Not(cond)):
-        return False
+    # a solver 'unknown' here only means the branch is not decided by the
+    # assumptions: forking (exploring both sides) is sound either way.
+    try:
+        if CTX.valid(cond):
+            return True
+        if CTX.valid(z3.Not(cond)):
+            return False
+    except RuntimeError:
+        CTX.__dict__["n_unknown_forks"] = CTX.__dict__.get("n_unknown_forks", 0) + 1
     if Fork.idx < len(Fork.decisions):
         d = Fork.decisions[Fork.idx]
     else:
@@ -447,6 +468,7 @@ def decide(cond) -> bool:
 def explore(fn):
     """Run ``fn`` once per feasible path; returns [(path_condition, result)]."""
     results = []
+    Fork.history = []                # decision vector of each returned path (same order)
     work = [[]]
     while work:
         dec = work.pop()
@@ -455,6 +477,7 @@ def explore(fn):
         CTX.path = []
         out = fn()
         results.append((list(CTX.path), out))
+        Fork.history.append(tuple(Fork.decisions[:Fork.idx]))
         for i in range(len(dec), len(Fork.decisions)):
             work.append(Fork.decisions[:i] + [False])
     CTX.path = []

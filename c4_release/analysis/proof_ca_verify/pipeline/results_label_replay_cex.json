@@ -1,0 +1,74 @@
+{
+ "program": "int g; int main() { int i; int s; g = 7; s = 0; i = 0; while (i < 40) { s = s + g; i = i + 1; } return s; }",
+ "K": 16,
+ "B": 4,
+ "SBK": 48,
+ "serial_steps": 987,
+ "serial_halted": true,
+ "honest_chunks": 21,
+ "replay_chunks": 22,
+ "runs": {
+  "shipped_serial": {
+   "accepted": 1035,
+   "stopped": {
+    "chunk": 20,
+    "why": "halted_verified"
+   },
+   "final_state": [
+    47,
+    280,
+    4194280,
+    4194288
+   ],
+   "accepted_stream_first_diff": 48,
+   "ACCEPTS_NON_SERIAL_STREAM": true
+  },
+  "shipped_python": {
+   "accepted": 1008,
+   "stopped": null,
+   "accepted_stream_first_diff": 48,
+   "ACCEPTS_NON_SERIAL_STREAM": true
+  },
+  "shipped_native": {
+   "accepted": 987,
+   "stopped": {
+    "chunk": 20,
+    "why": "halted_verified"
+   },
+   "accepted_stream_first_diff": null,
+   "ACCEPTS_NON_SERIAL_STREAM": false
+  },
+  "fixed_serial": {
+   "accepted": 48,
+   "stopped": {
+    "chunk": 1,
+    "why": "C0_boot",
+    "chunk_prefix": 0,
+    "chunk_steps": 49
+   },
+   "final_state": null,
+   "accepted_stream_first_diff": null,
+   "ACCEPTS_NON_SERIAL_STREAM": false
+  },
+  "fixed_python": {
+   "accepted": 48,
+   "stopped": {
+    "chunk": 1,
+    "why": "C0_boot",
+    "chunk_prefix": 0,
+    "chunk_steps": 49
+   },
+   "accepted_stream_first_diff": null,
+   "ACCEPTS_NON_SERIAL_STREAM": false
+  },
+  "fixed_native": {
+   "accepted": 987,
+   "stopped": {
+    "chunk": 20,
+    "why": "halted_verified"
+   },
+   "accepted_stream_first_diff": null,
+   "ACCEPTS_NON_SERIAL_STREAM": false
+  }
+ }
+}
