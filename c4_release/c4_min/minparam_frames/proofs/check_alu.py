@@ -879,6 +879,9 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
             extra = list(extra) + [z3.Or(x == 0, x == 1) for x in xa + xb]
         targets = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
         targets += ["STORE", "HALT_NEXT"] + (["BP4_lo", "BP4_hi"] if fp32 else [])
+        if IO_MODE[0]:
+            targets += ["PRT", "REQ"] + [f"NB_STK_{k}" for k in range(4)]
+        targets = [l for l in targets if l in spec.lanes]
         u1, _ = S.slice_units(spec, targets, stop=set(lv1) | ({"Q0"} if not fp32 else set()))
         model = S.Z3Model(spec, u1, inp1, abstract_prod=True)
         ex = list(extra) + prod_defs(model, div, extra)
