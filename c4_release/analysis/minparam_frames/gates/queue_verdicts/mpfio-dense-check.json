@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-dense-check",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64+fp32 I/O builds (neural and tool, commit 50505774): fast evaluator == dense evaluator (bit-identical residuals, argmax at every position) on the 12 asm I/O contexts incl. generated frames",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-50505774/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.io_dense_check",
+ "threads": 1,
+ "timeout_s": 1800,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "I/O builds fp64+fp32 x neural+tool: fast == dense (bit-identical residuals and argmax at every position) on 12 asm I/O contexts",
+ "exit": 0,
+ "wall_s": 51.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-dense-check.log",
+ "finished": "2026-11-25 02:16:11"
+}

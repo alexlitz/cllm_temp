@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp64-neural-heads",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64 I/O build (neural, build 74cb0371): all 55 heads select exactly one row on their family domains (incl. the input-start head up to 8388608 input rows and byte-memory heads)",
+ "method": "EXH",
+ "domain": "all distances per family; byte pairs per content term",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-3c6b8f52/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_heads.py --kind fp64 --io neural",
+ "threads": 1,
+ "timeout_s": 1200,
+ "mem_gb": 5,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 io-neural: all 55 heads select exactly one row (weights exactly 1/0; underflow U=747.7); families {'marker': [(32768.0, 1024.0)], 'gather_byte': [(8192.0, 32.0)], 'gather_flag': [(8192.0, 32.0)], 'prog_byte': [(4096.0, 128.0)], 'prog_op': [(4096.0, 128.0)], 'instart': [(4294967296.0, 128.0)], 'fetch': [(4096.0, 0.0)], 'emit': [(8192.0, 32.0)], 'memory': [(1099511627776.0, 32.0)]}; content heads exact on all 256x256 byte-term pairs, mismatch logit <= -T/2; memory latest-wins horizon 17179869",
+ "exit": 0,
+ "wall_s": 10.4,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp64-neural-heads.log",
+ "finished": "2026-11-25 02:25:40"
+}

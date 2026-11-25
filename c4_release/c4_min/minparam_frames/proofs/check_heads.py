@@ -37,7 +37,11 @@ from c4_min.minparam_frames.core import Head  # noqa: E402
 FAMILY = dict(marker=dict(dmax=8, gap=1), gather_byte=dict(dmax=34, gap=35),
               gather_flag=dict(dmax=34, gap=35), prog_byte=dict(dmax=6, gap=8),
               prog_op=dict(dmax=6, gap=8), emit=dict(dmax=34, gap=35),
-              fetch=dict(dmax=None, gap=None), memory=dict(dmax=None, gap=35))
+              fetch=dict(dmax=None, gap=None), memory=dict(dmax=None, gap=35),
+              # I/O builds: input row -> last program-entry row (role (MIN,7)); entries recur
+              # every 8 rows; dmax = the stated input-section limit
+              instart=dict(dmax=None, gap=8))
+INSTART_DMAX = dict(fp64=2 ** 23, fp32=2 ** 21)
 
 
 def underflow(dt):
@@ -50,18 +54,21 @@ def underflow(dt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", default="fp64")
+    ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     else:
         from c4_min.minparam_frames import fp32 as M
-    spec = M.build()
+    spec = M.build(io=args.io) if args.io else M.build()
     dt = spec.dtype
     U = underflow(dt)
     fails, rep = [], {}
     heads = [h for L in spec.sub[0::2] for h in L]
     for h in heads:
-        fam = FAMILY[h.role]
+        fam = dict(FAMILY[h.role])
+        if h.role == "instart":
+            fam["dmax"] = INSTART_DMAX[args.kind]
         rho = dt(h.rho)
         if h.support == "flag":
             T = dt(h.q[0][1])
@@ -70,8 +77,11 @@ def main():
             T = dt(h.q[-1][1])
         # (1) target vs sink: exp(-(T/2 - rho*d)) == 0 for all target distances
         if fam["dmax"] is not None:
-            d = np.arange(fam["dmax"] + 1, dtype=dt)
-            lt = T / 2 - rho * d
+            d = np.arange(fam["dmax"] + 1, dtype=np.float64)
+            lt = (np.float64(T) / 2 - np.float64(rho) * d)
+            if dt == np.float32:     # the hit logit is rounded to float32: worst case below
+                lt = lt - 2 * np.spacing(np.float32(T / 2)).astype(np.float64)
+            lt = lt.astype(dt)
             if not np.all(np.exp(-lt) == 0):
                 fails.append((h.name, "sink", float(lt.min())))
             # (2) older matching rows trail by >= gap rows
@@ -125,7 +135,7 @@ def main():
         print("PROOF_RESULT: REFUTED", fails[:5])
         return 1
     fams = {k: sorted(set(v)) for k, v in rep.items()}
-    print(f"PROOF_RESULT: PROVEN {args.kind}: all {len(heads)} heads select exactly one row "
+    print(f"PROOF_RESULT: PROVEN {args.kind}{' io-' + args.io if args.io else ''}: all {len(heads)} heads select exactly one row "
           f"(weights exactly 1/0; underflow U={U:.1f}); families {fams}; content heads exact on all "
           f"256x256 byte-term pairs, mismatch logit <= -T/2; memory latest-wins horizon "
           f"{horizon} rows (~{horizon // 35} frames), rounded hit margin {margin:.0f}")

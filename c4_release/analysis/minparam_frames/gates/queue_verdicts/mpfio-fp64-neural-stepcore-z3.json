@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp64-neural-stepcore-z3",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64 I/O build (neural, build 74cb0371): for each of the 36 wired opcodes (30 + LC SC PRTF READ OPEN CLOS) the step-row cells give the reference next frame (byte-coherent memory: STK' byte-wise own-store override, 16 byte-read queries) for ALL 32-bit inputs and read bytes; byte-memory key cells exact; float exactness on live cells; negative controls refuted; DIV/MOD given mpframes-fp64-recip-bound (same reciprocal cells)",
+ "method": "Z3",
+ "domain": "all 2^32 register/immediate values, all read bytes, per opcode",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-3c6b8f52/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_alu.py --kind fp64 --io neural --timeout 600 --negative",
+ "threads": 1,
+ "timeout_s": 5400,
+ "mem_gb": 5,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "NO_RESULT_LINE",
+ "detail": "",
+ "exit": 1,
+ "wall_s": 218.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp64-neural-stepcore-z3.log",
+ "finished": "2026-11-25 03:06:51"
+}

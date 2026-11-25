@@ -23,7 +23,14 @@ ROUND_C64 = 1.5 * 2.0 ** 52
 
 OPS = dict(LEA=0, IMM=1, JMP=2, JSR=3, BZ=4, BNZ=5, ENT=6, ADJ=7, LEV=8, LI=9, LC=10, SI=11,
            SC=12, PSH=13, OR=14, XOR=15, AND=16, EQ=17, NE=18, LT=19, GT=20, LE=21, GE=22,
-           SHL=23, SHR=24, ADD=25, SUB=26, MUL=27, DIV=28, MOD=29, HALT=38, NOP=39)
+           SHL=23, SHR=24, ADD=25, SUB=26, MUL=27, DIV=28, MOD=29, OPEN=30, READ=31, CLOS=32,
+           PRTF=33, HALT=38, NOP=39)
+IO_KEEP = ["PRTF", "READ", "OPEN", "CLOS"]          # registers as NOP (I/O builds)
+
+
+def io_flags(mode):
+    """(output ops, request ops) of the 0.5B I/O protocol."""
+    return (["PRTF"], ["READ"]) if mode == "neural" else ([], ["OPEN", "READ", "CLOS", "PRTF"])
 BIN = ["OR", "XOR", "AND", "EQ", "NE", "LT", "GT", "LE", "GE", "SHL", "SHR", "ADD", "SUB",
        "MUL", "DIV", "MOD"]
 
@@ -46,26 +53,54 @@ def ln_pwl_slopes(f0=-60.0):
     return f0, s
 
 
-def build(verbose=False) -> Spec:
-    s = Spec(np.float64, C.VOCAB, ROUND_C64)
+def build(verbose=False, io=None) -> Spec:
+    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory)."""
+    s = Spec(np.float64, C.VOCAB_IO if io else C.VOCAB, ROUND_C64)
     c = Cells(s)
     H = F.HEADS64
-    F.build_frame_front(c, H)
+    F.build_frame_front(c, H, io)
     st = True
     # ------------------------------------------------ previous-frame words --
     W = {}
     for r in C.REGS:
         W[r] = word_of_bytes(c, [f"G{r}_b{j}" for j in range(4)], f"W_{r}")
-    word_of_bytes(c, [f"GV_b{j}" for j in range(4)], "W_GV", step=False)
+    if not io:
+        word_of_bytes(c, [f"GV_b{j}" for j in range(4)], "W_GV", step=False)
     # ------------------------------------------------------------- fetch --
     F.fetch(c, H, [f"GPC_b{j}" for j in range(4)], None)
     word_of_bytes(c, [f"IMM_b{j}" for j in range(4)], "IMM")
     # ------------------------------------------------------- memory reads --
     # LI: mem[AX]; LEV: mem[BP], mem[BP+4]
-    F.mem_read(c, H, [f"GAX_b{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_AX", 1.0)]], "qax")
-    F.mem_read(c, H, [f"GBP_b{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_BP", 1.0)]], "qbp")
-    c.bytes_of([("W_BP", 1.0)], [f"BP4_b{j}" for j in range(4)], xb=4.0, role="bytes", step=st)
-    F.mem_read(c, H, [f"BP4_b{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_BP4", 1.0)]], "qbp4")
+    if io:
+        F.io_key_flags(c, H)
+        word_of_bytes(c, [f"GA_b{j}" for j in range(4)], "W_FA", step=False)
+        c.gate([("KF", 1.0)], 0, [("W_FA", 1.0), ("JOFF", 1.0)], 0, [("MKW", 1.0)], role="keyword")
+        c.gate([("INROW", 1.0)], 0, [("IA", 1.0)], 0, [("MKW", 1.0)], role="keyword")
+        c.bytes_of([("MKW", 1.0)], [f"MK_b{j}" for j in range(4)], role="bytes")
+        for j in range(4):
+            c.prod([(f"MK_b{j}", 1.0)], 0, [(f"MK_b{j}", 1.0)], 0, [(f"MK_sq{j}", 1.0)], role="square")
+
+        def read_word(word, first_bytes, tag, out, base=0):
+            rb = []
+            for k in range(4):
+                if k == 0 and first_bytes:
+                    qb = first_bytes
+                else:
+                    qb = [f"Q{tag}{k}_b{j}" for j in range(4)]
+                    c.bytes_of([(word, 1.0)], qb, xb=float(base + k), role="bytes", step=st)
+                F.mem_read_byte(c, H, qb, f"RB_{tag}_{k}", f"q{tag}{k}")
+                rb.append(f"RB_{tag}_{k}")
+            word_of_bytes(c, rb, out)
+
+        read_word("W_AX", [f"GAX_b{j}" for j in range(4)], "AX", "RD_AX")
+        read_word("W_BP", [f"GBP_b{j}" for j in range(4)], "BP", "RD_BP")
+        c.bytes_of([("W_BP", 1.0)], [f"BP4_b{j}" for j in range(4)], xb=4.0, role="bytes", step=st)
+        read_word("W_BP", [f"BP4_b{j}" for j in range(4)], "BP4", "RD_BP4", base=4)
+    else:
+        F.mem_read(c, H, [f"GAX_b{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_AX", 1.0)]], "qax")
+        F.mem_read(c, H, [f"GBP_b{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_BP", 1.0)]], "qbp")
+        c.bytes_of([("W_BP", 1.0)], [f"BP4_b{j}" for j in range(4)], xb=4.0, role="bytes", step=st)
+        F.mem_read(c, H, [f"BP4_b{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_BP4", 1.0)]], "qbp4")
     A, B = "W_STK", "W_AX"          # binary ops: left = stack top, right = AX
     # ------------------------------------------------------- bit explosion --
     for v, tag in ((A, "a"), (B, "b")):
@@ -152,6 +187,12 @@ def build(verbose=False) -> Spec:
     # --------------------------------------------------------- dispatch --
     keep_ax = [O(k) for k in ("JMP", "JSR", "BZ", "BNZ", "ENT", "ADJ", "LEV", "PSH", "SI",
                               "NOP", "HALT")]
+    if io:
+        keep_ax += [O(k) for k in IO_KEEP + ["SC"]]
+        # LC: sign-extended byte at AX
+        c.ge([("RB_AX_0", 1.0)], 128, "LCNEG", role="lc_sign", step=st)
+        c.lin("LCV", [("RB_AX_0", 1.0), ("LCNEG", M32 - 256)], role="lc_val", step=st)
+        c.gate([(O("LC"), 1.0)], 0, [("LCV", 1.0)], 0, [("AXN", 1.0)], role="dispatch", step=st)
     alu = dict(ADD="ADDV", SUB="SUBV", MUL="MULV", DIV="DIVV", MOD="MODV", SHL="SHLV",
                SHR="SHRV")
     for k, lane in alu.items():
@@ -179,8 +220,9 @@ def build(verbose=False) -> Spec:
     c.wrap32([("W_SP", 1.0), ("IMM", 4.0)], "SPADJ", step=st)
     c.wrap32([("W_BP", 1.0)], "SPLEV", xb=8.0, step=st)
     g_m4 = [(O("PSH"), 1.0), (O("JSR"), 1.0)]
-    g_p4 = [(O(k), 1.0) for k in BIN + ["SI"]]
-    keep_sp = [(O(k), 1.0) for k in ("LEA", "IMM", "JMP", "BZ", "BNZ", "LI", "NOP", "HALT")]
+    g_p4 = [(O(k), 1.0) for k in BIN + ["SI"] + (["SC"] if io else [])]
+    keep_sp = [(O(k), 1.0) for k in ("LEA", "IMM", "JMP", "BZ", "BNZ", "LI", "NOP", "HALT")
+               + (tuple(IO_KEEP) + ("LC",) if io else ())]
     c.gate(g_m4, 0, [("SPM4", 1.0)], 0, [("SPN", 1.0)], role="dispatch", step=st)
     c.gate(g_p4, 0, [("SPP4", 1.0)], 0, [("SPN", 1.0)], role="dispatch", step=st)
     c.gate([(O("ENT"), 1.0)], 0, [("SPENT", 1.0)], 0, [("SPN", 1.0)], role="dispatch", step=st)
@@ -203,28 +245,76 @@ def build(verbose=False) -> Spec:
     c.gate([(l, -w) for l, w in gimm] + [(O("LEV"), -1.0)], 1.0, [("PC1", 1.0)], 0,
            [("PCN", 1.0)], role="dispatch", step=st)
     # memory row
-    c.lin("STORE", [(O(k), 1.0) for k in ("PSH", "SI", "JSR", "ENT")], role="store", step=st)
+    c.lin("STORE", [(O(k), 1.0) for k in ("PSH", "SI", "JSR", "ENT") + (("SC",) if io else ())],
+          role="store", step=st)
     c.gate([(O("PSH"), 1.0), (O("JSR"), 1.0), (O("ENT"), 1.0)], 0, [("SPM4", 1.0)], 0,
            [("MADDR", 1.0)], role="dispatch", step=st)
-    c.gate([(O("SI"), 1.0)], 0, [(A, 1.0)], 0, [("MADDR", 1.0)], role="dispatch", step=st)
+    c.gate([(O("SI"), 1.0)] + ([(O("SC"), 1.0)] if io else []), 0, [(A, 1.0)], 0,
+           [("MADDR", 1.0)], role="dispatch", step=st)
+    if io:
+        outs, reqs = io_flags(io)
+        c.lin("PRT", [(O(k), 1.0) for k in outs], role="io_flag", step=st)
+        c.lin("REQ", [(O(k), 1.0) for k in reqs], role="io_flag", step=st)
+        if outs:      # output frame: the address field's byte 0 carries AX & 255
+            c.gate([(O("PRTF"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MADDR", 1.0)],
+                   role="dispatch", step=st)
+        c.gate([(O("SC"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MVAL", 1.0)], role="dispatch", step=st)
     c.gate([(O("PSH"), 1.0), (O("SI"), 1.0)], 0, [(B, 1.0)], 0, [("MVAL", 1.0)],
            role="dispatch", step=st)
     c.gate([(O("JSR"), 1.0)], 0, [("PC1", 1.0)], 0, [("MVAL", 1.0)], role="dispatch", step=st)
     c.gate([(O("ENT"), 1.0)], 0, [("W_BP", 1.0)], 0, [("MVAL", 1.0)], role="dispatch", step=st)
     # stack top after the step: own write wins, else memory at SP'
     c.bytes_of([("SPN", 1.0)], [f"NB_SP_{j}" for j in range(4)], step=st)
-    F.mem_read(c, H, [f"NB_SP_{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_SP", 1.0)]],
-               "qsp")
-    c.is_eq([("MADDR", 1.0), ("SPN", -1.0)], 0, "ADDR_EQ_SP", role="eqdet", step=st)
-    c.and2("STORE", "ADDR_EQ_SP", "HIT", role="and", step=st)
-    c.gate([("HIT", 1.0)], 0, [("MVAL", 1.0)], 0, [("STKN", 1.0)], role="dispatch", step=st)
-    c.gate([("HIT", -1.0)], 1.0, [("RD_SP", 1.0)], 0, [("STKN", 1.0)], role="dispatch", step=st)
+    if io:
+        stk_bytes_io(c, H, "SPN", "MADDR", lambda w, outs, xb: c.bytes_of(
+            [(w, 1.0)], outs, xb=xb, role="bytes", step=st), M32)
+    else:
+        F.mem_read(c, H, [f"NB_SP_{j}" for j in range(4)], [[("W_GV", 1.0)]], [[("RD_SP", 1.0)]],
+                   "qsp")
+        c.is_eq([("MADDR", 1.0), ("SPN", -1.0)], 0, "ADDR_EQ_SP", role="eqdet", step=st)
+        c.and2("STORE", "ADDR_EQ_SP", "HIT", role="and", step=st)
+        c.gate([("HIT", 1.0)], 0, [("MVAL", 1.0)], 0, [("STKN", 1.0)], role="dispatch", step=st)
+        c.gate([("HIT", -1.0)], 1.0, [("RD_SP", 1.0)], 0, [("STKN", 1.0)], role="dispatch", step=st)
     # halt
     c.and2(O("HALT"), "VALID", "HALT_NEXT", role="and", step=st)
     # bytes of the next frame
     for name, lane in (("PC", "PCN"), ("AX", "AXN"), ("BP", "BPN"), ("STK", "STKN"),
                        ("MA", "MADDR"), ("MV", "MVAL")):
+        if io and name in ("STK", "MV"):
+            continue                        # computed above (byte-wise)
         c.bytes_of([(lane, 1.0)], [f"NB_{name}_{j}" for j in range(4)], step=st)
     nb = {f: [f"NB_{f}_{j}" for j in range(4)] for f in C.REGS + ["MA", "MV"]}
-    F.build_emit(c, H, nb, "STORE", "HALT_NEXT")
+    F.build_emit(c, H, nb, "STORE", "HALT_NEXT",
+                 io_flags=dict(PRT="PRT", REQ="REQ") if io else None)
     return s
+
+
+def stk_bytes_io(c: Cells, H, spn: str, maddr: str, bytes_fn, modulus: float):
+    """STK' byte k (I/O builds, byte memory): if this step stores byte j of its value at
+    SP'+k (address + j == SP' + k mod 2^32, j < width) that byte, else memory at SP'+k.
+    fp64 words; ``bytes_fn(word, outs, xb)`` extracts bytes of word + xb."""
+    st = True
+    bytes_fn("MVAL", [f"NB_MV_{j}" for j in range(4)], 0.0)
+    rb = []
+    for k in range(4):
+        qb = [f"NB_SP_{j}" for j in range(4)] if k == 0 else [f"QSP{k}_b{j}" for j in range(4)]
+        if k:
+            bytes_fn(spn, qb, float(k))
+        F.mem_read_byte(c, H, qb, f"RB_SP_{k}", f"qsp{k}")
+        rb.append(f"RB_SP_{k}")
+    c.wrap32([(spn, 1.0), (maddr, -1.0)], "D0", step=st)
+    vals = sorted({(j - k) % 2 ** 32 for j in range(4) for k in range(4)})
+    for v in vals:
+        c.is_eq([("D0", 1.0)], float(v), f"DEQ_{v}", role="eqdet", step=st)
+    c.lin("STW_0", [("STORE", 1.0)], role="store_w", step=st)
+    c.lin("STW_W", [("STORE", 1.0), (O("SC"), -1.0)], role="store_w", step=st)
+    for k in range(4):
+        for j in range(4):
+            v = (j - k) % 2 ** 32
+            c.relu([("STW_0" if j == 0 else "STW_W", 1.0), (f"DEQ_{v}", 1.0)], -1.0,
+                   [(f"HIT_{k}_{j}", 1.0)], role="and", step=st)
+        for j in range(4):
+            c.gate([(f"HIT_{k}_{j}", 1.0)], 0, [(f"NB_MV_{j}", 1.0)], 0, [(f"NB_STK_{k}", 1.0)],
+                   role="dispatch", step=st)
+        c.gate([(f"HIT_{k}_{j}", -1.0) for j in range(4)], 1.0, [(rb[k], 1.0)], 0,
+               [(f"NB_STK_{k}", 1.0)], role="dispatch", step=st)

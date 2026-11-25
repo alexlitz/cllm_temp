@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp64-tool-catfile",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp64 I/O build (tool, commit 50505774): tool_cat_file (22 tool calls, each a full re-prefill; ~2.8M token forwards) \u2014 every emitted token equal to the reference stream, stdout/tool log/gcc equal, replay consistent",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-50505774/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.io_gate --kind fp64 --mode tool --set tool --names tool_cat_file --output analysis/minparam_frames/io/gate_fp64_tool_catfile.json",
+ "threads": 1,
+ "timeout_s": 18000,
+ "mem_gb": 5,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 frames, I/O tool tool (fast evaluator, build bd21c0c4): 1/1 programs pass, every token equal to the 0.5B I/O reference stream, stdout vs reference and gcc; 208496 tokens",
+ "exit": 0,
+ "wall_s": 4299.1,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp64-tool-catfile.log",
+ "finished": "2026-11-25 08:38:26"
+}

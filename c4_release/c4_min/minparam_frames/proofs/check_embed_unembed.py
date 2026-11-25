@@ -46,21 +46,35 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", default="fp64")
     ap.add_argument("--dist-max", type=int, default=2 ** 24)
+    ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
+    ap.add_argument("--in-rows", type=int, default=0, help="E5: input-section rows checked")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     else:
         from c4_min.minparam_frames import fp32 as M
-    spec = M.build()
+    spec = M.build(io=args.io) if args.io else M.build()
     comp = spec.compile()
     dt = spec.dtype
     idx = spec.lanes
     fails = []
     # ---------------------------------------------------------------- E1 --
     E = comp.E
-    for tok in range(C.VOCAB):
+    io_rows = {}
+    if args.io:
+        for v in range(256):
+            io_rows[C.L_IB0 + v] = dict(({"X": dt(v)} if v else {}), INROW=dt(1), KB_IB=dt(1))
+            io_rows[C.L_IS0 + v] = dict(({"X": dt(v)} if v else {}), INROW=dt(1), KB_IS=dt(1))
+        io_rows[C.L_IE] = dict(X=dt(1), INROW=dt(1), KB_F=dt(1))
+        io_rows[C.L_IEOF] = dict(X=dt(2), INROW=dt(1), KB_F=dt(1))
+        io_rows[C.L_THEND] = dict(TY_MEM=dt(1))
+        io_rows[C.L_THSTART] = {}
+        io_rows[C.L_TOOL] = dict(TY_END=dt(1))
+    for tok in range(spec.vocab):
         nz = {l: E[tok, i] for l, i in idx.items() if E[tok, i] != 0}
-        if tok < 256:
+        if tok in io_rows:
+            exp = io_rows[tok]
+        elif tok < 256:
             exp = {"X": dt(tok)} if tok else {}
         elif tok in C.L_REG.values():
             r = [k for k, v in C.L_REG.items() if v == tok][0]
@@ -78,13 +92,18 @@ def main():
         elif C.L_OP0 <= tok < C.L_OP0 + 40:
             exp = {f"OP_{tok - C.L_OP0}": dt(1)}
         else:
-            exp = {}                       # HALT: never an input
+            exp = {}                       # HALT and unused ids: never inputs
         if nz != exp:
             fails.append(("E1", tok, nz, exp))
-    rows = {tuple(E[t]) for t in range(C.VOCAB) if t not in (C.L_SEED, C.L_HALT)}
-    if len(rows) != C.VOCAB - 2:
+    used = [t for t in range(spec.vocab) if t < 308 or t in io_rows]
+    same_as = {C.L_SEED: C.L_END, C.L_TOOL: C.L_END, C.L_THEND: C.L_MNP}   # equal by design
+    rows = {tuple(E[t]) for t in used if t not in same_as and t not in (C.L_HALT, C.L_THSTART)}
+    if len(rows) != len([t for t in used if t not in same_as and t not in (C.L_HALT, C.L_THSTART)]):
         fails.append(("E1", "embedding rows not distinct"))
-    print("E1 embedding rows checked:", C.VOCAB, "fails", len(fails), flush=True)
+    for a, b in same_as.items():
+        if a in used and not np.array_equal(E[a], E[b]):
+            fails.append(("E1", "alias", a, b))
+    print("E1 embedding rows checked:", spec.vocab, "fails", len(fails), flush=True)
     # ---------------------------------------------------------------- E2 --
     det = {u.name: u for u in units_by_role(spec, {"distdeta", "distdetb", "distdetc"})}
     roleu = units_by_role(spec, {"role"})
@@ -131,7 +150,8 @@ def main():
     print("E3 emit-select units:", len(sel), "fails", len(fails), flush=True)
     # ---------------------------------------------------------------- E4 --
     andu = [u for L in spec.sub[1::2] for u in L
-            if any(l in ("G_MST", "G_MNP", "G_HALT", "G_PCM") for l, _ in u.out)]
+            if any(l in ("G_MST", "G_MNP", "G_HALT", "G_PCM", "G_THEND", "G_THSTART", "G_END",
+                         "G_TOOL") for l, _ in u.out)]
     fields = C.REGS + ["MA", "MV"]
     eb_lanes = [f"EB_{f}_{j}" for f in fields for j in range(4)]
 
@@ -149,13 +169,15 @@ def main():
             return ("MEM", k), (f"EB_MA_{k}" if k < 4 else f"EB_MV_{k - 4}")
         return ("MEM", 8), None
 
-    def expected(e, x, store, halt):
+    def expected(e, x, store, halt, prt=0, req=0):
         if e == 0:
             return C.L_HALT if halt else C.L_REG["PC"]
         if e == 25:
-            return C.L_MST if store else C.L_MNP
+            return C.L_THEND if prt else (C.L_MST if store else C.L_MNP)
+        if e == 27 and prt:
+            return C.L_THSTART
         if e == 34:
-            return C.L_END
+            return C.L_TOOL if req else C.L_END
         if e < 25 and (e - 1) % 5 == 4:
             return C.L_REG[C.REGS[(e - 1) // 5 + 1]]
         return x
@@ -163,10 +185,16 @@ def main():
     rng = np.random.default_rng(0)
     n4 = 0
     min_margin = None
+    # flag combinations the step can produce: an output frame stores nothing
+    combos = [(st, ha, 0, 0) for st in (0, 1) for ha in (0, 1)]
+    if args.io:
+        combos += [(0, ha, 1, 0) for ha in (0, 1)] + [(0, ha, 0, 1) for ha in (0, 1)]
+        if args.io == "tool":
+            combos = [c_ for c_ in combos if not c_[2]]
     for e in range(35):
         (rt, rd), ebl = offset_role(e)
-        for store in (0, 1):
-            for halt in (0, 1):
+        for (store, halt, prt, req) in combos:
+            if True:
                 for others in ("zero", "max"):
                     xs = np.arange(256) if ebl else np.array([0, 255])
                     N = len(xs)
@@ -184,6 +212,8 @@ def main():
                         X[F.role(t, d)] = np.full(N, dt(1.0 if (t, d) == (rt, rd) else 0.0))
                     X["STOREF"] = np.full(N, dt(store))
                     X["HALT_IN"] = np.full(N, dt(halt))
+                    X["PRTF_F"] = np.full(N, dt(prt))
+                    X["REQ_F"] = np.full(N, dt(req))
                     XO = np.zeros(N, dt)
                     for u in sel:
                         XO = XO + dt(u.out[0][1]) * eval_unit(u, idx, X, dt)
@@ -201,20 +231,88 @@ def main():
                     srt = np.sort(logits, axis=1)
                     margin = (srt[:, -1] - srt[:, -2]).min()
                     min_margin = margin if min_margin is None else min(min_margin, margin)
-                    want = np.array([expected(e, int(x), store, halt) for x in xs])
+                    want = np.array([expected(e, int(x), store, halt, prt, req) for x in xs])
                     if not np.array_equal(top, want) or margin < 1:
                         bad = np.nonzero(top != want)[0]
-                        fails.append(("E4", e, store, halt, others, bad[:3].tolist(), float(margin)))
+                        fails.append(("E4", e, store, halt, prt, req, others, bad[:3].tolist(),
+                                      float(margin)))
                     n4 += N
     print("E4 emission cases:", n4, "min margin", min_margin, "fails", len(fails), flush=True)
+    n5 = 0
+    if args.io and args.in_rows:
+        n5 = check_input_keys(spec, dt, args.in_rows, fails)
+        print("E5 input-row keys:", n5, "fails", len(fails), flush=True)
     if fails:
         print("PROOF_RESULT: REFUTED", fails[:5])
         return 1
-    print(f"PROOF_RESULT: PROVEN {args.kind} embed/unembed exact: 308 embedding rows; role decode "
+    print(f"PROOF_RESULT: PROVEN {args.kind} embed/unembed exact: {spec.vocab} embedding rows; role decode "
           f"for all dist < {args.dist_max} x 9 type states; {len(sel)} emit-select units x 256 x 2; "
           f"{n4} emission cases over 35 offsets x 256 bytes x flags, argmax == codec token, "
-          f"min logit margin {min_margin}")
+          f"min logit margin {min_margin}"
+          + (f"; I/O ({args.io}): think/tool/input rows, output/request frames, input-row memory keys "
+             f"for {n5} rows (3 kinds x every index < {args.in_rows})" if args.io else ""))
     return 0
+
+
+def eval_slice(units, X, dt, C_round):
+    """numeric evaluation of a unit slice (lin/relu/round/swiglu) on array inputs."""
+    acc = {}
+
+    def get(l):
+        if l in X:
+            return X[l]
+        return acc[l]
+    for u in units:
+        pre = dt(u.b)
+        for l, w in u.w:
+            pre = pre + dt(w) * get(l)
+        if u.kind == "lin":
+            h = pre
+        elif u.kind == "relu":
+            h = np.maximum(pre, dt(0))
+        elif u.kind == "round":
+            h = (pre + dt(C_round)) - dt(C_round)
+        elif u.kind == "swiglu":
+            g = dt(u.gb)
+            for l, w in u.gw:
+                g = g + dt(w) * get(l)
+            with np.errstate(over="ignore"):
+                h = (g / (dt(1) + np.exp(-g))) * pre
+        else:
+            raise NotImplementedError(u.kind)
+        for l, w in u.out:
+            acc[l] = acc.get(l, dt(0)) + dt(w) * h
+    return acc
+
+
+def check_input_keys(spec, dt, n, fails):
+    """E5 (EXH): an input-section row of each kind at every index i < n gets memory key
+    flag 1 and key address bytes == bytes of (kind base + i)."""
+    from c4_min.minparam_frames.proofs import symbolic as S
+    targets = [f"MK_b{j}" for j in range(4)] + ["MKFLAG"]
+    stop = {"P", "PIN", "INROW", "KB_IB", "KB_IS", "KB_F", "STORE_PREV", "BYTEF_E"} | \
+        {f"GA_b{j}" for j in range(4)} | {F.role("MEM", d) for d in range(9)}
+    units, free = S.slice_units(spec, targets, stop=stop)
+    assert set(free) <= stop, free
+    total = 0
+    chunk = 1 << 19
+    for kind, base in (("KB_IB", C.IN_BASE), ("KB_IS", C.STDIN_BASE), ("KB_F", C.FLAG_BASE)):
+        for start in range(0, n, chunk):
+            i = np.arange(start, min(n, start + chunk), dtype=np.int64)
+            N = len(i)
+            X = {l: np.zeros(N, dt) for l in stop}
+            X["P"] = (i + 1).astype(dt)
+            X["INROW"][:] = 1
+            X[kind][:] = 1
+            acc = eval_slice(units, X, dt, spec.round_c)
+            addr = base + i
+            for j in range(4):
+                if not np.array_equal(acc[f"MK_b{j}"], ((addr >> (8 * j)) & 255).astype(dt)):
+                    fails.append(("E5", kind, j, start))
+            if not np.all(acc["MKFLAG"] == 1):
+                fails.append(("E5", kind, "flag", start))
+            total += N
+    return total
 
 
 if __name__ == "__main__":

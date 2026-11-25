@@ -1,0 +1,19 @@
+{
+ "id": "mpfio-fp32-tool-asm-tool-argv",
+ "target": "minparam-35byte-frames-io",
+ "claim": "framed fp32 I/O build (tool, commit 50505774), driven by the 0.5B I/O host loop io05b_run.run_io: every emitted token equal to the 0.5B I/O reference stream (io05b_oracle, the stream the 0.5B I/O build is gated against) on the io05b gate set(s) asm tool argv; stdout == reference == gcc; requests/tool log equal; replay consistent",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-50505774/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.io_gate --kind fp32 --mode tool --set asm tool argv --output analysis/minparam_frames/io/gate_fp32_tool_asm-tool-argv.json",
+ "threads": 1,
+ "timeout_s": 5400,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "TIMEOUT",
+ "detail": "",
+ "exit": 124,
+ "wall_s": 5402.9,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpfio-fp32-tool-asm-tool-argv.log",
+ "finished": "2026-11-25 04:17:39"
+}

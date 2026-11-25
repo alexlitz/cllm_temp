@@ -86,8 +86,8 @@ Instruction-index PC (16-bit fetch: programs ≤ 65,536 instructions), LEA/ENT/A
 units, word memory at byte addresses, `SP = BP = 0x10000`, no data segment, no argv, no
 I/O; DIV/MOD unsigned (÷0 → 0), compares signed, SHR arithmetic — the
 `standalone-noargs-empty-data` adapter of `validate_autonomous_corpus88.py`.
-**Not wired**: `LC`/`SC` (they need byte-coherent memory; neither corpus gate uses them)
-and the I/O / library opcodes (the codec has no I/O tokens — same as the 0.5B).
+**Not wired in the base builds**: `LC`/`SC` and the I/O opcodes. **The I/O builds (§10)
+wire both, with the 0.5B I/O build's protocol.
 Horizons: memory latest-wins up to 1.7·10^10 rows (fp64) / 3.4·10^7 rows (fp32);
 float32 positions are exact below 2^24 = 16.7M tokens (≈ 479k frames), which is the
 fp32 build's binding limit.
@@ -224,7 +224,8 @@ that keeps its tables at fixed addresses instead of `malloc`, and loads the gues
 bytecode with explicit stores, so it needs no data segment or I/O. 981 instructions;
 fetch is exact for any program below 65,536 instructions (the 0.5B verifies 256).
 
-**Self-host one-liner: not done.** The on-machine compiler (`system_prompt.c`) uses
+**Self-host one-liner (base builds): not possible; see §10 for the I/O builds, which do it.**
+The on-machine compiler (`system_prompt.c`) uses
 globals and string literals (a data segment), `char` loads/stores (`LC`/`SC`, byte memory),
 `malloc`, and `read`/`printf` (I/O). The 35-byte codec as the 0.5B defines it has no data
 segment tokens, no I/O tokens and no byte-coherent memory rows; neither model can run the
@@ -274,3 +275,126 @@ separately. Not done here (no package files were changed).
   loader / compiler-as-system-prompt for the state-vector runtime."
 * **Parameters: non-zero** — add "frame build: fp64 1,999 stored / 3,521 unrolled; fp32
   1,898 / 7,531".
+
+
+## 10. The shared frame + I/O protocol (I/O builds) *[draft — AI-written, pending review]*
+
+Added 2026-11-25 on the same branch (merged `feat/05b-io` for the protocol and its host loop).
+`fp64.build(io=MODE)` / `fp32.build(io=MODE)`, MODE ∈ {`neural`, `tool`}, implement the
+0.5B I/O build's extended frame protocol (`docs/IO_05B.md` §1, §5) as cells, token for token:
+
+* **Vocabulary** = the 0.5B I/O ids (856 local ids; `codec.check_io_codec_matches_05b()`
+  asserts every id and base address against `autonomous_qwen05b_io`).
+* **Input section** between program and `SEED`: `T_IB(v)` → byte v at `0x10000+i`, `T_IS(v)` →
+  `0xC00000+i`, `T_IE`/`T_IEOF` → 1/2 at `0xE00000+i`. Each row computes its own index i with
+  a long-reach recency head (the last program-entry row; ALiBi slope 128 / 32) and becomes a
+  byte-memory key; no N_MAX bank: rows < 2^23 (fp64) / 2^21 (fp32); the host loop's 1,024-row
+  assert is the 0.5B's limit, bypassed only for self-host (same layout).
+* **Byte-coherent memory.** Keys are rows, not frames: the row whose input is value byte j of
+  a store frame holds key (frame address + j) and value = its own byte token (j ≥ 1 only for
+  word stores; SC stores one byte — the frame's opcode is read early from the step row), and
+  every input row holds its own key. A byte read is one exact-match head (latest wins by
+  ALiBi, miss → 0 by the softmax1 sink); a word read is 4 byte heads (16 per step: AX, BP,
+  BP+4, SP'). STK' is assembled byte-wise (this step's store wins where it covers SP'+k).
+  This matches the 0.5B's byte oracle (`io05b_oracle`), including unaligned and overlapping
+  word/byte stores.
+* **LC/SC** wired (sign-extended byte load; one-byte store, frame `MST addr AX&255`).
+* **Neural stdout**: a PRTF frame is `PC AX SP BP STK </think> BYTE(AX&255) <think> 0×6 END`
+  (registers as NOP; `</think>` sits at the MEM marker's offset and is a MEM-type marker for
+  the role decode). **Requests**: READ (neural) / OPEN READ CLOS PRTF (tool) frames end in
+  `TOOL_CALL` (an END-type marker), registers as NOP; the host appends input rows and
+  re-prefills.
+* The host loop is the 0.5B's own (`io05b_run.run_io`) with a frame-machine engine
+  (`io_gate.FrameEngine`): same re-prefill, tool runner and replay-consistency check; no
+  compaction is needed (`compact_tokens` effectively off).
+
+**Census (stored / unrolled).** fp64-io: neural 3,012 / 6,079, tool 3,016 / 6,078 (18 layers,
+55 heads). fp32-io: neural 2,826 / 10,317, tool 2,830 / 10,316 (104 layers, 55 heads).
+Build fingerprints: fp64 neural `74cb0371`, tool `bd21c0c4`; fp32 neural `fe150408`, tool
+`ffb07cc1`. The base builds (`67c15c67`, `6844352e`) are unchanged.
+
+**Gates (queue; every emitted token vs the reference stream the 0.5B I/O build is gated
+against — `io05b_run.reference` → `io05b_oracle`; stdout vs reference and gcc).** The 0.5B I/O
+gate JSONs store per-program `exact` flags, not the streams, so "byte-identical to the 0.5B"
+here means: both equal the same reference stream on the same program (the 0.5B passed the
+asm, print, stdin, argv and tool sets it ran; our asm stream totals 1,230 tokens, the 0.5B
+asm gate's total).
+
+| gate (io05b set) | fp64 | fp32 |
+|---|---|---|
+| neural asm (5) + argv (1) | **6/6**, 24,331 tokens | **6/6** |
+| neural print (6: hello, ints, chars, loop sum, widths, strings) | **6/6**, 612,856 tokens | **6/6** |
+| neural stdin (6, incl. interactive: 3 re-prefills) | **6/6**, 384,656 tokens | **6/6** |
+| tool: flag_read, tool_hello, tool_missing, tool_stdin, argv_echo | **5/5**, 85,055 tokens | **5/5** |
+| tool: tool_cat_file (22 tool calls, each a full re-prefill, ~2.8M token forwards) | **1/1**, 208,496 tokens (4,299 s) | **1/1** (6,099 s) |
+| 88 corpus on the I/O builds (no input rows) | **88/88** | **88/88** |
+| 1,096 corpus on the I/O builds | **1096/1096**, 2,819,436 tokens | **1096/1096**, 2,819,436 tokens |
+| fast == dense, 12 asm I/O contexts incl. generated frames (`mpfio-dense-check`) | PROVEN | PROVEN |
+
+Every row also checks stdout == reference == gcc, request/tool-log equality and replay
+consistency across re-prefills. Queue ids `mpfio-*`; per-program JSONs in
+`analysis/minparam_frames/gates/io_commit_50505774/`. (The first tool job
+`mpfio-*-tool-asm-tool-argv` hit its 5,400 s timeout inside `tool_cat_file` — re-prefill
+cost is quadratic in tool calls — and was re-run split as `-tool-small` + `-tool-catfile`.)
+
+**Proofs (queue).**
+
+| queue id (each × fp64/fp32 × neural/tool) | verdict |
+|---|---|
+| `mpfio-*-heads` | **PROVEN** 4/4: all 55 heads exact (incl. the input-start head up to 2^23 / 2^21 rows and the 16 byte-memory heads) |
+| `mpfio-*-embed-unembed-exh` | **PROVEN** 4/4: 856 embedding rows; I/O emission cases (output and request frames); input-row keys, 3 kinds × every index < 2^23 (fp64) / 2^21 (fp32) |
+| `mpfio-*-stepcore-z3-r2` (fp64), `-r3` (fp32) | **PROVEN** 4/4: all 36 opcodes (30 + LC SC PRTF READ OPEN CLOS) for all 32-bit inputs and read bytes; byte-memory key cells; STK' byte override; float exactness; negative controls refuted. Earlier attempts (`-stepcore-z3`, fp32 `-r2`) ended NO_RESULT_LINE on checker crashes (missing I/O lanes in the bit-substituted models; tuple claims on the fp32 DIV path) — fixed in the checker only |
+| `mpfio-fp64-*-recip-bound` | **PROVEN** 2/2 |
+
+**Self-host through the frame path (neural I/O build).** The original READ/PRTF compiler
+(`hf_release/c4-vm-minflop/handwritten/system_prompt.c`, linked by `io05b_link.compile_io`:
+7,125 instructions, 464 data rows) runs with the C source (+ `\0`) as stdin rows and EOF; its
+listing leaves as `</think> BYTE <think>` frames. Pass = every token equal to the reference,
+words parsed from the **model's own stdout** equal to the host compiler32's (data equal up to
+the 4 trailing zero bytes the on-machine compiler lists and the host omits — known, see
+FEATURE_MATRIX), and the compiled program run on the frame machine exact with its exit code.
+No paging, compaction or memory-I/O compiler variant is needed (contrast `SELFHOST_05B.md`).
+
+| program | fp64 | fp32 |
+|---|---|---|
+| one-liner `return 6*7` | **pass**: 929,741 tokens exact, 5 words == host, compiled program exit 42 (2,633 s) | **pass** (3,268 s) |
+| if/else | **pass**: 3,533,706 tokens exact, 34 words == host, exit 10 (10,218 s) | **pass** (13,764 s) |
+| loop | **pass**: 4,026,191 tokens exact, 39 words == host, exit 45 (12,053 s) | **pass** (15,348 s) |
+
+Run locally (nice 10, frozen worktree `50505774`, same command as the queue jobs, which were
+withdrawn because ~110 jobs were ahead of them); JSONs in
+`analysis/minparam_frames/gates/io_commit_50505774/selfhost_*.json`. Speed ≈ 2.8–3.8 ms/token.
+
+### 10.1 BLOG_SPEC disagreement and proposed update
+
+`BLOG_SPEC.md` §Registers still describes a **30-token** step without STK. Proposed
+replacement for that table (the owner decides; BLOG_SPEC itself is not edited here):
+
+| Tokens | Content | Purpose |
+|---|---|---|
+| 1 + 4 | `REG_PC` + PC bytes | program counter (instruction index), little-endian |
+| 1 + 4 | `REG_AX` + AX bytes | accumulator |
+| 1 + 4 | `REG_SP` + SP bytes | stack pointer |
+| 1 + 4 | `REG_BP` + BP bytes | base pointer |
+| 1 + 4 | `REG_STK` + bytes of the word at the new SP | stack top, read after this step's store |
+| 1 | `MEM_STORE` / `MEM_NONE` | this step stored / did not store |
+| 4 + 4 | address + value bytes (zeros on `MEM_NONE`; SC: value = AX & 255, one byte stored) | the store |
+| 1 | `STEP_END` (`SEED` ends the seed frame) | end of step |
+| **35** | | after the frame of a HALT step the model emits `HALT` |
+
+with the I/O variants: an output step replaces the MEM marker, address byte 0 and address
+byte 1 by `</think> BYTE <think>`; a request step replaces `STEP_END` by `TOOL_CALL`; the
+prompt is `BOS, 8-token instruction entries, input section, SEED, seed frame`, the input
+section rows being `T_IB`/`T_IS`/`T_IE`/`T_IEOF` memory writes at fixed bases. The text "we
+end up writing 30 tokens for each VM step" becomes 35.
+
+### 10.2 Proposed FEATURE_MATRIX text (I/O and self-host rows)
+
+* **I/O** (fp64, fp32): "Frame I/O builds (`build(io=neural|tool)`): the 0.5B I/O protocol
+  byte for byte — input-section rows, `</think> BYTE <think>` stdout, TOOL_CALL frames, argv
+  via data rows + start stub, LC/SC — as cells; driven by the 0.5B's own host loop; gated
+  token-exact vs the shared reference on the io05b gate sets (`MINPARAM_35BYTE_FRAMES.md`
+  §10)."
+* **Self-hosts** (fp64, fp32): add "and through the 35-byte frame path: the original
+  READ/PRTF compiler compiles the one-liner / if-else / loop on the frame machine,
+  bytecode == host (§10)."

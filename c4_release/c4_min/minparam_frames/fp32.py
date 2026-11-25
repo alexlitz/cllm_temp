@@ -19,7 +19,7 @@ from . import codec as C
 from . import frame as F
 from .cells import Cells
 from .core import Spec
-from .fp64 import BIN, O
+from .fp64 import BIN, IO_KEEP, O, io_flags
 
 H16 = 65536.0
 ROUND_C32 = 1.5 * 2.0 ** 23
@@ -48,24 +48,62 @@ def bytes_of_halves(c: Cells, lo, hi, outs, step=True):
     c.floordiv_pow2([(hi, 1.0)], 8, [(outs[2], -256.0), (outs[3], 1.0)], role="bytes_q", step=step)
 
 
-def build(verbose=False) -> Spec:
-    s = Spec(np.float32, C.VOCAB, ROUND_C32)
+def build(verbose=False, io=None) -> Spec:
+    """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory)."""
+    s = Spec(np.float32, C.VOCAB_IO if io else C.VOCAB, ROUND_C32)
     c = Cells(s)
     H = F.HEADS32
-    F.build_frame_front(c, H)
+    F.build_frame_front(c, H, io)
     st = True
     # ------------------------------------------------ previous-frame words --
     for r in C.REGS:
         halves_of_bytes(c, [f"G{r}_b{j}" for j in range(4)], f"{r}_lo", f"{r}_hi")
-    halves_of_bytes(c, [f"GV_b{j}" for j in range(4)], "GV_lo", "GV_hi", step=False)
+    if not io:
+        halves_of_bytes(c, [f"GV_b{j}" for j in range(4)], "GV_lo", "GV_hi", step=False)
     F.fetch(c, H, [f"GPC_b{j}" for j in range(4)], None)
     halves_of_bytes(c, [f"IMM_b{j}" for j in range(4)], "IMM_lo", "IMM_hi")
     gv = [[("GV_lo", 1.0)], [("GV_hi", 1.0)]]
-    F.mem_read(c, H, [f"GAX_b{j}" for j in range(4)], gv, [[("RAX_lo", 1.0)], [("RAX_hi", 1.0)]], "qax")
-    F.mem_read(c, H, [f"GBP_b{j}" for j in range(4)], gv, [[("RBP_lo", 1.0)], [("RBP_hi", 1.0)]], "qbp")
-    norm(c, [("BP_lo", 1.0)], [("BP_hi", 1.0)], "BP4_lo", "BP4_hi", lo_b=4.0)
-    bytes_of_halves(c, "BP4_lo", "BP4_hi", [f"BP4_b{j}" for j in range(4)])
-    F.mem_read(c, H, [f"BP4_b{j}" for j in range(4)], gv, [[("RBP4_lo", 1.0)], [("RBP4_hi", 1.0)]], "qbp4")
+
+    def read_word(word, first_bytes, tag, out, base=0):
+        rb = []
+        for k in range(4):
+            if k == 0 and first_bytes:
+                qb = first_bytes
+            else:
+                qb = [f"Q{tag}{k}_b{j}" for j in range(4)]
+                norm(c, [(word + "_lo", 1.0)], [(word + "_hi", 1.0)], f"Q{tag}{k}_lo", f"Q{tag}{k}_hi",
+                     lo_b=float(base + k))
+                bytes_of_halves(c, f"Q{tag}{k}_lo", f"Q{tag}{k}_hi", qb)
+            F.mem_read_byte(c, H, qb, f"RB_{tag}_{k}", f"q{tag}{k}")
+            rb.append(f"RB_{tag}_{k}")
+        halves_of_bytes(c, rb, out + "_lo", out + "_hi")
+
+    if io:
+        F.io_key_flags(c, H)
+        halves_of_bytes(c, [f"GA_b{j}" for j in range(4)], "FA_lo", "FA_hi", step=False)
+        norm(c, [("FA_lo", 1.0), ("JOFF", 1.0)], [("FA_hi", 1.0)], "FK_lo", "FK_hi", step=False)
+        # input row address: i (< 2^21 rows) + kind base (all bases are multiples of 2^16)
+        c.lin("IAH", [("KB_IB", C.IN_BASE / H16), ("KB_IS", C.STDIN_BASE / H16),
+                      ("KB_F", C.FLAG_BASE / H16)], role="in_addr")
+        c.lin("IAL", [("INIDX", 1.0)], role="in_addr")
+        norm(c, [("IAL", 1.0)], [("IAH", 1.0)], "IK_lo", "IK_hi", step=False)
+        for h in ("lo", "hi"):
+            c.gate([("KF", 1.0)], 0, [(f"FK_{h}", 1.0)], 0, [(f"MKW_{h}", 1.0)], role="keyword")
+            c.gate([("INROW", 1.0)], 0, [(f"IK_{h}", 1.0)], 0, [(f"MKW_{h}", 1.0)], role="keyword")
+        bytes_of_halves(c, "MKW_lo", "MKW_hi", [f"MK_b{j}" for j in range(4)], step=False)
+        for j in range(4):
+            c.prod([(f"MK_b{j}", 1.0)], 0, [(f"MK_b{j}", 1.0)], 0, [(f"MK_sq{j}", 1.0)], role="square")
+        read_word("AX", [f"GAX_b{j}" for j in range(4)], "AX", "RAX")
+        read_word("BP", [f"GBP_b{j}" for j in range(4)], "BP", "RBP")
+        norm(c, [("BP_lo", 1.0)], [("BP_hi", 1.0)], "BP4_lo", "BP4_hi", lo_b=4.0)
+        bytes_of_halves(c, "BP4_lo", "BP4_hi", [f"BP4_b{j}" for j in range(4)])
+        read_word("BP", [f"BP4_b{j}" for j in range(4)], "BP4", "RBP4", base=4)
+    else:
+        F.mem_read(c, H, [f"GAX_b{j}" for j in range(4)], gv, [[("RAX_lo", 1.0)], [("RAX_hi", 1.0)]], "qax")
+        F.mem_read(c, H, [f"GBP_b{j}" for j in range(4)], gv, [[("RBP_lo", 1.0)], [("RBP_hi", 1.0)]], "qbp")
+        norm(c, [("BP_lo", 1.0)], [("BP_hi", 1.0)], "BP4_lo", "BP4_hi", lo_b=4.0)
+        bytes_of_halves(c, "BP4_lo", "BP4_hi", [f"BP4_b{j}" for j in range(4)])
+        F.mem_read(c, H, [f"BP4_b{j}" for j in range(4)], gv, [[("RBP4_lo", 1.0)], [("RBP4_hi", 1.0)]], "qbp4")
     Al, Ah, Bl, Bh = "STK_lo", "STK_hi", "AX_lo", "AX_hi"
     # ------------------------------------------------------- bit explosion --
     bits = {}
@@ -200,6 +238,11 @@ def build(verbose=False) -> Spec:
     disp([(O("LI"), 1.0)], 0, "RAX", "AXN")
     keep_ax = [(O(k), 1.0) for k in ("JMP", "JSR", "BZ", "BNZ", "ENT", "ADJ", "LEV", "PSH", "SI",
                                      "NOP", "HALT")]
+    if io:
+        keep_ax += [(O(k), 1.0) for k in IO_KEEP + ["SC"]]
+        c.ge([("RB_AX_0", 1.0)], 128, "LCNEG", role="lc_sign", step=st)
+        disp([(O("LC"), 1.0)], 0, {"lo": [("RB_AX_0", 1.0), ("LCNEG", 65280.0)],
+                                   "hi": [("LCNEG", 65535.0)]}, "AXN")
     disp(keep_ax, 0, "AX", "AXN")
     # SP
     norm(c, [("SP_lo", 1.0)], [("SP_hi", 1.0)], "SPM4_lo", "SPM4_hi", lo_b=-4.0)
@@ -209,11 +252,12 @@ def build(verbose=False) -> Spec:
     norm(c, [("SP_lo", 1.0), ("IMM_lo", 4.0)], [("SP_hi", 1.0), ("IMM_hi", 4.0)], "SPADJ_lo", "SPADJ_hi")
     norm(c, [("BP_lo", 1.0)], [("BP_hi", 1.0)], "SPLEV_lo", "SPLEV_hi", lo_b=8.0)
     disp([(O("PSH"), 1.0), (O("JSR"), 1.0)], 0, "SPM4", "SPN")
-    disp([(O(k), 1.0) for k in BIN + ["SI"]], 0, "SPP4", "SPN")
+    disp([(O(k), 1.0) for k in BIN + ["SI"] + (["SC"] if io else [])], 0, "SPP4", "SPN")
     disp([(O("ENT"), 1.0)], 0, "SPENT", "SPN")
     disp([(O("ADJ"), 1.0)], 0, "SPADJ", "SPN")
     disp([(O("LEV"), 1.0)], 0, "SPLEV", "SPN")
-    disp([(O(k), 1.0) for k in ("LEA", "IMM", "JMP", "BZ", "BNZ", "LI", "NOP", "HALT")], 0, "SP", "SPN")
+    disp([(O(k), 1.0) for k in ("LEA", "IMM", "JMP", "BZ", "BNZ", "LI", "NOP", "HALT")
+           + (tuple(IO_KEEP) + ("LC",) if io else ())], 0, "SP", "SPN")
     # BP
     disp([(O("ENT"), 1.0)], 0, "SPM4", "BPN")
     disp([(O("LEV"), 1.0)], 0, "RBP", "BPN")
@@ -228,23 +272,72 @@ def build(verbose=False) -> Spec:
     disp([(O("LEV"), 1.0)], 0, "RBP4", "PCN")
     disp([(l, -w) for l, w in gimm] + [(O("LEV"), -1.0)], 1.0, "PC1", "PCN")
     # memory row
-    c.lin("STORE", [(O(k), 1.0) for k in ("PSH", "SI", "JSR", "ENT")], role="store", step=st)
+    c.lin("STORE", [(O(k), 1.0) for k in ("PSH", "SI", "JSR", "ENT") + (("SC",) if io else ())],
+          role="store", step=st)
     disp([(O("PSH"), 1.0), (O("JSR"), 1.0), (O("ENT"), 1.0)], 0, "SPM4", "MADDR")
-    disp([(O("SI"), 1.0)], 0, "STK", "MADDR")
+    disp([(O("SI"), 1.0)] + ([(O("SC"), 1.0)] if io else []), 0, "STK", "MADDR")
+    if io:
+        outs, reqs = io_flags(io)
+        c.lin("PRT", [(O(k), 1.0) for k in outs], role="io_flag", step=st)
+        c.lin("REQ", [(O(k), 1.0) for k in reqs], role="io_flag", step=st)
+        if outs:
+            c.gate([(O("PRTF"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MADDR_lo", 1.0)],
+                   role="dispatch", step=st)
+        c.gate([(O("SC"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MVAL_lo", 1.0)], role="dispatch", step=st)
     disp([(O("PSH"), 1.0), (O("SI"), 1.0)], 0, "AX", "MVAL")
     disp([(O("JSR"), 1.0)], 0, "PC1", "MVAL")
     disp([(O("ENT"), 1.0)], 0, "BP", "MVAL")
     bytes_of_halves(c, "SPN_lo", "SPN_hi", [f"NB_SP_{j}" for j in range(4)])
-    F.mem_read(c, H, [f"NB_SP_{j}" for j in range(4)], gv, [[("RSP_lo", 1.0)], [("RSP_hi", 1.0)]], "qsp")
-    c.is_eq([("MADDR_lo", 1.0), ("SPN_lo", -1.0)], 0, "AEQL", role="eqdet", step=st)
-    c.is_eq([("MADDR_hi", 1.0), ("SPN_hi", -1.0)], 0, "AEQH", role="eqdet", step=st)
-    c.relu([("STORE", 1.0), ("AEQL", 1.0), ("AEQH", 1.0)], -2.0, [("HIT", 1.0)], role="and3", step=st)
-    disp([("HIT", 1.0)], 0, "MVAL", "STKN")
-    disp([("HIT", -1.0)], 1.0, "RSP", "STKN")
+    if io:
+        stk_bytes_io32(c, H)
+    else:
+        F.mem_read(c, H, [f"NB_SP_{j}" for j in range(4)], gv, [[("RSP_lo", 1.0)], [("RSP_hi", 1.0)]], "qsp")
+        c.is_eq([("MADDR_lo", 1.0), ("SPN_lo", -1.0)], 0, "AEQL", role="eqdet", step=st)
+        c.is_eq([("MADDR_hi", 1.0), ("SPN_hi", -1.0)], 0, "AEQH", role="eqdet", step=st)
+        c.relu([("STORE", 1.0), ("AEQL", 1.0), ("AEQH", 1.0)], -2.0, [("HIT", 1.0)], role="and3", step=st)
+        disp([("HIT", 1.0)], 0, "MVAL", "STKN")
+        disp([("HIT", -1.0)], 1.0, "RSP", "STKN")
     c.and2(O("HALT"), "VALID", "HALT_NEXT", role="and", step=st)
     for name, lane in (("PC", "PCN"), ("AX", "AXN"), ("BP", "BPN"), ("STK", "STKN"),
                        ("MA", "MADDR"), ("MV", "MVAL")):
+        if io and name in ("STK", "MV"):
+            continue                        # computed above (byte-wise)
         bytes_of_halves(c, f"{lane}_lo", f"{lane}_hi", [f"NB_{name}_{j}" for j in range(4)])
     nb = {f: [f"NB_{f}_{j}" for j in range(4)] for f in C.REGS + ["MA", "MV"]}
-    F.build_emit(c, H, nb, "STORE", "HALT_NEXT")
+    F.build_emit(c, H, nb, "STORE", "HALT_NEXT",
+                 io_flags=dict(PRT="PRT", REQ="REQ") if io else None)
     return s
+
+
+def stk_bytes_io32(c: Cells, H):
+    """STK' bytes with byte memory (fp32 halves); see fp64.stk_bytes_io."""
+    st = True
+    bytes_of_halves(c, "MVAL_lo", "MVAL_hi", [f"NB_MV_{j}" for j in range(4)])
+    rb = []
+    for k in range(4):
+        if k == 0:
+            qb = [f"NB_SP_{j}" for j in range(4)]
+        else:
+            qb = [f"QSP{k}_b{j}" for j in range(4)]
+            norm(c, [("SPN_lo", 1.0)], [("SPN_hi", 1.0)], f"QSP{k}_lo", f"QSP{k}_hi", lo_b=float(k))
+            bytes_of_halves(c, f"QSP{k}_lo", f"QSP{k}_hi", qb)
+        F.mem_read_byte(c, H, qb, f"RB_SP_{k}", f"qsp{k}")
+        rb.append(f"RB_SP_{k}")
+    norm(c, [("SPN_lo", 1.0), ("MADDR_lo", -1.0)], [("SPN_hi", 1.0), ("MADDR_hi", -1.0)], "D0_lo", "D0_hi")
+    vals = sorted({(j - k) % 2 ** 32 for j in range(4) for k in range(4)})
+    for v in vals:
+        c.is_eq([("D0_lo", 1.0)], float(v & 0xFFFF), f"DEQL_{v}", role="eqdet", step=st)
+        c.is_eq([("D0_hi", 1.0)], float(v >> 16), f"DEQH_{v}", role="eqdet", step=st)
+        c.and2(f"DEQL_{v}", f"DEQH_{v}", f"DEQ_{v}", role="and", step=st)
+    c.lin("STW_0", [("STORE", 1.0)], role="store_w", step=st)
+    c.lin("STW_W", [("STORE", 1.0), (O("SC"), -1.0)], role="store_w", step=st)
+    for k in range(4):
+        for j in range(4):
+            v = (j - k) % 2 ** 32
+            c.relu([("STW_0" if j == 0 else "STW_W", 1.0), (f"DEQ_{v}", 1.0)], -1.0,
+                   [(f"HIT_{k}_{j}", 1.0)], role="and", step=st)
+        for j in range(4):
+            c.gate([(f"HIT_{k}_{j}", 1.0)], 0, [(f"NB_MV_{j}", 1.0)], 0, [(f"NB_STK_{k}", 1.0)],
+                   role="dispatch", step=st)
+        c.gate([(f"HIT_{k}_{j}", -1.0) for j in range(4)], 1.0, [(rb[k], 1.0)], 0,
+               [(f"NB_STK_{k}", 1.0)], role="dispatch", step=st)
