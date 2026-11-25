@@ -166,7 +166,13 @@ Notes:
 
 ## 4. Proof jobs (queue `~/c4_runs/proof_queue/done/<id>.json`)
 
-PROOF_JOBS
+| job id | method | statement | verdict |
+|---|---|---|---|
+| `kvevict05b-softmax-underflow-cpu` | EXH | every float32 x ∈ [−FLT_MAX, −104] (1,018,953,729 values): torch.softmax (rows of 2/37, dim 0/1) and exp give exactly +0.0, CPU, torch 2.10 | PROVEN (1,046 s) |
+| `kvevict05b-dominance-policy-exact` | EXH | `policy.json` (sha256 `03e58039…`) is implied by the real weights: class tables equal real forwards; every droppable (group, class, distance 0..32,767) is ≥ 104.5 nats below the tail bound for every query class of every output head (fetch heads: below the monitored prompt bound); pair margins ≤ recomputed | PROVEN (272 s) |
+| `kvevict05b-dominance-policy-tol` | EXH | same for `policy_tol.json` (sha256 `0031f194…`, the runner default) with per-lane class deviation 1e-6·|v| + 1e-4 charged in the slack | PROVEN (209 s) |
+| `kvevict05b-policy-code` / `-tol` | EXH | the runner's `GroupPolicy`/`group_drops`/`pair_drops` drop only at ages with no bad distance up to 32,767 − p_k (every group × class × position, 1,736,704 triples per policy); never drop prompt/unknown/young/dead entries; pair decision = margin rule at every gap | PROVEN (27 s) / PROVEN (16 s) |
+| `kvevict05b-compose-lean` | LEAN (local core 4.36.0-rc2) | dropped entries justified by a present tail entry or a strictly newer entry are beaten by T ≥ 0 by a present entry (strong induction); axioms propext, Quot.sound | PROVEN (17 s) |
 
 What is **not** machine-checked:
 
@@ -192,7 +198,7 @@ What is **not** machine-checked:
     dominator that justifies everything else.
   * The proven policy only removes zero-weight entries, so mask mode is bit-identical to plain
     decoding, and a token that fails in plain decoding fails identically with eviction. Run:
-    `rec_fib` id 746 in mask mode with the bit check, RECFIB_RESULT.
+    `rec_fib` id 746 in mask mode with the bit check, **every hidden state of all 15,786 forwards bit-identical to plain decoding (0 bit differences), first wrong token 15,596 — the same token plain decoding gets wrong** (`~/c4_runs/kv_evict_05b/adv/recfib746_mask_bitcheck.json`, 164,800 entries masked).
   * Positions are kept, so ages do not shrink. Shrinking them means re-indexing positions, i.e.
     compaction's re-prefill, or the host re-rotating cached keys (computing values: not allowed).
 
@@ -208,16 +214,120 @@ What is **not** machine-checked:
 CPU, contended machine (load average 150–230 from other jobs during these runs); 1 Torch thread
 per process; lean sparse runner. Every emitted token compared with the reference VM.
 
-MEASUREMENTS
+Floats = cached K+V floats summed over all kv groups that have heads (511 per position when nothing is
+dropped). "off" is the same runner with eviction disabled (= LeanVM decode).
+
+**Cache size vs program length, no compaction (drop mode, default tolerant policy).** Timeline every
+4,000 positions, `src:loop_sum:37` (prompt 349, 30,906 emitted tokens):
+
+| position | 4,349 | 8,349 | 12,349 | 16,349 | 20,349 | 24,349 | 28,349 | end (31,255) |
+|---|---|---|---|---|---|---|---|---|
+| cached floats, eviction | 0.89 M | 1.55 M | 2.20 M | 2.58 M | 2.87 M | 2.84 M | 2.41 M | 1.68 M |
+| cached floats, plain (511 × positions) | 2.22 M | 4.27 M | 6.31 M | 8.35 M | 10.40 M | 12.44 M | 14.49 M | 15.97 M |
+
+`loop_mix:19` (31,791 positions) has the same shape: peak 2.99 M at ~20.6k positions, 1.64 M at the end,
+against 16.25 M plain (9.9×). The curve rises linearly at roughly a quarter of the plain rate. It turns
+down past ~20k positions because the alias groups' bad distances run out of lifetime: an entry written
+at p_k only has to clear distances ≤ 32,767 − p_k. *That reason is derived from the policy tables; the
+curve is measured.*
+
+**Speed.** All runs are CPU, 1 thread, on a machine at load 150–230. These are wall-clock rates under
+contention, so the ratios are indicative only.
+
+| run | tokens | off (plain) | eviction (drop) | compaction only | eviction + compaction |
+|---|---|---|---|---|---|
+| `loop_sum:37`, 31,255 positions, no compaction | 30,906 | 12.1 tok/s, exact | **24.0 tok/s, exact** | — | — |
+| `loop_mix:19`, 31,791 positions | 31,186 | 12.0 tok/s, exact | **24.8 tok/s, exact** | — | — |
+| `loop_sum:38`, 32,095 positions | 31,746 | 11.8 tok/s, exact | (exact policy: fail-stop at 28,733, see §7) | — | — |
+| rec_fib 727 (fails at 16,086 without compaction) | 25,796 | — | — | 22.8 tok/s, exact, 3 compactions, max cache 4.59 M floats | **24.9 tok/s, exact**, max cache **1.66 M** |
+| rec_fib 738 (42,517 positions, beyond the window) | 42,176 | — | — | 24.8 tok/s, exact, 5 compactions, 4.59 M | **26.6 tok/s, exact**, **1.66 M** |
+
+Summary:
+* On its own, eviction roughly doubles throughput at ~30k positions. Attention there is most of the
+  cost, and the evicting runner pays a Python monitor on every forward.
+* Compaction alone is about as fast, because it keeps contexts ≤ 9k.
+* The two compose: same tokens, 2.8× smaller peak cache, ~1.07× faster than compaction alone.
+* The package's literal loop with an `EvictingCache` (GPU, dense stock forward) is exact and equal to
+  plain `run_ar` on 3/3 programs. It is ~2.7× *slower*: the hooks copy every layer's keys and queries
+  to the host for the monitors. Per-layer rows at the end of `loop_sum:3` (2,695 positions):
+  * no-head layers 7–21 keep 66;
+  * L1/L2/L4/L5/L22 keep 520–546;
+  * L0/L3/L6/L23 keep everything.
 
 ## 7. Gates and adversarial runs
 
-GATES
+| gate | policy | result |
+|---|---|---|
+| full 1,096 corpus, every program with prompt + trace ≤ 32,768, lean runner, drop mode, every token vs reference | `policy.json` (exact classes) | GATE1096 |
+| corpus88 (88 programs, 130,218 tokens), drop mode | `policy.json` sha `ebf027bc` (the first exact policy) | **88/88**, 0 monitor stops |
+| `loop_sum:37`, `loop_mix:19` without compaction (31,255 / 31,791 positions) | `policy_tol.json` | **2/2 exact** |
+| same + `loop_sum:38` | `policy.json` (exact) | **fail-stop** (monitor H_Q) at position 28,733/28,735, no wrong token emitted: past ~28,380 positions the L1 prompt-only heads' dead queries carry 1e-7 / 1e-24 residues that no capture contained. This is why the tolerant policy is the default |
+| rec_fib 727, 738 with compaction | `policy_tol.json` | **2/2 exact** (above) |
+| rec_fib 746, mask mode, hidden-state bit check vs plain | `policy.json` | bit-identical at all 15,786 forwards; wrong token 15,596, identical to plain (the age limit, §5) |
+| mask mode + bit check, battery `loop_sum:3`, `func`, `si_li` | first exact policy | bit-identical, 3/3 exact |
+| mask mode + bit check, corpus88 programs ≤ 3,000 tokens | `policy_tol.json` | BITCHECK88 |
+| package literal loop + `EvictingCache`, GPU 1 | `policy_tol.json` | **3/3 exact**, equal to plain `run_ar` (`func`, `si_li`, `loop_sum:3`) |
+
+**Adversarial: a mis-evicting policy is caught.**
+
+| mutant | what it does | caught by |
+|---|---|---|
+| `age70` | drops every generated row ≥ 70 tokens old in every evicting group (ignores the tables) | **bit check: 3/3 programs, first differing hidden state at forward 121** (the first eviction). Token gate: only 1/3 (`loop_sum:3`, wrong at token 511). `func` and `si_li` still emit the right tokens with wrong bits |
+| `keys0` | drops memory-CAM store keys at age 70 | **token gate 2/2**: `loop_sum:3` wrong at 511, `loop_mix:2` at 671 |
+
+So the token gate alone can miss a wrong eviction whose damage stays below the decode thresholds.
+The bit check (mask mode against plain, same kernel) catches every mis-eviction that changes a weight.
 
 ## 8. Proposed shared-file text (not applied)
 
-PROPOSED
+FEATURE_MATRIX, 0.5B column, new row "Acceleration: KV eviction" (and a clause in "Acceleration: long runs"):
+
+> **Exact KV eviction (opt-in, 2026-11-24, `feat/05b-kv-eviction`).** The host drops cache entries in
+> place, without re-prefill, using only the model's own cached keys and proof tables. Every dropped
+> entry has fp32 softmax weight exactly 0 for every later query: dominance tables over all 32,768
+> positions, an exhaustive fp32 underflow check, the runner's code, and a Lean composition lemma —
+> all PROVEN on weights 8306321d. Mask mode is bit-identical to plain decoding.
+> * Measured: about 10× fewer cached floats at 31k positions and ~2× tokens/s (contended CPU).
+> * Gate: 1,096 corpus GATE1096_SHORT.
+> * Limits: the cache still grows linearly, at about a quarter of the plain rate. The position
+>   counter (L0 g0) and four selector-alias groups can never be dropped.
+> * It does not extend the 32,768-position window; it composes with compaction.
+> * It cannot fix the >12k live-read limit. Instead it proves the limit from above: store keys
+>   older than 12,070 tokens have weight exactly 0. `docs/KV_EVICTION_05B.md`
+
+STATUS_MAP, 0.5B section, new rows:
+
+> | KV-E1 | exact eviction, dominance tables (exact / tolerant) | PROVEN EXH `kvevict05b-dominance-policy-exact`, `-tol` |
+> | KV-E2 | runner decision == rule; Lean composition; fp32 underflow | PROVEN `kvevict05b-policy-code(-tol)`, `kvevict05b-compose-lean`, `kvevict05b-softmax-underflow-cpu` |
+> | KV-E3 | gates | GATE1096_SHORT; long runs 2/2; HF loop 3/3; bit check (mask) BITCHECK_SHORT; mutants caught |
+> | KV-E4 | age frontier bracketed | [11,956 (PROOF_05B_MEMORY_READ_PATH), 12,070 (this TAIL rule)] |
+
+Package (proposed, not done): ship `c4_min/evict_hf.py` and `policy_tol.json` as an optional
+`llmvm_qwen05b.evict` module, with `run(..., evict=True)`. Only after the monitor hooks are made
+device-side, because today the hooks make the package loop ~2.7× slower.
 
 ## 9. Files and rerun
 
-FILES
+* `c4_min/evict_qwen05b.py` — `EvictVM` (modes off/mask/drop, monitors, `group_drops`, `pair_drops`),
+  `EvictAsHF` (composition with `autonomous_longrun.run_longrun`).
+* `c4_min/evict_hf.py` — `EvictingCache` and `run_ar_evict` for the package's literal loop.
+* `c4_min/run_evict_gate.py` (lean gate: `--mode`, `--bitcheck`, `--mutant`, `--longrun`),
+  `c4_min/run_evict_hf_gate.py` (package loop).
+* `analysis/kv_evict_05b/`:
+  * `capture.py`, `dominance.py`, `analyze.py` (tables, rules, `--check` proof mode);
+  * `softmax_underflow.py`, `check_policy_code.py`, `evict_compose.lean` + `run_lean.sh`;
+  * `results/policy.json` (exact, sha256 `03e58039…`), `results/policy_tol.json` (default, `0031f194…`).
+* Gate outputs: `~/c4_runs/kv_evict_05b/`:
+  * `c1096/`, `c1096_policy_ebf027bc/` (first exact policy, 455 exact before it was superseded);
+  * `c88/`, `long/`, `longrun/`, `adv/`, `bitcheck/`, `hf_gpu1_3prog.json`.
+
+Rerun (from `c4_release/`):
+```
+python3 analysis/kv_evict_05b/analyze.py --eps-rel 1e-6 --eps-abs 1e-4 --out analysis/kv_evict_05b/results/policy_tol.json   # ~15 min
+python3 analysis/kv_evict_05b/analyze.py --eps-rel 1e-6 --eps-abs 1e-4 --check analysis/kv_evict_05b/results/policy_tol.json
+python3 analysis/kv_evict_05b/softmax_underflow.py --thresh 104
+python3 analysis/kv_evict_05b/check_policy_code.py --policy analysis/kv_evict_05b/results/policy_tol.json
+bash analysis/kv_evict_05b/run_lean.sh
+python3 -m c4_min.run_evict_gate --set corpus1096 --mode drop --shard 0 10
+python3 -m c4_min.run_evict_gate --specs base:func --mode mask --bitcheck --mutant age70   # must report bit diffs
+```
