@@ -1,0 +1,82 @@
+{
+ "machine": "fp32",
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "commit": "218b8934af2f084469c738da870c4177fb7338b4",
+  "source_sha256_16": {
+   "fp32_limb.py": "cff4d9c3f77cfd8b",
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "5dc2a8dfa98a599f"
+  }
+ },
+ "what": "sound speculate-and-verify, Doom window on the shipped fp32 machine (lanes call the package's CleverVM.step; I/O ops run per lane through the serial run's own boundary code; byte-coherent memory per lane)",
+ "checkpoint": {
+  "path": "BOOT (shipped machine built from the program image)",
+  "tsteps_abs": 0,
+  "digest": "0c400719f294f81f6e89d87c5b4bdc2b9cecd3ea621025e67c2d70f3cb368306",
+  "c0_digest_matches": true,
+  "source": "continuous fp64 run machine.ckpt (the machine's own state, full-memory-verified against the reference when written)"
+ },
+ "window": {
+  "start": 0,
+  "steps_drafted": 20000,
+  "end": 20000
+ },
+ "B": 50,
+ "K": 200,
+ "workers": 2,
+ "rounds": 2,
+ "tamper": null,
+ "accepted_steps": 20000,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 0,
+ "draft_halted": false,
+ "halt_verified": false,
+ "stdout_bytes": 0,
+ "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "draft_stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "verified_stdout_equals_reference_stdout": true,
+ "title_frame_line_sha256_with_newline": [],
+ "wall_s": 11.349015993997455,
+ "draft_s": 0.042770467698574066,
+ "draft_loop_wall_s": 3.7225284930318594,
+ "accepted_steps_per_s": 1762.2673199666024,
+ "draft_steps_per_s": 467612.3754584705,
+ "verify_cpu_s": [
+  5.469704849645495,
+  5.5619105733931065
+ ],
+ "worker_peak_rss_mib": [
+  547.953125,
+  546.58203125
+ ],
+ "host_start": {
+  "loadavg": [
+   29.83642578125,
+   33.64013671875,
+   39.56494140625
+  ],
+  "time": "2026-11-24T18:41:37",
+  "nvidia_smi": [
+   "0, 2120 MiB, 33 %",
+   "1, 1430 MiB, 7 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   27.58935546875,
+   32.95556640625,
+   39.24560546875
+  ],
+  "time": "2026-11-24T18:41:49",
+  "nvidia_smi": [
+   "0, 2120 MiB, 88 %",
+   "1, 1430 MiB, 2 %"
+  ]
+ },
+ "main_peak_rss_mib": 828.4921875,
+ "end_state_digest": "303d7d3554ad19db009ea17768e42c168209b7d8788e0320d5829253f55312e4",
+ "end_state_note": "registers / file table / stdout are the verified chain; pages = M0 (+) every segment delta, each checked equal to the lane's computed stores by C3"
+}

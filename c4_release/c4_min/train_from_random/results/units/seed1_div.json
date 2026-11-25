@@ -1,0 +1,276 @@
+{
+ "units": {
+  "div": {
+   "unit": "div",
+   "exact": false,
+   "restarts_used": 12,
+   "rounds": 18,
+   "wall_s": 965.2,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 0.4970556025443598,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart1",
+     "loss": 1.9506803868935163e+20,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart2",
+     "loss": 0.26148052683642514,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart3",
+     "loss": 0.026679485354351787,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart4",
+     "loss": 0.0005672071870695889,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r4-cegis0",
+     "ste_loss": 0.010038737287352354,
+     "snapped": false,
+     "exact": false
+    },
+    {
+     "phase": "r4-cegis1",
+     "ste_loss": 0.019156378282174143,
+     "snapped": false,
+     "exact": false
+    },
+    {
+     "phase": "r4-cegis2",
+     "ste_loss": 0.027940328319073907,
+     "snapped": false,
+     "exact": false
+    },
+    {
+     "phase": "A-restart5",
+     "loss": 0.49651515192924917,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart6",
+     "loss": 0.24637948579148614,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart7",
+     "loss": 0.0006200538196793207,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r7-cegis0",
+     "ste_loss": 0.00915022266811814,
+     "snapped": false,
+     "exact": false
+    },
+    {
+     "phase": "r7-cegis1",
+     "ste_loss": 0.017303184825260387,
+     "snapped": false,
+     "exact": false
+    },
+    {
+     "phase": "r7-cegis2",
+     "ste_loss": 0.025244851572433096,
+     "snapped": false,
+     "exact": false
+    },
+    {
+     "phase": "A-restart8",
+     "loss": 228652844908.49884,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart9",
+     "loss": 7.576306017515832e+22,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart10",
+     "loss": 0.49776901112828803,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "A-restart11",
+     "loss": 9.84023377570715,
+     "exact_without_snap": false
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "div.L16": -4.327336490221703,
+  "div.Ld": [
+   1.5149841292242432,
+   1.1564733442677655,
+   -4.226278286450606,
+   -4.430654005632692,
+   -4.492483249956423,
+   -5.596567066639455,
+   -5.609423600369902,
+   -4.794594001449621,
+   -4.438605389212875,
+   -5.480092886732211,
+   -5.498161355079187,
+   -5.425181030791087,
+   -4.458374528821041,
+   -4.474811133802123,
+   -5.375419936792055
+  ]
+ },
+ "init": {
+  "div.L16": -0.17842649538302216,
+  "div.Ld": [
+   -0.5211395675010188,
+   0.9801602352889519,
+   -0.27660316462347667,
+   -0.477246147953729,
+   -0.09925596686791595,
+   0.4906627759033476,
+   1.182851522131477,
+   -0.29110416242143894,
+   -1.4414880152872975,
+   0.0275852821220861,
+   0.5958210949579517,
+   -0.01148763184650044,
+   0.7220536799053424,
+   -0.5131303777596322,
+   2.1411354199352424
+  ],
+  "div.wq": [
+   -5.071447347397092,
+   2.419442043498837,
+   -1.0302803339212572,
+   0.1745425515179368,
+   0.07729222091922976,
+   -1.075683480687823,
+   0.09155845261300238,
+   1.8913472549089874
+  ],
+  "div.route": -0.7431756448176001,
+  "div.sinkv": -0.5276999291058808
+ },
+ "log": [
+  {
+   "t": 110.1,
+   "msg": "div: restart 0 continuous done",
+   "loss": 0.4970556025443598,
+   "exact_without_snap": false
+  },
+  {
+   "t": 159.5,
+   "msg": "div: restart 1 continuous done",
+   "loss": 1.9506803868935163e+20,
+   "exact_without_snap": false
+  },
+  {
+   "t": 256.0,
+   "msg": "div: restart 2 continuous done",
+   "loss": 0.26148052683642514,
+   "exact_without_snap": false
+  },
+  {
+   "t": 337.8,
+   "msg": "div: restart 3 continuous done",
+   "loss": 0.026679485354351787,
+   "exact_without_snap": false
+  },
+  {
+   "t": 401.9,
+   "msg": "div: restart 4 continuous done",
+   "loss": 0.0005672071870695889,
+   "exact_without_snap": false
+  },
+  {
+   "t": 431.4,
+   "msg": "div: restart 4 CEGIS round 0",
+   "ste_loss": 0.010038737287352354,
+   "exact": false
+  },
+  {
+   "t": 463.7,
+   "msg": "div: restart 4 CEGIS round 1",
+   "ste_loss": 0.019156378282174143,
+   "exact": false
+  },
+  {
+   "t": 492.5,
+   "msg": "div: restart 4 CEGIS round 2",
+   "ste_loss": 0.027940328319073907,
+   "exact": false
+  },
+  {
+   "t": 565.6,
+   "msg": "div: restart 5 continuous done",
+   "loss": 0.49651515192924917,
+   "exact_without_snap": false
+  },
+  {
+   "t": 645.6,
+   "msg": "div: restart 6 continuous done",
+   "loss": 0.24637948579148614,
+   "exact_without_snap": false
+  },
+  {
+   "t": 723.2,
+   "msg": "div: restart 7 continuous done",
+   "loss": 0.0006200538196793207,
+   "exact_without_snap": false
+  },
+  {
+   "t": 747.5,
+   "msg": "div: restart 7 CEGIS round 0",
+   "ste_loss": 0.00915022266811814,
+   "exact": false
+  },
+  {
+   "t": 773.6,
+   "msg": "div: restart 7 CEGIS round 1",
+   "ste_loss": 0.017303184825260387,
+   "exact": false
+  },
+  {
+   "t": 796.5,
+   "msg": "div: restart 7 CEGIS round 2",
+   "ste_loss": 0.025244851572433096,
+   "exact": false
+  },
+  {
+   "t": 835.0,
+   "msg": "div: restart 8 continuous done",
+   "loss": 228652844908.49884,
+   "exact_without_snap": false
+  },
+  {
+   "t": 876.8,
+   "msg": "div: restart 9 continuous done",
+   "loss": 7.576306017515832e+22,
+   "exact_without_snap": false
+  },
+  {
+   "t": 924.5,
+   "msg": "div: restart 10 continuous done",
+   "loss": 0.49776901112828803,
+   "exact_without_snap": false
+  },
+  {
+   "t": 965.2,
+   "msg": "div: restart 11 continuous done",
+   "loss": 9.84023377570715,
+   "exact_without_snap": false
+  },
+  {
+   "t": 965.2,
+   "msg": "UNIT div: exact=False rounds=18"
+  }
+ ]
+}

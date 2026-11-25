@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-recip-bound",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (commit 3350ef59): the log-sink reciprocal cell gives Q0 = R(fl(a*RECIP) - 0.5) in floor(a/b)+{-1,0,1} for every a < 2^32 and every divisor 1 <= b < 2^32, and Q0 = 0 for b = 0, for any summation order (rigorous float error bound from the real constants)",
+ "method": "other",
+ "domain": "all a, b < 2^32 (analytic bound with constants read from the build; per-nibble exact evaluation)",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-3350ef59/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_recip.py",
+ "threads": 1,
+ "timeout_s": 900,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "stored-constant error 2.853e-14, dot error 3.193e-12, zero-nibble weight 2.507e-18, RECIP relative error <= 1.290e-11, |a*RECIP - a/b| <= 5.542e-02 < 0.5 for all a, b < 2^32; b = 0 -> Q0 = 0: True",
+ "exit": 0,
+ "wall_s": 5.0,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-recip-bound.log",
+ "finished": "2026-11-24 22:22:30"
+}

@@ -28,7 +28,7 @@ Every verdict below is a queue job in `~/c4_runs/proof_queue/done/<id>.json`.
 |---|---|
 | (1) 0.5B unit lemmas lifted to all admissible contexts | H_NOM **PROVEN** for every context (75 FIXED heads, MSEL). H_ROW for all contexts **OPEN**; it is **PROVEN per trace** by CIF. |
 | (1) MUL/SHL/SHR decompositions | SHL/SHR **PROVEN**, all 2^64 operands, cond. N, H_ISO, H_ROW(emission). MUL bit-products and column sums **PROVEN**; column-digit thresholds **OPEN** |
-| (2) order-robust margins / optimization equivalences | New certified interval forward (CIF, §2). Under A1–A8, **every** fp32 execution emits the reference tokens on each certified program. **PROVEN**: battery 11/11 (`ca-cif-battery-r2`); 19/31 divide-gate and 59/87 edge-grid programs so far (per-program, job logs); corpus88 **QUEUED**. Runner membership in F **PROVEN** (`ca-cif-op-inventory`). So KV cache, chunking, lanes, CUDA graphs, `--rowblock`, chunked speculative verify and the lean runner equal the plain loop on every certified program. **Counterexample at the value level**: the divide pipeline's L3 accumulator is order-dependent (`ca-cif-internal-order-cex`, 15 vs 22.5 grid units); no token flip found |
+| (2) order-robust margins / optimization equivalences | New certified interval forward (CIF, §2). Under A1–A8, **every** fp32 execution emits the reference tokens on each certified program. Under the original A5: battery 11/11 (`ca-cif-battery-r2`), 19/31 divide-gate and 59/87 edge-grid programs. **But torch violates that A5** (silu flushes to −0.0 on [−104, −88.72]). A5 has been widened, and every CIF claim is being re-run as `-r3` (**QUEUED**). Corpus88 is **QUEUED**. Runner membership in F **PROVEN** (`ca-cif-op-inventory`). So KV cache, chunking, lanes, CUDA graphs, `--rowblock`, chunked speculative verify and the lean runner equal the plain loop on every certified program. **Counterexample at the value level**: the divide pipeline's L3 accumulator is order-dependent (`ca-cif-internal-order-cex`, 15 vs 22.5 grid units); no token flip found |
 | (3) composition "next frame = reference step" | 0.5B: **PROVEN per certified trace** (CIF is exactly this composition, machine-checked); for all programs **OPEN** (needs H_ROW). fp64/fp32: **PROVEN** (`ca-mpstep-compose`) |
 | (4) compaction hole H1; latest-wins 1/11/35 | H1 **PROVEN** (≥ 25,367 nats, corrects the 1.09M hand figure). Gap 1 is **impossible** by grammar (minimum feasible gap 8). Gap 35 is **PROVEN** (≥ 24). Gap 11 (8–14) is **OPEN** with BATTERY 10/10 exact; it is proven per trace where CIF certifies |
 | (5) fp64/fp32 composition, fetch/CAM unbounded, PRTF, lane memory log, pipelined verify, Doom shim, E1M1 seam | all **PROVEN** on stated domains. Defects found along the way: pipelined chunk-label replay (fixed), I/O-hybrid stdout (fixed), Doom `--resume` stale cells, E1M1 short-round / fd / non-hex seams (open) |
@@ -54,8 +54,16 @@ stored weights that satisfy:
   - Softmax subtracts the computed maximum, or uses an online rescale with factors ≤ 1 over key
     blocks of ≥ 16.
   - The exponent may be formed as s·c − m·c.
-- **A5 (silu).** silu(x) = x for x ≥ 32; silu(x) ∈ [−2^-148, 0] for x ≤ −104; otherwise relative
-  error ≤ 2^-20 plus 2^-149 absolute.
+- **A5 (silu), widened 2026-11-25.**
+  - silu(x) = x for x ≥ 32.
+  - For x ≤ −80, any value in [silu(x)(1+2^-20) − 2^-149, 0]: flush to zero is allowed.
+  - Otherwise relative error ≤ 2^-20 plus 2^-149 absolute.
+  - Why it was widened: the original A5 (relative error down to −104) is **REFUTED for torch CPU and CUDA**
+    (`ca-cif-impl-cpu-2of8`, `ca-cif-impl-cuda`). silu(x) returns −0.0 for x ∈ [−104, −88.72], because
+    exp(−x) overflows in x/(1+exp(−x)); there are 2,002,408 such inputs.
+  - The box rule now contains 0 there (commit 9e3c2aed).
+  - The impl-check shards that passed under the old A5 also satisfy the wider one, since the old bound is
+    the stronger one. Shard 2 and CUDA are re-checked as `-r2`.
 - **A6 (RoPE).** inv_freq is HF's CPU fp32 table. The angle is fl(pos·inv_freq). cos/sin
   absolute error ≤ 2^-22.
 - **A7 (scores).** q·k in any order, optionally with q and k each pre-multiplied by fl(√(1/8))
@@ -110,8 +118,8 @@ lower bound of the target logit exceeds the upper bound of every other reduced-v
 
 | item | job | status |
 |---|---|---|
-| A3/A4/A5 on every finite fp32 input, A6 on all 32,768×32 RoPE angles, torch CPU | `ca-cif-impl-cpu-{0..7}of8` | **QUEUED**. The in-session 1/64 smoke had 0 violations |
-| same on CUDA (plus hard-softmax/SDPA one-hot TEST) | `ca-cif-impl-cuda` | **QUEUED** (GPU) |
+| A3/A4/A5 on every finite fp32 input, A6 on all 32,768×32 RoPE angles, torch CPU | `ca-cif-impl-cpu-{0..7}of8`; `-2of8-r2` | 7/8 shards **PROVEN**. Shard 2 **REFUTED** the original A5 (silu flushes to −0.0 on [−104, −88.72]). A5 has been widened; `-2of8-r2` is **QUEUED** |
+| same on CUDA (plus hard-softmax/SDPA one-hot TEST) | `ca-cif-impl-cuda`; `-cuda-r2` | the original A5 is **REFUTED** (same silu flush); `-cuda-r2` (widened A5) is **QUEUED** |
 | every aten op of 11 runner configurations is in an A1–A8 class (lean csr/dense × compact/grouped/stock-SDPA, LaneStepper B=3, SpecLanes S=35 × rowblock 0/35 × bmm/SDPA) | `ca-cif-op-inventory` | **PROVEN** |
 
 What is **not** covered:
@@ -131,7 +139,8 @@ this from the queue).**
 
 | job | verdict | what it says |
 |---|---|---|
-| `ca-cif-battery-r2` | **PROVEN** | the package battery, **11/11 programs, 1,831 emitted tokens**: every token is emitted by every execution in F; min logit margin 3.4e6 |
+| `ca-cif-battery-r2` | PROVEN, **but under the original A5, which torch violates**, so it is superseded | 11/11 programs, 1,831 tokens |
+| `ca-cif-battery-r3`, `ca-cif-divgate-{0..3}of4-r3`, `ca-cif-divmod-{0..7}of8-r3`, `ca-cif-c88-*` (incl. `-r3`) | **QUEUED** | the same claims under the widened A5. Every earlier CIF run used the old silu rule; corpus88 runs started before the fix were killed and resubmitted as `-r3` |
 | local smoke (`cif_run.py --set smoke`; not a queue job) | PROVEN (in-session) | psh_add, si_li (a store then a load, i.e. a short-gap memory read), func (JSR/ENT/LEV): 563 tokens |
 | `ca-cif-box-check` | **PASS** (TEST) | every residual at all 24 layer inputs, and every logit, of the real sparse fp32 forward lies inside the CIF box. Orders: CSR, COO, reversed COO. Programs: 3. This is an empirical check of the interval rules |
 | `ca-cif-op-inventory` | **PROVEN** | every op of 11 runner configurations is in an A1–A8 class |
@@ -139,12 +148,12 @@ this from the queue).**
 | `ca-cif-divgate-{0..3}of4-r2` | INCONCLUSIVE (per program below) | the 34-program divide gate. Shard verdicts are INCONCLUSIVE because some programs are not fully certified. Per-program results are in the job logs |
 | `ca-cif-divmod-{0..7}of8` | running / INCONCLUSIVE | the DIV/MOD edge grid, 128 programs |
 | `ca-cif-c88-short-*`, `ca-cif-c88-long-*` | **QUEUED** | corpus88 (88 programs, 145,890 tokens) |
-| `ca-cif-impl-cpu-{0..7}of8`, `ca-cif-impl-cuda` | **QUEUED** | A3–A6 over all fp32 inputs. The in-session 1/64 smoke found 0 violations; worst errors: rsqrt 8.9e-8, exp 6.3e-8, silu 1.5e-7, cos/sin 3.6e-8 |
+| `ca-cif-impl-cpu-*`, `ca-cif-impl-cuda` | 7/8 CPU shards PROVEN; shard 2 and CUDA **REFUTED** the original A5 → widened; `-r2` **QUEUED** | worst errors elsewhere: rsqrt 8.9e-8, exp 6.3e-8, silu 1.5e-7, cos/sin 3.6e-8 |
 | `ca-cif-internal-order-cex` | **REFUTED** | the divide pipeline is **not value-exact in every order** (details below) |
 | `ca-cif-ordercex-divgate-{posfirst,negfirst}` | **QUEUED** | token-level counterexample search over all matrices. In-session on `div_below`, both orders gave 0 changed tokens |
 | `ca-test-gpu-norowblock-v2` | **QUEUED** (GPU TEST) | spec lanes without `--rowblock` on v2. v1 flipped 189/1,053 |
 
-**Per-program certification (all CIF runs so far, latest run of each program).**
+**Per-program certification (all CIF runs so far, latest run of each program).** These were all made under the original A5. They stand only for executions whose silu meets that rule, which torch's does not. The `-r3` re-runs decide them under the widened A5.
 
 | set | fully certified | not fully certified |
 |---|---|---|

@@ -83,10 +83,10 @@ are unchanged from that file. Maintainer: `proof/complete-all` (detail in `PROOF
 | compaction invariant (Z3, Lean G0–G6), select-closure, programs ≤ 4 instr. | **PROVEN** | `05b-compaction-*-v2d` |
 | compaction census incl. hole H1 | **PROVEN** (cond. S1/S3/E1) | `05b-compaction-head-census-v2d`, `ca-mem05b-h1-nonkey-margin` |
 | **order invariance / step correctness per trace (CIF)**: every execution in F emits the reference trace | see the CIF rows below | `ca-cif-*` |
-| CIF: package battery (11 programs, 1,831 tokens) | **PROVEN** | `ca-cif-battery-r2` |
-| CIF: divide gate / DIV-MOD edge grid | **PROVEN per program** for 19/31 and 59/87 logged programs (job logs; shard verdicts INCONCLUSIVE); the rest not certified (divide-row accumulator, prompt-row interval divergence) | `ca-cif-divgate-*-r2`, `ca-cif-divmod-*` |
+| CIF: package battery (11 programs, 1,831 tokens) | PROVEN under the original A5, which is REFUTED for torch → **QUEUED** under the widened A5 | `ca-cif-battery-r2` → `ca-cif-battery-r3` |
+| CIF: divide gate / DIV-MOD edge grid | under the original A5: per program 19/31 and 59/87; **QUEUED** under the widened A5 (`-r3`) (job logs; shard verdicts INCONCLUSIVE); the rest not certified (divide-row accumulator, prompt-row interval divergence) | `ca-cif-divgate-*-r2`, `ca-cif-divmod-*` |
 | CIF: corpus88 | **QUEUED** | `ca-cif-c88-*` |
-| CIF implementation assumptions A3–A6 (CPU, CUDA) | **QUEUED** (1/64 smoke: 0 violations) | `ca-cif-impl-*` |
+| CIF implementation assumptions A3–A6 (CPU, CUDA) | 7/8 CPU shards **PROVEN**. The original A5 is **REFUTED** (torch CPU+CUDA silu = −0.0 on [−104, −88.72]). A5 is widened (flush allowed for x ≤ −80); `-r2` re-checks are **QUEUED** | `ca-cif-impl-cpu-*`, `ca-cif-impl-cpu-2of8`, `ca-cif-impl-cuda`, `-r2` |
 | CIF interval rules vs real executions (CSR/COO/rev-COO) | PASS (TEST) | `ca-cif-box-check` |
 | divide pipeline value-exact in every summation order | **REFUTED** (L3 lane 141: 15 vs 22.5 units of 2^-20, div_below; tokens unchanged) | `ca-cif-internal-order-cex` |
 | token-level order counterexample on the divide gate | **QUEUED** (posfirst / negfirst, all matrices); in-session `div_below`: none | `ca-cif-ordercex-divgate-*` |

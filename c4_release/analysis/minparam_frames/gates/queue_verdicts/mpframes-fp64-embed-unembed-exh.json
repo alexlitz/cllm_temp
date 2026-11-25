@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-embed-unembed-exh",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (build 4ffe09ac): embedding rows of all 308 tokens exact; role decode exact for every dist in [0,2^24) and every type state; every emit-select unit exact for all 256 byte values; unembedding argmax == the 0.5B codec token with margin >= 1 for every frame offset 0..34, every byte value and every STORE/HALT flag",
+ "method": "EXH",
+ "domain": "308 tokens; dist 0..2^24-1 x 10 type states; 256 byte values x 35 offsets x 4 flag combos (others exhaustive by unit separability)",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-4ffe09ac/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_embed_unembed.py --kind fp64 --dist-max 16777216",
+ "threads": 1,
+ "timeout_s": 3600,
+ "mem_gb": 5,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "TIMEOUT",
+ "detail": "",
+ "exit": 124,
+ "wall_s": 3605.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-embed-unembed-exh.log",
+ "finished": "2026-11-24 20:34:59"
+}

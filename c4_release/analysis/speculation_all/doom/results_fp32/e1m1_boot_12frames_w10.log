@@ -1,0 +1,214 @@
+C0: boot digest 32099ee3a2174837 (machine == reference); image 34e412e3cdee1962; 894559 translated instructions
+  drafted 10,240,000 steps, 50 rounds, draft frames 0, verified rounds 40, 95s
+  drafted 20,480,000 steps, 100 rounds, draft frames 0, verified rounds 87, 201s
+  drafted 30,720,000 steps, 150 rounds, draft frames 0, verified rounds 138, 309s
+  drafted 40,960,000 steps, 200 rounds, draft frames 0, verified rounds 187, 417s
+  drafted 51,200,000 steps, 250 rounds, draft frames 0, verified rounds 237, 532s
+  drafted 61,440,000 steps, 300 rounds, draft frames 0, verified rounds 288, 652s
+  drafted 71,680,000 steps, 350 rounds, draft frames 0, verified rounds 338, 766s
+  drafted 81,920,000 steps, 400 rounds, draft frames 0, verified rounds 388, 864s
+  drafted 92,160,000 steps, 450 rounds, draft frames 0, verified rounds 438, 960s
+  drafted 102,400,000 steps, 500 rounds, draft frames 0, verified rounds 488, 1062s
+  drafted 112,640,000 steps, 550 rounds, draft frames 0, verified rounds 538, 1168s
+  drafted 122,880,000 steps, 600 rounds, draft frames 0, verified rounds 589, 1279s
+  drafted 133,120,000 steps, 650 rounds, draft frames 0, verified rounds 637, 1384s
+  drafted 143,360,000 steps, 700 rounds, draft frames 0, verified rounds 687, 1488s
+  drafted 153,600,000 steps, 750 rounds, draft frames 0, verified rounds 738, 1590s
+  drafted 163,840,000 steps, 800 rounds, draft frames 0, verified rounds 788, 1696s
+  drafted 174,080,000 steps, 850 rounds, draft frames 0, verified rounds 838, 1804s
+  drafted 184,320,000 steps, 900 rounds, draft frames 0, verified rounds 888, 1913s
+  drafted 194,560,000 steps, 950 rounds, draft frames 0, verified rounds 938, 2011s
+  drafted 204,800,000 steps, 1000 rounds, draft frames 0, verified rounds 988, 2112s
+  drafted 215,040,000 steps, 1050 rounds, draft frames 0, verified rounds 1038, 2217s
+  drafted 225,280,000 steps, 1100 rounds, draft frames 1, verified rounds 1088, 2325s
+  drafted 235,520,000 steps, 1150 rounds, draft frames 1, verified rounds 1138, 2430s
+  drafted 245,760,000 steps, 1200 rounds, draft frames 2, verified rounds 1189, 2536s
+  drafted 256,000,000 steps, 1250 rounds, draft frames 2, verified rounds 1239, 2638s
+  drafted 266,240,000 steps, 1300 rounds, draft frames 3, verified rounds 1288, 2732s
+  drafted 276,480,000 steps, 1350 rounds, draft frames 3, verified rounds 1338, 2829s
+  drafted 286,720,000 steps, 1400 rounds, draft frames 4, verified rounds 1388, 2931s
+  drafted 296,960,000 steps, 1450 rounds, draft frames 4, verified rounds 1438, 3030s
+  drafted 307,200,000 steps, 1500 rounds, draft frames 5, verified rounds 1488, 3135s
+  drafted 317,440,000 steps, 1550 rounds, draft frames 5, verified rounds 1538, 3233s
+  drafted 327,680,000 steps, 1600 rounds, draft frames 6, verified rounds 1589, 3336s
+  drafted 337,920,000 steps, 1650 rounds, draft frames 6, verified rounds 1637, 3468s
+  drafted 348,160,000 steps, 1700 rounds, draft frames 7, verified rounds 1687, 3648s
+  drafted 358,400,000 steps, 1750 rounds, draft frames 8, verified rounds 1736, 3846s
+  drafted 368,640,000 steps, 1800 rounds, draft frames 8, verified rounds 1785, 4024s
+  drafted 378,880,000 steps, 1850 rounds, draft frames 9, verified rounds 1835, 4144s
+  drafted 389,120,000 steps, 1900 rounds, draft frames 9, verified rounds 1885, 4258s
+  drafted 399,360,000 steps, 1950 rounds, draft frames 10, verified rounds 1936, 4370s
+  drafted 409,600,000 steps, 2000 rounds, draft frames 10, verified rounds 1987, 4485s
+  drafted 419,840,000 steps, 2050 rounds, draft frames 11, verified rounds 2036, 4606s
+  drafted 430,080,000 steps, 2100 rounds, draft frames 11, verified rounds 2087, 4733s
+{
+ "what": "sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) on the shipped fp32 machine from boot: signed-divide translated stream; lanes call the package's own step code; I/O per lane through the serial boundary code + the interactive host rules as checked seam state",
+ "machine": "fp32",
+ "package": {
+  "root": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/hf_release/c4-vm-minflop-fp32",
+  "commit": "218b8934af2f084469c738da870c4177fb7338b4",
+  "source_sha256_16": {
+   "fp32_limb.py": "cff4d9c3f77cfd8b",
+   "vm_fullisa.py": "3c461d98a6047bb9",
+   "isa.py": "0e2f94554919d524",
+   "abi.py": "5dc2a8dfa98a599f"
+  }
+ },
+ "boot_digest": "32099ee3a21748375f94b5e02f7cab6152023ff973ea2966c9e73a2bb8703b2c",
+ "translated_instructions": 894559,
+ "B": 1024,
+ "K": 200,
+ "workers": 10,
+ "rounds": 2122,
+ "tamper": null,
+ "steps_drafted": 434585600,
+ "accepted_steps": 434585600,
+ "all_accepted": true,
+ "first_failure": null,
+ "io_steps_executed_by_lanes": 1541525,
+ "verified_stdout_bytes": 1540780,
+ "draft_stdout_bytes": 1540780,
+ "verified_stdout_equals_draft": true,
+ "frames_verified": 12,
+ "frames_equal_committed": 12,
+ "frames_with_committed_reference": 12,
+ "frames": [
+  {
+   "frame": 0,
+   "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "committed_c4vm32_sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "equals_committed": true,
+   "verified_by_wall_s": 2344.6,
+   "wall_since_previous_frame_s": 2344.6,
+   "verified_steps_at_round_end": 224665600
+  },
+  {
+   "frame": 1,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2541.4,
+   "wall_since_previous_frame_s": 196.8,
+   "verified_steps_at_round_end": 243916800
+  },
+  {
+   "frame": 2,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2731.7,
+   "wall_since_previous_frame_s": 190.3,
+   "verified_steps_at_round_end": 263168000
+  },
+  {
+   "frame": 3,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 2911.3,
+   "wall_since_previous_frame_s": 179.6,
+   "verified_steps_at_round_end": 282009600
+  },
+  {
+   "frame": 4,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 3101.5,
+   "wall_since_previous_frame_s": 190.2,
+   "verified_steps_at_round_end": 301056000
+  },
+  {
+   "frame": 5,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 3293.9,
+   "wall_since_previous_frame_s": 192.4,
+   "verified_steps_at_round_end": 320102400
+  },
+  {
+   "frame": 6,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 3544.2,
+   "wall_since_previous_frame_s": 250.3,
+   "verified_steps_at_round_end": 338944000
+  },
+  {
+   "frame": 7,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "committed_c4vm32_sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "verified_by_wall_s": 3928.1,
+   "wall_since_previous_frame_s": 383.9,
+   "verified_steps_at_round_end": 357990400
+  },
+  {
+   "frame": 8,
+   "sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c",
+   "committed_c4vm32_sha256": "ea2797faa53ee81d9a701dad29b7b22db35107c604392709e80f1e8c384e9b6c",
+   "equals_committed": true,
+   "verified_by_wall_s": 4159.3,
+   "wall_since_previous_frame_s": 231.2,
+   "verified_steps_at_round_end": 377241600
+  },
+  {
+   "frame": 9,
+   "sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21",
+   "committed_c4vm32_sha256": "fbade66262c41f4df4cea63badff4e28ab33a0d1179ad51dc45b77a4443c4c21",
+   "equals_committed": true,
+   "verified_by_wall_s": 4363.5,
+   "wall_since_previous_frame_s": 204.2,
+   "verified_steps_at_round_end": 396288000
+  },
+  {
+   "frame": 10,
+   "sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724",
+   "committed_c4vm32_sha256": "fdd3e2e0577f921cf44172446a8e6728cc208e23293083a0998063e0eb62e724",
+   "equals_committed": true,
+   "verified_by_wall_s": 4598.1,
+   "wall_since_previous_frame_s": 234.6,
+   "verified_steps_at_round_end": 415539200
+  },
+  {
+   "frame": 11,
+   "sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd",
+   "committed_c4vm32_sha256": "b0350fc2981a8bb1939476de6a3a317b49d855cce9539ce34487010c237033cd",
+   "equals_committed": true,
+   "verified_by_wall_s": 4821.4,
+   "wall_since_previous_frame_s": 223.3,
+   "verified_steps_at_round_end": 434585600
+  }
+ ],
+ "wall_s": 4832.108120843768,
+ "draft_s": 2962.3751768823713,
+ "accepted_steps_per_s": 89937.06041579922,
+ "draft_steps_per_s": 146701.74236923008,
+ "verify_cpu_s": [
+  4553.180316323414,
+  4487.037776844576,
+  4554.837766375393,
+  4587.040962576866,
+  4536.974553741515,
+  4542.105110736564,
+  4556.408598424867,
+  4572.14728670381,
+  4617.3534158319235,
+  4616.377462845296
+ ],
+ "worker_peak_rss_mib": [
+  595.26953125,
+  594.71875,
+  594.26953125,
+  594.828125,
+  595.08203125,
+  595.64453125,
+  593.89453125,
+  593.3984375,
+  595.88671875,
+  594.24609375
+ ],
+ "main_peak_rss_mib": 1055.1328125
+}

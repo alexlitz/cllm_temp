@@ -278,11 +278,21 @@ class LeanVM:
                             continue
                         Kg, Vg = self.K[L][g][:, :T1], self.V[L][g][:, :T1]
                         qg = (q.index_select(1, members).index_select(-1, kd) * self.sf)    # [B,m,S,nk]
-                        sc = torch.bmm(Kg, qg.reshape(B, m * S, -1).transpose(1, 2))        # [B,T1,m*S]
-                        if causal is not None:
-                            sc = sc.masked_fill(causal.t().repeat(1, m)[None], float('-inf'))
-                        w = torch.softmax(sc, dim=1)
-                        og = torch.bmm(w.transpose(1, 2), Vg).view(B, m, S, -1)             # [B,m,S,nv]
+                        if getattr(self, 'softmax_lastdim', False):
+                            # OPT-IN (c4_min/paged_longrun.py): the same scores laid out
+                            # [B, m*S, T1] so the softmax reduces over the contiguous last
+                            # dim; the dim-1 softmax kernel is ~96% of a long-context forward.
+                            sc = torch.bmm(qg.reshape(B, m * S, -1), Kg.transpose(1, 2))    # [B,m*S,T1]
+                            if causal is not None:
+                                sc = sc.masked_fill(causal.repeat(m, 1)[None], float('-inf'))
+                            w = torch.softmax(sc, dim=-1)
+                            og = torch.bmm(w, Vg).view(B, m, S, -1)
+                        else:
+                            sc = torch.bmm(Kg, qg.reshape(B, m * S, -1).transpose(1, 2))    # [B,T1,m*S]
+                            if causal is not None:
+                                sc = sc.masked_fill(causal.t().repeat(1, m)[None], float('-inf'))
+                            w = torch.softmax(sc, dim=1)
+                            og = torch.bmm(w.transpose(1, 2), Vg).view(B, m, S, -1)         # [B,m,S,nv]
                         a[:, :, members[:, None], vd[None, :]] = og.transpose(1, 2)
                     a = a.reshape(B * S, nh * HD)
                 elif self.attn == 'grouped':

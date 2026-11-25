@@ -1,0 +1,35 @@
+gate 50: 2877 steps; held-out 50: 2350; supplementary 42
+shipped fp32 machine == reference records: 50/50 programs, 2877 steps (223s)
+fp32 plumbing == exact-integer lanes on 90379 step records; gate 53440 raw -> 17990 unique rows  RSS=1.20 GB
+
+######## ARM shared: 5106 effective key entries; 8881 params
+  batched AR == serial AR on the first 10 gate programs: True
+  W0 AR: gate 50/50 held 50/50 sup 42/42; TF gate 50/50; min margin 1.0000; 38 AR steps/s
+  AR-vs-TF: s=5e-05:50/50=  s=5e-05:50/50=  s=0.0002:42/42=  s=0.0002:43/43=  s=0.0005:0/0=  s=0.0005:0/0=  s=0.001:0/0=  s=0.001:0/0=  s=0.003:0/0=  s=0.003:0/0=
+  (a) PRESERVED adamw/lr0.001/400: gate 50/50 held 50/50 rows 100.000% max|dW| 0.00e+00
+  (a) PRESERVED adamw/lr0.0001/400: gate 50/50 held 50/50 rows 100.000% max|dW| 0.00e+00
+  (a) PRESERVED sgd/lr0.001/400: gate 50/50 held 50/50 rows 100.000% max|dW| 0.00e+00
+  (a) PRESERVED sgd/lr0.0001/400: gate 50/50 held 50/50 rows 100.000% max|dW| 0.00e+00
+  (a) PRESERVED adamw/lr0.001/12000: gate 50/50 held 50/50 rows 100.000% max|dW| 0.00e+00
+  (b) sigma=1e-05 : gate mean  50.0/50 (min 50), 50/50 in 100.0%; full 1096.0/1096
+  (b) sigma=2e-05 : gate mean  50.0/50 (min 50), 50/50 in 100.0%; full 1096.0/1096
+  (b) sigma=5e-05 : gate mean  50.0/50 (min 50), 50/50 in 100.0%; full 1096.0/1096
+  (b) sigma=0.0001: gate mean  50.0/50 (min 50), 50/50 in 100.0%; full 1096.0/1096
+  (b) sigma=0.0002: gate mean  46.5/50 (min 31), 50/50 in  50.0%; full 1025.4/1096
+  (b) sigma=0.0003: gate mean  19.8/50 (min 3), 50/50 in   0.0%; full 395.2/1096
+  (b) sigma=0.0005: gate mean   2.5/50 (min 0), 50/50 in   0.0%; full 25.6/1096
+  (b) sigma=0.001 : gate mean   0.0/50 (min 0), 50/50 in   0.0%; full 0.0/1096
+  (b) sigma=0.002 : gate mean   0.0/50 (min 0), 50/50 in   0.0%; full 0.0/1096
+  (b) sigma=0.003 : gate mean   0.0/50 (min 0), 50/50 in   0.0%; full 0.0/1096
+  -> STATIC BASIN WIDTH = 0.0001
+  (c) sigma=0.0003 adamw/lr0.001/<=300: after-pert 23.4 -> 0.0/50 (50/50 in 0%); held 0.0; sup 1.8; full 0.0; AR trial0 0/50
+  (c) sigma=0.0003 adamw/lr0.0001/<=1500: after-pert 23.4 -> 50.0/50 (50/50 in 100%); held 49.4; sup 36.8; full 1074.8; AR trial0 50/50
+  (c) sigma=0.0003 adamw/lr1e-05/<=4000: after-pert 23.4 -> 50.0/50 (50/50 in 100%); held 49.8; sup 37.8; full 1083.8; AR trial0 50/50
+  (c) sigma=0.001 adamw/lr0.001/<=300: after-pert 0.0 -> 0.0/50 (50/50 in 0%); held 0.0; sup 0.0; full 1.4; AR trial0 0/50
+  (c) sigma=0.001 adamw/lr0.0001/<=1500: after-pert 0.0 -> 31.8/50 (50/50 in 0%); held 27.0; sup 1.6; full 575.8; AR trial0 45/50
+  (c) sigma=0.001 adamw/lr1e-05/<=4000: after-pert 0.0 -> 17.4/50 (50/50 in 0%); held 12.8; sup 0.6; full 277.0; AR trial0 0/50
+  (c) sigma=0.003 adamw/lr0.001/<=300: after-pert 0.0 -> 0.0/50 (50/50 in 0%); held 0.0; sup 0.0; full 0.0; AR trial0 0/50
+  (c) sigma=0.003 adamw/lr0.0001/<=1500: after-pert 0.0 -> 0.0/50 (50/50 in 0%); held 0.0; sup 0.0; full 0.0; AR trial0 0/50
+  (c) sigma=0.003 adamw/lr1e-05/<=4000: after-pert 0.0 -> 0.0/50 (50/50 in 0%); held 0.0; sup 0.0; full 0.0; AR trial0 0/50
+
+Wrote /home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fp32-doom-sgd/c4_release/c4_min/_agent_sgd_fp32_limb_machine_shared_results.json (elapsed 7543s, RSS 1.20 GB)

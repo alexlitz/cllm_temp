@@ -1,0 +1,53 @@
+{
+ "task": "agegap",
+ "weights": {
+  "state_dict_sha256": "a822f1a404ae32e4f658ce8ca79ab4d743cd1ee1d6e2221e748d951bf443c304",
+  "nonzero": 915996,
+  "total": 494032768
+ },
+ "npz": "/home/alexlitz/c4_runs/selfhost_paging/weights/llmvm_qwen05b_v2reach.sparse.npz",
+ "config": {
+  "frame_tokens": 31000,
+  "code_tokens": 400,
+  "page": 4,
+  "tail": 3,
+  "compact_every": null,
+  "max_positions": 32768,
+  "mru": true,
+  "prefetch": 2,
+  "drop_popped_stack": false,
+  "drop_zero_bytes": false,
+  "stack_hi": 4194312
+ },
+ "device": "cpu",
+ "spec": true,
+ "S": 140,
+ "rows": [
+  {
+   "label": "agegap:120",
+   "program_instructions": 12,
+   "tokens": 17081,
+   "frames": 488,
+   "halted": true,
+   "termination": "halt",
+   "first_mismatch": null,
+   "exact": true,
+   "reference_halted": true,
+   "halt_matches": true,
+   "rebuilds": 1,
+   "page_misses": 0,
+   "compactions": 0,
+   "prefill_tokens": 133,
+   "max_context": 17213,
+   "max_kept_frames": 0,
+   "max_resident": 12,
+   "discarded_tokens": 0,
+   "rounds": 122,
+   "wall_seconds": 562.0,
+   "prefill_seconds": 0.5,
+   "tokens_per_second": 30.4,
+   "steps_per_second": 0.87
+  }
+ ],
+ "all_exact": true
+}

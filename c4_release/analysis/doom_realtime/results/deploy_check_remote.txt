@@ -1,0 +1,20 @@
+canonical.html True
+doom1.wad True
+doom_interactive_level32.c4img True
+doom_interactive_level32_ref.json True
+doom_io.js True
+doom_rt.wasm True
+doom_title.c4img True
+draft.js True
+draft_wasm.js True
+mem.js True
+pipeline.js True
+playpal.json True
+program.js True
+rt_wasm.js True
+sha256.js True
+verifier.js True
+worker.js True
+17/17 files md5 == MANIFEST via the allow-list tunnel
+public https://alexlitzenberger.com/doom/canonical/canonical.html 401
+public https://alexlitzenberger.com/doom/ 401

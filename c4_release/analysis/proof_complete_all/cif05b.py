@@ -25,8 +25,10 @@ Arithmetic model (A1-A8, checked by cif_impl_check.py for torch CPU and CUDA):
               softmax subtracts the computed max (or uses an online rescale whose factors are
               exp(m_old - m_new) <= 1); the exponent argument may be formed as s*c - m*c
               (c ~ log2 e) — covered by a 3u|s| slack.
-  A5  silu  : silu(x) == x exactly for x >= 32; silu(x) in [-2^-148, 0] for x <= -104;
-              otherwise relative error <= EPS_SILU plus 2^-149 absolute.
+  A5  silu  : silu(x) == x exactly for x >= 32; for x <= -80 any value in
+              [silu(x)(1+EPS_SILU) - 2^-149, 0] (flush-to-zero allowed; widened 2026-11-25 after
+              ca-cif-impl-cpu-2of8 / -cuda found -0.0 at x in [-104, -88.72]); otherwise relative
+              error <= EPS_SILU plus 2^-149 absolute.
   A6  rope  : inv_freq is the HF CPU table (1/(theta ** (arange(0,64,2)/64)) in fp32) on every
               runner; angle = fl(pos * inv_freq); |cos/sin error| <= EPS_TRIG absolute.
   A7  scores: q.k computed in any order, optionally with both q and k pre-multiplied by
@@ -292,9 +294,14 @@ def iv_silu(C, R):
     ident = lo >= 32                                   # A5: silu(x) == x exactly
     Co = np.where(ident, C, Co)
     Ro = np.where(ident, R, Ro)
-    neg = hi <= -104                                   # A5: |silu| <= 2^-148, <= 0
-    Co = np.where(neg, -2.0 ** -149, Co)
-    Ro = np.where(neg, 2.0 ** -149, Ro)
+    # A5 (widened 2026-11-25): for x <= -80 an implementation may return anything in
+    # [silu(x)(1+eps) - 2^-149, 0] (flush-to-zero / exp overflow in x/(1+exp(-x)): torch CPU and
+    # CUDA return -0.0 for x in [-104, -88.72]); so the box must contain 0 there.
+    low = lo <= -80
+    lo2, hi2 = Co - Ro, Co + Ro
+    hi2 = np.where(low, np.maximum(hi2, 0.0), hi2)
+    Co = np.where(low & ~ident, (lo2 + hi2) / 2, Co)
+    Ro = np.where(low & ~ident, up64((hi2 - lo2) / 2), Ro)
     return Co, Ro
 
 

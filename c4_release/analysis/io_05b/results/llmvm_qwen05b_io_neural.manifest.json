@@ -1,0 +1,38 @@
+{
+ "mode": "neural",
+ "state_dict_sha256": "c188dc7f38a1bd2649803f91113d3ab78833c264e0ed72ffe459907c3f9186c9",
+ "nonzero": 935907,
+ "total": 494032768,
+ "io": {
+  "mode": "neural",
+  "bank_units": 1023,
+  "char_head": [
+   7,
+   0
+  ],
+  "boosts": [
+   [
+    24,
+    33
+   ],
+   [
+    26,
+    33
+   ],
+   [
+    33,
+    31
+   ]
+  ],
+  "added_units": {
+   "0": 128,
+   "1": 60,
+   "2": 1920,
+   "3": 126,
+   "7": 8,
+   "23": 5
+  }
+ },
+ "build_seconds": 40.1,
+ "peak_rss_mib": 3863.34765625
+}

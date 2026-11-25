@@ -1,0 +1,84 @@
+{
+ "mode": "neural",
+ "sets": [
+  "print"
+ ],
+ "engine": "lean",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "c188dc7f38a1bd2649803f91113d3ab78833c264e0ed72ffe459907c3f9186c9",
+  "nonzero": 935907
+ },
+ "programs": 2,
+ "passed": 2,
+ "tokens": 128452,
+ "rows": [
+  {
+   "name": "print_loop_sum",
+   "set": "print",
+   "mode": "neural",
+   "instructions": 689,
+   "input_rows": 17,
+   "steps": 2154,
+   "tokens": 75391,
+   "emitted": 75391,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "1 5 14 30 55 \n",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 55,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 11,
+   "compactions": 10,
+   "max_context": 14561,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 6164.7,
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  },
+  {
+   "name": "print_strings",
+   "set": "print",
+   "mode": "neural",
+   "instructions": 913,
+   "input_rows": 53,
+   "steps": 1516,
+   "tokens": 53061,
+   "emitted": 53061,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "global string / heap\nn=21\n",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 21,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 8,
+   "compactions": 7,
+   "max_context": 16389,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 4367.1,
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

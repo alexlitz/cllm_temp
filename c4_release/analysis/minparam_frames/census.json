@@ -1,0 +1,100 @@
+{
+ "fp64": {
+  "unrolled": 3521,
+  "stored": 1999,
+  "distinct": 800,
+  "lanes": 480,
+  "sublayers": 36,
+  "layers": 18,
+  "heads": 45,
+  "ffn_units": 532,
+  "areas": {
+   "emission (emit head, byte select, marker gates)": {
+    "unrolled": 177,
+    "stored": 69
+   },
+   "fetch head": {
+    "unrolled": 104,
+    "stored": 104
+   },
+   "frame position decode (latest-marker head, dist detectors, roles)": {
+    "unrolled": 305,
+    "stored": 141
+   },
+   "memory heads (+ address squares)": {
+    "unrolled": 180,
+    "stored": 30
+   },
+   "previous-frame gathers (byte -> word)": {
+    "unrolled": 252,
+    "stored": 19
+   },
+   "program-entry gathers + fetch keys": {
+    "unrolled": 127,
+    "stored": 92
+   },
+   "step core (ALU, dispatch, next-frame bytes)": {
+    "unrolled": 1540,
+    "stored": 774
+   },
+   "token embedding": {
+    "unrolled": 308,
+    "stored": 258
+   },
+   "unembedding (256 parabola rows + 9 marker gains)": {
+    "unrolled": 528,
+    "stored": 512
+   }
+  },
+  "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4"
+ },
+ "fp32": {
+  "unrolled": 7531,
+  "stored": 1898,
+  "distinct": 692,
+  "lanes": 979,
+  "sublayers": 208,
+  "layers": 104,
+  "heads": 45,
+  "ffn_units": 1071,
+  "areas": {
+   "emission (emit head, byte select, marker gates)": {
+    "unrolled": 177,
+    "stored": 69
+   },
+   "fetch head": {
+    "unrolled": 104,
+    "stored": 104
+   },
+   "frame position decode (latest-marker head, dist detectors, roles)": {
+    "unrolled": 305,
+    "stored": 141
+   },
+   "memory heads (+ address squares)": {
+    "unrolled": 188,
+    "stored": 32
+   },
+   "previous-frame gathers (byte -> word)": {
+    "unrolled": 265,
+    "stored": 17
+   },
+   "program-entry gathers + fetch keys": {
+    "unrolled": 127,
+    "stored": 92
+   },
+   "step core (ALU, dispatch, next-frame bytes)": {
+    "unrolled": 5529,
+    "stored": 673
+   },
+   "token embedding": {
+    "unrolled": 308,
+    "stored": 258
+   },
+   "unembedding (256 parabola rows + 9 marker gains)": {
+    "unrolled": 528,
+    "stored": 512
+   }
+  },
+  "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4"
+ }
+}

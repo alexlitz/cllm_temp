@@ -1,0 +1,21 @@
+{
+ "kind": "fp32",
+ "which": "sum",
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "guest_instructions": 39,
+ "guest_steps": 139,
+ "guest_exit": 15,
+ "emulator_instructions": 981,
+ "emulator_steps": 13651,
+ "emulator_exit_reference": 15,
+ "expected_exit": 15,
+ "prompt_tokens": 7885,
+ "emitted_tokens": 477786,
+ "token_exact": true,
+ "first_bad": null,
+ "decode_s": 1848.009724451229,
+ "prefill_s": 30.533526146784425,
+ "wall_s": 1878.6821937561035,
+ "stream_sha256": "c2d91708c3b9e24af12b94c961f5e3c3c5745f7e53e4e9e31c5a52c6358ce749",
+ "pass": true
+}

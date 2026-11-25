@@ -1,0 +1,70 @@
+{
+ "arm": "proxy",
+ "seed": 0,
+ "args": {
+  "arm": "proxy",
+  "device": "cpu",
+  "steps": 3000,
+  "lr": 0.001,
+  "margin": 1.0,
+  "eval_every": 500,
+  "seed": 0,
+  "layers": 4,
+  "hidden": 256,
+  "need_mib": 14000,
+  "max_len": 1600,
+  "resume": false,
+  "eval_long": false
+ },
+ "gpu_free_at_start_mib": null,
+ "n_train": 4000,
+ "curve": [
+  {
+   "step": 0,
+   "wall_s": 574.9,
+   "lr": 0.001,
+   "eval88": {
+    "programs": 77,
+    "exact": 0,
+    "tok_acc": 0.0,
+    "first_bad_median": 0.0
+   },
+   "evalops": {
+    "programs": 128,
+    "exact": 0,
+    "tok_acc": 0.0,
+    "first_bad_median": 0.0
+   },
+   "train64": {
+    "programs": 64,
+    "exact": 0,
+    "tok_acc": 0.0,
+    "first_bad_median": 0.0
+   }
+  },
+  {
+   "step": 500,
+   "wall_s": 4832.8,
+   "lr": 0.001,
+   "eval88": {
+    "programs": 77,
+    "exact": 0,
+    "tok_acc": 0.8079938802830369,
+    "first_bad_median": 5.0
+   },
+   "evalops": {
+    "programs": 128,
+    "exact": 0,
+    "tok_acc": 0.9099786931818182,
+    "first_bad_median": 6.0
+   },
+   "train64": {
+    "programs": 64,
+    "exact": 0,
+    "tok_acc": 0.8733048147811049,
+    "first_bad_median": 6.0
+   }
+  }
+ ],
+ "trainable": 42832128
+}

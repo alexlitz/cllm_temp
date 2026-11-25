@@ -1,0 +1,21 @@
+{
+ "kind": "fp64",
+ "which": "alu:subneg",
+ "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4",
+ "guest_instructions": 19,
+ "guest_steps": 17,
+ "guest_exit": 4294967294,
+ "emulator_instructions": 635,
+ "emulator_steps": 1935,
+ "emulator_exit_reference": 4294967294,
+ "expected_exit": 4294967294,
+ "prompt_tokens": 5117,
+ "emitted_tokens": 67726,
+ "token_exact": true,
+ "first_bad": null,
+ "decode_s": 285.4537940248847,
+ "prefill_s": 10.484773823991418,
+ "wall_s": 296.01560831069946,
+ "stream_sha256": "1742c63dc7465f0780d4b37a294ef30fbd513740d62da36821b5693af69ea145",
+ "pass": true
+}

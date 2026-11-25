@@ -5,7 +5,10 @@ draft over the same window must be accepted in full.  Also C0: a tampered checkp
 must be refused before any step is accepted."""
 import json, os, pickle, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get("NEG_OUT", os.path.join(HERE, "results"))   # NEG_OUT: rerun elsewhere
+MACHINE = "fp32" if "--machine=fp32" in sys.argv or "fp32" in sys.argv[1:] else "fp64"
+OUT = os.environ.get("NEG_OUT", os.path.join(HERE, "results" if MACHINE == "fp64"
+                                             else "results_fp32"))   # NEG_OUT: rerun elsewhere
+MARG = ["--machine", MACHINE]
 os.makedirs(OUT, exist_ok=True)
 CK = "/home/alexlitz/c4_runs/speculation_doom/start.ckpt"
 N, K, B = 300_000, 200, 256
@@ -20,7 +23,7 @@ rows = []
 for tamper, want, check in cases:
     js = os.path.join(OUT, f"neg_{tamper.replace('@', '_') or 'honest'}.json")
     cmd = [sys.executable, os.path.join(HERE, "doom_verify.py"), "--steps", str(N),
-           "--B", str(B), "--K", str(K), "--workers", "2", "--json", js]
+           "--B", str(B), "--K", str(K), "--workers", "2", "--json", js] + MARG
     if tamper:
         cmd += ["--tamper", tamper]
     subprocess.run(cmd, check=True, capture_output=True,
@@ -45,7 +48,7 @@ io_cases = [
 for tamper, want, check in io_cases:
     js = os.path.join(OUT, f"neg_io_{tamper.replace('@', '_') or 'honest'}.json")
     cmd = [sys.executable, os.path.join(HERE, "doom_verify.py"), "--ckpt", CKIO,
-           "--steps", str(NIO), "--B", str(B), "--K", str(K), "--workers", "1", "--json", js]
+           "--steps", str(NIO), "--B", str(B), "--K", str(K), "--workers", "1", "--json", js] + MARG
     if tamper:
         cmd += ["--tamper", tamper]
     subprocess.run(cmd, check=True, capture_output=True,
@@ -63,7 +66,7 @@ ck["regs"] = (ck["regs"][0], ck["regs"][1] ^ 1) + tuple(ck["regs"][2:])
 bad = "/tmp/doom_c0_tampered.ckpt"
 pickle.dump(ck, open(bad, "wb"))
 p = subprocess.run([sys.executable, os.path.join(HERE, "doom_verify.py"), "--ckpt", bad,
-                    "--steps", "1000", "--workers", "1", "--json", "/tmp/c0.json"],
+                    "--steps", "1000", "--workers", "1", "--json", "/tmp/c0.json"] + MARG,
                    capture_output=True, text=True,
                    env={**os.environ, "OMP_NUM_THREADS": "1", "PYTHONHASHSEED": "0"})
 c0 = dict(tamper="checkpoint AX^1, digest kept", refused=("C0 REJECT" in (p.stdout + p.stderr)),
@@ -71,9 +74,10 @@ c0 = dict(tamper="checkpoint AX^1, digest kept", refused=("C0 REJECT" in (p.stdo
 rows.append(c0)
 print(c0)
 allok = all(r["ok"] for r in rows)
-json.dump(dict(window=dict(checkpoint=CK, steps=N, K=K, B=B), rows=rows, all_ok=allok),
+json.dump(dict(machine=MACHINE, window=dict(checkpoint=CK, steps=N, K=K, B=B), rows=rows,
+               all_ok=allok),
           open(os.path.join(OUT, "negative_controls.json"), "w"), indent=1)
 print("PROOF_RESULT:", "PROVEN" if allok else "REFUTED",
-      "Doom verifier: honest accepted in full (2 windows); 7 wrong drafts (4 compute, "
+      f"Doom verifier ({MACHINE}): honest accepted in full (2 windows); 7 wrong drafts (4 compute, "
       "3 I/O) rejected at the predicted step/check; tampered checkpoint refused" if allok else rows)
 sys.exit(0 if allok else 1)

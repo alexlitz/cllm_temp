@@ -1,0 +1,63 @@
+{
+ "units": {
+  "mul": {
+   "unit": "mul",
+   "exact": true,
+   "rounds": 2,
+   "wall_s": 73.0,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A",
+     "loss": 6.800653665034794e-06
+    },
+    {
+     "phase": "snap_refit0",
+     "ok": true,
+     "tries": 63
+    },
+    {
+     "phase": "cegis0",
+     "ste_loss": 1.747678036640226e-05,
+     "snapped": true,
+     "exact": true
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "mul.wu": 64.0,
+  "mul.wg": 32.0,
+  "mul.wd": 0.00048828125,
+  "mul.wH": 65536.0
+ },
+ "init": {
+  "mul.wu": 3.2440145937927096,
+  "mul.wg": 11.19995783316326,
+  "mul.wd": -0.4746188439173795,
+  "mul.wH": -0.3423453529145928
+ },
+ "log": [
+  {
+   "t": 23.8,
+   "msg": "mul: continuous Adam done",
+   "loss": 6.800653665034794e-06,
+   "exact_without_snap": false
+  },
+  {
+   "t": 71.6,
+   "msg": "mul: snap-refit (DFS) exact",
+   "tries": 63
+  },
+  {
+   "t": 73.1,
+   "msg": "mul: CEGIS round 0",
+   "ste_loss": 1.747678036640226e-05,
+   "exact": true
+  },
+  {
+   "t": 73.1,
+   "msg": "UNIT mul: exact=True rounds=2"
+  }
+ ]
+}

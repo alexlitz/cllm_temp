@@ -1,0 +1,38 @@
+{
+ "machine": "fp32",
+ "rows": [
+  {
+   "tamper": "honest",
+   "accepted": 1000000,
+   "expected": 1000000,
+   "first_failed_check": null,
+   "expected_check": null,
+   "ok": true
+  },
+  {
+   "tamper": "sdiv@0",
+   "accepted": 82,
+   "expected": 82,
+   "first_failed_check": "C1_step_regs",
+   "expected_check": "C1_step_regs",
+   "ok": true
+  },
+  {
+   "tamper": "inbyte@3000",
+   "accepted": 600000,
+   "expected": 600000,
+   "first_failed_check": "C3_seam_io",
+   "expected_check": "C3_seam_io",
+   "ok": true
+  },
+  {
+   "tamper": "drain@4000",
+   "accepted": 800000,
+   "expected": 800000,
+   "first_failed_check": "C3_seam_io",
+   "expected_check": "C3_seam_io",
+   "ok": true
+  }
+ ],
+ "all_ok": true
+}

@@ -1,0 +1,49 @@
+{
+ "what": "node worker_threads run of analysis/doom_realtime/web (WebAssembly draft + WebAssembly llmvm-fp64 step verifier, sound rule C0-C7)",
+ "draft": "wasm",
+ "mode": "title",
+ "workers": 3,
+ "K": 8192,
+ "S": 32,
+ "cells": "sel",
+ "tamper": "boot@0",
+ "drafted": 262144,
+ "acceptedSteps": 0,
+ "allAccepted": false,
+ "rejected": {
+  "round": 0,
+  "acceptedSteps": 0,
+  "check": "C0_boot",
+  "seg": 0,
+  "step": 0
+ },
+ "haltVerified": false,
+ "ioSteps": 0,
+ "stdoutBytes": 0,
+ "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "frames": [],
+ "framesEqualCommitted": 0,
+ "framesWithCommitted": 0,
+ "wallS": 0.742,
+ "pipelineWallS": 0.0840172490000001,
+ "acceptedStepsPerS": 0,
+ "draftCpuS": 0.025342926999999918,
+ "textTail": "",
+ "host": {
+  "node": "v26.1.0",
+  "cpus": 64,
+  "loadavg": [
+   90.71,
+   95.77,
+   95.69
+  ],
+  "time": "2026-11-25T06:17:47.677Z"
+ },
+ "titleLineSha256": [],
+ "titleGate": {
+  "lineSha_2e883404": false,
+  "stdoutSha_f2a03561": false,
+  "haltVerified": false,
+  "steps_97552051": false
+ }
+}

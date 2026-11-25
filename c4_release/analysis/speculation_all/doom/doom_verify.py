@@ -58,6 +58,14 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "vendor"))
+# fp32: the doom_minparam copies (run_machine_fp32 + the wrap-fixed bytecam, D1/D2 of
+# docs/PROOF_BYTE_MEMORY.md) -- the vendor/ copies are the fp64 run's frozen snapshot
+DM = os.path.abspath(os.path.join(HERE, "..", "..", "..", "c4_min", "doom_minparam"))
+MACHINE = "fp32" if ("--machine=fp32" in sys.argv or
+                     any(a == "--machine" and sys.argv[i + 1:i + 2] == ["fp32"]
+                         for i, a in enumerate(sys.argv))) else "fp64"
+if MACHINE == "fp32":
+    sys.path.insert(0, DM)
 
 MASK = 0xFFFFFFFF
 PAGE_BITS = 16
@@ -303,6 +311,40 @@ class LaneVerifier:
         return (tuple(sorted((int(fd), fd_path(f), int(f.tell()))
                              for fd, f in io._doom_fds.items())), int(io._next_fd))
 
+    # ---- machine hooks (fp64: the package's CleverVM.step on whole-value fp64 registers)
+    def _set_seed(self, seed):
+        torch, vm = self.torch, self.vm
+        dt = vm.dtype
+        vm.PC = torch.tensor(seed[:, 0], dtype=dt)
+        vm.AX = torch.tensor(seed[:, 1], dtype=dt)
+        vm.SP = torch.tensor(seed[:, 2], dtype=dt)
+        vm.BP = torch.tensor(seed[:, 3], dtype=dt)
+        vm.halted = torch.zeros(self.B, dtype=torch.bool)
+
+    def _pre_step(self):
+        vm = self.vm
+        op_f, _imm, inr = vm.code.fetch(vm.PC)
+        onehot = self.oh(op_f, self.NUM_OPS)
+        self.mem.byte_lane = (onehot[:, self.CIS.SC] > 0.5).tolist()
+        return op_f, inr
+
+    def _regs(self):
+        vm = self.vm
+        return self.torch.stack([vm.PC, vm.AX, vm.SP, vm.BP]).numpy()
+
+    def _halves_ok(self):
+        return np.ones(self.B, dtype=bool)
+
+    def _step(self):
+        self.step_fn(self.vm)                                 # the package's CleverVM.step
+
+    def _set_lane_io_result(self, b, pc, new_ax, sp, bp):
+        vm = self.vm
+        vm.AX[b] = float(new_ax)
+        vm.SP[b] = float(sp)
+        vm.PC[b] = pc + 1.0
+        vm.BP[b] = float(bp)
+
     def verify_round(self, pages, start, ext0, states, segs, end_ext):
         """One round = S <= B consecutive segments.  Returns dict(prefix, n, why,
         stdout) -- prefix = number of leading steps of this round accepted; stdout =
@@ -320,12 +362,7 @@ class LaneVerifier:
         seed[S:] = seed[0]
         ext_seed = [ext0] + [segs[i]["ext"] for i in range(1, S)]
         ext_next = [segs[i + 1]["ext"] for i in range(S - 1)] + [end_ext]
-        dt = vm.dtype
-        vm.PC = torch.tensor(seed[:, 0], dtype=dt)
-        vm.AX = torch.tensor(seed[:, 1], dtype=dt)
-        vm.SP = torch.tensor(seed[:, 2], dtype=dt)
-        vm.BP = torch.tensor(seed[:, 3], dtype=dt)
-        vm.halted = torch.zeros(B, dtype=torch.bool)
+        self._set_seed(seed)
         lens = np.array([min(K, n - i * K) for i in range(S)] + [0] * (B - S))
         out = np.zeros((K, 4, B), dtype=np.float64)
         pre = np.zeros((K, 4, B), dtype=np.float64)          # pre-state registers
@@ -333,23 +370,20 @@ class LaneVerifier:
         lane_io = {}
         io_abort = {}                 # lane -> step t whose I/O dispatch raised
         io_steps = 0
-        sc_col = self.CIS.SC
         io_ops = self.io_ops
         for t in range(K):
             if t >= lens[0]:
                 break                                         # no lane has step t
-            op_f, _imm, inr = vm.code.fetch(vm.PC)
-            onehot = self.oh(op_f, self.NUM_OPS)
-            mem.byte_lane = (onehot[:, sc_col] > 0.5).tolist()
+            op_f, inr = self._pre_step()                      # fetch + store-width bit
             mem.live = [t < int(lens[b]) for b in range(B)]   # no store past a segment end
-            pre[t] = torch.stack([vm.PC, vm.AX, vm.SP, vm.BP]).numpy()
+            pre[t] = self._regs()
             halted_pre = vm.halted.tolist()
-            self.step_fn(vm)                                  # the package's CleverVM.step
+            self._step()                                      # the package's own step code
             badw[t] = mem.bad_addr
             ops_t = op_f.round().to(torch.int64).tolist()
             inr_t = (inr > 0.5).tolist()
             for b, op in enumerate(ops_t):
-                # the serial FullISACleverVM.step I/O branch, for lane b
+                # the serial step's I/O branch, for lane b
                 if op not in io_ops or t >= lens[b] or halted_pre[b] or not inr_t[b]:
                     continue
                 if b not in lane_io:
@@ -375,16 +409,14 @@ class LaneVerifier:
                     # frame-shaped non-hex line)
                     io_abort.setdefault(b, (t, f"{type(e).__name__}: {str(e)[:80]}"))
                     continue
-                vm.AX[b] = float(new_ax)
-                vm.SP[b] = float(spl[0])
-                vm.PC[b] = pc_ + 1.0
-                vm.BP[b] = bp_
+                self._set_lane_io_result(b, int(round(pc_)), new_ax, spl[0], int(round(bp_)))
                 mem._cache[b].clear()
                 if shim.bad:
                     badw[t, b] = True
                     shim.bad = False
                 io_steps += 1
-            out[t] = torch.stack([vm.PC, vm.AX, vm.SP, vm.BP]).numpy()
+            out[t] = self._regs()
+            badw[t] |= ~self._halves_ok()
         # ---- checks, per lane, first failing step ----
         prefix_by_lane, why_by_lane, emitted = [], [], []
         for i in range(S):
@@ -464,6 +496,178 @@ class LaneVerifier:
 
 
 # --------------------------------------------------------------------------- #
+# fp32: the shipped half-limb machine (llmvm-fp32 = c4-vm-minflop-fp32)
+# --------------------------------------------------------------------------- #
+class LayeredByteMemFp32(LayeredByteMem):
+    """The same per-lane byte memory, with the half-limb CAM interface of
+    ``HalfLimbCAMMemory`` / the driver-side ``HalfLimbByteCoherentCAM`` shim:
+    read(qhi, qlo) -> (vhi, vlo) fp32 halves of the cell word at addr32 =
+    (qhi<<16)|(qlo&0xFFFF); write(ahi, alo, vhi, vlo, active) with the shim's
+    rounding/masking ((h&0xFFFF)<<16 | (l&0xFFFF)).  An address whose halves are
+    not integers in [0, 2^16) is flagged out of domain (C6): there the shim's
+    searchsorted key and the byte composition could differ."""
+
+    @staticmethod
+    def _addr(h, l):
+        import torch
+        hr, lr = h.round(), l.round()
+        ok = ((hr == h) & (lr == l) & (hr >= 0) & (hr < 65536) & (lr >= 0) & (lr < 65536))
+        a = ((hr.to(torch.int64) & 0xFFFF) << 16) | (lr.to(torch.int64) & 0xFFFF)
+        return a.tolist(), ok.tolist()
+
+    def read(self, qhi, qlo):
+        import torch
+        qs, _ok = self._addr(qhi, qlo)          # the SELECTED op's address is C6-checked
+        hi, lo = [0] * self.B, [0] * self.B     # from the pre-state registers
+        for b in range(self.B):
+            a = qs[b]
+            c = self._cache[b]
+            v = c.get(a)
+            if v is None:
+                v = c[a] = self.word(b, a)
+            hi[b], lo[b] = (v >> 16) & 0xFFFF, v & 0xFFFF
+        return (torch.tensor(hi, dtype=qhi.dtype), torch.tensor(lo, dtype=qhi.dtype))
+
+    def write(self, ahi, alo, vhi, vlo, active):
+        a32, aok = self._addr(ahi, alo)
+        v32, vok = self._addr(vhi, vlo)
+        act = (active > 0.5).tolist()
+        for b in range(self.B):
+            self._cache[b].clear()
+            self.bad_addr[b] = False
+            if not act[b] or (self.live is not None and not self.live[b]):
+                continue                      # inactive, or past its segment end
+            a, v = a32[b], v32[b]
+            if not (LO_OK <= a <= HI_OK) or not aok[b] or not vok[b]:
+                self.bad_addr[b] = True
+            o = self.own[b]
+            if self.byte_lane[b]:
+                o[a] = v & 0xFF
+            else:
+                o[a] = v & 0xFF
+                o[(a + 1) & MASK] = (v >> 8) & 0xFF
+                o[(a + 2) & MASK] = (v >> 16) & 0xFF
+                o[(a + 3) & MASK] = (v >> 24) & 0xFF
+
+
+class LaneVerifierFp32(LaneVerifier):
+    """B lanes of ONE batched ``Fp32LimbFullISAVM``; every lane step runs the package's
+    own ``_fetch`` + ``_neural_step`` (exactly what its ``step()`` runs for a non-I/O op;
+    ``step()`` itself branches on lane 0 only, so it is not called at B > 1).  I/O ops
+    are executed per lane by the serial run's boundary code, then committed as the
+    package's I/O branch does (AX/SP split to halves, PC += 1, BP unchanged)."""
+
+    def __init__(self, tcode, B, K):
+        import torch
+        import run_machine_bc as RB
+        RB.use_machine("fp32")                  # imports run_machine_fp32: package path +
+        A = RB.ADAPTER                          # the widened I/O gate (LSEEK/FSTAT/GETCHAR/PUTCHAR)
+        FL, CIS = A.FL, A.CIS
+        torch.set_num_threads(1)
+        self.torch, self.CIS, self.FL = torch, CIS, FL
+        instrs = [CIS.Instr(int(op), int(imm) & MASK) for op, imm in tcode]
+        self.vm = FL.Fp32LimbFullISAVM(instrs, B=B, device="cpu", mask=MASK, files={},
+                                       stdin_bytes=b"", mem_init=None, neural_stdin=True)
+        self.IOcls = RB._make_io_bc(A.RF.DoomIO)              # the serial run's I/O class
+        self.io_template = dict(self.vm.io.__dict__)
+        self.mem = LayeredByteMemFp32(B)
+        self.vm.mem = self.mem
+        self.B, self.K = B, K
+        ops = np.array([op for op, _ in tcode], dtype=np.int64)
+        self.imms = np.array([imm & MASK for _, imm in tcode], dtype=np.int64)
+        self.io_ops = set(int(x) for x in FL.IO_SYSCALL_OPS)
+        lane_ok = np.zeros(256, dtype=bool)
+        lane_ok[list(range(0, 30)) + [34, 35, 36, 37, 38, 39]] = True
+        for o in self.io_ops:
+            lane_ok[o] = True
+        self.ops = ops
+        self.pc_ok = lane_ok[ops & 255] & (ops >= 0) & (ops < 256)
+        self.package_root = A.package_root
+
+    def _split(self, col):
+        t = self.torch
+        v = t.tensor(col, dtype=t.int64)
+        return ((v >> 16) & 0xFFFF).to(self.FL.FP), (v & 0xFFFF).to(self.FL.FP)
+
+    def _set_seed(self, seed):
+        vm = self.vm
+        vm.PChi, vm.PClo = self._split(seed[:, 0])
+        vm.AXhi, vm.AXlo = self._split(seed[:, 1] & MASK)
+        vm.SPhi, vm.SPlo = self._split(seed[:, 2])
+        vm.BPhi, vm.BPlo = self._split(seed[:, 3])
+        vm.halted = self.torch.zeros(self.B, dtype=self.torch.bool)
+
+    def _pre_step(self):
+        vm = self.vm
+        self._f = vm._fetch()
+        op, _ih, _il, inr = self._f
+        sc = vm._one_hot(op, vm.NUM_OPS)[:, self.CIS.SC] > 0.5   # ShimmedFp32VM.step
+        self.mem.byte_lane = sc.tolist()
+        return op, inr
+
+    def _pairs(self):
+        vm = self.vm
+        return [(vm.PChi, vm.PClo), (vm.AXhi, vm.AXlo), (vm.SPhi, vm.SPlo), (vm.BPhi, vm.BPlo)]
+
+    def _regs(self):
+        t = self.torch
+        return t.stack([h.to(t.float64) * 65536.0 + l.to(t.float64)
+                        for h, l in self._pairs()]).numpy()
+
+    def _halves_ok(self):
+        ok = np.ones(self.B, dtype=bool)
+        for h, l in self._pairs():
+            hn, ln = h.numpy().astype(np.float64), l.numpy().astype(np.float64)
+            ok &= (np.round(hn) == hn) & (np.round(ln) == ln) & (hn >= 0) & (hn < 65536) \
+                & (ln >= 0) & (ln < 65536)
+        return ok
+
+    def _step(self):
+        self.FL.Fp32LimbFullISAVM._neural_step(self.vm, *self._f)
+
+    def _set_lane_io_result(self, b, pc, new_ax, sp, bp):
+        vm = self.vm
+        nx = new_ax & MASK
+        sp &= MASK
+        pc1 = (pc + 1) & MASK                    # _addimm32_halves(PC, 1.0)
+        vm.AXhi[b], vm.AXlo[b] = float(nx >> 16), float(nx & 0xFFFF)
+        vm.SPhi[b], vm.SPlo[b] = float(sp >> 16), float(sp & 0xFFFF)
+        vm.PChi[b], vm.PClo[b] = float(pc1 >> 16), float(pc1 & 0xFFFF)
+        vm.BPhi[b], vm.BPlo[b] = float(bp >> 16), float(bp & 0xFFFF)
+
+
+def package_info(machine):
+    """Which package the lanes ran: path, git commit of its checkout, sha256 of its
+    datapath source files."""
+    if machine != "fp32":
+        return None
+    import run_machine_fp32 as RF
+    root = str(RF.PACKAGE_ROOT)
+    try:
+        commit = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True,
+                                text=True, timeout=10).stdout.strip()
+    except Exception as e:                                  # pragma: no cover
+        commit = str(e)[:80]
+    src = {}
+    for f in ("fp32_limb.py", "vm_fullisa.py", "isa.py", "abi.py"):
+        p = os.path.join(root, "c4vm_minflop_fp32", f)
+        src[f] = hashlib.sha256(open(p, "rb").read()).hexdigest()[:16]
+    return dict(root=root, commit=commit, source_sha256_16=src)
+
+
+def _git_head():
+    try:
+        return subprocess.run(["git", "-C", HERE, "rev-parse", "HEAD"], capture_output=True,
+                              text=True, timeout=10).stdout.strip()
+    except Exception as e:                                  # pragma: no cover
+        return str(e)[:80]
+
+
+def make_lane_verifier(machine, tcode, B, K):
+    return (LaneVerifierFp32 if machine == "fp32" else LaneVerifier)(tcode, B, K)
+
+
+# --------------------------------------------------------------------------- #
 # pipeline: draft (this process) -> W verifier processes
 # --------------------------------------------------------------------------- #
 def ckpt_digest(ck):
@@ -490,9 +694,9 @@ def apply_deltas(pages, deltas):
             p[a & PMASK] = v
 
 
-def worker(wid, nw, tcode, B, K, pages0, q_in, q_out):
+def worker(wid, nw, tcode, B, K, pages0, q_in, q_out, machine="fp64"):
     os.environ["OMP_NUM_THREADS"] = "1"
-    lv = LaneVerifier(tcode, B, K)
+    lv = make_lane_verifier(machine, tcode, B, K)
     pages = {k: bytearray(v) for k, v in pages0.items()}
     t_ver = 0.0
     while True:
@@ -525,8 +729,10 @@ def main():
                     help="start at translated step 0 from the BOOT state the shipped machine "
                          "itself constructs from the program image (run_machine_bc.build), "
                          "not from a saved checkpoint")
+    ap.add_argument("--machine", choices=("fp64", "fp32"), default="fp64")
     ap.add_argument("--json", required=True)
     a = ap.parse_args()
+    assert a.machine == MACHINE
     a.json = os.path.abspath(a.json)
     if not a.boot:
         a.ckpt = os.path.abspath(a.ckpt)
@@ -539,7 +745,7 @@ def main():
         # at step 0 (the shipped machine + shim, loaded from the program image), and must
         # equal the plain-bytes reference's boot state digest
         import run_machine_bc as RB
-        RB.use_machine("fp64")
+        RB.use_machine(a.machine)
         vm0, ref0 = RB.build(tcode, data, mem="shim")
         dg_m, dg_r = RB.machine_state_digest(vm0), RB.ref_state_digest(ref0)
         if dg_m != dg_r:
@@ -574,13 +780,14 @@ def main():
     q_out = ctx.Queue()
     qs = [ctx.Queue(maxsize=64) for _ in range(a.workers)]
     procs = [ctx.Process(target=worker, args=(w, a.workers, tcode, a.B, a.K, ck["pages"],
-                                              qs[w], q_out))
+                                              qs[w], q_out, a.machine))
              for w in range(a.workers)]
     for p in procs:
         p.start()
     tamper = a.tamper.split("@") if a.tamper else None
     t_draft = 0.0
     r = done = 0
+    res = {}
     abs0 = ck["tsteps_abs"]
     start = tuple(int(x) for x in ck["regs"])          # C0: the checkpoint's registers
     ext0 = ext_ck                                      # C0: the checkpoint's file table
@@ -625,10 +832,25 @@ def main():
         ext0 = end_ext                                    # checked by this round's last lane
         done += len(states)
         r += 1
+        while True:                                   # progress: drain finished rounds
+            try:
+                m = q_out.get_nowait()
+            except Exception:
+                break
+            res[m["round"]] = m
+        if r % 10 == 0:
+            nv = sum(m["prefix"] for m in res.values())
+            bad = [m["round"] for m in res.values() if m["why"] is not None or m["prefix"] < m["n"]]
+            print(f"  drafted {done:,} steps / {r} rounds; verified rounds {len(res)} "
+                  f"({nv:,} steps accepted); failing rounds {bad[:3]}; "
+                  f"{time.perf_counter() - t_all:.0f}s", flush=True)
+            if bad and not a.tamper:
+                print("EARLY STOP: a round failed", flush=True)
+                break
     t_draft_end = time.perf_counter() - t_all
     for q in qs:
         q.put(None)
-    res, wd = {}, []
+    wd = []
     while len(wd) < a.workers:
         m = q_out.get()
         if "worker_done" in m:
@@ -650,12 +872,18 @@ def main():
             break
     complete = first_fail is None and acc == done
     rep = dict(
-        what="sound speculate-and-verify, Doom window on the shipped fp64 machine "
+        machine=a.machine,
+        package=package_info(a.machine),
+        verifier_git_head=_git_head(),
+        what=f"sound speculate-and-verify, Doom window on the shipped {a.machine} machine "
              "(lanes call the package's CleverVM.step; I/O ops run per lane through the "
              "serial run's own boundary code; byte-coherent memory per lane)",
         checkpoint=dict(path=a.ckpt, tsteps_abs=abs0, digest=dg, c0_digest_matches=c0,
-                        source="continuous fp64 run machine.ckpt (the machine's own state, "
-                               "full-memory-verified against the reference when written)"),
+                        source=("boot state built by run_machine_bc.build (the shipped machine + "
+                                "shim from the program image), digest == the reference's boot "
+                                "digest" if a.boot else
+                                "continuous fp64 run machine.ckpt (the machine's own state, "
+                                "full-memory-verified against the reference when written)")),
         window=dict(start=abs0, steps_drafted=done, end=abs0 + done), B=a.B, K=a.K,
         workers=a.workers, rounds=r, tamper=a.tamper or None,
         accepted_steps=acc, all_accepted=complete, first_failure=first_fail,

@@ -1,0 +1,247 @@
+{
+ "configs": [
+  [
+   1,
+   99,
+   null,
+   3,
+   false,
+   false
+  ],
+  [
+   1,
+   99,
+   1,
+   3,
+   false,
+   false
+  ],
+  [
+   1,
+   99,
+   2,
+   2,
+   false,
+   false
+  ],
+  [
+   2,
+   99,
+   null,
+   3,
+   false,
+   false
+  ],
+  [
+   1,
+   99,
+   1,
+   3,
+   true,
+   false
+  ],
+  [
+   1,
+   3,
+   3,
+   3,
+   true,
+   true
+  ]
+ ],
+ "alphabet": [
+  [
+   "IMM",
+   0
+  ],
+  [
+   "IMM",
+   1
+  ],
+  [
+   "IMM",
+   65528
+  ],
+  [
+   "IMM",
+   65530
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "SI",
+   0
+  ],
+  [
+   "SC",
+   0
+  ],
+  [
+   "LI",
+   0
+  ],
+  [
+   "LC",
+   0
+  ],
+  [
+   "ADD",
+   0
+  ],
+  [
+   "LEA",
+   0
+  ],
+  [
+   "ENT",
+   0
+  ],
+  [
+   "ENT",
+   1
+  ],
+  [
+   "ADJ",
+   1
+  ],
+  [
+   "LEV",
+   0
+  ],
+  [
+   "JSR",
+   "+1"
+  ],
+  [
+   "BZ",
+   "+2"
+  ],
+  [
+   "BNZ",
+   "0"
+  ],
+  [
+   "NOP",
+   0
+  ]
+ ],
+ "max_len": 3,
+ "shard": "0/1",
+ "programs": 217,
+ "halting": 19,
+ "runs": 57,
+ "na": 0,
+ "rebuilds": 0,
+ "misses": 0,
+ "counterexamples": [
+  {
+   "body": [
+    [
+     "IMM",
+     0
+    ]
+   ],
+   "config": [
+    1,
+    99,
+    null,
+    3,
+    false,
+    false
+   ],
+   "verdict": "POISON",
+   "detail": "(('fetch of a non-resident index', 0),)"
+  },
+  {
+   "body": [
+    [
+     "IMM",
+     0
+    ]
+   ],
+   "config": [
+    1,
+    99,
+    1,
+    3,
+    false,
+    false
+   ],
+   "verdict": "POISON",
+   "detail": "(('fetch of a non-resident index', 0),)"
+  },
+  {
+   "body": [
+    [
+     "IMM",
+     0
+    ]
+   ],
+   "config": [
+    1,
+    99,
+    2,
+    2,
+    false,
+    false
+   ],
+   "verdict": "POISON",
+   "detail": "(('fetch of a non-resident index', 0),)"
+  },
+  {
+   "body": [
+    [
+     "IMM",
+     0
+    ],
+    [
+     "IMM",
+     1
+    ],
+    [
+     "IMM",
+     1
+    ]
+   ],
+   "config": [
+    1,
+    99,
+    null,
+    3,
+    false,
+    false
+   ],
+   "verdict": "POISON",
+   "detail": "(('fetch of a non-resident index', 0),)"
+  },
+  {
+   "body": [
+    [
+     "IMM",
+     0
+    ],
+    [
+     "IMM",
+     1
+    ],
+    [
+     "IMM",
+     1
+    ]
+   ],
+   "config": [
+    1,
+    99,
+    1,
+    3,
+    false,
+    false
+   ],
+   "verdict": "POISON",
+   "detail": "(('fetch of a non-resident index', 0),)"
+  }
+ ],
+ "seconds": 0.8
+}

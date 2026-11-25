@@ -1,0 +1,19 @@
+{
+ "id": "mpframes-fp64-selfemu-d2-sum",
+ "target": "minparam-35byte-frames",
+ "claim": "framed fp64 machine (commit a5417836): depth-2 self-emulation through the frame path - the machine runs a C interpreter (frame ABI) of its own compiled sum program; every emitted token equals the 0.5B reference frame stream and exit == 15",
+ "method": "TEST",
+ "domain": "as stated",
+ "cwd": "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/mpframes-gate-a5417836/c4_release",
+ "cmd": "python3 -m c4_min.minparam_frames.selfemu --kind fp64 --which sum --out analysis/minparam_frames/q_selfemu_fp64_sum.json",
+ "threads": 1,
+ "timeout_s": 5400,
+ "mem_gb": 4,
+ "author": "claude-opus-5.5 feat/minparam-35byte-frames",
+ "verdict": "PROVEN",
+ "detail": "fp64 depth-2 sum: emulator 981 instr, 13651 machine steps, 477786 tokens all equal to the 0.5B reference stream: True; exit 15 (guest 15); 1958s",
+ "exit": 0,
+ "wall_s": 2000.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mpframes-fp64-selfemu-d2-sum.log",
+ "finished": "2026-11-24 20:34:09"
+}

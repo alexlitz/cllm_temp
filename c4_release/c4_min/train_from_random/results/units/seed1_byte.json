@@ -1,0 +1,48 @@
+{
+ "units": {
+  "byte": {
+   "unit": "byte",
+   "exact": true,
+   "restarts_used": 1,
+   "rounds": 2,
+   "wall_s": 16.5,
+   "cont_exact": false,
+   "hist": [
+    {
+     "phase": "A-restart0",
+     "loss": 1.0802704866751908e-17,
+     "exact_without_snap": false
+    },
+    {
+     "phase": "r0-cegis0",
+     "ste_loss": 0.0,
+     "snapped": true,
+     "exact": true
+    }
+   ]
+  }
+ },
+ "fixed": {
+  "frame.b128": 128.0,
+  "frame.b256": 256.0
+ },
+ "init": {},
+ "log": [
+  {
+   "t": 12.5,
+   "msg": "byte: restart 0 continuous done",
+   "loss": 1.0802704866751908e-17,
+   "exact_without_snap": false
+  },
+  {
+   "t": 16.5,
+   "msg": "byte: restart 0 CEGIS round 0",
+   "ste_loss": 0.0,
+   "exact": true
+  },
+  {
+   "t": 16.5,
+   "msg": "UNIT byte: exact=True rounds=2"
+  }
+ ]
+}
