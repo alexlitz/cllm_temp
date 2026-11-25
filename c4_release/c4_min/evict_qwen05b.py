@@ -102,6 +102,63 @@ class GroupPolicy:
         return self.kidx.get(nc.tobytes(), -1)
 
 
+def group_drops(gp, pos, cls, alive, t, content_fn):
+    """The drop decision for one kv group at time t (every later query has position >= t).
+    pos/cls/alive: per cached entry.  content_fn() -> (cached post-RoPE content lanes, unscaled,
+    [n, c], their lane ids) for the pair rule.  Returns a bool mask (True = drop)."""
+    n = len(pos)
+    age = t - pos
+    cand = alive & (cls >= 0) & (age >= gp.A_MIN)
+    drop = np.zeros(n, dtype=bool)
+    ci = np.where(cand, cls, 0)
+    drop[cand] = age[cand] >= gp.minage[ci[cand], pos[cand]]
+    rest = cand & ~drop
+    if gp.pair and rest.any():
+        Kc, lanes = content_fn()
+        drop |= pair_drops(gp, pos, cls, alive, rest, Kc, lanes)
+    return drop
+
+
+def pair_drops(gp, pos, cls, alive, cand, Kc, lanes):
+    """Memory-CAM pair rule: an older entry is dropped if the newest alive entry of the same class
+    and the same content bucket (address nibbles decoded from its own cached content lanes) is G
+    tokens newer with  margin[G] - charge >= T_REQ, where margin is the proven table and charge
+    bounds the query's content term on the two keys' measured content difference."""
+    n = len(pos)
+    drop = np.zeros(n, dtype=bool)
+    if not cand.any():
+        return drop
+    pairs = {}
+    for j, l in enumerate(lanes):
+        pairs.setdefault(int(l) % HALF, [None, None])[0 if l < HALF else 1] = j
+    pl = sorted(pairs)
+    re = np.stack([Kc[:, pairs[p][0]] for p in pl], 1).astype(np.float64)
+    im = np.stack([Kc[:, pairs[p][1]] for p in pl], 1).astype(np.float64)
+    mag = np.hypot(re, im)
+    nib = np.where(mag > 1.0, np.round(np.arctan2(im, re) * 16 / (2 * np.pi)) % 16, -1).astype(np.int64)
+    newest = {}
+    for i in np.argsort(pos)[::-1]:                        # newest first
+        if not alive[i] or cls[i] < 0:
+            continue
+        b = (int(cls[i]),) + tuple(nib[i])
+        if b not in newest:
+            newest[b] = i
+            continue
+        if not cand[i]:
+            continue
+        j = newest[b]
+        m = gp.pair.get((int(cls[i]), int(cls[j])))
+        if m is None:
+            continue
+        G = int(pos[j] - pos[i])
+        if G > len(m):
+            continue                                       # beyond gmax: the tail rule's business
+        charge = (1.0 / 8.0) * float(np.sum(gp.rq[pl] * np.hypot(re[i] - re[j], im[i] - im[j])))
+        if m[G - 1] - charge >= gp.T_REQ:
+            drop[i] = True
+    return drop
+
+
 class EvictVM:
     def __init__(self, vm: FQ.LeanVM, policy=DEFAULT_POLICY, mode='drop', every=120, monitor=True,
                  groups=None, log_sizes=False):
@@ -284,13 +341,7 @@ class EvictVM:
             n = self.n[key]
             pos, cls = self.pos[key][:n], self.cls[key][:n]
             alive = self.alive[key][0, :n, 0].cpu().numpy() if self.mode == 'mask' else np.ones(n, bool)
-            age = t - pos
-            cand = alive & (cls >= 0) & (age >= gp.A_MIN)
-            drop = np.zeros(n, dtype=bool)
-            ci = np.where(cand, cls, 0)
-            drop[cand] = age[cand] >= gp.minage[ci[cand], pos[cand]]
-            if gp.pair:
-                drop |= self._pair_drops(key, gp, cand & ~drop, alive, t)
+            drop = group_drops(gp, pos, cls, alive, t, lambda: self._content(key))
             nd = int(drop.sum())
             if nd == 0:
                 continue
@@ -317,56 +368,13 @@ class EvictVM:
             return int(self.alive[key][0, :n, 0].sum())
         return n
 
-    def _pair_drops(self, key, gp, cand, alive, t):
-        """memory-CAM pair rule: an older entry dominated by the newest alive entry of the same
-        content bucket (decoded from its own cached content lanes), margin from the proof table
-        minus the measured content difference."""
+    def _content(self, key):
         n = self.n[key]
-        drop = np.zeros(n, dtype=bool)
-        if not cand.any():
-            return drop
         L, g = key
-        ly = self.vm.layers[L]
-        kd = ly['kd'][g].cpu().numpy()
+        kd = self.vm.layers[L]['kd'][g].cpu().numpy()
         cl = np.nonzero(CMASK[kd])[0]                         # cached columns that are content lanes
-        lanes = kd[cl]
         K = self.K[key][0, :n].float().cpu().numpy()[:, cl] / self.vm.sf   # unscaled post-RoPE content
-        pairs = {}
-        for j, l in enumerate(lanes):
-            pairs.setdefault(l % HALF, [None, None])[0 if l < HALF else 1] = j
-        pl = sorted(pairs)
-        re = np.stack([K[:, pairs[p][0]] for p in pl], 1)
-        im = np.stack([K[:, pairs[p][1]] for p in pl], 1)
-        mag = np.hypot(re, im)
-        nib = np.where(mag > 1.0, np.round(np.arctan2(im, re) * 16 / (2 * np.pi)) % 16, -1).astype(np.int64)
-        bucket = {}
-        pos, cls = self.pos[key][:n], self.cls[key][:n]
-        order = np.argsort(pos)
-        newest = {}
-        for i in order[::-1]:                                  # newest first
-            if not alive[i] or cls[i] < 0:
-                continue
-            b = tuple(nib[i])
-            if b not in newest:
-                newest[b] = i
-                continue
-            if not cand[i]:
-                continue
-            j = newest[b]
-            if cls[i] != cls[j]:
-                continue                                       # pair rule is proven for same-class pairs only
-            m = gp.pair.get((int(cls[i]), int(cls[j])))
-            if m is None:
-                continue
-            G = int(pos[j] - pos[i])
-            if G > len(m):
-                continue                                       # tail rule's business
-            marg = m[G - 1]
-            dre, dim_ = re[i] - re[j], im[i] - im[j]
-            charge = (1.0 / 8.0) * float(np.sum(gp.rq[pl] * np.hypot(dre, dim_)))
-            if marg - charge >= gp.T_REQ:
-                drop[i] = True
-        return drop
+        return K, kd[cl]
 
     # --------------------------------------------------------------- loop
     def run(self, prompt, max_new, halt):
