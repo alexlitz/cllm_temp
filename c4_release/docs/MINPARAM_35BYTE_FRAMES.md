@@ -326,7 +326,7 @@ asm gate's total).
 | neural print (6: hello, ints, chars, loop sum, widths, strings) | **6/6**, 612,856 tokens | **6/6** |
 | neural stdin (6, incl. interactive: 3 re-prefills) | **6/6**, 384,656 tokens | **6/6** |
 | tool: flag_read, tool_hello, tool_missing, tool_stdin, argv_echo | **5/5**, 85,055 tokens | **5/5** |
-| tool: tool_cat_file (22 tool calls, each a full re-prefill, ~2.8M token forwards) | **1/1**, 208,496 tokens (4,299 s) | FP32_CATFILE |
+| tool: tool_cat_file (22 tool calls, each a full re-prefill, ~2.8M token forwards) | **1/1**, 208,496 tokens (4,299 s) | **1/1** (6,099 s) |
 | 88 corpus on the I/O builds (no input rows) | **88/88** | **88/88** |
 | 1,096 corpus on the I/O builds | **1096/1096**, 2,819,436 tokens | **1096/1096**, 2,819,436 tokens |
 | fast == dense, 12 asm I/O contexts incl. generated frames (`mpfio-dense-check`) | PROVEN | PROVEN |
