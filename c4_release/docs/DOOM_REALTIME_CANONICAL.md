@@ -211,7 +211,10 @@ headless Chromium (WebAssembly; dist prepared, not deployed). Bound by the seque
 
 ## 8. Commits
 
-COMMITS
+On `perf/doom-realtime-canonical`: `b5941ee5` (Rust port + native driver), `da66f370` (wasm build,
+node driver), `3d3eee8f` (port batteries, tamper/headless/queue gates, AOT generator), `2b02350a`
+(AOT draft, buffer recycling), `27febefd`, `7ed7b896` (browser worker fix), `cd5749b0` (this doc +
+results), and the commit that adds this list.
 
 ## 9. Rerun
 
