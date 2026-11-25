@@ -1,0 +1,11 @@
+{
+ "n": 20000,
+ "torch": "2.10.0+cu128",
+ "numpy": "2.2.6",
+ "fp64_torch_vec_vs_torch_1elem": 0,
+ "fp64_torch_vs_libm": 110,
+ "fp64_numpy_vs_libm": 0,
+ "fp64_numpy_vs_torch": 110,
+ "fp32_torch_vec_vs_1elem": 0,
+ "fp32_numpy_vs_torch": 7884
+}

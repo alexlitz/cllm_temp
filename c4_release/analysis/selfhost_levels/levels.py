@@ -181,22 +181,22 @@ def cmd_l2(a):
 
 def cmd_l3(a):
     l2 = json.load(open(a.c1))
-    cw, cd = l2["c1"]["code"], l2["c1"]["data"]
-    out = dict(level="L3", c1_file=a.c1, c1_sha=sha(cw, cd), args=vars(a))
+    cw, cd = l2[a.key]["code"], l2[a.key]["data"]
+    out = dict(level="L3", c1_file=a.c1, compiler_key=a.key, c1_sha=sha(cw, cd), args=vars(a))
     ok = True
     if not a.self_only:
-        progs = programs(a, cw, cd, "C1")
+        progs = programs(a, cw, cd, a.key.upper())
         out["l3a_programs"] = progs
         ok &= all(r["pass"] for r in progs)
     if a.self or a.self_only:
         src = compiler_source(a)
-        rec, w, d = compile_on_machine(a, cw, cd, src, "C1:self")
+        rec, w, d = compile_on_machine(a, cw, cd, src, a.key.upper() + ":self")
         rec["c2_equal_c1"] = (w == [int(x) & MASK for x in cw]) and (d == [int(x) & 0xFF for x in cd])
         out["l3b_self"] = rec
         out["c2"] = dict(code=w, data=d)
         ok &= bool(rec["halted_verified"] and rec["code_equal_host"] and rec["data_equal_host"]
                    and rec["c2_equal_c1"])
-    save(a, "l3" + ("b" if a.self_only else ("ab" if a.self else "a")), out)
+    save(a, "l3" + ("b" if a.self_only else ("ab" if a.self else "a")) + ("" if a.key == "c1" else "_" + a.key), out)
     parts = []
     for r in out.get("l3a_programs", []):
         parts.append(f"C1 compiles {r['program']} ({r['run']['accepted']} steps) == host "
@@ -223,6 +223,7 @@ def main():
                     help="append a NUL to stdin as the package's compile_on_machine does "
                          "(adds a phantom 4-byte global; data then differs from host)")
     ap.add_argument("--c1", help="l3: the l2 result JSON holding the machine-made compiler C1")
+    ap.add_argument("--key", default="c1", help="l3: which compiler in the --c1 file (c1 | c2)")
     ap.add_argument("--self", action="store_true", help="l3: also compile the compiler (l3b)")
     ap.add_argument("--self-only", action="store_true")
     ap.add_argument("--max-steps", type=int, default=60_000_000)
