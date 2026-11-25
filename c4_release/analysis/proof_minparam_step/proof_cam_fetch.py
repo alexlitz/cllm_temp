@@ -855,11 +855,14 @@ def prove_cell(cells, first_max=False):
         shape = property(lambda self: (1, Sym(S)))
 
         def flip(self, dim):
-            return Score(lambda k_: self.f(S - 1 - k_), S)
+            r = Score(lambda k_: self.f(S - 1 - k_), S)
+            r.flipped = True
+            return r
 
         def argmax(self, dim):
             # torch: index of the FIRST maximal value
             log["argmax"] += 1
+            log["argmax_on_flipped"] = getattr(self, "flipped", False)
             m = z3.Int(f"am{log['argmax']}")
             kk = z3.Int("ak")
             ctx.path.append(z3.And(0 <= m, m < S,
@@ -964,11 +967,31 @@ def prove_cell(cells, first_max=False):
     # spec: value of the LAST row matching q (mod 2^32), else 0
     exists = z3.Exists([j], z3.And(0 <= j, j < S, match(j)))
     last = z3.Int("last")
+    # Explicit quantifier instances (each is a CONSEQUENCE of the assumptions / argmax
+    # specification / the hypothesis it is conjoined to, so adding them is sound); they
+    # make the queries independent of Z3's instantiation heuristics.
+    am = z3.Int("am1")
+    sel = S - 1 - am
+    kk = S - 1 - last
+
+    def sc_inst(x):
+        return z3.And(z3.Implies(match(x), SC(x) == 8),
+                      z3.Implies(z3.Not(match(x)), z3.And(SC(x) >= 0, SC(x) <= 7)))
+    flipped = lambda k_: SC(S - 1 - k_)                                     # noqa: E731
+    hints = [sc_inst(last), sc_inst(sel)]
+    if log.get("argmax_on_flipped"):          # the argmax-spec instances below are about the flipped row
+        hints += [z3.Implies(z3.And(0 <= kk, kk < S), flipped(kk) <= flipped(am)),
+                  z3.Implies(z3.And(0 <= kk, kk < am), flipped(kk) < flipped(am))]
+    ctx.path = list(ctx.path) + hints
     spec_hit = z3.Implies(z3.And(0 <= last, last < S, match(last),
-                                 z3.ForAll([j], z3.Implies(z3.And(last < j, j < S), z3.Not(match(j))))),
+                                 z3.ForAll([j], z3.Implies(z3.And(last < j, j < S), z3.Not(match(j)))),
+                                 z3.Implies(z3.And(last < sel, sel < S), z3.Not(match(sel)))),
                           out.e == Vv[last])
     ok1 = robust_valid(ctx, spec_hit)
-    ok2 = robust_valid(ctx, z3.Implies(z3.Not(exists), out.e == 0))
+    ok2 = robust_valid(ctx, z3.Implies(z3.And(z3.Not(exists),
+                                              z3.Implies(z3.And(0 <= sel, sel < S), z3.Not(match(sel)))),
+                                       out.e == 0))
+    ctx.path = []
     ok = ok1 and ok2 and not Obl.fails and log["argmax"] == 1
     st.set_ctx(None)
     return ok, dict(last_match=ok1, no_match_zero=ok2, obligations=Obl.fails[:2])
