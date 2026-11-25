@@ -16,6 +16,10 @@ name = "doom_gpu"
 path = "src/bin/doom_gpu.rs"
 
 [[bin]]
+name = "gpu_soundness"
+path = "src/bin/gpu_soundness.rs"
+
+[[bin]]
 name = "gpu_battery"
 path = "src/bin/gpu_battery.rs"
 

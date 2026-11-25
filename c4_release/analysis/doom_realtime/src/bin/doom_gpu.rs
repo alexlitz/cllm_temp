@@ -12,7 +12,7 @@ use doom_rt::draft::Draft;
 use doom_rt::gpu::{nvidia_smi_free_mib, wait_for_gpu, GpuCfg, GpuVerifier, Lib};
 use doom_rt::io::{Files, InputLog};
 use doom_rt::json;
-use doom_rt::pipeline::{Scanner, Tamper};
+use doom_rt::pipeline::{Dedup, Scanner, Tamper};
 use doom_rt::program::{load_c4img, translate, translation_bytes};
 use doom_rt::sha256::sha256_hex;
 use doom_rt::verifier::{Res, Verifier};
@@ -27,7 +27,12 @@ enum Up {
     Round(Round, f64),
     DraftEnd(Option<String>),
     Results(Vec<(usize, Res)>),
+    CpuResult(usize, usize, Res, f64),
     GpuErr(String),
+}
+enum Down {
+    Verify(usize, Arc<Round>),
+    ApplyComposed(Arc<(Vec<u32>, Vec<u8>)>),
 }
 
 fn arg(args: &HashMap<String, String>, k: &str, d: &str) -> String {
@@ -49,6 +54,15 @@ fn pin_to(cpu: usize) -> bool {
     let mut m = [0u64; 16];
     m[cpu / 64] |= 1u64 << (cpu % 64);
     unsafe { sched_setaffinity(0, std::mem::size_of_val(&m), m.as_ptr()) == 0 }
+}
+
+fn gpu_stats_json(st: &doom_rt::gpu::GpuStats, mismatch: Option<usize>) -> String {
+    format!(
+        "{{\"batches\":{},\"lanes\":{},\"gpuSteps\":{},\"hostFallbackSegs\":{},\"hostFallbackSteps\":{},\"gpuKernelS\":{:.3},\"stageS\":{:.3},\"waitS\":{:.3},\"hostCheckS\":{:.3},\"laneStatus\":{{\"ok\":{},\"c1\":{},\"c4\":{},\"c6\":{},\"c3mem\":{},\"needHost\":{}}},\"baseVsHostMismatchBytes\":{}}}",
+        st.batches, st.lanes, st.gpu_steps, st.host_segs, st.host_steps, st.gpu_ms / 1000.0, st.stage_s, st.wait_s, st.host_check_s,
+        st.host_status[0], st.host_status[1], st.host_status[2], st.host_status[3], st.host_status[4], st.host_status[5],
+        mismatch.map(|m| m.to_string()).unwrap_or("null".into())
+    )
 }
 
 fn main() {
@@ -237,7 +251,39 @@ fn main() {
     for _ in 0..inflight {
         tok_tx.send(()).unwrap();
     }
-    let (gtx, grx) = channel::<Vec<(usize, Arc<Round>)>>();
+    let (gtx, grx) = channel::<Vec<(usize, Arc<Round>, bool)>>();
+    // optional CPU verifier threads next to the GPU (the unchanged CPU verifier, as doom_rt)
+    let cpu_workers: usize = arg(&args, "cpu-workers", "0").parse().unwrap();
+    let cpu_q: usize = arg(&args, "cpu-queue", "2").parse().unwrap();
+    let mut vtx: Vec<std::sync::mpsc::Sender<Down>> = Vec::new();
+    for w in 0..cpu_workers {
+        let (tx, rx) = channel::<Down>();
+        vtx.push(tx);
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        std::thread::spawn(move || {
+            let img = load_c4img(&img_b).unwrap();
+            let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            drop(img_b);
+            while let Ok(m) = rx.recv() {
+                match m {
+                    Down::Verify(r, rd) => {
+                        let t0 = Instant::now();
+                        let res = v.verify(&rd, r == 0);
+                        if up.send(Up::CpuResult(w, r, res, t0.elapsed().as_secs_f64())).is_err() {
+                            return;
+                        }
+                    }
+                    Down::ApplyComposed(c) => v.apply(&c.0, &c.1),
+                }
+            }
+        });
+    }
+    let mut cpu_pending = vec![0usize; cpu_workers];
+    let mut dedup = Dedup::new();
+    let mut cpu_rounds = 0usize;
+    let mut cpu_verify_s = 0.0f64;
     let gpu_batches_inflight = Arc::new(AtomicUsize::new(0));
     let gpu_stats = Arc::new(std::sync::Mutex::new(String::new()));
     // GPU thread
@@ -275,7 +321,7 @@ fn main() {
                     match got {
                         Some(b) => {
                             if !rejected {
-                                if let Err(e) = gv.submit(b) {
+                                if let Err(e) = gv.submit_mixed(b) {
                                     let _ = up.send(Up::GpuErr(e));
                                     return;
                                 }
@@ -300,6 +346,7 @@ fn main() {
                                 let _ = rec.send(rd.states);
                             }
                         }
+                        *gstats.lock().unwrap() = gpu_stats_json(&gv.stats, None);
                         if up.send(Up::Results(v)).is_err() {
                             return;
                         }
@@ -311,13 +358,7 @@ fn main() {
                 }
             }
             let mismatch = if cross && !rejected { Some(gv.cross_check_base()) } else { None };
-            let st = &gv.stats;
-            *gstats.lock().unwrap() = format!(
-                "{{\"batches\":{},\"lanes\":{},\"gpuSteps\":{},\"hostFallbackSegs\":{},\"hostFallbackSteps\":{},\"gpuKernelS\":{:.3},\"stageS\":{:.3},\"waitS\":{:.3},\"hostCheckS\":{:.3},\"laneStatus\":{{\"ok\":{},\"c1\":{},\"c4\":{},\"c6\":{},\"c3mem\":{},\"needHost\":{}}},\"baseVsHostMismatchBytes\":{}}}",
-                st.batches, st.lanes, st.gpu_steps, st.host_segs, st.host_steps, st.gpu_ms / 1000.0, st.stage_s, st.wait_s, st.host_check_s,
-                st.host_status[0], st.host_status[1], st.host_status[2], st.host_status[3], st.host_status[4], st.host_status[5],
-                mismatch.map(|m| m.to_string()).unwrap_or("null".into())
-            );
+            *gstats.lock().unwrap() = gpu_stats_json(&gv.stats, mismatch);
         })
     };
     // draft
@@ -387,7 +428,7 @@ fn main() {
     let mut frames_json: Vec<String> = Vec::new();
     let mut equal_committed = 0usize;
     let mut with_committed = 0usize;
-    let mut batch: Vec<(usize, Arc<Round>)> = Vec::new();
+    let mut batch: Vec<(usize, Arc<Round>, bool)> = Vec::new();
     let mut batch_steps_acc = 0usize;
     let mut batch_lanes = 0usize;
     let mut batch_nd = 0usize;
@@ -427,7 +468,26 @@ fn main() {
                     batch_nd += rd.d_addr.len();
                     batch_steps_acc += l;
                     batch_lanes += rd.seg_len.len();
-                    batch.push((r, Arc::new(rd)));
+                    let rd = Arc::new(rd);
+                    // CPU or GPU: a CPU thread with room takes it; every other CPU thread applies its claim
+                    let mut on_cpu = false;
+                    if cpu_workers > 0 {
+                        let wbest = (0..cpu_workers).min_by_key(|&w| cpu_pending[w]).unwrap();
+                        let c = Arc::new(dedup.compose(&rd.d_addr, &rd.d_val));
+                        if cpu_pending[wbest] < cpu_q {
+                            on_cpu = true;
+                            cpu_pending[wbest] += 1;
+                            cpu_rounds += 1;
+                        }
+                        for (w, tx) in vtx.iter().enumerate() {
+                            if on_cpu && w == wbest {
+                                tx.send(Down::Verify(r, rd.clone())).unwrap();
+                            } else {
+                                tx.send(Down::ApplyComposed(c.clone())).unwrap();
+                            }
+                        }
+                    }
+                    batch.push((r, rd, on_cpu));
                 } else {
                     let _ = tok_tx.try_send(());
                 }
@@ -440,10 +500,20 @@ fn main() {
                 gpu_err = Some(e);
                 break 'outer;
             }
-            Up::Results(v) => {
-                gpu_batches_inflight.fetch_sub(1, Ordering::SeqCst);
-                for (r, res) in v {
-                    results.insert(r, res);
+            Up::CpuResult(..) | Up::Results(..) => {
+                match m {
+                    Up::CpuResult(w, r, res, dt) => {
+                        cpu_pending[w] -= 1;
+                        cpu_verify_s += dt;
+                        results.insert(r, res);
+                    }
+                    Up::Results(v) => {
+                        gpu_batches_inflight.fetch_sub(1, Ordering::SeqCst);
+                        for (r, res) in v {
+                            results.insert(r, res);
+                        }
+                    }
+                    _ => unreachable!(),
                 }
                 while let Some(res) = results.remove(&consume_r) {
                     accepted += res.prefix as u64;
@@ -527,14 +597,14 @@ fn main() {
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
     let gstats = gpu_stats.lock().unwrap().clone();
     let out = format!(
-        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"gpu\":{},\"host\":{}}}",
+        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"gpu\":{},\"host\":{}}}",
         jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), dev_info,
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
         fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()),
         title_line, stdout_sha.starts_with("f2a03561"), halt_verified, accepted == 97552051,
-        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent,
+        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent, cpu_workers, cpu_rounds, cpu_verify_s, next_r,
         if gstats.is_empty() { "null".to_string() } else { gstats }, host
     );
     println!("{out}");

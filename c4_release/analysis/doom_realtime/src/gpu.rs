@@ -71,6 +71,7 @@ type FStage = unsafe extern "C" fn(i32, i32, u64, *const c_void, u64) -> i32;
 type FLaunch = unsafe extern "C" fn(i32, i32, u64, u32, i32, i32) -> i32;
 type FWait = unsafe extern "C" fn(i32, *mut c_void, i32, *mut u32, *mut u8, *mut u32, *mut f32) -> i32;
 type FCalib = unsafe extern "C" fn(*mut f64, *mut f64, *mut f64) -> i32;
+type FShutdown = unsafe extern "C" fn() -> i32;
 type FReg = unsafe extern "C" fn(*mut c_void, u64) -> i32;
 
 #[derive(Clone, Copy)]
@@ -89,6 +90,7 @@ pub struct Lib {
     pub wait: FWait,
     pub host_register: FReg,
     pub calib: FCalib,
+    pub shutdown: FShutdown,
 }
 unsafe impl Send for Lib {}
 
@@ -124,6 +126,7 @@ impl Lib {
                 wait: std::mem::transmute::<*mut c_void, FWait>(sym("gv_wait")?),
                 host_register: std::mem::transmute::<*mut c_void, FReg>(sym("gv_host_register")?),
                 calib: std::mem::transmute::<*mut c_void, FCalib>(sym("gv_calib")?),
+                shutdown: std::mem::transmute::<*mut c_void, FShutdown>(sym("gv_shutdown")?),
             })
         }
     }
@@ -210,7 +213,7 @@ pub struct GpuCfg {
 
 struct Pending {
     slot: usize,
-    rounds: Vec<(usize, Arc<Round>)>,
+    rounds: Vec<(usize, Arc<Round>, bool)>,
     lanes: Vec<LaneIn>,
     _d_addr: Vec<u32>,
     _d_val: Vec<u8>,
@@ -254,7 +257,29 @@ fn rej(res: &mut Res, check: &str, seg: usize, step: usize) {
 impl GpuVerifier {
     /// `host` is a fresh CPU verifier (its memory is the boot image: C0's state); the GPU base
     /// is uploaded from it.
+    /// as new_once, retrying for up to `wait_s` while the shared GPU's memory is taken
     pub fn new(lib: Lib, host: Verifier, cfg: GpuCfg) -> Result<GpuVerifier, String> {
+        Self::new_retry(lib, host, cfg, 600.0)
+    }
+    pub fn new_retry(lib: Lib, host: Verifier, cfg: GpuCfg, wait_s: f64) -> Result<GpuVerifier, String> {
+        let t0 = Instant::now();
+        let mut host = Some(host);
+        loop {
+            match Self::new_once(lib, host.take().unwrap(), cfg) {
+                Ok(g) => return Ok(g),
+                Err((e, h)) => {
+                    unsafe { (lib.shutdown)() };
+                    if t0.elapsed().as_secs_f64() > wait_s {
+                        return Err(e);
+                    }
+                    eprintln!("{e}; retrying in 15 s");
+                    std::thread::sleep(std::time::Duration::from_secs(15));
+                    host = Some(h);
+                }
+            }
+        }
+    }
+    fn new_once(lib: Lib, host: Verifier, cfg: GpuCfg) -> Result<GpuVerifier, (String, Verifier)> {
         let prog = host.prog.clone();
         let flat: &[u8] = host.mem.pm.flat;
         let r = unsafe {
@@ -274,7 +299,7 @@ impl GpuVerifier {
             )
         };
         if r != 0 {
-            return Err("gv_init failed".into());
+            return Err(("gv_init failed (device memory)".into(), host));
         }
         Ok(GpuVerifier {
             lib,
@@ -297,6 +322,14 @@ impl GpuVerifier {
     /// enqueue a batch of consecutive rounds (round index, round) on the GPU.  Rounds that fail
     /// C7 / C0 are decided here (and nothing after them is launched).
     pub fn submit(&mut self, rounds: Vec<(usize, Arc<Round>)>) -> Result<(), String> {
+        self.submit_mixed(rounds.into_iter().map(|(i, r)| (i, r, false)).collect())
+    }
+
+    /// as submit; rounds flagged `cpu` are verified elsewhere (a CPU verifier thread): they get no
+    /// lanes and no verdict here, but their CLAIMED deltas take their place in the batch order
+    /// (overlay for later lanes, host memory), exactly as the CPU threads apply other rounds'
+    /// claims.  Their own verdicts come from the CPU verifier; the orchestrator accepts in order.
+    pub fn submit_mixed(&mut self, rounds: Vec<(usize, Arc<Round>, bool)>) -> Result<(), String> {
         let t0 = Instant::now();
         let slot = self.next_slot;
         self.next_slot ^= 1;
@@ -306,14 +339,17 @@ impl GpuVerifier {
         let mut nsteps = 0usize;
         let mut kept = Vec::new();
         let mut pre_rej = None;
-        for (ri, r) in rounds {
+        for (ri, r, cpu) in rounds {
             if !self.host.shape_ok(&r) {
+                if cpu {
+                    break; // the CPU verifier rejects it (C7); nothing after it is launched
+                }
                 let mut res = Res { prefix: 0, n: r.n, why: None, io_steps: 0, halt_verified: false, stdout: Vec::new() };
                 rej(&mut res, "C7_shape", 0, 0);
                 pre_rej = Some((ri, res));
                 break;
             }
-            if ri == 0 {
+            if ri == 0 && !cpu {
                 let b = self.host.boot_regs;
                 let s = r.start;
                 if s[0] != b[0] || s[1] != b[1] || s[2] != b[2] || s[3] != b[3] || r.ext0 != self.host.boot_ext() {
@@ -334,13 +370,13 @@ impl GpuVerifier {
                     let w = 4 * (base - 1);
                     [r.states[w] as f64, r.states[w + 1] as f64, r.states[w + 2] as f64, r.states[w + 3] as f64]
                 };
-                lanes.push(LaneIn { seed, st_off: (so + base) as u64, len: l as u32, d_lo: dof + r.d_off[i] as u32, d_hi: dof + r.d_off[i + 1] as u32, pad: 0 });
+                lanes.push(LaneIn { seed, st_off: (so + base) as u64, len: l as u32, d_lo: dof + r.d_off[i] as u32, d_hi: dof + r.d_off[i + 1] as u32, pad: cpu as u32 });
                 base += l;
             }
             d_addr.extend_from_slice(&r.d_addr);
             d_val.extend_from_slice(&r.d_val);
             nsteps += r.n;
-            kept.push((ri, r));
+            kept.push((ri, r, cpu));
         }
         if lanes.len() > self.cfg.max_lanes || nsteps > self.cfg.max_steps || d_addr.len() > self.cfg.max_d {
             return Err(format!("batch over capacity: lanes {} steps {} deltas {}", lanes.len(), nsteps, d_addr.len()));
@@ -352,9 +388,11 @@ impl GpuVerifier {
                 let ok = (lib.stage)(slot as i32, 0, 0, lanes.as_ptr() as *const c_void, (lanes.len() * std::mem::size_of::<LaneIn>()) as u64) == 0;
                 let mut off = 0u64;
                 let mut ok2 = ok;
-                for (_, r) in &kept {
+                for (_, r, cpu) in &kept {
                     let b = (r.n * 16) as u64;
-                    ok2 &= (lib.stage)(slot as i32, 1, off, r.states.as_ptr() as *const c_void, b) == 0;
+                    if !*cpu {
+                        ok2 &= (lib.stage)(slot as i32, 1, off, r.states.as_ptr() as *const c_void, b) == 0;
+                    }
                     off += b;
                 }
                 ok2 &= (lib.stage)(slot as i32, 2, 0, d_addr.as_ptr() as *const c_void, (4 * d_addr.len()) as u64) == 0;
@@ -396,7 +434,13 @@ impl GpuVerifier {
         let mut li = 0usize; // lane index
         let mut dof = 0usize;
         let _ = p.nsteps;
-        'rounds: for (ri, r) in &p.rounds {
+        'rounds: for (ri, r, cpu) in &p.rounds {
+            if *cpu {
+                // verified by a CPU thread: its claimed delta, in order (as the CPU threads do)
+                li += r.seg_len.len();
+                self.host.apply(&r.d_addr, &r.d_val);
+                continue;
+            }
             let mut res = Res { prefix: 0, n: r.n, why: None, io_steps: 0, halt_verified: false, stdout: Vec::new() };
             let s_count = r.seg_len.len();
             let mut base = 0usize;

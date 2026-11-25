@@ -1,0 +1,131 @@
+{
+ "verdict": "PASS",
+ "label": "gpu",
+ "extra": [],
+ "cases": [
+  {
+   "mode": "title",
+   "tamper": "boot@0",
+   "expect": "C0_boot",
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 0,
+    "check": "C0_boot",
+    "seg": 0,
+    "step": 0
+   },
+   "acceptedSteps": 0,
+   "limit": 0,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "reg@1234567",
+   "expect": "C1_step_regs",
+   "rejected": {
+    "round": 9,
+    "acceptedSteps": 1234567,
+    "check": "C1_step_regs",
+    "seg": 53,
+    "step": 54919
+   },
+   "acceptedSteps": 1234567,
+   "limit": 1234567,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "mem@1500000",
+   "expect": "C3_seam_mem",
+   "rejected": {
+    "round": 11,
+    "acceptedSteps": 1500160,
+    "check": "C3_seam_mem",
+    "seg": 56,
+    "step": 58368
+   },
+   "acceptedSteps": 1500160,
+   "limit": 1500160,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "memnew@1500000",
+   "expect": "C3_seam_mem",
+   "rejected": {
+    "round": 11,
+    "acceptedSteps": 1500160,
+    "check": "C3_seam_mem",
+    "seg": 56,
+    "step": 58368
+   },
+   "acceptedSteps": 1500160,
+   "limit": 1500160,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "out@100",
+   "expect": "C3_seam_io",
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 1024,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 1024,
+   "limit": 1024,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "inbyte@20000",
+   "expect": "C3_seam_io",
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 19456,
+    "check": "C3_seam_io",
+    "seg": 18,
+    "step": 19456
+   },
+   "acceptedSteps": 19456,
+   "limit": 20480,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "reg@2500000",
+   "expect": "C1_step_regs",
+   "rejected": {
+    "round": 19,
+    "acceptedSteps": 2500000,
+    "check": "C1_step_regs",
+    "seg": 9,
+    "step": 9632
+   },
+   "acceptedSteps": 2500000,
+   "limit": 2500000,
+   "cpuRounds": 0,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  }
+ ]
+}

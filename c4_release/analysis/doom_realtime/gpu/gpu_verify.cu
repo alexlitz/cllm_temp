@@ -661,6 +661,11 @@ __global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= nlanes) return;
     LaneIn in = lin[i];
+    if (in.pad & 1) {  // a segment of a round verified on a CPU verifier thread: only its claimed delta (overlay) is used here
+        LaneOut o; o.status = ST_OK; o.fail_t = in.len; o.nput = 0; o.put_off = 0; o.last_op = -1; o.halted = 0;
+        lout[i] = o;
+        return;
+    }
     if (abl) {  // ablation timing only (GV_ABL): 1 = states loop, 2 = + instruction fetch, 3 = + one base read per step
         const uint32_t* sp_ = states + 4ull * in.st_off;
         uint32_t acc = 0; double dacc = 0;
@@ -1115,3 +1120,6 @@ extern "C" int gv_counts(unsigned long long* out) {
     return 1;
 #endif
 }
+
+// release everything (tests that build several verifier contexts in one process)
+extern "C" int gv_shutdown() { CK(cudaDeviceReset()); memset(&C, 0, sizeof C); return 0; }
