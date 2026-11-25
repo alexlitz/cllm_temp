@@ -133,7 +133,7 @@ o_proj applies R(a) and the gain D/(2β), so the head writes cos/sin(θ_n N):
 |---|---|---|---|
 | `05b-v5c-readout-{fetch,memory}-{0..3}of4` | EXH | for every query position N in [33, 2^24) (4 shards), the readout's cos/sin residual against e^{i fl32(θ_n fl32(N))} (the angle RoPE actually applies) is ≤ 1e-3 in the robust tier (any fp32 summation order after RoPE: scores, max subtraction, exp, softmax sum, value sums, o_proj); every non-anchor row of age ≤ 900,000 scores ≤ −103.4 nats | **PROVEN 8/8** (r2 ids; E_real ≤ 4.53e-5, E_robust ≤ 2.742e-4 in every shard). The first submission (`-0of4` … without `-r2`) counted BOS as an anchor row and was REFUTED at N ≈ 1.045M: BOS's shift turns positive past 1.02M. The policy evicts BOS, and the proof now treats BOS as a non-anchor row (bounded by the shift check) |
 | `05b-v5c-memcam` | analytic interval bound on the real weights | hit and zero sink win by ≥ 13,168 nats, at every N < 2^24, every key age and every cache of ≤ 2^40 rows satisfying the eviction invariant. Inputs: E_comp ≤ 1e-3 from the readout jobs; E_RAW ≤ 2e-6, an assumption carried over from v3 | **PROVEN** (5 s) |
-| `05b-v5-selbank-{00..15}of16` | EXH | FIXED selector bank (pairs 0..3, the real fp32 inv_freq), every absolute query position N < 2^24, every distance d in 0..68 and every tail competitor δ' ≤ 104: the target beats every competitor by ≥ 0.0968 G² (the base design's class-gate swing) | **PROVEN for N < 12,582,912** (shards 00–11; min margin 0.2796 G²). Shard 12 is REFUTED: below the need first at N = 12,917,856, negative first at N = 12,917,953 (fp32 angle rounding of pairs 1–3). Shards 13–15: __SELB__ |
+| `05b-v5-selbank-{00..15}of16` | EXH | FIXED selector bank (pairs 0..3, the real fp32 inv_freq), every absolute query position N < 2^24, every distance d in 0..68 and every tail competitor δ' ≤ 104: the target beats every competitor by ≥ 0.0968 G² (the base design's class-gate swing) | **PROVEN for N < 12,582,912** (shards 00–11; min margin 0.2796 G²). Shard 12 is REFUTED: below the need first at N = 12,917,856, negative first at N = 12,917,953 (fp32 angle rounding of pairs 1–3). Shards 13–15 are REFUTED from their first positions (min −0.19 G²) |
 | HF RoPE / position collision | code + arithmetic | fl32(2^24 + 1) = 2^24; any two positions in [2^24, 2^25) that differ by 1 share the same RoPE | trivially true (stated) |
 
 **Not machine-checked:**
@@ -183,7 +183,7 @@ causal in layers whose caches are shorter.
 | 10,000,000 | corpus1096 shards 0 and 2 of 12 (≤ 40k tokens): 182 programs | **182/182** |
 | 12,000,000 | corpus1096 shard 0/12: 91 | **91/91** |
 | 14,000,000 | corpus1096 shards 0 and 1 of 12: 182 | **182/182** |
-| 16,000,000 | corpus1096 shard 0/12 | __J16__ (fp32 regime, §7) |
+| 16,000,000 | corpus1096 shard 0/12 | 61/91 (30 wrong) (fp32 regime, §7) |
 
 **RoPE selector aliases over [70, 2^24)**, measured with the bank's real frequencies:
 
@@ -223,7 +223,7 @@ The total depends on the program, not on the run length. It grows only with the 
   position datatype, which is an architecture change.
 * **Positions between 12.9M and 2^24 are not proven, and fail from ~16M.**
   * The exhaustive bank proof holds the design margin up to N = 12,917,855.
-  * Jump runs are exact at 14M (182/182) and break at 16M (__J16__). In the diagnosed case
+  * Jump runs are exact at 14M (182/182) and break at 16M (61/91 (30 wrong)). In the diagnosed case
     (`loop_mix:2`, token 5) the FIXED heads pick the row one position off: fp32 rounding of pairs
     1–3 (up to ~0.5 rad per angle near 2^24) shifts the bank's peak.
   * **Tried (v5d, not adopted):** w = (4, ¼, 1, 1) on pairs 0..3 (`apply_selector_reweight`,
