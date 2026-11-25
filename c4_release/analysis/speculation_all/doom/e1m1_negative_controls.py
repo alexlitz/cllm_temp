@@ -5,7 +5,9 @@ a seam each rejected at the predicted step and check.  --machine fp32|fp64."""
 import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 MACHINE = "fp32" if "fp32" in sys.argv[1:] else "fp64"
-OUT = os.path.join(HERE, "results" if MACHINE == "fp64" else "results_fp32")
+OUT = os.environ.get("NEG_OUT", os.path.join(HERE, "results" if MACHINE == "fp64"
+                                             else "results_fp32"))
+os.makedirs(OUT, exist_ok=True)
 N = 1_000_000
 cases = [("", N, None), ("sdiv@0", 82, "C1_step_regs"),
          ("inbyte@3000", 600_000, "C3_seam_io"), ("drain@4000", 800_000, "C3_seam_io")]
