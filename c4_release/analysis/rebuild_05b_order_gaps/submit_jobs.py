@@ -53,6 +53,32 @@ if a.which == "cif":
             f"length-sorted list", "other", f"corpus88 <=5000 tokens shard {i}/8", V4D,
             f"{env} python3 on_weights.py {NPZ} cif_run.py --set corpus88 --max-tokens 5000 --shard {i}/8 --out {HERE}/results/cif_c88_short_{i}of8_{a.tag}.json",
             timeout=36000, mem=6)
+if a.which == "cpu":
+    C4s = str(C4)
+    for tag, progs in (("a", "c1096:727 c1096:730 c1096:735"), ("b", "c1096:741 c1096:746 c1096:749")):
+        out = f"{Path.home()}/c4_runs/order_gaps/gates/programs_lean_cpu_{tag}.json"
+        job(f"recfib-lean-cpu-{tag}", f"rec_fib programs {progs} run exactly (every emitted token == reference VM, HALT) by the "
+            f"genuine lean literal loop without compaction on CPU", "TEST", progs, C4,
+            f"{env} LLMVM_05B_NPZ={NPZ} PYTHONPATH=. python -m c4_min.run_v2_program_gate --path lean --threads 2 --max-steps 20000 {progs} "
+            f"--output {out}; python3 -c \"import json,sys;d=json.load(open('{out}'));ok=d['exact']==d['programs'] and "
+            f"d['weights_sha256'].startswith('{SHA[:8]}');print(('PROOF_RESULT: PROVEN TEST PASS' if ok else 'PROOF_RESULT: REFUTED'),"
+            f"'rec_fib',d['exact'],'/',d['programs'],'exact without compaction, lean CPU, weights',d['weights_sha256'][:8]);"
+            f"sys.exit(0 if ok else 1)\"", timeout=43200, mem=5)
+    io = f"{Path.home()}/c4_runs/order_gaps/io"
+    job("io-wrapper", "I/O wrapper on top of the fixed build: build_io('neural') and build_io('tool') build; asm battery exact on the "
+        "lean runner and on stock HF; tool_hello + tool_missing exact (stdout == reference)", "TEST", "io05b asm + tool sets", C4,
+        f"mkdir -p {io}; {env} LLMVM_05B_VERSION=4 LLMVM_05B_FIXES={a.fixes} IO05B_DIR={io} PYTHONPATH=. bash -c '"
+        f"python analysis/io_05b/build_export.py neural && python analysis/io_05b/build_export.py tool && "
+        f"python -m c4_min.io05b_gate --mode neural --set asm --threads 2 --output {io}/gate_asm_neural.json && "
+        f"python -m c4_min.io05b_gate --mode neural --set asm --engine hf --threads 2 --output {io}/gate_asm_neural_hf.json && "
+        f"python -m c4_min.io05b_gate --mode tool --set tool --names tool_hello tool_missing --threads 2 --output {io}/gate_tool.json' "
+        f"> {io}/run.log 2>&1; rc=$?; tail -5 {io}/run.log; if [ $rc = 0 ]; then echo 'PROOF_RESULT: PROVEN TEST PASS I/O wrapper builds and its gates pass on the fixed build'; else echo 'PROOF_RESULT: REFUTED I/O gate failed (see run.log)'; fi; exit $rc",
+        timeout=43200, mem=6)
+    job("cif-box-check", "empirical soundness of the CIF interval rules incl. lemma UNI: every residual at all 24 layer inputs and "
+        "every logit of the real sparse fp32 forward (CSR / COO / reversed COO) lies inside the CIF box, programs psh_add, si_li, func",
+        "TEST", "3 smoke programs x 3 orders", V4D,
+        f"{env} CIF_BOX_OUT={HERE}/results/cif_box_check_{a.tag}.json python3 on_weights.py {NPZ} cif_box_check.py psh_add si_li func",
+        timeout=14400, mem=6)
 Q.mkdir(parents=True, exist_ok=True)
 for j in jobs:
     if a.dry:
