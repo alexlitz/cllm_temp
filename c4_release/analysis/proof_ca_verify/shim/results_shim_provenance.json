@@ -1,0 +1,33 @@
+{
+ "vendored": "006c7dbbeb2b4e91ae49ab34a412e7061203b88d02ef702b80868a2c98036457",
+ "fixed": "7d16a33f869443e2980c5e4421fcfb95bac44f4a017c293faa8951536ac6aef7",
+ "resolved": {
+  "doom_verify": {
+   "bytecam": {
+    "path": "analysis/speculation_all/doom/vendor/bytecam.py",
+    "sha256": "006c7dbbeb2b4e91ae49ab34a412e7061203b88d02ef702b80868a2c98036457"
+   },
+   "run_machine_bc": {
+    "path": "analysis/speculation_all/doom/vendor/run_machine_bc.py",
+    "sha256": "d76da27c7c5ed0991a032c57757316adedf9a7cd57a2c3ab918c45e72b999991"
+   }
+  },
+  "e1m1": {
+   "bytecam": {
+    "path": "c4_min/doom_minparam/bytecam.py",
+    "sha256": "7d16a33f869443e2980c5e4421fcfb95bac44f4a017c293faa8951536ac6aef7"
+   },
+   "run_machine_bc": {
+    "path": "c4_min/doom_minparam/run_machine_bc.py",
+    "sha256": "d76da27c7c5ed0991a032c57757316adedf9a7cd57a2c3ab918c45e72b999991"
+   }
+  }
+ },
+ "continuous_run": {
+  "start_utc": "2026-11-23T19:40:09Z",
+  "process_restarts": 0,
+  "checkpoint_start": false,
+  "resumed_from_own_checkpoint": false,
+  "translated_steps_verified": 53250000
+ }
+}

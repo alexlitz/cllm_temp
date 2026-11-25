@@ -53,7 +53,22 @@ IO0–IO2. The Lean model does not include the executor block (open, see §6).
 
 ## 3. Doom verifier: the byte-shim word-cell assumption
 
-*(filled from the shim sub-run; see §5 for the verdicts)*
+**Precise statement.** INV(c): the shim's word view at c (`cells.get(c, 0)`) equals the
+little-endian word of the flat bytes c..c+3, and the sorted key index equals the cell set.
+The lanes of `doom_verify` / `e1m1_verify` read `LayeredByteMem.word` (the LE composition),
+so lane reads equal serial reads exactly when INV holds at every address the serial step reads.
+
+| # | claim | domain / assumptions | status |
+|---|---|---|---|
+| D1 | Z3 symbolic execution of the real `bytecam.ByteCells` methods, with symbolic-length loops summarised. Base: the empty CAM satisfies INV. Step: `write_word` (SI/PSH/JSR/ENT, `io_write_word`), `write_byte` (SC) and `write_bytes` of any length n ≤ 2^32−6 (READ, data image) each preserve INV at every c. Read: under INV(q), `read(q)` returns the LE word. Hence INV holds for unbounded store sequences. | Vendored pre-fix `bytecam.py` (sha `006c7dbb`, the one doom_verify's serial side imports): the no-wrap domain (store bytes < 2^32, c ≤ 2^32−4), which contains the C6 domain [0, 2^32−8]. Fixed `c4_min/doom_minparam/bytecam.py` (sha `7d16a33f`, the one e1m1_verify imports): the full 32-bit domain. Controls: the vendored code on the full domain is SAT (word store at 0 leaves cell 2^32−2 stale, the known D1 wrap, cited); refresh and bulk-load mutants are SAT. Argued, not machine-checked: `SortedWholeCAMMemory.read` reduces to `get` because `_dirty` is never set in shim mode. | **PROVEN** (`ca-verify-shim-symexec`, 888 s) |
+| D2 | `bulk_load_pages` on a FRESH CAM establishes INV (AST-extracted; induction over each page's nonzero bytes). | as D1 | **PROVEN** (`ca-verify-shim-bulkload`) |
+| D3 | C6 covers every access. A taint-tracking run of the real fp64 `_step_candidates` shows each memory read reaches only the candidates of ops whose C6 check covers that address: mem[SP] → ops 11, 12, 14–29; mem[AX] → LI/LC; mem[BP], mem[BP+4] → LEV. Ops 34–37 depend on no read. No tainted value reaches the host. Every I/O load/store goes through the lane shim's domain check. | Assumes candidates of unselected ops are finite (0·x exact in `commit_onehot`; per-op proofs). | **PROVEN** (`ca-verify-shim-c6cover`) |
+| D4 | The shim the serial runs import is the one proven (hash provenance). | — | PASS (`ca-verify-shim-provenance`, TEST) |
+| D5 | **Defect (latent): resume path.** `run_machine_bc --resume` first stores the data image (`build()`), then runs `bulk_load_pages` on that non-fresh CAM. A data-image cell whose window is all-zero in the checkpoint stays stale. Minimal case: read 7 vs byte truth 0, in both bytecam versions. The page digest does not detect it. | Real Doom data + `start.ckpt` (41.5M): 0 stale cells. The continuous run had 0 restarts, but its launcher always passes `--resume`. | **REFUTED** (`ca-verify-shim-resume-cex`). No completed run is affected. Fix proposal: clear the CAM (or start fresh) before `bulk_load_pages` on resume |
+
+Not covered here: the vendored `run_machine.py` hard-codes the package path of the deleted
+`speculation-all` worktree. That package is byte-identical to this worktree's
+`hf_release`, but the script does not run as-is.
 
 ## 4. E1M1 verifier: interactive host rules as checked seam state
 
