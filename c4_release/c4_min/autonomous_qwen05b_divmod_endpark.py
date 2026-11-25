@@ -72,8 +72,9 @@ def _anchor_parks_on_end(vm):
 #   (autonomous_qwen05b_v3_fixes.apply_memcam_recency_v3): exact hits beat the zero sink at
 #   every age up to the horizon.
 V1_HORIZON = 20000
-# LLMVM_05B_VERSION selects the default for tools that call build() without arguments
-# (proof extractors, provenance checks); unset = 2, the released weights.
+# Research tree: LLMVM_05B_VERSION selects the default for tools that call build() without
+# arguments (proof extractors, provenance checks); unset = 2.  The vendored package
+# (hf_release/llmvm-qwen2.5-0.5b, tools/vendor.py) pins its own default instead.
 import os as _os  # noqa: E402
 DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 

@@ -104,7 +104,11 @@ def apply_memcam_recency_v3(vm, divmod, kappa: float = KAPPA):
         Wk[k0 + GP, col] = gs
     Wq[q0 + RP] *= s
     Wk[k0 + RP] = k23 * s
-    Wk[k0 + RP + HALFH] = -P['c'] * Wk[k0 + RP]
+    # (+ 0.0: the row's zero entries must stay +0.0, not -0.0, so the state dict equals its
+    # sparse export bit for bit)
+    Wk[k0 + RP + HALFH] = -P['c'] * Wk[k0 + RP] + 0.0
+    for W_ in (Wq, Wk):
+        assert not bool(torch.signbit(W_[W_ == 0]).any())
     vm.memcam_v3 = dict(P, layer=L, q_head=qh, kv_group=kv, R_v2=R_old, sigma_v2=7.96,
                         c_v2=0.25, theta23=theta23, horizon=horizon,
                         sink_gain=gs, rec_scale=s)
