@@ -205,13 +205,40 @@ def train_continuous(P, ids, seed, steps=(600, 400, 300)):
 
 
 # ---------------------------------------------------------------------- snapping
+_CB_CACHE = {}
+
+
+def _cb_sorted(cb):
+    key = (id(cb), len(cb))
+    ent = _CB_CACHE.get(key)
+    if ent is None:
+        out = {}
+        for sg in (1.0, -1.0):
+            same = cb[np.sign(cb) == sg]
+            o = np.argsort(np.log2(np.abs(same))) if len(same) else np.zeros(0, int)
+            out[sg] = (same[o], np.log2(np.abs(same[o])) if len(same) else np.zeros(0))
+        ent = _CB_CACHE[key] = (cb, out)
+    return ent[1]
+
+
 def nearest_cb(cb, x, k=1):
-    """k nearest codebook values to x in (sign, log|.|) distance."""
-    same = cb[np.sign(cb) == np.sign(x)] if x != 0 else cb
-    if len(same) == 0:
-        same = cb
-    d = np.abs(np.log2(np.abs(same)) - math.log2(abs(x) + 1e-300))
-    return same[np.argsort(d)[:k]]
+    """k nearest codebook values to x in (sign, log|.|) distance (same results as a full
+    scan; sorted-log search so that 20K-value codebooks stay cheap)."""
+    if x == 0 or len(cb) <= 64:
+        same = cb[np.sign(cb) == np.sign(x)] if x != 0 else cb
+        if len(same) == 0:
+            same = cb
+        d = np.abs(np.log2(np.abs(same)) - math.log2(abs(x) + 1e-300))
+        return same[np.argsort(d, kind="stable")[:k]]
+    tab = _cb_sorted(cb)
+    vals, lg = tab[1.0 if x > 0 else -1.0]
+    if len(vals) == 0:
+        vals, lg = tab[-1.0 if x > 0 else 1.0]
+    lx = math.log2(abs(x))
+    j = int(np.searchsorted(lg, lx))
+    lo, hi = max(0, j - k - 1), min(len(vals), j + k + 1)
+    d = np.abs(lg[lo:hi] - lx)
+    return vals[lo:hi][np.argsort(d, kind="stable")[:k]]
 
 
 def rank1_refit(h_g, Xu, Y, u0, d0, iters=30):
