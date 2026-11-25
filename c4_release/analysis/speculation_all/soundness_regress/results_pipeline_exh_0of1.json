@@ -1,0 +1,66 @@
+{
+ "shard": "0/1",
+ "drafts": 16384,
+ "bad": 0,
+ "first_bad": null,
+ "honest_ok": true,
+ "lies": [
+  [
+   "c0_row",
+   0
+  ],
+  [
+   "c0_row",
+   1
+  ],
+  [
+   "c0_row",
+   2
+  ],
+  [
+   "c0_row",
+   3
+  ],
+  [
+   "c0_row",
+   4
+  ],
+  [
+   "c0_cpreg",
+   1
+  ],
+  [
+   "c0_cpreg",
+   2
+  ],
+  [
+   "c0_cpmem",
+   1
+  ],
+  [
+   "c0_cpmem",
+   2
+  ],
+  [
+   "c1_cpreg",
+   0
+  ],
+  [
+   "c1_cpmem",
+   0
+  ],
+  [
+   "c1_row",
+   0
+  ],
+  [
+   "c1_row",
+   1
+  ],
+  [
+   "c1_label",
+   0
+  ]
+ ],
+ "wall_s": 1191.7898552417755
+}

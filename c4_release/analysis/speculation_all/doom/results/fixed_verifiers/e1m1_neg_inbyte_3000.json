@@ -1,0 +1,74 @@
+{
+ "what": "sound speculate-and-verify of the LOOPING E1M1 image (doom_interactive_level32) on the shipped fp64 machine from boot: signed-divide translated stream; lanes call CleverVM.step; I/O per lane through the serial boundary code + the interactive host rules as checked seam state",
+ "image": {
+  "n_code": 574721,
+  "n_data": 35280,
+  "data_base": 65536,
+  "stack_top": 268435456,
+  "mem_size": 269484032,
+  "n_argc": 125,
+  "sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8"
+ },
+ "boot_digest": "32099ee3a21748375f94b5e02f7cab6152023ff973ea2966c9e73a2bb8703b2c",
+ "translated_instructions": 894559,
+ "B": 256,
+ "K": 200,
+ "workers": 2,
+ "rounds": 20,
+ "tamper": "inbyte@3000",
+ "steps_drafted": 1000000,
+ "accepted_steps": 600000,
+ "all_accepted": false,
+ "first_failure": {
+  "round": 11,
+  "window_step": 600000,
+  "check": "C3_seam_io",
+  "lane": 183,
+  "step_in_round": 36800
+ },
+ "io_steps_executed_by_lanes": 0,
+ "verified_stdout_bytes": 0,
+ "draft_stdout_bytes": 110,
+ "verified_stdout_equals_draft": false,
+ "frames_verified": 0,
+ "frames_equal_committed": 0,
+ "frames_with_committed_reference": 0,
+ "frames": [],
+ "wall_s": 154.64979035966098,
+ "draft_s": 21.265927609056234,
+ "accepted_steps_per_s": 3879.73367829734,
+ "draft_steps_per_s": 47023.57773352635,
+ "verify_cpu_s": [
+  81.57169953174889,
+  104.2544035576284
+ ],
+ "worker_peak_rss_mib": [
+  587.3046875,
+  589.921875
+ ],
+ "main_peak_rss_mib": 882.55859375,
+ "host_start": {
+  "loadavg": [
+   199.36962890625,
+   140.6103515625,
+   127.7255859375
+  ],
+  "time": "2026-11-24T19:39:35",
+  "nvidia_smi": [
+   "0, 21589 MiB, 100 %",
+   "1, 19338 MiB, 100 %"
+  ]
+ },
+ "host_end": {
+  "loadavg": [
+   226.658203125,
+   176.74072265625,
+   143.455078125
+  ],
+  "time": "2026-11-24T19:42:09",
+  "nvidia_smi": [
+   "0, 23553 MiB, 100 %",
+   "1, 23816 MiB, 100 %"
+  ]
+ }
+}

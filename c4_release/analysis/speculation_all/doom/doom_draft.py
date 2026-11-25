@@ -68,7 +68,7 @@ def seed_draft(DraftM3, tcode, data, ck):
     dr.next_fd = ck["next_fd"]
     dr.files = {}
     for fd, (name, off) in ck["fds"].items():
-        f = open(os.path.join(WAD_DIR, os.path.basename(name)), "rb")
+        f = open(os.path.join(WAD_DIR, name), "rb")      # as opened by the serial run (cwd)
         f.seek(off)
         dr.files[fd] = f
     dr.halted = bool(ck.get("halted", False))
@@ -77,8 +77,10 @@ def seed_draft(DraftM3, tcode, data, ck):
 
 
 def ext_state(dr):
-    """The draft's external state: (fd table as sorted (fd, basename, offset), next_fd)."""
-    return (tuple(sorted((int(fd), os.path.basename(f.name), int(f.tell()))
+    """The draft's external state: (fd table as sorted (fd, absolute path, offset),
+    next_fd).  The path is doom_verify.fd_path (complete fd identity; was the basename)."""
+    from doom_verify import fd_path
+    return (tuple(sorted((int(fd), fd_path(f), int(f.tell()))
                          for fd, f in dr.files.items())), int(dr.next_fd))
 
 

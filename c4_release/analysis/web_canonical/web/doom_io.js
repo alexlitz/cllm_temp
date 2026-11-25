@@ -24,6 +24,25 @@ export const IO_OPS = new Set([30, 31, 32, 33, 40, 41, 64, 65]);
 const HEXSET = new Uint8Array(256);
 for (const c of "0123456789abcdef") HEXSET[c.charCodeAt(0)] = 1;
 
+// Incremental validity of Python's bytes.fromhex(line.decode("ascii")) -- what the serial
+// host (c4_min/doom_indefinite/common.py Host.after_output) applies to a frame-shaped
+// line, RAISING if it is not valid (the serial run aborts there).  hx: 0 = expecting the
+// first digit of a pair (ASCII whitespace 9-13 / 32 allowed), 1 = expecting the second
+// digit, 2 = invalid (no extension is valid).  Same automaton as e1m1_verify.fromhex_step
+// (Python, checked against bytes.fromhex); gates/soundness_node.mjs dumps this one for the
+// same check.  [fix/spec-verifier-soundness, proof job ca-verify-e1m1-fromhex-cex]
+const FH_DIGIT = new Uint8Array(256);
+for (const c of "0123456789abcdefABCDEF") FH_DIGIT[c.charCodeAt(0)] = 1;
+const FH_WS = new Uint8Array(256);
+for (const c of [9, 10, 11, 12, 13, 32]) FH_WS[c] = 1;
+export function fromhexStep(hx, c) {
+  if (hx === 2) return 2;
+  if (FH_DIGIT[c]) return hx ^ 1;
+  if (FH_WS[c] && hx === 0) return 0;
+  return 2;
+}
+export class HostAbort extends Error {}
+
 // --- common.batch_for_frame (scripted input) ---
 const RIGHT = 0xae, LEFT = 0xac, UP = 0xad, FIRE = 157;
 const DEFAULT_INPUT = {
@@ -127,7 +146,8 @@ export class Bytes {
 }
 
 // --- the host (LiteHost) ---
-// state: pending bytes, owed frame indices, frames, reads, lineLen, prefix (<= 64 bytes)
+// state: pending bytes, owed frame indices, frames, reads, lineLen, prefix (<= 64 bytes),
+// hx (the fromhex state of the current line; part of the seam state)
 export class Host {
   constructor(st, inputLog) {
     this.inputLog = inputLog; // (k) -> array of bytes; trusted
@@ -135,8 +155,9 @@ export class Host {
     this.owed = st.owed.slice();
     this.frames = st.frames; this.reads = st.reads; this.lineLen = st.lineLen;
     this.prefix = st.prefix.slice();
+    this.hx = st.hx === undefined ? 0 : st.hx;
   }
-  static boot() { return { pending: null, owed: [], frames: 0, reads: 0, lineLen: 0, prefix: [] }; }
+  static boot() { return { pending: null, owed: [], frames: 0, reads: 0, lineLen: 0, prefix: [], hx: 0 }; }
   // throws InputPending (before changing any state) if an owed batch is not committed yet
   readStdin(n) {
     const owedBytes = [];
@@ -153,7 +174,9 @@ export class Host {
     this.reads += 1;
     return chunk;
   }
-  // called with the bytes just appended to stdout
+  // called with the bytes just appended to stdout.  Throws HostAbort where the serial
+  // Host raises (a frame-shaped line that bytes.fromhex rejects): the verifier turns any
+  // exception of a lane's I/O dispatch into a failed check at that step.
   afterOutput(bytes) {
     for (let k = 0; k < bytes.length; k++) {
       const c = bytes[k];
@@ -161,20 +184,23 @@ export class Host {
         let hex = true;
         for (let j = 0; j < this.prefix.length && j < 64; j++) if (!HEXSET[this.prefix[j]]) { hex = false; break; }
         if (this.lineLen >= 100000 && hex) {
+          if (this.hx !== 0) throw new HostAbort("frame-shaped line is not valid hex (serial Host raises)");
           this.frames += 1;
           this.owed.push(this.frames);
         }
         this.lineLen = 0;
         this.prefix = [];
+        this.hx = 0;
       } else {
         if (this.prefix.length < 64) this.prefix.push(c);
         this.lineLen += 1;
+        this.hx = fromhexStep(this.hx, c);
       }
     }
   }
   state() {
     return { pending: this.pending.slice(), owed: this.owed.slice(), frames: this.frames,
-      reads: this.reads, lineLen: this.lineLen, prefix: this.prefix.slice() };
+      reads: this.reads, lineLen: this.lineLen, prefix: this.prefix.slice(), hx: this.hx };
   }
 }
 export class InputPending extends Error {
@@ -298,6 +324,6 @@ export class DoomIO {
 // boot external state for a program run
 export function bootExt(interactive, loopScriptLog) {
   const host = interactive ? new Host({ pending: loopScriptLog(0), owed: [], frames: 0, reads: 0,
-    lineLen: 0, prefix: [] }, loopScriptLog) : null;
+    lineLen: 0, prefix: [], hx: 0 }, loopScriptLog) : null;
   return extString(new Map(), 3, host);
 }

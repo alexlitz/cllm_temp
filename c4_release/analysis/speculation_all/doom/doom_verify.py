@@ -91,6 +91,14 @@ class LayeredByteMem:
         self.byte_lane = [False] * B
         self.bad_addr = [False] * B           # an out-of-domain write this step
         self._cache = [dict() for _ in range(B)]
+        # live[b] = lane b is still inside its own segment (t < lens[b]).  A lane past
+        # its segment end keeps stepping (the batch runs to lens[0]) but its stores must
+        # NOT enter own[b]: C3 compares own[b] with the draft delta D_b, and the next
+        # round's base is M (+) D_0 (+) ...; a store from beyond the segment end would
+        # otherwise reach the next round before the serial machine makes it
+        # (counterexample: proof job ca-verify-e1m1-shortround-cex; regression test
+        # analysis/speculation_all/soundness_regress/short_round.py).  None = all live.
+        self.live = None
 
     def set_round(self, pages, deltas, nlanes):
         """pages: {page: bytes} = base of lane 0; deltas: D_0..D_{n-1}."""
@@ -105,6 +113,7 @@ class LayeredByteMem:
                     e[0].append(i)
                     e[1].append(v)
         self.dw = dw
+        self.live = None
         for o in self.own:
             o.clear()
         for c in self._cache:
@@ -150,7 +159,7 @@ class LayeredByteMem:
         for b in range(self.B):
             self._cache[b].clear()            # reads of the next step see this store
             self.bad_addr[b] = False
-            if not act[b]:
+            if not act[b] or (self.live is not None and not self.live[b]):
                 continue
             a, v = a32[b], v32[b]
             if not (LO_OK <= a <= HI_OK):
@@ -172,6 +181,31 @@ POP_OPS = set(range(14, 30)) | {11, 12}      # pop the stack operand (read mem[S
 LI_OPS = {9, 10}                             # LI / LC read mem[AX]
 LEV = 8
 WAD_DIR = "/home/alexlitz/c4_runs/doom_fp64_continuous"     # doom1.wad (read-only input)
+
+
+def fd_path(f):
+    """Complete identity of an open read-only file for the fd seam state: the ABSOLUTE
+    path of the file the descriptor refers to (the kernel's /proc/self/fd link; else
+    realpath of the name it was opened with).  Was ``basename(f.name)`` re-opened under
+    WAD_DIR, which is not complete for an OPEN of e.g. "sub/x" (proof job
+    ca-verify-e1m1-fdext-cex; regression analysis/speculation_all/soundness_regress/
+    fd_ext.py).  Assumption (stated, not checked): the opened files are not modified
+    while the run is in progress (doom1.wad is a read-only input)."""
+    try:
+        p = os.readlink(f"/proc/self/fd/{f.fileno()}")
+        if os.path.isabs(p) and not p.endswith(" (deleted)"):
+            return p
+    except (OSError, ValueError):
+        pass
+    return os.path.realpath(f.name)
+
+
+def fd_reopen(name, off):
+    """Re-open a seam fd entry.  Absolute names are the fd_path() identity; a bare /
+    relative name (older checkpoints) is resolved under WAD_DIR, the serial run's cwd."""
+    f = open(name if os.path.isabs(name) else os.path.join(WAD_DIR, name), "rb")
+    f.seek(off)
+    return f
 
 
 class _LaneShim:
@@ -258,9 +292,7 @@ class LaneVerifier:
         fds, next_fd = ext
         io._doom_fds = {}
         for fd, name, off in fds:
-            f = open(os.path.join(WAD_DIR, name), "rb")
-            f.seek(off)
-            io._doom_fds[fd] = f
+            io._doom_fds[fd] = fd_reopen(name, off)
         io._next_fd = next_fd
         shim = _LaneShim(self.mem, b)
         io._vm = _LaneFacade(self.mem, b, shim)
@@ -268,7 +300,7 @@ class LaneVerifier:
 
     @staticmethod
     def _io_ext(io):
-        return (tuple(sorted((int(fd), os.path.basename(f.name), int(f.tell()))
+        return (tuple(sorted((int(fd), fd_path(f), int(f.tell()))
                              for fd, f in io._doom_fds.items())), int(io._next_fd))
 
     def verify_round(self, pages, start, ext0, states, segs, end_ext):
@@ -299,6 +331,7 @@ class LaneVerifier:
         pre = np.zeros((K, 4, B), dtype=np.float64)          # pre-state registers
         badw = np.zeros((K, B), dtype=bool)
         lane_io = {}
+        io_abort = {}                 # lane -> step t whose I/O dispatch raised
         io_steps = 0
         sc_col = self.CIS.SC
         io_ops = self.io_ops
@@ -308,6 +341,7 @@ class LaneVerifier:
             op_f, _imm, inr = vm.code.fetch(vm.PC)
             onehot = self.oh(op_f, self.NUM_OPS)
             mem.byte_lane = (onehot[:, sc_col] > 0.5).tolist()
+            mem.live = [t < int(lens[b]) for b in range(B)]   # no store past a segment end
             pre[t] = torch.stack([vm.PC, vm.AX, vm.SP, vm.BP]).numpy()
             halted_pre = vm.halted.tolist()
             self.step_fn(vm)                                  # the package's CleverVM.step
@@ -331,7 +365,16 @@ class LaneVerifier:
                     v = shim.load_int(spl[0], 4)
                     spl[0] += 4
                     return v
-                new_ax = io.dispatch(op, ax, imm, shim, pop)
+                try:
+                    new_ax = io.dispatch(op, ax, imm, shim, pop)
+                except Exception as e:                    # noqa: BLE001
+                    # the serial run's boundary code raises here too (same code, same
+                    # verified pre-state): the serial run ABORTS at this step, so this
+                    # step and everything after it in the lane is never accepted
+                    # (proof job ca-verify-e1m1-fromhex-cex: the serial Host raises on a
+                    # frame-shaped non-hex line)
+                    io_abort.setdefault(b, (t, f"{type(e).__name__}: {str(e)[:80]}"))
+                    continue
                 vm.AX[b] = float(new_ax)
                 vm.SP[b] = float(spl[0])
                 vm.PC[b] = pc_ + 1.0
@@ -367,11 +410,15 @@ class LaneVerifier:
             rd_ok &= ~(opc == LEV) | (dom(bpv) & dom(bpv + 4))
             c6 = canon & rd_ok & ~badw[:L, i]
             ok = c1 & c4 & c6
+            nab = np.ones(L, dtype=bool)                  # C4: no serial-run abort
+            if i in io_abort and io_abort[i][0] < L:
+                nab[io_abort[i][0]:] = False
+            ok &= nab
             bad = np.flatnonzero(~ok)
             if bad.size:
                 t = int(bad[0])
-                why = ("C4_lane_op" if not c4[t] else "C6_canonical" if not c6[t]
-                       else "C1_step_regs")
+                why = ("C4_io_abort" if not nab[t] else "C4_lane_op" if not c4[t]
+                       else "C6_canonical" if not c6[t] else "C1_step_regs")
                 prefix_by_lane.append(t)
                 why_by_lane.append(why)
                 break
@@ -519,7 +566,9 @@ def main():
     os.chdir(D.WAD_DIR)
     DM = D.make_draft_class()
     dr = D.seed_draft(DM, tcode, data, ck)
-    ext_ck = (tuple(sorted((int(fd), os.path.basename(n), int(off))
+    # fd seam state: absolute identity (fd_path); the checkpoint's names are as opened
+    # by the serial run, relative to its cwd = WAD_DIR
+    ext_ck = (tuple(sorted((int(fd), os.path.realpath(os.path.join(D.WAD_DIR, n)), int(off))
                            for fd, (n, off) in ck["fds"].items())), int(ck["next_fd"]))
     ctx = mp.get_context("fork")
     q_out = ctx.Queue()

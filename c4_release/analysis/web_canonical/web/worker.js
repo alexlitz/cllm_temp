@@ -63,7 +63,7 @@ onMsg((m) => {
     if (m.input0) inputLog.set(0, Array.from(m.input0));
     if (role === "draft") draft = new Draft(prog, img, files, m.interactive, logFn);
     else {
-      ver = new Verifier({ prog, img, files, interactive: m.interactive, cells: m.cells });
+      ver = new Verifier({ prog, img, files, interactive: m.interactive, cells: m.cells, K: m.K });
       if (m.input0) ver.addInput(0, m.input0);
     }
     post({ type: "ready", role, nTranslated: prog.n });

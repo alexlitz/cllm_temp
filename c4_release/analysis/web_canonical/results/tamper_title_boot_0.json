@@ -23,20 +23,20 @@
  "frames": [],
  "framesEqualCommitted": 0,
  "framesWithCommitted": 0,
- "wallS": 1.027,
- "pipelineWallS": 0.38725028600000005,
+ "wallS": 0.808,
+ "pipelineWallS": 0.29654247699999997,
  "acceptedStepsPerS": 0,
- "draftCpuS": 0.36699474899999995,
+ "draftCpuS": 0.2701570720000001,
  "textTail": "",
  "host": {
   "node": "v26.1.0",
   "cpus": 64,
   "loadavg": [
-   114.25,
-   119.68,
-   123.03
+   222.6,
+   188.15,
+   150.57
   ],
-  "time": "2026-11-25T00:30:31.455Z"
+  "time": "2026-11-25T00:43:38.778Z"
  },
  "titleLineSha256": [],
  "titleGate": {
