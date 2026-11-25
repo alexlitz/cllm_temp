@@ -37,6 +37,14 @@ def main():
     ap.add_argument('--max-tokens', type=int, default=None, help='skip programs whose trace is longer')
     ap.add_argument('--log-every', type=int, default=0)
     ap.add_argument('--spec', action='store_true', help='chunked draft->verify (draft = reference trace)')
+    ap.add_argument('--div', choices=['edge', 'battery', 'pairs'], default=None,
+                    help='DIV/MOD operand battery (run_vm_divmod_battery generators): IMM a; PSH; IMM b; op; HALT')
+    ap.add_argument('--n-uniform', type=int, default=2000)
+    ap.add_argument('--n-log', type=int, default=600)
+    ap.add_argument('--seed', type=int, default=20261125)
+    ap.add_argument('--pairs-json', type=Path)
+    ap.add_argument('--slice', type=int, nargs=2, default=None, help='pair index range [lo, hi)')
+    ap.add_argument('--hf', action='store_true', help='stock transformers Qwen2ForCausalLM + DynamicCache (literal loop)')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     os.environ['LLMVM_05B_NPZ'] = a.npz
@@ -47,8 +55,22 @@ def main():
     from c4_min import validate_autonomous_longrun as LRV
     from c4_min import autonomous_qwen05b_v5_fixes as FX5
     A, V = FQ.load_A()
-    vm = FQ.LeanVM(npz=a.npz, device=a.device)
-    bvm = UB.BoundedVM(vm, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
+    if a.hf:
+        sys.path.insert(0, str(FQ.PKG))
+        from llmvm_qwen05b import api
+        from c4_min import unbounded_hf as UH
+        if a.device.startswith('cuda'):
+            while torch.cuda.mem_get_info(torch.device(a.device))[0] < 6 * 2**30:
+                time.sleep(30)
+        model = api.load_sparse(a.npz, device=a.device)
+        torch.backends.cuda.matmul.allow_tf32 = False
+        bvm = UH.HFBounded(model, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
+        import json as _j, numpy as _np
+        vm = type('I', (), {})(); vm.info = _j.loads(bytes(_np.load(a.npz)['meta']).decode())
+        vm.info['state_dict_sha256'] = vm.info['state_dict_sha256']
+    else:
+        vm = FQ.LeanVM(npz=a.npz, device=a.device)
+        bvm = UB.BoundedVM(vm, A, evict=not a.no_evict, jump=a.jump, w_tail=a.w_tail)
     jobs = []
     for spec in a.specs:
         jobs.append((spec, G.program(spec, A, V)))
@@ -58,6 +80,20 @@ def main():
             i, n = a.shard
             entries = [e for k, e in enumerate(entries) if k % n == i]
         jobs += [(f"{a.set}:{e['id']}", e['code']) for e in entries]
+    if a.div:
+        from c4_min import run_vm_divmod_battery as DB
+        from c4_min import isa
+        if a.div == 'edge':
+            pairs = DB.edge_pairs()
+        elif a.div == 'battery':
+            pairs = DB.battery_pairs(a.n_uniform, a.n_log, seed=a.seed)
+        else:
+            pairs = [tuple(p) for p in json.loads(a.pairs_json.read_text())]
+        if a.slice:
+            pairs = pairs[a.slice[0]:a.slice[1]]
+        for x, y in pairs:
+            for op in ('DIV', 'MOD'):
+                jobs.append((f'{op}:{x:#x}:{y:#x}', isa.assemble([('IMM', x), ('PSH', 0), ('IMM', y), (op, 0), ('HALT', 0)])))
     rows = []
     for spec, code in jobs:
         trace = A.ref_steps(code, max_steps=a.max_steps)
