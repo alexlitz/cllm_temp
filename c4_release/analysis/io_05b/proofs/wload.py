@@ -2,7 +2,7 @@
 import json, os, hashlib
 import numpy as np
 
-NPZ = {m: os.path.expanduser(f'~/c4_runs/io05b/llmvm_qwen05b_io_{m}.sparse.npz') for m in ('neural', 'tool')}
+NPZ = {m: os.path.join(os.path.expanduser(os.environ.get('IO05B_DIR', '~/c4_runs/io05b')), f'llmvm_qwen05b_io_{m}.sparse.npz') for m in ('neural', 'tool')}
 
 
 class W:

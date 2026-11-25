@@ -220,8 +220,10 @@ class _Units:
 @torch.no_grad()
 def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool = False):
     assert mode in MODES, mode
-    vm = EP.build(version=2)
-    assert vm.version == 2
+    # base weights: EP.DEFAULT_VERSION (research default 2; LLMVM_05B_VERSION=3 selects the v3
+    # candidate, docs/REBUILD_05B_V3.md).  The wrapper only needs v2's structure, which v3 keeps.
+    vm = EP.build(version=EP.DEFAULT_VERSION)
+    assert vm.version >= 2
     model, B = vm.model, vm.B
     E = model.model.embed_tokens.weight
     HD = EP.HD
