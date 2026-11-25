@@ -16,8 +16,11 @@ COMPOSITION (finite, checked here):
   (4) induction: I_X is preserved by every op (part of (1)); for fp64 the growth
       bound |SP'|,|BP'| <= max(|SP|,|BP|) + 2^34+8 (part of (1)) gives I_fp64 for
       N64 steps from SP = BP = STACK_TOP — the arithmetic is evaluated here.
-Lemmas that stay BOUNDED (FETCH, CAM) are reported as assumptions, so the verdict is
-PROVEN only "modulo FETCH/CAM"; the summary says so explicitly.
+  (5) the induction itself is the Lean 4 core file lean/MinParamCompose.lean
+      (sim_all: unbounded; sim_bounded / fp64_trace: 524,285 steps), compiled here
+      (no sorry; #print axioms shows only standard axioms).
+FETCH and CAM are no longer assumptions: proof_cam_fetch.py proves them for every code
+length and every finite write/read sequence (job ca-mpstep-camfetch).
 """
 from __future__ import annotations
 
@@ -41,16 +44,47 @@ def verdict(jid):
     return d.get("verdict"), d
 
 
+LEAN = os.path.expanduser("~/.elan/toolchains/leanprover--lean4---v4.36.0-rc2/bin/lean")
+LEAN_FILE = os.path.join(HERE, "lean", "MinParamCompose.lean")
+
+# the lemma verdicts the composition cites (complete-all campaign, current code)
+REQUIRED = {
+    "ca-mpstep-step-fp64": "per-step lemma, fp64: all 36 opcodes x 4 control cases x I/O argc 0..7",
+    "ca-mpstep-step-fp32": "per-step lemma, fp32: same",
+    "ca-mpstep-step-selftest": "the step-proof method rejects 5 seeded defects",
+    "ca-mpstep-units": "unit lemmas U-POW2..U-BIT32 (incl. U-BIT32 per-round)",
+    "ca-mpstep-camfetch": "U-FETCH (every code length) + U-CAM (inductive invariants, every op sequence) + cell",
+}
+DIV_SHARDS = [f"minparam-div64-s{i}" for i in range(8)]     # DIV64, package unchanged since 92360fc2
+
+
+def check_lean():
+    import subprocess
+    src = open(LEAN_FILE).read()
+    if "sorry" in src.replace("sorryAx", ""):
+        return False, "source contains sorry"
+    r = subprocess.run([LEAN, LEAN_FILE], capture_output=True, text=True, timeout=600)
+    out = r.stdout + r.stderr
+    if r.returncode != 0 or "error" in out:
+        return False, out[-800:]
+    ax = re.findall(r"'MinParamCompose\.(\w+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])", out)
+    if len(ax) != 3:
+        return False, "missing #print axioms output: " + out[-400:]
+    for name, axs in ax:
+        bad = [a.strip() for a in axs.split(",") if a.strip() and a.strip() not in ("propext", "Quot.sound",
+                                                                                   "Classical.choice")]
+        if bad:
+            return False, f"{name} uses non-standard axioms {bad}"
+    return True, out.strip()
+
+
 def main():
     p64, p32 = PS.load_packages()
     names = p64["isa"].NAMES
     assert p32["isa"].NAMES == names
-    ops = [o for o in range(40) if o not in PS.LIB_INTRINSIC_OPS]
     missing, bad = [], []
-    need = [f"minparam-op-{m}-{names.get(o, o)}" for m in ("fp64", "fp32") for o in ops]
-    need += ["minparam-units", "minparam-step-selftest"] + [f"minparam-div64-s{i}" for i in range(8)]
     ranges = []
-    for jid in need:
+    for jid in list(REQUIRED) + DIV_SHARDS:
         v, d = verdict(jid)
         if v is None:
             missing.append(jid)
@@ -63,20 +97,26 @@ def main():
     ranges.sort()
     cover = bool(ranges) and ranges[0][0] == 1 and ranges[-1][1] == 1 << 32 and \
         all(a[1] == b[0] for a, b in zip(ranges, ranges[1:]))
+    # the Lean constants are the shipped ones
     T = p64["abi"].STACK_TOP
+    consts_ok = (T == 4194304 and PS.SP_GROWTH_64 == 17179869192 and PS.SP_BOUND_64 == 9007164895002624)
     n64 = (PS.SP_BOUND_64 - T) // PS.SP_GROWTH_64
-    res = {"n_required": len(need), "missing": missing, "not_proven": bad,
-           "div_shards_cover_[1,2^32)": cover, "fp64_step_horizon": n64}
+    lean_ok, lean_out = check_lean()
+    res = {"required": REQUIRED, "missing": missing, "not_proven": bad,
+           "div_shards_cover_[1,2^32)": cover, "fp64_step_horizon": n64, "constants_match_lean": consts_ok,
+           "lean": {"ok": lean_ok, "out": lean_out[-600:]}}
     print(json.dumps(res, indent=1))
-    if bad:
-        print(f"PROOF_RESULT: REFUTED composition blocked by non-PROVEN lemmas: {bad[:8]}")
+    if bad or not lean_ok or not consts_ok:
+        print(f"PROOF_RESULT: REFUTED composition blocked: not-proven={bad[:8]} lean_ok={lean_ok} consts_ok={consts_ok}")
         return 1
     if missing or not cover:
         print(f"PROOF_RESULT: INCONCLUSIVE {len(missing)} required verdicts not yet in done/: {missing[:8]}")
         return 2
-    print(f"PROOF_RESULT: PROVEN composed min-param machines == reference trace under alpha: fp32 for "
-          f"all steps, fp64 for the first {n64} steps from boot; {len(need)} lemma verdicts PROVEN; "
-          f"modulo FETCH/CAM (bounded-exhaustive only)")
+    print(f"PROOF_RESULT: PROVEN composed min-param machines == reference trace under alpha "
+          f"(Lean core: MinParamCompose.sim_all / fp64_trace, no sorry, standard axioms): fp32 for every number "
+          f"of steps from any I_fp32 state; fp64 for the first {n64} steps from any I_fp64 state with "
+          f"max(|SP|,|BP|) <= STACK_TOP=2^22 (boot); hypotheses discharged by {len(REQUIRED) + 8} PROVEN queue "
+          f"verdicts (per-step Z3 lemmas, unit lemmas, unbounded FETCH/CAM, DIV64 8 shards)")
     return 0
 
 
