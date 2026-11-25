@@ -50,7 +50,7 @@ __STATUS__
 | builder | `endpark.build(version=4)` | `endpark.build(version=5)` |
 | state-dict sha256 | `3528187f…` | `b64acf40789165190e9e093013d205599c72e652a89fb7abd145e243317163dd` |
 | sparse export | — | `~/c4_runs/v5_unbounded/v5c.sparse.npz` |
-| non-zeros | 913,351 | __NNZ__ |
+| non-zeros | 913,351 | 863,971 (both 1/N splines and the uniform head are gone) |
 | shape / config | stock Qwen2.5-0.5B | unchanged (`max_position_embeddings` stays 32,768: metadata only, §2.0) |
 | vocab use | — | 32 new token ids `T_ANCH(j)` = VBASE + 308 + j |
 
@@ -112,7 +112,7 @@ o_proj applies R(a) and the gain D/(2β), so the head writes cos/sin(θ_n N):
 
 * the relative error is (βc)²/6 ≤ 4.1e-5;
 * the result does not depend on N, the cache size or the row type;
-* only BOS-free anchors are needed.
+* the only rows it needs are the 32 anchors.
 
 **Uses.**
 
