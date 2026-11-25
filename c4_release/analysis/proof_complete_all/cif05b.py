@@ -77,6 +77,15 @@ def is_f32(x):
     return np.asarray(x, np.float64) == np.asarray(x, np.float64).astype(np.float32).astype(np.float64)
 
 
+def san(C, R):
+    """Unknown (NaN/inf) values become the unbounded box: sound, and keeps NaN out of comparisons."""
+    bad = ~np.isfinite(C) | ~np.isfinite(R)
+    if bad.any():
+        C = np.where(bad, 0.0, C)
+        R = np.where(bad, np.inf, R)
+    return C, R
+
+
 def lsb_bits(x):
     """For float64 x: (lsb exponent, significant bits); lsb=+inf / bits=0 for x == 0."""
     x = np.asarray(x, np.float64)
@@ -426,18 +435,22 @@ class CIF:
                 jstar = cm.argmax(1)
                 cst = c[rows, jstar]
                 Dc = cst[:, None] - c                                      # >= 0 by choice of j*
-                # correlated q-radius part: sum_d qr_d |k_j*,d - k_j,d|
+                # correlated q-radius part sum_d qr_d |k_j*,d - k_j,d| (+ qr.kr of both keys).
+                # First an uncorrelated upper bound qr.(|k_j*|+kr_j*) + qr.(|k_j|+kr_j); the exact
+                # correlated term is computed only for pairs where the bound leaves < 80 nats.
+                Dr = ind[rows, jstar][:, None] + ind
                 if qr_sig:
-                    kst = kc[s:e_][:0]  # placeholder (unused)
-                    corr = np.zeros((n_, T))
-                    kjs = kc[jstar]                                        # [n_, HD]
-                    for dd in range(HD):
-                        if q_r[:, dd].max() > 0:
-                            corr += q_r[:, dd:dd + 1] * np.abs(kjs[:, dd:dd + 1] - kc[None, :, dd])
-                    corr /= 8
-                else:
-                    corr = 0.0
-                Dr = up64(ind[rows, jstar][:, None] + ind + corr + qkr[rows, jstar][:, None] + qkr)
+                    qka = (q_r @ ka.T) / 8
+                    unc = qka[rows, jstar][:, None] + qka
+                    need = (~mask) & ((Dc - Dr - unc - 3 * U * (np.abs(c) + np.abs(cst)[:, None] + Dr + unc)) < 80.0)
+                    need[rows, jstar] = False
+                    Dr = Dr + unc
+                    ri, ji = np.nonzero(need)
+                    for p0 in range(0, len(ri), 200000):
+                        r_, j_ = ri[p0:p0 + 200000], ji[p0:p0 + 200000]
+                        corr = (q_r[r_] * np.abs(kc[jstar[r_]] - kc[j_])).sum(1) / 8
+                        Dr[r_, j_] = ind[r_, jstar[r_]] + ind[r_, j_] + corr + qkr[r_, jstar[r_]] + qkr[r_, j_]
+                Dr = up64(Dr)
                 sl = 3 * U * (np.abs(c) + np.abs(cst)[:, None] + Dr)       # exponent-argument formation
                 lowD = np.where(mask, np.inf, Dc - Dr - sl)                # s_j* - s_j >= lowD (every execution)
                 lowD[rows, jstar] = np.inf
@@ -513,7 +526,7 @@ class CIF:
         cos, sin = self.rope_tables(T)
         stats = {}
         for L, d in enumerate(self.layers):
-            hC, hR = rmsnorm(C, R, d["n1"])
+            hC, hR = san(*rmsnorm(C, R, d["n1"]))
             if d["heads"]:
                 qC, qR = d["q_proj"](hC, hR, stats)
                 kC, kR = d["k_proj"](hC, hR, stats)
@@ -531,18 +544,18 @@ class CIF:
                     bC, bR = iv_mul(rC, rR, sC + 0 * xC, tr + 0 * xC)
                     return iv_add(aC, aR, bC, bR)
 
-                qC, qR = rope(qC, qR)
-                kC, kR = rope(kC, kR)
-                aC, aR = self.attention(L, d, (qC, qR), (kC, kR), (vC, vR), T, stats)
+                qC, qR = san(*rope(qC, qR))
+                kC, kR = san(*rope(kC, kR))
+                aC, aR = san(*self.attention(L, d, (qC, qR), (kC, kR), (vC, vR), T, stats))
                 oC, oR = d["o_proj"](aC, aR, stats)
-                C, R = iv_add(C, R, oC, oR)
-            hC, hR = rmsnorm(C, R, d["n2"])
+                C, R = san(*iv_add(C, R, oC, oR))
+            hC, hR = san(*rmsnorm(C, R, d["n2"]))
             gC, gR = d["gate_proj"](hC, hR, stats)
             uC, uR = d["up_proj"](hC, hR, stats)
-            sC_, sR_ = iv_silu(gC, gR)
-            mC, mR = iv_mul(sC_, sR_, uC, uR)
+            sC_, sR_ = san(*iv_silu(*san(gC, gR)))
+            mC, mR = san(*iv_mul(sC_, sR_, uC, uR))
             dC, dR = d["down_proj"](mC, mR, stats)
-            C, R = iv_add(C, R, dC, dR)
+            C, R = san(*iv_add(C, R, dC, dR))
             if os.environ.get("CIF_TRACE_ROW"):
                 tr_ = int(os.environ["CIF_TRACE_ROW"])
                 ln = int(np.argmax(R[tr_]))
@@ -550,10 +563,10 @@ class CIF:
                       f"attn-out max R {float(oR[tr_].max()) if d['heads'] else 0:.3g}; ffn-out max R {float(dR[tr_].max()):.3g}; "
                       f"gate-in-transition units {int(((gC[tr_] - gR[tr_] < 32) & (gC[tr_] + gR[tr_] > -104) & (gR[tr_] > 0)).sum())}", flush=True)
             if log is not None:
-                log(f"L{L}: resid max R {float(R.max()):.3g}  exact rows {(R.max(1) == 0).sum()}/{T}  "
+                log(f"L{L}: nan C/R {int(np.isnan(C).sum())}/{int(np.isnan(R).sum())} inf R {int(np.isinf(R).sum())} attn-nan {int(np.isnan(oR).sum()) if d['heads'] else 0} resid max R {float(np.nanmax(R)):.3g}  exact rows {(R.max(1) == 0).sum()}/{T}  "
                     f"attn {stats.get(f'attn{L}')}  linear snap/gen {stats.get('snap', 0)}/{stats.get('gen', 0)}")
-        hC, hR = rmsnorm(C, R, self.nf)
-        lC, lR = self.head(hC, hR, stats)
+        hC, hR = san(*rmsnorm(C, R, self.nf))
+        lC, lR = san(*self.head(hC, hR, stats))
         return lC, lR, stats
 
 

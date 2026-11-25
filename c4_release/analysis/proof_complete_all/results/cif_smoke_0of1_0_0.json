@@ -1,0 +1,82 @@
+{
+ "weights_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+ "npz_sha256": "7bbecf5f721ad19d1354f7126c748db2577bf4db77748366829f602afb73c513",
+ "set": "smoke",
+ "shard": "0/1",
+ "max_tokens": 0,
+ "min_tokens": 0,
+ "ids": [
+  "si_li"
+ ],
+ "rows": [
+  {
+   "id": "si_li",
+   "desc": "si_li",
+   "tokens": 339,
+   "prompt": 93,
+   "positions": 246,
+   "n_bad": 0,
+   "bad": [],
+   "min_margin": 7666413.516992897,
+   "max_head_radius": 1381644.653447779,
+   "seconds": 198.0,
+   "attn": {
+    "attn0": {
+     "hard": 3730,
+     "soft": 338,
+     "min_gap": 38.08545333962114
+    },
+    "attn1": {
+     "hard": 2575,
+     "soft": 1832,
+     "min_gap": 423.45458923673874
+    },
+    "attn2": {
+     "hard": 1522,
+     "soft": 851,
+     "min_gap": 111.80485037989317
+    },
+    "attn3": {
+     "hard": 2614,
+     "soft": 2132,
+     "min_gap": 225.42013292321806
+    },
+    "attn4": {
+     "hard": 1922,
+     "soft": 2824,
+     "min_gap": 3574.394887857976
+    },
+    "attn5": {
+     "hard": 2066,
+     "soft": 2680,
+     "min_gap": 3574.3480046346817
+    },
+    "attn6": {
+     "hard": 404,
+     "soft": 274,
+     "min_gap": 510.61565535271916
+    },
+    "attn22": {
+     "hard": 131,
+     "soft": 208,
+     "min_gap": 18.991803392140135
+    },
+    "attn23": {
+     "hard": 508,
+     "soft": 848,
+     "min_gap": 4999.46147954225
+    }
+   },
+   "snap": 11251813,
+   "gen": 6242472
+  }
+ ],
+ "seconds": 199.3,
+ "eps": {
+  "EPS_RS": 2.384185791015625e-07,
+  "EPS_EXP": 2.384185791015625e-07,
+  "EPS_SILU": 9.5367431640625e-07,
+  "EPS_TRIG": 2.384185791015625e-07,
+  "HARD_TINY": 1.4901161193847656e-08
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "device": "cpu",
+ "torch": "2.10.0+cu128",
+ "seconds": 246.4,
+ "results": {
+  "rsqrt": {
+   "checked": 33554431,
+   "bad": 0,
+   "first": null,
+   "worst": 8.940696316628305e-08
+  },
+  "exp": {
+   "checked": 67108864,
+   "bad": 0,
+   "first": null,
+   "worst": 6.298291985671775e-08
+  },
+  "silu": {
+   "checked": 67108864,
+   "bad": 0,
+   "first": null,
+   "worst": 1.4594617742132947e-07
+  },
+  "trig": {
+   "checked": 2097152,
+   "bad": 0,
+   "first": null,
+   "worst": 3.583173180388144e-08
+  }
+ },
+ "softmax_test": null,
+ "eps": {
+  "EPS_RS": 2.384185791015625e-07,
+  "EPS_EXP": 9.5367431640625e-07,
+  "EPS_SILU": 9.5367431640625e-07,
+  "EPS_TRIG": 2.384185791015625e-07
+ }
+}
