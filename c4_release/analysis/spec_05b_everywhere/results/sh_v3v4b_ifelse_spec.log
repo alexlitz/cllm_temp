@@ -1,0 +1,3 @@
+cc:ifelse {"frame": 6797, "why": "full", "kept": 175, "resident": 656, "ctx": 11410, "wall": 123.5}
+cc:ifelse {"frame": 15691, "why": "miss", "kept": 292, "resident": 1048, "ctx": 18641, "wall": 338.5}
+cc:ifelse {"frame": 18499, "why": "miss", "kept": 364, "resident": 1048, "ctx": 21161, "wall": 490.9}

@@ -1,0 +1,3 @@
+{"lanes": 8, "cap": 11564, "rounds": 77, "graph_captures": 4, "setup_seconds": 2.2729595750570297, "run_seconds": 64.26574593223631, "tokens": 78268, "tokens_per_s": 1176.277768004083, "ms_per_round": 834.6200770420301} exact 8/8
+{"lanes": 8, "cap": 13764, "rounds": 93, "graph_captures": 4, "setup_seconds": 0.7496005650609732, "run_seconds": 91.35676624812186, "tokens": 89153, "tokens_per_s": 967.9352588168733, "ms_per_round": 982.3308198722781} exact 8/8
+{"lanes": 8, "cap": 16389, "rounds": 109, "graph_captures": 4, "setup_seconds": 0.4124684501439333, "run_seconds": 128.27288511767983, "tokens": 113443, "tokens_per_s": 881.5533147694989, "ms_per_round": 1176.8154597952278} exact 8/8

@@ -85,4 +85,170 @@ All gates are TEST jobs (measurements), not proofs. Exact-arithmetic soundness o
 argument of SPECULATION_ALL_MODELS §2.1; in fp32 the chunk forward has other GEMM shapes, so
 token-for-token equality with the plain loop is measured on every row that says so.
 
-PENDING: §2–§9 are being filled from the result JSONs.
+## 2. Re-gate: is `--rowblock` still needed? (GPU, lanes, CUDA graph)
+
+v1 needed `--rowblock S` on GPU: with all B·S rows in one GEMM the DIV/MOD AX byte flipped with the
+GEMM shape (189/1,053 wrong at B=64, S=140; SPECULATION_ALL_MODELS §2.4). Re-run here without
+rowblock on the current weights, plus v1 as a negative control:
+
+| B × S, no rowblock | v1 `5bccf8bb` (control) | v2 `8306321d` | v3 `e7aad237` | v3+v4b `3528187f` |
+|---|---|---|---|---|
+| 64 shortest DIV/MOD corpus programs, 16×35 | **3/64** | 64/64 | 64/64 | 64/64 |
+| same, 32×140 | **3/64** | 64/64 | 64/64 | 64/64 |
+| same, 64×140 (v1) / 64×70 (others) | **3/64** | 64/64 | 64/64 | 64/64 |
+| full ≤ 9,000-token corpus (1,053 programs, 1,282,018 tokens), 64×140 | (189 wrong, v1 doc) | **1,053/1,053** | **1,053/1,053** | **1,053/1,053** |
+
+So the shape dependence is gone on every current weight set, and the harness still catches it on v1.
+It went away with v2, which made the L2 divide operand setup exact under FMA (REBUILD_05B_V2 fix 4b:
+v1's 2^i/3 packing was exact only for individually rounded products). v4b's order-free divide is
+therefore not what removes the need; it is a stronger property (every accumulator exact in every
+order, REBUILD_05B_V4_DIVIDE) that the GPU gates above do not distinguish. This is a measured gate,
+not a proof: it covers these shapes and these programs.
+
+Cost of keeping rowblock (same corpus, same day, contended GPU): v2 7,939 tok/s without vs 3,638 with
+(B=32 rowblock 140); v3 5,990 vs 2,494; v3+v4b 3,893 (B=64, no rowblock) vs 4,264 (B=64 rowblock;
+this pair ran under heavier GPU load for the no-rowblock run). **Recommendation:** drop the
+"needs `--rowblock` on GPU" caveat for v2/v3/v3+v4b; keep the flag for v1.
+
+## 3. The 1,096 corpus under speculation, per weight set
+
+Every token of every program compared with the reference VM. GPU lanes use the CUDA graph; the
+compaction runs are `spec_longrun` on the GPU host engine (B=1, S=140, trigger 9,000 tokens; the
+round-cap assertion never fired).
+
+| part | v2 | v3 | v3+v4b |
+|---|---|---|---|
+| ≤ 9,000 trace tokens (1,053), lanes B=64 S=140, no rowblock | 1,053/1,053, 161 s, 7,939 tok/s | 1,053/1,053, 214 s, 5,990 tok/s | 1,053/1,053, 329 s, 3,893 tok/s |
+| 9,000–32,768 tokens (35), lanes B=8, rowblock 140, no compaction | **29/35**; the 6 rec_fib programs first differ at tokens 16,086 (×5) and 15,596 (id 746), the same tokens as v1 and as the plain package loop (age limit); 10,964 s, of which 10,752 s are the two batches whose divergent lanes advance one token per round (draft-useless regime) | **35/35**, 686 s, 739 tok/s | LONGV3V4B |
+| the 6 rec_fib programs with compaction | **6/6**, 144,696 tokens, 16 compactions, 190 s (763 tok/s) | not needed | not needed |
+| beyond the 32,768 window (8 programs, 42K–293K tokens), compaction | **8/8**, 1,030,408 tokens, 151 compactions, 2,754 s (374 tok/s; longest 292,916 tokens in 865 s) | **8/8**, 2,776 s (371 tok/s) | **8/8**, 1,511 s (682 tok/s) |
+| **total** | **1,096/1,096** (1,082 uncompacted + 14 compacted) | **1,096/1,096** (1,088 + 8) | TOTALV3V4B |
+
+For comparison (v1, SPECULATION_ALL_MODELS §1): the 14 compaction programs ran on CPU at 45–78 tok/s
+per process (longest 5,895 s); on the GPU host engine here the longest takes 865 s.
+
+## 4. I/O builds under speculation (docs/IO_05B.md: "speculation path … not run")
+
+Draft = the I/O reference VM's token stream (`io05b_oracle`), I/O tokens included; the host still
+only routes tokens (input sections, re-prefill, tool calls). Every row compares every token with the
+reference, stdout with the reference and with gcc, the request/tool-call sequence with the
+reference's, and the replay-consistency check after each re-prefill.
+
+IOTABLE
+
+**I/O-protocol adversarial drafts** (`io05b_gate --adversarial`; each output must equal the plain
+lean loop's): `io_wrong_byte` (the first output byte +1), `io_no_think_end` (the first `</think>`
+replaced by a byte), `io_no_tool_call` (the first `TOOL_CALL` replaced by `END`), `io_early_tool_call`
+(a `TOOL_CALL` claimed at frame 2), `io_spurious_output` (`</think> A <think>` claimed in a plain
+frame), `random`.
+
+| build | programs | wrong drafts run | output == plain |
+|---|---|---|---|
+| v2 / v3 / v3+v4b neural, asm battery (5 programs, all kinds incl. random) | 5 each | 26 each | **26/26 each** |
+| v2 / v3 / v3+v4b tool, tool_hello + tool_missing (I/O kinds, no random) | 2 each | 6 each | **6/6 each**; runner call log == reference |
+| neural hello (I/O kinds) | HELLOADV |
+
+`random` was dropped for the C programs: with a random draft every round advances one token, and a
+plain + speculative + 6-draft run of a 16K-token program with compaction re-prefills on CPU exceeded
+the 2-hour budget (first attempt: TIMEOUT, no result). It is covered on the asm battery.
+
+**Why the CPU I/O speed-up is small (1.1–1.9×).** The I/O programs link a C library, so the prompt
+alone is thousands of tokens, and every READ / tool call / compaction re-prefills the whole context.
+On CPU the per-token cost at these contexts is attention FLOPs, which speculation does not reduce
+(SPECULATION_ALL_MODELS §2.3), and the re-prefills are unchanged. GPU rows: §4 table.
+
+## 5. KV eviction combined with speculation (`c4_min/spec_evict_qwen05b.py`)
+
+`SpecEvictVM` extends `EvictVM`:
+
+* **Mask on an evicted cache.** Cache slots are no longer positions. Inside the chunk, slot n0+r is
+  hidden from chunk query i < r (by position); every pre-chunk slot is visible, as for a one-token
+  decode at that position; evicted slots stay `-inf` (mask mode) or absent (drop mode).
+* **Roll-back.** After acceptance only the rows of the m accepted chunk positions are kept
+  (`n = n0 + m`), so the cache holds exactly the rows the plain loop would.
+* **Eviction points.** The plain loop evicts after every `every` decode forwards (at
+  t = plen + k·every). A round is capped so it never crosses the next point, and the eviction runs
+  exactly there, on the same rows (the policy reads only cached keys' classes, positions and content
+  lanes). An assertion fails the run if a round ever crosses a point.
+* **Monitors** (H_K key classes, H_Q query classes, H_P fetch-head prompt bound) run on the accepted
+  rows only, after acceptance, with the arguments the plain loop uses for those rows. A rejected
+  draft row is never classified, so a wrong draft can neither trip nor satisfy a monitor.
+
+Gates (CPU, 1 thread, drop mode, tolerant policy: v2 `policy_tol.json`, v3 `policy_tol_v3b.json`;
+`--bench-plain` runs the plain evicting loop in the same process and requires the two streams to be
+identical):
+
+EVTABLE
+
+No eviction policy exists for v3+v4b (it must be regenerated from real forwards and re-proven,
+KV_EVICTION_05B §4; not done here), so eviction is not measured on it.
+
+## 6. Self-host (paged driver) and emulation
+
+The paged driver (`run_selfhost_05b.py` → `paged_longrun.run_paged`) already speculates with
+`--spec`; these are re-measurements on current weights. **v2 canonical cannot run the on-machine
+compile**: it needs reads older than v2's ~12K-token live-read limit (SELFHOST_05B §5 used the
+v2-reach weights; v3 removes the limit). So self-host is measured on v3 and v3+v4b.
+
+SHTABLE
+
+EMTABLE
+
+## 7. Adversarial drafts (plain corpus path)
+
+`spec_qwen05b --stage adversarial`, CPU, S=70, programs corpus88 150 (DIV), 875 (MOD), 1046, 0,
+400, 800; drafts A0 honest, A1 wrong stored value, A2 AX+0x100, A3 wrong boot SP, A4 early HALT, A5
+non-canonical token id, A6 dropped step, A7 random; engines host and lanes. Each output must equal
+the lean one-token loop and the package `run_ar` (stock HF), and no wrong draft token may be emitted.
+
+ADVTABLE
+
+## 8. Workload × weights: plain vs speculative
+
+"Plain" is the loop each workload used before this branch, on the same weights, the same machine
+and (where both were run) the same process. All on a contended machine; ratios between rows of
+different days are not meaningful.
+
+WXTABLE
+
+## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
+
+PROPOSED
+
+## 10. Caveats
+
+* Token-for-token equality with the plain loop is measured, not proven: the chunked forward has
+  other fp32 shapes than one-token decoding. Every "spec == plain" in this doc is a comparison of two
+  finished streams.
+* Where a row compares spec with the reference only, equality with plain follows only where plain
+  was also measured to equal the reference (the recorded runs cited in the row).
+* "No rowblock needed" is a GPU gate on the shapes and programs listed, on A5000s, torch 2.10/cu128.
+* Rates vary up to ~2× with load; every JSON records loadavg and GPU state.
+* v3+v4b I/O builds are new, unproven exports (P1–P3 not re-run).
+
+## 11. Files and rerun
+
+* Code: `c4_min/io05b_run.py` (`SpecLeanEngine`), `io05b_gate.py`, `io05b_corpus.py`,
+  `spec_evict_qwen05b.py`, `run_evict_gate.py`, `spec_qwen05b.py`,
+  `emulation05b/run_paged_emulation.py`.
+* Harness and results: `analysis/spec_05b_everywhere/` (`gpu_chain2.sh` lanes/rowblock/compaction,
+  `gpu_io.sh` I/O corpus, `gpu_iogates.sh` I/O C programs on GPU, `gpu_paged*.sh` self-host and
+  emulation, `gpu_extra.sh` lean graph B=1, `submit.py` / `localq.py` CPU TEST jobs, `qcheck.py`,
+  `make_report.py`, `results/*.json`).
+
+```bash
+cd c4_release
+# corpus lanes, no rowblock (GPU) and the DIV/MOD shape sweep
+python c4_min/spec_qwen05b.py --stage gate --set corpus1096 --npz NPZ --device cuda:0 --graph --batch 64 --S 140 --max-tokens 9000
+python c4_min/spec_qwen05b.py --stage gate --set corpus1096 --npz NPZ --device cuda:0 --graph --batch 16 --S 35 --max-tokens 9000 --opfilter DIV,MOD --limit 64
+# compaction on the GPU host engine
+python c4_min/spec_qwen05b.py --stage longrun --set corpus1096 --npz NPZ --device cuda:0 --S 140 --compact-tokens 9000
+# I/O
+IO05B_NPZ_DIR=DIR python -m c4_min.io05b_gate --engine spec --mode neural --set asm --adversarial --bench-plain
+python -m c4_min.io05b_corpus --stage lanes --spec --device cuda:0 --linear dense --graph --batch 16 --npz DIR/llmvm_qwen05b_io_neural.sparse.npz --output OUT
+# eviction + speculation
+python -m c4_min.run_evict_gate --npz NPZ --policy POLICY --mode drop --spec --bench-plain --set corpus88 --output OUT
+# self-host, emulation
+python c4_min/run_selfhost_05b.py --task compile --src oneliner --npz NPZ --spec --rz --frame-tokens 22000 --code-tokens 10400 --page 8 --device cuda:0 --output OUT
+python c4_min/emulation05b/run_paged_emulation.py --what depth2:div --npz NPZ --spec --rz --device cuda:0 --output OUT
+```

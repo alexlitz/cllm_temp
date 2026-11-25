@@ -13,3 +13,7 @@ rc=0 2026-11-25T13:55:37-05:00 sh_v3v4b_oneliner_spec_1500f
 === 2026-11-25T13:55:37-05:00 sh_v3_oneliner_spec (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --spec --frame-tokens 22000 --code-tokens 10400 --page 8
 rc=0 2026-11-25T14:13:58-05:00 sh_v3_oneliner_spec
 === 2026-11-25T14:13:58-05:00 sh_v3_oneliner_plain_1500f (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --frame-tokens 22000 --code-tokens 10400 --page 8 --max-frames 1500
+rc=0 2026-11-25T14:40:57-05:00 sh_v3_oneliner_plain_1500f
+=== 2026-11-25T14:40:57-05:00 sh_v3_oneliner_spec_1500f (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src oneliner --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --spec --frame-tokens 22000 --code-tokens 10400 --page 8 --max-frames 1500
+rc=0 2026-11-25T15:37:42-05:00 sh_v3_oneliner_spec_1500f
+=== 2026-11-25T15:37:43-05:00 sh_v3v4b_ifelse_spec (try 1): python c4_min/run_selfhost_05b.py --task compile --device cuda:0 --rz --prefetch 2 --src ifelse --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --spec --frame-tokens 24000 --code-tokens 8400 --page 4 --prefetch 3

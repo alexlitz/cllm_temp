@@ -17,7 +17,7 @@ for W in v2 v3 v3v4b; do
   runc io_${W}_c1096_lanes_spec_b16 python -m c4_min.io05b_corpus --stage lanes --device $D --linear dense --graph \
        --batch 16 --spec --S 140 --npz ${IONPZ[$W]}/llmvm_qwen05b_io_neural.sparse.npz
 done
-for W in v2 v3 v3v4b; do
+for W in v2 v3v4b; do
   runc io_${W}_c1096_long_spec_gpu python -m c4_min.io05b_corpus --stage long --device $D --linear dense \
        --spec --S 140 --npz ${IONPZ[$W]}/llmvm_qwen05b_io_neural.sparse.npz
 done

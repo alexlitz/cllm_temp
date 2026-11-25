@@ -1,0 +1,156 @@
+{
+ "mode": "tool",
+ "sets": [
+  "tool"
+ ],
+ "engine": "spec",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "decd848ce5ab92d84690189f99e2ca5cb18f7ad3a2cb9beb9c44dc99f2400918",
+  "nonzero": 933154
+ },
+ "programs": 2,
+ "passed": 2,
+ "tokens": 20827,
+ "rows": [
+  {
+   "name": "tool_hello",
+   "set": "tool",
+   "mode": "tool",
+   "instructions": 138,
+   "input_rows": 32,
+   "steps": 201,
+   "tokens": 7036,
+   "emitted": 7036,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "tool call 42\n",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": null,
+   "exit": 3,
+   "requests": 1,
+   "reference_requests": 1,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "prefills": 2,
+   "compactions": 0,
+   "max_context": 8209,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 115.7,
+   "tokens_per_s": 60.83,
+   "spec": {
+    "S": 140,
+    "rounds": 51,
+    "accepted_draft_tokens": 6985,
+    "fed_tokens": 7071
+   },
+   "plain": {
+    "seconds": 215.5,
+    "tokens_per_s": 32.66,
+    "spec_equals_plain": true,
+    "speedup": 1.86
+   },
+   "adversarial": {
+    "io_no_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 6984,
+     "rounds": 51,
+     "tool_log_equal": true
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 6984,
+     "rounds": 51,
+     "tool_log_equal": true
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 6982,
+     "rounds": 54,
+     "tool_log_equal": true
+    }
+   },
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  },
+  {
+   "name": "tool_missing",
+   "set": "tool",
+   "mode": "tool",
+   "instructions": 154,
+   "input_rows": 36,
+   "steps": 394,
+   "tokens": 13791,
+   "emitted": 13791,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "fd=-1\n",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": null,
+   "exit": 1,
+   "requests": 2,
+   "reference_requests": 2,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "prefills": 4,
+   "compactions": 1,
+   "max_context": 10300,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 754.7,
+   "tokens_per_s": 18.27,
+   "spec": {
+    "S": 140,
+    "rounds": 101,
+    "accepted_draft_tokens": 13689,
+    "fed_tokens": 13930
+   },
+   "plain": {
+    "seconds": 841.3,
+    "tokens_per_s": 16.39,
+    "spec_equals_plain": true,
+    "speedup": 1.11
+   },
+   "adversarial": {
+    "io_no_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 13688,
+     "rounds": 101,
+     "tool_log_equal": true
+    },
+    "io_early_tool_call": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 13688,
+     "rounds": 101,
+     "tool_log_equal": true
+    },
+    "io_spurious_output": {
+     "output_equals_plain": true,
+     "draft_differs": true,
+     "accepted_draft_tokens": 13686,
+     "rounds": 104,
+     "tool_log_equal": true
+    }
+   },
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

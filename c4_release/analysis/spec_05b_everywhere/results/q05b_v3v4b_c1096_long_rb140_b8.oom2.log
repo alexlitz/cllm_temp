@@ -1,0 +1,26 @@
+{"lanes": 8, "cap": 11564, "rounds": 77, "graph_captures": 4, "setup_seconds": 1.9524006322026253, "run_seconds": 72.63029996305704, "tokens": 78268, "tokens_per_s": 1049.4122547900145, "ms_per_round": 943.2506488708707} exact 8/8
+{"lanes": 8, "cap": 13764, "rounds": 93, "graph_captures": 4, "setup_seconds": 0.4361304175108671, "run_seconds": 90.44052888453007, "tokens": 89153, "tokens_per_s": 981.0329812376563, "ms_per_round": 972.4788052100007} exact 8/8
+{"lanes": 8, "cap": 16389, "rounds": 109, "graph_captures": 4, "setup_seconds": 0.6315513793379068, "run_seconds": 142.22757019288838, "tokens": 113443, "tokens_per_s": 794.0900010549611, "ms_per_round": 1304.8400935127374} exact 8/8
+Traceback (most recent call last):
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 799, in <module>
+    main()
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 757, in main
+    rep.update(dict(gate=stage_gate, adversarial=stage_adversarial, longrun=stage_longrun,
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 505, in stage_gate
+    rep = run_lanes(a, vm, A, items)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 471, in run_lanes
+    streams = st.run(sync=a.sync)
+              ^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 292, in run
+    self._ensure_graph(sync)
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 187, in _ensure_graph
+    self.step()
+  File "/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 254, in step
+    sc = torch.bmm(self.K[L][g][:, :Tm], qg.reshape(B, m * S, -1).transpose(1, 2))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 694.00 MiB. GPU 0 has a total capacity of 23.55 GiB of which 173.31 MiB is free. Process 1281305 has 3.93 GiB memory in use. Process 3679099 has 4.31 GiB memory in use. Process 3900121 has 4.90 GiB memory in use. Process 703078 has 614.00 MiB memory in use. Including non-PyTorch memory, this process has 4.04 GiB memory in use. Process 1877886 has 5.55 GiB memory in use. Of the allocated memory 3.74 GiB is allocated by PyTorch, with 1.30 GiB allocated in private pools (e.g., CUDA Graphs), and 44.69 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

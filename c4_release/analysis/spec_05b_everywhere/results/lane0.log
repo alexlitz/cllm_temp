@@ -13,3 +13,13 @@ rc=143 2026-11-25T11:24:36-05:00 q05b_v3v4b_c1096_le9000_rb140_b32
 === 2026-11-25T11:24:36-05:00 q05b_v2_c1096_long_rb140_b8 (try 1): --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
 rc=1 2026-11-25T11:30:08-05:00 q05b_v2_c1096_long_rb140_b8
 === 2026-11-25T11:32:08-05:00 q05b_v2_c1096_long_rb140_b8 (try 2): --stage gate --set corpus1096 --npz /home/alexlitz/c4_wt/spec-05b-everywhere/hf_release/llmvm-qwen2.5-0.5b/weights/llmvm_qwen05b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
+rc=0 2026-11-25T14:39:38-05:00 q05b_v2_c1096_long_rb140_b8
+=== 2026-11-25T14:39:38-05:00 q05b_v3_c1096_long_rb140_b8 (try 1): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v3_memhead/v3b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
+rc=0 2026-11-25T14:51:25-05:00 q05b_v3_c1096_long_rb140_b8
+=== 2026-11-25T14:51:25-05:00 q05b_v3v4b_c1096_long_rb140_b8 (try 1): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
+rc=1 2026-11-25T14:53:12-05:00 q05b_v3v4b_c1096_long_rb140_b8
+=== 2026-11-25T14:55:12-05:00 q05b_v3v4b_c1096_long_rb140_b8 (try 2): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
+rc=1 2026-11-25T15:25:12-05:00 q05b_v3v4b_c1096_long_rb140_b8
+=== 2026-11-25T15:27:12-05:00 q05b_v3v4b_c1096_long_rb140_b8 (try 3): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
+rc=1 2026-11-25T15:35:33-05:00 q05b_v3v4b_c1096_long_rb140_b8
+=== 2026-11-25T15:37:33-05:00 q05b_v3v4b_c1096_long_rb140_b8 (try 4): --stage gate --set corpus1096 --npz /home/alexlitz/c4_runs/v4_divide/v3v4b.sparse.npz --graph --batch 8 --S 140 --rowblock 140 --min-tokens 9000 --verbose
