@@ -182,6 +182,19 @@ and C0–C7.
 - **It also closes holes A–C.** The currently deployed page runs the pre-fix JS. This dist
   carries the fixed rule.
 
+**Deployed (by the coordinator, 2026-11-25; backup `~/doom_backups/doom_20261125T072316Z`).**
+Re-gated against the deployed copy without changing anything on the server. The path was an ssh
+`-L` tunnel to the nginx container 172.18.0.22:443, with Chromium `--host-resolver-rules` mapping the
+real TLS hostname (`https://alexlitzenberger.com:18443/doom/canonical/`), and no credentials.
+- 17/17 files md5 == `dist/MANIFEST.json`. `doom_rt.wasm` is served as `application/wasm`.
+- Public requests still get 401 (`results/deploy_check_remote.txt`).
+- Headless Chromium 158 on the deployed page, 6 workers, host load ~100:
+  - **E1M1 12/12 frames == committed**, 434,634,752 steps accepted in 12.8 s (33.8M steps/s), stdout
+    `8186dc3c`, first frame 9.0 s, then **2.0 verified fps**;
+  - **title boot→HALT**: 97,552,051 steps in 3.9 s, HALT verified, stdout `f2a03561`, line `2e883404`;
+  - **6/6 tampers rejected by the predicted check, with the banner shown**.
+- Results: `results/headless_remote_deployed_wasm_{e1m1,title,tamper}.json`.
+
 ## 7. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 
 **FEATURE_MATRIX, "Doom frame throughput", llmvm-fp64 cell:**
