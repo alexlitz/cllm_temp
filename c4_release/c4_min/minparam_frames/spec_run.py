@@ -135,3 +135,64 @@ class SpecFrameEngine:
             self.stats[k] = self.stats.get(k, 0) + v
         self.calls.append(dict(ctx=len(ctx), out=len(out), s=round(time.perf_counter() - t0, 3)))
         return out, bad
+
+
+# ------------------------------------------------------------------ long runs --
+class TraceStream:
+    """Reference token stream served lazily from a reference trace (list of frame states, the
+    validate_autonomous_corpus88.reference format) -- no materialised token list."""
+
+    def __init__(self, trace, halted=True):
+        self.trace = trace
+        self.n = len(trace) * C.FRAME + (1 if halted else 0)
+        self._k, self._f = -1, None
+
+    def tok(self, pos):
+        k = pos // C.FRAME
+        if k >= len(self.trace):
+            return VB + C.L_HALT
+        if k != self._k:
+            self._k, self._f = k, C.frame_tokens(self.trace[k])
+        return self._f[pos % C.FRAME]
+
+    def __call__(self, pos, n):
+        return [self.tok(p) for p in range(pos, min(self.n, pos + n))]
+
+
+def generate_stream(code, ref_stream: TraceStream, drafter=None, net=None, kind="fp64",
+                    chunk=35 * 32, progress_every=0, log=None):
+    """Long run: speculative decode with every emitted token compared on the fly against
+    ref_stream (and hashed); nothing but counters is kept.  drafter defaults to ref_stream."""
+    import hashlib
+    from .run import get_net
+    spec, comp = net if net is not None else get_net(kind)
+    br = BatchRunner(comp)
+    prompt = [t - VB for t in C.build_prompt(code)]
+    st = {}
+    dr = drafter or ref_stream
+    loc = lambda pos, n: [t - VB for t in dr(pos, n)]
+    state = dict(n=0, bad=None, h=hashlib.sha256(), next=progress_every)
+    t0 = time.perf_counter()
+
+    def on_tokens(ts):
+        for t in ts:
+            g = VB + t
+            if state["bad"] is None and (state["n"] >= ref_stream.n or g != ref_stream.tok(state["n"])):
+                state["bad"] = state["n"]
+            state["h"].update(g.to_bytes(4, "little"))
+            state["n"] += 1
+        if progress_every and state["n"] >= state["next"]:
+            state["next"] += progress_every
+            el = time.perf_counter() - t0
+            msg = dict(tokens=state["n"], steps=state["n"] // C.FRAME, s=round(el, 1),
+                       tok_per_s=round(state["n"] / el), bad=state["bad"], cache_rows=br.cache_rows(),
+                       pruned=br.pruned)
+            if log:
+                log(msg)
+    speculate(br, prompt, loc, stop_local=(C.L_HALT,), max_tokens=ref_stream.n + 35, chunk=chunk,
+              stats=st, on_tokens=on_tokens)
+    t1 = time.perf_counter()
+    exact = state["bad"] is None and state["n"] == ref_stream.n
+    return dict(exact=exact, first_bad=state["bad"], emitted=state["n"], expected=ref_stream.n,
+                stream_sha256_u32le=state["h"].hexdigest(), seconds=t1 - t0, prompt_tokens=len(prompt),
+                stats=st, cache_rows=br.cache_rows(), pruned=br.pruned)

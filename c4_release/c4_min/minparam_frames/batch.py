@@ -429,7 +429,7 @@ class ListDrafter:
 def speculate(runner: BatchRunner, prompt_local: Sequence[int], drafter, stop_local=(),
               max_tokens: int = 10 ** 9, chunk: int = 35 * 32, min_chunk: int = 2,
               prefill_chunk: int = 4096, prune_every: int = 1 << 16, emitted_base: int = 0,
-              stats: Optional[dict] = None):
+              stats: Optional[dict] = None, on_tokens=None):
     """Greedy chunked verify.  prompt_local: local ids already decided (prompt / context); the
     last one is fed together with the first draft chunk.  drafter(pos, n) -> up to n local ids
     predicted for emitted positions emitted_base+pos ... (any list; wrong drafts only cost time).
@@ -438,7 +438,9 @@ def speculate(runner: BatchRunner, prompt_local: Sequence[int], drafter, stop_lo
     argmax_i == d_i, appends the network's own argmax at the first mismatch (or after the
     chunk), rolls the cache back to the accepted rows.  Every emitted token is the network's
     argmax at its position given the emitted prefix -- the plain greedy stream for any draft.
-    Returns (emitted local ids, replay argmaxes of the context rows)."""
+    Returns (emitted local ids, replay argmaxes of the context rows).  With on_tokens, emitted
+    tokens are handed to on_tokens(list) as they are decided and not kept (long runs); the
+    returned list then holds only the last token."""
     st = stats if stats is not None else {}
     st.setdefault("rounds", 0); st.setdefault("accepted_draft", 0); st.setdefault("fed_rows", 0)
     st.setdefault("rejected_rows", 0)
@@ -450,14 +452,15 @@ def speculate(runner: BatchRunner, prompt_local: Sequence[int], drafter, stop_lo
         st["fed_rows"] += len(seg)
     last = ctx[-1]
     emitted: List[int] = []
+    n_em = 0
     S = chunk
     stops = set(stop_local)
     emittable = set(int(t) for t in runner.net.out_ids)
     next_prune = runner.n + prune_every
-    while len(emitted) < max_tokens:
+    while n_em < max_tokens:
         base = runner.n
-        want = min(S - 1, max_tokens - len(emitted) - 1)
-        d = list(drafter(emitted_base + len(emitted), max(0, want))) if want > 0 else []
+        want = min(S - 1, max_tokens - n_em - 1)
+        d = list(drafter(emitted_base + n_em, max(0, want))) if want > 0 else []
         # never verify past a stop token (the stream ends there) or past a token the network
         # cannot emit (argmax ranges over out_ids only, so it could never be accepted)
         for i, t in enumerate(d):
@@ -479,11 +482,18 @@ def speculate(runner: BatchRunner, prompt_local: Sequence[int], drafter, stop_lo
         st["rounds"] += 1
         S = min(2 * S, chunk) if j == len(d) else max(min_chunk, min(S, 2 * j + 2) // 2)
         stop = False
+        took = []
         for t in new:
-            emitted.append(t)
-            if t in stops or len(emitted) >= max_tokens:
+            took.append(t)
+            n_em += 1
+            if t in stops or n_em >= max_tokens:
                 stop = True
                 break
+        if on_tokens is None:
+            emitted.extend(took)
+        else:
+            on_tokens(took)
+            emitted = took[-1:]
         if stop:
             break
         last = new[-1]
@@ -491,7 +501,8 @@ def speculate(runner: BatchRunner, prompt_local: Sequence[int], drafter, stop_lo
             runner.prune()
             next_prune = runner.n + prune_every
     # rows fed = context + emitted[:-1] (the last emitted token is never an input)
-    runner.truncate(len(ctx) + len(emitted) - 1)
+    runner.truncate(len(ctx) + n_em - 1)
+    st["emitted"] = n_em
     # replay[i] = argmax at context row i (prediction for row i+1); the last context row's
     # prediction is emitted[0]
     return emitted, replay

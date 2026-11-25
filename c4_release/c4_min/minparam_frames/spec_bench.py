@@ -2,7 +2,7 @@
 
 Plain = core.Runner(fast), one forward per token (prefill and decode timed separately).
 Speculative = batch.speculate with the honest reference draft, timed end to end (prefill
-included).  Both streams are checked equal to the reference.
+included); median of --repeats runs after one warm-up (the shared machine is noisy).  Both streams are checked equal to the reference.
 
     python -m c4_min.minparam_frames.spec_bench --kind fp64 [--io neural] --out x.json
 """
@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--io", default=None)
     ap.add_argument("--chunks", type=int, nargs="+", default=[35 * 32])
     ap.add_argument("--extra", type=int, nargs="*", default=[], help="1096 corpus ids (100000+idx)")
+    ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     from c4_min.minparam_frames import run as R, validate_corpus as VC, spec_run as S
@@ -55,11 +56,14 @@ def main():
                    plain_tokens_per_s=len(want) / g["decode_s"], spec={})
         for ch in a.chunks:
             S.generate(code, net=net, drafter=S.TokenDrafter(want), chunk=ch)      # warm
-            t0 = time.perf_counter()
-            gs = S.generate(code, net=net, drafter=S.TokenDrafter(want), chunk=ch)
-            dt = time.perf_counter() - t0
-            assert gs["emitted"] == want
-            row["spec"][str(ch)] = dict(seconds_incl_prefill=dt, tokens_per_s=len(want) / dt,
+            times = []
+            for _ in range(a.repeats):
+                t0 = time.perf_counter()
+                gs = S.generate(code, net=net, drafter=S.TokenDrafter(want), chunk=ch)
+                times.append(time.perf_counter() - t0)
+                assert gs["emitted"] == want
+            dt = sorted(times)[len(times) // 2]                                    # median
+            row["spec"][str(ch)] = dict(seconds_incl_prefill=dt, all_seconds=times, tokens_per_s=len(want) / dt,
                                         rounds=gs["stats"]["rounds"],
                                         speedup_vs_plain_decode=g["decode_s"] / dt,
                                         speedup_vs_plain_total=(g["decode_s"] + g["prefill_s"]) / dt)

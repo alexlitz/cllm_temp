@@ -127,6 +127,10 @@ def main():
     ap.add_argument("--kind", default="fp64")
     ap.add_argument("--which", default="sum", help="sum | alu:<name>")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--engine", default="plain", choices=["plain", "spec"])
+    ap.add_argument("--depth", type=int, default=2, choices=[2, 3],
+                    help="3: the emulator runs an emulator of the guest (spec engine, streamed)")
+    ap.add_argument("--draft", default="honest")
     args = ap.parse_args()
     from c4_min.minparam_frames import run as R
     if args.which == "sum":
@@ -138,11 +142,18 @@ def main():
     gref, _ = R.reference_tokens(guest)
     assert gref["status"] == "halted" and gref["exit"] == expect & 0xFFFFFFFF, gref["exit"]
     e1 = compile_frame_abi(emulator_source(guest))
+    if args.depth == 3:
+        return depth3(args, guest, gref, e1, expect)
     ref, exp = R.reference_tokens(e1, max_steps=2_000_000)
     assert ref["status"] == "halted", ref["status"]
     net = R.get_net(args.kind)
     t0 = time.time()
-    g = R.generate(e1, args.kind, "fast", max_tokens=len(exp) + 35, net=net)
+    if args.engine == "spec":
+        from c4_min.minparam_frames import spec_run as S
+        g = S.generate(e1, net=net, drafter=S.TokenDrafter(exp, args.draft), max_tokens=len(exp) + 35)
+        g["decode_s"], g["prefill_s"] = g["seconds"], 0.0      # spec: one timing incl. prefill
+    else:
+        g = R.generate(e1, args.kind, "fast", max_tokens=len(exp) + 35, net=net)
     cmp = R.compare(g["emitted"], exp)
     out = dict(kind=args.kind, which=args.which, fingerprint=net[0].fingerprint(),
                guest_instructions=len(guest), guest_steps=gref["steps"], guest_exit=gref["exit"],
@@ -151,6 +162,7 @@ def main():
                prompt_tokens=g["prompt_tokens"], emitted_tokens=len(g["emitted"]),
                token_exact=cmp["exact"], first_bad=cmp["first_bad"],
                decode_s=g["decode_s"], prefill_s=g["prefill_s"], wall_s=time.time() - t0,
+               engine=args.engine, draft=args.draft, engine_stats=g.get("stats"),
                stream_sha256=hashlib.sha256(json.dumps(g["emitted"]).encode()).hexdigest())
     out["pass"] = bool(cmp["exact"] and ref["exit"] == expect & 0xFFFFFFFF)
     args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -158,6 +170,40 @@ def main():
     msg = (f"{args.kind} depth-2 {args.which}: emulator {len(e1)} instr, {ref['steps']} machine "
            f"steps, {len(g['emitted'])} tokens all equal to the 0.5B reference stream: "
            f"{cmp['exact']}; exit {ref['exit']} (guest {expect}); {g['decode_s']:.0f}s")
+    print(("PROOF_RESULT: PROVEN " if out["pass"] else "PROOF_RESULT: REFUTED ") + msg)
+    return 0 if out["pass"] else 1
+
+
+def depth3(args, guest, gref, e1, expect):
+    """Depth 3: E2 = emulator of E1 = emulator of the guest; the frame machine runs E2.  Streamed:
+    every emitted token compared on the fly with the reference trace of E2 (spec engine only)."""
+    from c4_min import validate_autonomous_corpus88 as V
+    from c4_min.minparam_frames import codec as C, run as R, spec_run as S
+    assert args.engine == "spec", "depth 3 is run with the speculative engine (streamed check)"
+    e2 = compile_frame_abi(emulator_source(e1))
+    t0 = time.time()
+    ref = V.reference(e2, 20_000_000, C.SP_INIT)
+    ref_s = time.time() - t0
+    assert ref["status"] == "halted", ref["status"]
+    stream = S.TraceStream(ref["trace"])
+    net = R.get_net(args.kind)
+    prog = []
+    def log(m):
+        prog.append(m)
+        print(json.dumps(m), flush=True)
+    dr = stream if args.draft == "honest" else None
+    g = S.generate_stream(e2, stream, drafter=dr, net=net, progress_every=2_000_000, log=log)
+    out = dict(kind=args.kind, which=args.which, depth=3, fingerprint=net[0].fingerprint(),
+               guest_instructions=len(guest), guest_steps=gref["steps"], e1_instructions=len(e1),
+               e2_instructions=len(e2), e2_steps=ref["steps"], e2_exit_reference=ref["exit"],
+               expected_exit=expect & 0xFFFFFFFF, reference_s=round(ref_s, 1), progress=prog,
+               **{k: v for k, v in g.items()})
+    out["pass"] = bool(g["exact"] and ref["exit"] == expect & 0xFFFFFFFF)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(out, indent=1))
+    msg = (f"{args.kind} depth-3 {args.which}: E2 {len(e2)} instr, {ref['steps']} machine steps, "
+           f"{g['emitted']} tokens all equal to the reference stream: {g['exact']}; exit {ref['exit']} "
+           f"(guest {expect}); {g['seconds']:.0f}s")
     print(("PROOF_RESULT: PROVEN " if out["pass"] else "PROOF_RESULT: REFUTED ") + msg)
     return 0 if out["pass"] else 1
 

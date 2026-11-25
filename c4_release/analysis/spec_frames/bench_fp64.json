@@ -1,0 +1,96 @@
+{
+ "kind": "fp64",
+ "io": null,
+ "fingerprint": "67c15c679dbf84265ba3d38d4d524ae7589435acd068a2d10b34eb89da4112c4",
+ "threads": 1,
+ "loadavg": [
+  74.19677734375,
+  90.3388671875,
+  95.017578125
+ ],
+ "plain_tokens_per_s": 609.2042325714986,
+ "spec_tokens_per_s": {
+  "280": 13296.19044592246,
+  "1120": 24225.720996612425
+ },
+ "rows": [
+  {
+   "id": 575,
+   "desc": "func_add_0: add(57, 11)",
+   "steps": 17,
+   "tokens": 596,
+   "prompt_tokens": 189,
+   "plain_prefill_s": 0.13200291246175766,
+   "plain_decode_s": 0.9408285543322563,
+   "plain_tokens_per_s": 633.484174407318,
+   "spec": {
+    "280": {
+     "seconds_incl_prefill": 0.08496464975178242,
+     "tokens_per_s": 7014.68200882564,
+     "rounds": 3,
+     "speedup_vs_plain_decode": 11.073176398429387,
+     "speedup_vs_plain_total": 12.626797967486564
+    },
+    "1120": {
+     "seconds_incl_prefill": 0.05340981110930443,
+     "tokens_per_s": 11158.998461542433,
+     "rounds": 1,
+     "speedup_vs_plain_decode": 17.615275822766506,
+     "speedup_vs_plain_total": 20.086786388336765
+    }
+   }
+  },
+  {
+   "id": 900,
+   "desc": "gcd_0: gcd(134, 144)",
+   "steps": 149,
+   "tokens": 5216,
+   "prompt_tokens": 365,
+   "plain_prefill_s": 0.31224555149674416,
+   "plain_decode_s": 8.16510745882988,
+   "plain_tokens_per_s": 638.8158424491196,
+   "spec": {
+    "280": {
+     "seconds_incl_prefill": 0.3971486631780863,
+     "tokens_per_s": 13133.62094249599,
+     "rounds": 19,
+     "speedup_vs_plain_decode": 20.559322530486643,
+     "speedup_vs_plain_total": 21.345540842284734
+    },
+    "1120": {
+     "seconds_incl_prefill": 0.23397124744951725,
+     "tokens_per_s": 22293.3375654435,
+     "rounds": 5,
+     "speedup_vs_plain_decode": 34.89790966982651,
+     "speedup_vs_plain_total": 36.23245634981597
+    }
+   }
+  },
+  {
+   "id": 501,
+   "desc": "loop_mul_1: 5*8 by addition",
+   "steps": 203,
+   "tokens": 7106,
+   "prompt_tokens": 341,
+   "plain_prefill_s": 0.29513926804065704,
+   "plain_decode_s": 12.098775492981076,
+   "plain_tokens_per_s": 587.3321646576911,
+   "spec": {
+    "280": {
+     "seconds_incl_prefill": 0.48944316804409027,
+     "tokens_per_s": 14518.539564862971,
+     "rounds": 26,
+     "speedup_vs_plain_decode": 24.719469558294435,
+     "speedup_vs_plain_total": 25.322479851031975
+    },
+    "1120": {
+     "seconds_incl_prefill": 0.24585384503006935,
+     "tokens_per_s": 28903.351091095992,
+     "rounds": 7,
+     "speedup_vs_plain_decode": 49.21125187812835,
+     "speedup_vs_plain_total": 50.41171822838844
+    }
+   }
+  }
+ ]
+}
