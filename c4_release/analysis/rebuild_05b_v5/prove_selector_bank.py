@@ -62,7 +62,7 @@ def main():
                         amp.append(math.hypot(v(j), v(j + 32)))
                     if amp[2] > 0:
                         ratios.add(tuple(round(x / amp[2], 6) for x in amp))
-        assert len(ratios) == 1, ratios
+        assert len(ratios) == 1, ('several bank-weight classes; run once per class with --weights', ratios)
         WW = torch.tensor(list(ratios)[0], dtype=torch.float64)
     print('bank weights', WW.tolist())
     qd_c = (WW[None, :] * torch.cos(d[:, None] * th.double()[None, :])).float()       # [D,4]
