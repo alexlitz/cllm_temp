@@ -1,0 +1,110 @@
+{
+ "record": {
+  "level": "L2",
+  "machine": "fp64",
+  "P": 3,
+  "B": 16,
+  "K": 64,
+  "plan": {
+   "n_io": 2,
+   "t0_step": 937,
+   "T": 51906,
+   "L": 17280,
+   "stdin_pos": 92,
+   "fid": 3
+  },
+  "chain": [
+   {
+    "seg": 0,
+    "stopped": {
+     "window": 20,
+     "piece": 0,
+     "why": "target_reached"
+    },
+    "accepted": 18217,
+    "wall_s": 4.241654254496098,
+    "ok": true
+   },
+   {
+    "seg": 1,
+    "stopped": {
+     "window": 18,
+     "piece": 0,
+     "why": "target_reached"
+    },
+    "accepted": 17280,
+    "wall_s": 4.411827601492405,
+    "ok": true
+   },
+   {
+    "seg": 2,
+    "stopped": {
+     "window": 49,
+     "piece": 6,
+     "why": "halted_verified"
+    },
+    "accepted": 39105,
+    "wall_s": 12.755707696080208,
+    "ok": true
+   }
+  ],
+  "chain_ok": true,
+  "accepted": 74602,
+  "words": 39,
+  "data": 0,
+  "code_equal_host": true,
+  "data_equal_host": true,
+  "output_equals_running_compiler": false,
+  "listing_well_formed": true,
+  "sha_machine": "0d67e50a2fde6b7a595bd66bcab6f6067512ae54cb5dc5cf2f3b1751cfb59729",
+  "sha_host": "0d67e50a2fde6b7a595bd66bcab6f6067512ae54cb5dc5cf2f3b1751cfb59729",
+  "wall_s": 20.51561403274536,
+  "accepted_per_s": 3636.352286649882,
+  "compiler_file": null,
+  "key": "c1"
+ },
+ "c1": {
+  "code": [
+   771,
+   38,
+   39,
+   2054,
+   4294965248,
+   13,
+   1,
+   11,
+   4294966272,
+   13,
+   1,
+   11,
+   4294966272,
+   9,
+   13,
+   2561,
+   19,
+   9220,
+   4294965248,
+   13,
+   4294965248,
+   9,
+   13,
+   4294966272,
+   9,
+   25,
+   11,
+   4294966272,
+   13,
+   4294966272,
+   9,
+   13,
+   257,
+   25,
+   11,
+   3074,
+   4294965248,
+   9,
+   38
+  ],
+  "data": []
+ }
+}

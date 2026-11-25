@@ -152,12 +152,27 @@ class ChainVerifier:
             self.lanes = T.Tier2Lanes(ad, mode=self.mode)
         return self.lanes
 
-    def run(self, mem0, sp0, stdin, max_steps=60_000_000, progress_every=60.0, tamper=None):
+    def run(self, mem0, sp0, stdin, max_steps=60_000_000, progress_every=60.0, tamper=None,
+            start=None, ex_setup=None, stop_since_io=None, stop_after_ios=0, forbid_io=False):
+        """Default: from boot.  For a parallel SEGMENT (parallel.py): ``start`` = (regs, mem)
+        replaces boot (the caller ties it to the previous segment's verified end state);
+        ``ex_setup(ex)`` sets the executor's state; ``stop_since_io``: stop exactly when
+        that many compute steps were accepted after the ``stop_after_ios``-th I/O step (a
+        multiple of K: the end state is then a verified tail checkpoint); ``forbid_io``:
+        an I/O op stops the run ("io_forbidden")."""
         code, K, B = self.code, self.K, self.B
         bound_neural_read(self.machine)
         ex = H.make_io(self.machine, stdin, neural=True)      # trusted executor
+        if ex_setup is not None:
+            ex_setup(ex)
+        self.ex = ex
         regs = (0, 0, sp0, sp0)                                # (pc, ax, sp, bp)
         mem = nz(mem0 or {})
+        if start is not None:
+            regs, mem = tuple(int(v) for v in start[0]), nz(start[1])
+        if stop_since_io is not None:
+            assert stop_since_io % K == 0, "stop_since_io must be a multiple of K"
+        since_io = 0
         accepted = io_acc = 0
         ok_stdout = 0
         windows = 0
@@ -173,9 +188,14 @@ class ChainVerifier:
             pieces = []
             lanes_left = B
             cur_regs, cur_mem = regs, mem
+            d_since, d_ios = since_io, io_acc
             while lanes_left >= 1:
                 pc = cur_regs[0]
                 if 0 <= pc < len(code) and code[pc][0] in IO:
+                    if forbid_io:
+                        pieces.append(dict(kind="forbidden_io", pre=(cur_regs, cur_mem)))
+                        break
+                    d_since, d_ios = 0, d_ios + 1
                     pieces.append(dict(kind="io", pre=(cur_regs, cur_mem)))
                     ti = time.perf_counter()
                     try:
@@ -198,6 +218,12 @@ class ChainVerifier:
                 if lanes_left < 2:
                     break
                 cap = (lanes_left - 1) * K + 1
+                if stop_since_io is not None and d_ios >= stop_after_ios:
+                    rem = stop_since_io - d_since
+                    if rem <= 0:
+                        break
+                    assert rem % K == 0, (rem, K)
+                    cap = min(cap, rem + 1)
                 pc0, ax0, sp_, bp0 = cur_regs
                 dr = T.machine_draft(code, cur_mem, K, pc0=pc0, sp0=sp_, ax0=ax0, bp0=bp0,
                                      max_steps=cap)
@@ -219,6 +245,7 @@ class ChainVerifier:
                     c = dr.cps[-1]
                     cur_regs = tuple(int(v) & MASK for v in c[:4])
                     cur_mem = nz(c[4])
+                    d_since += n - 1
                     break                      # the window is full
                 if dr.io:
                     cur_regs = tuple(int(v) for v in dr.states[-1])
@@ -272,6 +299,9 @@ class ChainVerifier:
             tm["verify"] += time.perf_counter() - tv
             # ---------------- acceptance in program order
             for j, p in enumerate(pieces):
+                if p["kind"] == "forbidden_io":
+                    stop = dict(window=windows, piece=j, why="io_forbidden")
+                    break
                 if p["kind"] == "stuck":
                     stop = dict(window=windows, piece=j, why="pc_out_of_code")
                     break
@@ -282,6 +312,7 @@ class ChainVerifier:
                         break
                     accepted += 1
                     io_acc += 1
+                    since_io = 0
                     ok_stdout = p["stdout_after"]
                     regs, mem = p["post"]
                     continue
@@ -305,9 +336,14 @@ class ChainVerifier:
                     break
                 if p["split"]:
                     accepted += n - 1                  # the tail step is redone next window
+                    since_io += n - 1
                     c = dr.cps[-1]
                     regs = tuple(int(v) & MASK for v in c[:4])
                     mem = nz(c[4])
+                    if (stop_since_io is not None and io_acc >= stop_after_ios
+                            and since_io == stop_since_io):
+                        stop = dict(window=windows, piece=j, why="target_reached")
+                        break
                     continue
                 if dr.io:
                     if not seg_ok[p["seg_hi"] - 1]:
@@ -315,6 +351,7 @@ class ChainVerifier:
                         stop = dict(window=windows, piece=j, why="C3_end_memory_at_io")
                         break
                     accepted += n
+                    since_io += n
                     regs = tuple(int(v) for v in dr.states[-1])
                     mem = nz(dr.final_mem)
                     continue
@@ -330,6 +367,7 @@ class ChainVerifier:
                          f"rss={rss_gb():.2f}GB draft={tm['draft']:.0f} pack={tm['pack']:.0f} "
                          f"verify={tm['verify']:.0f} io={tm['io']:.0f}")
         wall = time.perf_counter() - t0
+        self.final_state = (tuple(regs), mem)
         res = dict(machine=self.machine, device=self.device, mode=self.mode, B=B, K=K,
                    accepted=accepted, io_steps_accepted=io_acc, windows=windows,
                    stopped=stop, final_regs=list(regs), wall_s=wall,
