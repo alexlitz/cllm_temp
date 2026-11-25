@@ -17,8 +17,8 @@ once. Every number is from a run that finished, unless it is marked otherwise.
 
 | task | result |
 |---|---|
-| (1) 0.5B v4 SGD attractor | **No, on any gate that contains DIV/MOD.** Static basin on divmod34 is ~10 one-ulp weights for v4 and for bounded_decode + v4, the same as v2. Every failure is a DIV/MOD program. With 202,593 non-divide FFN weights moved one ulp each: 34/34. With the 50,414 divide weights moved: 12 and 7 of 34. AdamW recovery (relative lr 1e-5 and 1e-6, wd 0) diverges in one step from every start that includes the divide. Off the divide, bounded_decode + v4 keeps the v2 bounded-decode basin: the 28 non-divide programs survive one ulp on all 913,339 weights and σ = 1e-5 relative noise on every weight. Cause (measured by layer band): the divide's linear float remainder recurrence (×16 per digit, no re-quantization). v4 made it order-free but not perturbation-tolerant. Early digit stages break the most programs. |
-| (2) 0.5B unit-wise from random | **Partial, not a machine.** 11,611 of 24,352 constrained FFN units (47.7 %) are bit-exact on their observed domain: 8,972 equal the canonical values, 2,639 are other solutions. No layer reaches 100 %; L21 reaches 95 %, L10 92 %. SGD alone made 0 units exact; the codebook snap-and-refit did all of it. Attention: v/o exact in 7 of 8 groups, q/k exact in 0 of 8. Composed: `trained` gets 0/62 and 0/88. `diag` (trained exact units, canonical elsewhere) gets 55/62, with 7 DIV/MOD failures from locally exact but globally wrong units. The existing divide proofs REFUTE the trained divide units (order_free, ses_z3, decoders). One CEGIS round from the decoder counterexamples added 167 exact units in L19 and moved the counterexample to a neighbouring point. |
+| (1) 0.5B v4 SGD attractor | **No, on any gate that contains DIV/MOD.** Static basin on divmod34 is ~10 one-ulp weights for v4 and for bounded_decode + v4, the same as v2. Every failure of bounded_decode + v4 is a DIV/MOD program. With 202,593 non-divide FFN weights moved one ulp each: 34/34. With the 50,414 divide weights moved: 12 and 7 of 34. AdamW recovery (relative lr 1e-5 and 1e-6, wd 0) diverges in one step from every start that includes the divide. Off the divide, bounded_decode + v4 keeps the v2 bounded-decode basin: the 28 non-divide programs survive one ulp on all 913,339 weights and σ = 1e-5 relative noise on every weight. Cause (measured by layer band): the divide's linear float remainder recurrence (×16 per digit, no re-quantization). v4 made it order-free but not perturbation-tolerant. Early digit stages break the most programs. |
+| (2) 0.5B unit-wise from random | **Partial, not a machine.** 11,611 of 24,352 constrained FFN units (47.7 %) are bit-exact on their observed domain: 8,972 equal the canonical values, 2,639 are other solutions. After one CEGIS round on L19–L23 the count is 11,781 of 24,448 (48.2 %). No layer reaches 100 %; L21 reaches 95 %, L10 92 %. SGD alone made 0 units exact; the codebook snap-and-refit did all of it. Attention: v/o exact in 7 of 8 groups, q/k exact in 0 of 8. Composed: `trained` gets 0/62 and 0/88. `diag` (trained exact units, canonical elsewhere) gets 55/62, with 7 DIV/MOD failures from locally exact but globally wrong units. The existing divide proofs REFUTE the trained divide units (order_free, ses_z3, decoders). One CEGIS round from the decoder counterexamples added 167 exact units in L19 and moved the counterexample to a neighbouring point. |
 | (3) fp32 rung 1 | **Yes, with the routing sparsity given (2 seeds).** All 10 units are exact from random on both seeds. The fp32 divide is bit-serial, so the fp64 rung's failing reciprocal unit does not exist here. Composed step: 20,000/20,000 held-out steps per seed (BATTERY). Full corpus: **1096/1096 programs, 84,908/84,908 steps** in lockstep with the shipped llmvm-fp32. **18/18 unit lemmas PROVEN** on the trained weights (`tfu-fp32-masked-seed{0,1}-unit-*`). The composed-step Z3 theorem was not re-run for fp32. Dense routing diverged. |
 
 
@@ -209,7 +209,7 @@ Code: `c4_min/train_followups/unitwise05b*.py` (`unitwise05b.py` collect,
 **Units.** An FFN unit is one SwiGLU hidden neuron of the v4 construction (`3528187f`): its
 gate row, up row and down column, **restricted to the construction's non-zero positions**
 (the sparsity is given; the values are not). 29,553 units in 24 layers (units with a
-non-zero gate, up and down entry; 240K FFN non-zeros). An attention unit is one kv group of
+non-zero gate, up and down entry; 253K FFN non-zeros). An attention unit is one kv group of
 one layer: its query heads' q rows, the group's shared k rows (GQA), v rows and the heads'
 o columns. Embeddings and norms were not trained (see 2.6).
 
@@ -255,14 +255,22 @@ independent given the canonical inputs).**
    Failing points join the sample (CEGIS) and a second restart (fresh N(0,1) draw) is run
    for the units still failing.
 3. The divide units of the composed model are written in the units-file format of the v4
-   divide proof and `order_free.py` is re-run on them (2.4).
+   divide proof, and `order_free.py`, `ses_z3.py` and `decoders.py` are re-run on them on
+   the queue. Their counterexamples become programs whose teacher rows join the domain,
+   and the affected layers are retrained (§2.5).
 
-Budgets (honest scope): layers that started before 14:49 used check budgets 64 / 48 / 48
-per unit for (a) / (b) / (d); L0, L3, L7, L11, L15, L22 used 24 / 16 / 16 (wall time). A
+Budgets (honest scope): L1, L2, L4–L6, L8, L10, L12–L14, L16–L21 and L23 used check budgets
+of 64 / 48 / 48 per unit for (a) / (b) / (d). L0, L3, L7, L9, L11, L15 and L22 started after
+the budgets were cut to 24 / 16 / 16 for wall time. A
 MILP codebook assignment (`--milp`, HiGHS) was tried on 6 previously failing L20 units:
 0/6 exact at ~25 s per unit; it is not used.
 
 ### 2.2 FFN units: how many reach exact (all 24 layers, measured)
+
+The table is round 0 (`results/u05b/report_r0.json`). After the CEGIS round of §2.5
+(L19–L23 only), the totals are 11,781 exact of 24,448 constrained (48.2 %), with 9,143 equal
+to the canonical values (`report_r1.json`). L19 goes from 325 to 492, L22 to 1,773 and L23
+to 455.
 
 **11,611 of the 24,352 constrained FFN units (47.7 %) reach their local exact check**;
 8,972 of them land on the canonical values bit for bit, 2,639 on a different solution that

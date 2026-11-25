@@ -438,23 +438,23 @@
   {
    "layer": 19,
    "units": 556,
-   "unconstrained": 103,
-   "constrained": 453,
-   "exact": 325,
-   "identical": 300,
-   "different": 25,
-   "exercised": 459,
-   "exercised_exact": 325,
+   "unconstrained": 7,
+   "constrained": 549,
+   "exact": 492,
+   "identical": 468,
+   "different": 24,
+   "exercised": 555,
+   "exercised_exact": 492,
    "codebook": {
     "g": 272,
     "u": 1,
     "d": 5
    },
    "failures": {
-    "gate_free=1": 119,
+    "gate_free=1": 48,
     "gate_free>=2": 9
    },
-   "seconds": 174.0
+   "seconds": 26.8
   },
   {
    "layer": 20,
@@ -476,7 +476,7 @@
     "never_fired": 4,
     "gate_free=1,up_reads>1": 2
    },
-   "seconds": 90.8
+   "seconds": 20.5
   },
   {
    "layer": 21,
@@ -496,41 +496,41 @@
    "failures": {
     "gate_free=1": 59
    },
-   "seconds": 801.9
+   "seconds": 5.5
   },
   {
    "layer": 22,
    "units": 2552,
    "unconstrained": 12,
    "constrained": 2540,
-   "exact": 1771,
-   "identical": 1771,
+   "exact": 1773,
+   "identical": 1773,
    "different": 0,
    "exercised": 2541,
-   "exercised_exact": 1771,
+   "exercised_exact": 1773,
    "codebook": {
     "g": 261,
     "u": 1,
     "d": 5
    },
    "failures": {
-    "gate_free>=2": 642,
+    "gate_free>=2": 641,
     "gate_free=1": 111,
     "never_fired": 4,
-    "gate_free=0": 12
+    "gate_free=0": 11
    },
-   "seconds": 942.3
+   "seconds": 105.9
   },
   {
    "layer": 23,
    "units": 856,
    "unconstrained": 0,
    "constrained": 856,
-   "exact": 454,
-   "identical": 453,
+   "exact": 455,
+   "identical": 454,
    "different": 1,
    "exercised": 830,
-   "exercised_exact": 453,
+   "exercised_exact": 454,
    "codebook": {
     "g": 10,
     "u": 4,
@@ -541,26 +541,26 @@
     "gate_free>=2": 296,
     "gate_free=1": 54,
     "never_fired": 25,
-    "gate_free=1,up_reads>1": 5
+    "gate_free=1,up_reads>1": 4
    },
-   "seconds": 4969.7
+   "seconds": 461.2
   }
  ],
  "total": {
   "units": 29553,
-  "unconstrained": 5201,
-  "constrained": 24352,
-  "exact": 11611,
-  "identical": 8972,
-  "different": 2639
+  "unconstrained": 5105,
+  "constrained": 24448,
+  "exact": 11781,
+  "identical": 9143,
+  "different": 2638
  },
  "failure_classes": {
-  "gate_free=1": 1082,
-  "gate_free>=2": 6393,
+  "gate_free=1": 1011,
+  "gate_free>=2": 6392,
   "never_fired": 3450,
-  "gate_free=0": 199,
+  "gate_free=0": 198,
   "diverged": 1005,
   "gate_free=0,up_reads>1": 301,
-  "gate_free=1,up_reads>1": 311
+  "gate_free=1,up_reads>1": 310
  }
 }

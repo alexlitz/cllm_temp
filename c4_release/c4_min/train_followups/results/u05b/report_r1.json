@@ -1,0 +1,566 @@
+{
+ "layers": [
+  {
+   "layer": 0,
+   "units": 1349,
+   "unconstrained": 1014,
+   "constrained": 335,
+   "exact": 239,
+   "identical": 239,
+   "different": 0,
+   "exercised": 332,
+   "exercised_exact": 239,
+   "codebook": {
+    "g": 2516,
+    "u": 1,
+    "d": 20705
+   },
+   "failures": {
+    "gate_free=1": 8,
+    "gate_free>=2": 10,
+    "never_fired": 3,
+    "gate_free=0": 69,
+    "diverged": 6
+   },
+   "seconds": 5032.0
+  },
+  {
+   "layer": 1,
+   "units": 205,
+   "unconstrained": 0,
+   "constrained": 205,
+   "exact": 189,
+   "identical": 189,
+   "different": 0,
+   "exercised": 141,
+   "exercised_exact": 140,
+   "codebook": {
+    "g": 7,
+    "u": 1,
+    "d": 4
+   },
+   "failures": {
+    "gate_free>=2": 1,
+    "never_fired": 15
+   },
+   "seconds": 978.5
+  },
+  {
+   "layer": 2,
+   "units": 427,
+   "unconstrained": 31,
+   "constrained": 396,
+   "exact": 42,
+   "identical": 40,
+   "different": 2,
+   "exercised": 373,
+   "exercised_exact": 41,
+   "codebook": {
+    "g": 45,
+    "u": 5,
+    "d": 32
+   },
+   "failures": {
+    "gate_free>=2": 271,
+    "never_fired": 22,
+    "gate_free=0,up_reads>1": 60,
+    "diverged": 1
+   },
+   "seconds": 235.6
+  },
+  {
+   "layer": 3,
+   "units": 4101,
+   "unconstrained": 203,
+   "constrained": 3898,
+   "exact": 397,
+   "identical": 254,
+   "different": 143,
+   "exercised": 3467,
+   "exercised_exact": 397,
+   "codebook": {
+    "g": 67,
+    "u": 5,
+    "d": 5
+   },
+   "failures": {
+    "never_fired": 431,
+    "gate_free>=2": 2288,
+    "gate_free=1,up_reads>1": 121,
+    "diverged": 484,
+    "gate_free=0,up_reads>1": 177
+   },
+   "seconds": 2086.4
+  },
+  {
+   "layer": 4,
+   "units": 1902,
+   "unconstrained": 192,
+   "constrained": 1710,
+   "exact": 691,
+   "identical": 488,
+   "different": 203,
+   "exercised": 1694,
+   "exercised_exact": 691,
+   "codebook": {
+    "g": 58,
+    "u": 7,
+    "d": 7
+   },
+   "failures": {
+    "gate_free>=2": 502,
+    "diverged": 219,
+    "gate_free=0,up_reads>1": 56,
+    "gate_free=1,up_reads>1": 152,
+    "never_fired": 74,
+    "gate_free=0": 3,
+    "gate_free=1": 13
+   },
+   "seconds": 376.8
+  },
+  {
+   "layer": 5,
+   "units": 265,
+   "unconstrained": 49,
+   "constrained": 216,
+   "exact": 78,
+   "identical": 67,
+   "different": 11,
+   "exercised": 249,
+   "exercised_exact": 78,
+   "codebook": {
+    "g": 26,
+    "u": 11,
+    "d": 4
+   },
+   "failures": {
+    "gate_free>=2": 82,
+    "diverged": 32,
+    "gate_free=1,up_reads>1": 15,
+    "gate_free=0,up_reads>1": 8,
+    "never_fired": 1
+   },
+   "seconds": 40.6
+  },
+  {
+   "layer": 6,
+   "units": 317,
+   "unconstrained": 15,
+   "constrained": 302,
+   "exact": 251,
+   "identical": 131,
+   "different": 120,
+   "exercised": 279,
+   "exercised_exact": 251,
+   "codebook": {
+    "g": 60,
+    "u": 5,
+    "d": 4
+   },
+   "failures": {
+    "gate_free>=2": 18,
+    "never_fired": 33
+   },
+   "seconds": 51.1
+  },
+  {
+   "layer": 7,
+   "units": 1664,
+   "unconstrained": 56,
+   "constrained": 1608,
+   "exact": 515,
+   "identical": 465,
+   "different": 50,
+   "exercised": 1452,
+   "exercised_exact": 515,
+   "codebook": {
+    "g": 66,
+    "u": 1,
+    "d": 16
+   },
+   "failures": {
+    "never_fired": 187,
+    "gate_free>=2": 736,
+    "diverged": 140,
+    "gate_free=1": 30
+   },
+   "seconds": 3210.8
+  },
+  {
+   "layer": 8,
+   "units": 2238,
+   "unconstrained": 29,
+   "constrained": 2209,
+   "exact": 321,
+   "identical": 199,
+   "different": 122,
+   "exercised": 500,
+   "exercised_exact": 317,
+   "codebook": {
+    "g": 13,
+    "u": 9,
+    "d": 14
+   },
+   "failures": {
+    "never_fired": 1734,
+    "gate_free>=2": 139,
+    "diverged": 11,
+    "gate_free=1,up_reads>1": 4
+   },
+   "seconds": 634.7
+  },
+  {
+   "layer": 9,
+   "units": 2105,
+   "unconstrained": 1024,
+   "constrained": 1081,
+   "exact": 448,
+   "identical": 448,
+   "different": 0,
+   "exercised": 703,
+   "exercised_exact": 448,
+   "codebook": {
+    "g": 2594,
+    "u": 1,
+    "d": 20710
+   },
+   "failures": {
+    "gate_free=0": 93,
+    "gate_free=1": 37,
+    "never_fired": 378,
+    "gate_free>=2": 119,
+    "diverged": 6
+   },
+   "seconds": 5840.8
+  },
+  {
+   "layer": 10,
+   "units": 1262,
+   "unconstrained": 22,
+   "constrained": 1240,
+   "exact": 1146,
+   "identical": 805,
+   "different": 341,
+   "exercised": 1184,
+   "exercised_exact": 1097,
+   "codebook": {
+    "g": 62,
+    "u": 5,
+    "d": 14
+   },
+   "failures": {
+    "gate_free>=2": 71,
+    "never_fired": 21,
+    "gate_free=1": 2
+   },
+   "seconds": 3189.9
+  },
+  {
+   "layer": 11,
+   "units": 1780,
+   "unconstrained": 918,
+   "constrained": 862,
+   "exact": 105,
+   "identical": 83,
+   "different": 22,
+   "exercised": 375,
+   "exercised_exact": 105,
+   "codebook": {
+    "g": 128,
+    "u": 11,
+    "d": 7
+   },
+   "failures": {
+    "gate_free=1": 66,
+    "gate_free>=2": 92,
+    "diverged": 106,
+    "never_fired": 490,
+    "gate_free=1,up_reads>1": 3
+   },
+   "seconds": 2359.2
+  },
+  {
+   "layer": 12,
+   "units": 499,
+   "unconstrained": 91,
+   "constrained": 408,
+   "exact": 374,
+   "identical": 194,
+   "different": 180,
+   "exercised": 406,
+   "exercised_exact": 374,
+   "codebook": {
+    "g": 276,
+    "u": 5,
+    "d": 7
+   },
+   "failures": {
+    "gate_free=1": 11,
+    "gate_free>=2": 19,
+    "never_fired": 4
+   },
+   "seconds": 89.0
+  },
+  {
+   "layer": 13,
+   "units": 908,
+   "unconstrained": 180,
+   "constrained": 728,
+   "exact": 625,
+   "identical": 521,
+   "different": 104,
+   "exercised": 726,
+   "exercised_exact": 625,
+   "codebook": {
+    "g": 402,
+    "u": 1,
+    "d": 9
+   },
+   "failures": {
+    "gate_free=1": 38,
+    "gate_free>=2": 61,
+    "never_fired": 4
+   },
+   "seconds": 142.0
+  },
+  {
+   "layer": 14,
+   "units": 614,
+   "unconstrained": 229,
+   "constrained": 385,
+   "exact": 307,
+   "identical": 123,
+   "different": 184,
+   "exercised": 382,
+   "exercised_exact": 307,
+   "codebook": {
+    "g": 487,
+    "u": 9,
+    "d": 5
+   },
+   "failures": {
+    "gate_free>=2": 67,
+    "never_fired": 4,
+    "gate_free=1,up_reads>1": 6,
+    "gate_free=1": 1
+   },
+   "seconds": 121.6
+  },
+  {
+   "layer": 15,
+   "units": 878,
+   "unconstrained": 246,
+   "constrained": 632,
+   "exact": 422,
+   "identical": 331,
+   "different": 91,
+   "exercised": 628,
+   "exercised_exact": 422,
+   "codebook": {
+    "g": 670,
+    "u": 1,
+    "d": 8
+   },
+   "failures": {
+    "gate_free=1": 183,
+    "gate_free>=2": 23,
+    "never_fired": 4
+   },
+   "seconds": 195.6
+  },
+  {
+   "layer": 16,
+   "units": 1297,
+   "unconstrained": 256,
+   "constrained": 1041,
+   "exact": 852,
+   "identical": 340,
+   "different": 512,
+   "exercised": 1041,
+   "exercised_exact": 852,
+   "codebook": {
+    "g": 791,
+    "u": 5,
+    "d": 10
+   },
+   "failures": {
+    "gate_free=1": 16,
+    "gate_free>=2": 169,
+    "never_fired": 4
+   },
+   "seconds": 271.5
+  },
+  {
+   "layer": 17,
+   "units": 993,
+   "unconstrained": 255,
+   "constrained": 738,
+   "exact": 492,
+   "identical": 209,
+   "different": 283,
+   "exercised": 737,
+   "exercised_exact": 492,
+   "codebook": {
+    "g": 888,
+    "u": 9,
+    "d": 7
+   },
+   "failures": {
+    "gate_free=1": 52,
+    "gate_free>=2": 187,
+    "never_fired": 4,
+    "gate_free=1,up_reads>1": 3
+   },
+   "seconds": 316.4
+  },
+  {
+   "layer": 18,
+   "units": 1266,
+   "unconstrained": 252,
+   "constrained": 1014,
+   "exact": 419,
+   "identical": 175,
+   "different": 244,
+   "exercised": 1010,
+   "exercised_exact": 419,
+   "codebook": {
+    "g": 1044,
+    "u": 4,
+    "d": 7
+   },
+   "failures": {
+    "gate_free=1": 282,
+    "gate_free>=2": 309,
+    "never_fired": 4
+   },
+   "seconds": 391.2
+  },
+  {
+   "layer": 19,
+   "units": 556,
+   "unconstrained": 7,
+   "constrained": 549,
+   "exact": 492,
+   "identical": 468,
+   "different": 24,
+   "exercised": 555,
+   "exercised_exact": 492,
+   "codebook": {
+    "g": 272,
+    "u": 1,
+    "d": 5
+   },
+   "failures": {
+    "gate_free=1": 48,
+    "gate_free>=2": 9
+   },
+   "seconds": 26.8
+  },
+  {
+   "layer": 20,
+   "units": 433,
+   "unconstrained": 24,
+   "constrained": 409,
+   "exact": 121,
+   "identical": 120,
+   "different": 1,
+   "exercised": 427,
+   "exercised_exact": 121,
+   "codebook": {
+    "g": 12,
+    "u": 6,
+    "d": 2
+   },
+   "failures": {
+    "gate_free>=2": 282,
+    "never_fired": 4,
+    "gate_free=1,up_reads>1": 2
+   },
+   "seconds": 20.5
+  },
+  {
+   "layer": 21,
+   "units": 1086,
+   "unconstrained": 0,
+   "constrained": 1086,
+   "exact": 1027,
+   "identical": 1027,
+   "different": 0,
+   "exercised": 1086,
+   "exercised_exact": 1027,
+   "codebook": {
+    "g": 518,
+    "u": 1,
+    "d": 3
+   },
+   "failures": {
+    "gate_free=1": 59
+   },
+   "seconds": 5.5
+  },
+  {
+   "layer": 22,
+   "units": 2552,
+   "unconstrained": 12,
+   "constrained": 2540,
+   "exact": 1773,
+   "identical": 1773,
+   "different": 0,
+   "exercised": 2541,
+   "exercised_exact": 1773,
+   "codebook": {
+    "g": 261,
+    "u": 1,
+    "d": 5
+   },
+   "failures": {
+    "gate_free>=2": 641,
+    "gate_free=1": 111,
+    "never_fired": 4,
+    "gate_free=0": 11
+   },
+   "seconds": 105.9
+  },
+  {
+   "layer": 23,
+   "units": 856,
+   "unconstrained": 0,
+   "constrained": 856,
+   "exact": 455,
+   "identical": 454,
+   "different": 1,
+   "exercised": 830,
+   "exercised_exact": 454,
+   "codebook": {
+    "g": 10,
+    "u": 4,
+    "d": 5
+   },
+   "failures": {
+    "gate_free=0": 22,
+    "gate_free>=2": 296,
+    "gate_free=1": 54,
+    "never_fired": 25,
+    "gate_free=1,up_reads>1": 4
+   },
+   "seconds": 461.2
+  }
+ ],
+ "total": {
+  "units": 29553,
+  "unconstrained": 5105,
+  "constrained": 24448,
+  "exact": 11781,
+  "identical": 9143,
+  "different": 2638
+ },
+ "failure_classes": {
+  "gate_free=1": 1011,
+  "gate_free>=2": 6392,
+  "never_fired": 3450,
+  "gate_free=0": 198,
+  "diverged": 1005,
+  "gate_free=0,up_reads>1": 301,
+  "gate_free=1,up_reads>1": 310
+ }
+}
