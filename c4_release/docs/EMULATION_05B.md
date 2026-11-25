@@ -16,7 +16,7 @@ Code: `c4_min/emulation05b/`. Results: `~/c4_runs/emulation05b/*.json` (copied t
 | **A own-forward** | a c4 program ON the 0.5B computes the 0.5B's next tokens from a token context | **mechanism form: PASS on a 5-step target**: 1,571,571 tokens exact, and the output equals the real 0.5B's stream; 0.0027 emulated steps/s. Literal float forward: **does not fit** (§A.3) |
 | **B ISA depth 2** | the 0.5B runs a C interpreter of its own compiled bytecode | **6/6 programs, 942,766 tokens exact, exits correct**; sum: 0.264 emulated steps/s vs 63.9 direct (§B) |
 | **C ISA depth 3** | interpreter interpreting the interpreter | **blocked**: under paging the 0.5B ran 1,230 frames (43,050 tokens exact), then hit `code_set_too_large`/live set; 1,942 live words needed vs ~150–340 (§C) |
-| **D host-embed** | the 0.5B VM inside the real Qwen2.5-1.5B, one stock Qwen2 config | **VM: 11/11 battery + 88/88 corpus88 token-exact; host: wikitext-2 perplexity 10.3591 → 10.3591, top-1 agreement 99.965 %** (§D) |
+| **D host-embed** | the 0.5B VM inside the real Qwen2.5-1.5B, one 52-layer Qwen2 config | **VM: 11/11 battery, 88/88 corpus88, 1,054/1,054 corpus-1096 (≤ 9.5K tokens), every token exact; host: wikitext-2 perplexity 10.3591 → 10.3591, top-1 agreement 99.965 %** (§D) |
 
 ## Running long emulation programs on the 0.5B
 
@@ -341,35 +341,63 @@ need its own gate); hosts other than 1.5B; text benchmarks other than wikitext-2
 
 ## Proposed FEATURE_MATRIX text (0.5B column)
 
-* **Emulation A — own-forward:** `Mechanism form (2026-11-24, v2): a c4 program ON the 0.5B
+* **Emulation A — own-forward:** `Mechanism form, v2 (2026-11-25): a c4 program ON the 0.5B
   computes the 0.5B's next tokens from a token context (frame clock, fetch-CAM scan, byte
-  MEM-row CAM latest-wins + zero sink, datapath) and reproduces the real 0.5B's stream for a
-  5-step target (RESULT_A_SHORT). Literal float forward does not fit: ~304K weight values vs a
-  ~150-word live-memory horizon and a 32,768-position program window. EMULATION_05B.md`
-* **Emulation B — ISA depth 2:** `yes (2026-11-24, v2): the fp64 27-opcode emulator (malloc
-  replaced by fixed addresses) on the 0.5B, 6/6 programs (sum + 5 ALU), every token exact,
-  HALT, exits correct; RESULT_B_SHORT; sound speculation + compaction on one shared GPU.
-  Every run needs compaction: 82–751 reads per program are older than the ~12K-token limit.`
-* **Emulation C — ISA depth 3:** `blocked, measured: E2 is 22,397 instructions = 179,213 prompt
-  tokens (5.5x the window) and keeps 1,942 words live (horizon ~150); reference run exact
-  (1,375,488 steps, exit 15).`
-* **Emulation D — host-embed:** `yes (2026-11-24): the v2 VM inside the real Qwen2.5-1.5B as one
-  stock Qwen2 config (hidden 3,584, 52 layers: VM 0–23 then host 24–51, 14q/2kv x 128,
-  vocab +308). VM teacher-forced token-exact 11/11 battery + 88/88 corpus88 (130,218 tokens);
-  host wikitext-2 perplexity 10.3591 vs 10.3591 unmodified, top-1 agreement 99.965 %.`
+  MEM-row CAM with latest-wins and zero sink, datapath). For the 5-step target IMM/PSH/IMM/LI/HALT:
+  1,571,571 tokens, every one exact; the program's output is equal to the real 0.5B's stream (176
+  tokens). 0.0027 emulated steps/s (8,980 machine steps per emulated step), paging + compaction
+  + R_Z + sound speculation, shared GPU. A 7-step target exceeds the live-memory horizon
+  (simulated). The literal float forward does not fit (~304K weight values vs ~150–340 live
+  words). EMULATION_05B.md`
+* **Emulation B — ISA depth 2:** `yes (2026-11-25, v2): the fp64 27-opcode emulator (malloc
+  replaced by fixed addresses) on the 0.5B, 6/6 programs (sum + 5 ALU), 942,766 tokens all exact,
+  HALT and exits correct. sum: 494,166 tokens in 526 s, 0.264 emulated steps/s vs 63.9 direct
+  (~242×; 101.6 machine steps per emulated step). Code paging + compaction + sound speculation,
+  shared GPU. Every run needs compaction: 82–751 reads per program are older than the
+  ~12K-token limit.`
+* **Emulation C — ISA depth 3:** `blocked, measured: under paging the 0.5B ran 1,230 frames
+  (43,050 tokens, all exact) of 1,375,488, then code_set_too_large inside the E1-code loader. A
+  simulated run with the largest usable code budget hits live_set_too_large at frame 1,705.
+  Needs ~1,942 live words vs ~150–340. Reference run exact (exit 15).`
+* **Emulation D — host-embed:** `yes (2026-11-25): the v2 VM inside the real Qwen2.5-1.5B as one
+  52-layer Qwen2 config:
+  - layers: VM 0–23, then the host's 28 real layers as 24–51;
+  - width: hidden 3,584 = host dims 0–1,535 + VM dims 1,536–2,431 + zero;
+  - heads 14q/2kv × 128; vocabulary +308 ids for the VM;
+  - host weight values unchanged except its RMSNorm weights, which are scaled by √(1536/3584).
+  VM teacher-forced token-exact: 11/11 battery, 88/88 corpus88, 1,054/1,054 corpus-1096 programs
+  ≤ 9.5K tokens (1,291,084 tokens). Host wikitext-2: perplexity 10.3591 vs 10.3591 unmodified,
+  top-1 agreement 99.965 %.`
+
+**Proposed addition to the 0.5B column's limits row:** `v2 prompt-reach limit (2026-11-25): an
+instruction whose prompt row is past ~12.1K tokens is executed wrongly (PC byte 0 → 0), on GPU
+and CPU. A prompt over ~12.9K tokens also breaks the first frame. Workaround: code paging.
+Root cause not localised; the L2 fetch lemma still holds. EMULATION_05B.md`
 
 ## Proposed STATUS_MAP text
 
-> 0.5B emulation (feat/05b-emulation): B depth-2 6/6 token-exact on v2 under sound
-> speculation + compaction; D host-embed into Qwen2.5-1.5B, VM 88/88 corpus88 exact, host
-> perplexity preserved (10.3591/10.3591); A own-step mechanism form RESULT_A_SHORT, literal
-> float forward and C depth-3 blocked by the 0.5B's live-memory horizon and program window.
+> 0.5B emulation (feat/05b-emulation, v2):
+> * A: own-step mechanism form PASS on a 5-step target, 1.57M tokens exact.
+> * B: depth 2 6/6 token-exact (942,766 tokens).
+> * C: depth 3 blocked by the live-memory horizon (1,230 frames exact, then
+>   code_set_too_large).
+> * D: host-embed in Qwen2.5-1.5B, VM 1,054/1,054 + 88/88 exact, host perplexity 10.3591 vs
+>   10.3591.
+> * New: a v2 prompt-reach limit at ~12.1K tokens.
 
 ## Files
 
 * `c4_min/emulation05b/isa_emulator.py` — depth-2/3 emulator source (reuses test_selfemu).
-* `c4_min/emulation05b/run_isa_emulation.py` — B/C driver (`--plan` for sizes, `--depth`).
-* `c4_min/emulation05b/ownstep_emulator.py`, `run_ownstep.py` — A.
+* `c4_min/emulation05b/run_paged_emulation.py` — the A/B/C driver on the 0.5B (paging +
+  compaction + speculation, via `run_selfhost_05b.run_code`).
+* `c4_min/emulation05b/run_isa_emulation.py` — the unpaged B driver; `--plan` gives sizes.
+* `c4_min/emulation05b/ownstep_emulator.py` — A; `run_ownstep.py` is the unpaged driver,
+  superseded by the paged one.
+* `c4_min/emulation05b/simulate_ownstep_schedule.py`, `simulate_depth3_schedule.py` — schedule
+  simulators (reference engine, same driver).
 * `c4_min/emulation05b/host_embed.py` — D (`--stage vm|host`, `EMU05B_ABLATE`).
 * `c4_min/emulation05b/read_ages.py` — the read-age census.
+* `c4_min/emulation05b/probe_prompt_reach.py` — the prompt-reach probe.
+* `c4_min/fast_qwen05b.py` — the opt-in `softmax_lastdim` layout (the same diff as the self-host
+  branch).
 * `analysis/emulation05b/` — result JSONs.
