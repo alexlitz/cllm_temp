@@ -51,9 +51,65 @@ import tier2_core as T  # noqa: E402
 import pipelined_tier2 as P  # noqa: E402
 import io_hybrid as H  # noqa: E402
 import fast_c3  # noqa: E402
+sys.path.insert(0, HERE)
+import sorted_mem  # noqa: E402
 
 MASK = T.MASK
 IO = set(T.IO_OPS)
+
+
+_QBLOCK = 512
+
+
+def bound_neural_read(machine):
+    """The shipped neural stdin read (``IOPositionBuffer._read_run_rope_sink``) runs ONE
+    un-cached ``blogspec_model.Attn`` forward over the whole input buffer, which
+    materialises the [S, S] score matrix: for the self-compile's 40 KB source that is a
+    12.8 GB allocation (measured: it fails).  This wraps ``Attn.forward`` so that an
+    un-cached call with S > _QBLOCK rows is evaluated block by block through the SAME
+    module's own cached path (``past_kv`` + absolute ``q_positions``, documented in
+    blogspec_model as identical to the un-cached forward: same scores, same |q-k|
+    positional term, causal mask by position).  Each query row's output depends only on
+    its own row and the keys at positions <= it, so the blocks give the same rows.  The
+    read is additionally checked byte for byte against the buffer slice (see
+    ``read_check``); a difference raises."""
+    mod = "c4vm_minflop" if machine == "fp64" else "c4vm_minflop_fp32"
+    import importlib
+    import torch
+    BM = importlib.import_module(mod + ".blogspec_model")
+    NP = importlib.import_module(mod + ".nibble_io_position")
+    cls = BM.Attn
+    if not getattr(cls, "_blocked", False):
+        orig = cls.forward
+
+        def forward(self, x, *args, **kw):
+            past_kv = kw.get("past_kv", args[0] if args else None)
+            if (past_kv is None and kw.get("q_positions") is None and not kw.get("use_cache")
+                    and not args and x.shape[0] == 1 and x.shape[1] > _QBLOCK):
+                S = x.shape[1]
+                outs, cache = [], None
+                for lo in range(0, S, _QBLOCK):
+                    hi = min(S, lo + _QBLOCK)
+                    o, cache = orig(self, x[:, lo:hi], past_kv=cache,
+                                    q_positions=torch.arange(lo, hi), use_cache=True)
+                    outs.append(o)
+                return torch.cat(outs, dim=1)
+            return orig(self, x, *args, **kw)
+        cls.forward = forward
+        cls._blocked = True
+    buf = NP.IOPositionBuffer
+    if not getattr(buf, "_checked", False):
+        orig_r = buf.read_run_neural
+
+        def read_check(self, start, n, attn_mode=None, compute_dtype=None):
+            vals = orig_r(self, start, n, attn_mode=attn_mode, compute_dtype=compute_dtype)
+            sl = list(self._bytes[start:start + int(n)])
+            ref = sl + [0] * (int(n) - len(sl))
+            if [int(v) for v in vals] != ref:
+                raise AssertionError(f"neural read at {start} (+{n}) != buffer slice")
+            return vals
+        buf.read_run_neural = read_check
+        buf._checked = True
 
 
 def nz(m):
@@ -73,8 +129,9 @@ def rss_gb():
 
 class ChainVerifier:
     def __init__(self, machine, instrs, code, B, K, device="cpu", mode="eager", M0=4096,
-                 log=None):
+                 log=None, sorted_reads=True):
         import run_tier2 as RT
+        self.sorted_mem = sorted_reads
         self.RT = RT
         self.machine, self.instrs, self.code = machine, instrs, code
         self.B, self.K, self.device, self.mode = B, K, device, mode
@@ -90,11 +147,14 @@ class ChainVerifier:
             self.lanes = None
             ad = self.RT.adapter_for(self.machine, self.instrs, self.B, self.K, self.M,
                                      self.device)
+            if self.sorted_mem:
+                sorted_mem.install(ad)
             self.lanes = T.Tier2Lanes(ad, mode=self.mode)
         return self.lanes
 
     def run(self, mem0, sp0, stdin, max_steps=60_000_000, progress_every=60.0, tamper=None):
         code, K, B = self.code, self.K, self.B
+        bound_neural_read(self.machine)
         ex = H.make_io(self.machine, stdin, neural=True)      # trusted executor
         regs = (0, 0, sp0, sp0)                                # (pc, ax, sp, bp)
         mem = nz(mem0 or {})

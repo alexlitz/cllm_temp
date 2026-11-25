@@ -1,0 +1,16 @@
+{
+ "kind": "fp32",
+ "forwards": 518,
+ "emitted": 386,
+ "dense_matrix_nonzeros_per_forward": 5956,
+ "exp_elems_per_forward": 90.01737451737452,
+ "exp_nontrivial_per_forward": 5.135135135135135,
+ "exp_nontrivial_total": 2660,
+ "exp_calls": 18491,
+ "exp_elems": 46629,
+ "exp_nontrivial": 2660,
+ "exp_underflow0": 27992,
+ "exp_one": 15977,
+ "dtype": "<class 'numpy.float32'>",
+ "numpy": "2.2.6"
+}
