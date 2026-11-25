@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 import time
 from fractions import Fraction as Fr
 from pathlib import Path
@@ -36,6 +37,8 @@ from c4_min.minparam_frames.fp64 import OPS  # noqa: E402
 from c4_min.minparam_frames.proofs import symbolic as S  # noqa: E402
 
 M = 2 ** 32
+IO_MODE = [None]
+IO_OPS = ["LC", "SC", "PRTF", "READ", "OPEN", "CLOS"]
 ALL_OPS = ["LEA", "IMM", "JMP", "JSR", "BZ", "BNZ", "ENT", "ADJ", "LEV", "LI", "SI", "PSH",
            "OR", "XOR", "AND", "EQ", "NE", "LT", "GT", "LE", "GE", "SHL", "SHR", "ADD", "SUB",
            "MUL", "DIV", "MOD", "HALT", "NOP"]
@@ -61,7 +64,7 @@ def spec_step(op, R, n5=None):
     """Reference step (Int semantics)."""
     PC, AX, SP, BP, STK, IMM = R["PC"], R["AX"], R["SP"], R["BP"], R["STK"], R["IMM"]
     pc1 = (PC + 1) % M
-    out = dict(PC=pc1, AX=AX, SP=SP, BP=BP, STORE=0, MA=0, MV=0, HALT=0)
+    out = dict(PC=pc1, AX=AX, SP=SP, BP=BP, STORE=0, MA=0, MV=0, HALT=0, PRT=0, REQ=0)
     a, b = STK, AX
     if op == "IMM":
         out["AX"] = IMM
@@ -96,6 +99,17 @@ def spec_step(op, R, n5=None):
             out["AX"] = None      # MUL / DIV / MOD: separate claims
     elif op == "LI":
         out["AX"] = R["RD_AX"]
+    elif op == "LC":
+        b0 = R["RB_AX_0"]
+        out["AX"] = z3.If(b0 >= 128, b0 + M - 256, b0)
+    elif op == "SC":
+        out.update(SP=(SP + 4) % M, STORE=1, MA=STK, MV=AX % 256)
+    elif op in ("PRTF", "READ", "OPEN", "CLOS"):
+        mode = IO_MODE[0]
+        if op == "PRTF" and mode == "neural":
+            out.update(MA=AX % 256, PRT=1)
+        if op == "READ" or (mode == "tool" and op in ("OPEN", "CLOS", "PRTF")):
+            out["REQ"] = 1
     elif op == "SI":
         out.update(SP=(SP + 4) % M, STORE=1, MA=STK, MV=AX)
     elif op == "JMP":
@@ -171,6 +185,7 @@ def main():
     ap.add_argument("--ops", default=",".join(ALL_OPS))
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--skip-exact", action="store_true")
+    ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--negative", action="store_true",
                     help="negative controls: wrong specifications must be refuted")
     args = ap.parse_args()
@@ -180,10 +195,19 @@ def main():
     else:
         from c4_min.minparam_frames import fp32 as Mod
         mant, rlim = 24, Fr(2) ** 22
-    spec = Mod.build()
+    IO_MODE[0] = args.io
+    spec = Mod.build(io=args.io) if args.io else Mod.build()
     fp32 = args.kind == "fp32"
+    if args.io and args.ops == ",".join(ALL_OPS):
+        args.ops = ",".join(ALL_OPS + IO_OPS)
     results, fails = {}, []
     t0 = time.time()
+    if args.io:
+        r = check_key_cells(spec, fp32, args.timeout)
+        results["key-cells"] = r
+        print("key-cells", r, f"{time.time() - t0:.0f}s", flush=True)
+        if r["verdict"] != "proven":
+            fails.append("key-cells")
     r = check_byte_lemmas(spec, fp32, args.timeout)
     results["byte-cells"] = r
     print("byte-cells", r, f"{time.time() - t0:.0f}s", flush=True)
@@ -207,7 +231,7 @@ def main():
         print("PROOF_RESULT: REFUTED" if any(results[o]["verdict"] == "cex" for o in fails)
               else "PROOF_RESULT: INCONCLUSIVE", {o: results[o] for o in fails})
         return 1
-    ops = [k for k in results if k not in ("byte-cells", "negative-controls")]
+    ops = [k for k in results if k not in ("byte-cells", "negative-controls", "key-cells")]
     print(f"PROOF_RESULT: PROVEN {args.kind} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
@@ -270,6 +294,16 @@ def setup(spec, fp32, op):
     inp["VALID"] = z3.RealVal(1)
     reads = {"RD_AX": "RAX", "RD_BP": "RBP", "RD_BP4": "RBP4", "RD_SP": "RSP"}
     RD = {}
+    if IO_MODE[0]:
+        # byte memory: the step reads 16 bytes (word reads at AX, BP, BP+4, SP'), each an
+        # attention output (proven exact by check_heads); free bytes here
+        for tag in ("AX", "BP", "BP4", "SP"):
+            rb = [I(f"RB_{tag}_{k}", 0, 255) for k in range(4)]
+            for k in range(4):
+                inp[f"RB_{tag}_{k}"] = z3.ToReal(rb[k])
+                RD[f"RB_{tag}_{k}"] = rb[k]
+            RD["RD_" + tag] = sum((256 ** k) * rb[k] for k in range(4))
+        reads = {}
     for k, k32 in reads.items():
         if fp32:
             lo, hi = I(k + "_lo", 0, 65535), I(k + "_hi", 0, 65535)
@@ -297,7 +331,7 @@ def setup(spec, fp32, op):
         div = dict(q=q, r=r, d=d, a=a, b=b) if op in (None, "DIV", "MOD") else {}
     nb = {f: [f"NB_{f}_{j}" for j in range(4)] for f in regs + ["MA", "MV"]}
     targets = [l for f in nb for l in nb[f]] + ["STORE", "HALT_NEXT"] + \
-              [f"BP4_b{j}" for j in range(4)]
+              [f"BP4_b{j}" for j in range(4)] + (["PRT", "REQ"] if IO_MODE[0] else [])
     stop = set() if fp32 else {"Q0"}
     if fp32 and DIV_CUT[0]:
         # exactness pass for fp32 DIV/MOD: the division rounds and assembly are checked in
@@ -563,23 +597,126 @@ def claims_common(model, W, op, n5, expect_ax=True, fp32=False):
         v = sp[key]
         g.append(model.get(k) == z3.ToReal(z3.IntVal(v) if isinstance(v, int) else v))
     sto = z3.IntVal(sp["STORE"]) if isinstance(sp["STORE"], int) else sp["STORE"]
-    hit = z3.And(sto == 1, sp["MA"] == sp["SP"])
     mv = z3.IntVal(sp["MV"]) if isinstance(sp["MV"], int) else sp["MV"]
+    if IO_MODE[0]:
+        # byte memory: STK' byte k = byte j of this step's store if it covers SP'+k, else memory.
+        # Stated with d0 = (SP' - addr) mod 2^32: cover(k, j) <=> d0 == (j - k) mod 2^32
+        # (cover_identity() proves the equivalence); the model side is the STK cells with
+        # their D0 / value-byte lanes substituted by proven lemmas (stk_lemmas()).
+        width = 1 if op == "SC" else 4
+        d0 = (sp["SP"] - sp["MA"]) % M
+        for k in range(4):
+            val = W[f"RB_SP_{k}"]
+            for j in reversed(range(width)):
+                cover = z3.And(sto == 1, d0 == (j - k) % M)
+                val = z3.If(cover, (mv / (256 ** j)) % 256, val)
+            g.append(("STK", k, val))
+        for k_ in ("PRT", "REQ"):
+            g.append(model.get(k_) == sp[k_])
+        if fp32:
+            g.append(word_claim(model, "BP4", (W["BP"] + 4) % M, fp32))
+        return g, sp
+    hit = z3.And(sto == 1, sp["MA"] == sp["SP"])
     g.append(word_claim(model, FIELDS["STK"], z3.If(hit, mv, W["RD_SP"]), fp32))
     if fp32:
         g.append(word_claim(model, "BP4", (W["BP"] + 4) % M, fp32))
     return g, sp
 
 
+def check_key_cells(spec, fp32, timeout):
+    """I/O builds: on frame rows (not input rows) the byte-memory key flag is
+    [role (MEM,5)] * store + sum_{j>=1} [role (MEM,5+j)] * store * (1 - byte_store), and when it
+    is 1 the key address bytes are the bytes of (frame address + j) mod 2^32; every cell exact
+    in floating point (same obligations as the step core).  Input rows: check_embed_unembed E5."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from c4_min.minparam_frames import frame as F
+    targets = [f"MK_b{j}" for j in range(4)] + ["MKFLAG"]
+    roles = [F.role("MEM", 5 + j) for j in range(4)]
+    stop = {"P", "PIN", "INROW", "KB_IB", "KB_IS", "KB_F", "STORE_PREV", "BYTEF_E"} | \
+        {f"GA_b{j}" for j in range(4)} | {F.role("MEM", d) for d in range(9)}
+    units, free = S.slice_units(spec, targets, stop=stop)
+    ga = [z3.Int(f"ga{j}") for j in range(4)]
+    rl = [z3.Int(f"r{j}") for j in range(4)]
+    stv, byv = z3.Int("store"), z3.Int("bytef")
+    inp = {l: z3.RealVal(0) for l in stop}
+    inp.update({f"GA_b{j}": z3.ToReal(ga[j]) for j in range(4)})
+    inp.update({roles[j]: z3.ToReal(rl[j]) for j in range(4)})
+    inp["STORE_PREV"], inp["BYTEF_E"] = z3.ToReal(stv), z3.ToReal(byv)
+    inp["P"], inp["PIN"] = z3.RealVal(0), z3.RealVal(0)
+    gran = {l: Fr(1) for l in inp}
+    model = S.Z3Model(spec, units, inp, abstract_prod=True, gran=gran, mant=24 if fp32 else 53,
+                      round_lim=Fr(2) ** (22 if fp32 else 51), exactness=True)
+    dom = [z3.And(0 <= g, g <= 255) for g in ga] + [z3.Or(x == 0, x == 1) for x in rl + [stv, byv]] + \
+          [sum(rl) <= 1]
+    for v, G, up in model.products:
+        if model.prod_roles.get(str(v)) in BOOL_GATES or model.prod_roles.get(str(v)) == "keyword":
+            dom.append(v == z3.If(G == 0, 0, up))
+            model.obligations.append((f"{v}: gate in {{0,1}}", z3.Or(G == 0, G == 1)))
+        else:
+            dom.append(v == G * up)
+    bad = side_obligations(model, dom, timeout)
+    if bad:
+        return bad
+    for d, o in model.exact_obl:
+        r_, m = prove(o, dom, timeout)
+        if r_ != "proven":
+            return dict(verdict=r_, why="exactness " + d)
+    flag = rl[0] * stv + sum(rl[j] * stv * (1 - byv) for j in range(1, 4))
+    w = sum((256 ** j) * ga[j] for j in range(4)) + sum(j * rl[j] for j in range(4))
+    # (1) flag and key word; (2) the byte cell on the key word (separately, word free)
+    if fp32:
+        goals = [model.get("MKFLAG") == z3.ToReal(flag),
+                 model.get("MKW_lo") == z3.ToReal(z3.If(flag == 1, (w % M) % 65536, 0)),
+                 model.get("MKW_hi") == z3.ToReal(z3.If(flag == 1, (w % M) / 65536, 0))]
+    else:
+        goals = [model.get("MKFLAG") == z3.ToReal(flag),
+                 model.get("MKW") == z3.ToReal(z3.If(flag == 1, w, 0))]
+    for g_ in goals:
+        r_, m = prove(g_, dom, timeout)
+        if r_ != "proven":
+            return dict(verdict=r_, why="key claim", model=str(m)[:300])
+    words = ["MKW_lo", "MKW_hi"] if fp32 else ["MKW"]
+    u2, free = S.slice_units(spec, [f"MK_b{j}" for j in range(4)], stop=set(words))
+    assert set(free) <= set(words), free
+    if fp32:
+        lo, hi = z3.Int("lo"), z3.Int("hi")
+        inp2 = {"MKW_lo": z3.ToReal(lo), "MKW_hi": z3.ToReal(hi)}
+        v, dom2 = lo + 65536 * hi, [lo >= 0, lo < 65536, hi >= 0, hi < 65536]
+    else:
+        v = z3.Int("v")
+        inp2, dom2 = {"MKW": z3.ToReal(v)}, [v >= 0, v < M + 4]
+    m2 = S.Z3Model(spec, u2, inp2, gran={l: Fr(1) for l in inp2}, mant=24 if fp32 else 53,
+                   round_lim=Fr(2) ** (22 if fp32 else 51), exactness=True)
+    bad = side_obligations(m2, dom2, timeout)
+    if bad:
+        return bad
+    for d, o in m2.exact_obl:
+        r_, m = prove(o, dom2, timeout)
+        if r_ != "proven":
+            return dict(verdict=r_, why="exactness " + d)
+    for j, e in enumerate(bytes_of(v % M)):
+        r_, m = prove(m2.get(f"MK_b{j}") == z3.ToReal(e), dom2, timeout)
+        if r_ != "proven":
+            return dict(verdict=r_, why=f"key byte {j}", model=str(m)[:300])
+    return dict(verdict="proven")
+
+
 def check_byte_lemmas(spec, fp32, timeout):
     """Every next-frame byte cell (and the BP+4 / SP' query byte cells) gives the
     little-endian bytes of its word mod 2^32, for every word value in range."""
     res = {}
-    cells = [(f, FIELDS[f], [f"NB_{f}_{j}" for j in range(4)], 0) for f in FIELDS]
+    cells = [(f, FIELDS[f], [f"NB_{f}_{j}" for j in range(4)], 0) for f in FIELDS
+             if not (IO_MODE[0] and f == "STK")]
     if fp32:
         cells.append(("BP4", "BP4", [f"BP4_b{j}" for j in range(4)], 0))
     else:
         cells.append(("BP4", "W_BP", [f"BP4_b{j}" for j in range(4)], 4))
+    if IO_MODE[0]:
+        # the query bytes of the 16 byte reads: bytes of (word + offset)
+        wl = (lambda w: w) if fp32 else (lambda w: {"AX": "W_AX", "BP": "W_BP", "SPN": "SPN"}[w])
+        for tag, word, base in (("AX", "AX", 0), ("BP", "BP", 0), ("BP4", "BP", 4), ("SP", "SPN", 0)):
+            for k in range(1, 4):
+                cells.append((f"Q{tag}{k}", wl(word), [f"Q{tag}{k}_b{j}" for j in range(4)], base + k))
     for name, lane, outs, off in cells:
         words = [lane + "_lo", lane + "_hi"] if fp32 else [lane]
         units, free = S.slice_units(spec, outs, stop=set(words))
@@ -635,6 +772,48 @@ def prove_chain(goals, ex, timeout):
             return v, name, m
         ex.append(g)
     return "proven", None, ex
+
+
+def cover_identity(timeout):
+    """(addr + j) == (sp + k) (mod 2^32)  <=>  (sp - addr) mod 2^32 == (j - k) mod 2^32."""
+    a, b = z3.Ints("addr spv")
+    dom = [a >= 0, a < M, b >= 0, b < M]
+    for k in range(4):
+        for j in range(4):
+            r, _ = prove(((a + j) % M == (b + k) % M) == ((b - a) % M == (j - k) % M), dom, timeout)
+            if r != "proven":
+                return r
+    return "proven"
+
+
+def stk_claims(spec, model, inp, W, ex, sp, stk, fp32, timeout, extra, div):
+    """I/O builds: STK' bytes.  Lemmas on this op's cells: D0 = (SP' - addr) mod 2^32 and the
+    value bytes; then the STK cells with those lanes substituted."""
+    d0 = (sp["SP"] - sp["MA"]) % M
+    mv = z3.IntVal(sp["MV"]) if isinstance(sp["MV"], int) else sp["MV"]
+    lem = {}
+    if fp32:
+        lem["D0_lo"], lem["D0_hi"] = d0 % 65536, d0 / 65536
+    else:
+        lem["D0"] = d0
+    for j, e in enumerate(bytes_of(mv)):
+        lem[f"NB_MV_{j}"] = e
+    for lane, want in lem.items():
+        r, m = prove(model.get(lane) == z3.ToReal(want), ex, timeout)
+        if r != "proven":
+            return dict(verdict=r, why=f"STK lemma {lane}", model=str(m)[:300])
+    outs = [f"NB_STK_{k}" for k in range(4)]
+    u2, free = S.slice_units(spec, outs, stop=set(lem) | {f"RB_SP_{k}" for k in range(4)})
+    inp2 = dict(inp)
+    inp2.update({lane: z3.ToReal(want) for lane, want in lem.items()})
+    m2 = S.Z3Model(spec, u2, inp2, abstract_prod=True)
+    ex2 = list(extra) + prod_defs(m2, div, extra)
+    for _, k, val in stk:
+        r, m = prove(m2.get(f"NB_STK_{k}") == z3.ToReal(val), ex2, timeout)
+        if r != "proven":
+            return dict(verdict=r, why=f"STK byte {k}", model=str(m)[:300])
+    r = cover_identity(timeout)
+    return dict(verdict=r)
 
 
 def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
@@ -728,6 +907,12 @@ def check_generic(spec, units, inp, W, extra, op, n5, fp32, timeout, div):
                 ex = list(extra) + prod_defs(model, div, extra)
     g, sp = claims_common(model, W, op, n5, expect_ax=(op not in ("MUL", "DIV", "MOD") and not absbits),
                           fp32=fp32)
+    stk = [x for x in g if isinstance(x, tuple)]
+    g = [x for x in g if not isinstance(x, tuple)]
+    if stk:
+        r = stk_claims(spec, model, inp, W, ex, sp, stk, fp32, timeout, extra, div)
+        if r["verdict"] != "proven":
+            return r
     if op in ("DIV", "MOD"):
         want = z3.If(div["b"] == 0, 0, div["q"] if op == "DIV" else div["r"])
         g.append(word_claim(model, "AXN", want, fp32))
