@@ -37,7 +37,8 @@ if a.which == "proofs":
     job("tf-mul-orders", "teacher-forced MUL battery (225 edge pairs + 256 random, + a MUL/SHL/SHR chain): argmax == reference at "
         "every position under CSR, COO and reversed-COO summation orders", "TEST", "482 programs x 3 orders", HERE,
         f"{env} python3 tf_check.py {NPZ} --set mul --n 256 --orders csr,coo,coo_rev", timeout=14400, mem=5)
-if a.which == "cif":
+if a.which in ("cif", "c88"):
+  if a.which == "cif":
     for i in range(4):
         job(f"cif-divgate-{i}of4", f"CIF certification of the 34-program divide gate, shard {i}/4: every fp32 execution in F(A1-A8) "
             f"emits the reference trace (incl. lemma UNI)", "other", f"divgate shard {i}/4", V4D,
@@ -48,11 +49,11 @@ if a.which == "cif":
             f"divmod shard {i}/8", V4D,
             f"{env} python3 on_weights.py {NPZ} cif_run.py --set divmod --shard {i}/8 --out {HERE}/results/cif_divmod_{i}of8_{a.tag}.json",
             timeout=14400, mem=6)
-    for i in range(8):
-        job(f"cif-c88-short-{i}of8", f"CIF certification of corpus88 programs with prompt+trace <= 5000 tokens, shard {i}/8 of the "
-            f"length-sorted list", "other", f"corpus88 <=5000 tokens shard {i}/8", V4D,
-            f"{env} python3 on_weights.py {NPZ} cif_run.py --set corpus88 --max-tokens 5000 --shard {i}/8 --out {HERE}/results/cif_c88_short_{i}of8_{a.tag}.json",
-            timeout=36000, mem=6)
+  for i in range(16):
+      job(f"cif-c88-short-{i}of16", f"CIF certification of corpus88 programs with prompt+trace <= 5000 tokens, shard {i}/16 of the "
+          f"length-sorted list", "other", f"corpus88 <=5000 tokens shard {i}/16", V4D,
+          f"{env} python3 on_weights.py {NPZ} cif_run.py --set corpus88 --max-tokens 5000 --shard {i}/16 --out {HERE}/results/cif_c88_short_{i}of16_{a.tag}.json",
+          timeout=14400, mem=6)
 if a.which == "cpu":
     C4s = str(C4)
     for tag, progs in (("a", "c1096:727 c1096:730 c1096:735"), ("b", "c1096:741 c1096:746 c1096:749")):
