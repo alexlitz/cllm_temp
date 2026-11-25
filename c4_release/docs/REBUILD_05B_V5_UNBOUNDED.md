@@ -172,7 +172,7 @@ causal in layers whose caches are shorter.
 | DIV/MOD fresh battery, seed 20261125 (2,000 uniform + 600 log-uniform pairs × DIV, MOD) | same | **5,200/5,200** |
 | DIV/MOD edge cross product (10,201 pairs × 2) | same | 20,402/20,402 |
 | stock HF literal loop (`Qwen2ForCausalLM` + evicting `DynamicCache`), CPU | `unbounded_hf.py` | `base:si_li`, `func`, `loop`, `pshgap35`: **4/4 at jump 0, 4/4 at jump 10M, 4/4 at jump 14M** (last position 14,000,537) |
-| stock HF literal loop, GPU 0 | same | **3/3 at jump 10M** (`loop_sum:3`, `loop_mix:2`, `pshgap100`; last position 10,002,726…); jump 0 with `loop_sum:37`: __HFGPU0__ |
+| stock HF literal loop, GPU 0 | same | **3/3 at jump 10M** (`loop_sum:3`, `loop_mix:2`, `pshgap100`; last position 10,002,726…); jump 0 with `loop_sum:37`: **3/3** (`loop_sum:37`: 30,906 tokens, last position 31,286) |
 | eviction-invariant monitor (fail-stop if two cached store keys share an address) | runs on code ≥ ca6e5066 (11:48): the corpus re-run (`c1096_r2`, commit bb3d5389) and `loop_mix:6100` | corpus re-run **1,096/1,096 exact, 0 stops** (2,819,436 tokens); `loop_mix:6100`: __MON6100__ |
 | without eviction (`--no-evict`, control) | lean | `loop_sum:3` **wrong at token 301**: two equal keys of an overwritten variable tie |
 
@@ -189,6 +189,7 @@ causal in layers whose caches are shorter.
 | 0 / 1e5 / 1e6 / 4.49e6 (the strongest selector alias) | 7 short programs incl. `loop_sum:3`, `loop_mix:2`, `pshgap35` | 7/7 each |
 | 10,000,000 | corpus1096 shards 0 and 2 of 12 (≤ 40k tokens): 182 programs | **182/182** |
 | 12,000,000 | corpus1096 shard 0/12: 91 | **91/91** |
+| 12,500,000 (inside the proven bank range) | corpus1096 shards 3 and 4 of 12: 182 | **182/182** |
 | 14,000,000 | corpus1096 shards 0 and 1 of 12: 182 | **182/182** |
 | 16,000,000 | corpus1096 shard 0/12 | 61/91 (30 wrong) (fp32 regime, §7) |
 
