@@ -194,14 +194,14 @@ def check(G, qv, kv, vv, ov, part):
     return bad, tot, argmax_agree / max(argmax_tot, 1)
 
 
-def train_qk(G, seed=0, steps=(1500, 1500), nq=128, margin=20.0):
+def train_qk(G, seed=0, steps=(600, 400), nq=64, margin=20.0, n_train=8):
     g = torch.Generator().manual_seed(seed)
     uq = sinh_param(len(G.qv), g); uk = sinh_param(len(G.kv), g)
     Wc = G.mats(torch.from_numpy(G.qv).double(), torch.from_numpy(G.kv).double(),
                 torch.from_numpy(G.vv).double(), torch.from_numpy(G.ov).double(), torch.float64)
     data = []
     rng = np.random.default_rng(seed)
-    for sid in G.train_ids:
+    for sid in G.train_ids[:n_train]:
         h = torch.from_numpy(G.seqs[sid]).double()
         S = h.shape[0]
         qp = torch.from_numpy(np.sort(rng.choice(S, min(nq, S), replace=False)))
@@ -242,13 +242,13 @@ def train_qk(G, seed=0, steps=(1500, 1500), nq=128, margin=20.0):
     return qv, kv, hist
 
 
-def train_vo(G, seed=0, steps=(1500, 1500)):
+def train_vo(G, seed=0, steps=(600, 400), n_train=8):
     g = torch.Generator().manual_seed(seed + 1)
     uv = sinh_param(len(G.vv), g); uo = sinh_param(len(G.ov), g)
     Wc = G.mats(torch.from_numpy(G.qv).double(), torch.from_numpy(G.kv).double(),
                 torch.from_numpy(G.vv).double(), torch.from_numpy(G.ov).double(), torch.float64)
     data = []
-    for sid in G.train_ids:
+    for sid in G.train_ids[:n_train]:
         h = torch.from_numpy(G.seqs[sid]).double()
         with torch.no_grad():
             _, p, _, oc = G.forward(h, *Wc)

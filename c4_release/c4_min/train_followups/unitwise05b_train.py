@@ -481,6 +481,43 @@ def _solution_set_candidates(cb, base, N, max_c=4000):
     return out
 
 
+def _hits_matrix(cb, W, tol=1e-6):
+    """W (A, n) -> number of entries of each row on the codebook (zeros count as hits)."""
+    lcb = np.log(np.sort(np.abs(cb)))
+    with np.errstate(divide="ignore"):
+        lw = np.log(np.abs(W))
+    k = np.clip(np.searchsorted(lcb, lw), 1, len(lcb) - 1)
+    dist = np.minimum(np.abs(lw - lcb[k]), np.abs(lw - lcb[k - 1]))
+    return ((dist < tol) | (W == 0)).sum(-1)
+
+
+def _joint_gauge(P, g, u, d, top=8):
+    """gate scale a scored jointly with the (u, d) factors it implies: y = (a g)(b u)(d/(a b)),
+    a over cb_g / g_max, b over cb_u / u_max; score = codebook hits of a g, b u and d/(a b)."""
+    j = int(np.argmax(np.abs(g)))
+    ju = int(np.argmax(np.abs(u)))
+    if g[j] == 0 or u[ju] == 0:
+        return [1.0]
+    cg = P.cb["g"]; cu = P.cb["u"]
+    A = cg[np.sign(cg) == np.sign(g[j])] / g[j]
+    Bv = cu / u[ju]
+    hg = _hits_matrix(cg, A[:, None] * g[None])                       # (A,)
+    hu = _hits_matrix(cu, Bv[:, None] * u[None])                      # (B,)
+    AB = (A[:, None] * Bv[None, :])                                   # (A, B)
+    Dm = d[None, None, :] / AB[..., None]
+    hd = _hits_matrix(P.cb["d"], Dm.reshape(-1, len(d))).reshape(AB.shape)
+    score = hg[:, None] + hu[None, :] + hd
+    flat = np.argsort(-score.reshape(-1), kind="stable")[: top * 4]
+    out = []
+    for f in flat:
+        a = float(A[f // len(Bv)])
+        if a not in out:
+            out.append(a)
+        if len(out) >= top:
+            break
+    return out
+
+
 def nullspace_snap(P, i, gw, uw, dw, iters=6, max_checks=64):
     """B'' : the exact-on-ON solution set of the gate (relu limit) is base + null(X_on);
     enumerate its codebook points (gauge x null-space), refit (u, d), snap, check."""
@@ -515,7 +552,7 @@ def nullspace_snap(P, i, gw, uw, dw, iters=6, max_checks=64):
     if Ng.shape[1]:
         det = np.abs(Ng).max(1) < 1e-9
     gd = g * det
-    alphas = _gauge_candidates(cbg, gd if gd.any() else g, top=6)
+    alphas = _joint_gauge(P, gd if gd.any() else g, u, d, top=8)
     for ag in alphas:
         for gs in _solution_set_candidates(cbg, g * ag, Ng)[:16]:
             gs = _snap_vec(cbg, gs)
@@ -542,6 +579,94 @@ def nullspace_snap(P, i, gw, uw, dw, iters=6, max_checks=64):
     return None, checks
 
 
+def invert_silu(s, z0, iters=60):
+    """z with silu(z) = s, Newton from z0 (keeps the branch of z0: the deep negative branch
+    z < -1.2785 or the right branch), fp64."""
+    z = z0.copy()
+    for _ in range(iters):
+        sg = 1.0 / (1.0 + np.exp(-np.clip(z, -700, 700)))
+        f = z * sg - s
+        fp = sg * (1.0 + z * (1.0 - sg))
+        fp = np.where(np.abs(fp) < 1e-300, 1e-300, fp)
+        zn = z - f / fp
+        zn = np.where((z0 < -1.2785) & (zn > -1.2785), (z - 1.2785) / 2 - 1.0, zn)
+        zn = np.where((z0 >= -1.2785) & (zn < -1.2785), (z - 1.2785) / 2, zn)
+        z = zn
+    return z
+
+
+def invert_snap(P, i, gw, uw, dw, iters=6, max_checks=48):
+    """B3: (u, d) from the gauge search; then the gate pre-activation of EVERY row with a
+    non-zero canonical output is recovered by inverting silu (the OFF-row leaks of
+    silu(z < 0) determine z), g = least squares over all those rows, snapped to the
+    codebook (null-space enumeration for what is still free)."""
+    gm, um, dm = P.gmask[i], P.umask[i], P.dmask[i]
+    X32 = P.gX[P.grp[i]]
+    X = X32.astype(np.float64)
+    Xg = X[:, P.gpos[i][gm]]; Xu = X[:, P.upos[i][um]]
+    Y = P.teacher_unit(i, X32).astype(np.float64)
+    ymax = np.abs(Y).max()
+    if ymax == 0:
+        return None, 0
+    on = np.abs(Y).max(1) > 1e-6 * ymax
+    g, u, d = gw[gm].astype(np.float64), uw[um].astype(np.float64), dw[dm].astype(np.float64)
+    for _ in range(iters):
+        zu = Xu[on] @ u
+        A = Xg[on] * zu[:, None]
+        Wg = np.linalg.lstsq(A, Y[on], rcond=None)[0]
+        g, d = _rank1(Wg)
+        if (Xg[on] @ g).mean() < 0:
+            g, d = -g, -d
+        h = F.silu(torch.from_numpy(Xg @ g)).numpy()
+        Wu = np.linalg.lstsq(Xu * h[:, None], Y, rcond=None)[0]
+        u, d = _rank1(Wu)
+    c = int(np.argmax(np.abs(d)))
+    ju = int(np.argmax(np.abs(u)))
+    if u[ju] == 0 or d[c] == 0:
+        return None, 0
+    checks = 0
+    cu, cd = P.cb["u"], P.cb["d"]
+    # the (u, d) gauge is fixed by the codebooks alone: u_j -> each codebook value, d_c -> each
+    # codebook value; the gate is then re-solved from the data (no gate gauge needed)
+    cu_s = cu[np.sign(cu) == np.sign(u[ju])]
+    cd_s = cd[np.sign(cd) == np.sign(d[c])]
+    cu_s = cu_s[np.argsort(np.abs(np.log(np.abs(cu_s / u[ju]))))]
+    for vu in cu_s:
+        us_c = u * (vu / u[ju])
+        us = _snap_vec(cu, us_c)
+        if not np.allclose(us, us_c, rtol=1e-4, atol=0):
+            continue
+        zu = Xu @ us
+        for vd in cd_s:
+            dd = d * (vd / d[c])
+            ds = _snap_vec(cd, dd)
+            if not np.allclose(ds, dd, rtol=1e-4, atol=0):
+                continue
+            with np.errstate(divide="ignore", invalid="ignore"):
+                sv = Y[:, c] / (ds[c] * zu)
+            rows = np.isfinite(sv) & (Y[:, c] != 0) & (zu != 0)
+            if rows.sum() == 0:
+                continue
+            # branch of each row: ON rows (|y| large) on the right branch, others deep negative
+            z0 = np.where(on[rows], 1.0, -30.0)
+            z = invert_silu(sv[rows], z0)
+            ok_rows = np.isfinite(z)
+            gl = np.linalg.lstsq(Xg[rows][ok_rows], z[ok_rows], rcond=None)[0]
+            N = _null(Xg[rows][ok_rows])
+            cands = _solution_set_candidates(P.cb["g"], gl, N)[:8] if N.shape[1] else [gl]
+            for gs in cands:
+                gs = _snap_vec(P.cb["g"], gs)
+                checks += 1
+                gv = np.zeros_like(P.gv[i]); gv[gm] = gs
+                uv = np.zeros_like(P.uv[i]); uv[um] = us
+                dv = np.zeros_like(P.dv[i]); dv[dm] = ds
+                if P.exact_unit(i, gv, uv, dv)[0]:
+                    return (gv, uv, dv), checks
+                if checks >= max_checks:
+                    return None, checks
+    return None, checks
+
+
 def relation(P, i, gv, uv, dv):
     if (np.array_equal(gv, P.gv[i]) and np.array_equal(uv, P.uv[i]) and np.array_equal(dv, P.dv[i])):
         return "identical"
@@ -556,6 +681,7 @@ def relation(P, i, gv, uv, dv):
 
 
 REFIT_FALLBACK = [False]
+REPAIR = [False]
 
 
 def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
@@ -573,8 +699,33 @@ def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
             zero.append(i)
     for i in zero:
         res[i]["unconstrained"] = True
+    # reporting category only (never used by training): EXERCISED = the canonical gate is
+    # >= 0 with a non-zero up value on some domain row (the unit fires in the observed data);
+    # constrained units that never fire are only visible through their silu(z < 0) leaks
+    for i in range(H):
+        X = P.gX[P.grp[i]]
+        if X.shape[0] == 0:
+            res[i]["exercised"] = False
+            continue
+        zg = X[:, P.gpos[i][P.gmask[i]]].astype(np.float64) @ P.gv[i][P.gmask[i]]
+        zu = X[:, P.upos[i][P.umask[i]]].astype(np.float64) @ P.uv[i][P.umask[i]]
+        res[i]["exercised"] = bool(np.any((zg >= 0) & (zu != 0)))
     todo = [i for i in range(H) if i not in set(zero)]
     trained = {}
+    if REPAIR[0] and (U.RES / f"layer{L}.json").exists():
+        # repair pass: keep the units a previous run made exact, retrain the rest
+        old = json.load(open(U.RES / f"layer{L}.json"))["units"]
+        tz = np.load(U.OUT / f"trained_L{L}.npz")
+        for k, i in enumerate(tz["ids"].tolist()):
+            trained[i] = (tz["g"][k], tz["u"][k], tz["d"][k])
+        for i in range(H):
+            if old[i]["exact"]:
+                res[i] = old[i]
+                res[i]["from_previous_pass"] = True
+            else:
+                res[i]["hist"] = old[i].get("hist", [])
+        todo = [i for i in todo if i not in trained]
+        log(f"L{L} repair: {len(trained)} kept, {len(todo)} to retrain")
     for rs in range(restarts):
         for rnd in range(rounds):
             if not todo:
@@ -582,11 +733,14 @@ def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
             nxt = []
             for a in range(0, len(todo), chunk):
                 ids = todo[a:a + chunk]
-                (gw, uw, dw), lu, init = train_continuous(P, ids, seed=10_000 * rs + 100 * rnd + a + L)
+                (gw, uw, dw), lu, init = train_continuous(P, ids, seed=10_000 * rs + 100 * rnd + a + L + (500_000 if REPAIR[0] else 0))
                 for k, i in enumerate(ids):
                     cont_ok = P.exact_unit(i, gw[k].astype(np.float32), uw[k].astype(np.float32),
                                            dw[k].astype(np.float32))[0]
                     out, tries = nullspace_snap(P, i, gw[k], uw[k], dw[k])
+                    if out is None:
+                        out, t0_ = invert_snap(P, i, gw[k], uw[k], dw[k])
+                        tries += t0_
                     if out is None:
                         out, t1 = lsq_snap(P, i, gw[k], uw[k], dw[k])
                         tries += t1
@@ -620,8 +774,11 @@ def run_layer(L, rounds=3, restarts=2, seed=0, limit=None, chunk=1024):
     for i in range(H):
         if res[i]["exact"]:
             rel[res[i]["relation"]] = rel.get(res[i]["relation"], 0) + 1
+    ex = [i for i in range(H) if res[i].get("exercised")]
     summary = dict(layer=L, units=H, unconstrained=len(zero), constrained=H - len(zero),
                    exact=sum(1 for i in range(H) if res[i]["exact"]), relation=rel,
+                   exercised=len(ex), exercised_exact=sum(1 for i in ex if res[i]["exact"]),
+                   exercised_identical=sum(1 for i in ex if res[i].get("relation") == "identical"),
                    codebook=dict(g=len(P.cb["g"]), u=len(P.cb["u"]), d=len(P.cb["d"])),
                    seconds=round(time.time() - t0, 1))
     log(f"L{L} SUMMARY {summary}")
@@ -645,8 +802,10 @@ if __name__ == "__main__":
     ap.add_argument("--restarts", type=int, default=2)
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--refit-fallback", action="store_true")
+    ap.add_argument("--repair", action="store_true")
     a = ap.parse_args()
     REFIT_FALLBACK[0] = a.refit_fallback
+    REPAIR[0] = a.repair
     torch.set_num_threads(a.threads)
     for L in a.layers:
         run_layer(L, rounds=a.rounds, restarts=a.restarts, limit=a.limit)
