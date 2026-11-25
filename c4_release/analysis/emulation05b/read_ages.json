@@ -1,0 +1,117 @@
+{
+ "limit_tokens": 11958,
+ "rows": [
+  {
+   "kind": "depth1",
+   "program": "cmp",
+   "steps": 35,
+   "reads": 43,
+   "max_age_tokens": 315,
+   "reads_older_than_limit": 0
+  },
+  {
+   "kind": "depth2",
+   "program": "cmp",
+   "steps": 4135,
+   "reads": 3882,
+   "max_age_tokens": 137585,
+   "reads_older_than_limit": 195
+  },
+  {
+   "kind": "depth1",
+   "program": "div",
+   "steps": 17,
+   "reads": 18,
+   "max_age_tokens": 245,
+   "reads_older_than_limit": 0
+  },
+  {
+   "kind": "depth2",
+   "program": "div",
+   "steps": 2211,
+   "reads": 2040,
+   "max_age_tokens": 70245,
+   "reads_older_than_limit": 85
+  },
+  {
+   "kind": "depth1",
+   "program": "mod",
+   "steps": 17,
+   "reads": 18,
+   "max_age_tokens": 245,
+   "reads_older_than_limit": 0
+  },
+  {
+   "kind": "depth2",
+   "program": "mod",
+   "steps": 2217,
+   "reads": 2044,
+   "max_age_tokens": 70455,
+   "reads_older_than_limit": 85
+  },
+  {
+   "kind": "depth1",
+   "program": "mul",
+   "steps": 17,
+   "reads": 18,
+   "max_age_tokens": 245,
+   "reads_older_than_limit": 0
+  },
+  {
+   "kind": "depth2",
+   "program": "mul",
+   "steps": 2115,
+   "reads": 1976,
+   "max_age_tokens": 66885,
+   "reads_older_than_limit": 82
+  },
+  {
+   "kind": "depth1",
+   "program": "subneg",
+   "steps": 17,
+   "reads": 18,
+   "max_age_tokens": 245,
+   "reads_older_than_limit": 0
+  },
+  {
+   "kind": "depth2",
+   "program": "subneg",
+   "steps": 2139,
+   "reads": 1992,
+   "max_age_tokens": 67725,
+   "reads_older_than_limit": 82
+  },
+  {
+   "kind": "depth1",
+   "program": "sum",
+   "steps": 139,
+   "reads": 185,
+   "max_age_tokens": 700,
+   "reads_older_than_limit": 0
+  },
+  {
+   "kind": "depth2",
+   "program": "sum",
+   "steps": 14119,
+   "reads": 13375,
+   "max_age_tokens": 487025,
+   "reads_older_than_limit": 751
+  },
+  {
+   "kind": "ownstep",
+   "program": "pshli",
+   "steps": 44818,
+   "reads": 61664,
+   "max_age_tokens": 1565410,
+   "reads_older_than_limit": 2388
+  },
+  {
+   "kind": "ownstep",
+   "program": "addsi",
+   "steps": 74302,
+   "reads": 102348,
+   "max_age_tokens": 2597070,
+   "reads_older_than_limit": 5158
+  }
+ ]
+}

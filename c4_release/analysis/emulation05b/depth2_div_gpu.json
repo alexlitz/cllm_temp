@@ -1,0 +1,71 @@
+{
+ "name": "div",
+ "depth": 2,
+ "expected_exit": 14,
+ "inner_steps": 17,
+ "inner_status": "halted",
+ "program_instructions": 1295,
+ "level_instructions": [
+  19,
+  1295
+ ],
+ "prompt_tokens": 10397,
+ "ref_status": "halted",
+ "ref_steps": 2211,
+ "ref_exit": 14,
+ "expected_tokens": 77386,
+ "written_words": 44,
+ "nonzero_written_words": 41,
+ "weights": {
+  "state_dict_sha256": "8306321db10eae869dd5949cd1482ee8e5a7c337b8c014b584edd81c8bcec6e4",
+  "nonzero": 915996,
+  "total": 494032768
+ },
+ "device": "cuda:0",
+ "threads": 1,
+ "S": 140,
+ "rowblock": 140,
+ "compact_tokens": 19397,
+ "max_frames": 2219,
+ "emitted": 77386,
+ "compared": 77386,
+ "exact": true,
+ "first_bad_token": null,
+ "first_bad": null,
+ "halted": true,
+ "exit": 14,
+ "exit_ok": true,
+ "termination": "halt",
+ "compactions": 12,
+ "max_context": 19391,
+ "max_kept_frames": 89,
+ "prefill_tokens": 169951,
+ "rounds": 556,
+ "accepted_draft_tokens": 76817,
+ "seconds": 272.47948573715985,
+ "tokens_per_s": 284.00670160779873,
+ "machine_steps_per_s": 8.114372331621261,
+ "emulated_steps_per_s": 0.0623900179274362,
+ "host": {
+  "loadavg": [
+   110.92578125,
+   115.29296875,
+   85.1708984375
+  ],
+  "torch_threads": 1,
+  "cpus": 64,
+  "gpus": [
+   {
+    "gpu": 0,
+    "mem_mib": 23055,
+    "util_pct": 60
+   },
+   {
+    "gpu": 1,
+    "mem_mib": 8755,
+    "util_pct": 13
+   }
+  ]
+ },
+ "peak_rss_mib": 1272.65625
+}
