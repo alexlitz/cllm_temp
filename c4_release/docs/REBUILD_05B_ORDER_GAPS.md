@@ -39,8 +39,8 @@ The weight fixes are **opt-in**:
     certifier looseness.
   * Closing it needs v5's exact phase codes or eviction. No token flip is known (memory battery exact).
 * **Proposed next version:** `build(version=4, fixes=('mul',))`, a7339143. Gates so far: 464/464,
-  5,200/5,200, edge 20,402/20,402, corpus88 88/88, I/O 5/5 + 5/5 + 2/2, rec_fib 2/2 so far. Corpus
-  1,096, the remaining rec_fib/loop programs and the self-host one-liner are still running (§5).
+  5,200/5,200, edge 20,402/20,402, corpus88 88/88, I/O 5/5 + 5/5 + 2/2, literal-loop set 12/12 (rec_fib six, pshgap, loops > 30K). Corpus
+  1,096 and the self-host one-liner are still running (§5).
   `memkey` stays a research opt-in: it closes no gap by itself.
 
 ## 1. Gap 1 — MUL (`mul_wrap`): localised, fixed, proven
@@ -313,7 +313,7 @@ emitted token is compared with the reference VM. Outputs are in `~/c4_runs/order
 | teacher-forced MUL battery (242 programs, CSR) | **42,907/42,907 positions** (local); 3-order queue job `ogmul-tf-mul-orders` queued |
 | I/O on top: `build_io('neural')` 80880163, `build_io('tool')` e8e76e64 | both build; asm **5/5** lean and **5/5** stock HF; tool_hello + tool_missing **2/2** (stdout = reference) |
 | GPU corpus 1,096 lean, short (≤ 9,000 tokens) / long | running (`~/c4_runs/order_gaps/gates/gpu_A.sh` → `lean_1096_short_gpu.json`, `lean_1096_long_gpu.json`) |
-| rec_fib six + pshgap + loops > 30K, literal lean loop without compaction (GPU) | running (`~/c4_runs/order_gaps/gates/gpu_B.sh` → `programs_lean_gpu.json`); so far c1096:727 and c1096:730 exact (25,796 tokens each). The CPU variants are queued as `ogmul-recfib-lean-cpu-{a,b}` |
+| rec_fib six + pshgap + loops > 30K, literal lean loop without compaction (GPU) | **12/12 exact**: rec_fib six (25,796 / 15,716 tokens), pshgap35/100/500, loop_sum:37, loop_mix:19 and loop_sum:38 (30,906–31,746 tokens). Output `programs_lean_gpu.json` |
 | self-host one-liner compile | queued after the 1,096 run in `~/c4_runs/order_gaps/gates/gpu_A.sh` (`cc_oneliner_gpu.json`) |
 | v4 reproduces: `build(version=4)` with no fixes | `3528187f` (unchanged) |
 
