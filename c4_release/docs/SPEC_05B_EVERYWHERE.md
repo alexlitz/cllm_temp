@@ -13,7 +13,7 @@ almost every GPU run (each JSON records `loadavg` and an `nvidia-smi` snapshot).
 retried after CUDA OOMs caused by other processes (`*.oom*.log`). Rates are tokens divided by the wall
 time of a finished run. The same configuration on the three weight sets (whose compute is identical:
 they differ in a few thousand weight values) varied by up to 2.1× between runs, which is contention,
-not the weights. Nothing below is projected; the one ratio against a recorded earlier run is labelled.
+not the weights. Nothing below is projected. Ratios against recorded earlier runs (other days) are labelled as such; two whole-run plain times are *derived* and labelled.
 
 ## Short answer
 
@@ -29,23 +29,36 @@ not the weights. Nothing below is projected; the one ratio against a recorded ea
   every shape on all three. The same harness on **v1 fails 61/64** at those shapes (negative control),
   so the test still discriminates. The fix that removed the need is v2's FMA-exact divide setup (4b),
   not v4b's order-free divide (v2 already passes). Rowblock stays available; it costs about 2× here.
-* **1,096 corpus on every weight set, under speculation** (details §3): v2 1,082 uncompacted + 14
-  with compaction = 1,096; v3 and v3+v4b need compaction only for the 8 programs beyond the 32,768
-  window (see §3 for the long-lane rows still running at writing time).
-* **Plain vs speculative, same weights, same machine state (measured):**
+* **1,096 corpus on every weight set, under speculation** (§3): **v2 1,096/1,096** (1,082 uncompacted
+  + 14 with compaction), **v3 1,096/1,096** and **v3+v4b 1,096/1,096** (1,088 uncompacted + the 8
+  beyond the 32,768 window with compaction). The compaction runs moved to the GPU host engine: the
+  longest program (292,916 tokens) takes 865 s, vs 5,895 s on CPU for v1.
+* **I/O builds under speculation (was "not run")** (§4): the 1,096 corpus with I/O on, every token
+  vs the I/O reference: v2 I/O 1,088/1,088 window-fitting programs (16 with compaction), v3+v4b I/O
+  1,088/1,088 uncompacted, v3 I/O 16/16 longest + 1,024 of the rest (run cut by a GPU-memory wait);
+  9.1× the recorded plain lanes run on the same 1,056 programs. C programs on GPU: print 6/6
+  (including print_widths, which IO_05B had not finished) and stdin 6/6 on v2 I/O; asm, argv, hello,
+  tool_hello/tool_missing on all three I/O builds (CPU). A new **v3+v4b I/O build** was exported for
+  this (`4e34b665` / `decd848c`).
+* **Plain vs speculative, same weights, run back to back (measured):**
   * GPU B=1, 3 programs (5,183 tokens): package `run_ar` 18.6–22.8 tok/s; lean CUDA-graph one-token
     loop 283–318 tok/s; **spec 515–1,096 tok/s**; spec == package token for token 3/3 on every weight set.
   * CPU 1 thread, 8 corpus88 programs: plain lean 38–41 tok/s; **spec 120–144 tok/s (3.1–3.8×)**, 8/8
     identical on every weight set (load 130–150).
   * Self-host paged compile (one-liner, first 1,500 frames = 52,500 tokens, GPU): plain paged loop
     **1,584 s (33 tok/s)**, spec **35 s (1,498 tok/s)**, both exact (v3+v4b).
-  * KV eviction (drop mode), corpus88 on CPU: plain evicting loop 29.3 tok/s, **spec + eviction 81.7
-    tok/s**, 44/44 identical (first shard, v2).
+  * KV eviction (drop mode), CPU: corpus88 plain evicting loop 29–32 tok/s, **spec + eviction 82–91
+    tok/s**, 88/88 identical on v2 and on v3; `loop_sum:37` (31K positions) 25 → 49–51 tok/s, same
+    evictions and drops as plain.
+  * Self-host whole compiles (v3+v4b, spec): one-liner 758 s, if/else 6,928 s (v2-reach: 1,627 s /
+    13,186 s), both bytecode == host; 80–91 % of the wall is rebuild prefill.
+  * Emulation (v3+v4b): B depth-2 `div` 78 s spec vs 2,200 s plain paged loop (28×); A own-step PASS.
 * **Adversarial drafts reproduce plain decoding everywhere they were run**: 96/96 (program × A0–A7 ×
-  engine) on v2 vs both the lean loop and the package `run_ar`; I/O-protocol attacks (wrong output
+  engine) per weight set vs both the lean loop and the package `run_ar`; I/O-protocol attacks (wrong output
   byte, missing `</think>`, missing/early `TOOL_CALL`, spurious output, random) 5/5 programs × all
-  kinds on the asm battery for all three I/O builds; eviction + speculation 24/24 per weight set;
-  a mis-evicting mutant (`age70`) is still caught under speculation.
+  kinds on the asm battery, tool_hello/tool_missing and hello on all three I/O builds (33/33 per
+  build); eviction + speculation 24/24 per weight set; a mis-evicting mutant (`age70`) is still caught
+  under speculation.
 
 ## 0. Weights measured
 
@@ -119,10 +132,10 @@ round-cap assertion never fired).
 | part | v2 | v3 | v3+v4b |
 |---|---|---|---|
 | ≤ 9,000 trace tokens (1,053), lanes B=64 S=140, no rowblock | 1,053/1,053, 161 s, 7,939 tok/s | 1,053/1,053, 214 s, 5,990 tok/s | 1,053/1,053, 329 s, 3,893 tok/s |
-| 9,000–32,768 tokens (35), lanes B=8, rowblock 140, no compaction | **29/35**; the 6 rec_fib programs first differ at tokens 16,086 (×5) and 15,596 (id 746), the same tokens as v1 and as the plain package loop (age limit); 10,964 s, of which 10,752 s are the two batches whose divergent lanes advance one token per round (draft-useless regime) | **35/35**, 686 s, 739 tok/s | LONGV3V4B |
+| 9,000–32,768 tokens (35), lanes B=8, rowblock 140, no compaction | **29/35**; the 6 rec_fib programs first differ at tokens 16,086 (×5) and 15,596 (id 746), the same tokens as v1 and as the plain package loop (age limit); 10,964 s, of which 10,752 s are the two batches whose divergent lanes advance one token per round (draft-useless regime) | **35/35**, 686 s, 739 tok/s | **35/35** (B=4: the B=8 run hit CUDA OOM from other jobs 4×), 1,359 s, 373 tok/s |
 | the 6 rec_fib programs with compaction | **6/6**, 144,696 tokens, 16 compactions, 190 s (763 tok/s) | not needed | not needed |
 | beyond the 32,768 window (8 programs, 42K–293K tokens), compaction | **8/8**, 1,030,408 tokens, 151 compactions, 2,754 s (374 tok/s; longest 292,916 tokens in 865 s) | **8/8**, 2,776 s (371 tok/s) | **8/8**, 1,511 s (682 tok/s) |
-| **total** | **1,096/1,096** (1,082 uncompacted + 14 compacted) | **1,096/1,096** (1,088 + 8) | TOTALV3V4B |
+| **total** | **1,096/1,096** (1,082 uncompacted + 14 compacted) | **1,096/1,096** (1,088 + 8) | **1,096/1,096** (1,088 + 8) |
 
 For comparison (v1, SPECULATION_ALL_MODELS §1): the 14 compaction programs ran on CPU at 45–78 tok/s
 per process (longest 5,895 s); on the GPU host engine here the longest takes 865 s.
@@ -143,7 +156,7 @@ reference, stdout empty, no I/O token emitted; GPU lanes, CUDA graph, no rowbloc
 | the 16 longest ≤ 32,768 (13,651–32,094 tokens, incl. the 6 rec_fib), 4 lanes, spec, **no compaction** (v2: B=1 with compaction, the age limit) | **16/16 with compaction**, 300,071 tokens, 26 compactions, 677 s | **16/16**, 300,071 tokens, 710 s | **16/16**, 300,071 tokens, 566 s |
 | beyond the window (8), compaction, spec | not finished at hand-back (stopped); IO_05B has them 8/8 exact with plain compaction on CPU | not run | not run |
 | plain baseline (IO_05B, same v2 I/O build, 16 lanes, graph, recorded 2026-11-25) | 1,056/1,056 in 5,016 s (log stops there: the process then waited on GPU memory) | — | — |
-| spec, same 1,056 programs, first (killed) run's progress log | **1,056/1,056 in 553 s (9.1× the recorded plain run)**; 1,072/1,072 at 692 s | — | — |
+| spec, same 1,056 programs, first (killed) run's progress log | **1,056/1,056 in 553 s (9.1× the recorded plain run, different day)**; 1,072/1,072 at 692 s | — | — |
 
 So v3 and v3+v4b I/O builds run the 1,088 window-fitting corpus programs uncompacted (v3+v4b
 1,088/1,088 here); v2 I/O needs compaction for the 6 rec_fib programs, like the v2 base.
@@ -338,7 +351,7 @@ v3+v4b 3528187f; 2026-11-25, contended GPUs, rates vary ~2× run to run). The v1
 STATUS_MAP, 0.5B section (TEST rows, not proofs):
 
 > | S5-1 | `--rowblock` re-gate | PASS: no rowblock needed on v2/v3/v3+v4b (1,053/1,053; DIV/MOD sweep 64/64 ×3 shapes); v1 control 3/64 |
-> | S5-2 | 1,096 under spec | v2 1,082 + 14 compacted; v3 1,088 + 8; v3+v4b see §3 |
+> | S5-2 | 1,096 under spec | v2 1,082 + 14 compacted; v3 1,088 + 8; v3+v4b 1,088 + 8 (all 1,096/1,096) |
 > | S5-3 | adversarial (plain path) | 96/96 vs lean and package run_ar, on each of v2/v3/v3+v4b (localq `spec05b-adv-cpu-*`) |
 > | S5-4 | I/O under spec | asm 5/5 + 23 wrong drafts, argv 2/2, tool small 2/2 + 6 wrong drafts, hello + 4 wrong drafts, on all three I/O builds; corpus and C sets §4 |
 > | S5-5 | eviction + spec | corpus88 88/88 == plain evicting loop (v2, v3); loop_sum:37 == plain; adversarial 24/24; mutant caught |
@@ -354,6 +367,16 @@ STATUS_MAP, 0.5B section (TEST rows, not proofs):
 * "No rowblock needed" is a GPU gate on the shapes and programs listed, on A5000s, torch 2.10/cu128.
 * Rates vary up to ~2× with load; every JSON records loadavg and GPU state.
 * v3+v4b I/O builds are new, unproven exports (P1–P3 not re-run).
+* **Not done / stopped at hand-back:** I/O corpus beyond the window under spec (8 programs; IO_05B
+  has them 8/8 with plain compaction); v3 I/O lanes ≤ 13,651 tokens finished only to 1,024/1,024
+  (killed by a 30-min GPU-memory wait; the wait is now 600 min); I/O C programs on v3 / v3+v4b on GPU,
+  and tool_cat_file / tool_stdin under spec on any build (the CPU print/stdin/tool queue jobs were
+  withdrawn as ≥ 10 h each on the saturated CPU queue); a GPU plain baseline for the I/O C programs;
+  self-host `loop` compile on v3/v3+v4b (stopped to free the GPU); emulation on v3; an eviction
+  policy for v3+v4b (needs regeneration + proof); lanes combined with compaction (still B=1).
+* The CPU proof queue was saturated (≈90 pending jobs); most CPU TEST jobs here ran through
+  `analysis/spec_05b_everywhere/localq.py` (1 thread each, niced, same record format) instead, with
+  records in `~/c4_runs/spec05b_everywhere/localq/done/`; three argv jobs ran in the queue.
 
 ## 11. Files and rerun
 
