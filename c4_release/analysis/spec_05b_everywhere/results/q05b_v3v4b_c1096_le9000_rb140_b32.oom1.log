@@ -1,0 +1,51 @@
+{"lanes": 32, "cap": 1144, "rounds": 5, "graph_captures": 1, "setup_seconds": 2.028822436928749, "run_seconds": 3.770605757832527, "tokens": 2482, "tokens_per_s": 427.97322712643177, "ms_per_round": 754.1211515665054} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.6200337130576372, "run_seconds": 3.641339333727956, "tokens": 5632, "tokens_per_s": 1070.443009822472, "ms_per_round": 728.2678667455912} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.1918769106268883, "run_seconds": 3.486584661528468, "tokens": 5632, "tokens_per_s": 1203.814526022782, "ms_per_round": 697.3169323056936} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.3142612725496292, "run_seconds": 3.5098479371517897, "tokens": 5632, "tokens_per_s": 1167.4694239247092, "ms_per_round": 701.9695874303579} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.2448849529027939, "run_seconds": 3.6909255497157574, "tokens": 5632, "tokens_per_s": 1141.0486680986041, "ms_per_round": 738.1851099431515} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.2703837770968676, "run_seconds": 3.65605378895998, "tokens": 5632, "tokens_per_s": 1143.2196033102048, "ms_per_round": 731.210757791996} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.4848802983760834, "run_seconds": 3.2977367006242275, "tokens": 5632, "tokens_per_s": 1177.5979555078802, "ms_per_round": 659.5473401248455} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.3599396497011185, "run_seconds": 3.8324266504496336, "tokens": 5632, "tokens_per_s": 1084.669238346394, "ms_per_round": 766.4853300899267} exact 32/32
+{"lanes": 32, "cap": 1171, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.4949802812188864, "run_seconds": 3.445336354896426, "tokens": 5632, "tokens_per_s": 1140.0079012807112, "ms_per_round": 689.0672709792852} exact 32/32
+{"lanes": 32, "cap": 1273, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.4923825860023499, "run_seconds": 3.767318271100521, "tokens": 7452, "tokens_per_s": 1416.8106138463324, "ms_per_round": 753.4636542201042} exact 32/32
+{"lanes": 32, "cap": 1273, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.4118684157729149, "run_seconds": 3.538227455690503, "tokens": 7872, "tokens_per_s": 1590.2722299543598, "ms_per_round": 707.6454911381006} exact 32/32
+{"lanes": 32, "cap": 1300, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.5014256350696087, "run_seconds": 3.247125618159771, "tokens": 8397, "tokens_per_s": 1768.3288127698727, "ms_per_round": 649.4251236319542} exact 32/32
+{"lanes": 32, "cap": 1300, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.5511628743261099, "run_seconds": 3.670409308746457, "tokens": 8992, "tokens_per_s": 1722.0866981692807, "ms_per_round": 734.0818617492914} exact 32/32
+{"lanes": 32, "cap": 1300, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.380245616659522, "run_seconds": 3.7429736498743296, "tokens": 8992, "tokens_per_s": 1755.146428874905, "ms_per_round": 748.5947299748659} exact 32/32
+{"lanes": 32, "cap": 1359, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.4089602883905172, "run_seconds": 3.586571851745248, "tokens": 8677, "tokens_per_s": 1736.9520917073276, "ms_per_round": 717.3143703490496} exact 32/32
+{"lanes": 32, "cap": 1445, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.6558690089732409, "run_seconds": 3.2777722254395485, "tokens": 10672, "tokens_per_s": 2163.1082385077802, "ms_per_round": 655.5544450879097} exact 32/32
+{"lanes": 32, "cap": 1488, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.435748590156436, "run_seconds": 3.563508804887533, "tokens": 12877, "tokens_per_s": 2575.782557778613, "ms_per_round": 712.7017609775066} exact 32/32
+{"lanes": 32, "cap": 1617, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.9749988559633493, "run_seconds": 3.365872371941805, "tokens": 15957, "tokens_per_s": 2987.714797658359, "ms_per_round": 673.174474388361} exact 32/32
+{"lanes": 32, "cap": 1703, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.5669055245816708, "run_seconds": 3.682566948235035, "tokens": 17672, "tokens_per_s": 3366.433501939624, "ms_per_round": 736.513389647007} exact 32/32
+{"lanes": 32, "cap": 1703, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.4017224740236998, "run_seconds": 3.7295207865536213, "tokens": 19072, "tokens_per_s": 3716.8380120521106, "ms_per_round": 745.9041573107243} exact 32/32
+{"lanes": 32, "cap": 1703, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.6224298104643822, "run_seconds": 3.579695327207446, "tokens": 19072, "tokens_per_s": 3666.1940063470925, "ms_per_round": 715.9390654414892} exact 32/32
+{"lanes": 32, "cap": 1856, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.6040292400866747, "run_seconds": 4.3234393782913685, "tokens": 19142, "tokens_per_s": 3229.3717997342856, "ms_per_round": 864.6878756582737} exact 32/32
+{"lanes": 32, "cap": 1856, "rounds": 5, "graph_captures": 1, "setup_seconds": 1.6195682305842638, "run_seconds": 3.4517674390226603, "tokens": 22432, "tokens_per_s": 4423.292296433356, "ms_per_round": 690.353487804532} exact 32/32
+{"lanes": 32, "cap": 2047, "rounds": 9, "graph_captures": 1, "setup_seconds": 1.8451707493513823, "run_seconds": 7.620035484433174, "tokens": 24322, "tokens_per_s": 2569.62177043607, "ms_per_round": 846.6706093814638} exact 32/32
+{"lanes": 32, "cap": 2060, "rounds": 9, "graph_captures": 2, "setup_seconds": 2.020897652953863, "run_seconds": 7.171465948224068, "tokens": 27367, "tokens_per_s": 2977.145072513573, "ms_per_round": 796.8295498026741} exact 32/32
+{"lanes": 32, "cap": 2249, "rounds": 9, "graph_captures": 2, "setup_seconds": 1.8039512913674116, "run_seconds": 7.264614563435316, "tokens": 33247, "tokens_per_s": 3666.1805772069606, "ms_per_round": 807.1793959372574} exact 32/32
+{"lanes": 32, "cap": 2679, "rounds": 13, "graph_captures": 2, "setup_seconds": 2.1728475596755743, "run_seconds": 11.809319825842977, "tokens": 43152, "tokens_per_s": 3086.2168081818913, "ms_per_round": 908.4092173725367} exact 32/32
+{"lanes": 32, "cap": 3864, "rounds": 21, "graph_captures": 2, "setup_seconds": 2.139844322577119, "run_seconds": 21.64842083863914, "tokens": 64222, "tokens_per_s": 2699.734493657226, "ms_per_round": 1030.87718279234} exact 32/32
+Traceback (most recent call last):
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 799, in <module>
+    main()
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 757, in main
+    rep.update(dict(gate=stage_gate, adversarial=stage_adversarial, longrun=stage_longrun,
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 505, in stage_gate
+    rep = run_lanes(a, vm, A, items)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 471, in run_lanes
+    streams = st.run(sync=a.sync)
+              ^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 292, in run
+    self._ensure_graph(sync)
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 187, in _ensure_graph
+    self.step()
+  File "/home/alexlitz/.pyenv/versions/3.12.6/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/spec-05b-everywhere/c4_release/c4_min/spec_qwen05b.py", line 254, in step
+    sc = torch.bmm(self.K[L][g][:, :Tm], qg.reshape(B, m * S, -1).transpose(1, 2))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 524.00 MiB. GPU 0 has a total capacity of 23.55 GiB of which 538.44 MiB is free. Process 1543103 has 610.00 MiB memory in use. Process 2261917 has 4.31 GiB memory in use. Process 3452358 has 7.22 GiB memory in use. Process 3758238 has 7.56 GiB memory in use. Including non-PyTorch memory, this process has 3.30 GiB memory in use. Of the allocated memory 3.02 GiB is allocated by PyTorch, with 1006.04 MiB allocated in private pools (e.g., CUDA Graphs), and 18.93 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

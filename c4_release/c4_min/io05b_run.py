@@ -172,6 +172,70 @@ class LeanEngine:
         return out, bad
 
 
+class SpecLeanEngine(LeanEngine):
+    """LeanEngine with sound greedy speculation (the c4_min/spec_qwen05b.py SpecDecoder rule).
+
+    The prefill and its replay-consistency check are LeanEngine's, unchanged.  Generation then
+    runs speculative rounds: one causal forward over [last emitted token, draft ...]; the emitted
+    tokens are the model's argmaxes up to and including the first one that differs from the
+    draft, cut after the first STOP token (HALT / TOOL_CALL) and at ``limit``.  ``draft`` is any
+    token list position-aligned with the run's emitted stream (normally the I/O reference VM's
+    tokens, I/O tokens included); it decides only how many tokens a forward yields, never which.
+    ``run_io`` passes the run's emitted-token count as ``offset``."""
+
+    wants_offset = True
+
+    def __init__(self, npz, draft, device="cpu", linear="csr", chunk=512, S=140):
+        super().__init__(npz, device=device, linear=linear, chunk=chunk)
+        self.draft = list(draft)
+        self.S = S
+        self.rounds = self.accepted = self.fed = 0
+
+    @classmethod
+    def on(cls, engine, draft, S=140):
+        """a speculative engine sharing ``engine``'s loaded weights"""
+        self = cls.__new__(cls)
+        self.vm, self.chunk, self.draft, self.S = engine.vm, engine.chunk, list(draft), S
+        self.rounds = self.accepted = self.fed = 0
+        return self
+
+    def generate(self, ctx, n_check, limit, offset=0):
+        vm = self.vm
+        vm.reset(1, cap=len(ctx) + limit + self.S + 64)
+        bad = None
+        nxt = None
+        start = len(ctx) - n_check
+        for i in range(0, len(ctx), self.chunk):
+            seg = ctx[i:i + self.chunk]
+            am = vm.forward([seg], all_positions=True)[0]
+            for j, a in enumerate(am):
+                p = i + j
+                if start - 1 <= p < len(ctx) - 1 and bad is None and a != ctx[p + 1]:
+                    bad = p + 1
+            nxt = am[-1]
+        out = [nxt]
+        while len(out) < limit and out[-1] not in STOP:
+            n = offset + len(out)                    # global index of the next emitted token
+            d = self.draft[n:n + min(self.S - 1, limit - len(out) - 1)]
+            T0 = vm.T
+            preds = vm.forward([[out[-1]] + d], all_positions=True)[0]
+            j = 0
+            while j < len(d) and preds[j] == d[j]:
+                j += 1
+            new = list(preds[:j + 1])
+            for k, t in enumerate(new):              # cut after the first STOP token
+                if t in STOP:
+                    new = new[:k + 1]
+                    break
+            new = new[:limit - len(out)]
+            vm.T = T0 + len(new)                     # keep the KV rows of the fed tokens used
+            out += new
+            self.rounds += 1
+            self.accepted += min(j, len(new))
+            self.fed += 1 + len(d)
+        return out, bad
+
+
 class HFEngine:
     def __init__(self, model):
         self.model = model
@@ -233,7 +297,10 @@ def run_io(engine, code, mode, input_tokens, stdin_blocks=None, tool_runner=None
         if compact_every:
             limit = min(limit, compact_every * F)
         limit = min(limit, max_tokens - len(emitted) + 1)
-        gen, bad = engine.generate(ctx, len(ctx_frames) if contiguous else 0, limit)
+        if getattr(engine, "wants_offset", False):
+            gen, bad = engine.generate(ctx, len(ctx_frames) if contiguous else 0, limit, offset=len(emitted))
+        else:
+            gen, bad = engine.generate(ctx, len(ctx_frames) if contiguous else 0, limit)
         prefills += 1
         max_ctx = max(max_ctx, len(ctx) + len(gen))
         if bad is not None:

@@ -1,0 +1,58 @@
+{
+ "mode": "neural",
+ "sets": [
+  "argv"
+ ],
+ "engine": "spec",
+ "device": "cpu",
+ "linear": "csr",
+ "weights": {
+  "sha256": "4e34b6651c0d5e104ccb54b73b67905c01072225dc4b4630eb66a6002e947c2a",
+  "nonzero": 933262
+ },
+ "programs": 1,
+ "passed": 1,
+ "tokens": 23101,
+ "rows": [
+  {
+   "name": "argv_echo",
+   "set": "argv",
+   "mode": "neural",
+   "instructions": 678,
+   "input_rows": 81,
+   "steps": 660,
+   "tokens": 23101,
+   "emitted": 23101,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stdout": "ab;c d;",
+   "stdout_equals_reference": true,
+   "render_equals_stdout": true,
+   "exit": 3,
+   "requests": 0,
+   "reference_requests": 0,
+   "requests_equal": true,
+   "tool_log_equal": null,
+   "prefills": 3,
+   "compactions": 2,
+   "max_context": 14537,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 1146.3,
+   "tokens_per_s": 20.15,
+   "spec": {
+    "S": 140,
+    "rounds": 167,
+    "accepted_draft_tokens": 22932,
+    "fed_tokens": 23099
+   },
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

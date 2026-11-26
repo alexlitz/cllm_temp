@@ -73,6 +73,66 @@ def run_longrun_one(vm, A, V, e, a, policy):
     return row
 
 
+def run_spec_one(vm, A, e, a, policy, prompt, expected, row):
+    """eviction + sound speculation (c4_min/spec_evict_qwen05b.py).  --bench-plain also runs the
+    plain evicting loop (same policy/mode/every) and requires the two streams to be identical;
+    --adversarial also feeds the wrong drafts of spec_qwen05b.corrupt_drafts (each must reproduce
+    the plain evicting stream)."""
+    from c4_min import spec_evict_qwen05b as SE
+    limit = len(expected) + 70
+
+    def one(draft):
+        ev = SE.SpecEvictVM(vm, policy=policy, mode=a.mode, every=a.every, monitor=not a.no_monitor)
+        if a.mutant:
+            mutate(ev, a.mutant)
+        t0 = time.perf_counter()
+        err = None
+        try:
+            out = ev.spec_run(prompt, draft, limit, A.T_HALT, S=a.S)
+        except E.EvictionMonitorError as exc:
+            out, err = [], str(exc)
+        return out, err, time.perf_counter() - t0, ev
+    out, err, dt, ev = one(expected)
+    bad = FQ.first_diff(out, expected) if err is None else len(out)
+    final = {k: ev.live(k) for k in ev.K}
+    live_floats = sum(final[k] * (ev.K[k].shape[2] + ev.V[k].shape[2]) for k in ev.K)
+    full_floats = sum((len(prompt) + len(out)) * (ev.K[k].shape[2] + ev.V[k].shape[2]) for k in ev.K)
+    row.update(spec=dict(S=a.S, rounds=ev.rounds, accepted_draft_tokens=ev.accepted),
+               emitted=len(out), exact=(bad is None and err is None), first_bad_token=bad, monitor_error=err,
+               seconds=dt, tokens_per_s=len(out) / dt if dt else None, evictions=ev.stats['evictions'],
+               dropped=ev.stats['dropped'], monitor_checks=ev.stats['monitor_checks'],
+               cache_floats_live=int(live_floats), cache_floats_plain=int(full_floats))
+    plain = None
+    if a.bench_plain or a.adversarial:
+        pv = E.EvictVM(vm, policy=policy, mode=a.mode, every=a.every, monitor=not a.no_monitor)
+        if a.mutant:
+            mutate(pv, a.mutant)
+        t0 = time.perf_counter()
+        perr = None
+        try:
+            plain = pv.run(prompt, limit, A.T_HALT)
+        except E.EvictionMonitorError as exc:
+            plain, perr = None, str(exc)
+        tp = time.perf_counter() - t0
+        row['plain'] = dict(seconds=tp, tokens_per_s=(len(plain) / tp) if plain else None, monitor_error=perr,
+                            evictions=pv.stats['evictions'], dropped=pv.stats['dropped'],
+                            spec_equals_plain=(plain == out) if plain is not None else (err is not None),
+                            speedup=tp / dt if dt else None)
+        row['exact'] = row['exact'] and row['plain']['spec_equals_plain']
+    if a.adversarial:
+        from c4_min import spec_qwen05b as SQ
+        adv = {}
+        w = dict(expected=expected)
+        for name, (d, _bad_at) in SQ.corrupt_drafts(A, w).items():
+            o2, e2, t2, ev2 = one(d)
+            adv[name] = dict(output_equals_plain=(o2 == plain) if plain is not None else (e2 is not None),
+                             monitor_error=e2, accepted_draft_tokens=ev2.accepted, rounds=ev2.rounds,
+                             seconds=t2)
+        row['adversarial'] = adv
+        row['exact'] = row['exact'] and all(v['output_equals_plain'] for v in adv.values())
+    return row
+
+
 def run_one(vm, A, V, e, a, policy):
     if a.longrun:
         return run_longrun_one(vm, A, V, e, a, policy)
@@ -84,6 +144,8 @@ def run_one(vm, A, V, e, a, policy):
         return row
     if a.no_run:
         return row
+    if a.spec:
+        return run_spec_one(vm, A, e, a, policy, prompt, expected, row)
     ev = E.EvictVM(vm, policy=policy, mode=a.mode, every=a.every, monitor=not a.no_monitor,
                    log_sizes=True)
     if a.mutant:
@@ -156,10 +218,16 @@ def main():
     ap.add_argument('--compact-tokens', type=int, default=9000)
     ap.add_argument('--compact-every', type=int, default=0)
     ap.add_argument('--min-total', type=int, default=0, help='only programs with prompt+trace > this')
+    ap.add_argument('--npz', type=Path, default=FQ.NPZ, help='sparse export (policy must be built for it)')
+    ap.add_argument('--spec', action='store_true', help='compose with sound speculation (spec_evict_qwen05b)')
+    ap.add_argument('--S', type=int, default=140)
+    ap.add_argument('--bench-plain', action='store_true', help='--spec: also run the plain evicting loop')
+    ap.add_argument('--adversarial', action='store_true', help='--spec: also run 7 wrong drafts')
+    ap.add_argument('--linear', default=None, choices=[None, 'csr', 'dense'])
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     A, V = FQ.load_A()
-    vm = FQ.LeanVM(device=a.device)
+    vm = FQ.LeanVM(npz=a.npz, device=a.device, linear=a.linear or ('dense' if a.device.startswith('cuda') else 'csr'))
     ents = []
     if a.set:
         ents = FQ.entries_for(V, a.set, A)
@@ -179,7 +247,8 @@ def main():
                 keep.append(e)
         ents = keep
     ents = ents[a.shard[0]::a.shard[1]]
-    rep = dict(config=dict(mode=a.mode, every=a.every, policy=str(a.policy), mutant=a.mutant,
+    rep = dict(config=dict(mode=a.mode, every=a.every, policy=str(a.policy), mutant=a.mutant, spec=a.spec, S=a.S,
+                           npz=str(a.npz),
                            bitcheck=a.bitcheck, monitor=not a.no_monitor, device=a.device, threads=a.threads,
                            shard=a.shard),
                weights=vm.info, rows=[])

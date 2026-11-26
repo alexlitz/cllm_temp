@@ -1,0 +1,5 @@
+{"done": 4, "exact": 4, "seconds": 51}
+{"done": 8, "exact": 8, "seconds": 117}
+{"done": 12, "exact": 12, "seconds": 277}
+{"done": 16, "exact": 16, "seconds": 710}
+{"stage": "lanes", "device": "cuda:0", "linear": "dense", "graph": true, "batch": 4, "shard": [0, 1], "spec": true, "S": 140, "rowblock": 0, "npz": "/home/alexlitz/c4_runs/v3_memhead/io05b_v3b/llmvm_qwen05b_io_neural.sparse.npz", "weights": {"sha256": "cffb94054a880472e5a82a4179ed2a2304205882acf13196371e129b656e0249", "nonzero": 935903}, "programs": 16, "exact": 16, "all_ok": 16, "tokens": 300071, "seconds": 710.1960692740977, "not_exact": []}
