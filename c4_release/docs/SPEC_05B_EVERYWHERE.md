@@ -134,7 +134,34 @@ only routes tokens (input sections, re-prefill, tool calls). Every row compares 
 reference, stdout with the reference and with gcc, the request/tool-call sequence with the
 reference's, and the replay-consistency check after each re-prefill.
 
-IOTABLE
+**1,096 corpus with I/O on** (input section `[T_IEOF]`, I/O neural build; every token vs the I/O
+reference, stdout empty, no I/O token emitted; GPU lanes, CUDA graph, no rowblock):
+
+| part | v2 I/O `c188dc7f` | v3 I/O `cffb9405` | v3+v4b I/O `4e34b665` (new) |
+|---|---|---|---|
+| trace ≤ 13,651 tokens (1,072 programs), 16 lanes, spec | **1,072/1,072**, 1,488,957 tokens, 2,795 s (incl. waits for GPU memory) | 1,024/1,024 exact when the run was stopped by a 30-min wait for GPU memory (other jobs); rerun pending | **1,072/1,072**, 1,488,957 tokens, 2,693 s (incl. waits for GPU memory) |
+| the 16 longest ≤ 32,768 (13,651–32,094 tokens, incl. the 6 rec_fib), 4 lanes, spec, **no compaction** (v2: B=1 with compaction, the age limit) | **16/16 with compaction**, 300,071 tokens, 26 compactions, 677 s | **16/16**, 300,071 tokens, 710 s | **16/16**, 300,071 tokens, 566 s |
+| beyond the window (8), compaction, spec | not finished at hand-back (stopped); IO_05B has them 8/8 exact with plain compaction on CPU | not run | not run |
+| plain baseline (IO_05B, same v2 I/O build, 16 lanes, graph, recorded 2026-11-25) | 1,056/1,056 in 5,016 s (log stops there: the process then waited on GPU memory) | — | — |
+| spec, same 1,056 programs, first (killed) run's progress log | **1,056/1,056 in 553 s (9.1× the recorded plain run)**; 1,072/1,072 at 692 s | — | — |
+
+So v3 and v3+v4b I/O builds run the 1,088 window-fitting corpus programs uncompacted (v3+v4b
+1,088/1,088 here); v2 I/O needs compaction for the 6 rec_fib programs, like the v2 base.
+
+**I/O C programs** (every token vs the reference, stdout vs reference and gcc, replay check):
+
+| set | where | v2 I/O | v3 I/O | v3+v4b I/O |
+|---|---|---|---|---|
+| asm battery (5), spec == plain in-process | CPU | **5/5**, 5/5 == plain | **5/5**, 5/5 | **5/5**, 5/5 |
+| neural print (hello, print_ints, print_chars, print_loop_sum, **print_widths**, print_strings) | GPU, spec | **6/6**, 612,856 tokens; hello 91 s, print_ints 1,216 s, print_widths 2,624 s (246,156 tokens, 41 compactions; IO_05B had not finished this program), 94–241 tok/s | — | not run |
+| neural stdin (echo, upper, read_buffer, sum_numbers, count_lines, interactive) | GPU, spec | **6/6**, 384,656 tokens (interactive: 2 READ requests answered mid-run), 135–642 s per program | — | not run |
+| tool_cat_file, tool_stdin | — | **not re-run under speculation** (GPU run stopped to free the GPU for the v3+v4b corpus) | — | — |
+| tool_hello + tool_missing, spec == plain in-process | CPU | **2/2**, == plain, 1.22–1.30× | **2/2**, 1.12–1.80× | **2/2**, 1.11–1.86× |
+| hello, spec == plain in-process | CPU | **1/1**, == plain, 0.91× | **1/1**, 0.84× | **1/1**, 0.81× |
+| argv (neural + tool) | CPU, spec (proof queue) | **2/2** (1,076 s / 696 s) | **2/2** | **2/2** |
+
+Recorded plain runs on the same v2 I/O build (IO_05B, CPU): hello 1,370 s, print_ints 12,024 s,
+print_chars 4,527 s, print_loop_sum 6,165 s, print_strings 4,367 s; argv neural 1,672 s, tool 1,077 s.
 
 **I/O-protocol adversarial drafts** (`io05b_gate --adversarial`; each output must equal the plain
 lean loop's): `io_wrong_byte` (the first output byte +1), `io_no_think_end` (the first `</think>`
@@ -271,7 +298,8 @@ different days are not meaningful.
 | KV eviction, `loop_sum:37` (31K positions) | v2 / v3 | CPU | evicting loop 25.1 / 25.7 tok/s | **51.0 / 48.7 tok/s** | == plain |
 | I/O asm battery (5 programs, ≤ 430 positions) | all three I/O builds | CPU | (in-process plain run) | 500–1,360 tok/s per program | 5/5 == plain each |
 | I/O C programs (tool_hello, tool_missing, hello, argv) | all three I/O builds | CPU | plain 14.9–32.7 tok/s | 17–61 tok/s (**0.8–1.9×**) | all == plain / reference |
-IOWX
+| I/O C programs, GPU (print 6 + stdin 6, 997,512 tokens) | v2 I/O | GPU | no GPU plain run; recorded CPU plain on the same build (IO_05B): 12–17 tok/s, e.g. print_ints 12,024 s | **94–303 tok/s**, e.g. print_ints 1,216 s | 12/12 == reference, stdout == gcc |
+| 1,096 corpus with I/O (lanes) | v2 / v3+v4b I/O | GPU | recorded plain, v2 I/O: 1,056 in 5,016 s | **1,072/1,072 lanes + 16/16 longest, each build** | every token == I/O reference |
 
 ## 9. Proposed FEATURE_MATRIX / STATUS_MAP text (not applied)
 

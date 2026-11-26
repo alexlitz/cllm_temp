@@ -1,0 +1,5 @@
+{"lanes": 4, "cap": 11139, "rounds": 73, "graph_captures": 4, "setup_seconds": 1.3186781965196133, "run_seconds": 71.47335021011531, "tokens": 38119, "tokens_per_s": 523.6699791776305, "ms_per_round": 979.0869891796618} exact 4/4
+{"lanes": 4, "cap": 11564, "rounds": 77, "graph_captures": 4, "setup_seconds": 0.38051784224808216, "run_seconds": 78.21931922063231, "tokens": 40149, "tokens_per_s": 510.8025856068955, "ms_per_round": 1015.8353145536664} exact 4/4
+{"lanes": 4, "cap": 12013, "rounds": 77, "graph_captures": 4, "setup_seconds": 0.43212736770510674, "run_seconds": 80.10208656080067, "tokens": 41829, "tokens_per_s": 519.3941550995169, "ms_per_round": 1040.2868384519568} exact 4/4
+{"lanes": 4, "cap": 13764, "rounds": 93, "graph_captures": 4, "setup_seconds": 0.3570298422127962, "run_seconds": 112.35877560637891, "tokens": 47324, "tokens_per_s": 419.85238726421466, "ms_per_round": 1208.1588774879453} exact 4/4
+{"lanes": 4, "cap": 15373, "rounds": 101, "graph_captures": 4, "setup_seconds": 0.37538450211286545, "run_seconds": 131.25155977904797, "tokens": 53624, "tokens_per_s": 407.3937923033207, "ms_per_round": 1299.52039385196} exact 4/4

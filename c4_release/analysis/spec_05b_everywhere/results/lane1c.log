@@ -3,3 +3,11 @@ rc=1 2026-11-25T18:24:47-05:00 io_v3_c1096_lanes_spec_b16_le13651
 === 2026-11-25T18:24:47-05:00 io_v3_c1096_lanes_spec_b4_gt13651 (try 1)
 rc=0 2026-11-25T18:36:50-05:00 io_v3_c1096_lanes_spec_b4_gt13651
 === 2026-11-25T18:36:50-05:00 io_v3v4b_c1096_lanes_spec_b16_le13651 (try 1)
+rc=0 2026-11-25T19:22:00-05:00 io_v3v4b_c1096_lanes_spec_b16_le13651
+=== 2026-11-25T19:22:00-05:00 io_v3v4b_c1096_lanes_spec_b4_gt13651 (try 1)
+rc=0 2026-11-25T19:31:38-05:00 io_v3v4b_c1096_lanes_spec_b4_gt13651
+=== 2026-11-25T19:31:38-05:00 io_v2_c1096_lanes_spec_b16_le13651 (try 1)
+rc=0 2026-11-25T20:18:23-05:00 io_v2_c1096_lanes_spec_b16_le13651
+=== 2026-11-25T20:18:23-05:00 io_v2_c1096_longest16_spec_compaction_gpu (try 1)
+rc=0 2026-11-25T20:29:45-05:00 io_v2_c1096_longest16_spec_compaction_gpu
+=== 2026-11-25T20:29:45-05:00 io_v2_c1096_long_spec_gpu (try 1)

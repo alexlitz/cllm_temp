@@ -61,3 +61,8 @@
 {"done": 976, "exact": 976, "seconds": 131}
 {"done": 992, "exact": 992, "seconds": 149}
 {"done": 1008, "exact": 1008, "seconds": 506}
+{"done": 1024, "exact": 1024, "seconds": 2427}
+{"done": 1040, "exact": 1040, "seconds": 2625}
+{"done": 1056, "exact": 1056, "seconds": 2647}
+{"done": 1072, "exact": 1072, "seconds": 2693}
+{"stage": "lanes", "device": "cuda:0", "linear": "dense", "graph": true, "batch": 16, "shard": [0, 1], "spec": true, "S": 140, "rowblock": 0, "npz": "/home/alexlitz/c4_runs/spec05b_everywhere/io05b_v3v4b/llmvm_qwen05b_io_neural.sparse.npz", "weights": {"sha256": "4e34b6651c0d5e104ccb54b73b67905c01072225dc4b4630eb66a6002e947c2a", "nonzero": 933262}, "programs": 1072, "exact": 1072, "all_ok": 1072, "tokens": 1488957, "seconds": 2692.752841113135, "not_exact": []}
