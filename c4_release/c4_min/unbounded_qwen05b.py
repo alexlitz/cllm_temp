@@ -88,6 +88,7 @@ class BoundedVM:
         self.record = None
         self.rebase_above = 0        # rebase when a frame ends above this position (0 = never)
         self.rebase_to = 0
+        self.blocks = None           # I/O: stdin blocks answering READ requests (mid-run input)
         self.bos_early = False      # option: evict BOS (and the policy's prompt rows) right after the prefill
 
     # ------------------------------------------------------------------ state
@@ -104,6 +105,12 @@ class BoundedVM:
         self.latest = {}                            # byte address -> row id of its latest key
         self.key_addr = {}                          # registered key row -> byte address
         self.input_start = self.seed0
+        self.row_pos = []                           # absolute (un-rebased) position of every row id
+        self.appends = []                           # (generated rows before it, first row id, count)
+        self.n_extra = 0
+        self.input_rows = []
+        self.n_input = 0
+        self.pending_pos = None
         self._register_input_rows(prompt)
         self.dead_keys = set()
         self.frames_done = 0
@@ -132,9 +139,66 @@ class BoundedVM:
                 raise ValueError(t)
             self.latest[a] = start + i
             self.key_addr[start + i] = a
+            self.input_rows.append(start + i)
+        self.n_input = len(self.input_rows)
 
     def position(self, t):
-        return t + (self.jump if t >= self.seed0 else 0) - self.base
+        if t < len(getattr(self, 'row_pos', ())):
+            return self.row_pos[t] - self.base
+        return t - getattr(self, 'n_extra', 0) + (self.jump if t >= self.seed0 else 0) - self.base
+
+    def _gen_index(self, t):
+        """generated-row index of row t (appended input rows excluded)."""
+        return t - self.P - sum(c for _gb, r0, c in self.appends if r0 < t)
+
+    def _frame_row0(self, f):
+        g0 = (f - 1) * FRAME
+        return self.P + g0 + sum(c for gb, _r0, c in self.appends if gb <= g0)
+
+    def _maybe_answer(self, out):
+        """neural-mode READ request: the frame's END is T_TOOL_CALL (emitted, not yet fed).  The host
+        appends the next stdin block (or [T_IEOF]) as input rows, then the END row is fed."""
+        io = getattr(self, 'io', None)
+        if io is None or self.blocks is None or out[-1] != io.T_TOOL_CALL:
+            return
+        if getattr(self, '_answered', None) == len(out):
+            return
+        self._answered = len(out)
+        self.append_input(self.blocks.pop(0) if self.blocks else [io.T_IEOF])
+        self.requests = getattr(self, 'requests', 0) + 1
+
+    def append_input(self, tokens):
+        """Mid-run input (neural READ request / tool result): the rows go where a re-prefill would
+        have put them -- positions input_start + n_input + j, i.e. the end of the input section --
+        without re-prefilling anything.  Attention is causal by POSITION, so they see the program and
+        the earlier input rows and none of the frames.  They become store keys (index n_input + j)
+        and stay cached in L0 g0 for the input counter."""
+        io = self.io
+        t0 = len(self.tokens)
+        g = len(self.tokens) - self.P - self.n_extra
+        pos = [self.input_start + self.n_input + j for j in range(len(tokens))]
+        self.pending_pos = pos
+        self.forward(list(tokens))
+        self.pending_pos = None
+        for j, t in enumerate(tokens):
+            i = self.n_input + j
+            if io.T_IB0 <= t < io.T_IB0 + 256:
+                a = io.IN_BASE + i
+            elif io.T_IS0 <= t < io.T_IS0 + 256:
+                a = io.STDIN_BASE + i
+            else:
+                a = io.FLAG_BASE + i
+            old = self.latest.get(a)
+            if old is not None:
+                self.dead_keys.add(old)
+            self.latest[a] = t0 + j
+            self.key_addr[t0 + j] = a
+            self.input_rows.append(t0 + j)
+        self.n_input += len(tokens)
+        self.appends.append((g, t0, len(tokens)))
+        self.n_extra += len(tokens)
+        if self.evict_on:
+            self.evict()
 
     def rebase(self, delta):
         """Shift the position origin by `delta`: every cached key is re-rotated from its stored
@@ -150,7 +214,7 @@ class BoundedVM:
                 c = self.caches[L][g]
                 if c.n == 0:
                     continue
-                pos = torch.tensor([float(self.position(int(t))) for t in c.rows[:c.n]], dtype=torch.float32,
+                pos = torch.tensor([float(self.row_pos[int(t)] - self.base) for t in c.rows[:c.n]], dtype=torch.float32,
                                    device=vm.device)
                 fr = pos[:, None] * vm.inv_freq[None, :]
                 emb = torch.cat((fr, fr), dim=-1)
@@ -173,8 +237,13 @@ class BoundedVM:
         S = len(ids)
         rows = np.arange(t0, t0 + S)
         x = vm.embed([ids])                                             # [S, D]
-        pos = torch.tensor([float(self.position(int(t))) for t in rows], dtype=torch.float32,
-                           device=vm.device)
+        if self.pending_pos is not None:
+            abspos = list(self.pending_pos)
+        else:
+            abspos = [self.position(int(t)) + self.base for t in rows]
+        self.row_pos.extend(abspos)
+        qpos = np.asarray(abspos, dtype=np.int64)
+        pos = torch.tensor([float(p - self.base) for p in abspos], dtype=torch.float32, device=vm.device)
         freqs = pos[:, None] * vm.inv_freq[None, :]
         emb = torch.cat((freqs, freqs), dim=-1)
         cos, sin = emb.cos().to(vm.dtype), emb.sin().to(vm.dtype)
@@ -207,7 +276,9 @@ class BoundedVM:
                     qg = q.index_select(0, members).index_select(-1, kd) * vm.sf          # [m,S,nk]
                     sc = torch.matmul(qg.reshape(m * S, -1), Kg.t())                    # [m*S, n]
                     if S > 1:
-                        hidden = torch.from_numpy(c.rows[:c.n][None, :] > rows[:, None]).to(vm.device)
+                        cp = np.asarray(self.row_pos, dtype=np.int64)[c.rows[:c.n]]
+                        hidden = torch.from_numpy((cp[None, :] > qpos[:, None]) |
+                                                  ((cp[None, :] == qpos[:, None]) & (c.rows[:c.n][None, :] > rows[:, None]))).to(vm.device)
                         sc = sc.view(m, S, -1).masked_fill(hidden[None], float('-inf')).view(m * S, -1)
                     w = torch.softmax(sc, dim=-1)
                     if self.record is not None:
@@ -229,7 +300,7 @@ class BoundedVM:
     # --------------------------------------------------------------- eviction
     def _frame_tokens(self, f):
         """tokens of generated frame f (1-based); generated frame 1 starts right after the prompt."""
-        s = self.P + (f - 1) * FRAME
+        s = self._frame_row0(f)
         return self.tokens[s:s + FRAME]
 
     def _prev_pc(self, f):
@@ -244,7 +315,7 @@ class BoundedVM:
         op = self.code[self._prev_pc(f) & 0xFFFF].op if (self._prev_pc(f) & 0xFFFF) < len(self.code) else None
         width = 1 if op == isa.SC else 4
         addr = sum((tok[self.A.O_A0 + j] - self.A.VBASE) << (8 * j) for j in range(4))
-        base = self.P + (f - 1) * FRAME
+        base = self._frame_row0(f)
         for k in range(width):
             a = (addr + k) & 0xFFFFFFFF
             old = self.latest.get(a)
@@ -258,6 +329,9 @@ class BoundedVM:
         late=True: the state of a long run (every prompt row older than the tail); used once by the
         jump emulation before the seed frame is prefilled."""
         now = len(self.tokens) - 1 + (10 ** 12 if late else 0)
+        nowpos = (self.row_pos[-1] if self.row_pos else 0) + (10 ** 12 if late else 0)
+        rp = np.asarray(self.row_pos, dtype=np.int64)
+        inrows = np.asarray(self.input_rows, dtype=np.int64)
         live = np.fromiter(self.latest.values(), dtype=np.int64) if self.latest else np.zeros(0, np.int64)
         dropped = 0
         for L in range(NL):
@@ -266,7 +340,7 @@ class BoundedVM:
                 if c.n == 0:
                     continue
                 r = c.rows[:c.n]
-                keep = now - r <= self.w_tail
+                keep = (nowpos - rp[r] <= self.w_tail) & ~np.isin(r, inrows[inrows >= self.seed0])
                 if not self.bos_early and now <= self.P + 2 * FRAME:   # BOS parks prompt rows / frames 1-2
                     keep |= r == 0
                 if (L, g) == (9, 0):
@@ -275,8 +349,10 @@ class BoundedVM:
                     keep |= (r >= 1) & (r <= N_ANCHORS)
                 elif L == 2:
                     keep |= np.isin(r, self.entry_rows)
-                elif (L, g) == (0, 0) and getattr(self, 'in_prefill', False):
-                    keep |= (r >= self.input_start) & (r < self.seed0)      # the I/O input counter
+                elif (L, g) == (0, 0) and (getattr(self, 'in_prefill', False) or getattr(self, 'keep_input_rows', False)):
+                    keep |= np.isin(r, inrows)                              # the I/O input counter
+                    if getattr(self, 'keep_input_rows', False):
+                        keep |= r == 0                                      # BOS is in the counter's class
                 elif (L, g) == (22, 1):
                     # a superseded store key goes even inside the tail; the latest key of every byte stays
                     keep = (keep & ~np.isin(r, self._dead_array())) | np.isin(r, live)
@@ -290,6 +366,7 @@ class BoundedVM:
                 if c.n and c.rows[c.n - 1] >= n_rows:
                     c.keep(c.rows < n_rows)
         del self.tokens[n_rows:]
+        del self.row_pos[n_rows:]
 
     def _frame_op(self, f):
         pc = self._prev_pc(f) & 0xFFFF
@@ -309,7 +386,7 @@ class BoundedVM:
         width = 1 if op == isa.SC else 4
         prev = self._frame_tokens(f - 1) if f > 1 else self.tokens[self.seed0 + 1:self.seed0 + 1 + FRAME]
         stk = sum((prev[self.A.OFF['STK'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
-        base = self.P + (f - 1) * FRAME
+        base = self._frame_row0(f)
         for k in range(width):
             a = (stk + k) & 0xFFFFFFFF
             old = self.latest.get(a)
@@ -342,7 +419,7 @@ class BoundedVM:
         self.key_addr = {r: a for r, a in self.key_addr.items() if r in cached or r >= len(self.tokens) - FRAME}
 
     def _after_row(self, t, log_every):
-        g = t - self.P
+        g = self._gen_index(t)
         if g >= 0 and self.evict_on and self._early_point(g):
             self._account_early(g // FRAME + 1)
         if g >= 0 and g % FRAME == FRAME - 1:
@@ -398,6 +475,7 @@ class BoundedVM:
         self.reset(prompt, code)
         out = self._prefill(prompt)
         while len(out) < max_new and out[-1] != halt:
+            self._maybe_answer(out)
             t = len(self.tokens)                      # index of the row we are about to add
             out.append(self.forward([out[-1]]))
             self._after_row(t, log_every)
@@ -412,8 +490,9 @@ class BoundedVM:
         out = self._prefill(prompt)
         self.rounds = 0
         while len(out) < max_new and out[-1] != halt:
+            self._maybe_answer(out)
             t = len(self.tokens)
-            g = t - self.P
+            g = self._gen_index(t)
             k = min(FRAME - (g % FRAME), max_new - len(out))
             for kk in range(1, k + 1):                # stop at an SI/SC early-key eviction point
                 if self._early_point(g + kk - 1):
@@ -421,6 +500,10 @@ class BoundedVM:
                     break
             i0 = len(out)
             inputs = [out[-1]] + [draft[i] if i < len(draft) else 0 for i in range(i0, i0 + k - 1)]
+            io = getattr(self, 'io', None)
+            if io is not None and self.blocks is not None and io.T_TOOL_CALL in inputs[1:]:
+                k = inputs[1:].index(io.T_TOOL_CALL) + 1      # never feed a request END before it is answered
+                inputs = inputs[:k]
             ys = self.forward(inputs, all_positions=True)
             self.rounds += 1
             j = 0

@@ -67,7 +67,7 @@ int __lib_close(int fd) { return 0 - 1; }
 
 //@sec printf
 // ---- printf ---------------------------------------------------------------------------
-// %[-0][width][.prec][l|h]{d,i,u,x,X,c,s,%}.  Digits use the VM's unsigned DIV/MOD; the digit
+// %[-0][width][.prec][l|h]{d,i,u,x,X,c,s,%}.  Digits are signed-safe (unsigned or signed DIV/MOD); the digit
 // buffer is a fixed scratch address (no arrays in c4).  Literal runs take a short loop.
 int __pf_pad(int c, int n) { int k; k = n; while (k > 0) { __c4_prtf(c); k = k - 1; } if (n > 0) return n; return 0; }
 
@@ -77,7 +77,10 @@ int __pf_num(int v, int base, int alpha, int sign, int fl, int width, int prec) 
     buf = (char *)0xD00000;
     len = 0;
     while (v) {
-        d = v % base; v = v / base;
+        // a word >= 2^31 is negative under signed DIV/MOD: take one digit as an unsigned step,
+        // floor(v / base) = floor((v >> 1 & INT_MAX) / (base / 2)); identical on unsigned builds
+        if (v < 0) { t = ((v >> 1) & 2147483647) / (base >> 1); d = v - t * base; v = t; }
+        else { d = v % base; v = v / base; }
         if (d < 10) *(buf + len) = d + 48; else *(buf + len) = d + alpha;
         len = len + 1;
     }
@@ -158,7 +161,7 @@ int __pf_u(int v, int base, int alpha) {
     char *buf; int len; int d; int t;
     buf = (char *)0xD00000;
     len = 0;
-    while (v) { d = v % base; v = v / base; if (d < 10) *(buf + len) = d + 48; else *(buf + len) = d + alpha; len = len + 1; }
+    while (v) { if (v < 0) { t = ((v >> 1) & 2147483647) / (base >> 1); d = v - t * base; v = t; } else { d = v % base; v = v / base; } if (d < 10) *(buf + len) = d + 48; else *(buf + len) = d + alpha; len = len + 1; }
     if (len == 0) { __c4_prtf(48); return 1; }
     t = len;
     while (len) { len = len - 1; __c4_prtf(*(buf + len)); }

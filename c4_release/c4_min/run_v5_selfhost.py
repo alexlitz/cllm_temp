@@ -25,6 +25,7 @@ def main():
     ap.add_argument('--src', default='oneliner')
     ap.add_argument('--threads', type=int, default=1)
     ap.add_argument('--chunk', type=int, default=1024)
+    ap.add_argument('--blocks', type=int, default=1, help='stdin deliveries; >1 = READ requests answered by appending input rows')
     ap.add_argument('--max-steps', type=int, default=2_000_000)
     ap.add_argument('--log-every', type=int, default=2000)
     ap.add_argument('--output', type=Path, required=True)
@@ -37,7 +38,7 @@ def main():
     from c4_min import run_selfhost_05b_levels as SL
     EP = IO.EP
     src, want_exit = SL.SRCS[a.src]
-    lk, inp, rest = SL.compiler_inputs(src, 1)
+    lk, inp, rest = SL.compiler_inputs(src, a.blocks)
     code = lk['code']
     exp = SL.Expected(code, inp, rest, a.max_steps)
     exp._fill(10 ** 9)
@@ -52,6 +53,8 @@ def main():
     fr = meta.get('fetch_readout') or {}
     b.readout_group = (int(fr.get('layer', 1)), int(fr.get('kv_group', 0)))
     b.prefill_chunk = a.chunk
+    b.blocks = [list(x) for x in rest] if a.blocks > 1 else None
+    b.keep_input_rows = a.blocks > 1
     b.progress = True
     t0 = time.perf_counter()
     got = b.run_spec(prompt, code, expected, len(expected) + 70, EP.T_HALT, log_every=a.log_every)
@@ -68,7 +71,7 @@ def main():
     rep = dict(src=a.src, npz=a.npz, weights=vm.info['state_dict_sha256'], instructions=len(code),
                input_rows=len(inp), prompt_tokens=len(prompt), tokens=len(expected), emitted=len(got),
                steps=exp.steps, exact=bad is None, first_bad=bad, stdout_equals_reference=out == SL.stdout_of(expected),
-               listing=listing, max_cached_rows=b.max_cached, live_bytes=len(b.latest),
+               listing=listing, max_cached_rows=b.max_cached, live_bytes=len(b.latest), blocks=a.blocks, requests=getattr(b, 'requests', 0),
                timeline=b.timeline, seconds=round(dt, 1), tok_s=round(len(got) / max(dt, 1e-9), 1))
     print(json.dumps({k: v for k, v in rep.items() if k != 'timeline'}), flush=True)
     a.output.parent.mkdir(parents=True, exist_ok=True)
