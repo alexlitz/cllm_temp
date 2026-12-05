@@ -89,6 +89,8 @@ class BoundedVM:
         self.rebase_above = 0        # rebase when a frame ends above this position (0 = never)
         self.rebase_to = 0
         self.blocks = None           # I/O: stdin blocks answering READ requests (mid-run input)
+        self.tool_runner = None      # I/O tool mode: io05b_run.ToolRunner answering T_TOOL_CALL frames
+        self.relative = None         # delivery-relative input (None: io05b_oracle.RELATIVE_DEFAULT)
         self.bos_early = False      # option: evict BOS (and the policy's prompt rows) right after the prefill
 
     # ------------------------------------------------------------------ state
@@ -111,6 +113,10 @@ class BoundedVM:
         self.input_rows = []
         self.n_input = 0
         self.pending_pos = None
+        self.tmem = {}                              # token memory: what the model's own tokens wrote
+        self.deliveries = 0
+        self.input_total = 0
+        self.seed_gap = 0
         self._register_input_rows(prompt)
         self.dead_keys = set()
         self.frames_done = 0
@@ -128,24 +134,47 @@ class BoundedVM:
             return
         start = 1 + N_ANCHORS + 8 * len(self.code)
         self.input_start = start
-        for i, t in enumerate(prompt[start:self.seed0]):
-            if io.T_IB0 <= t < io.T_IB0 + 256:
-                a = io.IN_BASE + i
-            elif io.T_IS0 <= t < io.T_IS0 + 256:
-                a = io.STDIN_BASE + i
-            elif t in (io.T_IE, io.T_IEOF):
-                a = io.FLAG_BASE + i
-            else:
-                raise ValueError(t)
+        section = prompt[start:self.seed0]
+        for i, t in enumerate(section):
+            a = self._input_addr(t, i)
             self.latest[a] = start + i
             self.key_addr[start + i] = a
             self.input_rows.append(start + i)
+            self.tmem[a] = self._input_byte(t)
         self.n_input = len(self.input_rows)
+        from . import io05b_oracle as _O
+        if self.relative is None:
+            self.relative = _O.RELATIVE_DEFAULT
+        self.dlen = _O.data_rows(section)
+        self.delivery = [start + i for i in range(self.dlen, len(section))]     # rows of the current delivery
+        if self.relative:
+            # every delivery lies at rows DLEN.. of the input section, i.e. at positions input_start + DLEN + j
+            # (exactly where that delivery would sit in a prompt that carried it); the seed frame and every
+            # later row are moved behind the whole N_MAX-row window.
+            self.seed_gap = max(0, start + io.N_MAX - self.seed0)
+
+    def _input_addr(self, t, i):
+        io = self.io
+        if io.T_IB0 <= t < io.T_IB0 + 256:
+            return io.IN_BASE + i
+        if io.T_IS0 <= t < io.T_IS0 + 256:
+            return io.STDIN_BASE + i
+        if t in (io.T_IE, io.T_IEOF):
+            return io.FLAG_BASE + i
+        raise ValueError(t)
+
+    def _input_byte(self, t):
+        io = self.io
+        if io.T_IB0 <= t < io.T_IB0 + 256:
+            return t - io.T_IB0
+        if io.T_IS0 <= t < io.T_IS0 + 256:
+            return t - io.T_IS0
+        return io.FLAG_IE if t == io.T_IE else io.FLAG_EOF
 
     def position(self, t):
         if t < len(getattr(self, 'row_pos', ())):
             return self.row_pos[t] - self.base
-        return t - getattr(self, 'n_extra', 0) + (self.jump if t >= self.seed0 else 0) - self.base
+        return t - getattr(self, 'n_extra', 0) + (self.jump + getattr(self, 'seed_gap', 0) if t >= self.seed0 else 0) - self.base
 
     def _gen_index(self, t):
         """generated-row index of row t (appended input rows excluded)."""
@@ -159,13 +188,24 @@ class BoundedVM:
         """neural-mode READ request: the frame's END is T_TOOL_CALL (emitted, not yet fed).  The host
         appends the next stdin block (or [T_IEOF]) as input rows, then the END row is fed."""
         io = getattr(self, 'io', None)
-        if io is None or self.blocks is None or out[-1] != io.T_TOOL_CALL:
+        if io is None or not self._answering() or out[-1] != io.T_TOOL_CALL:
             return
         if getattr(self, '_answered', None) == len(out):
             return
         self._answered = len(out)
-        self.append_input(self.blocks.pop(0) if self.blocks else [io.T_IEOF])
+        if self.tool_runner is not None:
+            f = self.frames_done + 1                    # the request frame (END not fed yet)
+            pc = self._prev_pc(f) & 0xFFFF
+            ins = self.code[pc]
+            s0 = self._frame_row0(f)
+            sp = sum((self.tokens[s0 + self.A.OFF['SP'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
+            self.append_input(self.tool_runner.handle(ins.op, ins.imm, sp, self.tmem))
+        else:
+            self.append_input(self.blocks.pop(0) if self.blocks else [io.T_IEOF])
         self.requests = getattr(self, 'requests', 0) + 1
+
+    def _answering(self):
+        return self.blocks is not None or self.tool_runner is not None
 
     def append_input(self, tokens):
         """Mid-run input (neural READ request / tool result): the rows go where a re-prefill would
@@ -176,25 +216,42 @@ class BoundedVM:
         io = self.io
         t0 = len(self.tokens)
         g = len(self.tokens) - self.P - self.n_extra
-        pos = [self.input_start + self.n_input + j for j in range(len(tokens))]
+        if self.relative:
+            # the new delivery replaces the previous one: its rows leave the input counter's group and the
+            # latest-writer map (their keys go from the memory CAM), then the new rows take rows DLEN..
+            assert self.dlen + len(tokens) <= io.N_MAX, ('delivery beyond the input bank', self.dlen, len(tokens))
+            gone = set(self.delivery)
+            for r in self.delivery:
+                a = self.key_addr.get(r)
+                if a is not None and self.latest.get(a) == r:
+                    del self.latest[a]
+                    self.tmem.pop(a, None)
+                    self.dead_keys.add(r)
+            self.input_rows = [r for r in self.input_rows if r not in gone]
+            if self.evict_on:
+                self.evict()
+            first = self.dlen
+        else:
+            first = self.n_input
+        pos = [self.input_start + first + j for j in range(len(tokens))]
         self.pending_pos = pos
         self.forward(list(tokens))
         self.pending_pos = None
+        self.delivery = []
         for j, t in enumerate(tokens):
-            i = self.n_input + j
-            if io.T_IB0 <= t < io.T_IB0 + 256:
-                a = io.IN_BASE + i
-            elif io.T_IS0 <= t < io.T_IS0 + 256:
-                a = io.STDIN_BASE + i
-            else:
-                a = io.FLAG_BASE + i
+            i = first + j
+            a = self._input_addr(t, i)
             old = self.latest.get(a)
             if old is not None:
                 self.dead_keys.add(old)
             self.latest[a] = t0 + j
             self.key_addr[t0 + j] = a
             self.input_rows.append(t0 + j)
+            self.delivery.append(t0 + j)
+            self.tmem[a] = self._input_byte(t)
         self.n_input += len(tokens)
+        self.deliveries = getattr(self, 'deliveries', 0) + 1
+        self.input_total = getattr(self, 'input_total', 0) + len(tokens)
         self.appends.append((g, t0, len(tokens)))
         self.n_extra += len(tokens)
         if self.evict_on:
@@ -323,6 +380,7 @@ class BoundedVM:
                 self.dead_keys.add(old)
             self.latest[a] = base + self.A.O_V0 + k
             self.key_addr[base + self.A.O_V0 + k] = a
+            self.tmem[a] = tok[self.A.O_V0 + k] - self.A.VBASE
 
     def evict(self, late=False):
         """Keep, per (layer, kv group), only the rows the policy names (module docstring).
@@ -501,7 +559,7 @@ class BoundedVM:
             i0 = len(out)
             inputs = [out[-1]] + [draft[i] if i < len(draft) else 0 for i in range(i0, i0 + k - 1)]
             io = getattr(self, 'io', None)
-            if io is not None and self.blocks is not None and io.T_TOOL_CALL in inputs[1:]:
+            if io is not None and self._answering() and io.T_TOOL_CALL in inputs[1:]:
                 k = inputs[1:].index(io.T_TOOL_CALL) + 1      # never feed a request END before it is answered
                 inputs = inputs[:k]
             ys = self.forward(inputs, all_positions=True)

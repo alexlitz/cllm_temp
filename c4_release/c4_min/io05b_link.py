@@ -64,7 +64,18 @@ def libc_source(mode: str, user_src: str) -> str:
     return head + "".join(secs[n] for n in want)
 
 
-def compile_io(user_src: str, mode: str = "neural", link_libc=None, argv=None):
+def _relative_libc(text: str, mode: str) -> str:
+    """delivery-relative input (io05b_oracle.RELATIVE_DEFAULT, §12 of REBUILD_05B_V5_UNBOUNDED): the
+    cursor rewinds to DLEN after every request, because each delivery replaces the previous one."""
+    if mode == "neural":
+        assert text.count("__raw_inreq();") >= 2
+        return text.replace("__raw_inreq();", "__raw_inreq(); __io_cur = 0x7E1DA7A0;")
+    old = "int __lib_tres() {\n    int r;\n"
+    assert text.count(old) == 1
+    return text.replace(old, old + "    __io_start(); __io_cur = 0x7E1DA7A0;\n")
+
+
+def compile_io(user_src: str, mode: str = "neural", link_libc=None, argv=None, relative=None):
     """-> dict(code, data, input_tokens (data rows), symbols, sites).
 
     ``argv`` (list of bytes) or a ``main`` with parameters: the c4 compiler ABI's main(argc, argv).
@@ -75,7 +86,13 @@ def compile_io(user_src: str, mode: str = "neural", link_libc=None, argv=None):
     assert mode in IO.MODES
     uses_io = link_libc if link_libc is not None else bool(re.search(
         r"\b(printf|getchar|putchar|read|open|close)\s*\(", user_src))
-    src = user_src + ("\n" + libc_source(mode, user_src) if uses_io else "")
+    if relative is None:
+        from . import io05b_oracle as _O
+        relative = _O.RELATIVE_DEFAULT
+    lib = libc_source(mode, user_src) if uses_io else ""
+    if uses_io and relative:
+        lib = _relative_libc(lib, mode)
+    src = user_src + ("\n" + lib if uses_io else "")
     words, data, comp = _compile(src)
     main_params = comp.function_param_counts.get('main', 0)
     if argv is None and main_params:
@@ -142,8 +159,9 @@ def compile_io(user_src: str, mode: str = "neural", link_libc=None, argv=None):
                 if code[idx].op == isa.JSR and code[idx].imm in raw:
                     code[idx] = I(isa.JSR, raw[code[idx].imm])
         hits = [k for k in range(n) if code[k].op == isa.IMM and code[k].imm == DLEN_MAGIC]
-        assert len(hits) == 1, hits
-        code[hits[0]] = I(isa.IMM, len(data))
+        assert len(hits) == 1 or (relative and len(hits) >= 1), hits
+        for h_ in hits:
+            code[h_] = I(isa.IMM, len(data))
     if argv is not None:
         assert code[0].op == isa.JSR and code[0].imm == sym["main"]
         start = len(code)
@@ -151,7 +169,7 @@ def compile_io(user_src: str, mode: str = "neural", link_libc=None, argv=None):
                  I(isa.JSR, sym["main"]), I(isa.ADJ, 2), I(isa.HALT, 0)]
         code[0] = I(isa.JMP, start)
     return dict(argv=argv, argv_ptr=argv_ptr, code=code, data=data, input_tokens=IO.data_tokens(data), symbols=sym,
-                sites=sites, stubs={str(k): v for k, v in stubs.items()}, uses_io=uses_io)
+                sites=sites, stubs={str(k): v for k, v in stubs.items()}, uses_io=uses_io, relative=bool(relative))
 
 
 def stdin_tokens(stdin: bytes, eof: bool = True) -> List[int]:

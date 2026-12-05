@@ -16,6 +16,7 @@ machine trace alone.
 """
 from __future__ import annotations
 
+import os
 from typing import Callable, Dict, List, Optional
 
 from . import isa
@@ -44,15 +45,49 @@ def apply_input(mem: Dict[int, int], tokens: List[int], start: int) -> int:
     return i
 
 
+# Delivery-relative input (docs/REBUILD_05B_V5_UNBOUNDED.md §12, opt-in: LLMVM_IO_DELIVERY=relative).
+# Every delivery (the next stdin block in neural mode, a tool result in tool mode) REPLACES the previous
+# one: the previous delivery's stdin/flag bytes are cleared and the new rows are laid at row DLEN (the
+# number of data-segment rows, which stay).  The libc rewinds its cursor to DLEN after every request
+# (io05b_link.compile_io(relative=True)).  The per-delivery size is then bounded by the input bank
+# (N_MAX - DLEN rows) while the total input is unbounded.
+RELATIVE_DEFAULT = os.environ.get('LLMVM_IO_DELIVERY', 'append') == 'relative'
+
+
+def data_rows(tokens: List[int]) -> int:
+    """DLEN: the leading T_IB (data-segment) rows of an input section."""
+    n = 0
+    for t in tokens:
+        if not (IO.T_IB0 <= t < IO.T_IB0 + 256):
+            break
+        n += 1
+    return n
+
+
 class Machine:
-    def __init__(self, code: List[isa.Instr], mode: str, input_tokens: List[int]):
+    def __init__(self, code: List[isa.Instr], mode: str, input_tokens: List[int], relative: Optional[bool] = None):
         self.code, self.mode = code, mode
         self.mem: Dict[int, int] = {}
         self.rows = apply_input(self.mem, input_tokens, 0)
+        self.relative = RELATIVE_DEFAULT if relative is None else relative
+        self.dlen = data_rows(input_tokens)
         self.sp = self.bp = SP_INIT
         self.ax = self.pc = 0
         self.stdout = bytearray()
         self.halted = False
+
+    def deliver(self, tokens: List[int]):
+        """lay a mid-run delivery into memory (append: after every earlier row; relative: replace the
+        previous delivery at row DLEN)."""
+        if self.relative and tokens:
+            for i in range(self.dlen, self.rows):
+                self.mem.pop((IO.STDIN_BASE + i) & M, None)
+                self.mem.pop((IO.FLAG_BASE + i) & M, None)
+            assert all(not (IO.T_IB0 <= t < IO.T_IB0 + 256) for t in tokens)
+            assert self.dlen + len(tokens) <= IO.N_MAX, ('delivery beyond the input bank', self.dlen, len(tokens))
+            self.rows = apply_input(self.mem, tokens, self.dlen)
+        else:
+            self.rows = apply_input(self.mem, tokens, self.rows)
 
     def rw(self, a):
         return sum(self.mem.get((a + j) & M, 0) << (8 * j) for j in range(4))
@@ -201,7 +236,7 @@ def run(code, mode, input_tokens, on_request: Optional[Callable] = None, max_ste
             break
         if st["event"] and st["event"][0] == "request":
             add = list(on_request(m, st) or []) if on_request else []
-            m.rows = apply_input(m.mem, add, m.rows)
+            m.deliver(add)
             appended.append((steps, add))
     return dict(tokens=tokens, steps=steps, status=status, stdout=bytes(m.stdout),
                 exit=m.ax, appended=appended, machine=m)
