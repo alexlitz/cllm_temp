@@ -1,0 +1,60 @@
+{
+ "kind": "fp32",
+ "fingerprint": "6844352ea59fde9f25c04f648afb2f1de5b5194b8e6d81de4c43f70f5d46b4d4",
+ "census": 7531,
+ "unbounded": false,
+ "evict": true,
+ "cam_dcap": null,
+ "start_pos": 16774216,
+ "iters": 10,
+ "steps": 7728,
+ "status": "halted",
+ "exit": 199,
+ "expected_tokens": 270481,
+ "prompt_tokens": 1621,
+ "src": "\nint mix(int x, int y) { return (x * 31 + y * 7 + 3) % 1000003; }\nint main() {\n  int *a;\n  int keep; int i; int j; int s; int t;\n  a = (int *)131072;\n  keep = 777;\n  i = 0;\n  while (i < 192) { a[i] = i * 3 + 1; i = i + 1; }\n  s = 0; j = 0;\n  while (j < 10) {\n    i = (j * 7) % 192;\n    t = mix(a[(i + 13) % 192], j);\n    a[i] = t;\n    if (j % 5 == 0) { a[(i + 1) % 192] = 0; }\n    s = (s + t / 3) ^ (j << 2);\n    j = j + 1;\n  }\n  return (s + keep) & 255;\n}\n",
+ "curve": [
+  {
+   "tokens": 1382,
+   "row": 16777219,
+   "cache": 262,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 24,
+    "emit": 1
+   },
+   "live_words": 6,
+   "dominated": 3141,
+   "zero": 20,
+   "s": 2.5,
+   "rss_mb": 600
+  }
+ ],
+ "checked_tokens": 1382,
+ "exact": false,
+ "first_bad": {
+  "index": 1382,
+  "step": 39,
+  "offset": 17,
+  "actual": 100000,
+  "expected": 100255,
+  "row": 16777219
+ },
+ "partial": false,
+ "decode_s": 2.4557111263275146,
+ "forwards": 3003,
+ "final_row": 16777219,
+ "ms_per_token": 1.7769260792932358,
+ "max_cache": 262,
+ "max_live_words": 6,
+ "loadavg": [
+  98.728515625,
+  92.97412109375,
+  94.87939453125
+ ]
+}

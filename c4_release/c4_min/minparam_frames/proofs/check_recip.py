@@ -45,9 +45,11 @@ def gamma(n):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
+    ap.add_argument("--unbounded", action="store_true",
+                    help="the unbounded build (periodic position lane, capped memory distance)")
     args = ap.parse_args()
     from c4_min.minparam_frames import fp64 as M
-    spec = M.build(io=args.io) if args.io else M.build()
+    spec = M.build(io=args.io, unbounded=args.unbounded)
     units = [u for L in spec.sub[1::2] for u in L]
     pwl = [u for u in units if u.role == "ln_pwl"]
     sink = [u for u in units if u.role == "recip_sink"]

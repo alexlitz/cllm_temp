@@ -1,0 +1,193 @@
+{
+ "kind": "fp64",
+ "fingerprint": "217782920acf9e1e1bdac56b952010e0bfda69cd087dbd542a15f9f61b0f90b3",
+ "census": 3629,
+ "unbounded": true,
+ "evict": true,
+ "cam_dcap": 2048,
+ "start_pos": 0,
+ "iters": 40,
+ "steps": 11196,
+ "status": "halted",
+ "exit": 105,
+ "expected_tokens": 391861,
+ "prompt_tokens": 1621,
+ "src": "\nint mix(int x, int y) { return (x * 31 + y * 7 + 3) % 1000003; }\nint main() {\n  int *a;\n  int keep; int i; int j; int s; int t;\n  a = (int *)131072;\n  keep = 777;\n  i = 0;\n  while (i < 192) { a[i] = i * 3 + 1; i = i + 1; }\n  s = 0; j = 0;\n  while (j < 40) {\n    i = (j * 7) % 192;\n    t = mix(a[(i + 13) % 192], j);\n    a[i] = t;\n    if (j % 5 == 0) { a[(i + 1) % 192] = 0; }\n    s = (s + t / 3) ^ (j << 2);\n    j = j + 1;\n  }\n  return (s + keep) & 255;\n}\n",
+ "curve": [
+  {
+   "tokens": 50000,
+   "row": 51620,
+   "cache": 430,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 192,
+    "emit": 1
+   },
+   "live_words": 48,
+   "dominated": 58774,
+   "zero": 24,
+   "s": 67.6,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 100000,
+   "row": 101620,
+   "cache": 598,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 360,
+    "emit": 1
+   },
+   "live_words": 90,
+   "dominated": 116002,
+   "zero": 24,
+   "s": 135.5,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 150000,
+   "row": 151620,
+   "cache": 766,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 528,
+    "emit": 1
+   },
+   "live_words": 132,
+   "dominated": 173226,
+   "zero": 24,
+   "s": 201.6,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 200000,
+   "row": 201620,
+   "cache": 934,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 696,
+    "emit": 1
+   },
+   "live_words": 174,
+   "dominated": 230458,
+   "zero": 24,
+   "s": 267.4,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 250000,
+   "row": 251620,
+   "cache": 1062,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 824,
+    "emit": 1
+   },
+   "live_words": 206,
+   "dominated": 287703,
+   "zero": 92,
+   "s": 337.1,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 300000,
+   "row": 301620,
+   "cache": 1050,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 812,
+    "emit": 1
+   },
+   "live_words": 203,
+   "dominated": 345198,
+   "zero": 116,
+   "s": 405.5,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 350000,
+   "row": 351620,
+   "cache": 1042,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 804,
+    "emit": 1
+   },
+   "live_words": 201,
+   "dominated": 402692,
+   "zero": 132,
+   "s": 478.7,
+   "rss_mb": 600
+  },
+  {
+   "tokens": 391861,
+   "row": 393481,
+   "cache": 1034,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 796,
+    "emit": 1
+   },
+   "live_words": 199,
+   "dominated": 450822,
+   "zero": 148,
+   "s": 538.7,
+   "rss_mb": 600
+  }
+ ],
+ "checked_tokens": 391861,
+ "exact": true,
+ "first_bad": null,
+ "partial": false,
+ "decode_s": 538.660341501236,
+ "forwards": 393481,
+ "final_row": 393481,
+ "ms_per_token": 1.3746209609077171,
+ "max_cache": 1062,
+ "max_live_words": 206,
+ "loadavg": [
+  124.5126953125,
+  114.0224609375,
+  103.57763671875
+ ]
+}

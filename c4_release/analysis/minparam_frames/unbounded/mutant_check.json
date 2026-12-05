@@ -1,0 +1,58 @@
+[
+ {
+  "kind": "fp64",
+  "policy": "correct",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp64",
+  "policy": "keep_old",
+  "exact": false,
+  "first_bad": 0,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp64",
+  "policy": "age_memory",
+  "exact": false,
+  "first_bad": 5503,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp64",
+  "policy": "zero_any",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp32",
+  "policy": "correct",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp32",
+  "policy": "keep_old",
+  "exact": false,
+  "first_bad": 0,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp32",
+  "policy": "age_memory",
+  "exact": false,
+  "first_bad": 5503,
+  "tokens": 270481
+ },
+ {
+  "kind": "fp32",
+  "policy": "zero_any",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 270481
+ }
+]
