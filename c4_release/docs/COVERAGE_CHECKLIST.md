@@ -146,34 +146,59 @@ genuine forward; 8-bit memory; host-driven). Carried forward: port its kernel te
 The 11-22 dependency list is superseded: its items 1, 2, 4 and 5 are done (see sections A–C and
 E). For the current order of work, see section G and `STATE_OF_LLMVM_2026_11_25.md`.
 
-## G. Open work, tracked 2026-11-25 (rewritten 10:30) *[draft — AI-written, pending review]*
+## G. Open work, tracked 2026-12-05 (rewritten at the integration of order-gaps, selfhost-levels, frames-unbounded) *[draft — AI-written, pending review]*
 
-Done and merged since 11-24: KV eviction (proven); verifier soundness (6 holes + JS); fp64 horizon v2 package; web demo + WASM page (2.0 verified fps live); realtime pipeline (6.0 fps native); 0.5B I/O both modes; 0.5B self-host via paging (3/3); 0.5B emulation A/B/D; fp64/fp32 35-byte frames + shared I/O protocol + self-host through frames (3/3 each); fp32 Doom boot->HALT + E1M1 12/12 + SGD attractor; train-from-random rung 1 (fp64, proven); v4/v4b order-free divide (opt-in, proven); CIF A5 widened (battery 11/11 re-proven); release prep (local).
+Queue states below are a snapshot of `~/c4_runs/proof_queue/done/` on 2026-12-05 ~02:00 local, after
+the ~2026-11-26 reboot (every run in flight then died; jobs marked NO_RESULT_LINE at 01:34 on 12-05
+are those).
 
-In flight:
-- [ ] v3 memory head e7aad237 (age limit + prompt-row alias fixed): full gates + memread/eviction proofs + errata (`rebuild/05b-v3-memhead`).
-- [ ] v3+v4b (3528187f) CPU batteries (`-r2`); GPU gates pass.
-- [ ] CIF corpus88 on v2 (31/48 short programs certified so far); long programs not attempted (memory).
-- [ ] Queued re-runs: `svfix-rerun-e1m1-12frames`, `svfix-rerun-selfemu-fp64-r2`, `fp64h-selfemu-d3`, `fp64h-x4-long-v2`.
+**Done since the 11-25 list** (merged into `minflop-canonical` or on `integrate/2026-12-05`):
+- [x] v3 memory head `e7aad237` merged (193ab373); v4 = v3 + v4b `3528187f` assembled, local package `release/llmvm-qwen05b` 29530e9a.
+- [x] 0.5B MUL order-invariance: `build(version=4, fixes=('mul',))` `a7339143`, `ogmul-mul-order-free` + `ogmul-npz-provenance` PROVEN; all REBUILD_05B_ORDER_GAPS §5 gates pass (integration branch).
+- [x] CIF prompt-row interval blow-up (151, 425, 875): closed by lemma HULL (certifier) + the v4 divide; only memory reads remain.
+- [x] Signed DIV/MOD in the ISA (fp64 pkg v3, fp32 pkg v2, frames opt-in, 0.5B opt-in v4+), merged e24b924f; Doom title + E1M1 12/12 on fp64 v3 without the bridge.
+- [x] 0.5B speed/speculation re-measured on v2/v3/v3+v4b; `--rowblock` no longer needed (SPEC_05B_EVERYWHERE).
+- [x] 0.5B v4 SGD basin measured: not an attractor (basin ≈ v2's, ~10 one-ulp weights on divmod34); unit-wise from random: 11,611/24,352 units exact, composed 0/62 (TRAIN_FOLLOWUPS). fp32 rung 1 trained from random: 1096/1096, 18/18 unit lemmas PROVEN.
+- [x] 0.5B v5 (unbounded positions + bounded KV) and v5h/v5i (selector proven < 2^24, signed DIV/MOD, neural I/O, mid-run input) merged as opt-in candidates.
+- [x] Frame networks: arbitrary run length + proven-exact eviction (`build(unbounded=True)`), 1096/1096 with eviction per build, 10.7M-token runs 3/3 exact, U1–U5 PROVEN (FRAMES_UNBOUNDED_EVICTION; integration branch).
+- [x] Self-host levels taxonomy + fp64/fp32 table: fp64 R L1–L4 PASS, fp32 R L1/L2/L3a PASS, frames L1 PASS (SELFHOST_LEVELS; integration branch). 0.5B column: L1 PASS (v3+io), L5a PASS to a 22-step target.
+- [x] Queued re-runs from 11-25: `svfix-rerun-e1m1-12frames`, `svfix-rerun-selfemu-fp64-r2`, `fp64h-selfemu-d3`, `fp64h-x4-long-v2` all PROVEN.
+- [x] Sound CUDA fp64 Doom verifier merged (7.27 verified fps E1M1, contended GPU).
 
-Next (unassigned):
-- [ ] Assemble v4 = v3 + v4b, re-gate, vendor as a new 0.5B package version; re-run CIF corpus88 on it.
-- [ ] 0.5B MUL order-invariance (operand snap + integer-offset carries; `mul_wrap`).
-- [ ] 0.5B `chained` stack-byte certification gap (positions 196-199, likely short-gap latest-wins).
-- [ ] CIF prompt-row interval blow-up (ids 151, 425, 875) and streaming CIF for programs > 5K tokens.
-- [ ] Denser memory representation for the 0.5B — blocks Doom on the 0.5B, ISA depth-3, larger own-forward.
-- [ ] Realtime Doom: GPU verifier and a non-contended pipelined draft (6.0 fps native now; 20 fps needs ~382M steps/s).
-- [ ] Signed DIV/MOD in the min-param ISA (Doom uses a driver-side helper).
-- [ ] Re-measure 0.5B speed/speculation on v2/v3/v4 (published numbers are v1); re-gate `--rowblock`.
-- [ ] 0.5B SGD attractor (needs the v4 divide); train-from-random at 0.5B scale (rung 2 failed; try unit-wise distillation).
-- [ ] RL phrasing generalization (91.1% held-out; not closed).
-- [ ] Blog update with this week's results; BLOG_SPEC 30->35-token frame update (proposal in MINPARAM_35BYTE_FRAMES.md §10).
-- [ ] Stop the redundant serial continuous fp64 Doom run (`run_machine_bc`, doom-minparam worktree); clean leftover worktrees.
+**Blockers found at integration (2026-12-05):**
+- [ ] **v5 hash does not reproduce**: `build(version=5)` at the canonical tip gives `ffb84d96`, not `b64acf40` (changed by `e92c3261`, v5f anchor move + flag lane; its parent builds `b64acf40`). Decide whether `build(version=5)` should mean v5c (restore it behind a switch) or v5f-structure (re-gate/re-prove and re-name), and fix the v5 merge message claim "build(version=5) default unchanged (v5c)".
+
+**Open — re-run what the reboot killed:**
+- [ ] Self-host fp64 frames L2 (stopped at 210,000,000 tokens, all exact) and fp32 runtime L3b/L4 (last segment stopped at 4,512,200 accepted steps).
+- [ ] `sdm-*` queue jobs ended NO_RESULT_LINE: `sdm-05b-l2-{0..31}of32`, `sdm-05b-l23`, `sdm-05b-gpu-edge`, `sdm-05b-cpu-battery`, `sdm-frames-fp32-stepcore-{divmod,nodiv}`; `sdm-05b-gpu-corpus88-r2` reports REFUTED 0/88 after 5 s with 0 model forward calls (a harness failure, not a model result) — re-run. `sdm-doom-pkg-e1m1` running.
+- [ ] Order-gaps CIF queue: `ogmul-cif-c88-short-*` 16/16 INCONCLUSIVE (failing positions per shard listed in the job details), `ogmul-cif-divgate-1of4` INCONCLUSIVE at `chained` (the known memory read, OG-4); `ogmul-recfib-lean-cpu-{a,b}` running. Fold the results into REBUILD_05B_ORDER_GAPS §4.
+
+**Open — 0.5B:**
+- [ ] Memory latest-wins certification (OG-4, `chained` 196–199 and the STK reads): needs v5's exact phase codes or eviction; not certifiable on v4.
+- [ ] v5: the 1,024-row input limit (fine-bank unit budget); Doom (tool mode on v5 not wired; needs a position-based input decoder); position rebasing past 2^24 needs an owner ruling (host-side RoPE application); eviction invariant is a runtime monitor only; v5i L0 g0 veto has no separate proof; v5i C print set and the 2-block self-host row are unfilled in REBUILD_05B_V5_UNBOUNDED §11.3.
+- [ ] Self-host L2+ on the 0.5B (does not fit: 36,951 input rows > N_MAX 1,024; live set); L5b does not fit.
+- [ ] SGD attractor: needs a re-quantizing divide (design only, TRAIN_FOLLOWUPS §1.6); trained divide units REFUTED by the v4 divide proofs.
+- [ ] Streaming CIF for programs > 5K tokens; CIF corpus88 long programs.
+- [ ] SPEC_05B_EVERYWHERE §10 not-done list (I/O corpus beyond the window under spec, v3 I/O lanes, I/O C programs on GPU, self-host `loop` on v3/v3+v4b, emulation on v3, eviction policy for v3+v4b, lanes + compaction).
+- [ ] Package version choice: v4 vs v4+`mul` vs v5/v5h/v5i (owner; v5 changes the prompt protocol and requires eviction).
+
+**Open — min-param:**
+- [ ] Frames: self-host L3/L4 need a linker without the host compiler (compiler emits its symbol table, or native PRTF/READ ops in a frame build).
+- [ ] Frames: compose eviction with `perf/spec-frames`' `BatchRunner` (needs `Runner.truncate`/`commit` semantics).
+- [ ] Frames: Doom blocked by the frame codec (16-bit instruction index, opcodes 40/41/64/65, no LSEEK/PUTCHAR).
+- [ ] L5a depth 2 (not run) and L5b (soft-float + a named `exp`) on fp64/fp32.
+- [ ] Realtime Doom: draft is the bound (6.0 fps native, 7.27 GPU hybrid; 20 fps needs ~382M steps/s).
+
+**Open — general:**
+- [ ] RL phrasing generalization (91.1 % held-out; not closed).
+- [ ] FEATURE_MATRIX cells not touched on 12-05 (marked without †) still read as of 11-25; rewrite them from the merged docs (35-byte frames, 0.5B I/O, emulation, v3/v4, spec-frames).
+- [ ] Blog update; BLOG_SPEC 30→35-token frame update (proposal in MINPARAM_35BYTE_FRAMES.md §10).
+- [ ] Clean up leftover worktrees (do not touch `~/c4_runs/doom_fp64_continuous`, a resumed long run).
 
 Owner decisions:
-- [ ] HF uploads (private): 0.5B v2 (or wait for v4), llmvm-fp32, fp64 v1->v2 swap; fix the live fp64 card's stale claims; LICENSE file.
-- [ ] Open `/doom/` and `/doom/canonical/` publicly (both behind login; 172.16/12 allow-list bypasses it).
-- [ ] Apply the BLOG_SPEC frame-table update.
-- [ ] Website heading ids for linking to blog-post sections.
+- [ ] HF uploads (private): 0.5B (v2 / v4 / v5 choice), llmvm-fp32 (v2 signed), fp64 v1→v2→v3 (signed) swap; fix the live fp64 card's stale claims; LICENSE file.
+- [ ] Ship the unbounded frame builds as new frame versions (FRAMES_UNBOUNDED_EVICTION §8 package proposal).
+- [ ] Drop `+ b"\0"` in `api.compile_on_machine` (SELFHOST_LEVELS §4.1, NUL byte adds 4 zero data bytes).
+- [ ] Open `/doom/` and `/doom/canonical/` publicly; BLOG_SPEC frame-table update; website heading ids.
 - [ ] Emulation Frontier: publish `zoo-specs-and-links`; pricing-branch decisions.
 - [ ] c4_doom `byod-build` fast-forward + backup remote; delete/archive the 8-bit HF repos; public `alexlitz/llmvm` repo.

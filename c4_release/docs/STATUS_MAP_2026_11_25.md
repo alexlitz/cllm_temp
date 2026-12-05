@@ -12,6 +12,10 @@ into `minflop-canonical` up to 1053c4ca, queue verdicts in `~/c4_runs/proof_queu
 · IN PROGRESS (branch) · QUEUED · UNTESTED. **Proof words:** PROVEN (job, domain) · BATTERY ·
 OPEN · REFUTED. TEST jobs report "PROVEN" in the queue; here they are written PASS.
 
+**2026-12-05 integration refresh:** rows added in "Rows added 2026-12-05" below (from the
+merged docs' proposed STATUS_MAP text); rows above that section still read as of 2026-11-25 —
+where a 12-05 row covers the same claim, the 12-05 row wins.
+
 ## Builds under test
 
 | model | build | status |
@@ -127,3 +131,64 @@ corner opcodes (`fixsv-ownforward-tv`), the census script (6a8a4af0), the shim w
 None. This refresh applied the proposed texts from REBUILD_05B_V2 §5, SPECULATION_ALL_MODELS §5,
 CANONICAL_FASTPATHS §6, KV_EVICTION_05B §8, PROOF_COMPLETE_ALL §8, FIX_FP64_HORIZON §8 and
 WEB_CANONICAL_DEMO directly, in shortened form, to `FEATURE_MATRIX.md`.
+
+## Rows added 2026-12-05 (integration of order-gaps, selfhost-levels, frames-unbounded) *[draft — AI-written, pending review]*
+
+Proposed STATUS_MAP text from `SPEC_05B_EVERYWHERE.md` §9, `TRAIN_FOLLOWUPS.md` §4,
+`REBUILD_05B_ORDER_GAPS.md` §7, `SELFHOST_LEVELS.md` §9, `REBUILD_05B_V5_UNBOUNDED.md` §8 + §10–11,
+`FRAMES_UNBOUNDED_EVICTION.md` §8 and `SIGNED_DIVMOD.md` §8, applied as written (counts and caveats
+unchanged), plus the integration checks run on `integrate/2026-12-05`.
+
+### Builds (0.5B) reproduced at integration (CPU, `state_dict_sha256`, branch `integrate/2026-12-05`)
+
+| build | expected | reproduced |
+|---|---|---|
+| v2 `build(version=2)` | `8306321d` | yes |
+| v3 | `e7aad237` | yes |
+| v4 | `3528187f` | yes |
+| v4 + signed | `c92176ac` | yes |
+| v4 + `fixes=('mul',)` | `a7339143` | yes |
+| **v5 `build(version=5)`** | `b64acf40` | **NO: `ffb84d96`** — also on the unmodified `minflop-canonical` tip 73351d13; introduced by `e92c3261` (v5f anchor move + flag lane), whose parent `1044065d` builds `b64acf40`. The v5c gates/proofs (V5-1..V5-5) are on `b64acf40` |
+| v5 (current builder) + `fixes=('mul',)` | — | `e3f2017c` (built only; no gates) |
+
+### llmvm-qwen2.5-0.5b
+
+| # | claim | status / test | proof level |
+|---|---|---|---|
+| S5-1 | `--rowblock` re-gate | PASS: no rowblock needed on v2/v3/v3+v4b (1,053/1,053; DIV/MOD sweep 64/64 ×3 shapes); v1 control 3/64 | TEST |
+| S5-2 | 1,096 under spec | v2 1,082 + 14 compacted; v3 1,088 + 8; v3+v4b 1,088 + 8 (all 1,096/1,096) | TEST |
+| S5-3 | adversarial (plain path) | 96/96 vs lean and package run_ar, on each of v2/v3/v3+v4b (localq `spec05b-adv-cpu-*`) | TEST |
+| S5-4 | I/O under spec | asm 5/5 + 23 wrong drafts, argv 2/2, tool small 2/2 + 6 wrong drafts, hello + 4 wrong drafts, on all three I/O builds; corpus and C sets SPEC_05B_EVERYWHERE §4 | TEST |
+| S5-5 | eviction + spec | corpus88 88/88 == plain evicting loop (v2, v3); loop_sum:37 == plain; adversarial 24/24; mutant caught | TEST |
+| S5-6 | self-host / emulation under spec | v3+v4b one-liner + if/else exact; v3 one-liner exact; emulation A PASS, B 6/6 (v3+v4b) | TEST |
+| OG-1 | MUL accumulators order-free exact, all a and b | PROVEN `ogmul-mul-order-free` (+ provenance) | PROVEN |
+| OG-2 | CIF lemmas UNI / CLR / HULL (certifier) | box-check PASS (local, psh_add + si_li × 3 orders; queue `ogmul-cif-box-check`) | TEST |
+| OG-3 | prompt-row interval blow-up (151 / 425 / 875 class) | closed: v4 divide + HULL; only memory reads remain | — |
+| OG-4 | memory latest-wins (`chained` 196–199, 550/551 STK reads) | OPEN: a real F-sensitivity of the spline phase compensation; v5 design | OPEN |
+| OG-5 | gates on a7339143 | 464/464, 5,200/5,200, edge 20,402/20,402, corpus88 88/88, I/O 5/5 + 5/5 + 2/2, literal-loop 12/12, corpus 1,096 lean 1,053/1,053 + 35/35, self-host one-liner exact (REBUILD_05B_ORDER_GAPS §5); CIF queue jobs `ogmul-cif-*` were pending at that doc's writing | TEST |
+| V5-1 | anchor readouts (fetch L0 h5, memory L9 h0), every N in [33, 2^24) | PROVEN EXH `05b-v5c-readout-{fetch,memory}-{0..3}of4-r2` | PROVEN (on b64acf40) |
+| V5-2 | memory CAM without recency: hit / zero sink at every N < 2^24, every age | PROVEN `05b-v5c-memcam` (given V5-1, E_RAW, eviction invariant) | PROVEN, conditional |
+| V5-3 | FIXED selector bank under fp32 RoPE | PROVEN N < 12,582,912 (`05b-v5-selbank-00..11of16`); REFUTED from 12,917,856 (shard 12). v5h: `05b-v5hio-selbank-*` PROVEN 16/16 for every N < 2^24 | PROVEN / REFUTED |
+| V5-4 | gates | 1,096/1,096; 1M ×2; 10M 2/2 exact (10,079,826 and 10,247,266 tokens); DIV/MOD 464 / 5,200 / edge 20,402/20,402; jump 10M 182/182, 14M 182/182; HF loop to 14M | TEST |
+| V5-5 | eviction invariant (≤ 1 key per byte, a sink within 68) | runtime monitor, 0 stops; not machine-checked | — |
+| V5-6 | v5h `04b4999c` gates (signed reference, eviction + spec) | 1,096/1,096; asm I/O 4/4; C stdout 5/6 at §10.6 (print_ints fixed by the signed-safe libc, §11.2); stdin 5/5; argv 1/1; self-host L1 one-liner and if/else exact (REBUILD_05B_V5_UNBOUNDED §10.6, §11.1) | TEST |
+| V5-7 | v5i `b5c793ba` mid-run input | asm 5/5 incl. READ request; C stdin 6/6 incl. `interactive`; argv 1/1; L0 g0 veto has no separate proof (§11.3) | TEST |
+| SD-1 | signed DIV/MOD (fp64 v3 / fp32 v2 / frames / 0.5B opt-in) | verdicts in `SIGNED_DIVMOD.md` §7 (snapshot 2026-11-25; many jobs were still queued then). Bridge obsolete for fp64 v3 (Doom title + E1M1 12/12 without it) | mixed (see §7) |
+| F-train-v4 | 0.5B v4 SGD basin | v4 basin = v2 basin (~10 ulp-weights on divmod34; every failure a DIV/MOD program; AdamW recovery diverges); bounded_decode + v4 non-divide basin σ 1e-5; attribution: divide recurrence, early digit stages worst | BATTERY |
+| F-train-unitwise | 0.5B unit-wise from random | 47.7 % of constrained FFN units exact (8,972 = canonical), composed 0/62 (diag 55/62, corpus-88 87/88); divide proofs REFUTED on the trained units; local data not exhaustive (3,450 never-fired, 6,393 inequality-only units) | REFUTED (divide units) |
+| SH05-1 | self-host levels, 0.5B | L1 PASS (v3+io one-liner, 929,741 tokens); L2 does not fit; L3/L4 blocked by L2; L5a depth 1 PASS (5-, 7-, 22-step targets); L5b does not fit (SELFHOST_05B_LEVELS §0) | TEST |
+
+### llmvm-fp64 / llmvm-fp32 (runtime R and frames F)
+
+| # | claim | status / test | proof level |
+|---|---|---|---|
+| F6a / S4a | self-host L1, R and F, code+data | PASS 3/3 × 4 cells (`results/*_l1_local.json`, `frames_*_local.json`) | TEST (fixed set) |
+| F6b / S4b | self-host L2, R | PASS fp64 and fp32: 22,455,206 verified steps, listing == host == seed | TEST (one run, every step verified) |
+| F6c | self-host L3a/L3b/L4, R fp64 | PASS | TEST |
+| S4c | self-host L3a, R fp32 | PASS; L3b/L4 not finished (run killed by reboot) | TEST |
+| F6d | self-host L2, F fp64 | not finished (run killed by reboot): 210,000,000 tokens exact (6,000,000 steps), no mismatch | TEST (partial) |
+| S4d | self-host L2, F fp32 | FAIL at token ~16.7M (2^24 positions), by design | — |
+| F-train-fp32 | fp32 limb machine trained from random (masked) | 1096/1096, 84,908 steps; unit lemmas 18/18 PROVEN (`tfu-fp32-*`) | PROVEN (units) |
+| FUB-1 | frame networks: arbitrary run length with bounded KV | done (merged 2026-12-05): 1096/1096 with eviction per build; long runs 3/3 exact (10,749,621 tokens; fp32 from row 12,777,216 to 23,528,457); U1–U5, heads, embed/unembed, stepcore PROVEN (`fub-*`) | PROVEN + TEST |
+| FUB-2 | Doom on frames | blocked by the frame codec (16-bit instruction index, missing opcodes), not by the cache | — |
+| INT-1 | integration check 2026-12-05 (CPU, merged code) | all 14 frame fingerprints reproduce (bounded, unbounded, signed, I/O); corpus 1,096 shard 0/16 signed 69/69 fp64 (`dee00d9b`) and fp32 (`997d312c`); shard 1/16 unbounded+eviction 69/69 fp64 (`a0edd29c`) and fp32 (`514959f5`); shard 2/16 bounded fp64 69/69; corpus88 fp32 unbounded+eviction from row 2^31+5 88/88; `check_unbounded` fp64 PROVEN; further rows in the integration report | TEST (sample) |

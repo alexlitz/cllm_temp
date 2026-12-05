@@ -42,7 +42,7 @@ fixes only the speculation-rollback path, see §5).
   * I/O sets with eviction: 24/24 programs on each build.
   * Speculation with eviction: 16/16 runs equal to plain decoding.
   * Mis-evicting mutants: all caught.
-  * 10.7M-token runs on both builds: LONGRUN_PLACEHOLDER
+  * 10.7M-token runs on both builds: fp64 from row 0, fp32 from row 0 and fp32 from row 12,777,216 to 23,528,457: **3/3 exact** (10,749,621 tokens each, exit 23)
 * **Doom title boot→HALT on the frame networks: not done, and not feasible.** The block is the
   frame codec (16-bit instruction index, opcodes outside the frame vocabulary), not the cache or
   the position limits (§7).
@@ -153,10 +153,10 @@ every sample (host analysis of the reference stream, never fed to the model).
 | `fub-{fp64,fp32}{,-neural,-tool}-unbounded-check` (U1–U5) | **PROVEN 6/6** (~10 s each) |
 | `fub-*-heads` (check_heads on the unbounded builds) | **PROVEN 6/6** |
 | `fub-fp64{,-neural,-tool}-embed-unembed-exh` | **PROVEN 3/3** |
-| `fub-fp32{,-neural,-tool}-embed-unembed-exh` | r1 **REFUTED** (domain error in the check, not the weights): E2 places P − PM up to 2^24, but in this build P, PM < 2^22; past ~2^23 the wrap tent's pre-activation exceeds 2^24 and rounds in fp32. r2 restricted to [0, 2^22) (negative side = U3): FP32EMB_PLACEHOLDER |
+| `fub-fp32{,-neural,-tool}-embed-unembed-exh` | r1 **REFUTED** (domain error in the check, not the weights): E2 places P − PM up to 2^24, but in this build P, PM < 2^22; past ~2^23 the wrap tent's pre-activation exceeds 2^24 and rounds in fp32. r2 restricted to [0, 2^22) (negative side = U3): **PROVEN 3/3** (`-r2`) |
 | `fub-fp64-stepcore-z3` | **PROVEN** (869 s): all 30 opcodes, float exact, negative controls refuted |
 | `fub-fp32-stepcore-z3-divmod` | **PROVEN** (1,092 s) |
-| `fub-fp32-stepcore-z3-nodiv` (28 opcodes) | FP32NODIV_PLACEHOLDER |
+| `fub-fp32-stepcore-z3-nodiv` (28 opcodes) | **PROVEN** (4,195 s) |
 | `fub-fp64-recip-bound` | **PROVEN** |
 
 The step core is cell-for-cell the bounded build's (U2), so the bounded build's proofs
@@ -179,7 +179,7 @@ every job.
 | speculation + eviction (honest, empty, every 97th byte flipped, shifted drafts; programs 575, 900) | **8/8** == plain | **8/8** == plain |
 | mutants: keep-old-row / age-evict memory > 4,096 rows | caught (token 0 / 5,503) | caught (token 0 / 5,503) |
 | negative control: bounded build, rows from 2^24 − 3,000 | (fp64 has no 2^24 limit) | **fails** at row 16,777,219 |
-| **10.7M-token run** (see below) | LR64_PLACEHOLDER | LR32_PLACEHOLDER |
+| **10.7M-token run** (see below) | **exact**, 10,749,621 tokens, rows 0 → 10,751,241 | **exact ×2**: rows 0 → 10,751,241 and 12,777,216 → 23,528,457 (10,749,621 tokens each) |
 
 **How the gates caught a bug.** `spec_evict_check` found one: the rollback restored an evicted row
 that was itself being rolled back. It is fixed in `059167ee`. Plain decoding (every other gate) never
@@ -191,9 +191,18 @@ word written at the start that is read at the end. Size: 2,600 iterations = 307,
 10,749,621 tokens, exit 23. Every token is compared as it is produced. The cache curve is sampled
 every 100k tokens.
 
-LONGRUN_TABLE_PLACEHOLDER
+*[filled at integration 2026-12-05 from the committed result JSONs `analysis/minparam_frames/unbounded/long_*.json`]*
 
-**Speed** (one thread, fast evaluator, eviction on, load average ~90–120): LR_SPEED_PLACEHOLDER.
+| run | start row → final row | tokens checked | exact | max cache rows | max live words | cache at end (memory entries) |
+|---|---|---|---|---|---|---|
+| fp64 `long_fp64_r0` | 0 → 10,751,241 | 10,749,621 | yes (first_bad none) | 1,050 | 203 | 1,022 (784) |
+| fp32 `long_fp32_r0` | 0 → 10,751,241 | 10,749,621 | yes | 1,050 | 203 | 1,022 (784) |
+| fp32 `long_fp32_r12777216` | 12,777,216 → 23,528,457 | 10,749,621 | yes | 1,050 | 203 | 1,022 (784) |
+
+The cache stays between 598 rows (first sample, 100k tokens) and 1,050 rows over the whole run; at
+the end 12,358,702 entries had been dropped by dominance and 4,472 by the zero-word rule.
+
+**Speed** (one thread, fast evaluator, eviction on, load average ~90–120): fp64 1.53 ms/token (16,405 s for 10.75M tokens); fp32 2.10 ms/token from row 0 (22,544 s) and 2.02 ms/token from row 12.78M (21,669 s).
 Eviction keeps the per-token cost flat: the recency heads hold 1 entry instead of growing.
 
 ## 6. What remains
