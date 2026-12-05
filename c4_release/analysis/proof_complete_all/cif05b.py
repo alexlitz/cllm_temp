@@ -341,6 +341,7 @@ def rmsnorm(C, R, w):
     rhi = 1.0 / np.sqrt(np.maximum(lo, 1e-300)) * (1 + EPS_RS)
     rC = np.where(pow4, 2.0 ** (-k), (rlo + rhi) / 2)
     rR = np.where(pow4, 0.0, up64((rhi - rlo) / 2))
+    rmsnorm.last = (rC.copy(), rR.copy())        # per-row rsqrt box (used by lemma CLR)
     # x * r, then w * (.)
     hC, hR = iv_mul(C, R, rC[:, None] + 0 * C, rR[:, None] + 0 * C)
     wv = w[None, :] + 0 * C
@@ -368,6 +369,7 @@ class CIF:
             # active q-heads = non-zero o_proj column block
             oc = d["o_proj"].cols
             d["heads"] = sorted(set((oc // HD).tolist()))
+            d["clear"] = self._clear_channels(d)
             self.layers.append(d)
         idx, val, shape = raw["model.norm.weight"]
         self.nf = np.zeros(shape[0])
@@ -383,6 +385,28 @@ class CIF:
         r, c = np.nonzero(E)
         self.head = Linear(r * D + c, E[r, c].astype(np.float32), E.shape)
         self.inv_freq = self._hf_inv_freq()
+
+    @staticmethod
+    def _clear_channels(d):
+        """Lemma CLR channels of one layer's FFN: channel c whose down row has exactly one non-zero
+        unit u, with gate row {ONE: g}, g >= 32 a power of two, up row {c: 1} and down[c, u] = -1/g."""
+        dn, gt, up = d["down_proj"], d["gate_proj"], d["up_proj"]
+        Wd = dn.W.tocsr(); Wg = gt.W.tocsr(); Wu = up.W.tocsr()
+        out = []
+        for c in range(Wd.shape[0]):
+            row = Wd[c]
+            if row.nnz != 1:
+                continue
+            u = int(row.indices[0]); w = float(row.data[0])
+            g = Wg[u]; uu = Wu[u]
+            if g.nnz != 1 or int(g.indices[0]) != 0 or uu.nnz != 1 or int(uu.indices[0]) != c or float(uu.data[0]) != 1.0:
+                continue
+            gv = float(g.data[0])
+            if gv >= 32 and np.frexp(gv)[0] == 0.5 and w == -1.0 / gv:
+                # the unit must write nothing else
+                if dn.W.tocsc()[:, u].nnz == 1:
+                    out.append(c)
+        return np.array(out, dtype=np.int64)
 
     @staticmethod
     def _hf_inv_freq():
@@ -529,6 +553,62 @@ class CIF:
                         devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
                     hC[idx] = a_ + dev
                     hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
+                    if eq.any() and not os.environ.get("CIF_NO_UNIFORM_EXACT"):
+                        # Lemma UNI (rebuild/05b-order-gaps): every unmasked score is EXACTLY equal (q.k exact,
+                        # same value), so every execution in F has e_j = exp(0) = 1 exactly (A4; online
+                        # rescale factors are exp(0) = 1 too), sum_j e_j = n exactly (n < 2^24 ones, any tree),
+                        # and p_j = fl(1/n) (or the unnormalised form sum_j e_j v_j, divided once by n).  In an
+                        # output dim let v* be the largest |v_j| (exact, R = 0, a power of two) and let every other
+                        # unmasked v_j satisfy pert = (1+u)^(n+1) sum_{j != *} (|v_j| + r_j) + 2n 2^-149 < half the
+                        # fp32 gaps at v*/n and at v*.  Every term p v_j (j != *) is <= |v_j| + r_j in magnitude, so in every
+                        # summation tree (normalised or not, fused or not) each node holding the v* term rounds back
+                        # to that term (lemma SNAP, single good term), and the result is fl(1/n) v* = fl(v*/n),
+                        # exactly (v* a power of two: no rounding in the scaling).  Radius 0.
+                        for row_ in np.nonzero(eq)[0]:
+                            i_ = idx[row_]
+                            um = ~m_s[row_]
+                            vv, vrr = vc[um], vr[um]
+                            n_ = float(um.sum())
+                            jm = np.abs(vv).argmax(0)
+                            vstar = vv[jm, np.arange(vv.shape[1])]
+                            rstar = vrr[jm, np.arange(vv.shape[1])]
+                            rest = (np.abs(vv) + vrr).sum(0) - np.abs(vstar) - rstar
+                            pert = up64((1 + U) ** (n_ + 1) * rest + 2 * n_ * SUB)
+                            mant_, _ = np.frexp(np.abs(vstar))
+                            pow2 = (vstar != 0) & (mant_ == 0.5) & (rstar == 0)
+                            p32 = float(np.float32(1.0) / np.float32(n_))   # correctly rounded fp32 division
+                            res = p32 * vstar
+                            lo_g, hi_g = f32_cell(np.where(pow2, res, 1.0))        # normalised form: node = p v*
+                            lo_v, hi_v = f32_cell(np.where(pow2, vstar, 1.0))      # unnormalised form: node = v*
+                            gap_ = np.minimum(np.minimum(lo_g, hi_g), np.minimum(lo_v, hi_v))
+                            ok_ = pow2 & (pert < gap_) & is_f32(res)
+                            if ok_.any():
+                                hC[i_, ok_] = res[ok_]
+                                hR[i_, ok_] = 0.0
+                                info["uniform_exact"] = info.get("uniform_exact", 0) + int(ok_.sum())
+                if not os.environ.get("CIF_NO_HULL"):
+                    # Lemma HULL (rebuild/05b-order-gaps): on a row whose scores are all finite in every
+                    # execution (badrow False), the computed weights are >= 0 and sum to 1 within
+                    # gamma_{n+3}, so every fp32 output lies in the convex hull of the unmasked (causal:
+                    # j <= i) value boxes, widened by gamma_{n+3} * max|v| + (n+2) 2^-149 (normalised or
+                    # unnormalised softmax, any tree).  Intersect the CIF box with that hull box.
+                    if "hull_lo" not in locals() or hull_h != h:
+                        hull_lo = np.minimum.accumulate(vc - vr, axis=0)
+                        hull_hi = np.maximum.accumulate(vc + vr, axis=0)
+                        hull_h = h
+                    vlo, vhi = hull_lo[s:e_], hull_hi[s:e_]
+                    nn_ = (ar[s:e_] + 1)[:, None].astype(np.float64)
+                    vmx = np.maximum(np.abs(vlo), np.abs(vhi))
+                    sl_h = up64(gam(nn_ + 3) * vmx + (nn_ + 2) * SUB)
+                    hlo, hhi = vlo - sl_h, vhi + sl_h
+                    blo, bhi = hC - hR, hC + hR
+                    nlo, nhi = np.maximum(blo, hlo), np.minimum(bhi, hhi)
+                    tighter = (np.isfinite(nlo) & np.isfinite(nhi) & (nhi >= nlo) & ((nhi - nlo) < (bhi - blo))
+                               & ~badrow[:, None])
+                    if tighter.any():
+                        hC = np.where(tighter, (nlo + nhi) / 2, hC)
+                        hR = np.where(tighter, up64((nhi - nlo) / 2), hR)
+                        info["hull"] = info.get("hull", 0) + int(tighter.sum())
                 hR = np.where(badrow[:, None], np.inf, hR)
                 OC[s:e_, h * HD:(h + 1) * HD] = hC
                 OR[s:e_, h * HD:(h + 1) * HD] = hR
@@ -570,12 +650,33 @@ class CIF:
                 oC, oR = d["o_proj"](aC, aR, stats)
                 C, R = san(*iv_add(C, R, oC, oR))
             hC, hR = san(*rmsnorm(C, R, d["n2"]))
+            nrC, nrR = rmsnorm.last
+            Cp, Rp = C, R
             gC, gR = d["gate_proj"](hC, hR, stats)
             uC, uR = d["up_proj"](hC, hR, stats)
             sC_, sR_ = san(*iv_silu(*san(gC, gR)))
             mC, mR = san(*iv_mul(sC_, sR_, uC, uR))
             dC, dR = d["down_proj"](mC, mR, stats)
             C, R = san(*iv_add(C, R, dC, dR))
+            cl = d["clear"]
+            if len(cl) and not os.environ.get("CIF_NO_EXACT_CLEAR"):
+                # Lemma CLR (rebuild/05b-order-gaps): channel c's FFN output is the single unit
+                # silu(g)*h_c*(-1/g) with g >= 32 exact (A5: silu = identity) and powers of two, so it is
+                # exactly -h_c; if the row's norm is an exact power-of-two scaling with rsqrt*w_c == 1
+                # (rsqrt box exact, A3 on powers of 4), h_c = x_c exactly (no under/overflow when
+                # |x_c| >= 2^-100 or x_c == 0), and the residual x_c + (-x_c) is exactly 0 in every
+                # execution in F, whatever x_c is.  The gate reads ONE: required exact (1, radius 0) with
+                # rsqrt*w_ONE == 1 as well.  (Tiny |x_c| < 2^-100: |result| <= 2^-100.)
+                ident = ((nrR[:, None] == 0) & (nrC[:, None] * d["n2"][cl][None, :] == 1.0)
+                         & (nrC * d["n2"][0] == 1.0)[:, None] & (Cp[:, 0] == 1.0)[:, None] & (Rp[:, 0] == 0)[:, None])
+                xc, xr = Cp[:, cl], Rp[:, cl]
+                fin = np.isfinite(xc) & np.isfinite(xr)
+                zero = (xc == 0) & (xr == 0)
+                big = (np.abs(xc) - xr) >= 2.0 ** -100
+                Cn = np.where(ident & fin, 0.0, C[:, cl])
+                Rn = np.where(ident & fin, np.where(zero | big, 0.0, 2.0 ** -100), R[:, cl])
+                C[:, cl], R[:, cl] = Cn, Rn
+                stats["clear"] = stats.get("clear", 0) + int((ident & fin).sum())
             if os.environ.get("CIF_TRACE_ROW"):
                 tr_ = int(os.environ["CIF_TRACE_ROW"])
                 ln = int(np.argmax(R[tr_]))

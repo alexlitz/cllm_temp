@@ -148,6 +148,7 @@ def main():
                   model_module='autonomous_qwen05b_divmod_endpark', end_parks=len(vm.end_parks),
                   version=getattr(vm, 'version', 1), divide=getattr(vm, 'divide', 'v2'),
                   signed_divmod=getattr(vm, 'signed_divmod', False),
+                  fixes=list(getattr(vm, 'fixes', ())),
                   state_dict_sha256=weights_sha,
                   allocated_channels=vm.B.D, layers=model.config.num_hidden_layers,
                   hidden=model.config.hidden_size, intermediate=model.config.intermediate_size,
