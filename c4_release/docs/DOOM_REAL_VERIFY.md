@@ -15,6 +15,24 @@ The frame network batch-verifies Doom title chunks on GPU at **2.6–2.85M token
 on one A5000 and 3.1–3.2M tokens/s (89–92K steps/s) on both**, token-for-token equal to the CPU
 evaluator and to the reference, from the running fp64 Doom checkpoint. Derived E1M1 rate: 0.0048 fps.
 
+### 0.1 E1M1 gameplay through the frame network (measured)
+
+`c4_min/minparam_frames/e1m1_gpu.py`, base ISA, original image, fp64 frame build `cc937c27`,
+cuda:1 (shared with another process, pid 609861, during the run). Start: the frame-0 checkpoint
+seeded as tokens (21,464,730 seed tokens in 8.0 s on the GPU; cache 3.03M rows). Then
+teacher-forced chunks of 2.1M tokens with the reference stream as the draft.
+
+| | |
+|---|---|
+| tokens verified, every one equal to the reference | 2,003,735,965 (57,249,599 steps) |
+| frames 1, 2, 3 | **3/3 == committed** (sha256 `794e7974…`) |
+| wall from seeding | 1,925 s; frames at 647 / 1,310 / 1,925 s |
+| **verified fps (frames 1–3)** | **0.00156** |
+| time split | GPU 443 s per 672M tokens (1.52M tok/s under sharing; 3.8M tok/s uncontended on Doom title), Python reference draft ~30%, host token processing ~10% |
+
+Derived (not measured): uncontended GPU and a native draft (the mirror) instead of the Python
+reference: ~177 s per frame = 0.0057 fps; the lean image (332M tokens per frame) ~0.011 fps.
+
 ## 1. Where the earlier work stands (two lines)
 
 Every fps number in DOOM_REALTIME_CANONICAL / DOOM_GPU_VERIFIER / DOOM_REALTIME_2 is from a Rust/CUDA
