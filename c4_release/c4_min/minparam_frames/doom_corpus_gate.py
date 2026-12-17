@@ -31,6 +31,9 @@ sys.path.insert(0, str(ROOT.parent / "hf_release/c4-vm-minflop"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 
+START = [0]
+
+
 def decode(net, code, draft_kind, ref_tokens):
     from c4_min.minparam_frames import codec as C
     want = [t - C.VBASE for t in ref_tokens]
@@ -49,6 +52,7 @@ def _spec(net, prompt, draft, n_max, chunk=35 * 32):
     from c4_min.minparam_frames import codec as C
     from c4_min.minparam_frames.batch_u import EvictBatchRunner
     R = EvictBatchRunner(net)
+    R.next_pos = START[0]                   # row index of the first token (unbounded positions)
     for i in range(0, len(prompt) - 1, 4096):
         R.feed_many(prompt[i:min(i + 4096, len(prompt) - 1)]); R.commit()
     last = prompt[-1]
@@ -83,17 +87,21 @@ def main():
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--drafts", default="honest")
     ap.add_argument("--n", type=int, default=40, help="battery: random pairs per op")
+    ap.add_argument("--start-pos", type=int, default=0, help="row index of the first token")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
+    START[0] = a.start_pos
     from c4_min.minparam_frames import run as RR, validate_corpus as VC
     from c4_min.minparam_frames.batch_u_check import get
     spec, net = get(a.kind, "doom")
     si, sn = map(int, a.shard.split("/"))
     rep = dict(what=a.what, corpus=a.corpus, kind=a.kind, shard=a.shard, drafts=a.drafts,
+               start_pos=a.start_pos,
                fingerprint=spec.fingerprint()[:16], rows={})
     if a.out.exists():
         prev = json.loads(a.out.read_text())
-        if prev.get("fingerprint") == rep["fingerprint"] and prev.get("drafts") == a.drafts:
+        if prev.get("fingerprint") == rep["fingerprint"] and prev.get("drafts") == a.drafts and \
+                prev.get("start_pos", 0) == a.start_pos:
             rep["rows"] = prev["rows"]
     if a.what == "corpus":
         cases = [(str(pid), None if reasons else code, exp) for k, (pid, desc, exp, code, reasons)
@@ -150,7 +158,8 @@ def main():
     bad = [k for k, r in rep["rows"].items() if r["verdict"] not in ("pass", "unsupported")]
     toks = sum(r.get("tokens", 0) for r in rows if r["verdict"] == "pass")
     line = (f"Doom variant {a.kind} {spec.fingerprint()[:8]} {a.what}"
-            f"{' ' + a.corpus if a.what == 'corpus' else ''} shard {a.shard}: {n_pass}/{len(rep['rows'])} "
+            f"{' ' + a.corpus if a.what == 'corpus' else ''} shard {a.shard}"
+            f"{' rows from ' + str(a.start_pos) if a.start_pos else ''}: {n_pass}/{len(rep['rows'])} "
             f"pass (every token == signed reference, drafts {a.drafts}), {toks} tokens")
     print(("PROOF_RESULT: PROVEN " if not bad else "PROOF_RESULT: REFUTED ") + line +
           (f" failing {bad[:5]}" if bad else ""))
