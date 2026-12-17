@@ -11,7 +11,7 @@ import cif_v5_run as R  # noqa
 ap = argparse.ArgumentParser()
 ap.add_argument("npz"); ap.add_argument("--set", default="divgate"); ap.add_argument("--id", required=True)
 ap.add_argument("--rows", default=""); ap.add_argument("--no-evict", action="store_true"); ap.add_argument("--top", type=int, default=5)
-ap.add_argument("--save", default="")
+ap.add_argument("--save", default=""); ap.add_argument("--rdo", default=""); ap.add_argument("--rdo-online", type=int, default=0)
 a = ap.parse_args()
 npz = str(Path(a.npz).expanduser().resolve()); os.environ["LLMVM_05B_NPZ"] = npz
 meta, rec, nvm = R.setup_weights(npz)
@@ -26,6 +26,8 @@ prompt = FX5.build_prompt(A, e["code"], anchor_base=FX5.anchor_base_for(rec))
 expected = LRV.expected_tokens(A, trace, True)
 vis, _ = R.visibility(prompt, e["code"], expected, A, (int(fr.get("layer", 1)), int(fr.get("kv_group", 0))), evict=not a.no_evict)
 C.VIS = None if a.no_evict else vis
+if a.rdo:
+    C.RDO, _src = R.rdo_specs(npz, rec, a.rdo, a.rdo_online, prompt[1:33])
 ids = list(prompt) + list(expected)
 cif = C.CIF(); recd = {}
 lC, lR, stats = cif.forward(ids, record=recd)

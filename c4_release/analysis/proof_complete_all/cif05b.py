@@ -637,8 +637,19 @@ class CIF:
                     a_ = vc[js]
                     dev = pc @ vc - pc.sum(1, keepdims=True) * a_
                     devr = pr @ np.abs(vc) + pr.sum(1, keepdims=True) * np.abs(a_)
-                    if pr.shape[0] * vc.shape[0] * HD < 4e7:
-                        devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
+                    # correlated value deviation sum_j p_j |v_j - a| (per row); in row blocks so that it is applied
+                    # at every stream length (rebuild/05b-v5-mul: the old "only if rows*T*HD < 4e7" made rows of
+                    # streams longer than ~790 tokens fall back to the loose bound -- the v4 "cascade from
+                    # position 41" class; CIF_EINSUM_CAP=1 restores the old behaviour)
+                    if os.environ.get("CIF_EINSUM_CAP"):
+                        if pr.shape[0] * vc.shape[0] * HD < 4e7:
+                            devr = np.minimum(devr, np.einsum('kj,kjd->kd', pr, np.abs(vc[None, :, :] - a_[:, None, :])))
+                    else:
+                        blk = max(1, int(4e7 // max(1, vc.shape[0] * HD)))
+                        for b0 in range(0, pr.shape[0], blk):
+                            b1 = min(pr.shape[0], b0 + blk)
+                            devr[b0:b1] = np.minimum(devr[b0:b1], np.einsum('kj,kjd->kd', pr[b0:b1],
+                                                                            np.abs(vc[None, :, :] - a_[b0:b1, None, :])))
                     hC[idx] = a_ + dev
                     hR[idx] = up64(devr + ph @ vr + gam(n_t + 3) * (ph @ vabs) + gam(n_t + 3) * np.abs(a_) + (n_t + 2) * SUB)
                     if eq.any() and not os.environ.get("CIF_NO_UNIFORM_EXACT"):
