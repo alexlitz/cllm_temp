@@ -50,12 +50,21 @@ def main():
     ap.add_argument("--in-rows", type=int, default=0, help="E5: input-section rows checked")
     ap.add_argument("--unbounded", action="store_true",
                     help="the unbounded build (periodic position lane, capped memory distance)")
+    ap.add_argument("--doom", action="store_true",
+                    help="the Doom variant (FRAMES_DOOM.md): io=tool, signed, unbounded, fetch24, "
+                         "ext_io.  E1 adds the 4 ext opcode rows, E4 the PUTCHAR output frames, "
+                         "E5 the wrapped input index (i = (P - PIN - 1) mod 2^22, both placements)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     else:
         from c4_min.minparam_frames import fp32 as M
-    spec = M.build(io=args.io, unbounded=args.unbounded)
+    if args.doom:
+        args.io = "tool"
+        spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+    else:
+        spec = M.build(io=args.io, unbounded=args.unbounded)
+    DOOM[0] = args.doom
     comp = spec.compile()
     dt = spec.dtype
     idx = spec.lanes
@@ -72,6 +81,9 @@ def main():
         io_rows[C.L_THEND] = dict(TY_MEM=dt(1))
         io_rows[C.L_THSTART] = {}
         io_rows[C.L_TOOL] = dict(TY_END=dt(1))
+    if args.doom:
+        for o, t in C.L_OPX.items():
+            io_rows[t] = {f"OP_{o}": dt(1)}
     for tok in range(spec.vocab):
         nz = {l: E[tok, i] for l, i in idx.items() if E[tok, i] != 0}
         if tok in io_rows:
@@ -191,7 +203,7 @@ def main():
     combos = [(st, ha, 0, 0) for st in (0, 1) for ha in (0, 1)]
     if args.io:
         combos += [(0, ha, 1, 0) for ha in (0, 1)] + [(0, ha, 0, 1) for ha in (0, 1)]
-        if args.io == "tool":
+        if args.io == "tool" and not args.doom:
             combos = [c_ for c_ in combos if not c_[2]]
     for e in range(35):
         (rt, rd), ebl = offset_role(e)
@@ -287,6 +299,9 @@ def eval_slice(units, X, dt, C_round):
     return acc
 
 
+DOOM = [False]
+
+
 def check_input_keys(spec, dt, n, fails):
     """E5 (EXH): an input-section row of each kind at every index i < n gets memory key
     flag 1 and key address bytes == bytes of (kind base + i)."""
@@ -298,12 +313,21 @@ def check_input_keys(spec, dt, n, fails):
     assert set(free) <= stop, free
     total = 0
     chunk = 1 << 19
-    for kind, base in (("KB_IB", C.IN_BASE), ("KB_IS", C.STDIN_BASE), ("KB_F", C.FLAG_BASE)):
+    # Doom variant: P and PIN are rows mod 2^22; every cell input is an integer below 2^23 in
+    # magnitude, so each cell is evaluated exactly in any order and depends on (P, PIN) only
+    # through x = P - PIN - 1: the two placements (no wrap: PIN = 0, P = i + 1; wrap:
+    # PIN = 2^22 - 1, P = i) cover x = i and x = i - 2^22, i.e. every pair with
+    # (P - PIN - 1) mod 2^22 == i
+    places = [(lambda i: (i + 1, 0))] + ([lambda i: (i, 2 ** 22 - 1)] if DOOM[0] else [])
+    for (kind, base), place in [(kb, pl) for kb in (("KB_IB", C.IN_BASE), ("KB_IS", C.STDIN_BASE),
+                                                     ("KB_F", C.FLAG_BASE)) for pl in places]:
         for start in range(0, n, chunk):
             i = np.arange(start, min(n, start + chunk), dtype=np.int64)
             N = len(i)
             X = {l: np.zeros(N, dt) for l in stop}
-            X["P"] = (i + 1).astype(dt)
+            P_, PIN_ = place(i)
+            X["P"] = np.asarray(P_).astype(dt) * np.ones(N, dt)
+            X["PIN"] = np.asarray(PIN_).astype(dt) * np.ones(N, dt)
             X["INROW"][:] = 1
             X[kind][:] = 1
             acc = eval_slice(units, X, dt, spec.round_c)

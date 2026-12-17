@@ -19,7 +19,7 @@ from . import codec as C
 from . import frame as F
 from .cells import Cells
 from .core import Spec
-from .fp64 import BIN, IO_KEEP, O, io_flags, signed_divmod_default
+from .fp64 import BIN, EXT_REQ, IO_KEEP, O, io_flags, signed_divmod_default
 
 H16 = 65536.0
 ROUND_C32 = 1.5 * 2.0 ** 23
@@ -48,12 +48,15 @@ def bytes_of_halves(c: Cells, lo, hi, outs, step=True):
     c.floordiv_pow2([(hi, 1.0)], 8, [(outs[2], -256.0), (outs[3], 1.0)], role="bytes_q", step=step)
 
 
-def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None) -> Spec:
+def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None,
+          fetch24=False, ext_io=False) -> Spec:
     """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
     signed_divmod: c4.c's signed truncating DIV/MOD (docs/SIGNED_DIVMOD.md); default from
     LLMVM_SIGNED_DIVMOD=1 (else unsigned).
     unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
-    cam_dcap overrides the memory-head distance cap (test builds only)."""
+    cam_dcap overrides the memory-head distance cap (test builds only).
+    fetch24 / ext_io: opt-in Doom variant (docs/FRAMES_DOOM.md), see fp64.build."""
+    assert not ext_io or io == "tool", "ext_io extends the tool-mode protocol"
     sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float32, C.VOCAB_IO if io else C.VOCAB, ROUND_C32)
     c = Cells(s)
@@ -62,7 +65,7 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
         H = F.unbounded(H, "fp32")
         if cam_dcap:
             H["cam_dcap"] = int(cam_dcap)
-    F.build_frame_front(c, H, io)
+    F.build_frame_front(c, H, io, fetch24=fetch24, ext=ext_io)
     st = True
     # ------------------------------------------------ previous-frame words --
     for r in C.REGS:
@@ -289,7 +292,9 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     keep_ax = [(O(k), 1.0) for k in ("JMP", "JSR", "BZ", "BNZ", "ENT", "ADJ", "LEV", "PSH", "SI",
                                      "NOP", "HALT")]
     if io:
-        keep_ax += [(O(k), 1.0) for k in IO_KEEP + ["SC"]]
+        keep_ax += [(O(k), 1.0) for k in IO_KEEP + ["SC"] + (EXT_REQ if ext_io else [])]
+        if ext_io:      # PUTCHAR returns its argument: AX <- mem[SP]
+            disp([(O("PUTCHAR"), 1.0)], 0, "STK", "AXN")
         c.ge([("RB_AX_0", 1.0)], 128, "LCNEG", role="lc_sign", step=st)
         disp([(O("LC"), 1.0)], 0, {"lo": [("RB_AX_0", 1.0), ("LCNEG", 65280.0)],
                                    "hi": [("LCNEG", 65535.0)]}, "AXN")
@@ -307,7 +312,8 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     disp([(O("ADJ"), 1.0)], 0, "SPADJ", "SPN")
     disp([(O("LEV"), 1.0)], 0, "SPLEV", "SPN")
     disp([(O(k), 1.0) for k in ("LEA", "IMM", "JMP", "BZ", "BNZ", "LI", "NOP", "HALT")
-           + (tuple(IO_KEEP) + ("LC",) if io else ())], 0, "SP", "SPN")
+           + (tuple(IO_KEEP) + ("LC",) if io else ())
+           + (tuple(EXT_REQ) + ("PUTCHAR",) if ext_io else ())], 0, "SP", "SPN")
     # BP
     disp([(O("ENT"), 1.0)], 0, "SPM4", "BPN")
     disp([(O("LEV"), 1.0)], 0, "RBP", "BPN")
@@ -327,12 +333,12 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     disp([(O("PSH"), 1.0), (O("JSR"), 1.0), (O("ENT"), 1.0)], 0, "SPM4", "MADDR")
     disp([(O("SI"), 1.0)] + ([(O("SC"), 1.0)] if io else []), 0, "STK", "MADDR")
     if io:
-        outs, reqs = io_flags(io)
+        outs, reqs = io_flags(io, ext_io)
         c.lin("PRT", [(O(k), 1.0) for k in outs], role="io_flag", step=st)
         c.lin("REQ", [(O(k), 1.0) for k in reqs], role="io_flag", step=st)
-        if outs:
-            c.gate([(O("PRTF"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MADDR_lo", 1.0)],
-                   role="dispatch", step=st)
+        for k in outs:
+            c.gate([(O(k), 1.0)], 0, [("GSTK_b0" if k == "PUTCHAR" else "GAX_b0", 1.0)], 0,
+                   [("MADDR_lo", 1.0)], role="dispatch", step=st)
         c.gate([(O("SC"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MVAL_lo", 1.0)], role="dispatch", step=st)
     disp([(O("PSH"), 1.0), (O("SI"), 1.0)], 0, "AX", "MVAL")
     disp([(O("JSR"), 1.0)], 0, "PC1", "MVAL")

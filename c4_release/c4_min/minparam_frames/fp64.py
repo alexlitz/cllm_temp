@@ -24,13 +24,18 @@ ROUND_C64 = 1.5 * 2.0 ** 52
 OPS = dict(LEA=0, IMM=1, JMP=2, JSR=3, BZ=4, BNZ=5, ENT=6, ADJ=7, LEV=8, LI=9, LC=10, SI=11,
            SC=12, PSH=13, OR=14, XOR=15, AND=16, EQ=17, NE=18, LT=19, GT=20, LE=21, GE=22,
            SHL=23, SHR=24, ADD=25, SUB=26, MUL=27, DIV=28, MOD=29, OPEN=30, READ=31, CLOS=32,
-           PRTF=33, HALT=38, NOP=39)
+           PRTF=33, HALT=38, NOP=39, LSEEK=40, FSTAT=41, GETCHAR=64, PUTCHAR=65)
 IO_KEEP = ["PRTF", "READ", "OPEN", "CLOS"]          # registers as NOP (I/O builds)
+EXT_REQ = ["LSEEK", "FSTAT", "GETCHAR"]             # ext_io: tool requests, registers as NOP
 
 
-def io_flags(mode):
-    """(output ops, request ops) of the 0.5B I/O protocol."""
-    return (["PRTF"], ["READ"]) if mode == "neural" else ([], ["OPEN", "READ", "CLOS", "PRTF"])
+def io_flags(mode, ext=False):
+    """(output ops, request ops) of the 0.5B I/O protocol.  ext (tool mode only, FRAMES_DOOM.md):
+    PUTCHAR is an output frame (byte = mem[SP] & 255, AX <- mem[SP]); LSEEK, FSTAT, GETCHAR are
+    requests."""
+    if mode == "neural":
+        return ["PRTF"], ["READ"]
+    return (["PUTCHAR"] if ext else []), ["OPEN", "READ", "CLOS", "PRTF"] + (EXT_REQ if ext else [])
 BIN = ["OR", "XOR", "AND", "EQ", "NE", "LT", "GT", "LE", "GE", "SHL", "SHR", "ADD", "SUB",
        "MUL", "DIV", "MOD"]
 
@@ -60,12 +65,16 @@ def signed_divmod_default(signed_divmod=None) -> bool:
     return SIGNED_DEFAULT if signed_divmod is None else bool(signed_divmod)
 
 
-def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None) -> Spec:
+def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None,
+          fetch24=False, ext_io=False) -> Spec:
     """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
     signed_divmod: DIV/MOD are c4.c's signed truncating division (docs/SIGNED_DIVMOD.md)
     instead of the unsigned floor; default from LLMVM_SIGNED_DIVMOD=1 (else unsigned).
     unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
-    cam_dcap overrides the memory-head distance cap (test builds only)."""
+    cam_dcap overrides the memory-head distance cap (test builds only).
+    fetch24 / ext_io: opt-in Doom variant (docs/FRAMES_DOOM.md): 24-bit instruction index;
+    LSEEK/FSTAT/GETCHAR tool requests and PUTCHAR output frames (ext_io needs io="tool")."""
+    assert not ext_io or io == "tool", "ext_io extends the tool-mode protocol"
     sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float64, C.VOCAB_IO if io else C.VOCAB, ROUND_C64)
     c = Cells(s)
@@ -74,7 +83,7 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
         H = F.unbounded(H, "fp64")
         if cam_dcap:
             H["cam_dcap"] = int(cam_dcap)
-    F.build_frame_front(c, H, io)
+    F.build_frame_front(c, H, io, fetch24=fetch24, ext=ext_io)
     st = True
     # ------------------------------------------------ previous-frame words --
     W = {}
@@ -223,7 +232,9 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     keep_ax = [O(k) for k in ("JMP", "JSR", "BZ", "BNZ", "ENT", "ADJ", "LEV", "PSH", "SI",
                               "NOP", "HALT")]
     if io:
-        keep_ax += [O(k) for k in IO_KEEP + ["SC"]]
+        keep_ax += [O(k) for k in IO_KEEP + ["SC"] + (EXT_REQ if ext_io else [])]
+        if ext_io:      # PUTCHAR returns its argument: AX <- mem[SP]
+            c.gate([(O("PUTCHAR"), 1.0)], 0, [(A, 1.0)], 0, [("AXN", 1.0)], role="dispatch", step=st)
         # LC: sign-extended byte at AX
         c.ge([("RB_AX_0", 1.0)], 128, "LCNEG", role="lc_sign", step=st)
         c.lin("LCV", [("RB_AX_0", 1.0), ("LCNEG", M32 - 256)], role="lc_val", step=st)
@@ -257,7 +268,8 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     g_m4 = [(O("PSH"), 1.0), (O("JSR"), 1.0)]
     g_p4 = [(O(k), 1.0) for k in BIN + ["SI"] + (["SC"] if io else [])]
     keep_sp = [(O(k), 1.0) for k in ("LEA", "IMM", "JMP", "BZ", "BNZ", "LI", "NOP", "HALT")
-               + (tuple(IO_KEEP) + ("LC",) if io else ())]
+               + (tuple(IO_KEEP) + ("LC",) if io else ())
+               + (tuple(EXT_REQ) + ("PUTCHAR",) if ext_io else ())]
     c.gate(g_m4, 0, [("SPM4", 1.0)], 0, [("SPN", 1.0)], role="dispatch", step=st)
     c.gate(g_p4, 0, [("SPP4", 1.0)], 0, [("SPN", 1.0)], role="dispatch", step=st)
     c.gate([(O("ENT"), 1.0)], 0, [("SPENT", 1.0)], 0, [("SPN", 1.0)], role="dispatch", step=st)
@@ -287,12 +299,12 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     c.gate([(O("SI"), 1.0)] + ([(O("SC"), 1.0)] if io else []), 0, [(A, 1.0)], 0,
            [("MADDR", 1.0)], role="dispatch", step=st)
     if io:
-        outs, reqs = io_flags(io)
+        outs, reqs = io_flags(io, ext_io)
         c.lin("PRT", [(O(k), 1.0) for k in outs], role="io_flag", step=st)
         c.lin("REQ", [(O(k), 1.0) for k in reqs], role="io_flag", step=st)
-        if outs:      # output frame: the address field's byte 0 carries AX & 255
-            c.gate([(O("PRTF"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MADDR", 1.0)],
-                   role="dispatch", step=st)
+        for k in outs:  # output frame: the address field's byte 0 carries the output byte
+            c.gate([(O(k), 1.0)], 0, [("GSTK_b0" if k == "PUTCHAR" else "GAX_b0", 1.0)], 0,
+                   [("MADDR", 1.0)], role="dispatch", step=st)
         c.gate([(O("SC"), 1.0)], 0, [("GAX_b0", 1.0)], 0, [("MVAL", 1.0)], role="dispatch", step=st)
     c.gate([(O("PSH"), 1.0), (O("SI"), 1.0)], 0, [(B, 1.0)], 0, [("MVAL", 1.0)],
            role="dispatch", step=st)

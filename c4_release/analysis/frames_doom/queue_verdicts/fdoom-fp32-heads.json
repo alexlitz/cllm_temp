@@ -1,0 +1,19 @@
+{
+ "id": "fdoom-fp32-heads",
+ "target": "frames-doom (feat/frames-doom 8b72018a)",
+ "claim": "Doom-variant fp32 frame build 8b5d4fe1: all 56 heads select exactly one row (weights exactly 1/0) incl. the 3-byte fetch head",
+ "method": "EXH",
+ "domain": "every head family's stated distance domain; content heads all 256x256 byte-term pairs",
+ "cwd": "/home/alexlitz/c4_wt/frames-doom-q/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_heads.py --kind fp32 --doom",
+ "threads": 1,
+ "timeout_s": 900,
+ "mem_gb": 4,
+ "author": "frames-doom agent",
+ "verdict": "PROVEN",
+ "detail": "fp32 io-tool Doom variant 8b5d4fe1 (fetch head matches 3 index bytes): all 56 heads select exactly one row (weights exactly 1/0; underflow U=104.3); families {'marker': [(4096.0, 128.0)], 'gather_byte': [(1024.0, 8.0)], 'gather_flag': [(1024.0, 8.0)], 'prog_byte': [(1024.0, 32.0)], 'prog_op': [(1024.0, 32.0)], 'instart': [(268435456.0, 32.0)], 'fetch': [(1024.0, 0.0)], 'emit': [(1024.0, 8.0)], 'memory': [(1073741824.0, 16.0)]}; content heads exact on all 256x256 byte-term pairs, mismatch logit <",
+ "exit": 0,
+ "wall_s": 5.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/fdoom-fp32-heads.log",
+ "finished": "2026-12-17 12:55:07"
+}

@@ -1,0 +1,64 @@
+{
+ "ckpt": "/tmp/rv_ckpt.pkl",
+ "n_em": 232674505,
+ "segments": [
+  {
+   "seg": 0,
+   "tokens": 35000,
+   "tokens_equal": true,
+   "residual_bits_differ": 6195,
+   "residual_bits_differ_outside_recip_lanes": 0,
+   "residual_lanes_differ": [
+    465,
+    466,
+    467,
+    468,
+    469,
+    470,
+    471,
+    472,
+    473,
+    474
+   ],
+   "draft_accepted": 35000,
+   "draft_len": 35000,
+   "cpu_s": 5.073,
+   "gpu_s": 69.346,
+   "cpu_tok_s": 6899,
+   "gpu_tok_s": 505,
+   "gpu_steps_s": 14,
+   "gpu_peak_gib": 0.76,
+   "cache_cpu": 942156,
+   "cache_gpu": 942156
+  },
+  {
+   "seg": 1,
+   "tokens": 35000,
+   "tokens_equal": true,
+   "residual_bits_differ": 6254,
+   "residual_bits_differ_outside_recip_lanes": 0,
+   "residual_lanes_differ": [
+    465,
+    466,
+    467,
+    468,
+    469,
+    470,
+    471,
+    472,
+    473,
+    474
+   ],
+   "draft_accepted": 35000,
+   "draft_len": 35000,
+   "cpu_s": 4.862,
+   "gpu_s": 0.189,
+   "cpu_tok_s": 7199,
+   "gpu_tok_s": 185242,
+   "gpu_steps_s": 5293,
+   "gpu_peak_gib": 0.76,
+   "cache_cpu": 942158,
+   "cache_gpu": 942158
+  }
+ ]
+}

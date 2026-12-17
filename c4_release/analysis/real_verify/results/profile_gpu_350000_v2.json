@@ -1,0 +1,38 @@
+[
+ {
+  "seg": 0,
+  "tokens": 350000,
+  "total_s": 0.853,
+  "tok_s": 410112,
+  "parts": {
+   "combined sort": 0.042,
+   "lookup (sort/search/gather/softmax)": 0.394,
+   "evict_merge": 0.071
+  },
+  "layers": {}
+ },
+ {
+  "seg": 1,
+  "tokens": 350000,
+  "total_s": 0.437,
+  "tok_s": 800229,
+  "parts": {
+   "combined sort": 0.027,
+   "lookup (sort/search/gather/softmax)": 0.154,
+   "evict_merge": 0.064
+  },
+  "layers": {}
+ },
+ {
+  "seg": 2,
+  "tokens": 350000,
+  "total_s": 0.45,
+  "tok_s": 778067,
+  "parts": {
+   "combined sort": 0.029,
+   "lookup (sort/search/gather/softmax)": 0.156,
+   "evict_merge": 0.073
+  },
+  "layers": {}
+ }
+]
