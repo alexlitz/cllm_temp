@@ -158,7 +158,9 @@ fn main() {
     // --events SPEC: keys mode with live key events (interactivity harness, rule C1' draft):
     //   poisson:MEAN_MS:SEED | trace:NAME:SEED (idle | walk | combat | turns) | script (the
     //   committed batches through keys mode)
-    let events_s = args.get("events").cloned();
+    // --view: live play in this terminal (keyboard in, verified frames out)
+    let view = args.contains_key("view");
+    let events_s = if view { Some("live".to_string()) } else { args.get("events").cloned() };
     let keys_mode = events_s.is_some();
     let script_keys = events_s.as_deref() == Some("script");
     let log = if keys_mode {
@@ -714,7 +716,23 @@ fn main() {
     // ---- keys mode: the key-event thread (started when frame 0 is verified) and a 2 ms tick
     let sched: Vec<(f64, u8, u8)> = events_s.as_deref().map(doom_rt::keys::schedule).unwrap_or_default();
     let mut key_thread: Option<Box<dyn FnOnce() + Send>> = None;
-    if keys_mode && !script_keys {
+    if view {
+        let up_keys = up_tx.clone();
+        let (vtx_k, vrx_k) = channel::<Option<(u8, u8)>>();
+        doom_rt::view::keyboard(vtx_k);
+        std::thread::spawn(move || {
+            while let Ok(m) = vrx_k.recv() {
+                let msg = match m {
+                    Some((t, k)) => Up::Key(t, k),
+                    None => Up::DraftEnd(Some("viewer quit".into())),
+                };
+                if up_keys.send(msg).is_err() {
+                    return;
+                }
+            }
+        });
+        doom_rt::view::raw_mode();
+    } else if keys_mode && !script_keys {
         let up_keys = up_tx.clone();
         key_thread = Some(Box::new(move || {
             let t0 = Instant::now();
@@ -752,8 +770,14 @@ fn main() {
     let mut ev_log: Vec<(f64, u8, u8, u32)> = Vec::new();
     let mut commit_log: Vec<(u32, f64, usize, i64)> = Vec::new();
     let mut lock_until: i64 = -1;
+    let pal = if view { doom_rt::view::playpal(&std::fs::read(&wad_path).unwrap()) } else { Vec::new() };
+    let mut view_buf: Vec<u8> = Vec::with_capacity(1 << 21);
+    let mut view_lat: Option<f64> = None;
+    let mut view_fps_t: std::collections::VecDeque<f64> = Default::default();
+    let mut view_first_ev: HashMap<u32, f64> = HashMap::new();
     let mut stall_s = 0.0f64;
     let mut scanner = Scanner::new();
+    scanner.keep_pixels = view;
     let (mut next_r, mut consume_r) = (0usize, 0usize);
     let mut drafted: u64 = 0;
     let mut accepted: u64 = 0;
@@ -897,6 +921,27 @@ fn main() {
                                     std::thread::spawn(kt);
                                 }
                             }
+                            if view {
+                                let w = f.wall_s;
+                                view_fps_t.push_back(w);
+                                while view_fps_t.front().is_some_and(|&t0| w - t0 > 1.0) {
+                                    view_fps_t.pop_front();
+                                }
+                                if let Some(ta) = view_first_ev.remove(&(f.k as u32)) {
+                                    view_lat = Some(w - ta);
+                                }
+                            }
+                        }
+                    }
+                    if view {
+                        if let Some(f) = scanner.frames.last_mut() {
+                            if let Some(px) = f.pixels.take() {
+                                view_buf.clear();
+                                let st = format!("verified frame {}  |  {} verified fps (last 1 s)  |  last input -> verified frame: {}  |  port verifier, rule C1'  |  arrows/WASD move, space fire, e use, q quit", f.k, view_fps_t.len(), view_lat.map(|x| format!("{:.0} ms", x * 1e3)).unwrap_or("-".into()));
+                                doom_rt::view::draw(&mut view_buf, &px, &pal, &st);
+                                let _ = std::io::Write::write_all(&mut std::io::stdout(), &view_buf);
+                                let _ = std::io::Write::flush(&mut std::io::stdout());
+                            }
                         }
                     }
                     if res.halt_verified {
@@ -942,6 +987,9 @@ fn main() {
                         b.push(kc);
                         ev_log.push((ta, ty, kc, kb));
                     }
+                    if let Some(&(ta, _, _)) = pending_keys.first() {
+                        view_first_ev.insert(kb, ta);
+                    }
                     b.extend_from_slice(&[0xff, 0x00]);
                     b
                 };
@@ -981,6 +1029,9 @@ fn main() {
         }
     }
     let wall = t_start.elapsed().as_secs_f64();
+    if view {
+        doom_rt::view::restore();
+    }
     drop(gtx);
     let full_stop = rejected.is_none() && gpu_err.is_none() && draft_done && consume_r == next_r;
     if full_stop {
@@ -1000,6 +1051,17 @@ fn main() {
         None
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
+    if let Some(path) = args.get("dump-inputs") {
+        // the committed input log: repeated (u32 batch, u32 length, bytes) -- replayable by
+        // refvm (c4draft + the host rule) and refvm/c4vm32_keys.py
+        let mut out = Vec::new();
+        for (kb, b) in shared_inputs.lock().unwrap().iter() {
+            out.extend_from_slice(&kb.to_le_bytes());
+            out.extend_from_slice(&(b.len() as u32).to_le_bytes());
+            out.extend_from_slice(b);
+        }
+        std::fs::write(path, out).unwrap();
+    }
     let keys_json = if keys_mode {
         let ft: Vec<f64> = scanner.frames.iter().map(|f| f.wall_s).collect();
         doom_rt::keys::report(&ev_log, &ft, &commit_log, stall_s, &lead_s, events_s.as_deref().unwrap_or(""))

@@ -24,6 +24,8 @@ pub mod program;
 pub mod roundio;
 pub mod sha256;
 pub mod verifier;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod view;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm;
 
