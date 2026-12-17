@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -60,6 +61,64 @@ def setup_weights(npz):
     assert len(sig) + sum(1 for r in range(V) if r not in sig) == V
     PM.NVM, PM.OTHER = nvm, nvm
     return meta, rec, nvm
+
+
+def rdo_specs(npz, rec, eps_src, k_online, anchor_ids):
+    """Lemma RDO specs for both readouts (cif05b.rdo_override).  eps_src: 'eps:<float>' (exploration
+    only, NOT a proof input) or 'queue:<tag>' = the PROVEN queue jobs v5mul-<tag>-readout-<which>-{0..3}of4
+    (their output JSONs give E_robust; the verdicts and the weight hash in the claims are checked)."""
+    import torch
+    sys.path.insert(0, str(REPO / "analysis" / "rebuild_05b_v5"))
+    import prove_readout as PRR
+    import p05b_model as PM
+    raw = PM._raw()
+    inv = (1.0 / (1e6 ** (torch.arange(0, 64, 2, dtype=torch.int64).to(torch.float) / 64))).numpy().astype(np.float32)
+    specs, src = {}, {}
+    for which, key in (("fetch", "fetch_readout"), ("memory", "memory_readout")):
+        r = rec.get(key) or {}
+        if isinstance(r, str):
+            import ast
+            r = ast.literal_eval(r)
+        layer, qh = int(r["layer"]), int(r["q_head"])
+        ex = PRR.extract(npz, layer, qh)
+        q = ex["q"].astype(np.float64)
+        dims = np.nonzero(q)[0]
+        sup = np.array(sorted(set(dims.tolist()) | set(((dims + 32) % 64).tolist())))
+        K, V = ex["K"][1:33].astype(np.float64), ex["V"][1:33].astype(np.float64)
+        Kp = np.abs(K) + np.abs(np.roll(K, 32, axis=1))                       # |k_d| + |k_partner(d)|
+        q1 = float(np.abs(q).sum())
+        smax = float((np.abs(q)[None, :] * Kp).sum(1).max()) / 8
+        O = ex["O"].astype(np.float64)
+        out = np.array(ex["out_lanes"])
+        # o_proj: the out lanes are written by this head only
+        idx, val, shape = raw[f"model.layers.{layer}.self_attn.o_proj.weight"]
+        rr, cc = idx // shape[1], idx % shape[1]
+        sel = np.isin(rr, out) & (val != 0)
+        assert ((cc[sel] >= qh * 64) & (cc[sel] < (qh + 1) * 64)).all(), "another head writes a readout out lane"
+        OV = (O @ V.T)[out]                                                    # [16, 32]
+        p_up = math.exp(2 * smax) / 32
+        lip = 2 * p_up * np.abs(OV).sum(1)
+        if eps_src.startswith("eps:"):
+            eps, nlo, nhi, s = float(eps_src[4:]), 33, 1 << 24, "exploration value (not a proof input)"
+        else:
+            tag = eps_src.split(":", 1)[1]
+            ids_, es, rngs = [], [], []
+            for k in range(4):
+                jid = f"v5mul-{tag}-readout-{which}-{k}of4"
+                d = json.loads((Path.home() / "c4_runs/proof_queue/done" / f"{jid}.json").read_text())
+                assert d["verdict"] == "PROVEN", (jid, d["verdict"])
+                assert PM.SHA[:8] in d["claim"], (jid, d["claim"])
+                o = json.loads(Path(d["cmd"].split("--out ")[1].split()[0]).read_text())
+                es.append(o["E_robust"]); rngs.append(tuple(o["range"])); ids_.append(jid)
+            rngs.sort()
+            assert rngs[0][0] <= 33 and all(rngs[i][1] == rngs[i + 1][0] for i in range(3)), rngs
+            eps, nlo, nhi, s = max(es), max(33, rngs[0][0]), rngs[-1][1], ",".join(ids_)
+        specs[layer] = dict(which=which, head=qh, g=qh // 7, sup=sup, vd=np.array(ex["vd"]), out=out, q=q, K=K, V=V,
+                            Kna=ex["Kna"].astype(np.float64), q1=q1, kabs=Kp, ds_a6=4 * 2.0 ** -22 * q1 * float(Kp.sum(1).max()) / 8,
+                            k_online=k_online, lip=lip, oabs=np.abs(O[out][:, ex["vd"]]).sum(1), eps=eps, nlo=nlo, nhi=nhi, inv=inv[24:32], anchor_ids=anchor_ids)
+        src[which] = dict(layer=layer, head=qh, eps=eps, range=[nlo, nhi], source=s, k_online=k_online,
+                          lip_max=float(lip.max()), smax=smax)
+    return specs, src
 
 
 class _Cache:
@@ -167,6 +226,8 @@ def main():
     ap.add_argument("--no-evict", action="store_true", help="control: plain causal cache (v5 is not exact without eviction)")
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--max-steps", type=int, default=100000)
+    ap.add_argument("--rdo", default="", help="lemma RDO: 'queue:<tag>' (PROVEN readout jobs) or 'eps:<E>' (exploration)")
+    ap.add_argument("--rdo-online", type=int, default=0, help="A4 online-rescale count k per readout term (0 = exact-max tier)")
     a = ap.parse_args()
     npz = str(Path(a.npz).expanduser().resolve())
     os.environ["LLMVM_05B_NPZ"] = npz
@@ -203,6 +264,10 @@ def main():
     progs = progs[i::n]
     t0 = time.time()
     cif = C.CIF()
+    rdo_src = None
+    if a.rdo and progs:
+        C.RDO, rdo_src = rdo_specs(npz, rec, a.rdo, a.rdo_online, progs[0]["prompt"][1:33])
+        print(f"[cif-v5] lemma RDO: {json.dumps(rdo_src)}", flush=True)
     print(f"[cif-v5] weights sha256 {PM.SHA} npz {npz_sha[:16]} reduced vocab {nvm}+1 readout {readout_group} "
           f"evict {not a.no_evict} set {a.set} shard {a.shard}: {len(progs)} programs, {sum(p['n'] for p in progs)} tokens", flush=True)
     rows, bad = [], []
@@ -217,7 +282,8 @@ def main():
                    n_bad=r["n_bad"], bad=r["bad"], min_margin=r["min_margin"], max_head_radius=r["max_head_radius"],
                    seconds=round(time.time() - t, 1), max_cached=vinfo["max_cached"], live_bytes=vinfo["live_bytes"],
                    attn={k: v for k, v in r["stats"].items() if k.startswith("attn")},
-                   snap=r["stats"].get("snap"), gen=r["stats"].get("gen"))
+                   snap=r["stats"].get("snap"), gen=r["stats"].get("gen"),
+                   rdo={k: v for k, v in r["stats"].items() if k.startswith("rdo")})
         rows.append(row)
         print(json.dumps({k: v for k, v in row.items() if k != "attn"}, default=float), flush=True)
         if r["n_bad"]:
@@ -225,7 +291,7 @@ def main():
         if a.out:   # checkpoint after every program
             Path(a.out).write_text(json.dumps(dict(weights_sha256=PM.SHA, rows=rows, partial=True), indent=1, default=float))
     res = dict(weights_sha256=PM.SHA, npz_sha256=npz_sha, set=a.set, shard=a.shard, max_tokens=a.max_tokens,
-               min_tokens=a.min_tokens, evict=not a.no_evict, ids=[p["id"] for p in progs], rows=rows,
+               min_tokens=a.min_tokens, evict=not a.no_evict, rdo=rdo_src, ids=[p["id"] for p in progs], rows=rows,
                seconds=round(time.time() - t0, 1),
                eps=dict(EPS_RS=C.EPS_RS, EPS_EXP=C.EPS_EXP, EPS_SILU=C.EPS_SILU, EPS_TRIG=C.EPS_TRIG, HARD_TINY=C.HARD_TINY))
     if a.out:
@@ -238,9 +304,14 @@ def main():
               f"{len(bad)} of {len(rows)} programs (first: {b['id']} {b['desc']} positions {b['bad'][:5]}, min margin "
               f"{b['min_margin']}); interval bound too weak or real order-sensitivity there (not a counterexample)")
         sys.exit(2)
+    if a.rdo.startswith("eps:") or a.no_evict:
+        print(f"PROOF_RESULT: INCONCLUSIVE every position certified, but with an exploration input "
+              f"(RDO {a.rdo}, no-evict {a.no_evict}): {len(progs)} programs, {pos} positions, min margin "
+              f"{min(r['min_margin'] for r in rows) if rows else None:.4g}")
+        sys.exit(2)
     print(f"PROOF_RESULT: PROVEN set {a.set} shard {a.shard} (max_tokens {a.max_tokens}, min_tokens {a.min_tokens}, "
           f"bounded KV {not a.no_evict}): {len(progs)} programs, {pos} emitted tokens, every token certified for every "
-          f"execution in F(A1-A8) with the v5 eviction policy on weights {PM.SHA[:8]}; min logit margin "
+          f"execution in F(A1-A8) with the v5 eviction policy (lemma RDO: {rdo_src}) on weights {PM.SHA[:8]}; min logit margin "
           f"{min(r['min_margin'] for r in rows) if rows else None:.4g}")
 
 

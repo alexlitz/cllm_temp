@@ -69,15 +69,22 @@ if grp == "cpu_gates":
         job(f"v5mul-{tag}-tf-mem", f"TEST: teacher-forced memory battery (short dup-gap programs + chained) on bounded KV, weights {SHA[npz]}",
             "TEST", "mem set", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mem --out {R}/gates/tf_mem_{tag}.json", 7200, 3)
 if grp.startswith("cif_c88"):
-    n = int(os.environ.get("NSHARD", "16"))
-    for k in range(n):
-        job(f"v5mul-cif-c88-short-{k}of{n}", f"CIF certification (bounded KV, v5 eviction) of corpus88 programs with v5 prompt+trace <= 5033 tokens, shard {k}/{n} of the length-sorted list, weights {SHA[C]}",
-            "other", f"corpus88 <= 5033 tokens shard {k}/{n}", f"{PY} cif_v5_run.py {C} --set corpus88 --max-tokens 5033 --shard {k}/{n} --out {R}/cif/c88_short_{k}of{n}.json",
-            int(os.environ.get("TIMEOUT", "14400")), 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+    # one job per program (rebuild/05b-v5-mul): a shard of interleaved programs is INCONCLUSIVE as soon as
+    # any one program has a failing position, which hid every certified program of the v4 shards.
+    k_on = int(os.environ.get("K_ONLINE", "0"))
+    suf = os.environ.get("SUFFIX", "")
+    progs = [p for p in json.load(open(f"{R}/cif/corpus88_programs.json")) if p["tokens"] <= 5033]
+    for p in progs:
+        to = max(1800, int(5 * 1.6 * p["tokens"]))
+        job(f"v5mul-cif-c88-{p['id']}{suf}", f"CIF certification with bounded KV (v5 eviction replayed on the reference stream) and lemma RDO "
+            f"(readout bound from the PROVEN queue jobs v5mul-v5c-readout-*; A4 online-rescale count {k_on} on the readout heads) of corpus88 program "
+            f"{p['id']} ({p['desc']}, {p['tokens']} tokens): every emitted token certified for every execution in F, weights {SHA[C]}",
+            "other", f"corpus88 program {p['id']}", f"{PY} cif_v5_run.py {C} --set corpus88 --ids {p['id']} --rdo queue:v5c --rdo-online {k_on} "
+            f"--out {R}/cif/c88_{p['id']}{suf}.json", to, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
 if grp == "cif_divgate":
     for k in range(4):
         job(f"v5mul-cif-divgate-{k}of4", f"CIF certification (bounded KV) of the 34-program divide gate, shard {k}/4, weights {SHA[C]}", "other", f"divgate shard {k}/4",
-            f"{PY} cif_v5_run.py {C} --set divgate --shard {k}/4 --out {R}/cif/divgate_{k}of4.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+            f"{PY} cif_v5_run.py {C} --set divgate --shard {k}/4 --rdo queue:v5c --out {R}/cif/divgate_{k}of4.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
 dry = "--dry" in sys.argv
 for j in jobs:
     p = Q / f"{j['id']}.json"

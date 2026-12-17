@@ -66,6 +66,73 @@ F32_MAX = float(np.finfo(np.float32).max)
 # Bounded-KV visibility (None = the plain causal cache): {layer: int64 [NKV, T]} = the last row index
 # computed while row j was still cached in (layer, kv group); np.iinfo(int64).max = never evicted.
 VIS = None
+# Lemma RDO (rebuild/05b-v5-mul; v5 anchor readouts): {layer: spec} (see rdo_override), None = off.
+RDO = None
+
+
+def rdo_override(sp, L, ids, pre, oC, oR, stats):
+    """Lemma RDO: the v5 anchor-readout head's o_proj output on its 16 out lanes, row t >= 33.
+
+    Imported fact (queue, EXH on the real weights): prove_readout.py --which <sp['which']> PROVEN over
+    N in [sp['nlo'], sp['nhi']) with E_robust <= sp['eps']: with the design query q (reads ONE only), the
+    32 anchor rows' keys/values = the real W_k/W_v of the anchor embedding rows at positions 1..32, every
+    other cached row a non-anchor row (key Kna, value 0 on the head's value dims, age <= 900,000) and fp32
+    RoPE as HF/torch computes it, the fp32 output on the out lanes is within E_robust (Euclidean, per
+    content pair n = 24..31) of (cos, sin)(fl32(inv_freq_n * fl32(N))), for ANY summation order of the
+    scores, max subtraction, exp (<= 2 ulp), softmax sum, value sums and o_proj (proof's robust tier).
+    The proof's tier has the softmax subtract the exact max (no online rescale) and uses torch's RoPE
+    values.  The certifier checks here, per row, that every precondition holds on the CIF boxes and
+    widens the box by a Lipschitz bound for what the proof does not cover:
+      * the query box (pre-RoPE) may differ from q by dq (norm radius): |d s_j| <= sum |dq||k_j| / 8;
+      * A6 (any cos/sin within EPS_TRIG of the fp32 angle's): |d s_j| <= 4 EPS_TRIG |q|_1 |k_j|_1 / 8;
+      * A4 online rescale (sp['k_online'] rescales of a term, each <= EPS_EXP relative) = a score shift
+        of <= k_online * EPS_EXP per term (only if sp['k_online'] > 0; 0 = the proof's exact-max tier);
+      the output is softmax-weighted, so per lane |d out| <= Lip * max_j |d s_j| with
+      Lip = sum_j p_j |(O v_j)_l - (O v-bar)_l| <= 2 p_up sum_j |(O v_j)_l|, p_up = e^{2 smax}/32.
+      * non-anchor rows: value exactly 0 on the head's value dims (R = 0) and key within the proof's
+        shift-check slack (the score moves by <= 1 nat), so they add only to the denominator, by a mass
+        <= n e^{-100} relative (added to the bound).
+    Rows failing a precondition keep the generic box."""
+    qC, qR, kC, kR, vC, vR = pre
+    h, g, sup, vd, out = sp["head"], sp["g"], sp["sup"], sp["vd"], sp["out"]
+    T = len(ids)
+    if T <= 33 or list(ids[1:33]) != list(sp["anchor_ids"]):
+        return oC, oR
+    # anchors: exact pre-RoPE K (support) and V (value dims) equal to the proof's extraction
+    A = np.arange(1, 33)
+    akr, avr = float(kR[A][:, g, sup].max()), float(vR[A][:, g, vd].max())     # subnormal slack of the linear rule
+    if not (np.array_equal(kC[A][:, g, sup], sp["K"][:, sup]) and akr <= 1e-20
+            and np.array_equal(vC[A][:, g, vd], sp["V"][:, vd]) and avr <= 1e-20):
+        stats["rdo_anchor_mismatch"] = stats.get("rdo_anchor_mismatch", 0) + 1
+        return oC, oR
+    # non-anchor rows: value 0 on vd exactly, key within slack of Kna on the support
+    na_v = (vC[:, g, vd] == 0).all(1) & (vR[:, g, vd] <= 1e-20).all(1)
+    dk = (np.abs(kC[:, g, sup] - sp["Kna"][sup][None, :]) + kR[:, g, sup]).max(1)
+    na_ok = na_v & (sp["q1"] * 2 * dk / 8 <= 1.0)
+    na_ok[A] = True
+    rows = np.arange(T)
+    vis = VIS[L][g] if (VIS is not None and L in VIS) else np.full(T, np.iinfo(np.int64).max)
+    bad_na = np.nonzero(~na_ok)[0]
+    # query perturbation (pre-RoPE)
+    dq = (np.abs(qC[:, h, :] - sp["q"][None, :]) + qR[:, h, :])                  # [T, 64]
+    ds_q = (dq @ sp["kabs"].T).max(1) / 8                                          # max over anchors
+    ds = ds_q + sp["ds_a6"] + sp["k_online"] * EPS_EXP + sp["q1"] * 2 * akr / 8
+    E = sp["eps"] + sp["lip"][None, :] * ds[:, None] * (1 + 1e-6) + sp["oabs"][None, :] * avr + 1e-30
+    n_done = 0
+    for t in range(max(33, sp["nlo"]), min(T, sp["nhi"])):
+        if vis[1:33].min() < t or ds[t] > 1e-3:
+            continue
+        if len(bad_na) and ((bad_na <= t) & (vis[bad_na] >= t)).any():
+            continue
+        Nf = np.float32(t)
+        ang = (Nf * sp["inv"]).astype(np.float32).astype(np.float64)              # fl32(inv * fl32(N)), n = 24..31
+        tgt = np.empty(16)
+        tgt[0::2], tgt[1::2] = np.cos(ang), np.sin(ang)
+        oC[t, out] = tgt
+        oR[t, out] = up64(E[t] + T * (np.exp(-100.0) + sp["oabs"] * float(vR[:, g, vd].max())))
+        n_done += 1
+    stats[f"rdo{L}"] = n_done
+    return oC, oR
 
 
 def gam(n):
@@ -652,10 +719,13 @@ class CIF:
                     bC, bR = iv_mul(rC, rR, sC + 0 * xC, tr + 0 * xC)
                     return iv_add(aC, aR, bC, bR)
 
+                pre = (qC, qR, kC, kR, vC, vR)
                 qC, qR = san(*rope(qC, qR))
                 kC, kR = san(*rope(kC, kR))
                 aC, aR = san(*self.attention(L, d, (qC, qR), (kC, kR), (vC, vR), T, stats))
                 oC, oR = d["o_proj"](aC, aR, stats)
+                if RDO is not None and L in RDO:
+                    oC, oR = rdo_override(RDO[L], L, ids, pre, oC, oR, stats)
                 C, R = san(*iv_add(C, R, oC, oR))
             hC, hR = san(*rmsnorm(C, R, d["n2"]))
             nrC, nrR = rmsnorm.last
