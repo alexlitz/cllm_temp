@@ -595,6 +595,8 @@ fn main() {
     let t_build = Instant::now();
     // verifiers (each builds its own memory from the image -- C0's boot state)
     let mut vtx: Vec<Sender<Down>> = Vec::new();
+    // --verifier-pin-each LIST: verifier w is pinned to the single cpu LIST[w % len]
+    let pin_each: Vec<usize> = args.get("verifier-pin-each").map(|x| parse_cpus(x)).unwrap_or_default();
     for _w in 0..workers {
         let (tx, rx) = channel::<Down>();
         vtx.push(tx);
@@ -602,7 +604,7 @@ fn main() {
         let rec = rec_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
-        let vc = verifier_cpus.clone();
+        let vc = if pin_each.is_empty() { verifier_cpus.clone() } else { vec![pin_each[_w % pin_each.len()]] };
         std::thread::spawn(move || {
             if nice_verifiers != 0 {
                 nice_thread(nice_verifiers);
