@@ -110,9 +110,9 @@ def main():
         halted = bool(trace and trace[-1]['halt'])
         if a.page:
             bvm.paging = dict(page=a.page, prompt_code=min(a.page, len(code)))
-            prompt = FX5.build_prompt(A, code[:bvm.paging['prompt_code']])
+            prompt = FX5.build_prompt(A, code[:bvm.paging['prompt_code']], anchor_base=FX5.anchor_base_for(_meta))
         else:
-            prompt = FX5.build_prompt(A, code)
+            prompt = FX5.build_prompt(A, code, anchor_base=FX5.anchor_base_for(_meta))
         expected = LRV.expected_tokens(A, trace, halted)
         if a.max_tokens and len(expected) > a.max_tokens:
             continue

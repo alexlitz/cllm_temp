@@ -111,6 +111,7 @@ D_BASE, D_BOOST = -12.0, 24.0
 IN_VETO = 24.0
 
 MODES = ("neural", "tool")
+_NO_L0G0_VETO = False      # test switch only (build_hash.py v5h)
 NEURAL_REQUEST_OPS = (isa.READ,)
 TOOL_OPS = (isa.OPEN, isa.READ, isa.CLOS, isa.PRTF)
 
@@ -222,7 +223,8 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
     assert mode in MODES, mode
     # base weights: EP.DEFAULT_VERSION unless given (version=5: the v5 candidate,
     # docs/REBUILD_05B_V5_UNBOUNDED.md; its prompts carry the anchor header, build_prompt_io(v5=True)).
-    vm = EP.build(version=EP.DEFAULT_VERSION if version is None else version)
+    vm = (EP.build(version=5, v5_layout='v5f') if version == 5 else
+          EP.build(version=EP.DEFAULT_VERSION if version is None else version))
     assert vm.version >= 2
     model, B = vm.model, vm.B
     E = model.model.embed_tokens.weight
@@ -307,14 +309,15 @@ def build_io(mode: str = "neural", device: Optional[str] = None, verbose: bool =
         # distance, so they lose their selector-bank key there (the FIXED heads of the group then
         # score them by the bounded class/park lanes only, never by a RoPE alias).
         Kg = att.k_proj.weight[g * HD:(g + 1) * HD]
-        for j in EP.SEL_PAIRS:
-            for d in (j, j + HD // 2):
-                v = float(Kg[d, one])
-                if v != 0.0:
-                    for c in (CH_INB, CH_INS, CH_INMARK, MID("BOS")):
-                        assert float(Kg[d, c]) == 0.0
-                        Kg[d, c] = -v
-        vm.io_l0g0_selector_veto = True
+        if not _NO_L0G0_VETO:                     # _NO_L0G0_VETO: reproduce v5h (04b4999c), the build before v5i
+            for j in EP.SEL_PAIRS:
+                for d in (j, j + HD // 2):
+                    v = float(Kg[d, one])
+                    if v != 0.0:
+                        for c in (CH_INB, CH_INS, CH_INMARK, MID("BOS")):
+                            assert float(Kg[d, c]) == 0.0
+                            Kg[d, c] = -v
+        vm.io_l0g0_selector_veto = not _NO_L0G0_VETO
     att.o_proj.weight[CH_IN_RECIP, h * HD + bos_lane] = 1.0
 
     # ------------------------------------------------------------------ 2. threshold banks
