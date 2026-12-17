@@ -97,6 +97,38 @@ pub fn alu_all(v: f64, x: f64) -> [f64; 16] {
     o[27 - 14] = mul_candidate(vm, xm);
     o
 }
+/// alu_all(v, x)[op - 14], computing only that candidate: each candidate of alu_all is an
+/// independent expression of (v, x) (vm = fpm32(v), xm = fpm32(x) shared), so evaluating one
+/// alone gives the identical value (gated by the mx port battery)
+#[inline(always)]
+pub fn alu_one(op: i32, v: f64, x: f64) -> f64 {
+    let sign = 2147483648.0;
+    let b2f = |b: bool| if b { 1.0 } else { 0.0 };
+    match op {
+        25 => fpm32(v + x),
+        26 => fpm32(v - x),
+        17 => b2f(v == x),
+        18 => b2f(v != x),
+        19..=22 => {
+            let vs = if v >= sign { v - 2.0 * sign } else { v };
+            let xs = if x >= sign { x - 2.0 * sign } else { x };
+            match op {
+                19 => b2f(vs < xs),
+                20 => b2f(vs > xs),
+                21 => b2f(vs <= xs),
+                _ => b2f(vs >= xs),
+            }
+        }
+        14 => bitwise_candidates(fpm32(v), fpm32(x)).0,
+        16 => bitwise_candidates(fpm32(v), fpm32(x)).1,
+        15 => bitwise_candidates(fpm32(v), fpm32(x)).2,
+        23 => shl_candidate(fpm32(v), x),
+        24 => shr_candidate(fpm32(v), x),
+        28 => divmod_candidates(fpm32(v), fpm32(x)).0,
+        29 => divmod_candidates(fpm32(v), fpm32(x)).1,
+        _ => mul_candidate(fpm32(v), fpm32(x)), // 27
+    }
+}
 pub const T32: f64 = 4294967296.0;
 pub const HI_OK: f64 = 4294967295.0 - 8.0;
 
@@ -673,12 +705,12 @@ impl Lane {
             }
             46..=61 if mx => {
                 mem.write(sp - 8.0, fpm32(ax), false);
-                nax = alu_all(ax, fpm32(imm))[(op - 46) as usize];
+                nax = alu_one(op - 32, ax, fpm32(imm));
             }
             66..=81 if mx => {
                 let x = fpm32(mem.read(bp + 4.0 * imm));
                 mem.write(sp - 8.0, fpm32(ax), false);
-                nax = alu_all(ax, x)[(op - 66) as usize];
+                nax = alu_one(op - 52, ax, x);
             }
             _ => {
                 let lim = if mx { NUM_OPS_MX as i32 } else { NUM_OPS as i32 };
