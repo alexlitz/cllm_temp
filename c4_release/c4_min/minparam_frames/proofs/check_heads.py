@@ -57,12 +57,23 @@ def main():
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--unbounded", action="store_true",
                     help="the unbounded build (periodic position lane, capped memory distance)")
+    ap.add_argument("--doom", action="store_true",
+                    help="the Doom variant (FRAMES_DOOM.md): io=tool, signed, unbounded, fetch24 "
+                         "(9-token entries: prog targets <= 7 rows, entries recur every 9 rows; "
+                         "fetch matches 3 index bytes), ext_io")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     else:
         from c4_min.minparam_frames import fp32 as M
-    spec = M.build(io=args.io, unbounded=args.unbounded)
+    if args.doom:
+        args.io = "tool"
+        spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+        for k in ("prog_byte", "prog_op"):
+            FAMILY[k] = dict(dmax=7, gap=9)
+        FAMILY["instart"] = dict(dmax=None, gap=9)
+    else:
+        spec = M.build(io=args.io, unbounded=args.unbounded)
     dt = spec.dtype
     U = underflow(dt)
     fails, rep = [], {}
@@ -137,7 +148,9 @@ def main():
         print("PROOF_RESULT: REFUTED", fails[:5])
         return 1
     fams = {k: sorted(set(v)) for k, v in rep.items()}
-    print(f"PROOF_RESULT: PROVEN {args.kind}{' io-' + args.io if args.io else ''}: all {len(heads)} heads select exactly one row "
+    fetch = [h for h in heads if h.role == "fetch"]
+    print(f"PROOF_RESULT: PROVEN {args.kind}{' io-' + args.io if args.io else ''}"
+          f"{' Doom variant ' + spec.fingerprint()[:8] + ' (fetch head matches ' + str(len(fetch[0].cam_dims)) + ' index bytes)' if args.doom else ''}: all {len(heads)} heads select exactly one row "
           f"(weights exactly 1/0; underflow U={U:.1f}); families {fams}; content heads exact on all "
           f"256x256 byte-term pairs, mismatch logit <= -T/2; memory latest-wins horizon "
           f"{horizon} rows (~{horizon // 35} frames), rounded hit margin {margin:.0f}")

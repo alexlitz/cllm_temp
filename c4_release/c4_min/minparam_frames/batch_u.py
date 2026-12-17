@@ -67,6 +67,7 @@ class HC:
         self.window = int(800.0 / float(h.rho)) + 1 if h.rho > 0 else None
         self.dcap = h.dcap
         self.pending: List[tuple] = []           # (slot, key) inserted in the current chunk
+        self.recent: List[tuple] = []            # (slot, key) inserted since the last commit
         self.owner = None                        # (li, hi) of the inserting head
         self.check = {}                          # chunk check values for shared heads
         self.n = 0
@@ -91,6 +92,7 @@ class HC:
             else:                                # an earlier position (mid-run input row)
                 b.insert(bisect.bisect_left([int(s.rows[x]) for x in b], r), sl)
             self.pending.append((sl, key))
+            self.recent.append((sl, key))
         self.n += len(slots)
 
     def remove(self, b, sl, key):
@@ -163,18 +165,24 @@ class HC:
                 b = self.buckets[key]
 
     def truncate(self, cut):
+        """drop entries at positions >= cut.  Only rows fed since the last commit can be at
+        such positions, so only those (self.recent) are examined."""
         s = self.slab
         dead = []
-        for key, b in ([(None, self.lst)] if not self.cam else list(self.buckets.items())):
-            k = len(b)
-            while k and s.rows[b[k - 1]] >= cut:
-                k -= 1
-            if k < len(b):
-                dead.extend(b[k:])
-                self.n -= len(b) - k
-                del b[k:]
-                if self.cam and not b:
-                    del self.buckets[key]
+        if not self.cam:            # position-sorted: the rolled-back entries are the tail
+            b = self.lst
+            while b and s.rows[b[-1]] >= cut:
+                b.pop()
+                self.n -= 1
+        for sl, key in self.recent:
+            if s.rows[sl] < cut:
+                continue
+            if self.cam:
+                b = self.buckets.get(key)
+                if b is not None and sl in b:
+                    self.remove(b, sl, key)
+            dead.append(sl)
+        self.recent = [(sl, key) for sl, key in self.recent if s.rows[sl] < cut]
         s.free.extend(dead)
         self.pending = []
 
@@ -424,6 +432,9 @@ class EvictBatchRunner(BatchRunner):
         for r, c, key, sl in self.log:
             c.slab.free.append(sl)
         self.log = []
+        for lc in self.hc:
+            for c in lc or ():
+                c.recent = []
         self.n_fixed = self.n
 
     def cache_rows(self):
