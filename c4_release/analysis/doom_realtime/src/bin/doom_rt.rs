@@ -258,6 +258,8 @@ fn main() {
     let mirror_mode = args.contains_key("mirror");
     // --rule c1prime: rule C1' (segment-granular; opt-in).  Default: rule C0-C7.
     let rule_c1p = arg(&args, "rule", "c0c7") == "c1prime";
+    // --block-aligned: rule C1' rounds end at a block boundary (lengths <= K vary)
+    let block_aligned = args.contains_key("block-aligned");
     let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
         let m = doom_rt::mirror::Mir::load(p).expect("mirror");
         assert_eq!(m.n as usize, prog.n, "mirror library is for a different program");
@@ -343,6 +345,7 @@ fn main() {
             set_affinity(&[c]);
         }
         let mut fp = doom_rt::mirror::FastPass::new(prog.clone(), &img, files.clone(), log.clone(), mir);
+        fp.block_aligned = block_aligned;
         let t0 = Instant::now();
         let mut total = 0u64;
         let mut sc = Scanner::new();
@@ -652,6 +655,7 @@ fn main() {
             }
             let img = load_c4img(&img_b).unwrap();
             let mut fp = doom_rt::mirror::FastPass::new(prog, &img, files, log, mir);
+            fp.block_aligned = block_aligned;
             let mut drafted = 0u64;
             let mut r = 0usize;
             loop {

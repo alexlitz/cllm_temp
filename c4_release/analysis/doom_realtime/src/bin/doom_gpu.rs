@@ -105,6 +105,10 @@ fn main() {
     let k: usize = arg(&args, "K", "1024").parse().unwrap();
     let s: usize = arg(&args, "S", "128").parse().unwrap();
     let cells_s = arg(&args, "cells", "conv");
+    // --rule c1prime: rule C1' (segment-granular; opt-in); default rule C0-C7
+    let rule_c1p = arg(&args, "rule", "c0c7") == "c1prime";
+    // --block-aligned: rule C1' rounds end at a block boundary (lengths <= K vary)
+    let block_aligned = args.contains_key("block-aligned");
     let cells_all = cells_s == "all";
     let cells_mode: i32 = match cells_s.as_str() { "all" => 1, "sel" => 2, _ => 0 };
     // LLMVM_MACHINE=fp32 | mixed: the limb kernels (DOOM_REALTIME_2 §C)
@@ -324,6 +328,7 @@ fn main() {
             }
             let img = load_c4img(&img_b).unwrap();
             let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(kmax));
+            v.rule_c1p = rule_c1p;
             drop(img_b);
             while let Ok(m) = rx.recv() {
                 match m {
@@ -369,7 +374,8 @@ fn main() {
             // the CUDA runtime's current device is per host thread
             unsafe { (lib.set_device)(dev) };
             let img = load_c4img(&img_b).unwrap();
-            let host = Verifier::new(prog, &img, files, log, cells_all, Some(kmax));
+            let mut host = Verifier::new(prog, &img, files, log, cells_all, Some(kmax));
+            host.rule_c1p = rule_c1p;
             let mut gv = match GpuVerifier::new(lib, host, cfg) {
                 Ok(g) => g,
                 Err(e) => {
@@ -461,10 +467,104 @@ fn main() {
     };
     // draft
     let mirror_mode = args.contains_key("mirror");
+    let par_stats0 = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     let expanders: usize = arg(&args, "expanders", "3").parse().unwrap();
     let expander_cpus: Vec<usize> = args.get("expander-cpus").map(|x| parse_cpus(x)).unwrap_or_default();
-    if mirror_mode {
+    if rule_c1p {
+        // rule C1' (segment-granular; opt-in): the fast pass alone, each round = S segments
+        // run back to back, each segment claiming its end state, seam, stdout and store set
+        let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
+            let m = doom_rt::mirror::Mir::load(p).expect("mirror");
+            assert_eq!(m.n as usize, prog.n, "mirror library is for a different program");
+            m
+        });
+        let up = up_tx.clone();
+        let cpu_out = cpu_outstanding.clone();
+        let cpu_cap = cpu_workers * arg(&args, "cpu-queue", "2").parse::<usize>().unwrap();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        let stats = par_stats0.clone();
+        let ckt: Option<(String, usize)> = args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) });
+        drop(rec_rx);
+        std::thread::spawn(move || {
+            if let Some(c) = pin_draft {
+                pin_to(c);
+            }
+            let img = load_c4img(&img_b).unwrap();
+            let mut fp = doom_rt::mirror::FastPass::new(prog, &img, files, log, mir);
+            fp.block_aligned = block_aligned;
+            let mut drafted = 0u64;
+            let mut r = 0usize;
+            loop {
+                if tok_rx.recv().is_err() {
+                    return;
+                }
+                let cpu_shape = cpu_cap > 0 && cpu_out.load(Ordering::SeqCst) < cpu_cap;
+                if cpu_shape {
+                    cpu_out.fetch_add(1, Ordering::SeqCst);
+                }
+                let (rs, rk) = if cpu_shape { (cpu_s, cpu_k) } else { (s, k) };
+                let t0 = Instant::now();
+                let mut cps = Vec::with_capacity(rs);
+                let mut err = None;
+                for _ in 0..rs {
+                    match fp.run_round(r, 1, rk, max_steps - drafted) {
+                        Ok(cp) => {
+                            drafted += cp.n;
+                            let stop = cp.n == 0 || cp.halted || drafted >= max_steps;
+                            if cp.n > 0 {
+                                cps.push(cp);
+                            }
+                            if stop {
+                                break;
+                            }
+                        }
+                        Err(e) => {
+                            err = Some(e);
+                            break;
+                        }
+                    }
+                }
+                if let Some(e) = err {
+                    let _ = up.send(Up::DraftEnd(Some(e)));
+                    return;
+                }
+                if cps.is_empty() {
+                    let _ = up.send(Up::DraftEnd(None));
+                    return;
+                }
+                let mut rd = doom_rt::mirror::c1p_round_from(&cps);
+                if let Some((kind, tr)) = &ckt {
+                    if *tr == r {
+                        match kind.as_str() {
+                            "ckreg" => rd.states[2] ^= 0x100,
+                            "ckmem" => rd.d_val.iter_mut().for_each(|v| *v ^= 1),
+                            "ckext" => rd.end_ext = rd.end_ext.replacen("[[", "[[[9,\"x\",0],", 1),
+                            "ckout" => rd.outs[0].push(b'X'),
+                            _ => {}
+                        }
+                    }
+                }
+                let dt = t0.elapsed().as_secs_f64();
+                {
+                    let mut st = stats.lock().unwrap();
+                    st.fast_busy_s += dt;
+                    st.fast_steps = fp.steps;
+                    st.rounds += 1;
+                }
+                r += 1;
+                let end = rd.halted || drafted >= max_steps || cps.last().map_or(true, |c| c.n == 0);
+                if up.send(Up::Round(rd, dt)).is_err() {
+                    return;
+                }
+                if end {
+                    let _ = up.send(Up::DraftEnd(None));
+                    return;
+                }
+            }
+        });
+    } else if mirror_mode {
         // checkpoint-parallel UNTRUSTED draft (src/mirror.rs): fast pass + expanders, rounds
         // in order; the same per-round shape choice as the sequential draft thread below
         let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
@@ -760,7 +860,10 @@ fn main() {
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
     let gs: Vec<String> = gpu_stats.iter().map(|g| g.lock().unwrap().clone()).collect();
     let gstats = if gs.iter().any(|x| x.is_empty()) { String::new() } else if ngpu == 1 { gs[0].clone() } else { format!("[{}]", gs.join(",")) };
-    let mirror_json = if mirror_mode {
+    let mirror_json = if rule_c1p {
+        let st = par_stats0.lock().unwrap().clone();
+        format!("{{\"rule\":\"C1prime (segment-granular; opt-in)\",\"fastBusyS\":{:.3},\"fastSteps\":{},\"rounds\":{}}}", st.fast_busy_s, st.fast_steps, st.rounds)
+    } else if mirror_mode {
         let st = par_stats.lock().unwrap().clone();
         format!("{{\"expanders\":{},\"expanderCpus\":{},\"fastBusyS\":{:.3},\"fastSteps\":{},\"fastStepsPerBusyS\":{:.0},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3},\"rounds\":{}}}", expanders, expander_cpus.len(), st.fast_busy_s, st.fast_steps, st.fast_steps as f64 / st.fast_busy_s.max(1e-9), st.expand_busy_s, st.apply_busy_s, st.rounds)
     } else {

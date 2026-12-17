@@ -100,6 +100,7 @@ __constant__ double INV_POW2[64];
 __constant__ double INV_POW16[8];
 __constant__ double SILU01[2];
 __constant__ int cMX;   // LLMVM_MX=1: the mx machine (c4_min/mx/machine.py)
+__constant__ int cC1P;  // rule C1' (segment-granular; opt-in): no per-step proposals; states[st_off] = the lane's claimed end state
 
 __device__ __noinline__ double reciprocal_logsink(double b) {
     double m = u32i(rhe(b) - 1.0);
@@ -983,9 +984,9 @@ __global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __
             else if (cMX && (opc == 43 || opc == 45 || (opc >= 66 && opc <= 81)) && !dom(u32i(pbp + 4.0 * D.imms[(int)ppc]))) c6 = false;
         }
         if (bad) c6 = false;
-        uint4 s = *(const uint4*)(stp + 4ull * t);
+        uint4 s = cC1P ? make_uint4(0, 0, 0, 0) : *(const uint4*)(stp + 4ull * t);
         // pc == (double)s.x  <=>  pc is a u32-valued double equal to s.x (a non-u32 double never equals one)
-        bool c1 = u_pc && u_ax && u_sp && u_bp && i_pc == s.x && i_ax == s.y && i_sp == s.z && i_bp == s.w;
+        bool c1 = cC1P ? true : (u_pc && u_ax && u_sp && u_bp && i_pc == s.x && i_ax == s.y && i_sp == s.z && i_bp == s.w);
 #ifdef GV_COUNT
         if ((threadIdx.x & 31) == 0) CNT(6, clock64() - c1_);
 #endif
@@ -994,6 +995,13 @@ __global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __
             fail_t = t;
             break;
         }
+    }
+    if (status == ST_OK && cC1P) {
+        // rule C1': the lane's end registers == the segment's claimed end state
+        uint4 s = *(const uint4*)stp;
+        bool u_pc = is_u32(L.pc), u_ax = is_u32(L.ax), u_sp = is_u32(L.sp), u_bp = is_u32(L.bp);
+        bool eq = u_pc && u_ax && u_sp && u_bp && u32_of(L.pc) == s.x && u32_of(L.ax) == s.y && u32_of(L.sp) == s.z && u32_of(L.bp) == s.w;
+        if (!eq) { status = ST_C1; fail_t = in.len; }
     }
     if (status == ST_OK) {
         // C3 memory, (a): every claimed entry of D_i equals the lane's end byte
@@ -1115,6 +1123,7 @@ extern "C" int gv_mem_free(unsigned long long* free_b, unsigned long long* total
 }
 
 extern "C" int gv_set_device(int d) { CK(cudaSetDevice(d)); return 0; }
+extern "C" int gv_set_c1p(int v) { CK(cudaMemcpyToSymbol(cC1P, &v, sizeof v)); return 0; }
 
 static int upload_consts() {
     double p2[64], p16[8], ip2[64], ip16[8];

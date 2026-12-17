@@ -131,6 +131,29 @@ pub struct Checkpoint {
     pub end_ext: String,
 }
 
+/// Rule C1' round of several segments: each checkpoint is one segment (run back to back
+/// by the fast pass), so segment i claims checkpoint i's end state, seam state, stdout and
+/// store set.  Untrusted.
+pub fn c1p_round_from(cps: &[Checkpoint]) -> Round {
+    let mut rd = Round { start: [cps[0].start[0] as f64, cps[0].start[1] as f64, cps[0].start[2] as f64, cps[0].start[3] as f64], ext0: cps[0].ext0.clone(), ..Default::default() };
+    rd.d_off.push(0);
+    for cp in cps {
+        let one = cp.to_c1p_round();
+        rd.states.extend_from_slice(&one.states);
+        rd.seg_len.push(one.n as i32);
+        rd.seg_ext.push(cp.ext0.clone());
+        rd.outs.push(one.outs.into_iter().next().unwrap());
+        rd.d_addr.extend_from_slice(&one.d_addr);
+        rd.d_val.extend_from_slice(&one.d_val);
+        rd.d_off.push(rd.d_addr.len() as i32);
+        rd.n += one.n;
+        rd.end_ext = cp.end_ext.clone();
+        rd.halted = cp.halted;
+        rd.need_input = cp.need_input;
+    }
+    rd
+}
+
 impl Checkpoint {
     /// The round as rule C1' (segment-granular; opt-in) takes it: one segment, the claimed
     /// end state instead of per-step proposals, the dirty pages (all their bytes) plus any
@@ -227,6 +250,12 @@ pub struct FastPass {
     /// seconds spent building checkpoints (scan + page copies / store-set values)
     pub ckpt_s: f64,
     pub ckpt_pages: u64,
+    ext_cached: Option<String>,
+    /// an I/O step or PUTCHAR bytes since `ext_cached` was computed (or the state was replaced)
+    pub io_dirty: bool,
+    /// end a round at the last block boundary that fits instead of interpreting the remainder
+    /// (rounds may then be shorter than n_seg * k; used by the rule C1' drafts)
+    pub block_aligned: bool,
 }
 
 enum One {
@@ -245,7 +274,7 @@ impl FastPass {
         let d = Draft::new(prog.clone(), img, files, log.clone());
         let Draft { mem, io, pc, ax, sp, bp, imm32, .. } = d;
         let fl = mem.flat.len();
-        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod(), dmap: if mir.map_or(false, |m| m.dirty) { vec![0u8; (fl >> 12) + 2] } else { Vec::new() }, ckpt_s: 0.0, ckpt_pages: 0 }
+        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod(), dmap: if mir.map_or(false, |m| m.dirty) { vec![0u8; (fl >> 12) + 2] } else { Vec::new() }, ckpt_s: 0.0, ckpt_pages: 0, ext_cached: None, io_dirty: true, block_aligned: false }
     }
 
     #[inline(always)]
@@ -389,6 +418,7 @@ impl FastPass {
             38 => halted = true,
             _ => {
                 if is_io_op(op) {
+                    self.io_dirty = true;
                     let mut im = FpIoMem { mem, delta };
                     match self.io.dispatch(op, ax as u32 as f64, imm as u32 as f64, sp as u32 as f64, &mut im, &self.log) {
                         Ok(r) => ax = to_int32(r),
@@ -417,6 +447,9 @@ impl FastPass {
     }
 
     fn flush_out(&mut self, nout: usize) -> Result<(), String> {
+        if nout > 0 {
+            self.io_dirty = true;
+        }
         for i in 0..nout {
             let b = self.out[i];
             self.io.putchar_byte(b).map_err(|e| format!("fast pass PUTCHAR: {}", e.msg()))?;
@@ -430,7 +463,11 @@ impl FastPass {
         let limit = ((n_seg * k) as u64).min(max_steps);
         let start = [self.pc, self.ax, self.sp, self.bp];
         let halted0 = self.halted;
-        let ext0 = self.io.ext();
+        // the seam string, cached while no I/O step and no PUTCHAR byte changed the I/O state
+        let ext0 = match (&self.ext_cached, self.io_dirty) {
+            (Some(e), false) => e.clone(),
+            _ => self.io.ext(),
+        };
         self.delta.new_segment();
         self.delta.addrs.clear();
         self.io.stdout.clear();
@@ -470,6 +507,11 @@ impl FastPass {
                 self.flush_out(st.nout as usize)?;
                 match rc {
                     MIR_ADDRFULL | MIR_OUTFULL => continue,
+                    MIR_NEAR if self.block_aligned && t > 0 => {
+                        // end the round at this block boundary (a shorter round; the shape
+                        // allows any length <= K): no step-by-step remainder
+                        break;
+                    }
                     MIR_NEAR => {
                         // finish the round step by step (fewer steps than one block)
                         while t < limit {
@@ -502,7 +544,10 @@ impl FastPass {
         }
         self.steps += t;
         let tc = Instant::now();
-        let mut d_addr = std::mem::take(&mut self.delta.addrs);
+        // copy out (exact size) and keep the buffer: a fresh 400 KB reservation per round costs
+        // an mmap/munmap pair once the rounds are freed on other threads
+        let mut d_addr = self.delta.addrs.clone();
+        self.delta.addrs.clear();
         let mut pages = Vec::new();
         if !self.dmap.is_empty() {
             // the Rust-side steps (I/O, slow paths) kept a byte store set: fold its in-flat
@@ -549,7 +594,9 @@ impl FastPass {
         let d_val: Vec<u8> = d_addr.iter().map(|&a| self.mem.get_byte(a)).collect();
         self.ckpt_s += tc.elapsed().as_secs_f64();
         let stdout = std::mem::take(&mut self.io.stdout);
-        let end_ext = self.io.ext();
+        let end_ext = if self.io_dirty || self.ext_cached.is_none() { self.io.ext() } else { ext0.clone() };
+        self.ext_cached = Some(end_ext.clone());
+        self.io_dirty = false;
         Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val, pages, stdout, end_ext })
     }
 }
@@ -938,6 +985,7 @@ pub fn spawn(
                             [fp.pc, fp.ax, fp.sp, fp.bp] = sn.regs;
                             fp.halted = sn.halted;
                             fp.io = sn.io;
+                            fp.io_dirty = true;
                             if let InputLog::Keys(m) = &mut fp.log {
                                 m.insert(kb, b.clone());
                                 m.retain(|&k2, _| k2 <= kb);
