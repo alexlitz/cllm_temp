@@ -1,0 +1,252 @@
+{
+ "kind": "fp64",
+ "moe_fingerprint": "68fc2cb9a11b962b",
+ "steps_in_histogram": 559320010,
+ "histogram_source": "/home/alexlitz/c4_wt/frames-e1m1-moe/c4_release/analysis/frames_e1m1/reference.json",
+ "family_share": {
+  "CTRL": 0.8924,
+  "ADDSUB": 0.0559,
+  "BIT": 0.0282,
+  "CMP": 0.0153,
+  "MUL": 0.008,
+  "DIVMOD": 0.0001
+ },
+ "cells": {
+  "nonstep": 158,
+  "shared_step": 244,
+  "experts": {
+   "BIT": 135,
+   "ADDSUB": 6,
+   "MUL": 8,
+   "DIVMOD": 162,
+   "CTRL": 40,
+   "CMP": 13
+  }
+ },
+ "weights": {
+  "nonstep": 621,
+  "shared_step": 854,
+  "experts": {
+   "BIT": 489,
+   "ADDSUB": 20,
+   "MUL": 30,
+   "DIVMOD": 503,
+   "CTRL": 176,
+   "CMP": 60
+  },
+  "router": 720
+ },
+ "all_cells_per_step_row": {
+  "units": 766,
+  "weights": 2753
+ },
+ "moe_mean_per_step_row": {
+  "units": 442.1,
+  "weights": 2368.2
+ },
+ "removed_fraction": {
+  "units": 0.4228,
+  "weights": 0.1398
+ },
+ "attention_heads": 56,
+ "per_op": {
+  "0": {
+   "count": 69411557,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "1": {
+   "count": 45842491,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "2": {
+   "count": 6809303,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "3": {
+   "count": 1057233,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "4": {
+   "count": 10561561,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "5": {
+   "count": 1262890,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "6": {
+   "count": 1057233,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "7": {
+   "count": 87129491,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "8": {
+   "count": 1057237,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "9": {
+   "count": 63572894,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "10": {
+   "count": 10060283,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "11": {
+   "count": 18389605,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "12": {
+   "count": 3341380,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "13": {
+   "count": 176264720,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "14": {
+   "count": 263167,
+   "family": "BIT",
+   "units": 537,
+   "weights": 2684
+  },
+  "15": {
+   "count": 464105,
+   "family": "BIT",
+   "units": 537,
+   "weights": 2684
+  },
+  "16": {
+   "count": 10284378,
+   "family": "BIT",
+   "units": 537,
+   "weights": 2684
+  },
+  "17": {
+   "count": 773211,
+   "family": "CMP",
+   "units": 415,
+   "weights": 2255
+  },
+  "18": {
+   "count": 392137,
+   "family": "CMP",
+   "units": 415,
+   "weights": 2255
+  },
+  "19": {
+   "count": 4824286,
+   "family": "CMP",
+   "units": 415,
+   "weights": 2255
+  },
+  "20": {
+   "count": 791402,
+   "family": "CMP",
+   "units": 415,
+   "weights": 2255
+  },
+  "21": {
+   "count": 298061,
+   "family": "CMP",
+   "units": 415,
+   "weights": 2255
+  },
+  "22": {
+   "count": 1459299,
+   "family": "CMP",
+   "units": 415,
+   "weights": 2255
+  },
+  "23": {
+   "count": 717343,
+   "family": "BIT",
+   "units": 537,
+   "weights": 2684
+  },
+  "24": {
+   "count": 4069190,
+   "family": "BIT",
+   "units": 537,
+   "weights": 2684
+  },
+  "25": {
+   "count": 26516438,
+   "family": "ADDSUB",
+   "units": 408,
+   "weights": 2215
+  },
+  "26": {
+   "count": 4755011,
+   "family": "ADDSUB",
+   "units": 408,
+   "weights": 2215
+  },
+  "27": {
+   "count": 4481465,
+   "family": "MUL",
+   "units": 410,
+   "weights": 2225
+  },
+  "28": {
+   "count": 75330,
+   "family": "DIVMOD",
+   "units": 564,
+   "weights": 2698
+  },
+  "29": {
+   "count": 836,
+   "family": "DIVMOD",
+   "units": 564,
+   "weights": 2698
+  },
+  "31": {
+   "count": 93,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "40": {
+   "count": 66,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  },
+  "65": {
+   "count": 3336314,
+   "family": "CTRL",
+   "units": 442,
+   "weights": 2371
+  }
+ }
+}

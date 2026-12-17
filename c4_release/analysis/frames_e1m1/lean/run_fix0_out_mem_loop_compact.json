@@ -1,0 +1,101 @@
+{
+ "program": {
+  "image_sha256": "b1caaf1b180eb149bc03e804d748b8d69aa449ac96dbbe6fa6a6dd061ad724e1",
+  "n_code": 574928,
+  "compact": true,
+  "planar": true,
+  "translated": 575267,
+  "translation_sha256": "19b2c2042a4121e7d3f774f300fcd35af057ae043144204f747344cbe2e96f59",
+  "data_bytes": 35280,
+  "stubs": {
+   "RES": 575013,
+   "RD": 575034,
+   "FST": 575238
+  }
+ },
+ "frames": [
+  {
+   "frame": 0,
+   "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "equals_committed": true,
+   "detected_at_step": 132420115
+  },
+  {
+   "frame": 1,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "detected_at_step": 141904007
+  },
+  {
+   "frame": 2,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "detected_at_step": 151378451
+  },
+  {
+   "frame": 3,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "detected_at_step": 160607843
+  }
+ ],
+ "all_equal_committed": true,
+ "n_frames": 4,
+ "steps": 160607843,
+ "tokens": 5621274505,
+ "fd0_reads": [],
+ "per_tic": [],
+ "opcode_hist": {
+  "0": 28435700,
+  "1": 20430688,
+  "2": 2465285,
+  "3": 1443459,
+  "4": 6450429,
+  "5": 65192,
+  "6": 1443459,
+  "7": 1439706,
+  "8": 1443454,
+  "9": 26208761,
+  "10": 2155908,
+  "11": 8684516,
+  "12": 233287,
+  "13": 35449195,
+  "14": 169658,
+  "15": 298789,
+  "16": 3395645,
+  "17": 524395,
+  "18": 652009,
+  "19": 1551031,
+  "20": 651517,
+  "21": 151214,
+  "22": 1663239,
+  "23": 666320,
+  "24": 662188,
+  "25": 8765977,
+  "26": 2138134,
+  "27": 2939013,
+  "28": 26424,
+  "29": 259,
+  "30": 8,
+  "31": 840,
+  "32": 1,
+  "33": 65,
+  "40": 834,
+  "65": 1244
+ },
+ "requests": {
+  "30": 8,
+  "32": 1,
+  "33": 65,
+  "31": 840,
+  "40": 834
+ },
+ "delivered_bytes": 1866835,
+ "putchar": 1244,
+ "input_rows_total": 1902115,
+ "end_live_words": 1109957,
+ "end_live_bytes": 3947013,
+ "ckpts": [],
+ "stdout_hash_chain": "f85bcacb27983848848034c02676b65b3309455bec29d0e6f954223901fe8f70",
+ "wall_s": 607.0
+}

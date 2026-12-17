@@ -1,0 +1,135 @@
+{
+ "program": {
+  "image_sha256": "5c5032221bab3c21012489465925cd39e613d67d58c4da5f5629c04f7261478e",
+  "n_code": 574818,
+  "compact": false,
+  "planar": true,
+  "translated": 894592,
+  "translation_sha256": "a3b23e527233359241fd27cf9a9423352416e9c5635e3e3d9d9be3c1ace22414",
+  "data_bytes": 35280,
+  "stubs": {
+   "RES": 894338,
+   "RD": 894359,
+   "FST": 894563
+  }
+ },
+ "frames": [
+  {
+   "frame": 0,
+   "sha256": "615cc11bdc18194cbb3bc4694fb13d178881c1664696719ef1f4c7af0510c232",
+   "equals_committed": true,
+   "detected_at_step": 229375266
+  },
+  {
+   "frame": 1,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "detected_at_step": 246038828
+  },
+  {
+   "frame": 2,
+   "sha256": "794e79745c8b9dabbacff1dc9687d9713a83d19d06340441a82894c228db827e",
+   "equals_committed": true,
+   "detected_at_step": 262689098
+  }
+ ],
+ "all_equal_committed": true,
+ "n_frames": 3,
+ "steps": 262689098,
+ "tokens": 9194118430,
+ "fd0_reads": [
+  {
+   "step": 183414895,
+   "frames_before": 0,
+   "n_input": 1890749
+  },
+  {
+   "step": 229375266,
+   "frames_before": 1,
+   "n_input": 1902085
+  },
+  {
+   "step": 246038828,
+   "frames_before": 2,
+   "n_input": 1902095
+  },
+  {
+   "step": 262689098,
+   "frames_before": 3,
+   "n_input": 1902105
+  }
+ ],
+ "per_tic": [
+  {
+   "read": 1,
+   "frames_before": 1,
+   "steps": 45960371,
+   "tokens": 1608612985
+  },
+  {
+   "read": 2,
+   "frames_before": 2,
+   "steps": 16663562,
+   "tokens": 583224670
+  },
+  {
+   "read": 3,
+   "frames_before": 3,
+   "steps": 16650270,
+   "tokens": 582759450
+  }
+ ],
+ "opcode_hist": {
+  "0": 35280235,
+  "1": 21292659,
+  "2": 3346284,
+  "3": 1414137,
+  "4": 7210294,
+  "5": 181971,
+  "6": 1414137,
+  "7": 38819497,
+  "8": 1414132,
+  "9": 31176377,
+  "10": 2340207,
+  "11": 9840638,
+  "12": 1519093,
+  "13": 81028519,
+  "14": 159945,
+  "15": 282960,
+  "16": 3137219,
+  "17": 509059,
+  "18": 640638,
+  "19": 2478997,
+  "20": 644443,
+  "21": 137488,
+  "22": 1615871,
+  "23": 642251,
+  "24": 524049,
+  "25": 10851131,
+  "26": 1979614,
+  "27": 2780318,
+  "28": 24023,
+  "29": 233,
+  "30": 8,
+  "31": 839,
+  "32": 1,
+  "33": 64,
+  "40": 834,
+  "65": 933
+ },
+ "requests": {
+  "30": 8,
+  "32": 1,
+  "33": 64,
+  "31": 839,
+  "40": 834
+ },
+ "delivered_bytes": 1866825,
+ "putchar": 933,
+ "input_rows_total": 1902105,
+ "end_live_words": 1109982,
+ "end_live_bytes": 3947012,
+ "ckpts": [],
+ "stdout_hash_chain": "d95377bf3acd4973fab9d57b397722abab1f1a9a8895c5caf9f60047959c4a69",
+ "wall_s": 988.0
+}

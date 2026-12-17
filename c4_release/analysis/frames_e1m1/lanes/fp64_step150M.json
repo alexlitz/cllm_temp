@@ -1,0 +1,42 @@
+{
+ "event": "end",
+ "kind": "fp64",
+ "moe": false,
+ "fingerprint": "cc937c2703dbb713",
+ "translation_sha256": "2ae524711c3b9e8b85a8a0cb1a9fb7e9d9f740cded36f9b6bd2c232cda4b11f6",
+ "image_sha256": "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8",
+ "compact": false,
+ "start": "/home/alexlitz/c4_runs/frames_e1m1/refck/step150000000.pkl",
+ "start_step": 150000001,
+ "steps_checked": 60006,
+ "tokens_checked": 2100210,
+ "exact": true,
+ "first_bad": null,
+ "requests": 2,
+ "input_rows": 852,
+ "prefix_rows": 8085223,
+ "seed": {
+  "memory_frames": 489581,
+  "seed_tokens": 17135405,
+  "memory_bytes_live": 1720966
+ },
+ "seed_s": 513.7,
+ "decode_s": 94.0,
+ "tok_per_s": 22339.6,
+ "cache_rows": 2641586,
+ "cache_by_role": {
+  "marker": 1,
+  "gather_byte": 24,
+  "gather_flag": 3,
+  "prog_byte": 7,
+  "prog_op": 1,
+  "instart": 1,
+  "fetch": 894438,
+  "emit": 2,
+  "memory": 1747109
+ },
+ "dominated": 29064808,
+ "token_sha256": "e0f4b41ae321362993cc9089e8161098b06af5c92818fdfeb69d7e3cbe96ed1e",
+ "frames_seen": 0,
+ "total_s": 609.9
+}
