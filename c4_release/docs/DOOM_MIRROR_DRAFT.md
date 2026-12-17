@@ -18,6 +18,16 @@ accepted by the fp64 step under C0–C7. Rates vary ~2× between runs on this ho
 list every run (interleaved series). Nothing is projected; the derived figures are labelled
 *derived*.
 
+> **Label for every fps / steps-per-second number in this document:** *port verifier (step_sel,
+> flat memory; equal to the package by battery, not the network computation).* The verifier
+> behind these numbers is the Rust/CUDA port of the fp64 state-vector step. It evaluates only
+> the selected candidate (step_sel / conv), on flat byte memory with driver-side I/O. It is
+> gated equal to the package's step by sampled port batteries. It is **not** the network
+> (every candidate + one-hot commit, CAM / attention reads over the write log, shipped cells).
+> §12 measures what step_all (every candidate) costs in the same harness. The draft side is
+> verifier-agnostic and plugs into any backend (§12.2): the mirror, dirty-page checkpoints,
+> C1′, scheduler and interactivity harness.
+
 ## 1. Answer
 
 - **The sequential-draft bound is removed.** The draft is now a fast sequential pass that
@@ -125,6 +135,8 @@ Notes.
 
 ### 4.2 CPU end to end (`doom_rt`, E1M1 12 frames from boot; 12/12 == committed in every run)
 
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
+
 | configuration | verified fps (runs) | first frame s | accepted steps/s (whole run) | max RSS GiB |
 |---|---|---|---|---|
 | AOT draft, 12 verifier threads, in-flight 128 | 5.37 / 6.28 / 6.56 | 2.6–2.8 | 92–100M | 3.92 |
@@ -150,6 +162,8 @@ Where the time goes (these runs):
   and 2 expanders that is ~17 memory copies ≈ 5.6 GB, above the 5 GiB cap for one process.
 
 ### 4.3 GPU end to end (`doom_gpu`, GPU 1, E1M1 12 frames; 12/12 == committed in every run)
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 | configuration | verified fps (runs) | GPU kernel s | GPU host staging s | draft / expand busy s |
 |---|---|---|---|---|
@@ -199,6 +213,8 @@ Files: `results/mirror/series_gpu/`.
   (33.5M steps ≈ 1.75 frames), 200 frames per run.
 
 ### 5.2 Results
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 **200 frames per run** (`results/mirror/series_play_200f/`; events seeded `poisson:MEAN:3`).
 Every run: 200 frames, no rejection. Max RSS of the same configuration in the 80-frame
@@ -348,6 +364,8 @@ $B/doom_play ... --frames 26 --lead 0 --speculate --events script          # rol
 
 ### 10.2 More verifier threads (E1M1 26 frames, 26/26 == committed in every run; `results/mirror/scale/`)
 
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
+
 All runs: pinned, `--local-states`.
 
 | configuration | verified fps median (range), 3 runs | steady accepted steps/s | max RSS GiB | load |
@@ -372,6 +390,8 @@ All runs: pinned, `--local-states`.
 
 ### 10.3 Interactivity re-run after the hang fix (and the allocator fix)
 
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
+
 Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series_play_200f_postfix/`).
 
 | policy | key changes | verified fps | latency p50 / p90 / max ms |
@@ -386,6 +406,8 @@ Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series
   are longer.
 
 ### 10.4 GPU + CPU hybrid: why it got slower with the new draft (`results/mirror/hybrid/`)
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 - **With the AOT draft, the hybrid barely used the GPU.** The draft was slow, so the CPU
   threads always had room: 1,659–2,691 of the rounds went to the CPU, and the GPU verified
@@ -405,6 +427,8 @@ Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series
   ahead of the acceptance point (not built).
 
 ### 10.5 The mirror drives the mx machine (`perf/doom-mirror-mx`, which merges `perf/doom-realtime-2`)
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 - **What changed.**
   - `gen_mirror.py --mx` and `FastPass::one` carry the mx semantics (imm-generalised PSH / pops /
@@ -430,3 +454,425 @@ Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series
 - **Hand-off to `perf/doom-realtime-2`.** Flags: `--mirror /tmp/mirror_mx/libmir_e1m1.so
   --expanders 3 --local-states --mirror-ext-cache` (built by `gen_mirror.py --mx`).
 
+
+## 11. Rule C1′ (segment-granular; opt-in) — soundness argument
+
+*[draft — AI-written, pending review]*
+
+`doom_rt --rule c1prime` (default: rule C0–C7, unchanged). Results under it are labelled
+**"rule C1′ (segment-granular; opt-in)"**; every earlier number in this doc is **"rule C0–C7"**.
+
+**What the draft sends.** Per round (one segment of n ≤ K steps):
+- the start state, chained by the orchestrator from the previous round's claimed end (C2);
+- the claimed end registers, the seam state at the end, the round's stdout;
+- the store-set claim D: every byte of each page the fast pass dirtied, plus any bytes outside
+  the flat array.
+
+There are no per-step proposals and no expanders.
+
+**What the verifier checks.**
+- **C7:** shape, as before; the state list holds one end state per segment.
+- **C0:** the first round starts at the boot state this code builds.
+- **The lane runs the trusted fp64 step from the seed, step by step.**
+  - **C4** (op in range, executable) and **C6** (canonical registers, address domains) are
+    evaluated on the lane's own pre- and post-states at every step, exactly as before.
+  - I/O steps run through the same DoomIO rules, and an I/O error fails the step.
+- **C1′:** at the segment end, the lane's (PC, AX, SP, BP) must equal the claimed end state.
+- **C3:** unchanged.
+  - On keys(lane stores) ∪ keys(D): lane end memory equals base ⊕ D.
+  - The lane's stdout equals the claim, and the lane's seam state equals the claimed end seam
+    state.
+- **C5:** a halt claim must be the lane's own HALT at the last step.
+- **Acceptance is whole-segment.** A segment that fails any check contributes no accepted steps.
+
+**Argument.**
+- **Within a segment, every step is correct by construction.** If the segment's seed equals
+  the serial machine's state, every lane state equals the serial state. Each lane step *is*
+  the trusted step: Lemma A, and the lane-step == machine-step results reused below.
+- **The seed of round 0 is the serial boot state** (C0).
+- **Seams carry correctness forward.** Suppose round i's lane ends on the serial state. C1′
+  makes the claimed end registers equal the lane's end registers. C3 makes the claimed memory
+  equal the lane's memory on every address either one touched; elsewhere both equal the base,
+  because only stores change memory. The I/O half of C3 does the same for the seam state.
+  Therefore the next round's seed, which is chained from that claim, is the serial state
+  (Lemma B′).
+- **By induction, every accepted lane trajectory equals the serial trace.** Accepted stdout is
+  the lanes' own stdout. The per-step proposals of rule C0–C7 add nothing to this argument: C1
+  only compared them against the very trajectory that C1′ trusts.
+- **Not changed:** the C3 completeness argument (only stores change memory) and the claim
+  that the accepted prefix stops at the first failure. At segment granularity the prefix is a
+  multiple of the segment length.
+
+**Machine-checked.** `analysis/proof_fastpath/spec_control_c1prime_z3.py`, a port of
+`spec_control_z3.py` (queue `fastpath-control-z3`, PROVEN; PROOF_FASTPATH_SOUNDNESS S2):
+- unbounded induction with F uninterpreted over an uninterpreted state sort: Lemma A, Lemma B′
+  and base C0, all unsat;
+- without C3 and without C1′ the seam lemma is sat;
+- a bounded model check over all F on 64 states, K ≤ 4, S ≤ 4, plus the prefix form;
+- every proper subset of {C0, C1′, C3} is SAT.
+
+**PROVEN on the queue: `mirror-c1prime-control-z3`** (5 s; record in
+`results/mirror/c1p/queue_mirror-c1prime-control-z3.json`).
+
+**Reused, not re-proven:**
+- Lane step == package step: the Rust port battery (200,000 cases, 0/0; DIV/MOD 2,016,640, 0)
+  and the earlier per-op proofs of the package cells (INTERP_DEPLOYED_PROOF).
+- The fix/spec-verifier-soundness fixes (FIX_SPEC_VERIFIER_SOUNDNESS.md):
+  - the C7 shape check;
+  - short-segment masking, which is moot here because a round is one segment and the lane
+    runs exactly n steps;
+  - the fromhex host state and fd paths, which are lane-side I/O and unchanged.
+
+**Tested (TEST, not proof).** `gates/tamper_c1p.py`, K = 65,536:
+- orchestrator tampers: boot, reg, mem, memnew, out;
+- checkpoint lies on title and E1M1: end SP, every page byte, one page byte, a seam-state lie,
+  an extra stdout byte.
+
+**17/17 were rejected in exactly the tampered round with R·K steps accepted; 2/2 honest 3M
+windows were accepted.** The default-rule `inbyte` case flips the seam state of a segment ≥ 1.
+A C1′ round has one segment, so its counterpart is `ckext`.
+
+**Frames (rule C1′):**
+- title boot→HALT: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404`;
+- E1M1 12/12 and 26/26 == committed; 26-frame stdout `2ec05e16`, the same as under rule C0–C7.
+
+Results are in `results/mirror/c1p/`.
+
+**Cost of the change.** A failure is reported at segment granularity. The tamper
+predictions are restated accordingly.
+
+## 12. Toward the real computation: step_all cost, and a pluggable verifier interface
+
+*[draft — AI-written, pending review]*
+
+### 12.1 What every candidate + one-hot commit costs in this harness
+
+Setup: base ISA, flat memory kept, E1M1 26 frames, 3 interleaved runs, load ~22–30.
+`--cells all` = the port's `step_all` (all candidates + one-hot commit, the package's literal
+evaluation order). `sel`/`conv` = the selected candidate only. Every run was 26/26 ==
+committed. Files: `results/mirror/step_all/`.
+
+| path | selected only (`sel` / `conv`) | every candidate (`step_all`) | ratio |
+|---|---|---|---|
+| CPU, rule C1′, 28 verifiers (one per core) | 15.96 fps (15.61–18.42); verifier CPU 34–38 s | **2.18 fps (2.06–2.30)**; verifier CPU 392–404 s | ~11× CPU per step |
+| CPU, rule C0–C7, 16 verifiers + 3 expanders | 16.28 (15.43–17.28); 28–32 s | **1.52 (1.33–1.59)**; 349–374 s | ~12× |
+| GPU (cuda:1), rule C1′, fp64 kernel | 14.36 (13.66–14.93); kernel 2.6–2.8 s | **0.163 (0.162–0.163)**; kernel 11.6–12.0 s | see below |
+
+**The GPU step_all row is a fallback artifact, not the kernel's cost.**
+- With step_all, every lane is handed back to the host: hostFallbackSteps = 494,601,201, i.e.
+  every step. The host CPU verifier then runs step_all single-threaded (203–205 s of host
+  check per run).
+- Cause: step_all reads the four candidate words (SP, AX, BP, BP+4) on every step. A word
+  outside the flat array marks the lane NEED_HOST, and AX is frequently not an address.
+- The kernel itself took 11.6–12.0 s for the batch, 4.2× the conv kernel. That is the
+  measured GPU cost of computing every candidate.
+- A fix that keeps exactness: return the paged value on the GPU, or prove that an unselected
+  candidate's read cannot change the one-hot commit. Not done here; it is for the
+  real-verify work.
+- The same artifact likely explains the "kernel busy 6–7%" noted in DOOM_REAL_VERIFY.md §2.
+
+### 12.2 Pluggable verifier backend (for `perf/doom-real-verify` and any other verifier)
+
+`src/roundio.rs` defines the boundary between the draft side (this branch) and a verifier:
+
+- **Trait `Backend`:**
+  - `verify(&Round, round0) -> Res`: one round, decided in order. The orchestrator already
+    chained C2.
+  - `apply(d_addr, d_val)`: a round verified elsewhere; base ← base ⊕ its claims.
+  - `add_input(k, bytes)`: keys mode.
+  - `impl Backend for Verifier` is the port.
+- **`--backend 'pipe:CMD'`** runs one external process per verifier thread, speaking a
+  length-prefixed binary protocol on stdin/stdout. The protocol is fully specified in the
+  module header:
+  - VERIFY carries the round index, round0, the rule (0 = C0–C7, 1 = C1′) and the Round;
+  - APPLY carries the composed claims;
+  - RESULT carries the verdict and the accepted segments' stdout;
+  - INPUT carries a keys-mode batch.
+- **Round contents** are what both rules need: start, ext0, n, segment lengths, `states`, the
+  per-segment seam states and stdout, the per-segment claims (`d_off`, `d_addr`, `d_val`),
+  the end seam state, and the halt and input-wait flags. `states` holds 4 words per step under
+  C0–C7 and 4 per segment (each segment's claimed end state) under C1′.
+- **Checkpoint source.** Under C1′ the claims come from the mirror fast pass, with no
+  expanders:
+  - dirty-page checkpoints: every byte of each dirtied 4 KiB page;
+  - or per-segment word store sets, as used on the GPU path.
+  - `mirror::Checkpoint` and `mirror::c1p_round_from` build them.
+- **`doom_rt --backend-serve`** is the reference implementation of the server side, the port
+  behind the protocol. Loopback gates, all PASS:
+  - C1′ E1M1 12/12 == committed through `pipe:` (4 external processes);
+  - C0–C7 E1M1 3/3;
+  - a checkpoint lie (`ckreg@5`) rejected in round 5 with 327,680 accepted (= 5 × 65,536).
+  - Files: `results/mirror/step_all/pipe_*.json`.
+- **The GPU path today:** `doom_gpu --rule c1prime` (§13): S segments of K steps per round,
+  `--block-aligned` segment ends, batches of `--batch-steps`.
+  - The "far-ahead" scheduler is not built yet. The hybrid still assigns round shapes at draft
+    time, as in §10.4.
+  - To reuse the batching from another verifier, implement `Backend` for a batched GPU object,
+    or take whole batches of Rounds as `GpuVerifier::submit_mixed` does.
+
+## 13. Base-ISA gameplay realtime (port verifier; rule C1′)
+
+*[draft — AI-written, pending review]*
+
+*All fps numbers in this section: port verifier (step_sel / conv, flat memory; equal to the
+package by battery, not the network computation). Rule C1′ (segment-granular; opt-in, §11)
+unless stated. Base instruction set, no macro-ops. E1M1 gameplay from boot.*
+
+### 13.1 What was built
+
+- **C1′ on the GPU verifier** (`gpu/gpu_verify.cu` `cC1P`, `src/gpu.rs`, `doom_gpu --rule c1prime`):
+  - Each lane checks only its end state, so no per-step proposals are staged. Host staging
+    fell from about 3 s to 0.15 s per 26 frames.
+  - The host fallback runs the CPU verifier in C1′ mode.
+  - Gates: tampers 17/17 + 2/2 honest on the fp64 kernel and on the mixed kernel
+    (`gates/tamper_c1p_gpu.py`); title boot→HALT on both kernels.
+- **The draft for the GPU path:** the mirror fast pass alone, S segments of K steps per round.
+  - `--block-aligned` ends each segment at the last basic-block boundary that fits, so there
+    is no interpreted remainder.
+  - Seam strings are cached between I/O steps; the boundary digest at K = 1024 equals the AOT
+    draft's.
+  - The fast pass no longer reallocates 400 KB per segment. That reallocation had cut the
+    in-pipeline draft to about 200M steps/s.
+- **Scheduling.**
+  - 64M-step GPU batches for throughput; 8M-step batches for interactivity.
+  - CPU verifier threads take long rounds (262,144 steps) next to the GPUs.
+  - Since the allocator fix (§10.1) up to 24 CPU threads fit next to 2 GPUs.
+  - The draft is pinned to a quiet physical core (29); the verifiers run on cores 0–27.
+
+### 13.2 Results (26 frames, 3 interleaved runs, every run 26/26 == committed)
+
+| configuration | contended (load ~24) | quiet window |
+|---|---|---|
+| **llmvm-fp64 kernel, 2 GPUs + 24 CPU threads** | **41.02 fps (39.32–45.45)** | **57.21 (49.65–58.45)** (quiet window 3) |
+| llmvm-fp64 kernel, 2 GPUs + 28 CPU threads | 32.86 (31.82–55.07) | — |
+| llmvm-fp64 kernel, 2 GPUs + 8 CPU threads | 26.29 (21.06–26.90) | 26.11 (2 runs) |
+| llmvm-fp64 kernel, 2 GPUs | 20.62 / 22.38 (2 runs) | 21.88 |
+| llmvm-fp64 kernel, 1 GPU | 14.04 / 14.66 | — |
+| mixed kernel (fp32 limbs + fp64 islands; **not llmvm-fp64**), 1 GPU | 34.43 (34.22–38.81) | 40.91 (38.85–45.31) |
+| mixed kernel, 2 GPUs + 16 CPU threads | 38.80 (26.13–41.29) | — |
+| CPU only, 28 verifier threads (rule C1′) | 15.96 (15.61–18.42) | 26.91 (26.56–28.00) |
+
+Notes:
+- "Quiet window" = campaign jobs paused with `quiet_window.sh`; other users' jobs were still
+  running. The GPUs were shared with other tenants (15–84% utilisation during the contended
+  series).
+- **Longer run** (quiet window 3, llmvm-fp64 kernel, 2 GPUs + 24 CPU, 220 frames):
+  - run 1: 54.48 fps (57.84 over the last 100 frames);
+  - run 2: 20.69 fps, with one 4.3 s stall whose cause was not identified;
+  - frames 0–25 == committed in both; both runs produced the same stdout.
+- **The draft is no longer the bound** in the best llmvm-fp64 configuration: run_round took
+  0.96 s for 869M steps inside the pipeline. -O3 -march=native for the mirror did not change
+  its rate measurably (1.02–1.08G vs 1.02–1.06G steps/s). Register/stack promotion and PGO
+  were not done.
+
+## 14. Interactivity on the winning configuration (port verifier; rule C1′)
+
+*[draft — AI-written, pending review]*
+
+*All fps numbers: port verifier (step_sel, flat memory; equal to the package by battery, not
+the network computation).*
+
+### 14.1 Harness
+
+- **Keys mode in `doom_gpu`** (`--events`, `--lead`): `src/keys.rs` traces and report.
+  - The trusted orchestrator commits each input batch under the lead policy.
+  - The batch goes to the fast pass, the CPU verifiers and the GPU threads' host verifiers.
+- **Traces:**
+  - `idle`;
+  - `walk:SEED`, ~1 change/s;
+  - `combat:SEED`, ~6 changes/s;
+  - `turns:SEED`, forward held with bursts of 3–6 quick turn taps.
+- **Latency of an event:** arrival → the wall time at which frame k (the first frame computed
+  after the READ of its batch) is verified. The 35 Hz paced variant is computed from the same
+  verified times.
+- **Reference VM for determinism:** `refvm/`, a copy of `c4_doom/rust_draft/c4draft` (native,
+  claimed byte-identical to `c4vm32.py`) plus the keys-mode host input rule and bounds checks.
+  - It replays the run's committed input log (`--dump-inputs`).
+  - Cross-checks: refvm reproduces the 26 committed hashes. `refvm/c4vm32_keys.py` (c4vm32.py
+    itself + the same rule) reproduces the first 3 committed frames; the per-trace
+    c4vm32.py == refvm checks are in §14.3.
+
+### 14.2 Latency (llmvm-fp64 kernel, 2 GPUs + 24 CPU threads, contended)
+
+| trace / policy | frames | verified fps | latency p50 / p95 / max (ms) |
+|---|---|---|---|
+| combat, lead 1, 8M batches | 200 | 29.4–34.7 | 64–69 / 85–97 / 89–104 |
+| turns, lead 1 | 200 | 35.0 | 64 / 74 / 87 |
+| walk, lead 1 | 200 | 34.7 | 68 / 93 (5 events) |
+| combat, lock-step (lead 0) | 200 | 20.1–20.4 | 74–75 / 95–105 / 101–122 |
+| combat, lead 2 | 200 | 27.0–30.2 | 69–87 / 170–185 / 200–224 |
+| combat, adaptive:3 | 200 | 22.8–23.6 | 72–76 / 96 / 135–157 |
+| **walk, lead 1 (determinism run)** | 1,100 | 35.27 | **59 / 79** |
+| **combat, lead 1 (determinism run)** | 1,100 | 32.74 | **64 / 84** |
+| **turns, lead 1 (determinism run)** | 1,100 | 37.50 | **58 / 82** |
+| mixed kernel, 1 GPU, lead 1 | 200 | 14.4–16.5 | 161–179 / 193–212 |
+
+Notes:
+- **Targets (60 ms p50, 100 ms p95, ≥30 fps):** p95 and fps are met on every lead-1 trace.
+  p50 is met on walk and turns and missed by ~4 ms on combat (contended host).
+- **Lock-step costs fps without lowering latency here.** The pipeline drains every frame, and
+  the frame period grows to ~49 ms.
+- **The mixed 1-GPU configuration does not suit keys mode.** With small batches one GPU
+  cannot keep up.
+- Raw files: `results/mirror/interactive/`.
+
+### 14.3 Tests (all on the configuration above)
+
+- **(a) Determinism.** 1,100 frames per trace, verified frames == refvm replaying the
+  committed input log: walk 1100/1100, combat 1100/1100, turns 1100/1100.
+  - **Idle:** after ~144 frames the reference reads outside its arena (address 0xffffc0c0;
+    c4vm32.py would raise IndexError). Frames 0–143 are equal.
+  - The machine itself defines that read (32-bit memory, unwritten bytes read 0) and
+    continues. This is a property of the Doom port under long idle; it is recorded, not fixed.
+  - The c4vm32.py == refvm cross-check, 32 frames per trace, every trace equal: combat 32/32
+    and turns 32/32 (7 key events each in batches 0–31), walk 32/32 (2 events), idle 32/32 (no
+    events by definition).
+- **(b) Latency:** §14.2.
+- **(c) Tampers during play** (`gates/tamper_play.py`): 9/9 rejected as predicted.
+  - 5 checkpoint lies in exactly round R; 4 orchestrator tampers.
+  - Every frame presented before the rejection equals refvm on the run's committed input log,
+    so no unverified frame was presented.
+- **(d) Soak.**
+  - **On the committed image: failed, on a property of the Doom port.** The combat seed-11
+    run was rejected (C6_canonical) after 684 frames.
+    - refvm on the same input log reads outside its arena at frame 78; frames 0–77 are equal.
+    - Cause: a signed angle shift in the port (§15).
+  - **On the patched image** (`doom_patch/doom_angle_patch.c4img`, §15.2), with the same trace
+    and seed:
+    - Try 1 stopped after 2,617 frames on a harness race, not on Doom. A GPU thread decided a
+      READ round before picking up the batch committed for it (C4_io_error, an honest
+      rejection). All 2,617 frames == refvm. Fixed: committed batches are now synced right
+      before each GPU batch is decided.
+    - Try 2 was stopped by hand: it was heavily swapped under other jobs' memory pressure, and
+      I had no progress output.
+    - **Try 3: 660 s of honest play, 6,752 frames, no rejection, no hang; every frame ==
+      refvm.**
+    - The host was under memory pressure from other users' jobs during try 3. The process was
+      partly swapped out, so it ran 10.2 fps with latency p50 281 ms / p95 542 ms. This is
+      evidence of stability, not of speed.
+    - RSS + swap grew from 0.71 to 1.33 GB over the run. Bounded memory is **not shown**; the
+      growth was not diagnosed (possibly allocator fragmentation across threads).
+  - Files: `results/mirror/interactive/soak*/`.
+
+### 14.3b Quiet-window interactivity (quiet window 4)
+
+Campaign jobs paused (21 processes); other users' jobs were still running. 200 frames per run,
+3 runs per row, lead 1, llmvm-fp64 kernel, 2 GPUs + 24 CPU, rule C1′. Every run had no
+rejection.
+
+| image / trace | verified fps | latency p50 (ms) | latency p95 (ms) | max (ms) |
+|---|---|---|---|---|
+| committed image, combat | 38.8–39.0 | 51–58 | 64–70 | 77–89 |
+| committed image, turns | 42.5–44.4 | 52–54 | 70–81 | 70–94 |
+| committed image, walk | 39.5–41.6 | 49–56 | 64–70 | 64–70 |
+| patched image, combat | 41.6–44.8 | 49–54 | 65–68 | 68–76 |
+| patched image, turns | 44.2–44.7 | 50–51 | 66–69 | 69–76 |
+| patched image, walk | 42.2–43.8 | 50–60 | 67–72 | 67–72 |
+
+**In the quiet window all three targets hold on every row:** p50 ≤ 60 ms, p95 ≤ 100 ms,
+≥ 30 fps. Under contention, p50 was 58–69 ms (§14.2).
+
+**Recommended configuration:** llmvm-fp64 kernel on 2 GPUs + 24 CPU verifier threads, rule C1′,
+`--lead 1`, 8M-step GPU batches, the draft pinned to a quiet core. This is the configuration of
+§14.4.
+
+### 14.4 Local play (not deployed)
+
+```
+cd c4_release/analysis/doom_realtime
+# build: see §8; the mirror library: aot/gen_mirror.py on the dumped program (doom_rt --dump-prog)
+/tmp/doom_mirror_target/release/doom_gpu --mode e1m1 --lib /tmp/doom_mirror_target/libgpu_verify.so \
+    --mirror /tmp/mirror_e1m1/libmir_e1m1.so --rule c1prime --block-aligned --K 4096 --S 32 \
+    --gpus 0,1 --cpu-workers 24 --cpu-queue 4 --cpu-K 262144 --cpu-S 1 --verifier-cpus 0-27 --pin-draft 29 \
+    --batch-steps 8388608 --lead 1 --view --quiet
+```
+
+- The terminal viewer shows verified frames only: ANSI true-colour half blocks at 160×100 in
+  the WAD palette.
+- Keys: arrows or WASD, space = fire, e = use, q = quit. Terminals do not report key releases,
+  so a held key is released 180 ms after its last repeat.
+- The status line shows the verified fps and the last input → verified-frame latency.
+- Smoke-tested under a pty: 40 frames rendered at 31 fps.
+- The browser (wasm) build of this pipeline was not prepared. The mirror, C1′ and the GPU path
+  are native only.
+
+## 15. The wild reads: a signedness porting bug, a patched image, and an audit
+
+*[draft — AI-written, pending review]*
+
+### 15.1 Diagnosis
+
+Both out-of-arena reads are the same instruction, image code index 263,628:
+- the combat seed-11 read of 0xffffc168 at frame 78;
+- the idle read of 0xffffc0c0 at frame 144.
+
+refvm's bounds-checked loads and its return-address chain place it in `P_SpawnMissile+229`,
+called from `A_TroopAttack` (the imp fireball), via `P_SetMobjState` ← `P_MobjThinker` ←
+`P_RunThinkers` ← `P_Ticker` ← `G_Ticker` ← `D_DoomLoop`. The function names come from
+`profile/e1m1_symbols.json`, whose recompiled code equals the image.
+
+The source, `doom_interactive.c:25797`:
+
+```c
+int an; ... an = R_PointToAngle2(...); th[8] = an;
+an = (an) >> ((19));                     // vanilla: angle_t an; an >>= ANGLETOFINESHIFT;
+th[18] = FixedMul(..., finecosine[an]);  // an < 0 when the angle is >= 2^31
+```
+
+- **(a) Vanilla linuxdoom does not do this.** `an` is an unsigned `angle_t`, so the shift is
+  logical and `an` stays in 0..8191.
+- **(b) This is a port bug.** angle_t was lowered to `int`, so `>>` is an arithmetic shift and
+  angles ≥ 180° give a negative index.
+  - Most of the port's 36 `>> 19` sites use the masked idiom `((x) >> (19)) & (8191)`, which
+    equals the logical shift for indexing.
+  - Four are the unmasked compound-assignment form: lines 23727 (P_DamageMobj thrust), 25797
+    (P_SpawnMissile), 30754 (P_Thrust: player movement), 36010 (S_AdjustSoundParams).
+  - They read before the start of the sine/cosine table. Usually the read stays inside the
+    arena: the machine and both references read the same wrong value, which is consistent but
+    unlike vanilla.
+  - Sometimes the read leaves the arena: the references raise, and the machine reads 0 and
+    later leaves C6's address domain.
+- **(c) Native gcc on the same inputs: not run.** The ported source treats pointers as 32-bit
+  ints and cannot be built natively as-is. The gcc build of vanilla linuxdoom uses unsigned
+  angles and stays in range.
+
+### 15.2 The patched image (separate program image; opt-in)
+
+- **The patch:** `doom_patch/doom_interactive_angle_patch.c` masks the four sites with
+  `& 8191`, the port's own idiom.
+- **The image:** `doom_patch/doom_angle_patch.c4img`, sha256 `8988d0bf…`, 574,733 instructions.
+  - It is built by `build_interactive_image.py` on the patched source.
+  - The same build path on the unpatched source reproduces the committed image byte for byte.
+- **The committed image and hashes remain the reference configuration.** The patched image
+  has its own reference: refvm on its input logs.
+- **Effect on the 26 committed frames: none.** All 26 scripted frames are equal to the
+  committed hashes.
+- **Effect on the failing inputs:** refvm on the soak log and on the idle log now runs 1,100
+  frames with no out-of-arena access.
+- Whether the patched frames move toward vanilla's was not measured: no gcc build of vanilla
+  E1M1 with this harness's key input was available.
+
+### 15.3 Audit: the same bug class elsewhere in the port (not patched; listed only)
+
+The audit was mechanical. I grepped the port for:
+- angle shifts without the `& 8191` mask;
+- comparisons against the ANG constants (0x20000000, 0x40000000, 0x80000000, 0xc0000000);
+- vanilla `(unsigned)` casts and `unsigned` declarations in the game and renderer, and their
+  port counterparts.
+
+Every comparison in the port is signed: c4 has no unsigned type, and LT/GT are signed.
+
+| class | port lines (doom_interactive.c) | vanilla | effect when the value is ≥ 2^31 |
+|---|---|---|---|
+| unmasked `x = x >> 19` on angles | 23727, 25797, 30754, 36010 | `angle >>= ANGLETOFINESHIFT` (unsigned) | negative table index (**fixed in the patched image**) |
+| signed compare against ANG180 / ANG90 / ANG270 / ANG45 | 864 (P_HitSlideLine), 20862 (`an > ANG90 && an < ANG270`), 21357/21360/21366 (A_Chase turn), 26610/26612/26619 (A_FireSaw), 30886/30895 (P_DeathThink), 34562/34767/34770/34776 (r_segs offsetangle), 38251/38257/38264 (status-bar face) | unsigned compares | wrong branch, e.g. `x > (int)0x80000000` is true for every x but INT_MIN; `an > 0x40000000 && an < (int)0xc0000000` is never true |
+| sprite rotation `(…) >> 29` | 35328 (R_ProjectSprite) | unsigned `>> 29`, rot in 0..7 | rot in −4..−1: a wrong sprite rotation or lump index |
+| unsigned division `0xffffffffu / (unsigned)x` | 34339, 34435 (r_segs dc_iscale) | unsigned | `(int)0xffffffff / x` is −1 / x = 0 when x > 1 (suspect; not checked against rendered output) |
+| `(unsigned)x >= N` range checks | 32458, 32512, 32571, 32631, 32718, 32770 (r_draw dc_x / ds_y), 35315, 35471 (numsprites) | unsigned | negative values pass the check |
+| correct already | r_bsp clipping (31258–31419) uses the `^ 0x80000000` sign flip | — | — |
+
+Notes on the table:
+- Every row except the first changes game or render behaviour relative to vanilla, but
+  identically in the machine and the references. They cause no out-of-arena access in the
+  runs above.
+- Fixing them changes the program. That is the owner's decision.

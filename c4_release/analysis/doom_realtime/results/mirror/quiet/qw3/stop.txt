@@ -1,0 +1,1 @@
+STOP sent to 20 processes

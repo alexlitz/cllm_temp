@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 description = "Native/WASM sound speculative verifier: llmvm-fp64 step (port of analysis/web_canonical/web/fp64_step.js) + untrusted draft for Doom"
 
+[features]
+# fp64 value audit (DOOM_REALTIME_2 §C): records every named intermediate of the step; off by default
+audit = []
+
 [lib]
 crate-type = ["rlib"]
 

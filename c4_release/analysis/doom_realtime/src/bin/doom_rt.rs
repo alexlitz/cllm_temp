@@ -76,6 +76,10 @@ fn parse_cpus(s: &str) -> Vec<usize> {
 /// digest of one round boundary: start registers, seam state, length, and the round's
 /// store set composed last-writer-wins, sorted by address (what a checkpoint must reproduce)
 fn boundary_update(h: &mut doom_rt::sha256::Sha256, dd: &mut Dedup, start: [u32; 4], ext0: &str, n: u64, d_addr: &[u32], d_val: &[u8]) {
+    // DOOM_BOUNDARY_REGS_ONLY=1: registers, seam state and n only (to compare a dirty-page
+    // fast pass, whose checkpoints carry pages instead of a byte store set)
+    let regs_only = std::env::var("DOOM_BOUNDARY_REGS_ONLY").map(|v| v == "1").unwrap_or(false);
+    let (d_addr, d_val) = if regs_only { (&[][..], &[][..]) } else { (d_addr, d_val) };
     let (a, v) = dd.compose(d_addr, d_val);
     let mut p: Vec<(u32, u8)> = a.into_iter().zip(v).collect();
     p.sort_unstable();
@@ -90,6 +94,67 @@ fn boundary_update(h: &mut doom_rt::sha256::Sha256, dd: &mut Dedup, start: [u32;
         h.update(&a.to_le_bytes());
         h.update(&[v]);
     }
+}
+
+// --sample-prof FILE: SIGPROF sampling (1 kHz of CPU time) of the instruction pointer; the
+// addresses are written to FILE for addr2line (measurement only)
+static mut PROF_BUF: [u64; 1 << 20] = [0; 1 << 20];
+static PROF_N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+extern "C" fn prof_handler(_sig: i32, _info: *mut u8, ctx: *mut u8) {
+    unsafe {
+        let rip = *(ctx.add(168) as *const u64);
+        let i = PROF_N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if i < (1 << 20) {
+            PROF_BUF[i] = rip;
+        }
+    }
+}
+fn prof_start() {
+    #[repr(C)]
+    struct Sa {
+        handler: usize,
+        flags: u64,
+        restorer: usize,
+        mask: [u64; 16],
+    }
+    #[repr(C)]
+    struct It {
+        iv_s: i64,
+        iv_us: i64,
+        v_s: i64,
+        v_us: i64,
+    }
+    extern "C" {
+        fn sigaction(sig: i32, act: *const Sa, old: *mut Sa) -> i32;
+        fn setitimer(which: i32, nv: *const It, ov: *mut It) -> i32;
+    }
+    unsafe {
+        let sa = Sa { handler: prof_handler as *const () as usize, flags: 4 /* SA_SIGINFO */ | 0x10000000 /* SA_RESTART */, restorer: 0, mask: [0; 16] };
+        sigaction(27, &sa, std::ptr::null_mut());
+        let it = It { iv_s: 0, iv_us: 1000, v_s: 0, v_us: 1000 };
+        setitimer(2 /* ITIMER_PROF */, &it, std::ptr::null_mut());
+    }
+}
+fn prof_dump(path: &str) {
+    let n = PROF_N.load(std::sync::atomic::Ordering::Relaxed).min(1 << 20);
+    let s: String = unsafe { (0..n).map(|i| format!("{:x}\n", PROF_BUF[i])).collect() };
+    std::fs::write(path, s).unwrap();
+    std::fs::write(format!("{path}.maps"), std::fs::read_to_string("/proc/self/maps").unwrap_or_default()).unwrap();
+}
+
+/// this thread's CPU seconds (CLOCK_THREAD_CPUTIME_ID)
+fn thread_cpu_s() -> f64 {
+    #[repr(C)]
+    struct Ts {
+        s: i64,
+        ns: i64,
+    }
+    extern "C" {
+        fn clock_gettime(id: i32, ts: *mut Ts) -> i32;
+    }
+    let mut t = Ts { s: 0, ns: 0 };
+    unsafe { clock_gettime(3, &mut t) };
+    t.s as f64 + t.ns as f64 * 1e-9
 }
 
 fn loadavg() -> String {
@@ -157,6 +222,18 @@ fn main() {
         BTreeMap::new()
     };
 
+    if let Some(path) = args.get("dump-mx-map") {
+        // base-translation index -> mx index (u32le per base instruction, then n_base), for profiling
+        let base = doom_rt::program::translate_opts(&img, mode == "e1m1", mode == "e1m1" && !doom_rt::fp64::signed_divmod()).expect("translate");
+        let (_, map) = doom_rt::macros::rewrite(&base, &doom_rt::macros::MxCfg::from_env()).expect("rewrite");
+        let mut b = Vec::with_capacity(4 * map.len());
+        for m in &map {
+            b.extend_from_slice(&(*m as u32).to_le_bytes());
+        }
+        std::fs::write(path, b).unwrap();
+        println!("wrote {} entries", map.len());
+        return;
+    }
     if let Some(path) = args.get("dump-prog") {
         let mut b = Vec::with_capacity(4 + 8 * prog.n);
         b.extend_from_slice(&(prog.n as u32).to_le_bytes());
@@ -179,6 +256,19 @@ fn main() {
         d
     };
     let mirror_mode = args.contains_key("mirror");
+    // --rule c1prime: rule C1' (segment-granular; opt-in).  Default: rule C0-C7.
+    let rule_c1p = arg(&args, "rule", "c0c7") == "c1prime";
+    // --backend port (default: the Rust port verifier) | 'pipe:CMD' (external process)
+    let backend = arg(&args, "backend", "port");
+    if args.contains_key("backend-serve") {
+        // serve the round protocol on stdin/stdout with the port verifier (loopback reference)
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        v.rule_c1p = rule_c1p;
+        doom_rt::roundio::serve(v).expect("serve");
+        return;
+    }
+    // --block-aligned: rule C1' rounds end at a block boundary (lengths <= K vary)
+    let block_aligned = args.contains_key("block-aligned");
     let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
         let m = doom_rt::mirror::Mir::load(p).expect("mirror");
         assert_eq!(m.n as usize, prog.n, "mirror library is for a different program");
@@ -194,10 +284,23 @@ fn main() {
 
     if args.contains_key("bench-verify") {
         // one verifier thread alone on the first --steps drafted steps (rounds pre-drafted)
-        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
         let mut rounds = Vec::new();
         let mut total = 0u64;
         let lim = if max_steps == u64::MAX { 50_000_000 } else { max_steps };
+        // --bench-from F: skip the first F steps (the verifier's memory is brought there by
+        // applying the honest draft's composed rounds, not verified) and time the next --steps
+        let from: u64 = args.get("bench-from").map(|x| x.parse().unwrap()).unwrap_or(0);
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        let mut skipped = 0u64;
+        let mut ddx = Dedup::new();
+        while skipped < from {
+            let r = d.run_round(s, k, from - skipped).expect("draft");
+            if r.n == 0 { break; }
+            skipped += r.n as u64;
+            let c = ddx.compose(&r.d_addr, &r.d_val);
+            v.apply(&c.0, &c.1);
+        }
         while total < lim {
             let r = d.run_round(s, k, lim - total).expect("draft");
             if r.n == 0 { break; }
@@ -206,16 +309,23 @@ fn main() {
             rounds.push(r);
             if h { break; }
         }
-        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        if args.contains_key("sample-prof") {
+            prof_start();
+        }
+        let c0 = thread_cpu_s();
         let t0 = Instant::now();
         let mut acc = 0u64;
         for (i, r) in rounds.iter().enumerate() {
-            let res = v.verify(r, i == 0);
+            let res = v.verify(r, i == 0 && from == 0);
             acc += res.prefix as u64;
             if res.why.is_some() { eprintln!("rejected {:?}", res.why); break; }
         }
         let dt = t0.elapsed().as_secs_f64();
-        println!("{{\"benchVerify\":true,\"mode\":{},\"steps\":{},\"accepted\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"loadavg\":{}}}", jstr(&mode), total, acc, dt, acc as f64 / dt, jstr(&loadavg()));
+        let cpu = thread_cpu_s() - c0;
+        if let Some(pp) = args.get("sample-prof") {
+            prof_dump(pp);
+        }
+        println!("{{\"benchVerify\":true,\"mode\":{},\"steps\":{},\"accepted\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"cpuS\":{:.3},\"stepsPerCpuS\":{:.0},\"loadavg\":{}}}", jstr(&mode), total, acc, dt, acc as f64 / dt, cpu, acc as f64 / cpu, jstr(&loadavg()));
         return;
     }
     if args.contains_key("hist") {
@@ -244,6 +354,10 @@ fn main() {
             set_affinity(&[c]);
         }
         let mut fp = doom_rt::mirror::FastPass::new(prog.clone(), &img, files.clone(), log.clone(), mir);
+        fp.block_aligned = block_aligned;
+        if args.contains_key("sample-prof") {
+            prof_start();
+        }
         let t0 = Instant::now();
         let mut total = 0u64;
         let mut sc = Scanner::new();
@@ -255,6 +369,8 @@ fn main() {
         let page_stats = args.contains_key("page-stats");
         let mut pages_boot: std::collections::HashSet<u32> = Default::default();
         let mut pages_after: std::collections::HashSet<u32> = Default::default();
+        let mut per_round_pages: Vec<usize> = Vec::new();
+        let mut per_round_words: Vec<usize> = Vec::new();
         loop {
             let cp = fp.run_round(r, s, k, max_steps - total).expect("fast pass");
             r += 1;
@@ -262,6 +378,13 @@ fn main() {
             dsize += cp.d_addr.len() as u64;
             if page_stats {
                 let after = !sc.frames.is_empty();
+                if after {
+                    let mut pg: Vec<u32> = cp.d_addr.iter().map(|a| a >> 12).collect();
+                    pg.sort_unstable();
+                    pg.dedup();
+                    per_round_pages.push(pg.len());
+                    per_round_words.push(cp.d_addr.len() / 4);
+                }
                 for &a in &cp.d_addr {
                     let pg = a >> 12;
                     if after { pages_after.insert(pg); } else { pages_boot.insert(pg); }
@@ -270,19 +393,27 @@ fn main() {
             if hash_b && cp.n > 0 {
                 boundary_update(&mut bh, &mut dd, cp.start, &cp.ext0, cp.n, &cp.d_addr, &cp.d_val);
             }
-            sc.scan(&fp.io.stdout, total, t0.elapsed().as_secs_f64());
+            sc.scan(&cp.stdout, total, t0.elapsed().as_secs_f64());
             if cp.n == 0 || cp.halted || total >= max_steps || sc.frames.len() >= max_frames || cp.need_input.is_some() {
                 break;
             }
         }
         let dt = t0.elapsed().as_secs_f64();
+        if let Some(pp) = args.get("sample-prof") {
+            prof_dump(pp);
+        }
         if page_stats {
             let both = pages_after.iter().filter(|p| pages_boot.contains(p)).count();
-            eprintln!("{{\"pageStats4k\":{{\"writtenBeforeFrame0\":{},\"writtenAfterFrame0\":{},\"afterAlsoBefore\":{},\"afterOnly\":{}}}}}", pages_boot.len(), pages_after.len(), both, pages_after.len() - both);
+            let mut pp = per_round_pages.clone();
+            pp.sort_unstable();
+            let mut ww = per_round_words.clone();
+            ww.sort_unstable();
+            let q = |v: &Vec<usize>, f: f64| v.get(((v.len() as f64 - 1.0) * f) as usize).copied().unwrap_or(0);
+            eprintln!("{{\"pageStats4k\":{{\"writtenBeforeFrame0\":{},\"writtenAfterFrame0\":{},\"afterAlsoBefore\":{},\"afterOnly\":{},\"roundsAfterFrame0\":{},\"dirtyPagesPerRound\":[{},{},{},{}],\"dirtyWordsPerRound\":[{},{},{},{}]}}}}", pages_boot.len(), pages_after.len(), both, pages_after.len() - both, pp.len(), q(&pp, 0.0), q(&pp, 0.5), q(&pp, 0.9), q(&pp, 1.0), q(&ww, 0.0), q(&ww, 0.5), q(&ww, 0.9), q(&ww, 1.0));
         }
         let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{},\"steps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s)).collect();
         let per_frame = if sc.frames.len() >= 2 { let a = &sc.frames[0]; let b = sc.frames.last().unwrap(); Some(((b.wall_s - a.wall_s) / (sc.frames.len() - 1) as f64 * 1e3, (b.accepted_steps - a.accepted_steps) as f64 / (sc.frames.len() - 1) as f64)) } else { None };
-        let out = format!("{{\"what\":\"mirror fast pass only (UNTRUSTED, sequential half of the checkpoint-parallel draft, nothing verified)\",\"mode\":{},\"S\":{},\"K\":{},\"rounds\":{},\"steps\":{},\"mirSteps\":{},\"slowSteps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"msPerFrameAfterFirst\":{},\"stepsPerFrameAfterFirst\":{},\"stdoutSha256\":\"{}\",\"boundarySha256\":{},\"storeSetBytes\":{},\"frames\":[{}],\"pinned\":{},\"loadavg\":{}}}", jstr(&mode), s, k, r, total, fp.mir_steps, fp.slow_steps, dt, total as f64 / dt, per_frame.map(|x| format!("{:.3}", x.0)).unwrap_or("null".into()), per_frame.map(|x| format!("{:.0}", x.1)).unwrap_or("null".into()), sc.stdout_hash.hex(), if hash_b { jstr(&bh.hex()) } else { "null".into() }, dsize, frames.join(","), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), jstr(&loadavg()));
+        let out = format!("{{\"what\":\"mirror fast pass only (UNTRUSTED, sequential half of the checkpoint-parallel draft, nothing verified)\",\"mode\":{},\"S\":{},\"K\":{},\"rounds\":{},\"steps\":{},\"mirSteps\":{},\"slowSteps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"msPerFrameAfterFirst\":{},\"stepsPerFrameAfterFirst\":{},\"stdoutSha256\":\"{}\",\"boundarySha256\":{},\"storeSetBytes\":{},\"dirtyPages\":{},\"ckptS\":{:.4},\"ckptUsPerRound\":{:.2},\"ckptPagesPerRound\":{:.2},\"frames\":[{}],\"pinned\":{},\"loadavg\":{}}}", jstr(&mode), s, k, r, total, fp.mir_steps, fp.slow_steps, dt, total as f64 / dt, per_frame.map(|x| format!("{:.3}", x.0)).unwrap_or("null".into()), per_frame.map(|x| format!("{:.0}", x.1)).unwrap_or("null".into()), sc.stdout_hash.hex(), if hash_b { jstr(&bh.hex()) } else { "null".into() }, dsize, mir.map_or(false, |m| m.dirty), fp.ckpt_s, fp.ckpt_s / r as f64 * 1e6, fp.ckpt_pages as f64 / r as f64, frames.join(","), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), jstr(&loadavg()));
         println!("{out}");
         if let Some(j) = args.get("json") {
             std::fs::write(j, &out).unwrap();
@@ -338,6 +469,103 @@ fn main() {
         }
         std::process::exit(0);
     }
+    if let Some(path) = args.get("audit") {
+        // §C: sequential draft -> verify (cells all) over E1M1 frames; with the "audit" feature
+        // every named fp64 intermediate is recorded (value range / fp32 representability)
+        let upto = if max_frames == usize::MAX { 12 } else { max_frames };
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), true, Some(k));
+        let mut sc = Scanner::new();
+        let (mut total, mut acc) = (0u64, 0u64);
+        let mut r0 = true;
+        let mut prev: Option<([f64; 4], String)> = None;
+        let t0 = Instant::now();
+        loop {
+            let mut r = d.run_round(s, k, max_steps - total).expect("draft");
+            if r.n == 0 { break; }
+            if let Some((st, ex)) = &prev { r.start = *st; r.ext0 = ex.clone(); }
+            let l = r.n;
+            prev = Some(([r.states[4 * l - 4] as f64, r.states[4 * l - 3] as f64, r.states[4 * l - 2] as f64, r.states[4 * l - 1] as f64], r.end_ext.clone()));
+            total += l as u64;
+            let res = v.verify(&r, r0);
+            r0 = false;
+            acc += res.prefix as u64;
+            if res.why.is_some() || res.prefix < res.n { eprintln!("rejected {:?}", res.why); break; }
+            for o in &res.stdout { sc.scan(o, acc, 0.0); }
+            if sc.frames.len() >= upto || r.halted || total >= max_steps { break; }
+        }
+        let eq = sc.frames.iter().filter(|f| want.get(&f.k).map(|w| Some(w.as_str()) == f.sha256.as_deref()) == Some(true)).count();
+        #[cfg(feature = "audit")]
+        let cells = doom_rt::fp64::audit::json();
+        #[cfg(not(feature = "audit"))]
+        let cells = "null".to_string();
+        let out = format!("{{\"what\":\"fp64 step value audit (step_all, every evaluated candidate) over verified E1M1 steps\",\"accepted\":{acc},\"frames\":{},\"framesEqualCommitted\":{eq},\"wallS\":{:.1},\"cells\":{cells}}}", sc.frames.len(), t0.elapsed().as_secs_f64());
+        std::fs::write(path, &out).unwrap();
+        println!("{out}");
+        return;
+    }
+    if let Some(path) = args.get("profile") {
+        // per-PC execution counts of the (untrusted) draft trajectory over the steady
+        // gameplay frames: from frame --prof-from's newline to frame --frames-1's newline
+        // (default 0 .. 11, i.e. frames 1-11, the window of the fps figures).  Writes
+        // `path` (u64le per translated PC) and `path`.json (window, per-frame steps).
+        let from: usize = arg(&args, "prof-from", "0").parse().unwrap();
+        let upto = if max_frames == usize::MAX { 12 } else { max_frames };
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
+        if args.contains_key("dead") {
+            d.aot = None;
+            d.dead = Some(doom_rt::draft::DeadTrack::new(d.mem.flat.len() / 4 + 2));
+        }
+        let mut counts = vec![0u64; prog.n];
+        let mut sc = Scanner::new();
+        let mut total = 0u64;
+        let mut counting = false;
+        let (mut w0, mut w1) = (0u64, 0u64);
+        let mut fsteps: Vec<u64> = Vec::new();
+        loop {
+            let r = d.run_round(1, 4096, max_steps - total).expect("draft");
+            if r.n == 0 { break; }
+            if counting {
+                let mut pc = r.start[0] as usize;
+                for t in 0..r.n {
+                    counts[pc] += 1;
+                    pc = r.states[4 * t] as usize;
+                }
+            }
+            total += r.n as u64;
+            let before = sc.frames.len();
+            for o in &r.outs {
+                sc.scan(o, total, 0.0);
+            }
+            for _ in before..sc.frames.len() {
+                fsteps.push(total);
+            }
+            if !counting && sc.frames.len() > from {
+                counting = true;
+                w0 = total;
+            }
+            if sc.frames.len() >= upto || r.halted {
+                w1 = total;
+                break;
+            }
+        }
+        let mut b = Vec::with_capacity(8 * prog.n);
+        for c in &counts {
+            b.extend_from_slice(&c.to_le_bytes());
+        }
+        std::fs::write(path, b).unwrap();
+        let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()))).collect();
+        let meta = format!("{{\"what\":\"per-PC counts of the draft trajectory (granularity 4096 steps at the window edges)\",\"translated\":{},\"translatedSha256\":\"{}\",\"signedDivmod\":{},\"fromFrame\":{from},\"toFrame\":{},\"windowStart\":{w0},\"windowEnd\":{w1},\"windowSteps\":{},\"frameEndSteps\":{:?},\"stdoutSha256\":\"{}\",\"frames\":[{}]}}", prog.n, tsha, doom_rt::fp64::signed_divmod(), upto - 1, w1 - w0, fsteps, sc.stdout_hash.hex(), frames.join(","));
+        std::fs::write(format!("{path}.json"), &meta).unwrap();
+        if let Some(dt) = &d.dead {
+            let mut v: Vec<_> = dt.hits.iter().collect();
+            v.sort_by(|a, b| b.1.cmp(a.1));
+            let l: Vec<String> = v.iter().map(|((pc, off), c)| format!("[{pc},{off},{c}]")).collect();
+            std::fs::write(format!("{path}.dead.json"), format!("{{\"what\":\"stale-stack reads [pc, addr-bp, count] over the whole run from boot\",\"hits\":[{}]}}", l.join(","))).unwrap();
+        }
+        println!("{meta}");
+        return;
+    }
     if args.contains_key("draft-only") {
         let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
         let t0 = Instant::now();
@@ -385,6 +613,8 @@ fn main() {
     let t_build = Instant::now();
     // verifiers (each builds its own memory from the image -- C0's boot state)
     let mut vtx: Vec<Sender<Down>> = Vec::new();
+    // --verifier-pin-each LIST: verifier w is pinned to the single cpu LIST[w % len]
+    let pin_each: Vec<usize> = args.get("verifier-pin-each").map(|x| parse_cpus(x)).unwrap_or_default();
     for _w in 0..workers {
         let (tx, rx) = channel::<Down>();
         vtx.push(tx);
@@ -392,7 +622,8 @@ fn main() {
         let rec = rec_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
-        let vc = verifier_cpus.clone();
+        let vc = if pin_each.is_empty() { verifier_cpus.clone() } else { vec![pin_each[_w % pin_each.len()]] };
+        let backend = backend.clone();
         std::thread::spawn(move || {
             if nice_verifiers != 0 {
                 nice_thread(nice_verifiers);
@@ -401,7 +632,16 @@ fn main() {
                 set_affinity(&vc);
             }
             let img = load_c4img(&img_b).unwrap();
-            let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            // the verifier backend (pluggable, src/roundio.rs): the Rust port (default) or an
+            // external process speaking the round protocol
+            let mut v: Box<dyn doom_rt::roundio::Backend> = match backend.strip_prefix("pipe:") {
+                Some(cmd) => Box::new(doom_rt::roundio::PipeBackend::spawn(cmd, rule_c1p).expect("backend")),
+                None => {
+                    let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+                    v.rule_c1p = rule_c1p;
+                    Box::new(v)
+                }
+            };
             drop(img_b);
             while let Ok(m) = rx.recv() {
                 match m {
@@ -424,7 +664,71 @@ fn main() {
     }
     // draft
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
-    if mirror_mode {
+    if rule_c1p {
+        // rule C1' (segment-granular; opt-in): the fast pass alone; each checkpoint is a
+        // one-segment round claiming only its end state, seam state, stdout and dirty pages
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        let stats = par_stats.clone();
+        let ckt: Option<(String, usize)> = args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) });
+        drop(rec_rx);
+        std::thread::spawn(move || {
+            if let Some(c) = pin_draft {
+                set_affinity(&[c]);
+            }
+            let img = load_c4img(&img_b).unwrap();
+            let mut fp = doom_rt::mirror::FastPass::new(prog, &img, files, log, mir);
+            fp.block_aligned = block_aligned;
+            let mut drafted = 0u64;
+            let mut r = 0usize;
+            loop {
+                if tok_rx.recv().is_err() {
+                    return;
+                }
+                let t0 = Instant::now();
+                match fp.run_round(r, 1, k, max_steps - drafted) {
+                    Ok(cp) => {
+                        let mut rd = cp.to_c1p_round();
+                        // negative controls inside the draft: a lying checkpoint
+                        if let Some((kind, tr)) = &ckt {
+                            if *tr == r {
+                                match kind.as_str() {
+                                    "ckreg" => rd.states[2] ^= 0x100,
+                                    "ckmem" => rd.d_val.iter_mut().for_each(|v| *v ^= 1),
+                                    "ckpage" => { if let Some(v) = rd.d_val.first_mut() { *v ^= 0x40 } }
+                                    "ckext" => rd.end_ext = rd.end_ext.replacen("[[", "[[[9,\"x\",0],", 1),
+                                    "ckout" => rd.outs[0].push(b'X'),
+                                    _ => {}
+                                }
+                            }
+                        }
+                        let dt = t0.elapsed().as_secs_f64();
+                        {
+                            let mut st = stats.lock().unwrap();
+                            st.fast_busy_s += dt;
+                            st.fast_steps = fp.steps;
+                            st.rounds += 1;
+                        }
+                        drafted += rd.n as u64;
+                        r += 1;
+                        let end = rd.n == 0 || rd.halted || drafted >= max_steps;
+                        if up.send(Up::Round(rd, dt)).is_err() {
+                            return;
+                        }
+                        if end {
+                            let _ = up.send(Up::DraftEnd(None));
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = up.send(Up::DraftEnd(Some(e)));
+                        return;
+                    }
+                }
+            }
+        });
+    } else if mirror_mode {
         // checkpoint-parallel draft (UNTRUSTED): fast pass + expanders, rounds in order
         let up = up_tx.clone();
         let pool = Arc::new(std::sync::Mutex::new(Vec::<Vec<u32>>::new()));
@@ -541,7 +845,8 @@ fn main() {
                         t.apply(r, &mut rd, drafted);
                     }
                     let l = rd.n;
-                    prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
+                    let w = rd.states.len() - 4; // == 4 * l - 4 (rule C1': the claimed end state)
+                    prev_end = Some(([rd.states[w] as f64, rd.states[w + 1] as f64, rd.states[w + 2] as f64, rd.states[w + 3] as f64], rd.end_ext.clone()));
                     drafted += l as u64;
                     let wi = r % workers;
                     raw_delta_bytes += rd.d_addr.len() as u64;
@@ -645,8 +950,8 @@ fn main() {
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()));
     let out = format!(
-        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"signedDivmod\":{},\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"mirror\":{},\"textTail\":{},\"host\":{}}}",
-        doom_rt::fp64::signed_divmod(), jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
+        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads\",\"rule\":{},\"signedDivmod\":{},\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"mirror\":{},\"textTail\":{},\"host\":{}}}",
+        jstr(if rule_c1p { "C1prime (segment-granular; opt-in)" } else { "C0-C7" }), doom_rt::fp64::signed_divmod(), jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,

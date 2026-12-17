@@ -25,6 +25,20 @@ import os, struct, sys
 
 CH = 4000
 args = sys.argv[1:]
+# --mx: the program is an mx program (src/macros.rs, LLMVM_MX=1; perf/doom-realtime-2):
+# imm-generalised PSH / pops / LEV and the mx opcodes 42 JSRP, 43 LDL, 45 LDLP, 46..61 OPI,
+# 62 LEAP, 66..81 OPL are compiled with draft.rs semantics; STL (44) and the mx2
+# measurement-only opcodes (83..111) go to the interpreter.
+MX = "--mx" in args
+if MX:
+    args.remove("--mx")
+# --dirty: no store set; every store sets one byte per 4 KiB page in a dirty map
+# (s->stamp is then a uint8_t map, page = byte address >> 12; a word store marks the pages of
+# its first and last byte, no branch).  The checkpoint is the dirty pages.  ABI 3.
+DIRTY = "--dirty" in args
+if DIRTY:
+    args.remove("--dirty")
+MXOK = {42, 43, 45, 62} | set(range(46, 62)) | set(range(66, 82))
 if "--chunk" in args:
     i = args.index("--chunk"); CH = int(args[i + 1]); del args[i:i + 2]
 src, outdir = args
@@ -37,11 +51,13 @@ PUTCHAR = 65
 
 
 def is_slow(op):
+    if MX and op in MXOK:
+        return False
     return (op in IO and op != PUTCHAR) or op == 38 or op >= 40 or op < 0
 
 
 def ends_block(op):
-    return op in (2, 3, 4, 5, 8) or is_slow(op)
+    return op in (2, 3, 4, 5, 8) or (MX and op == 42) or is_slow(op)
 
 
 # leaders: entry, branch targets, the instruction after any control transfer / slow op,
@@ -49,7 +65,7 @@ def ends_block(op):
 lead = bytearray(n + 1)
 lead[0] = 1
 for i, (op, imm) in enumerate(prog):
-    if op in (2, 3, 4, 5) and imm < n:
+    if (op in (2, 3, 4, 5) or (MX and op == 42)) and imm < n:
         lead[imm] = 1
     if ends_block(op):
         lead[i + 1] = 1
@@ -85,12 +101,67 @@ static inline void WW(MS *s, uint8_t *m, uint32_t a, uint32_t v) {
   __builtin_memcpy(m + a, &v, 4); MARK(s, a >> 2); if (a & 3) MARK(s, (a >> 2) + 1); }
 static inline void WB(MS *s, uint8_t *m, uint32_t a, uint8_t v) { m[a] = v; MARK(s, a >> 2); }
 """
+if DIRTY:
+    HDR = HDR.replace("static inline void WW(", "static inline void WW_UNUSED(").replace("static inline void WB(", "static inline void WB_UNUSED(") + r"""
+#define WW(s_, m_, a_, v_) do { uint32_t _a = (a_), _v = (v_); __builtin_memcpy((m_) + _a, &_v, 4); dm[_a >> 12] = 1; dm[(_a + 3u) >> 12] = 1; } while (0)
+#define WB(s_, m_, a_, v_) do { uint32_t _a = (a_); (m_)[_a] = (v_); dm[_a >> 12] = 1; } while (0)
+"""
+
+
+ALU = {14: "{L} | {R}", 15: "{L} ^ {R}", 16: "{L} & {R}",
+       17: "(uint32_t)({L} == {R})", 18: "(uint32_t)({L} != {R})",
+       19: "(uint32_t)((int32_t){L} < (int32_t){R})", 20: "(uint32_t)((int32_t){L} > (int32_t){R})",
+       21: "(uint32_t)((int32_t){L} <= (int32_t){R})", 22: "(uint32_t)((int32_t){L} >= (int32_t){R})",
+       23: "({R} >= 32 ? 0u : {L} << {R})",
+       24: "(uint32_t)({R} >= 32 ? ((int32_t){L} >> 31) : ((int32_t){L} >> {R}))",
+       25: "{L} + {R}", 26: "{L} - {R}", 27: "{L} * {R}",
+       28: "({R} == 0 ? 0u : {L} / {R})", 29: "({R} == 0 ? 0u : {L} % {R})"}
+
+
+def alu(op, L, R):
+    return "(" + ALU[op].format(L=L, R=R) + ")"
+
+
+def mx_code(i, op, imm, back):
+    """mx semantics (draft.rs / gen_aot.py --mx); None = not mx-specific"""
+    nxt = i + 1
+    ex = f"{{ s->pc = {i}; bud += {back}; goto slow; }}"
+    x4 = f"((uint32_t){imm}u << 2)"
+    if op == 8:
+        return (f"{{ if (!OK4(bp) || !OK4(bp + 4)) {ex} uint32_t nb = RD(m, bp), np = RD(m, bp + 4); "
+                f"sp = bp + 8 + {x4}; bp = nb; JUMP(np); }}")
+    if op in (11, 12):
+        chk = "OK4(d)" if op == 11 else "OK1(d)"
+        st = "WW(s, m, d, ax)" if op == 11 else "WB(s, m, d, (uint8_t)ax)"
+        return f"{{ if (!OK4(sp)) {ex} uint32_t d = RD(m, sp); if (!{chk}) {ex} sp += 4 + {x4}; {st}; }}"
+    if op == 13:
+        return f"{{ uint32_t a = sp - 4 - {x4}; if (!OK4(a)) {ex} sp = a; WW(s, m, a, ax); }}"
+    if 14 <= op <= 29:
+        return f"{{ if (!OK4(sp)) {ex} uint32_t v = RD(m, sp); ax = {alu(op, 'v', 'ax')}; sp += 4 + {x4}; }}"
+    if op == 42:
+        return f"{{ uint32_t a = sp - 12; if (!OK4(a)) {ex} sp = a; WW(s, m, a, {nxt}u); }} JUMP({imm}u);"
+    if op == 43:
+        return f"{{ uint32_t a = bp + {x4}; if (!OK4(a)) {ex} ax = RD(m, a); }}"
+    if op == 45:
+        return f"{{ uint32_t a = bp + {x4}, b = sp - 8; if (!OK4(a) || !OK4(b)) {ex} ax = RD(m, a); sp = b; WW(s, m, b, ax); }}"
+    if op == 62:
+        return f"{{ uint32_t b = sp - 8; if (!OK4(b)) {ex} ax = bp + {x4}; sp = b; WW(s, m, b, ax); }}"
+    if 46 <= op <= 61:
+        return f"{{ uint32_t b = sp - 8, k = {imm}u; if (!OK4(b)) {ex} WW(s, m, b, ax); ax = {alu(op - 32, 'ax', 'k')}; }}"
+    if 66 <= op <= 81:
+        return (f"{{ uint32_t a = bp + {x4}, b = sp - 8; if (!OK4(a) || !OK4(b)) {ex} uint32_t x = RD(m, a); "
+                f"WW(s, m, b, ax); ax = {alu(op - 52, 'ax', 'x')}; }}")
+    return None
 
 
 def step_code(i, op, imm, back):
     """C for one instruction at pc i inside a block; `back` = steps of the block not yet
     executed when this instruction starts (refunded to the budget on a mid-block exit)."""
     nxt = i + 1
+    if MX:
+        c = mx_code(i, op, imm, back)
+        if c is not None:
+            return c
     ex = f"{{ s->pc = {i}; bud += {back}; goto slow; }}"
     shl2 = f"((uint32_t){imm}u << 2)"
     if op == 0:
@@ -150,6 +221,8 @@ for c in range(nch):
     L.append(f"uint32_t mir_c{c}(MS *s) {{")
     L.append("  uint8_t *m = s->mem; const uint64_t ML = s->mem_len;")
     L.append("  uint32_t ax = s->ax, sp = s->sp, bp = s->bp; int64_t bud = s->bud;")
+    if DIRTY:
+        L.append("  uint8_t *const dm = (uint8_t *)s->stamp;")
     tab = []
     for i in range(lo, hi):
         tab.append(f"&&B{i}" if lead[i] and not is_slow(prog[i][0]) else ("&&S" + str(i) if is_slow(prog[i][0]) else "0"))
@@ -170,7 +243,8 @@ for c in range(nch):
             continue
         blen = j - i
         L.append(f"B{i}: if (bud < {blen}) {{ s->pc = {i}; goto near; }} bud -= {blen};")
-        L.append(f"  if (__builtin_expect(s->naddrs > s->addr_cap, 0)) {{ bud += {blen}; s->pc = {i}; goto addrfull; }}")
+        if not DIRTY:
+            L.append(f"  if (__builtin_expect(s->naddrs > s->addr_cap, 0)) {{ bud += {blen}; s->pc = {i}; goto addrfull; }}")
         for p in range(i, j):
             o, imm = prog[p]
             L.append(f"  {step_code(p, o, imm, j - p)}")
@@ -198,7 +272,8 @@ uint32_t mir_run(MS *s) {{
   }}
 }}
 uint32_t mir_n(void) {{ return {n}u; }}
-uint32_t mir_abi(void) {{ return 2u; }}
+uint32_t mir_abi(void) {{ return {3 if DIRTY else 2}u; }}
+uint32_t mir_mx(void) {{ return {1 if MX else 0}u; }}
 """)
 open(os.path.join(outdir, "mir_main.c"), "w").write("\n".join(M) + "\n")
 print(f"{n} instructions, {len(starts)} leaders, {nch} chunks -> {outdir}")

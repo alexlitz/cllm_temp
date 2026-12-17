@@ -1,0 +1,506 @@
+{
+ "base_cpu4": {
+  "n": 3,
+  "fps": {
+   "median": 6.608,
+   "min": 6.569,
+   "max": 6.726
+  },
+  "acceptedMsps": {
+   "median": 109.209,
+   "min": 106.297,
+   "max": 112.795
+  },
+  "draftBusyMsps": {
+   "median": 132.225,
+   "min": 130.055,
+   "max": 138.347
+  },
+  "draftBusyFrac": {
+   "median": 0.842,
+   "min": 0.771,
+   "max": 0.856
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_draft_k1024": {
+  "n": 3,
+  "draftAloneMsps": {
+   "median": 446.673,
+   "min": 350.845,
+   "max": 451.184
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_draft_k8192": {
+  "n": 3,
+  "draftAloneMsps": {
+   "median": 606.571,
+   "min": 597.447,
+   "max": 625.343
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_gpu1_cpu4": {
+  "n": 3,
+  "fps": {
+   "median": 7.875,
+   "min": 7.537,
+   "max": 8.367
+  },
+  "acceptedMsps": {
+   "median": 115.658,
+   "min": 114.29,
+   "max": 119.314
+  },
+  "draftBusyMsps": {
+   "median": 148.258,
+   "min": 140.812,
+   "max": 151.614
+  },
+  "draftBusyFrac": {
+   "median": 0.842,
+   "min": 0.837,
+   "max": 0.853
+  },
+  "gpuKernelMsps": {
+   "median": 52.569,
+   "min": 44.172,
+   "max": 57.989
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.451,
+   "min": 0.439,
+   "max": 0.464
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_gpu1_fp32": {
+  "n": 3,
+  "fps": {
+   "median": 5.441,
+   "min": 3.982,
+   "max": 7.151
+  },
+  "acceptedMsps": {
+   "median": 94.931,
+   "min": 58.858,
+   "max": 104.565
+  },
+  "draftBusyMsps": {
+   "median": 145.344,
+   "min": 69.513,
+   "max": 158.692
+  },
+  "draftBusyFrac": {
+   "median": 0.78,
+   "min": 0.652,
+   "max": 0.875
+  },
+  "gpuKernelMsps": {
+   "median": 892.275,
+   "min": 249.491,
+   "max": 918.018
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.118,
+   "min": 0.104,
+   "max": 0.237
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_gpu1_mixed": {
+  "n": 3,
+  "fps": {
+   "median": 6.732,
+   "min": 3.719,
+   "max": 7.491
+  },
+  "acceptedMsps": {
+   "median": 102.992,
+   "min": 44.031,
+   "max": 110.307
+  },
+  "draftBusyMsps": {
+   "median": 132.941,
+   "min": 51.795,
+   "max": 154.833
+  },
+  "draftBusyFrac": {
+   "median": 0.848,
+   "min": 0.77,
+   "max": 0.88
+  },
+  "gpuKernelMsps": {
+   "median": 822.08,
+   "min": 138.261,
+   "max": 842.539
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.134,
+   "min": 0.124,
+   "max": 0.319
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_gpu1": {
+  "n": 3,
+  "fps": {
+   "median": 6.153,
+   "min": 5.76,
+   "max": 6.256
+  },
+  "acceptedMsps": {
+   "median": 91.925,
+   "min": 90.56,
+   "max": 92.154
+  },
+  "draftBusyMsps": {
+   "median": 134.329,
+   "min": 123.743,
+   "max": 140.38
+  },
+  "draftBusyFrac": {
+   "median": 0.73,
+   "min": 0.73,
+   "max": 0.819
+  },
+  "gpuKernelMsps": {
+   "median": 181.688,
+   "min": 171.284,
+   "max": 185.332
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.517,
+   "min": 0.513,
+   "max": 0.53
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_gpu2_cpu4": {
+  "n": 3,
+  "fps": {
+   "median": 7.381,
+   "min": 6.755,
+   "max": 7.892
+  },
+  "acceptedMsps": {
+   "median": 111.097,
+   "min": 104.08,
+   "max": 117.238
+  },
+  "draftBusyMsps": {
+   "median": 135.265,
+   "min": 125.709,
+   "max": 143.706
+  },
+  "draftBusyFrac": {
+   "median": 0.855,
+   "min": 0.854,
+   "max": 0.859
+  },
+  "gpuKernelMsps": {
+   "median": 27.869,
+   "min": 19.636,
+   "max": 34.286
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.426,
+   "min": 0.415,
+   "max": 0.47
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "base_gpu2": {
+  "n": 3,
+  "fps": {
+   "median": 5.684,
+   "min": 5.232,
+   "max": 5.78
+  },
+  "acceptedMsps": {
+   "median": 94.249,
+   "min": 86.661,
+   "max": 94.271
+  },
+  "draftBusyMsps": {
+   "median": 123.658,
+   "min": 112.911,
+   "max": 127.815
+  },
+  "draftBusyFrac": {
+   "median": 0.824,
+   "min": 0.812,
+   "max": 0.848
+  },
+  "gpuKernelMsps": {
+   "median": 111.869,
+   "min": 111.69,
+   "max": 124.015
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.427,
+   "min": 0.424,
+   "max": 0.441
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_cpu4": {
+  "n": 3,
+  "fps": {
+   "median": 5.878,
+   "min": 4.875,
+   "max": 5.89
+  },
+  "acceptedMsps": {
+   "median": 37.399,
+   "min": 26.616,
+   "max": 37.447
+  },
+  "draftBusyMsps": {
+   "median": 151.755,
+   "min": 48.334,
+   "max": 173.144
+  },
+  "draftBusyFrac": {
+   "median": 0.25,
+   "min": 0.219,
+   "max": 0.552
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_draft_k1024": {
+  "n": 3,
+  "draftAloneMsps": {
+   "median": 338.067,
+   "min": 328.685,
+   "max": 339.288
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_draft_k8192": {
+  "n": 3,
+  "draftAloneMsps": {
+   "median": 393.563,
+   "min": 387.171,
+   "max": 398.466
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_gpu1_cpu4": {
+  "n": 3,
+  "fps": {
+   "median": 10.051,
+   "min": 5.167,
+   "max": 11.329
+  },
+  "acceptedMsps": {
+   "median": 55.098,
+   "min": 29.307,
+   "max": 56.687
+  },
+  "draftBusyMsps": {
+   "median": 90.737,
+   "min": 40.128,
+   "max": 110.874
+  },
+  "draftBusyFrac": {
+   "median": 0.717,
+   "min": 0.616,
+   "max": 0.76
+  },
+  "gpuKernelMsps": {
+   "median": 64.3,
+   "min": 16.209,
+   "max": 75.889
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.455,
+   "min": 0.452,
+   "max": 0.463
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_gpu1": {
+  "n": 3,
+  "fps": {
+   "median": 11.854,
+   "min": 10.976,
+   "max": 12.689
+  },
+  "acceptedMsps": {
+   "median": 57.16,
+   "min": 55.807,
+   "max": 57.836
+  },
+  "draftBusyMsps": {
+   "median": 103.846,
+   "min": 100.012,
+   "max": 110.949
+  },
+  "draftBusyFrac": {
+   "median": 0.701,
+   "min": 0.644,
+   "max": 0.705
+  },
+  "gpuKernelMsps": {
+   "median": 93.996,
+   "min": 91.49,
+   "max": 94.427
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.636,
+   "min": 0.636,
+   "max": 0.647
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_gpu2_cpu4": {
+  "n": 3,
+  "fps": {
+   "median": 9.999,
+   "min": 6.761,
+   "max": 14.24
+  },
+  "acceptedMsps": {
+   "median": 60.367,
+   "min": 32.034,
+   "max": 64.117
+  },
+  "draftBusyMsps": {
+   "median": 94.381,
+   "min": 50.803,
+   "max": 99.134
+  },
+  "draftBusyFrac": {
+   "median": 0.793,
+   "min": 0.672,
+   "max": 0.799
+  },
+  "gpuKernelMsps": {
+   "median": 36.861,
+   "min": 15.638,
+   "max": 46.711
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.478,
+   "min": 0.442,
+   "max": 0.513
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ },
+ "mx_gpu2": {
+  "n": 3,
+  "fps": {
+   "median": 13.134,
+   "min": 9.091,
+   "max": 13.608
+  },
+  "acceptedMsps": {
+   "median": 57.733,
+   "min": 45.652,
+   "max": 58.763
+  },
+  "draftBusyMsps": {
+   "median": 95.06,
+   "min": 54.532,
+   "max": 103.601
+  },
+  "draftBusyFrac": {
+   "median": 0.701,
+   "min": 0.661,
+   "max": 0.888
+  },
+  "gpuKernelMsps": {
+   "median": 61.489,
+   "min": 41.304,
+   "max": 62.633
+  },
+  "gpuKernelBusyFrac": {
+   "median": 0.512,
+   "min": 0.5,
+   "max": 0.59
+  },
+  "framesEqualCommitted": [
+   12,
+   12,
+   12
+  ],
+  "rejected": []
+ }
+}

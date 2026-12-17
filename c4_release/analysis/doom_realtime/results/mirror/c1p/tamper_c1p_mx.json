@@ -1,0 +1,291 @@
+{
+ "rule": "C1' (segment-granular; opt-in)",
+ "K": 65536,
+ "verdict": "PASS",
+ "cases": [
+  {
+   "mode": "title",
+   "tamper": "--tamper boot@0",
+   "expect": "C0_boot",
+   "expectRound": 0,
+   "expectAccepted": 0,
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 0,
+    "check": "C0_boot",
+    "seg": 0,
+    "step": 0
+   },
+   "acceptedSteps": 0,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper reg@1234567",
+   "expect": "C1p_end_regs",
+   "expectRound": 18,
+   "expectAccepted": 1179648,
+   "rejected": {
+    "round": 18,
+    "acceptedSteps": 1179648,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 1179648,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper mem@1500000",
+   "expect": "C3_seam_mem",
+   "expectRound": 22,
+   "expectAccepted": 1441792,
+   "rejected": {
+    "round": 22,
+    "acceptedSteps": 1441792,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 1441792,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper memnew@1500000",
+   "expect": "C3_seam_mem",
+   "expectRound": 22,
+   "expectAccepted": 1441792,
+   "rejected": {
+    "round": 22,
+    "acceptedSteps": 1441792,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 1441792,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper out@100",
+   "expect": "C3_seam_io",
+   "expectRound": 0,
+   "expectAccepted": 0,
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 0,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 0,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--tamper reg@2500000",
+   "expect": "C1p_end_regs",
+   "expectRound": 38,
+   "expectAccepted": 2490368,
+   "rejected": {
+    "round": 38,
+    "acceptedSteps": 2490368,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 2490368,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--tamper mem@2500000",
+   "expect": "C3_seam_mem",
+   "expectRound": 38,
+   "expectAccepted": 2490368,
+   "rejected": {
+    "round": 38,
+    "acceptedSteps": 2490368,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 2490368,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckreg@5",
+   "expect": "C1p_end_regs",
+   "expectRound": 5,
+   "expectAccepted": 327680,
+   "rejected": {
+    "round": 5,
+    "acceptedSteps": 327680,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 327680,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckmem@3",
+   "expect": "C3_seam_mem",
+   "expectRound": 3,
+   "expectAccepted": 196608,
+   "rejected": {
+    "round": 3,
+    "acceptedSteps": 196608,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 196608,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckpage@7",
+   "expect": "C3_seam_mem",
+   "expectRound": 7,
+   "expectAccepted": 458752,
+   "rejected": {
+    "round": 7,
+    "acceptedSteps": 458752,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 458752,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckext@4",
+   "expect": "C3_seam_io",
+   "expectRound": 4,
+   "expectAccepted": 262144,
+   "rejected": {
+    "round": 4,
+    "acceptedSteps": 262144,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 262144,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckout@6",
+   "expect": "C3_seam_io",
+   "expectRound": 6,
+   "expectAccepted": 393216,
+   "rejected": {
+    "round": 6,
+    "acceptedSteps": 393216,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 393216,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckreg@5",
+   "expect": "C1p_end_regs",
+   "expectRound": 5,
+   "expectAccepted": 327680,
+   "rejected": {
+    "round": 5,
+    "acceptedSteps": 327680,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 327680,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckmem@3",
+   "expect": "C3_seam_mem",
+   "expectRound": 3,
+   "expectAccepted": 196608,
+   "rejected": {
+    "round": 3,
+    "acceptedSteps": 196608,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 196608,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckpage@7",
+   "expect": "C3_seam_mem",
+   "expectRound": 7,
+   "expectAccepted": 458752,
+   "rejected": {
+    "round": 7,
+    "acceptedSteps": 458752,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 458752,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckext@4",
+   "expect": "C3_seam_io",
+   "expectRound": 4,
+   "expectAccepted": 262144,
+   "rejected": {
+    "round": 4,
+    "acceptedSteps": 262144,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 262144,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckout@6",
+   "expect": "C3_seam_io",
+   "expectRound": 6,
+   "expectAccepted": 393216,
+   "rejected": {
+    "round": 6,
+    "acceptedSteps": 393216,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 65536
+   },
+   "acceptedSteps": 393216,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  }
+ ]
+}
