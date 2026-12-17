@@ -1,0 +1,446 @@
+{
+ "verdict": "PASS",
+ "label": "gpu2_rr_mx",
+ "extra": [
+  "--lib",
+  "/tmp/drt2_target/libgpu_verify.so",
+  "--gpus",
+  "0,1",
+  "--owner",
+  "rr"
+ ],
+ "cases": [
+  {
+   "mode": "title",
+   "tamper": "boot@0",
+   "expect": "C0_boot",
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 0,
+    "check": "C0_boot",
+    "seg": 0,
+    "step": 0
+   },
+   "acceptedSteps": 0,
+   "limit": 0,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 1,
+     "lanes": 0,
+     "gpuSteps": 0,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.0,
+     "stageS": 0.0,
+     "waitS": 0.0,
+     "hostCheckS": 0.0,
+     "laneStatus": {
+      "ok": 0,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 1,
+     "lanes": 128,
+     "gpuSteps": 0,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.001,
+     "stageS": 0.001,
+     "waitS": 0.0,
+     "hostCheckS": 0.0,
+     "laneStatus": {
+      "ok": 0,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "title",
+   "tamper": "reg@1234567",
+   "expect": "C1_step_regs",
+   "rejected": {
+    "round": 9,
+    "acceptedSteps": 1234567,
+    "check": "C1_step_regs",
+    "seg": 53,
+    "step": 54919
+   },
+   "acceptedSteps": 1234567,
+   "limit": 1234567,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 5,
+     "lanes": 2048,
+     "gpuSteps": 1310720,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.034,
+     "stageS": 0.014,
+     "waitS": 0.031,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 1280,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 4,
+     "lanes": 1536,
+     "gpuSteps": 446464,
+     "hostFallbackSegs": 2,
+     "hostFallbackSteps": 2048,
+     "gpuKernelS": 0.027,
+     "stageS": 0.008,
+     "waitS": 0.026,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 435,
+      "c1": 1,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 2
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "title",
+   "tamper": "mem@1500000",
+   "expect": "C3_seam_mem",
+   "rejected": {
+    "round": 11,
+    "acceptedSteps": 1500160,
+    "check": "C3_seam_mem",
+    "seg": 56,
+    "step": 58368
+   },
+   "acceptedSteps": 1500160,
+   "limit": 1500160,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 5,
+     "lanes": 2176,
+     "gpuSteps": 1703936,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.035,
+     "stageS": 0.015,
+     "waitS": 0.034,
+     "hostCheckS": 0.0,
+     "laneStatus": {
+      "ok": 1664,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 4,
+     "lanes": 1536,
+     "gpuSteps": 449536,
+     "hostFallbackSegs": 2,
+     "hostFallbackSteps": 2048,
+     "gpuKernelS": 0.026,
+     "stageS": 0.004,
+     "waitS": 0.025,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 438,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 1,
+      "needHost": 2
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "title",
+   "tamper": "memnew@1500000",
+   "expect": "C3_seam_mem",
+   "rejected": {
+    "round": 11,
+    "acceptedSteps": 1500160,
+    "check": "C3_seam_mem",
+    "seg": 56,
+    "step": 58368
+   },
+   "acceptedSteps": 1500160,
+   "limit": 1500160,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 3,
+     "lanes": 2930,
+     "gpuSteps": 1238016,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.026,
+     "stageS": 0.014,
+     "waitS": 0.024,
+     "hostCheckS": 0.0,
+     "laneStatus": {
+      "ok": 1208,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 1,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 3,
+     "lanes": 2930,
+     "gpuSteps": 260096,
+     "hostFallbackSegs": 2,
+     "hostFallbackSteps": 2048,
+     "gpuKernelS": 0.02,
+     "stageS": 0.006,
+     "waitS": 0.016,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 254,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 2
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "title",
+   "tamper": "out@100",
+   "expect": "C3_seam_io",
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 1024,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 1024,
+   "limit": 1024,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 1,
+     "lanes": 128,
+     "gpuSteps": 1024,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.015,
+     "stageS": 0.001,
+     "waitS": 0.015,
+     "hostCheckS": 0.0,
+     "laneStatus": {
+      "ok": 1,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 2,
+     "lanes": 384,
+     "gpuSteps": 260096,
+     "hostFallbackSegs": 2,
+     "hostFallbackSteps": 2048,
+     "gpuKernelS": 0.021,
+     "stageS": 0.004,
+     "waitS": 0.019,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 254,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 2
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "inbyte@20000",
+   "expect": "C3_seam_io",
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 19456,
+    "check": "C3_seam_io",
+    "seg": 18,
+    "step": 19456
+   },
+   "acceptedSteps": 19456,
+   "limit": 20480,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 1,
+     "lanes": 128,
+     "gpuSteps": 19456,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.016,
+     "stageS": 0.002,
+     "waitS": 0.015,
+     "hostCheckS": 0.0,
+     "laneStatus": {
+      "ok": 19,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 2,
+     "lanes": 384,
+     "gpuSteps": 259072,
+     "hostFallbackSegs": 3,
+     "hostFallbackSteps": 3072,
+     "gpuKernelS": 0.02,
+     "stageS": 0.003,
+     "waitS": 0.019,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 253,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 3
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "reg@2500000",
+   "expect": "C1_step_regs",
+   "rejected": {
+    "round": 19,
+    "acceptedSteps": 2500000,
+    "check": "C1_step_regs",
+    "seg": 9,
+    "step": 9632
+   },
+   "acceptedSteps": 2500000,
+   "limit": 2500000,
+   "cpuRounds": 0,
+   "gpuError": null,
+   "pass_": true,
+   "ngpu": 2,
+   "gpu": [
+    {
+     "batches": 7,
+     "lanes": 2688,
+     "gpuSteps": 927744,
+     "hostFallbackSegs": 0,
+     "hostFallbackSteps": 0,
+     "gpuKernelS": 0.044,
+     "stageS": 0.009,
+     "waitS": 0.044,
+     "hostCheckS": 0.001,
+     "laneStatus": {
+      "ok": 905,
+      "c1": 1,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 0
+     },
+     "baseVsHostMismatchBytes": null
+    },
+    {
+     "batches": 8,
+     "lanes": 2930,
+     "gpuSteps": 1817280,
+     "hostFallbackSegs": 3,
+     "hostFallbackSteps": 3072,
+     "gpuKernelS": 0.044,
+     "stageS": 0.022,
+     "waitS": 0.042,
+     "hostCheckS": 0.004,
+     "laneStatus": {
+      "ok": 1775,
+      "c1": 0,
+      "c4": 0,
+      "c6": 0,
+      "c3mem": 0,
+      "needHost": 3
+     },
+     "baseVsHostMismatchBytes": null
+    }
+   ]
+  },
+  {
+   "mode": "title",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  }
+ ]
+}

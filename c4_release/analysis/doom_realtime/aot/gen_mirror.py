@@ -25,6 +25,14 @@ import os, struct, sys
 
 CH = 4000
 args = sys.argv[1:]
+# --mx: the program is an mx program (src/macros.rs, LLMVM_MX=1; perf/doom-realtime-2):
+# imm-generalised PSH / pops / LEV and the mx opcodes 42 JSRP, 43 LDL, 45 LDLP, 46..61 OPI,
+# 62 LEAP, 66..81 OPL are compiled with draft.rs semantics; STL (44) and the mx2
+# measurement-only opcodes (83..111) go to the interpreter.
+MX = "--mx" in args
+if MX:
+    args.remove("--mx")
+MXOK = {42, 43, 45, 62} | set(range(46, 62)) | set(range(66, 82))
 if "--chunk" in args:
     i = args.index("--chunk"); CH = int(args[i + 1]); del args[i:i + 2]
 src, outdir = args
@@ -37,11 +45,13 @@ PUTCHAR = 65
 
 
 def is_slow(op):
+    if MX and op in MXOK:
+        return False
     return (op in IO and op != PUTCHAR) or op == 38 or op >= 40 or op < 0
 
 
 def ends_block(op):
-    return op in (2, 3, 4, 5, 8) or is_slow(op)
+    return op in (2, 3, 4, 5, 8) or (MX and op == 42) or is_slow(op)
 
 
 # leaders: entry, branch targets, the instruction after any control transfer / slow op,
@@ -49,7 +59,7 @@ def ends_block(op):
 lead = bytearray(n + 1)
 lead[0] = 1
 for i, (op, imm) in enumerate(prog):
-    if op in (2, 3, 4, 5) and imm < n:
+    if (op in (2, 3, 4, 5) or (MX and op == 42)) and imm < n:
         lead[imm] = 1
     if ends_block(op):
         lead[i + 1] = 1
@@ -87,10 +97,60 @@ static inline void WB(MS *s, uint8_t *m, uint32_t a, uint8_t v) { m[a] = v; MARK
 """
 
 
+ALU = {14: "{L} | {R}", 15: "{L} ^ {R}", 16: "{L} & {R}",
+       17: "(uint32_t)({L} == {R})", 18: "(uint32_t)({L} != {R})",
+       19: "(uint32_t)((int32_t){L} < (int32_t){R})", 20: "(uint32_t)((int32_t){L} > (int32_t){R})",
+       21: "(uint32_t)((int32_t){L} <= (int32_t){R})", 22: "(uint32_t)((int32_t){L} >= (int32_t){R})",
+       23: "({R} >= 32 ? 0u : {L} << {R})",
+       24: "(uint32_t)({R} >= 32 ? ((int32_t){L} >> 31) : ((int32_t){L} >> {R}))",
+       25: "{L} + {R}", 26: "{L} - {R}", 27: "{L} * {R}",
+       28: "({R} == 0 ? 0u : {L} / {R})", 29: "({R} == 0 ? 0u : {L} % {R})"}
+
+
+def alu(op, L, R):
+    return "(" + ALU[op].format(L=L, R=R) + ")"
+
+
+def mx_code(i, op, imm, back):
+    """mx semantics (draft.rs / gen_aot.py --mx); None = not mx-specific"""
+    nxt = i + 1
+    ex = f"{{ s->pc = {i}; bud += {back}; goto slow; }}"
+    x4 = f"((uint32_t){imm}u << 2)"
+    if op == 8:
+        return (f"{{ if (!OK4(bp) || !OK4(bp + 4)) {ex} uint32_t nb = RD(m, bp), np = RD(m, bp + 4); "
+                f"sp = bp + 8 + {x4}; bp = nb; JUMP(np); }}")
+    if op in (11, 12):
+        chk = "OK4(d)" if op == 11 else "OK1(d)"
+        st = "WW(s, m, d, ax)" if op == 11 else "WB(s, m, d, (uint8_t)ax)"
+        return f"{{ if (!OK4(sp)) {ex} uint32_t d = RD(m, sp); if (!{chk}) {ex} sp += 4 + {x4}; {st}; }}"
+    if op == 13:
+        return f"{{ uint32_t a = sp - 4 - {x4}; if (!OK4(a)) {ex} sp = a; WW(s, m, a, ax); }}"
+    if 14 <= op <= 29:
+        return f"{{ if (!OK4(sp)) {ex} uint32_t v = RD(m, sp); ax = {alu(op, 'v', 'ax')}; sp += 4 + {x4}; }}"
+    if op == 42:
+        return f"{{ uint32_t a = sp - 12; if (!OK4(a)) {ex} sp = a; WW(s, m, a, {nxt}u); }} JUMP({imm}u);"
+    if op == 43:
+        return f"{{ uint32_t a = bp + {x4}; if (!OK4(a)) {ex} ax = RD(m, a); }}"
+    if op == 45:
+        return f"{{ uint32_t a = bp + {x4}, b = sp - 8; if (!OK4(a) || !OK4(b)) {ex} ax = RD(m, a); sp = b; WW(s, m, b, ax); }}"
+    if op == 62:
+        return f"{{ uint32_t b = sp - 8; if (!OK4(b)) {ex} ax = bp + {x4}; sp = b; WW(s, m, b, ax); }}"
+    if 46 <= op <= 61:
+        return f"{{ uint32_t b = sp - 8, k = {imm}u; if (!OK4(b)) {ex} WW(s, m, b, ax); ax = {alu(op - 32, 'ax', 'k')}; }}"
+    if 66 <= op <= 81:
+        return (f"{{ uint32_t a = bp + {x4}, b = sp - 8; if (!OK4(a) || !OK4(b)) {ex} uint32_t x = RD(m, a); "
+                f"WW(s, m, b, ax); ax = {alu(op - 52, 'ax', 'x')}; }}")
+    return None
+
+
 def step_code(i, op, imm, back):
     """C for one instruction at pc i inside a block; `back` = steps of the block not yet
     executed when this instruction starts (refunded to the budget on a mid-block exit)."""
     nxt = i + 1
+    if MX:
+        c = mx_code(i, op, imm, back)
+        if c is not None:
+            return c
     ex = f"{{ s->pc = {i}; bud += {back}; goto slow; }}"
     shl2 = f"((uint32_t){imm}u << 2)"
     if op == 0:
@@ -199,6 +259,7 @@ uint32_t mir_run(MS *s) {{
 }}
 uint32_t mir_n(void) {{ return {n}u; }}
 uint32_t mir_abi(void) {{ return 2u; }}
+uint32_t mir_mx(void) {{ return {1 if MX else 0}u; }}
 """)
 open(os.path.join(outdir, "mir_main.c"), "w").write("\n".join(M) + "\n")
 print(f"{n} instructions, {len(starts)} leaders, {nch} chunks -> {outdir}")

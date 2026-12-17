@@ -33,7 +33,9 @@ fn why(r: &Res) -> String {
 fn main() {
     let here = env!("CARGO_MANIFEST_DIR");
     let lib_path = std::env::args().nth(1).filter(|a| !a.starts_with("--")).unwrap_or("/tmp/doom_gpu_target/libgpu_verify.so".into());
-    let dev = wait_for_gpu(1500, 3600.0, None).expect("gpu");
+    // GV_DEVICE=n: run on that device (the 2-GPU driver runs one verifier per device)
+    let pref = std::env::var("GV_DEVICE").ok().and_then(|v| v.parse().ok());
+    let dev = wait_for_gpu(1500, 3600.0, pref).expect("gpu");
     let lib = Lib::load(&lib_path).unwrap();
     unsafe { (lib.set_device)(dev) };
     let img_b = std::fs::read(format!("{here}/../web_canonical/web/doom_title.c4img")).unwrap();

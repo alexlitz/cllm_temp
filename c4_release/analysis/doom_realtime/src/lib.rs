@@ -12,6 +12,8 @@ pub mod fp64;
 pub mod gpu;
 pub mod io;
 pub mod json;
+pub mod limb;
+pub mod macros;
 pub mod mem;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mirror;
