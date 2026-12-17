@@ -748,3 +748,20 @@ no-rebase control is the same run up to its first rebase: until then the computa
 | 3 | (mid-frame loading) diverged at frame 17,701, offset 6. The eviction tail was measured from the last row, which was the page, so the page rows lingered in the FIXED groups. Fixed: the tail is measured from the newest generated row |
 | 4 | running (see the end of this section) |
 
+| 4 | (+ fix 4: the page of the next instruction is loaded at offset 4 of frame f, but frame f's later rows still fetch the CURRENT instruction; a page that aliases the current instruction's slot replaced it mid-frame. Found by the regression program `pagealias:6`, which diverged at token 711. Fix: a load never replaces the current instruction's slot. If consecutive instructions share one slot exactly, the runner fail-stops) resumed from its checkpoint with the fix |
+
+### 12.7 Regression gates for the paging / eviction fixes (runner code at this branch's head)
+
+| gate | result |
+|---|---|
+| `05b-v5c-paging-regress` (`analysis/rebuild_05b_v5c/paging_regress.sh`): `pagealias:6`, `pagealias:3:128`, `pagealias:4:20000`, base:func, base:si_li, loop_sum:3 with `--page 32 --check-host-rows` | **PASS** 6/6 exact. The host-row monitor raises if a page or delivery row lingers outside its policy group, or if L2 caches a replaced entry row |
+| `05b-v5c-tool-gate-r2`: tool set + asm in tool mode, relative deliveries | **PASS** 5/5 |
+
+The regression programs pin the bugs as follows:
+* `pagealias:R[:A]`: region A at instruction A (default 64) and region B at 65,600 share code slot 64, and
+  the program bounces between them R times.
+  * It fails on fix 4's bug (measured: token 711).
+  * It exercises fixes 1 and 2 on every bounce.
+* Fix 3 (eviction tail) is pinned by the monitor, not by a divergence.
+* I did not re-introduce fixes 1–3 one by one to watch the gate fail.
+
