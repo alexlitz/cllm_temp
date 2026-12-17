@@ -1,0 +1,1 @@
+{"what":"Rust port (doom_rt::fp64) vs the package CleverVM.step (Fp64WholeFullISAVM) on the port_battery.py cases; DIV/MOD cell vs exact division","target":"x86_64","cases":200000,"stepAll_mismatches":0,"stepSel_mismatches":0,"firstBad":"","divmod":{"cases":2016640,"mismatches":0},"verdict":"PASS"}

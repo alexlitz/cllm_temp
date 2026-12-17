@@ -90,6 +90,11 @@ impl Mir {
             if abif() != 2 {
                 return Err("mirror ABI mismatch (rebuild with aot/gen_mirror.py)".into());
             }
+            let mxs = dlsym(h, c"mir_mx".as_ptr());
+            let lib_mx = if mxs.is_null() { false } else { std::mem::transmute::<*mut c_void, unsafe extern "C" fn() -> u32>(mxs)() == 1 };
+            if lib_mx != crate::macros::mx() {
+                return Err(format!("mirror library mx={lib_mx} but LLMVM_MX={}", crate::macros::mx()));
+            }
             let nf: unsafe extern "C" fn() -> u32 = std::mem::transmute(n);
             Ok(Mir { run: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut MS) -> u32>(r), n: nf() })
         }
@@ -245,7 +250,7 @@ impl FastPass {
             8 => {
                 let nb = rd!(bp);
                 npc = rd!(bp.wrapping_add(4));
-                sp = bp.wrapping_add(8);
+                sp = bp.wrapping_add(8).wrapping_add(imm.wrapping_shl(2));
                 bp = nb;
             }
             9 => ax = rd!(ax),
@@ -255,68 +260,80 @@ impl FastPass {
             }
             11 => {
                 let d = rd!(sp);
-                sp = sp.wrapping_add(4);
+                sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                 Self::ww(mem, delta, d as u32, ax as u32);
             }
             12 => {
                 let d = rd!(sp);
-                sp = sp.wrapping_add(4);
+                sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                 mem.set_byte(d as u32, (ax & 0xff) as u8);
                 delta.touch_byte(d as u32);
             }
             13 => {
-                sp = sp.wrapping_sub(4);
+                sp = sp.wrapping_sub(4).wrapping_sub(imm.wrapping_shl(2));
                 Self::ww(mem, delta, sp as u32, ax as u32);
             }
+            // the mx machine (perf/doom-realtime-2 src/macros.rs; draft.rs semantics)
+            42 => {
+                sp = sp.wrapping_sub(12);
+                Self::ww(mem, delta, sp as u32, pc.wrapping_add(1) as u32);
+                npc = imm;
+            }
+            43 => ax = rd!(bp.wrapping_add(imm.wrapping_shl(2))),
+            44 => Self::ww(mem, delta, bp.wrapping_add(imm.wrapping_shl(2)) as u32, ax as u32),
+            45 => {
+                ax = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
+                sp = sp.wrapping_sub(8);
+                Self::ww(mem, delta, sp as u32, ax as u32);
+            }
+            46..=61 => {
+                Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
+                ax = crate::draft::alu(op - 32, ax, imm, self.sdm)
+            }
+            62 => {
+                ax = bp.wrapping_add(imm.wrapping_shl(2));
+                sp = sp.wrapping_sub(8);
+                Self::ww(mem, delta, sp as u32, ax as u32);
+            }
+            66..=81 => {
+                let x = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
+                Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
+                ax = crate::draft::alu(op - 52, ax, x, self.sdm)
+            }
+            83 | 84 => {
+                let a = bp.wrapping_add(imm.wrapping_shl(2));
+                ax = if op == 83 { rd!(a).wrapping_add(1) } else { rd!(a).wrapping_sub(1) };
+                Self::ww(mem, delta, a as u32, ax as u32);
+            }
+            85 => {
+                let d = rd!(sp);
+                sp = sp.wrapping_add(8);
+                Self::ww(mem, delta, d as u32, ax as u32);
+                npc = imm;
+            }
+            86 => {
+                let b = rd!(rd!(sp).wrapping_add(ax)) & 0xff;
+                ax = if b >= 128 { b - 256 } else { b };
+                sp = sp.wrapping_add(8);
+            }
+            87 => {
+                let b = rd!(ax.wrapping_add(rd!(bp.wrapping_add(imm.wrapping_shl(2))))) & 0xff;
+                ax = if b >= 128 { b - 256 } else { b };
+            }
+            88..=111 => {
+                let k = (imm as u32 >> 20) as i32;
+                let k = if k >= 2048 { k - 4096 } else { k };
+                let x = if op < 100 { rd!(bp.wrapping_add(k.wrapping_shl(2))) } else { k };
+                let r = op - if op < 100 { 88 } else { 100 };
+                ax = crate::draft::alu(17 + r / 2, ax, x, self.sdm);
+                let take = if r % 2 == 0 { ax == 0 } else { ax != 0 };
+                if take {
+                    npc = imm & 0xfffff;
+                }
+            }
             14..=29 => {
-                let v = rd!(sp);
-                ax = match op {
-                    14 => ax | v,
-                    15 => ax ^ v,
-                    16 => ax & v,
-                    17 => (v == ax) as i32,
-                    18 => (v != ax) as i32,
-                    19 => (v < ax) as i32,
-                    20 => (v > ax) as i32,
-                    21 => (v <= ax) as i32,
-                    22 => (v >= ax) as i32,
-                    23 => {
-                        if (ax as u32) >= 32 {
-                            0
-                        } else {
-                            v.wrapping_shl(ax as u32)
-                        }
-                    }
-                    24 => {
-                        if (ax as u32) >= 32 {
-                            v >> 31
-                        } else {
-                            v >> (ax as u32)
-                        }
-                    }
-                    25 => v.wrapping_add(ax),
-                    26 => v.wrapping_sub(ax),
-                    27 => v.wrapping_mul(ax),
-                    28 => {
-                        if ax as u32 == 0 {
-                            0
-                        } else if self.sdm {
-                            v.wrapping_div(ax)
-                        } else {
-                            ((v as u32) / (ax as u32)) as i32
-                        }
-                    }
-                    _ => {
-                        if ax as u32 == 0 {
-                            0
-                        } else if self.sdm {
-                            v.wrapping_rem(ax)
-                        } else {
-                            ((v as u32) % (ax as u32)) as i32
-                        }
-                    }
-                };
-                sp = sp.wrapping_add(4);
+                ax = crate::draft::alu(op, rd!(sp), ax, self.sdm);
+                sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
             }
             38 => halted = true,
             _ => {
