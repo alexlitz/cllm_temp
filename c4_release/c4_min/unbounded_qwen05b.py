@@ -551,7 +551,8 @@ class BoundedVM:
             self._account_frame(self.frames_done)
             if self.evict_on:
                 self.evict()
-                self.check_invariant()
+                if self.frames_done % getattr(self, 'invariant_every', 1) == 0:
+                    self.check_invariant()
             if self.rebase_above and self.position(t) > self.rebase_above:
                 self.rebase(self.position(t) - self.rebase_to)
             if self.paging:

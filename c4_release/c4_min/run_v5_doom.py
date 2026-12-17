@@ -281,7 +281,11 @@ def main():
             if first_req is None and ref.requests:
                 first_req = ref.steps
             ref.buf = ref.buf[-70:] if len(ref.buf) > 10 ** 6 else ref.buf     # keep memory flat
+        mem = ref.m.mem
+        nz = sum(1 for v in mem.values() if v)
+        nzw = len({a_ & ~3 for a_, v in mem.items() if v})
         rep = dict(link=link, steps=ref.steps, halted=bool(ref.m.halted), requests=ref.requests,
+                   memory_bytes_written=len(mem), nonzero_bytes=nz, nonzero_words=nzw,
                    first_request_step=getattr(ref, 'first_request_step', None), calls=ref.host.log[:40], ncalls=len(ref.host.log),
                    stdout=bytes(ref.host.stdout).decode('latin-1'), seconds=round(time.perf_counter() - t0, 1))
         print(json.dumps({k: v for k, v in rep.items() if k != 'calls'})[:3000], flush=True)
@@ -307,6 +311,7 @@ def main():
     b.keep_input_rows = True
     b.tool_runner = DoomHost(files)
     b.stop_on_diverge = True
+    b.invariant_every = 16          # the eviction-invariant monitor runs every 16 frames (cost grows with live bytes)
     b.progress = True
     b.checkpoint, b.checkpoint_every = a.checkpoint, a.checkpoint_every
     prompt = IO.build_prompt_io(code[:a.page], [], v5=True)
@@ -316,7 +321,7 @@ def main():
         ref._fill(n_out + 1)
     print(json.dumps(dict(link=link, prompt_tokens=len(prompt))), flush=True)
     t0 = time.perf_counter()
-    got = b.run_spec(prompt, code, ref, 35 * a.max_steps + 70, EP.T_HALT, log_every=a.log_every)
+    got = b.run_spec(prompt, code, ref, 35 * a.max_steps, EP.T_HALT, log_every=a.log_every)
     dt = time.perf_counter() - t0
     ref._fill(len(got) + 1)
     exp = ref.buf
@@ -326,7 +331,7 @@ def main():
                mode=('rebase: host re-rotates cached keys; pending owner ruling' if a.rebase_above else 'no rebase'),
                rebase_above=a.rebase_above, rebase_to=a.rebase_to, rebases=getattr(b, 'rebases', 0),
                base=getattr(b, 'base', 0), absolute_last_position=int(b.row_pos[-1]), emitted=len(got), exact_prefix=bad is None,
-               first_bad=bad, got=None if bad is None else got[bad], want=None if bad is None else exp[bad],
+               first_bad=bad, got=None if bad is None or bad >= len(got) else got[bad], want=None if bad is None or bad >= len(exp) else exp[bad],
                steps_exact=steps_exact, reference_steps=ref.steps, requests=getattr(b, 'requests', 0),
                reference_requests=ref.requests, tool_calls_equal=b.tool_runner.log == ref.host.log[:len(b.tool_runner.log)],
                tool_log_tail=b.tool_runner.log[-5:], stdout=bytes(b.tool_runner.stdout).decode('latin-1'),
