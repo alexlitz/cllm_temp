@@ -222,7 +222,30 @@ reads.
 
 ## 5. Should v5+mul become the next default version?
 
-__RECOMMEND__
+*[draft — AI-written, pending review]*
+
+**Yes for a v5-family build with `mul`; the line and the extras matter.**
+
+* **What argues for it.** Every requested gate passes on both candidates with the same counts as their
+  bases; `mul` is proven order-free on the combined weights; every v5 proof re-proves on them; and the
+  combined build is the first 0.5B build on which the memory-read order gaps certify (the `chained`
+  read, the 11-program memory set, the function / if_var / expr STK reads of corpus88). On v4+mul those
+  were OPEN with no certifier path (REBUILD_05B_ORDER_GAPS §3.3).
+* **Which line.** Prefer the v5i line (selector weights 2,½,1,2) over the plain v5c layout: v5c+mul's
+  FIXED selector bank is proven only for N < 12,582,912 (12/12 shards; 16M jump runs fail on v5c),
+  while v5i+mul's is proven for every N < 2^24 and runs exact to 2^24. v5i is a superset (I/O, signed
+  DIV/MOD, mid-run input); plain programs run unchanged on it (corpus 1,096/1,096).
+* **Add `cmp`.** It is 6 units, closes the only remaining certification class seen on corpus88 (5 + the
+  long programs, §4.5), and changes no gate result so far (v5c+mul+cmp: corpus 1,096/1,096, 464/464,
+  corpus88 88/88, TF MUL 482/482; v5i+mul+cmp: corpus88 88/88, I/O asm+argv 6/6). The v5i+mul+cmp build
+  (7621d7b1) has **not** had the full gate/proof set yet; that is the one run left before it can be the
+  default.
+* **What the owner has to accept** (unchanged from v5): the 33-token prompt header; eviction is part of
+  the protocol (without it latest-wins is wrong, `--no-evict` control); signed DIV/MOD (c4.c semantics)
+  in the v5i line; and the certificate's F′ (exact-max softmax on the two readout heads, or ≤ 8 online
+  rescales per anchor term), which is narrower than the CIF's general A4.
+* **Not recommended as the default:** plain v5c+mul (position range), v4+mul (no bounded KV, memory
+  reads uncertifiable).
 
 ## 6. Files and rerun
 
