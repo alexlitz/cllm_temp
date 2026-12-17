@@ -24,9 +24,9 @@ That variant is itself not yet approved by the owner.
 | lane seeded from the frame-0 checkpoint | **exact**: 30,016 steps, 1,050,560 tokens; seed 613,276 memory frames (21.5M tokens, 656 s) |
 | lane seeded from step 150M (WAD loading) | **exact**: 60,006 steps, 2,100,210 tokens, 2 tool requests, 852 mid-run input rows |
 | live KV rows | 894,438 fetch + 1.75M–2.13M memory + ~40 others (§2.4) |
-| lean image (different program image; no new opcodes) | **9.2–9.5M steps ≈ 330M tokens per frame**, frames 0–3 == committed (§3) |
+| lean image (different program image; no new opcodes) | **9.2–9.5M steps ≈ 330M tokens per frame** (fix0+out+mem+loop, compact), frames 0–3 == committed; each change alone in §3 |
 | MoE organisation | proven (queue) fp64 `68fc2cb9` and fp32 `3adb06f6` (§4); routing removes **42% of FFN units** per step row on E1M1's opcode mix; weights: 14% including router, 40% excluding (§4.3) |
-| ONNX | export of the frame network from standard ops; onnxruntime corpus gates in §5 |
+| ONNX | the frame network exported from standard ONNX ops runs in onnxruntime: corpus 1,096 **896/896 pass on fp64 and fp32** (programs ≤ 3,000 tokens; 200 longer ones not checked) |
 
 ## 1. E1M1 on the frame network
 
@@ -163,12 +163,17 @@ translation:
 | `loop` | The pixel loops of R_DrawColumn and R_DrawSpan: the transpiled do-while `__do_once0 \|\| (count--)` becomes `count = count + 1; while (count) { count = count - 1; …`. Same iteration count (count ≥ 0 there); count is dead after the loop. |
 | compact translation | `doom_frames.translate(compact=True)` removes the stack-slot padding: one 4-byte slot per c4vm32 8-byte slot (PSH → PSH, no `ADJ 1` after pops, JSR → JSR, LEA/ENT/ADJ immediates in slots). Valid because the compiler allocates every local and parameter as one scalar slot. Syscall arguments are then 4 bytes apart (host tool `slot = 4`). |
 
-Steps per frame, measured on the frame reference (frames 1–2 after frame 0; every frame == committed):
+Steps per frame, measured on the frame reference (steps between frame detections; every frame listed == committed; `fix`-free variants only):
 
 | variant | image | frame 0 at step | steps / frame | tokens / frame |
 |---|---|---|---|---|
 | original image | `34e412e3` | 231,919,048 | 19.21M (frames 1–25 mean ≈ 19.1M) | ≈ 672M |
-__LEAN_ROWS__
+| fix0 | `589e692e` | 231,919,051 | 19.21M, 19.19M | ≈ 672M |
+| fix0 + out | `5c503222` | 229,375,266 | 16.66M, 16.65M | ≈ 583M |
+| fix0 + mem | `9ba7202b` | 191,524,299 | 16.95M, 16.93M | ≈ 593M |
+| fix0 + loop | `69599b1e` | 231,467,204 | 18.76M, 18.74M | ≈ 656M |
+| fix0, compact translation | `589e692e` | 163,352,333 | 13.30M, 13.30M | ≈ 465M |
+| fix0 + out + mem + loop | `b1caaf1b` | 188,528,667 | 13.95M, 13.94M | ≈ 488M |
 | **fix0 + out + mem + loop, compact** | `b1caaf1b` | 132,420,115 | **9.48M, 9.47M, 9.23M** | **≈ 330M** |
 
 The realtime agent (perf/doom-mirror-draft, DOOM_MIRROR_DRAFT.md §14) found four sites in the E1M1 port
@@ -257,8 +262,8 @@ steps from step 150M to frame 25.
 |---|---|---|
 | batch_u: EvictBatchRunner (routed packs) == core.Runner (routed), bit-identical residuals, corpus88, 3 drafts | **4/4 shards PROVEN** (88 programs) | — |
 | corpus88 from row 2^31+5 (unbounded positions + eviction) | **88/88** | **88/88** |
-| operand battery incl. signed DIV/MOD corners | __BAT64__ | **1,334/1,334** |
-| corpus 1,096 (4 shards) | __C1096_64__ | __C1096_32__ |
+| operand battery incl. signed DIV/MOD corners | **1,334/1,334** | **1,334/1,334** |
+| corpus 1,096 (4 shards) | **1,096/1,096** (4 shards PROVEN; 2,819,436 tokens) | **1,096/1,096** (4 shards PROVEN) |
 | io05b tool sets asm + tool + argv | __IO64__ | __IO32__ |
 
 ## 5. ONNX export (`onnx_export.py`)
@@ -283,7 +288,7 @@ skipped and counted. The KV-cache / eviction path is not part of the ONNX graph.
 | | fp64 | fp32 |
 |---|---|---|
 | local smoke (every 300th program of 1,096) | 3/3 pass (1,648 tokens), 1 long skipped | — |
-| corpus 1,096, 4 shards (queue `fonnx-*`) | __ONNX64__ | __ONNX32__ |
+| corpus 1,096, 4 shards (queue `fonnx-*`) | **896/896 pass** (4 shards `fonnx-fp64-*-r2` PROVEN; 427,126 tokens; 200 programs > 3,000 tokens not checked). The first submission (`--max-tokens 8000`) was KILLED_MEMORY (dense N² attention); re-run as -r2 with 3,000. | **896/896 pass** (4 shards `fonnx-fp32-*-r2` PROVEN; 427,126 tokens; 200 > 3,000 tokens not checked) |
 
 Not done: ONNX of the MoE routing itself, i.e. a data-dependent top-1 expert (If/Gather). Its
 all-cells equivalent is the graph above. Also not done: an ONNX decoder with a KV cache.
