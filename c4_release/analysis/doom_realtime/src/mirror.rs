@@ -528,6 +528,9 @@ pub struct ParCfg {
     /// the draft's own consistency check (expanded round end == checkpoint end); off for the
     /// negative controls, so that an inconsistent round reaches the verifier
     pub expander_check: bool,
+    /// recycled per-step proposal buffers (handed back by the verifiers): fresh 4 MB buffers
+    /// cost page faults in every expansion
+    pub pool: Option<Arc<Mutex<Vec<Vec<u32>>>>>,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -556,7 +559,8 @@ enum ExMsg {
     Own(Arc<Checkpoint>, u64),
     Other(Arc<Checkpoint>),
     Input(u32, Vec<u8>),
-    Restore(Arc<Vec<(u32, u8)>>),
+    /// boundary memory values; batch k (replaced); batches > k forgotten
+    Restore(Arc<Vec<(u32, u8)>>, u32),
 }
 enum RoMsg {
     Need(u32),
@@ -603,6 +607,7 @@ pub fn spawn(
         let stats = stats.clone();
         let self_check = cfg.self_check;
         let xcheck = cfg.expander_check;
+        let pool = cfg.pool.clone();
         std::thread::spawn(move || {
             if !cpus.is_empty() {
                 set_affinity(&cpus);
@@ -619,9 +624,12 @@ pub fn spawn(
                             m.insert(k, b);
                         }
                     }
-                    ExMsg::Restore(vals) => {
+                    ExMsg::Restore(vals, kb) => {
                         for &(a, v) in vals.iter() {
                             x.d.mem.set_byte(a, v);
+                        }
+                        if let InputLog::Keys(m) = &mut x.d.log {
+                            m.retain(|&k2, _| k2 <= kb);
                         }
                     }
                     ExMsg::Other(cp) => {
@@ -631,6 +639,11 @@ pub fn spawn(
                     }
                     ExMsg::Own(cp, epoch) => {
                         let t0 = Instant::now();
+                        if x.d.pool.is_empty() {
+                            if let Some(b) = pool.as_ref().and_then(|p| p.lock().unwrap().pop()) {
+                                x.d.pool.push(b);
+                            }
+                        }
                         let mut r = x.expand(&cp);
                         if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
                             let a = dd.compose(&rd.d_addr, &rd.d_val);
@@ -729,13 +742,14 @@ pub fn spawn(
                             fp.io = sn.io;
                             if let InputLog::Keys(m) = &mut fp.log {
                                 m.insert(kb, b.clone());
+                                m.retain(|&k2, _| k2 <= kb);
                             }
                             snaps.retain(|&k2, _| k2 < kb);
                             hist.retain(|(hr, _)| *hr < sn.r);
                             r = sn.r;
                             done = sn.done;
                             for tx in &ex_tx {
-                                let _ = tx.send(ExMsg::Restore(vals.clone()));
+                                let _ = tx.send(ExMsg::Restore(vals.clone(), kb));
                                 let _ = tx.send(ExMsg::Input(kb, b.clone()));
                             }
                             rolled = true;

@@ -62,8 +62,8 @@ enum Down {
     /// round r verified elsewhere (dispatch epoch; speculative -> undo kept)
     ApplyComposed(Composed, usize, u64, bool),
     Input(u32, Vec<u8>),
-    /// undo every speculative round >= r (newest first)
-    Rollback(usize),
+    /// undo every speculative round >= r (newest first); forget input batches > k
+    Rollback(usize, u32),
     /// rounds < r are no longer speculative: drop their undo records
     Release(usize),
     /// the verifier's memory at these addresses (sent to the untrusted draft to restore it)
@@ -239,7 +239,10 @@ fn main() {
                         v.apply(&c.0, &c.1)
                     }
                     Down::Input(kb, b) => v.add_input(kb, b),
-                    Down::Rollback(r0) => {
+                    Down::Rollback(r0, kb) => {
+                        if let InputLog::Keys(m) = &mut v.log {
+                            m.retain(|&k2, _| k2 <= kb);
+                        }
                         while let Some((r, _)) = undo.last() {
                             if *r < r0 {
                                 break;
@@ -262,7 +265,7 @@ fn main() {
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     {
         let up = up_tx.clone();
-        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps: u64::MAX, pin_fast, expander_cpus, self_check: false, inputs: Some(in_rx), ckpt_tamper: None, expander_check: true };
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps: u64::MAX, pin_fast, expander_cpus, self_check: false, inputs: Some(in_rx), ckpt_tamper: None, expander_check: true, pool: None };
         let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, Box::new(move || (s, k)), par_stats.clone());
         std::thread::spawn(move || {
             while let Ok(m) = rx.recv() {
@@ -367,13 +370,21 @@ fn main() {
     let mut rb_verified = 0usize; // discarded rounds whose verification had been dispatched
     let mut stale_verify_s = 0.0f64;
     let mut rb_log: Vec<String> = Vec::new();
+    // after a rollback decision, until the draft acknowledges it: every round / input request
+    // still in the channels is from the discarded branch (all rounds before the boundary had
+    // been received and accepted when the rollback was decided)
+    let mut await_rb = false;
     // the lowest boundary among uncommitted speculative batches
     let spec_floor = |spec: &BTreeMap<u32, Option<(usize, u64, Option<([f64; 4], String)>)>>| -> Option<usize> { spec.values().filter_map(|b| b.as_ref().map(|x| x.0)).min() };
     'outer: while let Ok(m) = up_rx.recv() {
         match m {
             Up::Tick => {}
             Up::Key(ty, kc) => pending_keys.push((now(), ty, kc)),
-            Up::NeedInput(kb) => need = Some((kb, now())),
+            Up::NeedInput(kb) => {
+                if !await_rb {
+                    need = Some((kb, now()));
+                }
+            }
             Up::DraftEnd(e) => {
                 draft_err = e.or(Some("draft ended".into()));
                 break 'outer;
@@ -389,10 +400,14 @@ fn main() {
                     let _ = tok_tx.try_send(());
                 }
                 rb_rounds += discarded;
+                await_rb = false;
                 let _ = (kb, r0);
             }
             Up::Round(mut rd, dt) => {
                 draft_s += dt;
+                if await_rb {
+                    continue; // discarded branch (its token is returned with the rollback count)
+                }
                 if rd.n == 0 {
                     let _ = tok_tx.try_send(());
                     continue;
@@ -548,7 +563,7 @@ fn main() {
                     epoch += 1;
                     rollbacks.lock().unwrap().push((epoch, bnd));
                     for tx in &vtx {
-                        tx.send(Down::Rollback(bnd)).unwrap();
+                        tx.send(Down::Rollback(bnd, kb)).unwrap();
                         tx.send(Down::Input(kb, b.clone())).unwrap();
                         tx.send(Down::Release(bnd)).unwrap();
                     }
@@ -558,6 +573,7 @@ fn main() {
                     prev_end = pe_b;
                     need = None;
                     in_tx.send(doom_rt::mirror::DraftCtl::Rollback(kb, b)).unwrap();
+                    await_rb = true;
                 }
                 // held results may now be consumable
                 loop {
