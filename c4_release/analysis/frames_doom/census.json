@@ -1,0 +1,74 @@
+{
+ "fp64/tool_signed_unbounded": {
+  "fp": "951795af",
+  "stored": 3153,
+  "unrolled": 6237,
+  "layers": 22,
+  "heads": 55,
+  "ffn": 759,
+  "lanes": 642
+ },
+ "fp64/fetch24_only": {
+  "fp": "74e48b35",
+  "stored": 3165,
+  "unrolled": 6266,
+  "layers": 22,
+  "heads": 56,
+  "ffn": 764,
+  "lanes": 647
+ },
+ "fp64/doom": {
+  "fp": "cc937c27",
+  "stored": 3192,
+  "unrolled": 6303,
+  "layers": 22,
+  "heads": 56,
+  "ffn": 766,
+  "lanes": 659
+ },
+ "fp64/doom_bounded": {
+  "fp": "805d262b",
+  "stored": 3076,
+  "unrolled": 6187,
+  "layers": 22,
+  "heads": 56,
+  "ffn": 737,
+  "lanes": 658
+ },
+ "fp32/tool_signed_unbounded": {
+  "fp": "71640b16",
+  "stored": 3009,
+  "unrolled": 10706,
+  "layers": 111,
+  "heads": 55,
+  "ffn": 1447,
+  "lanes": 1244
+ },
+ "fp32/fetch24_only": {
+  "fp": "b949400e",
+  "stored": 3021,
+  "unrolled": 10735,
+  "layers": 111,
+  "heads": 56,
+  "ffn": 1452,
+  "lanes": 1249
+ },
+ "fp32/doom": {
+  "fp": "8b5d4fe1",
+  "stored": 3048,
+  "unrolled": 10782,
+  "layers": 111,
+  "heads": 56,
+  "ffn": 1455,
+  "lanes": 1261
+ },
+ "fp32/doom_bounded": {
+  "fp": "aed101de",
+  "stored": 2932,
+  "unrolled": 10666,
+  "layers": 111,
+  "heads": 56,
+  "ffn": 1426,
+  "lanes": 1260
+ }
+}
