@@ -1,0 +1,3 @@
+{"n_io": 2, "t0_step": 937, "T": 18899391, "L": 2588672, "stdin_pos": 37998, "fid": 3} plan 30s
+wrote /home/alexlitz/c4_wt/selfhost-rerun/c4_release/analysis/selfhost_levels/results/fp32_l3bpar_c1_rerun.json
+PROOF_RESULT: PROVEN L3b(c1) fp32 runtime (P=8 chained segments): 22,455,206 steps verified (2 READ + PRTF I/O), chain True; output 6379 words / 456 data == host compiler32 (code True, data True); == the compiler that ran True; 14865s, 1,511 steps/s
