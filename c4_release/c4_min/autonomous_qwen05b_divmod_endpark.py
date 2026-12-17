@@ -107,7 +107,7 @@ DEFAULT_SIGNED = _os.environ.get("LLMVM_SIGNED_DIVMOD", "0") == "1"
 
 
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None,
-          signed_divmod=None, fixes=None):
+          signed_divmod=None, fixes=None, v5_layout='v5c'):
     assert version in (1, 2, 3, 4, 5), version
     signed_divmod = DEFAULT_SIGNED if signed_divmod is None else bool(signed_divmod)
     assert not signed_divmod or version >= 4, "signed DIV/MOD is an option of version 4+"
@@ -147,7 +147,7 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
         # v5 (opt-in candidate, docs/REBUILD_05B_V5_UNBOUNDED.md): RoPE anchor readouts replace the
         # 1/N phase on generated rows (fetch query + memory CAM), memory CAM without recency.
         from . import autonomous_qwen05b_v5_fixes as _FX5
-        _FX5.apply_v5(vm, _DIVMOD)
+        _FX5.apply_v5(vm, _DIVMOD, v5_layout)   # 'v5c' (b64acf40) or 'v5f' (the I/O-composable layout)
     # Order-certification fixes (docs/REBUILD_05B_ORDER_GAPS.md) are applied last; they were
     # certified over version 4 (v4 / v4+fixes hashes are unaffected by this placement).
     if "mul" in fixes:

@@ -15,10 +15,11 @@ proposed text in `SPEC_05B_EVERYWHERE.md` §9, `TRAIN_FOLLOWUPS.md` §4, `REBUIL
 `FRAMES_UNBOUNDED_EVICTION.md` §8 and `SIGNED_DIVMOD.md` §8 (counts and caveats as those docs state
 them). Cells without † still read as of 2026-11-25; several of their IN PROGRESS branches have since
 merged (35-byte frames, 0.5B I/O, emulation, v3/v4) and their cells are not yet rewritten.
-**Hash caveat (found at integration):** at the current `minflop-canonical` tip, `build(version=5)`
-produces state-dict sha `ffb84d96…`, not the v5c `b64acf40…` the v5 gates and proofs ran on; the
-change came with commit `e92c3261` (v5f anchor move + anchor flag lane), whose parent still builds
-`b64acf40`. v2 / v3 / v4 / v4+signed / v4+`mul` reproduce.
+**Hash note (found at integration, fixed 2026-12-17):** commit `e92c3261` (v5f anchor move + anchor flag
+lane) had changed what `build(version=5)` produced (`ffb84d96…`). The anchor layout is now opt-in
+(`v5_layout='v5c'` default, `'v5f'` for the I/O builds), so `build(version=5)` again gives the v5c
+`b64acf40…` the v5 gates and proofs ran on; v5h `04b4999c…` and v5i `b5c793ba…` are unchanged.
+v2 / v3 / v4 / v4+signed / v4+`mul` reproduce.
 
 Release rules (2026-11-19): **full c4 ISA**, **self-host**, **self-emulate**, the **35-byte-token
 step frame**, and **fit a named standard LLM host** (novel configs allowed). Cells that do not
