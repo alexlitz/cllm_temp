@@ -258,6 +258,15 @@ fn main() {
     let mirror_mode = args.contains_key("mirror");
     // --rule c1prime: rule C1' (segment-granular; opt-in).  Default: rule C0-C7.
     let rule_c1p = arg(&args, "rule", "c0c7") == "c1prime";
+    // --backend port (default: the Rust port verifier) | 'pipe:CMD' (external process)
+    let backend = arg(&args, "backend", "port");
+    if args.contains_key("backend-serve") {
+        // serve the round protocol on stdin/stdout with the port verifier (loopback reference)
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        v.rule_c1p = rule_c1p;
+        doom_rt::roundio::serve(v).expect("serve");
+        return;
+    }
     // --block-aligned: rule C1' rounds end at a block boundary (lengths <= K vary)
     let block_aligned = args.contains_key("block-aligned");
     let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
@@ -614,6 +623,7 @@ fn main() {
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
         let vc = if pin_each.is_empty() { verifier_cpus.clone() } else { vec![pin_each[_w % pin_each.len()]] };
+        let backend = backend.clone();
         std::thread::spawn(move || {
             if nice_verifiers != 0 {
                 nice_thread(nice_verifiers);
@@ -622,8 +632,16 @@ fn main() {
                 set_affinity(&vc);
             }
             let img = load_c4img(&img_b).unwrap();
-            let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
-            v.rule_c1p = rule_c1p;
+            // the verifier backend (pluggable, src/roundio.rs): the Rust port (default) or an
+            // external process speaking the round protocol
+            let mut v: Box<dyn doom_rt::roundio::Backend> = match backend.strip_prefix("pipe:") {
+                Some(cmd) => Box::new(doom_rt::roundio::PipeBackend::spawn(cmd, rule_c1p).expect("backend")),
+                None => {
+                    let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+                    v.rule_c1p = rule_c1p;
+                    Box::new(v)
+                }
+            };
             drop(img_b);
             while let Ok(m) = rx.recv() {
                 match m {

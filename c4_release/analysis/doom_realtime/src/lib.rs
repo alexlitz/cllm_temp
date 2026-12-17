@@ -19,6 +19,8 @@ pub mod mem;
 pub mod mirror;
 pub mod pipeline;
 pub mod program;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod roundio;
 pub mod sha256;
 pub mod verifier;
 #[cfg(target_arch = "wasm32")]

@@ -18,6 +18,16 @@ accepted by the fp64 step under C0–C7. Rates vary ~2× between runs on this ho
 list every run (interleaved series). Nothing is projected; the derived figures are labelled
 *derived*.
 
+> **Label for every fps / steps-per-second number in this document:** *port verifier (step_sel,
+> flat memory; equal to the package by battery, not the network computation).* The verifier
+> behind these numbers is the Rust/CUDA port of the fp64 state-vector step. It evaluates only
+> the selected candidate (step_sel / conv), on flat byte memory with driver-side I/O. It is
+> gated equal to the package's step by sampled port batteries. It is **not** the network
+> (every candidate + one-hot commit, CAM / attention reads over the write log, shipped cells).
+> §12 measures what step_all (every candidate) costs in the same harness. The draft side is
+> verifier-agnostic and plugs into any backend (§12.2): the mirror, dirty-page checkpoints,
+> C1′, scheduler and interactivity harness.
+
 ## 1. Answer
 
 - **The sequential-draft bound is removed.** The draft is now a fast sequential pass that
@@ -125,6 +135,8 @@ Notes.
 
 ### 4.2 CPU end to end (`doom_rt`, E1M1 12 frames from boot; 12/12 == committed in every run)
 
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
+
 | configuration | verified fps (runs) | first frame s | accepted steps/s (whole run) | max RSS GiB |
 |---|---|---|---|---|
 | AOT draft, 12 verifier threads, in-flight 128 | 5.37 / 6.28 / 6.56 | 2.6–2.8 | 92–100M | 3.92 |
@@ -150,6 +162,8 @@ Where the time goes (these runs):
   and 2 expanders that is ~17 memory copies ≈ 5.6 GB, above the 5 GiB cap for one process.
 
 ### 4.3 GPU end to end (`doom_gpu`, GPU 1, E1M1 12 frames; 12/12 == committed in every run)
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 | configuration | verified fps (runs) | GPU kernel s | GPU host staging s | draft / expand busy s |
 |---|---|---|---|---|
@@ -199,6 +213,8 @@ Files: `results/mirror/series_gpu/`.
   (33.5M steps ≈ 1.75 frames), 200 frames per run.
 
 ### 5.2 Results
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 **200 frames per run** (`results/mirror/series_play_200f/`; events seeded `poisson:MEAN:3`).
 Every run: 200 frames, no rejection. Max RSS of the same configuration in the 80-frame
@@ -348,6 +364,8 @@ $B/doom_play ... --frames 26 --lead 0 --speculate --events script          # rol
 
 ### 10.2 More verifier threads (E1M1 26 frames, 26/26 == committed in every run; `results/mirror/scale/`)
 
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
+
 All runs: pinned, `--local-states`.
 
 | configuration | verified fps median (range), 3 runs | steady accepted steps/s | max RSS GiB | load |
@@ -372,6 +390,8 @@ All runs: pinned, `--local-states`.
 
 ### 10.3 Interactivity re-run after the hang fix (and the allocator fix)
 
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
+
 Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series_play_200f_postfix/`).
 
 | policy | key changes | verified fps | latency p50 / p90 / max ms |
@@ -386,6 +406,8 @@ Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series
   are longer.
 
 ### 10.4 GPU + CPU hybrid: why it got slower with the new draft (`results/mirror/hybrid/`)
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 - **With the AOT draft, the hybrid barely used the GPU.** The draft was slow, so the CPU
   threads always had room: 1,659–2,691 of the rounds went to the CPU, and the GPU verified
@@ -405,6 +427,8 @@ Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series
   ahead of the acceptance point (not built).
 
 ### 10.5 The mirror drives the mx machine (`perf/doom-mirror-mx`, which merges `perf/doom-realtime-2`)
+
+*All fps numbers in this section: port verifier (step_sel, flat memory; equal to the package by battery, not the network computation).*
 
 - **What changed.**
   - `gen_mirror.py --mx` and `FastPass::one` carry the mx semantics (imm-generalised PSH / pops /
@@ -516,3 +540,72 @@ Results are in `results/mirror/c1p/`.
 
 **Cost of the change.** A failure is reported at segment granularity. The tamper
 predictions are restated accordingly.
+
+## 12. Toward the real computation: step_all cost, and a pluggable verifier interface
+
+*[draft — AI-written, pending review]*
+
+### 12.1 What every candidate + one-hot commit costs in this harness
+
+Setup: base ISA, flat memory kept, E1M1 26 frames, 3 interleaved runs, load ~22–30.
+`--cells all` = the port's `step_all` (all candidates + one-hot commit, the package's literal
+evaluation order). `sel`/`conv` = the selected candidate only. Every run was 26/26 ==
+committed. Files: `results/mirror/step_all/`.
+
+| path | selected only (`sel` / `conv`) | every candidate (`step_all`) | ratio |
+|---|---|---|---|
+| CPU, rule C1′, 28 verifiers (one per core) | 15.96 fps (15.61–18.42); verifier CPU 34–38 s | **2.18 fps (2.06–2.30)**; verifier CPU 392–404 s | ~11× CPU per step |
+| CPU, rule C0–C7, 16 verifiers + 3 expanders | 16.28 (15.43–17.28); 28–32 s | **1.52 (1.33–1.59)**; 349–374 s | ~12× |
+| GPU (cuda:1), rule C1′, fp64 kernel | 14.36 (13.66–14.93); kernel 2.6–2.8 s | **0.163 (0.162–0.163)**; kernel 11.6–12.0 s | see below |
+
+**The GPU step_all row is a fallback artifact, not the kernel's cost.**
+- With step_all, every lane is handed back to the host: hostFallbackSteps = 494,601,201, i.e.
+  every step. The host CPU verifier then runs step_all single-threaded (203–205 s of host
+  check per run).
+- Cause: step_all reads the four candidate words (SP, AX, BP, BP+4) on every step. A word
+  outside the flat array marks the lane NEED_HOST, and AX is frequently not an address.
+- The kernel itself took 11.6–12.0 s for the batch, 4.2× the conv kernel. That is the
+  measured GPU cost of computing every candidate.
+- A fix that keeps exactness: return the paged value on the GPU, or prove that an unselected
+  candidate's read cannot change the one-hot commit. Not done here; it is for the
+  real-verify work.
+- The same artifact likely explains the "kernel busy 6–7%" noted in DOOM_REAL_VERIFY.md §2.
+
+### 12.2 Pluggable verifier backend (for `perf/doom-real-verify` and any other verifier)
+
+`src/roundio.rs` defines the boundary between the draft side (this branch) and a verifier:
+
+- **Trait `Backend`:**
+  - `verify(&Round, round0) -> Res`: one round, decided in order. The orchestrator already
+    chained C2.
+  - `apply(d_addr, d_val)`: a round verified elsewhere; base ← base ⊕ its claims.
+  - `add_input(k, bytes)`: keys mode.
+  - `impl Backend for Verifier` is the port.
+- **`--backend 'pipe:CMD'`** runs one external process per verifier thread, speaking a
+  length-prefixed binary protocol on stdin/stdout. The protocol is fully specified in the
+  module header:
+  - VERIFY carries the round index, round0, the rule (0 = C0–C7, 1 = C1′) and the Round;
+  - APPLY carries the composed claims;
+  - RESULT carries the verdict and the accepted segments' stdout;
+  - INPUT carries a keys-mode batch.
+- **Round contents** are what both rules need: start, ext0, n, segment lengths, `states`, the
+  per-segment seam states and stdout, the per-segment claims (`d_off`, `d_addr`, `d_val`),
+  the end seam state, and the halt and input-wait flags. `states` holds 4 words per step under
+  C0–C7 and 4 per segment (each segment's claimed end state) under C1′.
+- **Checkpoint source.** Under C1′ the claims come from the mirror fast pass, with no
+  expanders:
+  - dirty-page checkpoints: every byte of each dirtied 4 KiB page;
+  - or per-segment word store sets, as used on the GPU path.
+  - `mirror::Checkpoint` and `mirror::c1p_round_from` build them.
+- **`doom_rt --backend-serve`** is the reference implementation of the server side, the port
+  behind the protocol. Loopback gates, all PASS:
+  - C1′ E1M1 12/12 == committed through `pipe:` (4 external processes);
+  - C0–C7 E1M1 3/3;
+  - a checkpoint lie (`ckreg@5`) rejected in round 5 with 327,680 accepted (= 5 × 65,536).
+  - Files: `results/mirror/step_all/pipe_*.json`.
+- **The GPU path today:** `doom_gpu --rule c1prime` (§13): S segments of K steps per round,
+  `--block-aligned` segment ends, batches of `--batch-steps`.
+  - The "far-ahead" scheduler is not built yet. The hybrid still assigns round shapes at draft
+    time, as in §10.4.
+  - To reuse the batching from another verifier, implement `Backend` for a batched GPU object,
+    or take whole batches of Rounds as `GpuVerifier::submit_mixed` does.
