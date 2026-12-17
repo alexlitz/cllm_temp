@@ -200,7 +200,7 @@ fn main() {
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     {
         let up = up_tx.clone();
-        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps: u64::MAX, pin_fast, expander_cpus, self_check: false, inputs: Some(in_rx) };
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps: u64::MAX, pin_fast, expander_cpus, self_check: false, inputs: Some(in_rx), ckpt_tamper: None, expander_check: true };
         let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, Box::new(move || (s, k)), par_stats.clone());
         std::thread::spawn(move || {
             while let Ok(m) = rx.recv() {

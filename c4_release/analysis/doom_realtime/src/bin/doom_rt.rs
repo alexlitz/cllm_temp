@@ -282,7 +282,7 @@ fn main() {
             if tok_tx.try_send(()).is_err() { break; }
         }
         let stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
-        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check, inputs: None };
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check, inputs: None, ckpt_tamper: args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) }), expander_check: !args.contains_key("no-expander-check") };
         let t0 = Instant::now();
         let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, Box::new(move || (s, k)), stats.clone());
         let mut total = 0u64;
@@ -411,7 +411,7 @@ fn main() {
     if mirror_mode {
         // checkpoint-parallel draft (UNTRUSTED): fast pass + expanders, rounds in order
         let up = up_tx.clone();
-        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check, inputs: None };
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check, inputs: None, ckpt_tamper: args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) }), expander_check: !args.contains_key("no-expander-check") };
         let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, Box::new(move || (s, k)), par_stats.clone());
         drop(rec_rx);
         std::thread::spawn(move || {

@@ -444,13 +444,14 @@ impl FastPass {
 pub struct Expander {
     pub d: Draft,
     pub interactive: bool,
+    pub check: bool,
 }
 impl Expander {
     pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog, aot: Option<crate::aot::Aot>) -> Expander {
         let interactive = log.interactive();
         let mut d = Draft::new(prog, img, files, log);
         d.aot = aot;
-        Expander { d, interactive }
+        Expander { d, interactive, check: true }
     }
     /// a round this expander does not own: its store set, applied to the memory
     pub fn apply(&mut self, cp: &Checkpoint) {
@@ -474,7 +475,7 @@ impl Expander {
             rd.need_input = cp.need_input;
         }
         // (untrusted self-consistency of the draft; the verifier decides)
-        if rd.n as u64 != cp.n || [d.pc, d.ax, d.sp, d.bp] != cp.end || rd.halted != cp.halted || rd.need_input != cp.need_input {
+        if self.check && (rd.n as u64 != cp.n || [d.pc, d.ax, d.sp, d.bp] != cp.end || rd.halted != cp.halted || rd.need_input != cp.need_input) {
             return Err(format!("expander != fast pass at round {}: n {} vs {}, end {:?} vs {:?}", cp.r, rd.n, cp.n, [d.pc, d.ax, d.sp, d.bp], cp.end));
         }
         Ok(rd)
@@ -502,6 +503,13 @@ pub struct ParCfg {
     /// keys mode: committed input batches (k, bytes); the fast pass waits at a READ whose
     /// batch is not yet committed and forwards each batch to the expanders
     pub inputs: Option<Receiver<(u32, Vec<u8>)>>,
+    /// negative controls inside the untrusted draft (the checkpoint lies; the verifier must
+    /// reject): "ckreg@R" (round R's checkpoint start SP ^= 0x100), "ckmem@R" (every value of
+    /// round R's checkpoint store set ^= 1, as the other expanders apply it)
+    pub ckpt_tamper: Option<(String, usize)>,
+    /// the draft's own consistency check (expanded round end == checkpoint end); off for the
+    /// negative controls, so that an inconsistent round reaches the verifier
+    pub expander_check: bool,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -566,12 +574,14 @@ pub fn spawn(
         let cpus = cfg.expander_cpus.clone();
         let stats = stats.clone();
         let self_check = cfg.self_check;
+        let xcheck = cfg.expander_check;
         std::thread::spawn(move || {
             if !cpus.is_empty() {
                 set_affinity(&cpus);
             }
             let img = crate::program::load_c4img(&img_b).unwrap();
             let mut x = Expander::new(prog, &img, files, log, aot);
+            x.check = xcheck;
             drop(img);
             let mut dd = if self_check { Some(crate::pipeline::Dedup::new()) } else { None };
             while let Ok(m) = rx.recv() {
@@ -618,6 +628,7 @@ pub fn spawn(
         let max_steps = cfg.max_steps;
         let pin = cfg.pin_fast;
         let inputs = cfg.inputs;
+        let ckt = cfg.ckpt_tamper.clone();
         std::thread::spawn(move || {
             if let Some(c) = pin {
                 set_affinity(&[c]);
@@ -672,6 +683,16 @@ pub fn spawn(
                             s.rounds += 1;
                         }
                         done += cp.n;
+                        let mut cp = cp;
+                        if let Some((kind, tr)) = &ckt {
+                            if *tr == r {
+                                match kind.as_str() {
+                                    "ckreg" => cp.start[2] ^= 0x100,
+                                    "ckmem" => cp.d_val.iter_mut().for_each(|v| *v ^= 1),
+                                    _ => {}
+                                }
+                            }
+                        }
                         let end = (cp.n == 0 && cp.need_input.is_none()) || cp.halted || done >= max_steps || (cp.need_input.is_some() && inputs.is_none());
                         let cp = Arc::new(cp);
                         let owner = r % ex_tx.len();
