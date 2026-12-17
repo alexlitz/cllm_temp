@@ -653,6 +653,10 @@ class BoundedVM:
         with open(path, 'rb') as f:
             d = pickle.load(f)
         self.__dict__.update(d['state'])
+        dev = self.vm.device                                 # a checkpoint may move between CPU and GPU
+        for lay in self.caches:
+            for c in lay:
+                c.K, c.V, c.Kp = c.K.to(dev), c.V.to(dev), c.Kp.to(dev)
         if isinstance(self.row_pos, list):                  # checkpoints written before RowPos
             rp = RowPos()
             rp.extend(self.row_pos)
