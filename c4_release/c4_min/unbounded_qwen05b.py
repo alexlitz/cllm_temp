@@ -83,6 +83,47 @@ class GroupCache:
         return dropped
 
 
+class RowPos:
+    """absolute position of every row id: a growable int64 array (a Python list made every frame's
+    np.asarray O(run length), i.e. quadratic over long runs)."""
+
+    def __init__(self):
+        self.a = np.zeros(1024, dtype=np.int64)
+        self.n = 0
+
+    def extend(self, xs):
+        xs = np.asarray(list(xs), dtype=np.int64)
+        if self.n + len(xs) > len(self.a):
+            b = np.zeros(max(2 * len(self.a), self.n + len(xs)), dtype=np.int64)
+            b[:self.n] = self.a[:self.n]
+            self.a = b
+        self.a[self.n:self.n + len(xs)] = xs
+        self.n += len(xs)
+
+    def __len__(self):
+        return self.n
+
+    def __bool__(self):
+        return self.n > 0
+
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            return self.a[:self.n][i]
+        if i < 0:
+            i += self.n
+        if not 0 <= i < self.n:
+            raise IndexError(i)
+        return int(self.a[i])
+
+    def __delitem__(self, sl):
+        assert isinstance(sl, slice) and sl.stop is None and sl.step is None
+        self.n = min(self.n, sl.start)
+
+    def __array__(self, dtype=None, copy=None):
+        v = self.a[:self.n]
+        return v if dtype is None else v.astype(dtype, copy=False)
+
+
 class BoundedVM:
     def __init__(self, vm: FQ.LeanVM, A, evict=True, jump=0, w_tail=W_TAIL, every=FRAME):
         self.vm, self.A = vm, A
@@ -115,7 +156,7 @@ class BoundedVM:
         self.latest = {}                            # byte address -> row id of its latest key
         self.key_addr = {}                          # registered key row -> byte address
         self.input_start = self.seed0
-        self.row_pos = []                           # absolute (un-rebased) position of every row id
+        self.row_pos = RowPos()                     # absolute (un-rebased) position of every row id
         self.appends = []                           # (generated rows before it, first row id, count)
         self.n_extra = 0
         self.input_rows = []
@@ -294,7 +335,7 @@ class BoundedVM:
                 c = self.caches[L][g]
                 if c.n == 0:
                     continue
-                pos = torch.tensor([float(self.row_pos[int(t)] - self.base) for t in c.rows[:c.n]], dtype=torch.float32,
+                pos = torch.tensor((np.asarray(self.row_pos)[c.rows[:c.n]] - self.base).astype(np.float64), dtype=torch.float32,
                                    device=vm.device)
                 fr = pos[:, None] * vm.inv_freq[None, :]
                 emb = torch.cat((fr, fr), dim=-1)
@@ -612,6 +653,10 @@ class BoundedVM:
         with open(path, 'rb') as f:
             d = pickle.load(f)
         self.__dict__.update(d['state'])
+        if isinstance(self.row_pos, list):                  # checkpoints written before RowPos
+            rp = RowPos()
+            rp.extend(self.row_pos)
+            self.row_pos = rp
         self.code = code
         self.resumed_from = len(d['out'])
         return d['out']
