@@ -41,7 +41,11 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 
 
-def export(net, path):
+def export(net, path, kv=False):
+    """kv=True: streaming export.  Extra inputs per head i (global order): pp{i} int64 [P_i] (cached
+    row positions), pk{i} [P_i, dk], pv{i} [P_i, dv] (cached keys/values, as this graph emitted them);
+    extra outputs ko{i}, vo{i}: the chunk's own keys/values.  The chunk's rows attend causally to the
+    cached rows and to each other; the host only chooses WHICH earlier rows stay cached."""
     import onnx
     from onnx import TensorProto, helper, numpy_helper
     dt = net.spec.dtype
@@ -77,6 +81,8 @@ def export(net, path):
     pk = op("Unsqueeze", [pos, const(np.array([0], np.int64))])
     dist = op("Sub", [pq, pk])
     causal = op("GreaterOrEqual", [dist, const(np.int64(0))])
+    kv_in, kv_out = [], []
+    hid = [0]
     neg_inf = const(np.array(-np.inf, dt))
     zero = const(np.array(0.0, dt))
     distf_cache = {}
@@ -103,9 +109,30 @@ def export(net, path):
                 q = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(hd["Q"].T))]), const(hd["qb"])])
                 k = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(hd["K"].T))]), const(hd["kb"])])
                 v = op("MatMul", [x, const(np.ascontiguousarray(hd["V"].T))])
+                if kv:
+                    i = hid[0]
+                    hid[0] += 1
+                    dk, dv = hd["K"].shape[0], hd["V"].shape[0]
+                    kv_in += [helper.make_tensor_value_info(f"pp{i}", TensorProto.INT64, [f"P{i}"]),
+                              helper.make_tensor_value_info(f"pk{i}", T, [f"P{i}", dk]),
+                              helper.make_tensor_value_info(f"pv{i}", T, [f"P{i}", dv])]
+                    nodes.append(helper.make_node("Identity", [k], [f"ko{i}"]))
+                    nodes.append(helper.make_node("Identity", [v], [f"vo{i}"]))
+                    kv_out += [helper.make_tensor_value_info(f"ko{i}", T, ["N", dk]),
+                               helper.make_tensor_value_info(f"vo{i}", T, ["N", dv])]
+                    k = op("Concat", [f"pk{i}", k], axis=0)
+                    v = op("Concat", [f"pv{i}", v], axis=0)
+                    pkk = op("Unsqueeze", [op("Concat", [f"pp{i}", pos], axis=0),
+                                           const(np.array([0], np.int64))])
+                    dh = op("Sub", [pq, pkk])
+                    caus_h = op("GreaterOrEqual", [dh, const(np.int64(0))])
+                    dcap = hd["h"].dcap
+                    dfh = op("Cast", [dh if not dcap else op("Min", [dh, const(np.int64(dcap))])], to=T)
+                else:
+                    caus_h, dfh = causal, distf(hd["h"].dcap)
                 s = op("MatMul", [q, op("Transpose", [k], perm=[1, 0])])
-                s = op("Sub", [s, op("Mul", [const(np.array(hd["rho"], dt)), distf(hd["h"].dcap)])])
-                s = op("Where", [causal, s, neg_inf])
+                s = op("Sub", [s, op("Mul", [const(np.array(hd["rho"], dt)), dfh])])
+                s = op("Where", [caus_h, s, neg_inf])
                 e, den, _ = softmax1(s, 1)
                 w = op("Div", [e, den])
                 out = op("MatMul", [w, v])
@@ -150,9 +177,9 @@ def export(net, path):
     nodes.append(helper.make_node("Identity", [nxt], ["next"]))
     g = helper.make_graph(nodes, "frame_network",
                           [helper.make_tensor_value_info("tokens", TensorProto.INT64, ["N"]),
-                           helper.make_tensor_value_info("positions", TensorProto.INT64, ["N"])],
+                           helper.make_tensor_value_info("positions", TensorProto.INT64, ["N"])] + kv_in,
                           [helper.make_tensor_value_info("logits_out", T, ["N", len(net.out_ids)]),
-                           helper.make_tensor_value_info("next", TensorProto.INT64, ["N"])],
+                           helper.make_tensor_value_info("next", TensorProto.INT64, ["N"])] + kv_out,
                           inits)
     model = helper.make_model(g, opset_imports=[helper.make_opsetid("", 17)])
     model.ir_version = 8
@@ -161,6 +188,69 @@ def export(net, path):
     ops = sorted({n.op_type for n in nodes})
     return dict(nodes=len(nodes), initializers=len(inits), op_types=ops,
                 bytes=os.path.getsize(path))
+
+
+class StreamCaches:
+    """Host side of the streaming export: per head, the cached rows the graph's next chunk may
+    attend to.  SELECTION ONLY -- every key/value is the graph's own output (ko/vo).  The kept
+    rows are the fast evaluator's (batch_u.EvictBatchRunner): support rows (flag lane == 1 in
+    the head's key), minus rows evicted by the proven-exact (D) dominance and (Z) zero-word rules
+    (batch_u.HC, evict.py, proofs/check_unbounded.py).  No caches are shared between heads."""
+
+    def __init__(self, net):
+        from c4_min.minparam_frames.batch_u import HC
+        self.heads = [hd for kind, layer in net.layers if kind == "attn" for hd in layer["heads"]]
+        dt = net.spec.dtype
+        self.hc = [HC(hd["h"], hd["K"].shape[0], hd["V"].shape[0], dt, True) for hd in self.heads]
+        self.dt = dt
+
+    def feeds(self):
+        out = {}
+        for i, c in enumerate(self.hc):
+            if c.cam:
+                sl = [x for b in c.buckets.values() for x in b]
+            else:
+                sl = list(c.lst)
+            sl = np.asarray(sorted(sl, key=lambda x: int(c.slab.rows[x])), np.int64)
+            out[f"pp{i}"] = np.ascontiguousarray(c.slab.rows[sl])
+            out[f"pk{i}"] = np.ascontiguousarray(c.slab.K[sl])
+            out[f"pv{i}"] = np.ascontiguousarray(c.slab.V[sl])
+        return out
+
+    def insert(self, pos, kvs):
+        for i, c in enumerate(self.hc):
+            k, v = kvs[2 * i], kvs[2 * i + 1]
+            fl = k[:, self.heads[i]["h"].flag_dim]
+            sup = np.nonzero(fl != 0)[0]
+            if len(sup):
+                if not np.all(fl[sup] == 1):
+                    raise AssertionError(f"head {i}: support flag != 1")
+                c.insert(pos[sup], k[sup], v[sup])
+            log = []
+            c.evict_pending(log)
+            for _, _, _, slot in log:
+                c.slab.free.append(slot)
+            c.recent = []
+
+    def rows(self):
+        return sum(c.n for c in self.hc)
+
+
+def stream_run(sess, net, seq, n_prompt, start_pos, chunk):
+    """Teacher-forced streaming run of seq[:-1]; returns the argmax ids for rows n_prompt-1..."""
+    C = StreamCaches(net)
+    nh = len(C.hc)
+    outs = ["next"] + [f"{t}{i}" for i in range(nh) for t in ("ko", "vo")]
+    feed_toks = np.asarray(seq[:-1], np.int64)
+    got, peak = [], 0
+    for a in range(0, len(feed_toks), chunk):
+        tk = feed_toks[a:a + chunk]
+        pos = np.arange(start_pos + a, start_pos + a + len(tk), dtype=np.int64)
+        r = sess.run(outs, {"tokens": tk, "positions": pos, **C.feeds()})
+        got.append(r[0])
+        C.insert(pos, r[1:])
+        peak = max(peak, C.rows())
+    return np.concatenate(got)[n_prompt - 1:], peak
 
 
 def session(path, threads=2):
@@ -183,6 +273,10 @@ def main():
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--model", type=Path, default=None)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--stream", action="store_true",
+                    help="KV-cache streaming export (StreamCaches): memory bounded by the kept cache")
+    ap.add_argument("--chunk", type=int, default=512)
+    ap.add_argument("--min-tokens", type=int, default=0, help="only streams longer than this")
     a = ap.parse_args()
     from c4_min.minparam_frames import codec as C, run as RR, validate_corpus as VC
     from c4_min.minparam_frames.batch_u_check import get
@@ -190,7 +284,7 @@ def main():
     t0 = time.time()
     if a.model is None:
         a.model = Path(f"/tmp/frame_net_{a.kind}_{a.variant}_{os.getpid()}.onnx")
-    info = export(net, a.model)
+    info = export(net, a.model, kv=a.stream)
     info["export_s"] = round(time.time() - t0, 1)
     sess = session(a.model)
     fetch24 = a.variant == "doom"
@@ -205,32 +299,43 @@ def main():
         prompt = [t - C.VBASE for t in C.build_prompt(code, fetch24=fetch24)]
         want = [t - C.VBASE for t in want]
         seq = prompt + want
+        if len(seq) <= a.min_tokens:
+            continue
         if len(seq) > a.max_tokens:
             n_skip += 1
             rows[str(pid)] = dict(verdict="skipped_long", tokens=len(seq))
             continue
         t1 = time.time()
-        nxt = sess.run(["next"], {"tokens": np.asarray(seq[:-1], np.int64),
-                                  "positions": np.arange(a.start_pos, a.start_pos + len(seq) - 1,
-                                                         dtype=np.int64)})[0]
-        got = nxt[len(prompt) - 1:]
+        peak = None
+        if a.stream:
+            got, peak = stream_run(sess, net, seq, len(prompt), a.start_pos, a.chunk)
+        else:
+            nxt = sess.run(["next"], {"tokens": np.asarray(seq[:-1], np.int64),
+                                      "positions": np.arange(a.start_pos, a.start_pos + len(seq) - 1,
+                                                             dtype=np.int64)})[0]
+            got = nxt[len(prompt) - 1:]
         bad = next((i for i, (g, w) in enumerate(zip(got.tolist(), want)) if g != w), None)
         ok = bad is None
         n_pass += ok
         n_bad += not ok
         toks += len(want)
         rows[str(pid)] = dict(verdict="pass" if ok else "token_mismatch", first_bad=bad,
-                              tokens=len(want), s=round(time.time() - t1, 2))
+                              tokens=len(want), s=round(time.time() - t1, 2),
+                              **({"peak_cache_rows": int(peak)} if peak is not None else {}))
         print(pid, rows[str(pid)], flush=True)
     rep = dict(kind=a.kind, variant=a.variant, fingerprint=spec.fingerprint()[:16], export=info,
                start_pos=a.start_pos, corpus=a.corpus, every=a.every, passed=n_pass, failed=n_bad,
-               skipped_long=n_skip, tokens_checked=toks, rows=rows,
+               skipped_long=n_skip, tokens_checked=toks, rows=rows, stream=a.stream, chunk=a.chunk,
+               min_tokens=a.min_tokens,
                onnxruntime=__import__("onnxruntime").__version__, optimisation="ORT_DISABLE_ALL")
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(rep, indent=1))
     line = (f"ONNX {a.variant} {a.kind} {spec.fingerprint()[:8]}: corpus {a.corpus} every {a.every}th shard {a.shard}: "
             f"{n_pass}/{n_pass + n_bad} programs every emitted token == reference in onnxruntime "
-            f"({toks} tokens; {n_skip} longer than {a.max_tokens} skipped)")
+            f"({toks} tokens; {n_skip} longer than {a.max_tokens} skipped"
+            + (f"; only streams longer than {a.min_tokens}" if a.min_tokens else "")
+            + (f"; streaming KV export, chunk {a.chunk}, host keeps support rows minus proven-exact"
+               f" evictions" if a.stream else "") + ")")
     print(("PROOF_RESULT: PROVEN " if n_bad == 0 and n_pass else "PROOF_RESULT: REFUTED ") + line)
     return 0 if n_bad == 0 and n_pass else 1
 

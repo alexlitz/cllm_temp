@@ -38,6 +38,7 @@ from c4_min.minparam_frames.proofs import symbolic as S  # noqa: E402
 
 M = 2 ** 32
 IO_MODE = [None]
+DIV_PARTS = [{"rounds", "assembly", "dispatch"}]   # fp32 DIV/MOD sub-proofs (--div-parts)
 SIGNED = [False]
 EXT = [False]             # --doom: ext_io opcodes (LSEEK FSTAT GETCHAR requests, PUTCHAR output)
 OPLIST = [list(range(40))]
@@ -207,7 +208,10 @@ def main():
     ap.add_argument("--doom", action="store_true",
                     help="the Doom variant (docs/FRAMES_DOOM.md): io=tool, signed DIV/MOD, unbounded, "
                          "fetch24, ext_io; adds the LSEEK FSTAT GETCHAR PUTCHAR claims")
+    ap.add_argument("--div-parts", default="rounds,assembly,dispatch",
+                    help="fp32 DIV/MOD: which sub-proofs to run (a subset never prints PROVEN)")
     args = ap.parse_args()
+    DIV_PARTS[0] = set(args.div_parts.split(","))
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
         mant, rlim = 53, Fr(2) ** 51
@@ -262,6 +266,10 @@ def main():
               else "PROOF_RESULT: INCONCLUSIVE", {o: results[o] for o in fails})
         return 1
     ops = [k for k in results if k not in ("byte-cells", "negative-controls", "key-cells")]
+    if DIV_PARTS[0] != {"rounds", "assembly", "dispatch"} and fp32 and {"DIV", "MOD"} & set(ops):
+        print(f"PROOF_RESULT: INCONCLUSIVE partial DIV/MOD run (--div-parts {args.div_parts}): "
+              f"sub-proofs passed, not the whole claim")
+        return 1
     print(f"PROOF_RESULT: PROVEN {args.kind}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
@@ -1269,6 +1277,22 @@ def check_signed_magnitudes32(spec, timeout):
     return dict(verdict="proven")
 
 
+def neg_halves(lo, hi):
+    """16-bit halves of (2^32 - (lo + 2^16 hi)) mod 2^32, linear in (lo, hi) by cases."""
+    nlo = z3.If(lo == 0, 0, 65536 - lo)
+    nhi = z3.If(lo == 0, z3.If(hi == 0, 0, 65536 - hi), 65535 - hi)
+    return nlo, nhi
+
+
+def neg_halves_identity(timeout):
+    """neg_halves == the div/mod statement of the signed claim, for all halves."""
+    lo, hi = z3.Int("nh_lo"), z3.Int("nh_hi")
+    dom = [0 <= lo, lo < 65536, 0 <= hi, hi < 65536]
+    s = (M - (lo + 65536 * hi)) % M
+    nlo, nhi = neg_halves(lo, hi)
+    return prove(z3.And(nlo == s % 65536, nhi == s / 65536), dom, timeout)[0]
+
+
 def check_div32(spec, units, inp, W, extra, op, timeout):
     """fp32 DIV/MOD = 32 restoring long-division rounds.
     Per round i (all 32 checked on the real cells): from a normalised remainder r < b
@@ -1277,7 +1301,7 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
     gives q = sum_i ge_i 2^(31-i), r = r_32 (restoring division).  The assembly cells
     are then proven: DIV = (b == 0 ? 0 : q) and MOD = (b == 0 ? 0 : r_32) in halves."""
     sgn = SIGNED[0]
-    if sgn:
+    if sgn and "rounds" in DIV_PARTS[0]:
         r = check_signed_magnitudes32(spec, timeout)
         if r["verdict"] != "proven":
             return r
@@ -1299,6 +1323,11 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
         lo_l, hi_l = sel[0].out[0][0], sel[2].out[0][0]
         assert sel[1].out[0][0] == lo_l and sel[3].out[0][0] == hi_l
         bitlane = dbit.format(31 - i)
+        if "rounds" not in DIV_PARTS[0]:
+            # smoke/debug only (--div-parts): main() refuses PROVEN unless all parts ran
+            ge_lanes.append(ge_l)
+            prev = (lo_l, hi_l)
+            continue
         stop = {bitlane, dlo_l, dhi_l} | (set(prev) if prev else set())
         sub, free = S.slice_units(spec, [lo_l, hi_l, ge_l], stop=stop)
         rin = {bitlane: z3.ToReal(bit), dlo_l: z3.ToReal(blo), dhi_l: z3.ToReal(bhi)}
@@ -1358,7 +1387,8 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
     stop = set(ge_lanes) | set(prev) | {"AX_lo", "AX_hi"} | ({"bita_31", "bitb_31"} if sgn else set())
     outs = ["DIV_lo", "DIV_hi", "MOD_lo", "MOD_hi"]
     sub, free = S.slice_units(spec, outs, stop=stop)
-    for sa_, sb_ in ((0, 0), (0, 1), (1, 0), (1, 1)) if sgn else ((0, 0),):
+    cases = ((0, 0), (0, 1), (1, 0), (1, 1)) if sgn else ((0, 0),)
+    for sa_, sb_ in cases if "assembly" in DIV_PARTS[0] else ():
         flo, fhi = flo0, fhi0
         rin = {l: z3.ToReal(gs[i]) for i, l in enumerate(ge_lanes)}
         rin.update({prev[0]: z3.ToReal(flo), prev[1]: z3.ToReal(fhi),
@@ -1379,23 +1409,38 @@ def check_div32(spec, units, inp, W, extra, op, timeout):
         qlo = sum(gs[i] * 2 ** (31 - i) for i in range(32) if 31 - i < 16)
         qhi = sum(gs[i] * 2 ** (31 - i - 16) for i in range(32) if 31 - i >= 16)
         z = (blo + bhi == 0)
+        # The goals are stated in linear arithmetic (no div/mod on the 32-term quotient sum:
+        # the previous (M - qv) % M, sq % 65536, sq / 65536 form timed out at 900 s per goal
+        # on the signed builds).  The halves of the two's-complement negation, neg_halves,
+        # are proven equal to that div/mod form once, for all halves (neg_halves_identity).
+        # Each goal is proven per b-case (b == 0 / b != 0) so the div_zero gate is constant.
         if sgn:
             # signed: q, r here are of the magnitudes (rounds read |a| bits and |b| halves:
             # check_signed_magnitudes32); q negated when exactly one operand is negative, r
             # takes the dividend's sign; b == 0 (AX halves 0) -> 0
-            qv, rv = qlo + 65536 * qhi, flo + 65536 * fhi
-            sq = (M - qv) % M if sa_ + sb_ == 1 else qv
-            sr = (M - rv) % M if sa_ == 1 else rv
-            qlo, qhi = sq % 65536, sq / 65536
-            flo, fhi = sr % 65536, sr / 65536
-        goals = [model.get("DIV_lo") == z3.ToReal(z3.If(z, 0, qlo)),
-                 model.get("DIV_hi") == z3.ToReal(z3.If(z, 0, qhi)),
-                 model.get("MOD_lo") == z3.ToReal(z3.If(z, 0, flo)),
-                 model.get("MOD_hi") == z3.ToReal(z3.If(z, 0, fhi))]
-        for g_ in goals:
-            v, m = prove(g_, ex, timeout)
-            if v != "proven":
-                return dict(verdict=v, why=f"assembly (signs {sa_},{sb_})", model=str(m)[:300])
+            if sa_ + sb_ == 1:
+                # negative control: the un-negated quotient must be refuted in this case
+                v, _ = prove(model.get("DIV_lo") == z3.ToReal(qlo), ex + [z3.Not(z)], timeout)
+                if v != "cex":
+                    return dict(verdict="unknown",
+                                why=f"assembly negative control (signs {sa_},{sb_}) gave {v}")
+                qlo, qhi = neg_halves(qlo, qhi)
+            if sa_ == 1:
+                flo, fhi = neg_halves(flo, fhi)
+        want = {"DIV_lo": qlo, "DIV_hi": qhi, "MOD_lo": flo, "MOD_hi": fhi}
+        for zc in (z, z3.Not(z)):
+            for lane, w_ in want.items():
+                g_ = model.get(lane) == z3.ToReal(z3.If(z, 0, w_))
+                v, m = prove(g_, ex + [zc], timeout)
+                if v != "proven":
+                    return dict(verdict=v, why=f"assembly (signs {sa_},{sb_}) {lane} b0={zc}",
+                                model=str(m)[:300])
+    if sgn and "assembly" in DIV_PARTS[0]:
+        v = neg_halves_identity(timeout)
+        if v != "proven":
+            return dict(verdict=v, why="negation-halves identity")
+    if "dispatch" not in DIV_PARTS[0]:
+        return dict(verdict="proven", partial=sorted(DIV_PARTS[0]))
     # dispatch of DIV/MOD into AX' and the rest of the frame (generic claims)
     r = check_generic(spec, units, inp, W, extra, "DIVDISPATCH_" + op, None, True, timeout, {})
     if r["verdict"] != "proven":
