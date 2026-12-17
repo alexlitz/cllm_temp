@@ -129,6 +129,32 @@ classes:
 mem 6 GB, so certified programs get their own PROVEN verdict and a failing program cannot hide the
 others.
 
+
+### 4.5 The comparison-flag class and the research fix `cmp`
+
+On v5c+mul the corpus88 programs that still fail do so at one position each, all with the same
+signature (`cif_v5_trace.py`, `ffn_v5_decomp.py`): if_lt_1 (position 111), rec_factorial_0/1 (356),
+func_min_0/1 (461). The same positions failed on v4+mul, where they had been counted with the memory
+reads.
+
+* **Localisation (if_lt_1, row 251).** The residual is exact up to L8 except the readout-fed phase lanes.
+  L8 writes NFLG (the comparison enable) with a soft AND, gate 40·(MSEL[5] + OPB[op] − 1.5), ON at
+  silu(20): SiLU's transition region, where A5 allows 2^-20 relative error; its inputs also carry
+  radius ~1.5e-6. NFLG gets radius 7.3e-6. The L9 byte detectors read NFLG with gain 40·512 = 20,480,
+  so their gates get radius 0.21; when the two operands differ by one LSB (86 vs 87) a detector sits at
+  its silu(20) point and passes it on linearly (CMP_LT radius 0.021); the L10 FLr unit (gain 40, ON at
+  20) turns it into FLr radius 0.11 and the head logits overlap. This is the v4 MUL_EN pattern
+  (REBUILD_05B_ORDER_GAPS §1.1) in the comparison path.
+* **Fix `cmp`** (`autonomous_qwen05b_order_fixes.apply_exact_cmp_enable`, opt-in
+  `build(..., fixes=('mul', 'cmp'))`): the six L8 NFLG units are rewritten in their slots as the MUL_EN
+  predicate, P·(OPB[op] + MID[AX] − 1.5) at P = 512, down 1/256: NFLG ∈ {0, 1} exactly. 6 units, 30
+  entries; nothing else changes.
+* **v5c+mul+cmp**, state-dict sha256 `33e904b6a8b342632a25162512badefddd376c2db2f67ab6f47c0904bb5ced38`
+  (864,499 non-zeros): if_lt_1 and rec_factorial_0 **certify** (CIF, RDO at the proof's E; local runs);
+  corpus88 gate 88/88 (lean CPU). Queue: NFLG exactness proof `v5mul-v5cc-cmp-enable`, the v5 proofs on
+  these weights, CIF of the five programs (`v5mul-v5cc-cif-c88fail`), divgate CIF; GPU: corpus 1,096,
+  464, jump 12M, fresh 5,200 (§2).
+
 ## 5. Should v5+mul become the next default version?
 
 __RECOMMEND__
