@@ -33,9 +33,9 @@ from .core import Compiled, silu
 
 
 class _HeadCache:
-    __slots__ = ("rows", "K", "V", "n", "cam", "log", "window")
+    __slots__ = ("rows", "K", "V", "n", "cam", "log", "window", "g")
 
-    def __init__(self, dk, dv, dt, rho, cam):
+    def __init__(self, dk, dv, dt, rho, cam, g=None):
         self.rows = np.zeros(256, np.int64)
         self.K = np.zeros((256, dk), dt)
         self.V = np.zeros((256, dv), dt)
@@ -43,6 +43,7 @@ class _HeadCache:
         self.cam: Optional[Dict[tuple, List[int]]] = {} if cam else None
         self.log: List[tuple] = []          # (key) per appended cam row, in order
         self.window = int(800.0 / float(rho)) + 1 if rho > 0 else None
+        self.g = g      # capped heads (dcap): prune by dominance (D) instead of the window
 
     def append(self, rows, K, V):
         m = len(rows)
@@ -78,6 +79,19 @@ class _HeadCache:
             lim = rows[self.n - 1] - self.window
             k = int(np.searchsorted(rows, lim, side="left"))
             keep = np.arange(k, self.n)
+        elif getattr(self, "g", None) is not None:
+            # (D) of FRAMES_UNBOUNDED_EVICTION section 3: drop i when a newer entry with a
+            # bit-identical key vector is >= g rows newer (weight exactly 0 at ANY query
+            # distance, also past the cap, where the window argument fails)
+            keepm = np.zeros(self.n, bool)
+            for key, lst in self.cam.items():
+                newest = {}
+                for i in reversed(lst):
+                    kb = self.K[i].tobytes()
+                    r0 = newest.setdefault(kb, rows[i])
+                    if r0 - rows[i] < self.g:
+                        keepm[i] = True
+            keep = np.nonzero(keepm)[0]
         else:
             keepm = np.zeros(self.n, bool)
             for key, lst in self.cam.items():
@@ -130,8 +144,10 @@ class BatchRunner:
     `core.Runner`; every other product is exact in any summation order (integer/dyadic
     operands, proven bounds -- MINPARAM_35BYTE_FRAMES.md section 3)."""
 
-    def __init__(self, net: Compiled, step_lane: str = "ROLE_END_0", record: bool = False):
+    def __init__(self, net: Compiled, step_lane: str = "ROLE_END_0", record: bool = False,
+                 start_pos: int = 0):
         self.net = net
+        self.start = int(start_pos)     # row of the first fed token (as core.Runner)
         spec = net.spec
         self.dt = spec.dtype
         self.C = self.dt(spec.round_c)
@@ -149,8 +165,13 @@ class BatchRunner:
                 for hd in layer["heads"]:
                     h = hd["h"]
                     assert h.support in ("flag", "cam"), h.support
+                    g = None
+                    if getattr(h, "dcap", 0) and h.rho > 0:
+                        assert h.support == "cam", h.name
+                        from .evict import dominance_gap
+                        g = dominance_gap(h, self.dt)
                     lc.append(_HeadCache(hd["K"].shape[0], hd["V"].shape[0], self.dt, h.rho,
-                                         h.support == "cam"))
+                                         h.support == "cam", g))
                 self.cache.append(lc)
                 if not layer["heads"]:
                     self.L.append(None)
@@ -202,9 +223,9 @@ class BatchRunner:
         X = self._buf[:N]
         assert toks.min() >= 0 and toks.max() < len(net.E)
         np.take(net.E, toks, axis=0, out=X, mode="clip")   # (mode="raise" would buffer)
-        pos = np.arange(base, base + N, dtype=np.int64)
+        pos = np.arange(self.start + base, self.start + base + N, dtype=np.int64)
         if net.pos is not None:
-            X[:, net.pos] += pos.astype(dt)
+            X[:, net.pos] += (pos % net.pos_mod if net.pos_mod else pos).astype(dt)
         for li, (kind, layer) in enumerate(net.layers):
             if self.L[li] is None and kind == "attn":
                 continue
@@ -299,7 +320,10 @@ class BatchRunner:
                     if hi_ == 0:
                         continue
                     sel = lst[:hi_] if hi_ < len(lst) else lst
-                    if c.window is not None and len(sel) > 1:
+                    if (c.window is not None and len(sel) > 1 and not
+                            (h.dcap and rr - rows[sel[-1]] > h.dcap - c.window)):
+                        # (core.Runner._window: past the cap the window argument does not
+                        # hold; then every entry is used -- (D) pruning keeps one per key)
                         lim = rows[sel[-1]] - c.window
                         lo_ = len(sel) - 1
                         while lo_ > 0 and rows[sel[lo_ - 1]] >= lim:
@@ -321,8 +345,12 @@ class BatchRunner:
                     valid = None
             idxc = idx if valid is None else np.where(valid, idx, 0)
             Kw = c.K[idxc]                                  # (Nq, W, dk)
-            Pw = rows[idxc].astype(dt)
-            logits = np.einsum("nwd,nd->nw", Kw, q) - hd["rho"] * (r.astype(dt)[:, None] - Pw)
+            # distance as an exact integer, clipped to the head's cap, then converted (as
+            # core.Runner; bit-identical to dt(r) - dt(r_i) wherever both are exact)
+            d = r[:, None] - rows[idxc]
+            if h.dcap:
+                d = np.minimum(d, h.dcap)
+            logits = np.einsum("nwd,nd->nw", Kw, q) - hd["rho"] * d.astype(dt)
             if valid is not None:
                 logits = np.where(valid, logits, -np.inf)
             m = np.maximum(dt(0.0), logits.max(axis=1))
@@ -396,7 +424,7 @@ class BatchRunner:
             if lc is None:
                 continue
             for c in lc:
-                c.truncate(n)
+                c.truncate(self.start + n)
         if self.record:
             del self.residuals[n:]
         self.n = n

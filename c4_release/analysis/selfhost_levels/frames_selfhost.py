@@ -44,6 +44,12 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=2_000_000_000)
     ap.add_argument("--tag", default="run")
     ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--unbounded", action="store_true",
+                    help="the unbounded I/O build (FRAMES_UNBOUNDED_EVICTION: P = row mod 2^22, "
+                         "capped memory distance; (D) pruning in the batch evaluator)")
+    ap.add_argument("--start-pos", type=int, default=0,
+                    help="row of the first prompt token (unbounded builds; a multiple of 2^22 "
+                         "for I/O runs, FRAMES_UNBOUNDED_EVICTION section 2)")
     ap.add_argument("--ckpt", default=None,
                     help="checkpoint file: the evaluator's KV cache + counters + the reference "
                          "machine are saved there every --ck-every s; if it exists the run "
@@ -82,7 +88,8 @@ def main():
     if a.nul:
         stdin += b"\0"
     inp = lk["input_tokens"] + LK.stdin_tokens(stdin, eof=True)
-    spec, net = get_io_net(a.kind, "neural")
+    spec, net = get_io_net(a.kind, "neural", a.unbounded)
+    assert a.start_pos == 0 or (a.unbounded and a.start_pos % (1 << 22) == 0), a.start_pos
     prompt = build_prompt_any(lk["code"], inp)
 
     # ---- the lazily stepped reference stream (also the draft)
@@ -126,14 +133,15 @@ def main():
     HBLOCK = 1 << 20
     state = dict(n=0, bad=None, H=b"", hb=bytearray(), next=a.progress, out=bytearray(),
                  prev_think=False, last=None)
-    br = BatchRunner(net)
+    br = BatchRunner(net, start_pos=a.start_pos)
     prior = 0.0
     resumed = None
     import pickle
     if a.ckpt and os.path.exists(a.ckpt):
         with open(a.ckpt, "rb") as f:
             ck = pickle.load(f)
-        assert ck["args"] == [a.kind, a.src, a.nul, spec.fingerprint(), len(prompt)], \
+        assert (ck["args"][:5] == [a.kind, a.src, a.nul, spec.fingerprint(), len(prompt)]
+                and (ck["args"][5:] or [0])[0] == a.start_pos), \
             "checkpoint belongs to a different run"
         br.n, br.pruned, br.cache = ck["br_n"], ck["br_pruned"], ck["br_cache"]
         ref.__dict__.update(ck["ref"])
@@ -152,7 +160,7 @@ def main():
             for c in (lc or []):
                 for name in ("rows", "K", "V"):
                     setattr(c, name, getattr(c, name)[:max(c.n, 1)].copy())
-        ck = dict(args=[a.kind, a.src, a.nul, spec.fingerprint(), len(prompt)],
+        ck = dict(args=[a.kind, a.src, a.nul, spec.fingerprint(), len(prompt), a.start_pos],
                   br_n=br.n, br_pruned=br.pruned, br_cache=br.cache, ref=dict(ref.__dict__),
                   state=state, spec_stats=dict(st),
                   wall=prior + time.perf_counter() - t0)
@@ -206,6 +214,7 @@ def main():
                       max_tokens=a.max_tokens, chunk=a.chunk, stats=st, on_tokens=on_tokens)
         else:
             assert br.n == len(prompt) + state["n"] - 1, (br.n, len(prompt), state["n"])
+            br.start = a.start_pos
             speculate(br, [state["last"]], ref, stop_local=tuple(t - VB for t in STOP),
                       max_tokens=a.max_tokens - state["n"], chunk=a.chunk, stats=st,
                       on_tokens=on_tokens, emitted_base=state["n"])
@@ -227,6 +236,7 @@ def main():
     strip = lambda d: list(d)[:max([i + 1 for i, b in enumerate(d) if b] or [0])]  # noqa: E731
     data_eq_strip = strip(data) == strip([int(b) for b in (hd or [])])
     rep = dict(kind=a.kind, src=a.src, nul=a.nul, fingerprint=spec.fingerprint(),
+               unbounded=a.unbounded, start_pos=a.start_pos,
                compiler_instructions=len(lk["code"]), prompt_tokens=len(prompt),
                input_rows=len(inp), emitted=state["n"], reference_steps=ref.steps,
                ref_event=ref.event, exact=exact, first_bad=state["bad"],
@@ -247,7 +257,8 @@ def main():
         from c4_min.minparam_frames.io_gate import FrameEngine
         code2 = ABI.tag_syscalls([w & 255 for w in words], [w >> 8 for w in words], len(words))
         ref2 = O.run(code2, "neural", [IO.T_IB(b) for b in data], None, max_steps=1_000_000)
-        run2 = run_frames(FrameEngine(a.kind, "neural"), code2, "neural",
+        run2 = run_frames(FrameEngine(a.kind, "neural", unbounded=a.unbounded,
+                                      evict=a.unbounded), code2, "neural",
                           [IO.T_IB(b) for b in data], len(ref2["tokens"]) + 70)
         ex2 = run2["emitted"] == ref2["tokens"]
         rep["phase2"] = dict(tokens=len(ref2["tokens"]), exact=ex2, exit=ref2["exit"],
