@@ -28,6 +28,28 @@ from .batch_u import _share_key
 from .gpu_frames import Cache, _hash_cols, SHIFT
 
 
+_EXT = None
+
+
+def ext():
+    """the fused CUDA kernels (cuda/splin.cu), compiled once; RV_NO_EXT=1 keeps the torch path"""
+    global _EXT
+    import os
+    if os.environ.get("RV_NO_EXT") == "1":
+        return None
+    if _EXT is None:
+        os.environ.setdefault("CUDA_HOME", "/opt/cuda")
+        os.environ.setdefault("TORCH_CUDA_ARCH_LIST", "8.6")
+        os.environ.setdefault("CXX", "g++-15")
+        os.environ.setdefault("CC", "gcc-15")
+        os.environ.setdefault("MAX_JOBS", "4")
+        from torch.utils.cpp_extension import load
+        here = os.path.dirname(os.path.abspath(__file__))
+        _EXT = load(name="rv_splin", sources=[os.path.join(here, "cuda", "splin.cu")],
+                    extra_cuda_cflags=["--fmad=false", "-ccbin", "g++-15", "-O3"], extra_cflags=["-O2"])
+    return _EXT
+
+
 class SpLin:
     """y[j, :] = b[j] + sum_p w[j, p] * X[lane[j, p], cols]  (X lane-major)"""
 
@@ -52,6 +74,9 @@ class SpLin:
 
     def __call__(self, X, cols=None):
         """X: (D, N) lane-major; cols: optional row subset (index tensor)"""
+        e = ext()
+        if e is not None:
+            return e.splin(X, self.lane, self.w, self.b, cols)
         acc = None
         for p in range(self.P):
             if cols is None:
@@ -222,9 +247,12 @@ class GpuFrameRunner2:
             self.last_X = X
         return preds
 
+    group_flag = True
+
     def _attn(self, L, X, pos, pend):
         stepm = None
         adds = []
+        todo = {}
         for hd in L["heads"]:
             c = hd["cache"]
             if hd["own"]:
@@ -264,17 +292,83 @@ class GpuFrameRunner2:
                 qi = None
                 q = hd["Q"](X).T
                 r = pos
+            if not c.cam and hd["own"] and self.group_flag:
+                # flag heads of this layer with the same shape are looked up together (below)
+                gk = (c.K.shape[1], c.V.shape[1], hd["rho"], c.window, c.dcap, hd["step"])
+                todo.setdefault(gk, []).append((c, hd, q, r, ps, ks, vs, qi))
+                continue
             out, ok = self._lookup(c, hd, q, r, ps, ks, vs)
             if out is None:
                 continue
             rows = (qi if qi is not None else torch.arange(X.shape[1], device=X.device))[ok]
             adds.append((rows, hd, out))
+        for gk, specs in todo.items():
+            for (hd, rows, out) in self._lookup_multi(specs, X.shape[1]):
+                adds.append((rows, hd, out))
         for rows, hd, out in adds:
             contrib = hd["O"](out.T.contiguous())            # (len(outl), n)
-            if rows.shape[0] == X.shape[1]:
+            e = ext()
+            if e is not None:
+                e.addto(X, hd["outl"], None if rows.shape[0] == X.shape[1] else rows, contrib.contiguous())
+            elif rows.shape[0] == X.shape[1]:
                 X[hd["outl"]] += contrib
             else:
                 X.index_put_((hd["outl"].unsqueeze(1), rows.unsqueeze(0)), contrib, accumulate=True)
+
+    def _lookup_multi(self, specs, N):
+        """several flag heads of one layer with identical shape, rho, window, cap and scope: one
+        concatenated entry array keyed (head j, position), one searchsorted for every query of
+        every head; the same arithmetic as _lookup per (head, query)."""
+        dev = self.dev
+        sp, sK, sV, sg, qs, rs, qg, qrows = [], [], [], [], [], [], [], []
+        for j, (c, hd, q, r, ps, ks, vs, qi) in enumerate(specs):
+            pj = torch.cat([c.pos, ps]); Kj = torch.cat([c.K, ks]); Vj = torch.cat([c.V, vs])
+            sp.append(pj); sK.append(Kj); sV.append(Vj)
+            sg.append(torch.full((pj.shape[0],), j, dtype=torch.int64, device=dev))
+            qs.append(q); rs.append(r)
+            qg.append(torch.full((r.shape[0],), j, dtype=torch.int64, device=dev))
+            qrows.append(qi if qi is not None else torch.arange(N, device=dev))
+        spos = torch.cat(sp); sK = torch.cat(sK); sV = torch.cat(sV); gid = torch.cat(sg)
+        q = torch.cat(qs); r = torch.cat(rs); gq = torch.cat(qg); qrow = torch.cat(qrows)
+        if self.check:
+            # each head's entries are in position order (base positions precede chunk positions)
+            same = gid[1:] == gid[:-1]
+            if not bool((spos[1:][same] >= spos[:-1][same]).all()):
+                raise AssertionError("group entries not position-sorted")
+        c0, hd0 = specs[0][0], specs[0][1]
+        comp = (gid << SHIFT) + spos
+        last = torch.searchsorted(comp, (gq << SHIFT) + r, right=True) - 1
+        lc = last.clamp(min=0)
+        ok = (last >= 0) & (gid[lc] == gq)
+        if not bool(ok.any()):
+            return []
+        last = lc[ok]; q = q[ok]; r = r[ok]; gq_ok = gq[ok]; qrow = qrow[ok]
+        if c0.window is not None:
+            lo = torch.searchsorted(comp, (gid[last] << SHIFT) + (spos[last] - c0.window))
+            W = int((last - lo).max().item()) + 1
+        else:
+            W = 1
+        offs = torch.arange(W - 1, -1, -1, device=dev)
+        idx = last.unsqueeze(1) - offs.unsqueeze(0)
+        idc = idx.clamp(min=0)
+        valid = (idx >= 0) & (gid[idc] == gid[last].unsqueeze(1))
+        if c0.window is not None:
+            valid &= spos[idc] >= (spos[last] - c0.window).unsqueeze(1)
+        d = r.unsqueeze(1) - spos[idc]
+        if c0.dcap:
+            d = torch.clamp(d, max=c0.dcap)
+        logits = torch.einsum("nwd,nd->nw", sK[idc], q) - hd0["rho"] * d.to(q.dtype)
+        logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
+        m = torch.clamp(logits.max(dim=1).values, min=0.0)
+        e = torch.exp(logits - m.unsqueeze(1))
+        den = torch.exp(-m) + e.sum(dim=1)
+        out = torch.einsum("nw,nwd->nd", e / den.unsqueeze(1), sV[idc])
+        res = []
+        for j, spec in enumerate(specs):
+            sel = torch.nonzero(gq_ok == j).squeeze(1)
+            if sel.numel():
+                res.append((spec[1], qrow[sel], out[sel]))
+        return res
 
     def _ffn(self, L, X):
         stepm = X[self.step_idx] != 0
@@ -302,7 +396,10 @@ class GpuFrameRunner2:
                 h[i] = torch.exp(-m) / (torch.exp(-m) + torch.exp(lg - m.unsqueeze(0)).sum(dim=0))
             upd.append((rows, allrows, g["outl"], g["Wo"](h)))
         for rows, allrows, outl, d in upd:
-            if allrows:
+            e = ext()
+            if e is not None:
+                e.addto(X, outl, None if allrows else rows, d.contiguous())
+            elif allrows:
                 X[outl] += d
             else:
                 X.index_put_((outl.unsqueeze(1), rows.unsqueeze(0)), d, accumulate=True)
@@ -374,7 +471,7 @@ class TwoGpuRunner:
             self._chan(("ab", li, own)).put(tuple(_xdev(x, devb) for x in t))
         self.A.export = export_ab
         self.A.imp = None
-        self.B.imp = lambda li, own: self._chan(("ab", li, own)).get()
+        self.B.imp = lambda li, own: self._chan(("ab", li, own)).get(timeout=300)   # (a failure on a: no deadlock)
         btail = {}
         self.B.export = lambda li, own, t: btail.__setitem__((li, own), t)
         out = {}
