@@ -1,0 +1,44 @@
+{
+ "kind": "fp64",
+ "target": "pshli",
+ "target_program": [
+  [
+   "IMM",
+   7
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   65532
+  ],
+  [
+   "LI",
+   0
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 5,
+ "inner_prompt_tokens": 77,
+ "inner_emitted_expected": 176,
+ "outer_instructions": 41155,
+ "outer_prompt_tokens": 329277,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 190927101,
+ "outer_status": "halted",
+ "outer_exit": 176,
+ "outer_tokens": 6682448536,
+ "inner_forwards": 252,
+ "emulated_equal": true,
+ "refvm_wall_s": 1.39,
+ "outer_steps_per_inner_token": 757647.2,
+ "source_sha256": "997db61833d7e7ef60a5a77275e9ace8c6ab21f572139cc9c4769af229de8b64"
+}

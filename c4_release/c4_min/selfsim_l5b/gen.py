@@ -48,14 +48,17 @@ class Tables:
     def __init__(self, kind: str, cape: int):
         from c4_min.minparam_frames import run as R
         self.kind = kind
-        spec, comp = R.get_net(kind)
+        spec, comp = R.get_net(kind[:4], unbounded=kind.endswith("u"))
         self.spec, self.comp = spec, comp
         dt = spec.dtype
         self.dt = dt
         self.VW = 2 if dt == np.float64 else 1
         self.D = comp.D
         assert self.D <= 2047
-        assert comp.pos_mod is None
+        self.pmask = -1
+        if comp.pos_mod:
+            assert comp.pos_mod & (comp.pos_mod - 1) == 0
+            self.pmask = comp.pos_mod - 1
         self.pool_idx = {}
         self.pool = []
         self.wi(0.0)
@@ -89,7 +92,7 @@ class Tables:
                 written = set()
                 for hd in heads:
                     h = hd["h"]
-                    assert not h.dcap
+                    assert 0 <= h.dcap < 1 << 31
                     start = len(T)
                     T.append(0)                                 # record length
                     dk, dv = hd["K"].shape[0], hd["V"].shape[0]
@@ -103,7 +106,7 @@ class Tables:
                     rho = dt(h.rho)
                     T.append(self.wi(rho) if rho != 0 else -1)
                     T.append(int(800.0 / float(h.rho)) if h.rho > 0 else -1)
-                    T += [dk, dv, cache_off]
+                    T += [dk, dv, cache_off, int(h.dcap)]
                     es = 1 + self.VW * (dk + dv)
                     self.head_cache.append(cache_off)
                     cache_off += 1 + es * (cape + 1)
@@ -190,16 +193,28 @@ class Tables:
 
 OPS64 = dict(FADD="f64_add", FSUB="f64_sub", FMUL="f64_mul", FDIV="f64_div", FLT="f64_lt",
              FEQ="f64_eq", FISZ="f64_iszero", FFROMI="f64_from_int", FEXP="v_exp",
-             FCPY="v_cpy", FZERO="v_zero", FNEG="v_neg")
+             FCPY="v_cpy", FZERO="v_zero", FNEG="v_neg", FGT="v_gt")
 OPS32 = dict(FADD="v_add", FSUB="v_sub", FMUL="v_mul", FDIV="v_div", FLT="v_lt",
              FEQ="v_eq", FISZ="v_isz", FFROMI="v_fromi", FEXP="v_exp",
-             FCPY="v_cpy", FZERO="v_zero", FNEG="v_neg")
+             FCPY="v_cpy", FZERO="v_zero", FNEG="v_neg", FGT="v_gt")
 
 GLUE64 = """
 int v_cpy(int *r, int *a) { r[0] = a[0]; r[1] = a[1]; return 0; }
 int v_zero(int *r) { r[0] = 0; r[1] = 0; return 0; }
 int v_neg(int *r, int *a) { r[0] = a[0]; r[1] = a[1] ^ (1 << 31); return 0; }
 int v_exp(int *r, int *a) { return exp64(r, a, (int *)@SCR@); }
+/* a > b for non-NaN values (IEEE order, -0 == +0): the argmax compare */
+int v_gt(int *a, int *b) {
+    int ha; int hb; int ma; int mb; int gt;
+    ha = a[1]; hb = b[1]; ma = ha & 2147483647; mb = hb & 2147483647;
+    if ((ma | a[0]) == 0) ha = 0;
+    if ((mb | b[0]) == 0) hb = 0;
+    if ((ha ^ hb) < 0) return hb < 0;
+    if (ma == mb && a[0] == b[0]) return 0;
+    gt = ma > mb || (ma == mb && ((a[0] ^ (int)0x80000000) > (b[0] ^ (int)0x80000000)));
+    if (ha < 0) return !gt;
+    return gt;
+}
 """
 GLUE32 = """
 int v_add(int *r, int *a, int *b) { r[0] = f32_add(a[0], b[0]); return 0; }
@@ -214,6 +229,15 @@ int v_cpy(int *r, int *a) { r[0] = a[0]; return 0; }
 int v_zero(int *r) { r[0] = 0; return 0; }
 int v_neg(int *r, int *a) { r[0] = a[0] ^ (1 << 31); return 0; }
 int v_exp(int *r, int *a) { r[0] = exp32(a[0], (int *)@SCR@); return 0; }
+int v_gt(int *a, int *b) {
+    int x; int y;
+    x = a[0]; y = b[0];
+    if ((x & 2147483647) == 0) x = 0;
+    if ((y & 2147483647) == 0) y = 0;
+    if ((x ^ y) < 0) return y < 0;
+    if (x < 0) return (x & 2147483647) < (y & 2147483647);
+    return x > y;
+}
 """
 
 
@@ -246,7 +270,7 @@ def source(kind: str, prompt=None, max_tokens: int = 0, mode: str = "c4", backen
             "@H@": str(H), "@TAB@": str(TAB), "@CACHE@": str(CACHE),
             "@POOL@": str(TAB + 4 * tb.POOL_OFF), "@D@": str(tb.D), "@EMB@": str(tb.EMB),
             "@LAYERS@": str(tb.LAYERS), "@NSUB@": str(tb.NSUB), "@UNEMB@": str(tb.UNEMB),
-            "@OUTIDS@": str(tb.OUTIDS), "@ROUNDC@": str(tb.ROUNDC), "@POSL@": str(tb.pos_lane)}
+            "@OUTIDS@": str(tb.OUTIDS), "@ROUNDC@": str(tb.ROUNDC), "@POSL@": str(tb.pos_lane), "@PMASK@": str(tb.pmask)}
     if mode == "native":
         addr["@HOOK@"] = "hook(li);"
         addr["@HOOKF@"] = "hookf(best);"
@@ -265,6 +289,14 @@ def source(kind: str, prompt=None, max_tokens: int = 0, mode: str = "c4", backen
         parts.insert(0, "#define NAT_D %d\n#define NAT_VW %d\n#define NAT_MAP_END %d\n" % (
             tb.D, VW, CACHE + 4 * tb.cache_words + 4096))
     fwd = (HERE / "forward_template.c").read_text()
+    import re as _re
+    if VW == 2:
+        fwd = _re.sub(r"ZT\((\w+)\)", r"(((\1[1] & 2147483647) | \1[0]) == 0)", fwd)
+        fwd = _re.sub(r"FZERO\((\w+)\);", r"{ \1[0] = 0; \1[1] = 0; }", fwd)
+    else:
+        fwd = _re.sub(r"ZT\((\w+)\)", r"((\1[0] & 2147483647) == 0)", fwd)
+        fwd = _re.sub(r"FZERO\((\w+)\);", r"{ \1[0] = 0; }", fwd)
+    fwd = fwd.replace("HW]", "%d]" % (VW - 1))
     fwd = fwd.replace("VW", str(VW))
     fwd = _subst(fwd, ops)
     fwd = _subst(fwd, addr)

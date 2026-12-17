@@ -49,7 +49,8 @@ int main(int argc, char **argv) {
     long long maxs = atoll(argv[2]);
     const char *mode = argv[3];
     long long skip = 0, every = 0;
-    int tokens = !strcmp(mode, "tokens"), hashm = !strcmp(mode, "hash");
+    int tokens = !strcmp(mode, "tokens"), hashm = !strcmp(mode, "hash"), prof = !strcmp(mode, "prof");
+    long long *pcount = prof ? calloc(n, 8) : 0;
     if (tokens) skip = atoll(argv[4]);
     if (hashm) every = atoll(argv[4]);
     hinit(20);
@@ -60,6 +61,7 @@ int main(int argc, char **argv) {
     uint64_t fnv = 1469598103934665603ull;
     for (step = 0; step < maxs; step++) {
         if (pc >= (uint32_t)n) { status = "pc_out_of_range"; break; }
+        if (prof) pcount[pc]++;
         int op = code[2 * pc]; uint32_t imm = (uint32_t)code[2 * pc + 1];
         uint32_t old = pc; int mst = 0; uint32_t ma = 0, mv = 0;
         pc++;
@@ -110,6 +112,7 @@ int main(int argc, char **argv) {
         if (op == HALT) { status = "halted"; step++; break; }
     }
     if (tokens) { if (!strcmp(status, "halted")) { buf[0] = 307; fwrite(buf, 2, 1, stdout); } fflush(stdout); return 0; }
+    if (prof) { FILE *pf = fopen(argv[4], "wb"); fwrite(pcount, 8, n, pf); fclose(pf); }
     if (hashm) { printf("H %lld %016llx\n", step, (unsigned long long)fnv); }
     printf("steps %lld status %s exit %u\n", step, status, ax);
     if (!strcmp(mode, "mem")) {

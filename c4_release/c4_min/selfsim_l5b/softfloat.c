@@ -18,17 +18,17 @@ int lsr(int a, int n) {
 }
 
 int ult(int a, int b) {
-    return (a ^ (1 << 31)) < (b ^ (1 << 31));
+    return (a ^ (int)0x80000000) < (b ^ (int)0x80000000);
 }
 
 int clz32(int x) {
     int n;
     if (x == 0) return 32;
     n = 0;
-    if ((x & -65536) == 0) { n = n + 16; x = x << 16; }
-    if ((x & -16777216) == 0) { n = n + 8; x = x << 8; }
-    if ((x & -268435456) == 0) { n = n + 4; x = x << 4; }
-    if ((x & -1073741824) == 0) { n = n + 2; x = x << 2; }
+    if ((x & (int)0xFFFF0000) == 0) { n = n + 16; x = x << 16; }
+    if ((x & (int)0xFF000000) == 0) { n = n + 8; x = x << 8; }
+    if ((x & (int)0xF0000000) == 0) { n = n + 4; x = x << 4; }
+    if ((x & (int)0xC0000000) == 0) { n = n + 2; x = x << 2; }
     if (x >= 0) n = n + 1;
     return n;
 }
@@ -68,7 +68,7 @@ int f64_rp(int *r, int sign, int exp, int sh, int sl) {
             sl = r[0]; sh = r[1];
             exp = 0;
         } else {
-            if (exp > 2045 || (sh == 2147483647 && ult(-513, sl))) {
+            if (exp > 2045 || (sh == 2147483647 && (((int)0xFFFFFDFF ^ (int)0x80000000) < (sl ^ (int)0x80000000)))) {
                 r[0] = 0; r[1] = (sign << 31) | 2146435072;            /* inf */
                 return 0;
             }
@@ -76,10 +76,10 @@ int f64_rp(int *r, int sign, int exp, int sh, int sl) {
     }
     rb = sl & 1023;
     t = sl + 512;
-    if (ult(t, sl)) sh = sh + 1;
-    sl = lsr(t, 10) | (sh << 22);
-    sh = lsr(sh, 10);
-    if (rb == 512) sl = sl & -2;
+    if (((t ^ (int)0x80000000) < (sl ^ (int)0x80000000))) sh = sh + 1;
+    sl = ((t >> 10) & 4194303) | (sh << 22);
+    sh = ((sh >> 10) & 4194303);
+    if (rb == 512) sl = sl & (int)0xFFFFFFFE;
     if (sh == 0 && sl == 0) exp = 0;
     r[0] = sl;
     r[1] = (sign << 31) + (exp << 20) + sh;
@@ -113,7 +113,7 @@ int f64_addmags(int *r, int *a, int *b, int sz) {
     if (d == 0) {
         if (ea == 0) {
             lo = la + lb; hi = ha + hb;
-            if (ult(lo, la)) hi = hi + 1;
+            if (((lo ^ (int)0x80000000) < (la ^ (int)0x80000000))) hi = hi + 1;
             r[0] = lo; r[1] = (sz << 31) + hi;
             return 0;
         }
@@ -122,13 +122,13 @@ int f64_addmags(int *r, int *a, int *b, int sz) {
             r[0] = 0; r[1] = (sz << 31) | 2146435072; return 0;
         }
         lo = la + lb; hi = ha + hb + 2097152;
-        if (ult(lo, la)) hi = hi + 1;
-        hi = (hi << 9) | lsr(lo, 23); lo = lo << 9;
+        if (((lo ^ (int)0x80000000) < (la ^ (int)0x80000000))) hi = hi + 1;
+        hi = (hi << 9) | ((lo >> 23) & 511); lo = lo << 9;
         return f64_rp(r, sz, ea, hi, lo);
     }
     /* sig <<= 9 */
-    ha = (ha << 9) | lsr(la, 23); la = la << 9;
-    hb = (hb << 9) | lsr(lb, 23); lb = lb << 9;
+    ha = (ha << 9) | ((la >> 23) & 511); la = la << 9;
+    hb = (hb << 9) | ((lb >> 23) & 511); lb = lb << 9;
     if (d < 0) {
         if (eb == 2047) {
             if (hb | lb) return f64_nan(r);
@@ -136,7 +136,7 @@ int f64_addmags(int *r, int *a, int *b, int sz) {
         }
         ez = eb;
         if (ea) ha = ha + 536870912;
-        else { ha = (ha << 1) | lsr(la, 31); la = la << 1; }
+        else { ha = (ha << 1) | ((la >> 31) & 1); la = la << 1; }
         jam64(r, ha, la, 0 - d); la = r[0]; ha = r[1];
     } else {
         if (ea == 2047) {
@@ -145,14 +145,14 @@ int f64_addmags(int *r, int *a, int *b, int sz) {
         }
         ez = ea;
         if (eb) hb = hb + 536870912;
-        else { hb = (hb << 1) | lsr(lb, 31); lb = lb << 1; }
+        else { hb = (hb << 1) | ((lb >> 31) & 1); lb = lb << 1; }
         jam64(r, hb, lb, d); lb = r[0]; hb = r[1];
     }
     lo = la + lb; hi = ha + hb + 536870912;
-    if (ult(lo, la)) hi = hi + 1;
+    if (((lo ^ (int)0x80000000) < (la ^ (int)0x80000000))) hi = hi + 1;
     if (hi < 1073741824) {
         ez = ez - 1;
-        hi = (hi << 1) | lsr(lo, 31); lo = lo << 1;
+        hi = (hi << 1) | ((lo >> 31) & 1); lo = lo << 1;
     }
     return f64_rp(r, sz, ez, hi, lo);
 }
@@ -166,7 +166,7 @@ int f64_submags(int *r, int *a, int *b, int sz) {
     if (d == 0) {
         if (ea == 2047) return f64_nan(r);
         lo = la - lb; hi = ha - hb;
-        if (ult(la, lb)) hi = hi - 1;
+        if (((la ^ (int)0x80000000) < (lb ^ (int)0x80000000))) hi = hi - 1;
         if (hi == 0 && lo == 0) { r[0] = 0; r[1] = 0; return 0; }
         if (ea) ea = ea - 1;
         if (hi < 0) {
@@ -183,8 +183,8 @@ int f64_submags(int *r, int *a, int *b, int sz) {
         return 0;
     }
     /* sig <<= 10 */
-    ha = (ha << 10) | lsr(la, 22); la = la << 10;
-    hb = (hb << 10) | lsr(lb, 22); lb = lb << 10;
+    ha = (ha << 10) | ((la >> 22) & 1023); la = la << 10;
+    hb = (hb << 10) | ((lb >> 22) & 1023); lb = lb << 10;
     if (d < 0) {
         sz = 1 - sz;
         if (eb == 2047) {
@@ -192,39 +192,51 @@ int f64_submags(int *r, int *a, int *b, int sz) {
             r[0] = 0; r[1] = (sz << 31) | 2146435072; return 0;
         }
         if (ea) ha = ha + 1073741824;
-        else { ha = (ha << 1) | lsr(la, 31); la = la << 1; }
+        else { ha = (ha << 1) | ((la >> 31) & 1); la = la << 1; }
         jam64(r, ha, la, 0 - d); la = r[0]; ha = r[1];
         hb = hb | 1073741824;
         ez = eb;
         lo = lb - la; hi = hb - ha;
-        if (ult(lb, la)) hi = hi - 1;
+        if (((lb ^ (int)0x80000000) < (la ^ (int)0x80000000))) hi = hi - 1;
     } else {
         if (ea == 2047) {
             if (ha | la) return f64_nan(r);
             r[0] = 0; r[1] = (sz << 31) | 2146435072; return 0;
         }
         if (eb) hb = hb + 1073741824;
-        else { hb = (hb << 1) | lsr(lb, 31); lb = lb << 1; }
+        else { hb = (hb << 1) | ((lb >> 31) & 1); lb = lb << 1; }
         jam64(r, hb, lb, d); lb = r[0]; hb = r[1];
         ha = ha | 1073741824;
         ez = ea;
         lo = la - lb; hi = ha - hb;
-        if (ult(la, lb)) hi = hi - 1;
+        if (((la ^ (int)0x80000000) < (lb ^ (int)0x80000000))) hi = hi - 1;
     }
     return f64_nrp(r, sz, ez - 1, hi, lo);
 }
 
 int f64_add(int *r, int *a, int *b) {
-    int sa; int sb;
-    sa = lsr(a[1], 31); sb = lsr(b[1], 31);
+    int sa; int sb; int ha; int hb;
+    ha = a[1]; hb = b[1];
+    if (((hb & 2147483647) | b[0]) == 0) {                /* b = +-0 */
+        if (((ha & 2147483647) | a[0]) == 0) { r[0] = 0; r[1] = ha & hb; return 0; }
+        r[0] = a[0]; r[1] = ha; return 0;
+    }
+    if (((ha & 2147483647) | a[0]) == 0) { r[0] = b[0]; r[1] = hb; return 0; }   /* a = +-0 */
+    sa = ((ha >> 31) & 1); sb = ((hb >> 31) & 1);
     if (sa == sb) return f64_addmags(r, a, b, sa);
     return f64_submags(r, a, b, sa);
 }
 
 /* r = a - b */
 int f64_sub(int *r, int *a, int *b) {
-    int sa; int sb;
-    sa = lsr(a[1], 31); sb = lsr(b[1], 31);
+    int sa; int sb; int ha; int hb;
+    ha = a[1]; hb = b[1];
+    if (((hb & 2147483647) | b[0]) == 0) {                /* b = +-0: a - b */
+        if (((ha & 2147483647) | a[0]) == 0) { r[0] = 0; r[1] = ha & (hb ^ (int)0x80000000); return 0; }
+        r[0] = a[0]; r[1] = ha; return 0;
+    }
+    if (((ha & 2147483647) | a[0]) == 0) { r[0] = b[0]; r[1] = hb ^ (int)0x80000000; return 0; }
+    sa = ((ha >> 31) & 1); sb = ((hb >> 31) & 1);
     if (sa != sb) return f64_addmags(r, a, b, sa);
     return f64_submags(r, a, b, sa);
 }
@@ -234,7 +246,10 @@ int f64_mul(int *r, int *a, int *b) {
     int a0; int a1; int a2; int a3; int b0; int b1; int b2; int b3;
     int c; int d0; int d1; int d2; int d3; int d4; int d5; int d6; int d7; int hi; int lo; int st;
     ha = a[1]; la = a[0]; hb = b[1]; lb = b[0];
-    sz = lsr(ha ^ hb, 31);
+    if (((ha & 2147483647) | la) == 0 || ((hb & 2147483647) | lb) == 0) {
+        if (((ha | hb) & 2146435072) != 2146435072) { r[0] = 0; r[1] = (ha ^ hb) & (int)0x80000000; return 0; }
+    }
+    sz = (((ha ^ hb) >> 31) & 1);
     ea = (ha >> 20) & 2047; eb = (hb >> 20) & 2047;
     ha = ha & 1048575; hb = hb & 1048575;
     if (ea == 2047) {
@@ -247,6 +262,15 @@ int f64_mul(int *r, int *a, int *b) {
         if (hb | lb) return f64_nan(r);
         if ((ea | ha | la) == 0) return f64_nan(r);
         r[0] = 0; r[1] = (sz << 31) | 2146435072; return 0;
+    }
+    if (ea != 0 && eb != 0) {                 /* both normal: a power-of-two factor only scales */
+        if ((hb | lb) == 0) {
+            ez = ea + eb - 1023;
+            if (ez > 0 && ez < 2047) { r[0] = la; r[1] = (sz << 31) | (ez << 20) | ha; return 0; }
+        } else if ((ha | la) == 0) {
+            ez = ea + eb - 1023;
+            if (ez > 0 && ez < 2047) { r[0] = lb; r[1] = (sz << 31) | (ez << 20) | hb; return 0; }
+        }
     }
     if (ea == 0) {
         if ((ha | la) == 0) { r[0] = 0; r[1] = sz << 31; return 0; }
@@ -278,8 +302,8 @@ int f64_mul(int *r, int *a, int *b) {
     hi = (d5 >> 4) | (d6 << 10) | (d7 << 24);
     if (hi < 0) {                       /* P >= 2^105: shift right by one, jam */
         st = st | (lo & 1);
-        lo = lsr(lo, 1) | (hi << 31);
-        hi = lsr(hi, 1);
+        lo = ((lo >> 1) & 2147483647) | (hi << 31);
+        hi = ((hi >> 1) & 2147483647);
     } else ez = ez - 1;
     return f64_rp(r, sz, ez, hi, lo | st);
 }
@@ -287,7 +311,7 @@ int f64_mul(int *r, int *a, int *b) {
 int f64_div(int *r, int *a, int *b) {
     int sz; int ea; int eb; int ha; int la; int hb; int lb; int ez; int sd; int i; int qh; int ql; int t;
     ha = a[1]; la = a[0]; hb = b[1]; lb = b[0];
-    sz = lsr(ha ^ hb, 31);
+    sz = (((ha ^ hb) >> 31) & 1);
     ea = (ha >> 20) & 2047; eb = (hb >> 20) & 2047;
     ha = ha & 1048575; hb = hb & 1048575;
     if (ea == 2047) {
@@ -298,6 +322,10 @@ int f64_div(int *r, int *a, int *b) {
     if (eb == 2047) {
         if (hb | lb) return f64_nan(r);
         r[0] = 0; r[1] = sz << 31; return 0;
+    }
+    if (ea != 0 && eb != 0 && (hb | lb) == 0) {   /* divisor a normal power of two: scale */
+        ez = ea - eb + 1023;
+        if (ez > 0 && ez < 2047) { r[0] = la; r[1] = (sz << 31) | (ez << 20) | ha; return 0; }
     }
     if (eb == 0) {
         if ((hb | lb) == 0) {
@@ -317,25 +345,25 @@ int f64_div(int *r, int *a, int *b) {
         else { ha = (ha << sd) | lsr(la, 32 - sd); la = la << sd; }
     } else ha = ha | 1048576;
     ez = ea - eb + 1022;
-    if (ha < hb || (ha == hb && ult(la, lb))) {
-        ha = (ha << 1) | lsr(la, 31); la = la << 1;
+    if (ha < hb || (ha == hb && ((la ^ (int)0x80000000) < (lb ^ (int)0x80000000)))) {
+        ha = (ha << 1) | ((la >> 31) & 1); la = la << 1;
         ez = ez - 1;
     }
     /* 54 quotient bits: q = floor(A * 2^53 / B) */
     qh = 0; ql = 0; i = 0;
     while (i < 54) {
-        qh = (qh << 1) | lsr(ql, 31); ql = ql << 1;
-        if (ha > hb || (ha == hb && !ult(la, lb))) {
+        qh = (qh << 1) | ((ql >> 31) & 1); ql = ql << 1;
+        if (ha > hb || (ha == hb && !((la ^ (int)0x80000000) < (lb ^ (int)0x80000000)))) {
             t = la - lb; ha = ha - hb;
-            if (ult(la, lb)) ha = ha - 1;
+            if (((la ^ (int)0x80000000) < (lb ^ (int)0x80000000))) ha = ha - 1;
             la = t;
             ql = ql | 1;
         }
-        ha = (ha << 1) | lsr(la, 31); la = la << 1;
+        ha = (ha << 1) | ((la >> 31) & 1); la = la << 1;
         i = i + 1;
     }
     t = (ha | la) != 0;
-    qh = (qh << 9) | lsr(ql, 23); ql = (ql << 9) | t;
+    qh = (qh << 9) | ((ql >> 23) & 511); ql = (ql << 9) | t;
     return f64_rp(r, sz, ez, qh, ql);
 }
 
@@ -345,22 +373,27 @@ int f64_isnan(int *a) {
 
 /* a < b */
 int f64_lt(int *a, int *b) {
-    int sa; int sb; int ha; int hb; int lt;
-    if (f64_isnan(a) || f64_isnan(b)) return 0;
-    sa = lsr(a[1], 31); sb = lsr(b[1], 31);
-    ha = a[1] & 2147483647; hb = b[1] & 2147483647;
-    if ((ha | a[0] | hb | b[0]) == 0) return 0;
-    if (sa != sb) return sa;
-    if (ha == hb && a[0] == b[0]) return 0;
-    lt = ha < hb || (ha == hb && ult(a[0], b[0]));
-    if (sa) return !lt;
+    int ha; int hb; int la; int lb; int ma; int mb; int lt;
+    ha = a[1]; hb = b[1]; la = a[0]; lb = b[0];
+    ma = ha & 2147483647; mb = hb & 2147483647;
+    if (ma >= 2146435072 && (ma > 2146435072 || la)) return 0;      /* a is NaN */
+    if (mb >= 2146435072 && (mb > 2146435072 || lb)) return 0;      /* b is NaN */
+    if ((ma | la | mb | lb) == 0) return 0;
+    if ((ha ^ hb) < 0) return ha < 0;
+    if (ma == mb && la == lb) return 0;
+    lt = ma < mb || (ma == mb && ((la ^ (int)0x80000000) < (lb ^ (int)0x80000000)));
+    if (ha < 0) return !lt;
     return lt;
 }
 
 int f64_eq(int *a, int *b) {
-    if (f64_isnan(a) || f64_isnan(b)) return 0;
-    if (((a[1] | b[1]) & 2147483647 | a[0] | b[0]) == 0) return 1;
-    return a[1] == b[1] && a[0] == b[0];
+    int ha; int hb; int la; int lb; int ma; int mb;
+    ha = a[1]; hb = b[1]; la = a[0]; lb = b[0];
+    ma = ha & 2147483647; mb = hb & 2147483647;
+    if (ma >= 2146435072 && (ma > 2146435072 || la)) return 0;
+    if (mb >= 2146435072 && (mb > 2146435072 || lb)) return 0;
+    if ((ma | la | mb | lb) == 0) return 1;
+    return ha == hb && la == lb;
 }
 
 int f64_iszero(int *a) {
@@ -376,7 +409,7 @@ int f64_from_int(int *r, int i) {
     sd = clz32(m);
     m = m << sd;                        /* leading 1 at bit 31 */
     r[0] = m << 21;
-    r[1] = (s << 31) | ((1054 - sd) << 20) | (lsr(m, 11) & 1048575);
+    r[1] = (s << 31) | ((1054 - sd) << 20) | (((m >> 11) & 2097151) & 1048575);
     return 0;
 }
 
@@ -409,7 +442,7 @@ int f32_rp(int sign, int exp, int sig) {
     }
     rb = sig & 127;
     sig = lsr(sig + 64, 7);
-    if (rb == 64) sig = sig & -2;
+    if (rb == 64) sig = sig & (int)0xFFFFFFFE;
     if (sig == 0) exp = 0;
     return (sign << 31) + (exp << 23) + sig;
 }
@@ -504,22 +537,22 @@ int f32_submags(int a, int b, int sz) {
 
 int f32_add(int a, int b) {
     int sa;
-    sa = lsr(a, 31);
-    if (sa == lsr(b, 31)) return f32_addmags(a, b, sa);
+    sa = ((a >> 31) & 1);
+    if (sa == ((b >> 31) & 1)) return f32_addmags(a, b, sa);
     return f32_submags(a, b, sa);
 }
 
 int f32_sub(int a, int b) {
     int sa;
-    sa = lsr(a, 31);
-    if (sa != lsr(b, 31)) return f32_addmags(a, b, sa);
+    sa = ((a >> 31) & 1);
+    if (sa != ((b >> 31) & 1)) return f32_addmags(a, b, sa);
     return f32_submags(a, b, sa);
 }
 
 int f32_mul(int a, int b) {
     int sz; int ea; int eb; int fa; int fb; int ez; int sd; int a0; int a1; int b0; int b1;
     int lo; int hi; int m; int s;
-    sz = lsr(a ^ b, 31);
+    sz = (((a ^ b) >> 31) & 1);
     ea = (a >> 23) & 255; eb = (b >> 23) & 255;
     fa = a & 8388607; fb = b & 8388607;
     if (ea == 255) {
@@ -560,7 +593,7 @@ int f32_mul(int a, int b) {
 
 int f32_div(int a, int b) {
     int sz; int ea; int eb; int fa; int fb; int ez; int sd; int q; int i;
-    sz = lsr(a ^ b, 31);
+    sz = (((a ^ b) >> 31) & 1);
     ea = (a >> 23) & 255; eb = (b >> 23) & 255;
     fa = a & 8388607; fb = b & 8388607;
     if (ea == 255) {
@@ -606,7 +639,7 @@ int f32_lt(int a, int b) {
     if (f32_isnan(a) || f32_isnan(b)) return 0;
     ma = a & 2147483647; mb = b & 2147483647;
     if ((ma | mb) == 0) return 0;
-    sa = lsr(a, 31); sb = lsr(b, 31);
+    sa = ((a >> 31) & 1); sb = ((b >> 31) & 1);
     if (sa != sb) return sa;
     if (sa) return mb < ma;
     return ma < mb;
@@ -623,7 +656,7 @@ int f32_from_int(int i) {
     if (i == 0) return 0;
     s = 0; m = i;
     if (i < 0) { s = 1; m = 0 - i; }
-    if (m < 0) return (s << 31) | 1325400064;        /* -2^31 */
+    if (m < 0) return (s << 31) | 1325400064;        /* (int)0xFFFFFFFE^31 */
     return f32_nrp(s, 156, m);
 }
 
@@ -631,14 +664,14 @@ int f32_from_int(int i) {
 int f64_to_f32(int *a) {
     int s; int e; int h; int l; int f;
     h = a[1]; l = a[0];
-    s = lsr(h, 31);
+    s = ((h >> 31) & 1);
     e = (h >> 20) & 2047;
     h = h & 1048575;
     if (e == 2047) {
         if (h | l) return 2143289344;
         return (s << 31) | 2139095040;
     }
-    f = (h << 10) | lsr(l, 22);
+    f = (h << 10) | ((l >> 22) & 1023);
     if (l & 4194303) f = f | 1;
     if ((e | f) == 0) return s << 31;
     return f32_rp(s, e - 897, f | 1073741824);
@@ -647,7 +680,7 @@ int f64_to_f32(int *a) {
 /* binary32 -> binary64, exact */
 int f32_to_f64(int *r, int a) {
     int s; int e; int f; int sd;
-    s = lsr(a, 31);
+    s = ((a >> 31) & 1);
     e = (a >> 23) & 255;
     f = a & 8388607;
     if (e == 255) {
