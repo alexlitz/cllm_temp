@@ -73,7 +73,14 @@ if grp == "io_stdin_split":
     # the whole-set job was KILLED_MEMORY at mem_gb 4; one job per program at mem_gb 6
     for nm in ("echo", "upper", "read_buffer", "sum_numbers", "count_lines", "interactive"):
         job(f"v5mul-i-io-stdin-{nm}", f"TEST: I/O stdin program '{nm}' on v5i+mul (neural I/O, mid-run input appended without re-prefill): token-exact vs the I/O reference (signed), stdout == reference == gcc, weights {SHA[I]}",
-            "TEST", f"io05b stdin {nm}", f"LLMVM_SIGNED_DIVMOD=1 PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/io_job.py {R}/gates/io_stdin_{nm}.json --npz {I} --set stdin --names {nm} --spec --appends --gcc",
+            "TEST", f"io05b stdin {nm}", f"FASTROWS_PREFILL_CHUNK=2048 LLMVM_SIGNED_DIVMOD=1 PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/io_job.py {R}/gates/io_stdin_{nm}.json --npz {I} --set stdin --names {nm} --spec --appends --gcc",
+            14400, 6)
+if grp == "io_print_split":
+    # the whole-set job was KILLED_MEMORY (one-shot prefill of the libc prompt: m x P x P scores);
+    # one job per program, prefill in 2,048-row chunks without eviction (fastrows.patch_prefill)
+    for nm in ("hello", "print_ints", "print_chars", "print_loop_sum", "print_strings", "print_widths"):
+        job(f"v5mul-i-io-print-{nm}", f"TEST: I/O print program '{nm}' on v5i+mul: token-exact vs the I/O reference (signed), stdout == reference == gcc, weights {SHA[I]}",
+            "TEST", f"io05b print {nm}", f"FASTROWS_PREFILL_CHUNK=2048 LLMVM_SIGNED_DIVMOD=1 PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/io_job.py {R}/gates/io_print_{nm}.json --npz {I} --set print --names {nm} --spec --gcc",
             14400, 6)
 if grp == "cmp_proofs":
     os.makedirs(f"{R}/proofs", exist_ok=True)

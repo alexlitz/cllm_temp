@@ -62,3 +62,24 @@ def patch():
         self.row_pos = GrowArray()
     UB.BoundedVM.reset = reset
     UB.BoundedVM._fastrows = True
+
+
+def patch_prefill(chunk):
+    """Memory-light prefill: the prompt is fed in chunks of `chunk` rows WITHOUT eviction between them,
+    so every prompt row attends to exactly the rows it attends to in a one-shot prefill (all earlier
+    prompt rows; the runner's position mask handles rows inside a chunk).  Only the score matrix size
+    changes (m x chunk x n instead of m x P x P).  Jump runs and the runner's own chunked path
+    (prefill_chunk, which evicts) are left alone."""
+    from c4_min import unbounded_qwen05b as UB
+    orig = UB.BoundedVM._prefill
+
+    def _prefill(self, prompt):
+        if self.jump or getattr(self, 'prefill_chunk', 0) or len(prompt) <= chunk:
+            return orig(self, prompt)
+        out = None
+        for s0 in range(0, len(prompt), chunk):
+            out = self.forward(prompt[s0:s0 + chunk])
+        if self.evict_on and self.bos_early:
+            self.evict()
+        return [out]
+    UB.BoundedVM._prefill = _prefill

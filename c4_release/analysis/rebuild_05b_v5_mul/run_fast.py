@@ -7,6 +7,8 @@ os.environ.setdefault('PYTHONHASHSEED', '0')
 assert os.environ['PYTHONHASHSEED'] == '0', 'run with PYTHONHASHSEED=0'
 import fastrows  # noqa: E402
 fastrows.patch()
+if os.environ.get('FASTROWS_PREFILL_CHUNK'):
+    fastrows.patch_prefill(int(os.environ['FASTROWS_PREFILL_CHUNK']))
 mod = sys.argv[1]
 sys.argv = [mod] + sys.argv[2:]
 runpy.run_module(mod, run_name='__main__')
