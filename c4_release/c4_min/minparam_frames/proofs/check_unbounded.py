@@ -76,13 +76,22 @@ def main():
     ap.add_argument("--kind", default="fp64")
     ap.add_argument("--io", default=None, choices=[None, "neural", "tool"])
     ap.add_argument("--chunk", type=int, default=1 << 18)
+    ap.add_argument("--doom", action="store_true",
+                    help="the Doom variant (FRAMES_DOOM.md) vs its bounded build; the extra "
+                         "in_wrap cells make INIDX = (P - PIN - 1) mod POS_MOD (checked in U3)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
     else:
         from c4_min.minparam_frames import fp32 as M
-    base = M.build(io=args.io)
-    spec = M.build(io=args.io, unbounded=True)
+    if args.doom:
+        args.io = "tool"
+        kw = dict(io="tool", signed_divmod=True, fetch24=True, ext_io=True)
+        base = M.build(**kw)
+        spec = M.build(unbounded=True, **kw)
+    else:
+        base = M.build(io=args.io)
+        spec = M.build(io=args.io, unbounded=True)
     dt = spec.dtype
     Mod = spec.pos_mod
     fails = []
@@ -101,7 +110,9 @@ def main():
                  all("P" not in {l for l, _ in d[0]} for d in c.q + c.k)
         else:
             ok = (c.role.startswith("distdet") and sorted(c.w) == [("P", 1.0), ("PM", -1.0)]) or \
-                 (c.role == "in_addr" and sorted(c.w) == [("P", 1.0), ("PIN", -1.0)]) or \
+                 (c.role == "in_addr" and sorted(c.w) in ([("P", 1.0), ("PIN", -1.0)],
+                                                          [("NEGX", float(Mod)), ("P", 1.0),
+                                                           ("PIN", -1.0)])) or \
                  (c.role.startswith("in_wrap") and sorted(c.w) == [("P", -1.0), ("PIN", 1.0)])
         if not ok:
             fails.append(("U1 P reader", c.name))
@@ -130,15 +141,31 @@ def main():
             for c in L:
                 out[sig(c, i, ix, strip and isinstance(c, Head) and c.role == "memory")] += 1
         return out
-    if [canon(l) for l in base.lanes] != [canon(l) for l in spec.lanes]:
+    if [canon(l) for l in base.lanes] != [canon(l) for l in spec.lanes if not
+                                          (args.doom and l == "NEGX")]:
         fails.append(("U2", "lane order"))
+    if args.doom:       # NEGX is created between existing lanes: compare by name
+        def cells(s, strip):
+            out = Counter()
+            for i, L in enumerate(s.sub):
+                for c in L:
+                    d = dict(c.__dict__)
+                    d.pop("name", None)
+                    if strip and isinstance(c, Head) and c.role == "memory":
+                        d.pop("dcap", None)
+                    s_ = json.dumps([type(c).__name__, d], sort_keys=True, default=str)
+                    out[re.sub(r'#\d+"', '#"', s_)] += 1
+            return out
     cb, cu = cells(base, True), cells(spec, True)
     extra = cu - cb
     missing = cb - cu
-    extra_roles = Counter(json.loads(k)[2]["role"] for k in extra.elements())
-    allowed = {"distdeta", "distdetb", "distdetc"}
-    if missing or set(extra_roles) - allowed:
-        fails.append(("U2 diff", dict(missing=len(missing), extra=dict(extra_roles))))
+    role_of = lambda k: json.loads(k)[-1]["role"]
+    extra_roles = Counter(role_of(k) for k in extra.elements())
+    missing_roles = Counter(role_of(k) for k in missing.elements())
+    allowed = {"distdeta", "distdetb", "distdetc"} | ({"in_wrap", "in_addr"} if args.doom else set())
+    if (missing and (not args.doom or dict(missing_roles) != {"in_addr": 1})) or \
+            set(extra_roles) - allowed:
+        fails.append(("U2 diff", dict(missing=dict(missing_roles), extra=dict(extra_roles))))
     for a, b in (("embed", "embed"), ("unembed", "unembed"), ("out_ids", "out_ids")):
         if getattr(base, a) != getattr(spec, b):
             fails.append(("U2", a))
@@ -169,7 +196,35 @@ def main():
             if not np.array_equal(D[f"D_{d}"], want):
                 fails.append(("U3 D", d, lo))
         lo = hi
-    if args.io:
+    if args.io and args.doom:
+        # INIDX = x + M*NEGX, NEGX = relu(-x) - relu(-x-1), x = P - PIN - 1: for EVERY integer
+        # x in (-M, M) (every pair P, PIN of rows mod M), in exact integer arithmetic on the
+        # real cell constants (all integers; partial sums < 2^24): INIDX == x mod M
+        wr = [u for L in spec.sub[1::2] for u in L if u.role == "in_wrap"]
+        iu = [u for L in spec.sub[1::2] for u in L if any(l == "INIDX" for l, _ in u.out)]
+        assert len(wr) == 2 and len(iu) == 1 and iu[0].kind == "lin"
+        for u in wr + iu:
+            assert all(float(w).is_integer() for _, w in u.w + u.out) and float(u.b).is_integer()
+        lo = -(Mod - 1)
+        while lo <= Mod - 1:
+            hi = min(lo + args.chunk, Mod)
+            x = np.arange(lo, hi, dtype=np.int64)
+            P = np.where(x >= 0, x + 1, 0)            # a pair with P - PIN - 1 == x
+            PIN = P - 1 - x
+            V = {"P": P, "PIN": PIN}
+            negx = 0
+            for u in wr:
+                pre = sum(int(w) * V[l] for l, w in u.w) + int(u.b)
+                bound = max(bound, int(np.abs(pre).max()))
+                negx = negx + int(u.out[0][1]) * np.maximum(pre, 0)
+            V["NEGX"] = negx
+            u = iu[0]
+            ix = sum(int(w) * V[l] for l, w in u.w) + int(u.b)
+            bound = max(bound, int(np.abs(ix).max()) + Mod)
+            if not np.array_equal(ix, np.mod(x, Mod)):
+                fails.append(("U3 INIDX wrap", lo))
+            lo = hi
+    elif args.io:
         iu = [u for L in spec.sub[1::2] for u in L if any(l == "INIDX" for l, _ in u.out)]
         if len(iu) != 1 or sorted(iu[0].w) != [("P", 1.0), ("PIN", -1.0)] or iu[0].b != -1.0:
             fails.append(("U3 INIDX form",))
@@ -246,7 +301,7 @@ def main():
                                                                dt(mem[0].rho) * dt(mem[0].dcap)),
                      U=U)
     print("U5", rep["U5"], "fails", len(fails), flush=True)
-    tag = f"{args.kind}{' io-' + args.io if args.io else ''}"
+    tag = f"{args.kind}{' io-' + args.io if args.io else ''}{' Doom variant' if args.doom else ''}"
     if fails:
         print("PROOF_RESULT: REFUTED", tag, fails[:5])
         return 1

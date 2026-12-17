@@ -38,7 +38,10 @@ from c4_min.minparam_frames.proofs import symbolic as S  # noqa: E402
 
 M = 2 ** 32
 IO_MODE = [None]
-SIGNED = [False]          # --signed: the signed-DIV/MOD build (docs/SIGNED_DIVMOD.md)
+SIGNED = [False]
+EXT = [False]             # --doom: ext_io opcodes (LSEEK FSTAT GETCHAR requests, PUTCHAR output)
+OPLIST = [list(range(40))]
+EXT_OPS = ["LSEEK", "FSTAT", "GETCHAR", "PUTCHAR"]          # --signed: the signed-DIV/MOD build (docs/SIGNED_DIVMOD.md)
 IO_OPS = ["LC", "SC", "PRTF", "READ", "OPEN", "CLOS"]
 ALL_OPS = ["LEA", "IMM", "JMP", "JSR", "BZ", "BNZ", "ENT", "ADJ", "LEV", "LI", "SI", "PSH",
            "OR", "XOR", "AND", "EQ", "NE", "LT", "GT", "LE", "GE", "SHL", "SHR", "ADD", "SUB",
@@ -105,6 +108,12 @@ def spec_step(op, R, n5=None):
         out["AX"] = z3.If(b0 >= 128, b0 + M - 256, b0)
     elif op == "SC":
         out.update(SP=(SP + 4) % M, STORE=1, MA=STK, MV=AX % 256)
+    elif op in ("LSEEK", "FSTAT", "GETCHAR"):
+        assert EXT[0] and IO_MODE[0] == "tool"
+        out["REQ"] = 1                     # registers as NOP, frame ends in TOOL_CALL
+    elif op == "PUTCHAR":
+        assert EXT[0] and IO_MODE[0] == "tool"
+        out.update(AX=STK, MA=STK % 256, PRT=1)    # output byte mem[SP] & 255; AX <- mem[SP]
     elif op in ("PRTF", "READ", "OPEN", "CLOS"):
         mode = IO_MODE[0]
         if op == "PRTF" and mode == "neural":
@@ -195,6 +204,9 @@ def main():
                     help="negative controls: wrong specifications must be refuted")
     ap.add_argument("--unbounded", action="store_true",
                     help="the unbounded build (periodic position lane, capped memory distance)")
+    ap.add_argument("--doom", action="store_true",
+                    help="the Doom variant (docs/FRAMES_DOOM.md): io=tool, signed DIV/MOD, unbounded, "
+                         "fetch24, ext_io; adds the LSEEK FSTAT GETCHAR PUTCHAR claims")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
@@ -202,14 +214,22 @@ def main():
     else:
         from c4_min.minparam_frames import fp32 as Mod
         mant, rlim = 24, Fr(2) ** 22
+    if args.doom:
+        args.io, args.signed, args.unbounded = "tool", True, True
     IO_MODE[0] = args.io
+    EXT[0] = args.doom
     SIGNED[0] = args.signed if args.claims == "auto" else args.claims == "signed"
-    spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded)
+    if args.doom:
+        spec = Mod.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+    else:
+        spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded)
+    OPLIST[0] = list(getattr(spec, "oplist", range(40)))
     print(f"build {args.kind} io={args.io} signed_divmod={args.signed} unbounded={args.unbounded} "
+          f"doom={args.doom} "
           f"fingerprint {spec.fingerprint()}", flush=True)
     fp32 = args.kind == "fp32"
     if args.io and args.ops == ",".join(ALL_OPS):
-        args.ops = ",".join(ALL_OPS + IO_OPS)
+        args.ops = ",".join(ALL_OPS + IO_OPS + (EXT_OPS if args.doom else []))
     results, fails = {}, []
     t0 = time.time()
     if args.io:
@@ -242,7 +262,7 @@ def main():
               else "PROOF_RESULT: INCONCLUSIVE", {o: results[o] for o in fails})
         return 1
     ops = [k for k in results if k not in ("byte-cells", "negative-controls", "key-cells")]
-    print(f"PROOF_RESULT: PROVEN {args.kind}{' signed-DIV/MOD build' if args.signed else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
+    print(f"PROOF_RESULT: PROVEN {args.kind}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
           + ("; negative controls refuted: " + ",".join(results["negative-controls"])
@@ -294,12 +314,12 @@ def setup(spec, fp32, op):
     for j in range(4):
         inp[f"IMM_b{j}"] = z3.ToReal(I(f"IMM_b{j}", 0, 255))
     if op is None:
-        oh = [I(f"OPC_{k}", 0, 1) for k in range(40)]
+        oh = [I(f"OPC_{k}", 0, 1) for k in OPLIST[0]]
         cons.append(sum(oh) == 1)
-        for k in range(40):
-            inp[f"OPC_{k}"] = z3.ToReal(oh[k])
+        for i_, k in enumerate(OPLIST[0]):
+            inp[f"OPC_{k}"] = z3.ToReal(oh[i_])
     else:
-        for k in range(40):
+        for k in OPLIST[0]:
             inp[f"OPC_{k}"] = z3.RealVal(1 if k == OPS[op] else 0)
     inp["VALID"] = z3.RealVal(1)
     reads = {"RD_AX": "RAX", "RD_BP": "RBP", "RD_BP4": "RBP4", "RD_SP": "RSP"}

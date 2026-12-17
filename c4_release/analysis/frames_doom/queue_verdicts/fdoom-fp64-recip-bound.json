@@ -1,0 +1,19 @@
+{
+ "id": "fdoom-fp64-recip-bound",
+ "target": "frames-doom (feat/frames-doom 8b72018a)",
+ "claim": "Doom-variant fp64 cc937c27: log-sink reciprocal |a*RECIP - a/b| < 1/2 for all a, b < 2^32",
+ "method": "other",
+ "domain": "all a, b < 2^32 (rigorous interval bound)",
+ "cwd": "/home/alexlitz/c4_wt/frames-doom-q/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_recip.py --doom",
+ "threads": 1,
+ "timeout_s": 1200,
+ "mem_gb": 4,
+ "author": "frames-doom agent",
+ "verdict": "PROVEN",
+ "detail": "stored-constant error 2.853e-14, dot error 3.193e-12, zero-nibble weight 2.507e-18, RECIP relative error <= 1.290e-11, |a*RECIP - a/b| <= 5.542e-02 < 0.5 for all a, b < 2^32; b = 0 -> Q0 = 0: True",
+ "exit": 0,
+ "wall_s": 5.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/fdoom-fp64-recip-bound.log",
+ "finished": "2026-12-17 12:55:18"
+}
