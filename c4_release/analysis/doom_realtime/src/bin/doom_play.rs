@@ -12,6 +12,16 @@
 //!                 may run at most D frames ahead of the display.  D = 0 is lock-step
 //!                 ("wait for input each tic"); --lead inf commits as soon as the draft asks
 //!                 (the deployed web page's keyboard mode).
+//!   --speculate   while batch k is not yet committed, draft AND verify ahead with the
+//!                 speculative batch "keys unchanged" (no events).  When batch k is committed
+//!                 (same rule as --lead): equal -> the speculative rounds are kept; different ->
+//!                 ROLLBACK: every verifier undoes the speculative rounds (old bytes kept at the
+//!                 claimed addresses before each speculative apply / verify), the draft restores
+//!                 its boundary snapshot (memory values read back from a verifier), and the
+//!                 rounds after the READ are drafted and verified again with the real batch.
+//!                 A speculative round is never accepted before its batch is committed equal.
+//!                 Soundness of the undo: an accepted round changes memory only at its claimed
+//!                 addresses (C3); a speculative round that FAILS verification stops the run.
 //!
 //! Measured per key event: arrival time, the batch k it went into, and the wall time at
 //! which frame k (the first frame computed after the READ of batch k) was VERIFIED.
@@ -37,15 +47,27 @@ use std::time::{Duration, Instant};
 enum Up {
     Round(Round, f64),
     NeedInput(u32),
+    RolledBack(u32, usize, usize, Vec<u32>),
     DraftEnd(Option<String>),
-    Result(usize, Res, f64),
+    /// round, dispatch epoch, result, seconds
+    Result(usize, u64, Res, f64),
     Key(u8, u8),
     Tick,
 }
+type Composed = Arc<(Vec<u32>, Vec<u8>)>;
 enum Down {
-    Verify(usize, Arc<Round>),
-    ApplyComposed(Arc<(Vec<u32>, Vec<u8>)>),
+    /// round, dispatch epoch, the round, Some(composed claim) if the round is speculative
+    /// (the verifier keeps the old bytes at the claim's addresses, to undo it)
+    Verify(usize, u64, Arc<Round>, Option<Composed>),
+    /// round r verified elsewhere (dispatch epoch; speculative -> undo kept)
+    ApplyComposed(Composed, usize, u64, bool),
     Input(u32, Vec<u8>),
+    /// undo every speculative round >= r (newest first)
+    Rollback(usize),
+    /// rounds < r are no longer speculative: drop their undo records
+    Release(usize),
+    /// the verifier's memory at these addresses (sent to the untrusted draft to restore it)
+    ReadBack(Vec<u32>, Sender<Vec<(u32, u8)>>),
 }
 
 fn arg(args: &HashMap<String, String>, k: &str, d: &str) -> String {
@@ -161,13 +183,22 @@ fn main() {
     });
 
     // ---------------- threads ----------------
+    let speculate = args.contains_key("speculate");
+    let spec_batch: Vec<u8> = vec![0xff, 0x00];
     let (up_tx, up_rx) = channel::<Up>();
     let (tok_tx, tok_rx) = sync_channel::<()>(inflight + 1);
     for _ in 0..inflight {
         tok_tx.send(()).unwrap();
     }
+    // rollbacks (new epoch, first discarded round), recorded BEFORE the verifiers are told: a
+    // queued message for round r dispatched in epoch e is skipped iff a rollback with a newer
+    // epoch discarded r (no apply, no verify, no undo record -- no memory change).  Rounds
+    // below the boundary are never skipped.
+    let rollbacks: Arc<std::sync::Mutex<Vec<(u64, usize)>>> = Arc::new(std::sync::Mutex::new(Vec::new()));
     let mut vtx: Vec<Sender<Down>> = Vec::new();
     for _w in 0..workers {
+        let rollbacks = rollbacks.clone();
+        let stale = move |r: usize, ep: u64| rollbacks.lock().unwrap().iter().any(|&(e2, b2)| e2 > ep && r >= b2);
         let (tx, rx) = channel::<Down>();
         vtx.push(tx);
         let up = up_tx.clone();
@@ -181,22 +212,53 @@ fn main() {
             let img = load_c4img(&img_b).unwrap();
             let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
             drop(img_b);
+            // undo records of speculative rounds: (round, [(address, old byte)])
+            let mut undo: Vec<(usize, Vec<(u32, u8)>)> = Vec::new();
             while let Ok(m) = rx.recv() {
                 match m {
-                    Down::Verify(r, rd) => {
+                    Down::Verify(r, ep, rd, spec) => {
+                        if stale(r, ep) {
+                            continue;
+                        }
+                        if let Some(c) = &spec {
+                            undo.push((r, c.0.iter().map(|&a| (a, v.mem.pm.get_byte(a))).collect()));
+                        }
                         let t0 = Instant::now();
                         let res = v.verify(&rd, r == 0);
-                        if up.send(Up::Result(r, res, t0.elapsed().as_secs_f64())).is_err() {
+                        if up.send(Up::Result(r, ep, res, t0.elapsed().as_secs_f64())).is_err() {
                             return;
                         }
                     }
-                    Down::ApplyComposed(c) => v.apply(&c.0, &c.1),
+                    Down::ApplyComposed(c, r, ep, spec) => {
+                        if stale(r, ep) {
+                            continue;
+                        }
+                        if spec {
+                            undo.push((r, c.0.iter().map(|&a| (a, v.mem.pm.get_byte(a))).collect()));
+                        }
+                        v.apply(&c.0, &c.1)
+                    }
                     Down::Input(kb, b) => v.add_input(kb, b),
+                    Down::Rollback(r0) => {
+                        while let Some((r, _)) = undo.last() {
+                            if *r < r0 {
+                                break;
+                            }
+                            let (_, u) = undo.pop().unwrap();
+                            for &(a, old) in u.iter().rev() {
+                                v.mem.pm.set_byte(a, old);
+                            }
+                        }
+                    }
+                    Down::Release(r1) => undo.retain(|(r, _)| *r >= r1),
+                    Down::ReadBack(addrs, reply) => {
+                        let _ = reply.send(addrs.iter().map(|&a| (a, v.mem.pm.get_byte(a))).collect());
+                    }
                 }
             }
         });
     }
-    let (in_tx, in_rx) = channel::<(u32, Vec<u8>)>();
+    let (in_tx, in_rx) = channel::<doom_rt::mirror::DraftCtl>();
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     {
         let up = up_tx.clone();
@@ -207,6 +269,7 @@ fn main() {
                 let ok = match m {
                     doom_rt::mirror::ParMsg::Round(r, fdt, _) => up.send(Up::Round(r, fdt)).is_ok(),
                     doom_rt::mirror::ParMsg::NeedInput(kb) => up.send(Up::NeedInput(kb)).is_ok(),
+                    doom_rt::mirror::ParMsg::RolledBack { k, r, discarded, addrs } => up.send(Up::RolledBack(k, r, discarded, addrs)).is_ok(),
                     doom_rt::mirror::ParMsg::End(e) => {
                         let _ = up.send(Up::DraftEnd(e));
                         false
@@ -294,6 +357,18 @@ fn main() {
     let mut frame_t: Vec<f64> = Vec::new();
     let mut verify_s = 0.0;
     let mut draft_s = 0.0;
+    // speculation: batch k -> boundary (first round after its READ; drafted steps and the
+    // chained state there), once the boundary round has arrived
+    let mut spec: BTreeMap<u32, Option<(usize, u64, Option<([f64; 4], String)>)>> = BTreeMap::new();
+    let mut epoch = 0u64;
+    let mut n_confirm = 0usize;
+    let mut n_rollback = 0usize;
+    let mut rb_rounds = 0usize; // rounds discarded (draft side, incl. never verified)
+    let mut rb_verified = 0usize; // discarded rounds whose verification had been dispatched
+    let mut stale_verify_s = 0.0f64;
+    let mut rb_log: Vec<String> = Vec::new();
+    // the lowest boundary among uncommitted speculative batches
+    let spec_floor = |spec: &BTreeMap<u32, Option<(usize, u64, Option<([f64; 4], String)>)>>| -> Option<usize> { spec.values().filter_map(|b| b.as_ref().map(|x| x.0)).min() };
     'outer: while let Ok(m) = up_rx.recv() {
         match m {
             Up::Tick => {}
@@ -302,6 +377,19 @@ fn main() {
             Up::DraftEnd(e) => {
                 draft_err = e.or(Some("draft ended".into()));
                 break 'outer;
+            }
+            Up::RolledBack(kb, r0, discarded, addrs) => {
+                // the draft is at the boundary of batch kb; give it the boundary memory (read
+                // back from verifier 0, which has already undone the speculative rounds)
+                let (rtx, rrx) = channel();
+                vtx[0].send(Down::ReadBack(addrs, rtx)).unwrap();
+                let vals = rrx.recv().unwrap();
+                in_tx.send(doom_rt::mirror::DraftCtl::Restore(Arc::new(vals))).unwrap();
+                for _ in 0..discarded {
+                    let _ = tok_tx.try_send(());
+                }
+                rb_rounds += discarded;
+                let _ = (kb, r0);
             }
             Up::Round(mut rd, dt) => {
                 draft_s += dt;
@@ -321,22 +409,45 @@ fn main() {
                 let l = rd.n;
                 prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
                 drafted += l as u64;
-                let wi = r % workers;
-                let rd = Arc::new(rd);
-                if workers > 1 {
-                    let c = Arc::new(dedup.compose(&rd.d_addr, &rd.d_val));
-                    for (i, tx) in vtx.iter().enumerate() {
-                        if i != wi {
-                            tx.send(Down::ApplyComposed(c.clone())).unwrap();
+                // a round that ends at the READ of a speculative batch: its boundary
+                if let Some(kb) = rd.need_input {
+                    if let Some(b) = spec.get_mut(&kb) {
+                        if b.is_none() {
+                            *b = Some((r + 1, drafted, prev_end.clone()));
                         }
                     }
                 }
-                vtx[wi].send(Down::Verify(r, rd)).unwrap();
+                let is_spec = spec_floor(&spec).map_or(false, |f| r >= f);
+                let wi = r % workers;
+                let rd = Arc::new(rd);
+                let c = Arc::new(dedup.compose(&rd.d_addr, &rd.d_val));
+                if workers > 1 {
+                    for (i, tx) in vtx.iter().enumerate() {
+                        if i != wi {
+                            tx.send(Down::ApplyComposed(c.clone(), r, epoch, is_spec)).unwrap();
+                        }
+                    }
+                }
+                vtx[wi].send(Down::Verify(r, epoch, rd, if is_spec { Some(c) } else { None })).unwrap();
             }
-            Up::Result(r, res, dt) => {
+            Up::Result(r, ep, res, dt) => {
                 verify_s += dt;
+                if ep != epoch && r >= consume_r {
+                    // a discarded speculative round; a failure here may have left the lane's
+                    // writes in that verifier's memory, so it stops the run
+                    stale_verify_s += dt;
+                    if res.why.is_some() || res.prefix < res.n {
+                        rejected = Some(format!("{{\"round\":{r},\"acceptedSteps\":{accepted},\"check\":\"discarded speculative round failed\"}}"));
+                        break 'outer;
+                    }
+                    continue;
+                }
                 results.insert(r, res);
-                while let Some(res) = results.remove(&consume_r) {
+                loop {
+                    if spec_floor(&spec).map_or(false, |f| consume_r >= f) {
+                        break; // speculative: held until its batch is committed equal
+                    }
+                    let Some(res) = results.remove(&consume_r) else { break };
                     accepted += res.prefix as u64;
                     for chunk in &res.stdout {
                         let before = scanner.frames.len();
@@ -370,35 +481,111 @@ fn main() {
                 }
             }
         }
-        // commit decision (trusted): batch kb once frames 0..kb-1-D are verified
+        let shown = scanner.frames.len() as i64;
+        let lead_ok = |kb: u32| match lead {
+            None => true,
+            Some(d) => shown >= kb as i64 - d as i64,
+        };
+        let take_batch = |kb: u32, pending_keys: &mut Vec<(f64, u8, u8)>, ev_log: &mut Vec<(f64, u8, u8, u32)>| -> Vec<u8> {
+            if script {
+                return batch_for_frame(kb);
+            }
+            let mut b = Vec::new();
+            for &(ta, ty, kc) in pending_keys.iter() {
+                b.push(ty);
+                b.push(kc);
+                ev_log.push((ta, ty, kc, kb));
+            }
+            pending_keys.clear();
+            b.extend_from_slice(&[0xff, 0x00]);
+            b
+        };
+        // the draft waits for batch kb: commit it (lead rule), or speculate "keys unchanged"
         if let Some((kb, since)) = need {
-            let shown = scanner.frames.len() as i64;
-            let ok = match lead {
-                None => true,
-                Some(d) => shown >= kb as i64 - d as i64,
-            };
-            if ok {
+            if lead_ok(kb) {
                 let t = now();
-                let b: Vec<u8> = if script {
-                    batch_for_frame(kb)
-                } else {
-                    let mut b = Vec::new();
-                    for &(ta, ty, kc) in &pending_keys {
-                        b.push(ty);
-                        b.push(kc);
-                        ev_log.push((ta, ty, kc, kb));
-                    }
-                    b.extend_from_slice(&[0xff, 0x00]);
-                    b
-                };
-                committed.insert(kb, (t, pending_keys.len(), kb as i64 - shown));
-                pending_keys.clear();
+                let nev = pending_keys.len();
+                let b = take_batch(kb, &mut pending_keys, &mut ev_log);
+                committed.insert(kb, (t, nev, kb as i64 - shown));
                 for tx in &vtx {
                     tx.send(Down::Input(kb, b.clone())).unwrap();
                 }
-                in_tx.send((kb, b)).unwrap();
+                in_tx.send(doom_rt::mirror::DraftCtl::Input(kb, b, false)).unwrap();
                 stall_s += t - since;
                 need = None;
+            } else if speculate {
+                spec.insert(kb, None);
+                for tx in &vtx {
+                    tx.send(Down::Input(kb, spec_batch.clone())).unwrap();
+                }
+                in_tx.send(doom_rt::mirror::DraftCtl::Input(kb, spec_batch.clone(), true)).unwrap();
+                need = None;
+            }
+        }
+        // commit the oldest speculative batch once the lead rule allows and every round
+        // before its boundary is accepted
+        if let Some((&kb, &Some((bnd, drafted_b, ref pe_b)))) = spec.iter().next() {
+            if lead_ok(kb) && consume_r >= bnd {
+                let t = now();
+                let nev = pending_keys.len();
+                let b = take_batch(kb, &mut pending_keys, &mut ev_log);
+                committed.insert(kb, (t, nev, kb as i64 - shown));
+                if b == spec_batch {
+                    n_confirm += 1;
+                    spec.remove(&kb);
+                    in_tx.send(doom_rt::mirror::DraftCtl::Confirm(kb)).unwrap();
+                    let rel = spec_floor(&spec).unwrap_or(next_r);
+                    for tx in &vtx {
+                        tx.send(Down::Release(rel)).unwrap();
+                    }
+                } else {
+                    // ROLLBACK to the boundary of kb
+                    n_rollback += 1;
+                    rb_verified += next_r - bnd;
+                    rb_log.push(format!("{{\"k\":{kb},\"t\":{t:.4},\"boundaryRound\":{bnd},\"roundsDispatched\":{}}}", next_r - bnd));
+                    let pe_b = pe_b.clone();
+                    spec.clear(); // every later speculative batch is after this boundary
+                    epoch += 1;
+                    rollbacks.lock().unwrap().push((epoch, bnd));
+                    for tx in &vtx {
+                        tx.send(Down::Rollback(bnd)).unwrap();
+                        tx.send(Down::Input(kb, b.clone())).unwrap();
+                        tx.send(Down::Release(bnd)).unwrap();
+                    }
+                    results.retain(|&r2, _| r2 < bnd);
+                    next_r = bnd;
+                    drafted = drafted_b;
+                    prev_end = pe_b;
+                    need = None;
+                    in_tx.send(doom_rt::mirror::DraftCtl::Rollback(kb, b)).unwrap();
+                }
+                // held results may now be consumable
+                loop {
+                    if spec_floor(&spec).map_or(false, |f| consume_r >= f) {
+                        break;
+                    }
+                    let Some(res) = results.remove(&consume_r) else { break };
+                    accepted += res.prefix as u64;
+                    for chunk in &res.stdout {
+                        let before = scanner.frames.len();
+                        scanner.scan(chunk, accepted, now());
+                        for f in &scanner.frames[before..] {
+                            frame_t.push(f.wall_s);
+                        }
+                    }
+                    if res.why.is_some() || res.prefix < res.n {
+                        rejected = Some(match res.why {
+                            Some(w) => format!("{{\"round\":{},\"acceptedSteps\":{},\"check\":{},\"seg\":{},\"step\":{}}}", consume_r, accepted, jstr(&w.check), w.seg, w.step),
+                            None => format!("{{\"round\":{consume_r},\"acceptedSteps\":{accepted},\"check\":\"short\"}}"),
+                        });
+                        break 'outer;
+                    }
+                    consume_r += 1;
+                    let _ = tok_tx.try_send(());
+                    if scanner.frames.len() >= max_frames {
+                        break 'outer;
+                    }
+                }
             }
         }
     }
@@ -421,14 +608,15 @@ fn main() {
     let eq = frames.iter().filter(|f| want.get(&f.k).map(|w| Some(w.as_str()) == f.sha256.as_deref()).unwrap_or(false)).count();
     let with = frames.iter().filter(|f| want.contains_key(&f.k)).count();
     let st = par_stats.lock().unwrap().clone();
+    let nanj = |x: f64| if x.is_finite() { format!("{x:.4}") } else { "null".into() };
     let out = format!(
-        "{{\"what\":\"doom_play: E1M1 with live key events, checkpoint-parallel untrusted draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"events\":{},\"lead\":{},\"workers\":{},\"expanders\":{},\"K\":{},\"S\":{},\"inflight\":{},\"tamper\":{},\"drafted\":{},\"acceptedSteps\":{},\"rejected\":{},\"draftError\":{},\"frames\":{},\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"framePeriodS\":{{\"p50\":{:.4},\"p90\":{:.4},\"max\":{:.4}}},\"firstFrameS\":{},\"keyEvents\":{},\"latencyS\":{{\"n\":{},\"min\":{:.4},\"p50\":{:.4},\"p90\":{:.4},\"p99\":{:.4},\"max\":{:.4},\"mean\":{:.4}}},\"commitLeadFrames\":{{\"p50\":{},\"max\":{}}},\"draftStallS\":{:.3},\"wallS\":{:.3},\"acceptedStepsPerS\":{:.0},\"verifyBusyS\":{:.3},\"draftBusyS\":{:.3},\"mirror\":{{\"fastBusyS\":{:.3},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3}}},\"frameWallS\":[{}],\"eventLog\":[{}],\"loadavg\":{}}}",
-        jstr(&events_s), lead.map(|d| d.to_string()).unwrap_or("\"inf\"".into()), workers, expanders, k, s, inflight, args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), drafted, accepted,
+        "{{\"what\":\"doom_play: E1M1 with live key events, checkpoint-parallel untrusted draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"events\":{},\"lead\":{},\"speculate\":{},\"workers\":{},\"expanders\":{},\"K\":{},\"S\":{},\"inflight\":{},\"tamper\":{},\"drafted\":{},\"acceptedSteps\":{},\"rejected\":{},\"draftError\":{},\"frames\":{},\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"framePeriodS\":{{\"p50\":{},\"p90\":{},\"max\":{}}},\"firstFrameS\":{},\"keyEvents\":{},\"latencyS\":{{\"n\":{},\"min\":{},\"p50\":{},\"p90\":{},\"p99\":{},\"max\":{},\"mean\":{}}},\"commitLeadFrames\":{{\"p50\":{},\"max\":{}}},\"draftStallS\":{:.3},\"speculation\":{{\"confirmed\":{},\"rolledBack\":{},\"roundsDiscardedDraft\":{},\"roundsDiscardedDispatched\":{},\"discardedVerifyS\":{:.3},\"rollbacks\":[{}]}},\"wallS\":{:.3},\"acceptedStepsPerS\":{:.0},\"verifyBusyS\":{:.3},\"draftBusyS\":{:.3},\"mirror\":{{\"fastBusyS\":{:.3},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3}}},\"frameWallS\":[{}],\"eventLog\":[{}],\"loadavg\":{}}}",
+        jstr(&events_s), lead.map(|d| d.to_string()).unwrap_or("\"inf\"".into()), speculate, workers, expanders, k, s, inflight, args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), drafted, accepted,
         rejected.clone().unwrap_or("null".into()), draft_err.as_deref().map(jstr).unwrap_or("null".into()), frames.len(), eq, with,
-        fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()), pct(&periods, 50.0), pct(&periods, 90.0), pct(&periods, 100.0),
+        fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()), nanj(pct(&periods, 50.0)), nanj(pct(&periods, 90.0)), nanj(pct(&periods, 100.0)),
         frames.first().map(|f| format!("{:.3}", f.wall_s)).unwrap_or("null".into()), ev_log.len(),
-        lat.len(), pct(&lat, 0.0), pct(&lat, 50.0), pct(&lat, 90.0), pct(&lat, 99.0), pct(&lat, 100.0), if lat.is_empty() { f64::NAN } else { lat.iter().sum::<f64>() / lat.len() as f64 },
-        pct(&leads, 50.0), pct(&leads, 100.0), stall_s, wall, accepted as f64 / wall, verify_s, draft_s, st.fast_busy_s, st.expand_busy_s, st.apply_busy_s,
+        lat.len(), nanj(pct(&lat, 0.0)), nanj(pct(&lat, 50.0)), nanj(pct(&lat, 90.0)), nanj(pct(&lat, 99.0)), nanj(pct(&lat, 100.0)), nanj(if lat.is_empty() { f64::NAN } else { lat.iter().sum::<f64>() / lat.len() as f64 }),
+        nanj(pct(&leads, 50.0)), nanj(pct(&leads, 100.0)), stall_s, n_confirm, n_rollback, rb_rounds, rb_verified, stale_verify_s, rb_log.join(","), wall, accepted as f64 / wall, verify_s, draft_s, st.fast_busy_s, st.expand_busy_s, st.apply_busy_s,
         frame_t.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(","), ev_json.join(","), jstr(&loadavg())
     );
     println!("{out}");

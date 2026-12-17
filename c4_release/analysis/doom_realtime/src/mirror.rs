@@ -489,7 +489,25 @@ pub enum ParMsg {
     /// keys mode: the fast pass waits for input batch k (sent as soon as it happens, not in
     /// round order)
     NeedInput(u32),
+    /// keys mode: the draft rolled back to the boundary before the READ of batch k (first
+    /// round r); it discarded `discarded` rounds it had produced; it now waits for
+    /// DraftCtl::Restore with the boundary memory values at `addrs` (every address the fast
+    /// pass wrote since the boundary)
+    RolledBack { k: u32, r: usize, discarded: usize, addrs: Vec<u32> },
     End(Option<String>),
+}
+
+/// keys mode: control messages to the parallel draft (untrusted side)
+pub enum DraftCtl {
+    /// input batch k; `spec`: a speculative batch that may later be replaced (the draft keeps
+    /// a snapshot of its state at the boundary)
+    Input(u32, Vec<u8>, bool),
+    /// the speculative batch k was committed unchanged: drop its snapshot
+    Confirm(u32),
+    /// batch k is `bytes`, not the speculated one: roll back to the boundary
+    Rollback(u32, Vec<u8>),
+    /// boundary memory values for the addresses of ParMsg::RolledBack
+    Restore(Arc<Vec<(u32, u8)>>),
 }
 
 pub struct ParCfg {
@@ -502,7 +520,7 @@ pub struct ParCfg {
     pub self_check: bool,
     /// keys mode: committed input batches (k, bytes); the fast pass waits at a READ whose
     /// batch is not yet committed and forwards each batch to the expanders
-    pub inputs: Option<Receiver<(u32, Vec<u8>)>>,
+    pub inputs: Option<Receiver<DraftCtl>>,
     /// negative controls inside the untrusted draft (the checkpoint lies; the verifier must
     /// reject): "ckreg@R" (round R's checkpoint start SP ^= 0x100), "ckmem@R" (every value of
     /// round R's checkpoint store set ^= 1, as the other expanders apply it)
@@ -535,16 +553,26 @@ pub fn set_affinity(cpus: &[usize]) -> bool {
 }
 
 enum ExMsg {
-    Own(Arc<Checkpoint>),
+    Own(Arc<Checkpoint>, u64),
     Other(Arc<Checkpoint>),
     Input(u32, Vec<u8>),
+    Restore(Arc<Vec<(u32, u8)>>),
 }
 enum RoMsg {
     Need(u32),
     /// the fast pass finished round r (busy seconds; last round?) or failed at round r
     Fast(usize, Result<(f64, bool), String>),
-    /// an expander finished round r (expander seconds)
-    Expanded(usize, Result<(Round, f64), String>),
+    /// an expander finished round r in draft epoch e (expander seconds)
+    Expanded(usize, u64, Result<(Round, f64), String>),
+    Rollback { k: u32, r: usize, epoch: u64, discarded: usize, addrs: Vec<u32> },
+}
+
+struct Snap {
+    r: usize,
+    regs: [u32; 4],
+    halted: bool,
+    io: DoomIO,
+    done: u64,
 }
 
 /// Spawn the checkpoint-parallel draft.  `tokens`: one per round (flow control, as the
@@ -591,12 +619,17 @@ pub fn spawn(
                             m.insert(k, b);
                         }
                     }
+                    ExMsg::Restore(vals) => {
+                        for &(a, v) in vals.iter() {
+                            x.d.mem.set_byte(a, v);
+                        }
+                    }
                     ExMsg::Other(cp) => {
                         let t0 = Instant::now();
                         x.apply(&cp);
                         stats.lock().unwrap().apply_busy_s += t0.elapsed().as_secs_f64();
                     }
-                    ExMsg::Own(cp) => {
+                    ExMsg::Own(cp, epoch) => {
                         let t0 = Instant::now();
                         let mut r = x.expand(&cp);
                         if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
@@ -612,7 +645,7 @@ pub fn spawn(
                         }
                         let dt = t0.elapsed().as_secs_f64();
                         stats.lock().unwrap().expand_busy_s += dt;
-                        if ro.send(RoMsg::Expanded(cp.r, r.map(|rd| (rd, dt)))).is_err() {
+                        if ro.send(RoMsg::Expanded(cp.r, epoch, r.map(|rd| (rd, dt)))).is_err() {
                             return;
                         }
                     }
@@ -640,32 +673,114 @@ pub fn spawn(
             let mut r = 0usize;
             let mut have_token = false;
             let mut sh = (0usize, 0usize);
-            loop {
-                if !have_token {
-                    if tokens.recv().is_err() {
-                        return;
-                    }
-                    sh = shape();
-                }
-                have_token = false;
-                let (ns, k) = sh;
-                let t0 = Instant::now();
-                match fp.run_round(r, ns, k, max_steps - done) {
-                    Ok(cp) if cp.n == 0 && cp.need_input.is_some() && inputs.is_some() => {
-                        // keys mode: wait for the batch, hand it to the expanders, retry
-                        let want = cp.need_input.unwrap();
-                        if ro.send(RoMsg::Need(want)).is_err() {
-                            return;
-                        }
-                        loop {
-                            let Ok((kb, b)) = inputs.as_ref().unwrap().recv() else { return };
+            let mut epoch = 0u64;
+            let mut snaps: BTreeMap<u32, Snap> = BTreeMap::new();
+            let mut hist: std::collections::VecDeque<(usize, Arc<Checkpoint>)> = std::collections::VecDeque::new();
+            // one control message; Err(()) = stop.  Ok(true) = state rolled back.
+            macro_rules! handle {
+                ($m:expr) => {{
+                    let mut rolled = false;
+                    match $m {
+                        DraftCtl::Input(kb, b, spec) => {
                             for tx in &ex_tx {
                                 let _ = tx.send(ExMsg::Input(kb, b.clone()));
                             }
                             if let InputLog::Keys(m) = &mut fp.log {
                                 m.insert(kb, b);
                             }
-                            if kb == want {
+                            if spec {
+                                snaps.insert(kb, Snap { r, regs: [fp.pc, fp.ax, fp.sp, fp.bp], halted: fp.halted, io: fp.io.clone(), done });
+                            }
+                        }
+                        DraftCtl::Confirm(kb) => {
+                            snaps.remove(&kb);
+                            let lo = snaps.values().map(|s| s.r).min();
+                            while let Some((hr, _)) = hist.front() {
+                                if lo.map_or(true, |lo| *hr < lo) {
+                                    hist.pop_front();
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                        DraftCtl::Rollback(kb, b) => {
+                            let Some(sn) = snaps.remove(&kb) else { return };
+                            let mut addrs: Vec<u32> = hist.iter().filter(|(hr, _)| *hr >= sn.r).flat_map(|(_, c)| c.d_addr.iter().copied()).collect();
+                            addrs.sort_unstable();
+                            addrs.dedup();
+                            epoch += 1;
+                            let discarded = r - sn.r;
+                            if ro.send(RoMsg::Rollback { k: kb, r: sn.r, epoch, discarded, addrs }).is_err() {
+                                return;
+                            }
+                            // wait for the boundary values
+                            let vals = loop {
+                                match inputs.as_ref().unwrap().recv() {
+                                    Ok(DraftCtl::Restore(v)) => break v,
+                                    Ok(_) => {}
+                                    Err(_) => return,
+                                }
+                            };
+                            for &(a, v) in vals.iter() {
+                                fp.mem.set_byte(a, v);
+                            }
+                            [fp.pc, fp.ax, fp.sp, fp.bp] = sn.regs;
+                            fp.halted = sn.halted;
+                            fp.io = sn.io;
+                            if let InputLog::Keys(m) = &mut fp.log {
+                                m.insert(kb, b.clone());
+                            }
+                            snaps.retain(|&k2, _| k2 < kb);
+                            hist.retain(|(hr, _)| *hr < sn.r);
+                            r = sn.r;
+                            done = sn.done;
+                            for tx in &ex_tx {
+                                let _ = tx.send(ExMsg::Restore(vals.clone()));
+                                let _ = tx.send(ExMsg::Input(kb, b.clone()));
+                            }
+                            rolled = true;
+                        }
+                        DraftCtl::Restore(_) => {}
+                    }
+                    rolled
+                }};
+            }
+            loop {
+                if !have_token {
+                    loop {
+                        match tokens.recv_timeout(std::time::Duration::from_millis(1)) {
+                            Ok(()) => break,
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                            Err(_) => return,
+                        }
+                        if let Some(ctl) = inputs.as_ref() {
+                            while let Ok(m) = ctl.try_recv() {
+                                handle!(m);
+                            }
+                        }
+                    }
+                    sh = shape();
+                }
+                have_token = false;
+                if let Some(ctl) = inputs.as_ref() {
+                    while let Ok(m) = ctl.try_recv() {
+                        handle!(m);
+                    }
+                }
+                let (ns, k) = sh;
+                let t0 = Instant::now();
+                match fp.run_round(r, ns, k, max_steps - done) {
+                    Ok(cp) if cp.n == 0 && cp.need_input.is_some() && inputs.is_some() => {
+                        // keys mode: wait for the batch (or a rollback), then retry
+                        let want = cp.need_input.unwrap();
+                        if ro.send(RoMsg::Need(want)).is_err() {
+                            return;
+                        }
+                        loop {
+                            let Ok(m) = inputs.as_ref().unwrap().recv() else { return };
+                            let rolled = handle!(m);
+                            let have = matches!(&fp.log, InputLog::Keys(m) if m.contains_key(&want));
+                            if rolled || have {
                                 break;
                             }
                         }
@@ -695,9 +810,12 @@ pub fn spawn(
                         }
                         let end = (cp.n == 0 && cp.need_input.is_none()) || cp.halted || done >= max_steps || (cp.need_input.is_some() && inputs.is_none());
                         let cp = Arc::new(cp);
+                        if !snaps.is_empty() {
+                            hist.push_back((r, cp.clone()));
+                        }
                         let owner = r % ex_tx.len();
                         for (j, tx) in ex_tx.iter().enumerate() {
-                            let m = if j == owner { ExMsg::Own(cp.clone()) } else { ExMsg::Other(cp.clone()) };
+                            let m = if j == owner { ExMsg::Own(cp.clone(), epoch) } else { ExMsg::Other(cp.clone()) };
                             if tx.send(m).is_err() {
                                 return;
                             }
@@ -725,6 +843,9 @@ pub fn spawn(
         let mut fast_dt: BTreeMap<usize, f64> = BTreeMap::new();
         let mut next = 0usize;
         let mut end_at: Option<(usize, Option<String>)> = None;
+        // rollbacks (epoch, first discarded round): a result of epoch e for round r is stale
+        // if a later-epoch rollback discarded r
+        let mut rbs: Vec<(u64, usize)> = Vec::new();
         loop {
             while let Some(x) = pend.remove(&next) {
                 match x {
@@ -753,8 +874,20 @@ pub fn spawn(
                         return;
                     }
                 }
-                Ok(RoMsg::Expanded(r, x)) => {
-                    pend.insert(r, x);
+                Ok(RoMsg::Rollback { k, r, epoch, discarded, addrs }) => {
+                    rbs.push((epoch, r));
+                    pend.retain(|&r2, _| r2 < r);
+                    fast_dt.retain(|&r2, _| r2 < r);
+                    next = next.min(r);
+                    if out_tx.send(ParMsg::RolledBack { k, r, discarded, addrs }).is_err() {
+                        return;
+                    }
+                }
+                Ok(RoMsg::Expanded(r, e, x)) => {
+                    let stale = rbs.iter().any(|&(e2, r2)| e2 > e && r >= r2);
+                    if !stale {
+                        pend.insert(r, x);
+                    }
                 }
                 Ok(RoMsg::Fast(r, Ok((dt, end)))) => {
                     fast_dt.insert(r, dt);

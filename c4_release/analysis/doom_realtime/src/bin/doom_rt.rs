@@ -277,9 +277,10 @@ fn main() {
     }
     if args.contains_key("draft-only") && mirror_mode {
         // the whole checkpoint-parallel draft (fast pass + expanders), nothing verified
-        let (tok_tx, tok_rx) = sync_channel::<()>(1 << 20);
-        for _ in 0..(1 << 20) {
-            if tok_tx.try_send(()).is_err() { break; }
+        // bounded window (each expanded round holds 16 bytes per step until consumed)
+        let (tok_tx, tok_rx) = sync_channel::<()>(inflight + 1);
+        for _ in 0..inflight {
+            tok_tx.send(()).unwrap();
         }
         let stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
         let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check, inputs: None, ckpt_tamper: args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) }), expander_check: !args.contains_key("no-expander-check") };
@@ -295,6 +296,7 @@ fn main() {
         while let Ok(m) = rx.recv() {
             match m {
                 doom_rt::mirror::ParMsg::Round(r, _, _) => {
+                    let _ = tok_tx.try_send(());
                     total += r.n as u64;
                     if args.contains_key("hash-states") {
                         sh.update(unsafe { std::slice::from_raw_parts(r.states.as_ptr() as *const u8, 4 * r.states.len()) });
@@ -309,7 +311,7 @@ fn main() {
                     if sc.frames.len() >= max_frames || total >= max_steps { break; }
                 }
                 doom_rt::mirror::ParMsg::End(e) => { err = e; break; }
-                doom_rt::mirror::ParMsg::NeedInput(_) => {}
+                doom_rt::mirror::ParMsg::NeedInput(_) | doom_rt::mirror::ParMsg::RolledBack { .. } => {}
             }
         }
         let dt = t0.elapsed().as_secs_f64();
@@ -426,7 +428,7 @@ fn main() {
                         let _ = up.send(Up::DraftEnd(e));
                         return;
                     }
-                    doom_rt::mirror::ParMsg::NeedInput(_) => {}
+                    doom_rt::mirror::ParMsg::NeedInput(_) | doom_rt::mirror::ParMsg::RolledBack { .. } => {}
                 }
             }
         });

@@ -433,7 +433,7 @@ fn main() {
                         let _ = up.send(Up::DraftEnd(e));
                         return;
                     }
-                    doom_rt::mirror::ParMsg::NeedInput(_) => {}
+                    doom_rt::mirror::ParMsg::NeedInput(_) | doom_rt::mirror::ParMsg::RolledBack { .. } => {}
                 }
             }
         });
