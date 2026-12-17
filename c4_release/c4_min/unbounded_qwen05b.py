@@ -223,7 +223,10 @@ class BoundedVM:
             ins = self.code[pc]
             s0 = self._frame_row0(f)
             sp = sum((self.tokens[s0 + self.A.OFF['SP'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
-            self.append_input(self.tool_runner.handle(ins.op, ins.imm, sp, self.tmem))
+            kw = {}
+            if getattr(self.tool_runner, 'wants_bp', False):
+                kw['bp'] = sum((self.tokens[s0 + self.A.OFF['BP'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
+            self.append_input(self.tool_runner.handle(ins.op, ins.imm, sp, self.tmem, **kw))
         else:
             self.append_input(self.blocks.pop(0) if self.blocks else [io.T_IEOF])
         self.requests = getattr(self, 'requests', 0) + 1
@@ -660,6 +663,10 @@ class BoundedVM:
                 j += 1
             self.truncate(t + j + 1)
             out.extend(ys[:j + 1])
+            if getattr(self, 'stop_on_diverge', False) and len(out) <= len(draft) and out[-1] != draft[len(out) - 1]:
+                for r in range(t, t + j + 1):
+                    self._after_row(r, log_every)
+                break
             for r in range(t, t + j + 1):
                 self._after_row(r, log_every)
         return out[:max_new]
