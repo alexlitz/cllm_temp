@@ -709,3 +709,42 @@ larger than 65,536 instructions is paged.
 multi-token forward. That made the runner quadratic in run length. It is now a growable int64 array.
 Long-input throughput went from ~140 to ~1,100 tok/s on GPU 0; Doom on CPU runs at ~330 tok/s.
 
+### 12.6 Doom boot on v5 (tool mode, code paging, relative deliveries)
+
+**Setup** (`c4_min/run_v5_doom.py`).
+* **Program.** The 0.5B Doom image (`doom_image_05b`: translated Doom + start stub + initial-memory section,
+  880,217 instructions).
+* **Syscalls.** Its 86 syscall sites are linked to 13 appended stubs. Each stub issues one tool request:
+  carrier op OPEN, imm = kind << 8 | argc. It reads the result word (and, for READ and FSTAT, the data)
+  back from the delivery.
+  * READ is chunked by ≤ 1,016 bytes per delivery. It loops while it gets full chunks, and copies words,
+    then bytes.
+  * The host (`DoomHost`) is DoomIO's service set: open/read/close/lseek/fstat/printf/putchar/getchar,
+    with DoomIO's printf formatter copied verbatim. It reads arguments from the memory the model's own
+    tokens wrote.
+  * The reference is `io05b_oracle` in tool mode with relative deliveries and its own DoomHost.
+* **DIV/MOD.** The reference uses Doom's semantics (unsigned c4vm32 DIV/MOD); the v5i-tool weights are
+  signed. They agree whenever both operands are < 2^31, and a mismatch would show up as a divergence.
+* **Run.** Every emitted token is compared with the reference. Speculation is on (draft = the reference
+  stream). The run stops at the first divergence and checkpoints every 20 minutes.
+
+**Reference facts (measured, `--ref-only`).**
+* The first syscall is at step 728,686: the OPEN of `./doom1.wad`, after probes of six other WAD names.
+* Stdout so far: "DOOM Shareware Startup v1.10 / V_Init: allocate screens."
+* By step 800,000 there are 10 tool calls; the live set is 29,222 non-zero words.
+* So the first WAD read lies at ~25.5M positions. That is past 2^24, and the no-rebase run is capped at
+  ~463k steps.
+
+**Rebasing (opt-in, labelled).** "rebase: host re-rotates cached keys; pending owner ruling".
+`--rebase-above 16,000,000 --rebase-to 600,000`. Pages and deliveries are placed at the current origin. The
+no-rebase control is the same run up to its first rebase: until then the computation is identical.
+
+**Runs.** Each failure below was a host bug found by the per-token comparison and then fixed.
+
+| run | result |
+|---|---|
+| 1 | diverged at frame 19,844 (first replacement of a code slot). The page was loaded at frame END, and the tail rule kept the replaced entry, so the slot had two entries |
+| 2 | (pre-evicting replaced entries) same frame 19,844. The fetch of code[PC(f)] happens inside frame f, right after its PC bytes, so the page must be loaded at offset 4, not at frame END |
+| 3 | (mid-frame loading) diverged at frame 17,701, offset 6. The eviction tail was measured from the last row, which was the page, so the page rows lingered in the FIXED groups. Fixed: the tail is measured from the newest generated row |
+| 4 | running (see the end of this section) |
+
