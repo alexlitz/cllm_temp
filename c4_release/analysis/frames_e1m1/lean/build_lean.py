@@ -38,6 +38,18 @@ sys.path.insert(0, str(REPO / "analysis" / "browser_doom"))
 
 PATCHES = {}
 
+# fix0: the committed run reads that uninitialised `i` as 0 (measured: the original image on the
+# frame reference reads mem[BP-48] == 0 at step 179,120,313, so every card is given and the status
+# bar shows the keys); fix0 makes that explicit (i = 0 always), keeping the committed frames on any
+# stack layout.  (`fix`, Doom's original deathmatch-only loop, gives NO cards: frame 0 differs from
+# the committed one in 141 status-bar pixels -- not usable against the committed hashes.)
+PATCHES["fix0"] = [(
+    """    if (deathmatch)
+	i=0;
+    while (i<6) {""",
+    """    i=0;
+    while (i<6) {""")]
+
 PATCHES["fix"] = [(
     """    if (deathmatch)
 	i=0;

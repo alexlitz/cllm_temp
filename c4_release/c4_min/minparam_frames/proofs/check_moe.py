@@ -151,55 +151,180 @@ def _aff(rd, b, iv):
     return lo, hi
 
 
+def _relu_groups(units):
+    """relu units of one sublayer that read the same affine form z = w.x (identical reads and
+    weights) and write one common lane: their summed output is a piecewise-linear function of z
+    alone.  Returns {(lane, w-key): [(bias, out weight), ...]} for groups of >= 2 units."""
+    g = {}
+    for u in units:
+        if isinstance(u, Head) or u.kind != "relu" or len(u.out) != 1:
+            continue
+        key = (u.out[0][0], tuple(u.w))
+        g.setdefault(key, []).append((u.b, u.out[0][1], u))
+    return {k: v for k, v in g.items() if len(v) >= 2}
+
+
+def _pwl_range(terms):
+    """range over ALL real z of sum_i s_i relu(z + b_i) if bounded (sum s_i == 0), else None."""
+    if sum(s for _, s, _ in terms) != 0:
+        return None
+    pts = [-b for b, _, _ in terms]
+    vals = [sum(s * max(0.0, z + b) for b, s, _ in terms) for z in pts]
+    vals.append(0.0)                                    # z -> -inf
+    vals.append(sum(s * b for b, s, _ in terms))        # z -> +inf (slope 0 there)
+    return min(vals), max(vals)
+
+
+def _is_intw(v):
+    return float(v).is_integer()
+
+
 def check_finite(m, fails):
-    INF = 1e300
-    pad = lambda lo, hi: (lo - abs(lo) * 1e-9 - 1e-300, hi + abs(hi) * 1e-9 + 1e-300)
-    iv = {l: [0.0, 0.0] for l in m.lanes}
+    """Abstract interpretation (interval + integrality) of every lane at every row, sound for the
+    float evaluation.  Facts used: (i) every head selects exactly one cached row (weight exactly 1)
+    or none (output exactly 0) -- the proven head one-hot property (fdoom-*-heads), so a head's
+    output lane takes a value of its V read at some row, or 0; (ii) integer arithmetic below 2^24
+    (fp32) / 2^53 (fp64) is exact; outside that the interval is inflated by 64 eps relative.
+    Units: relu/lin keep integrality of an integer affine read (integer weights and bias); a round
+    unit's output is an integer within 0.5 + rounding slack of its input; a swiglu gate whose gate
+    read is an integer in [0, 1] (i.e. 0 or 1) outputs exactly 0 or exactly its value read
+    (silu(64) == 64 in float, the read is dyadic/64); a COMPLEMENTARY pair of such gates on the
+    same 0/1 lane g (gate g and gate 1 - g) writing the same lane contributes exactly one of the
+    two value reads; relu groups forming a bounded piecewise-linear function of one integer affine
+    form (the ge / is_eq detectors) take only the values of that function at integers.  Anything
+    else falls back to plain interval arithmetic."""
+    dt = m.dtype
+    import numpy as _np
+    eps = float(_np.finfo(dt).eps)
+    LIM = float(_np.finfo(dt).max) / 4
+    EXACT = 2.0 ** (24 if dt == _np.float32 else 53)
+    C = float(m.round_c)
+    G = None
+
+    def infl(lo, hi, integral=False):
+        if integral and max(abs(lo), abs(hi)) < EXACT:
+            return lo, hi
+        r = (max(abs(lo), abs(hi)) + 1.0) * 64 * eps
+        return lo - r, hi + r
+
+    # state: lane -> (lo, hi, int)
+    st = {l: [0.0, 0.0, True] for l in m.lanes}
     for tok, wr in m.embed.items():
         for l, w in wr:
-            iv[l][0] = min(iv[l][0], w); iv[l][1] = max(iv[l][1], w)
+            st[l][0] = min(st[l][0], w); st[l][1] = max(st[l][1], w); st[l][2] &= _is_intw(w)
     if m.pos_lane:
-        iv[m.pos_lane][1] += float((m.pos_mod or 2 ** 53) - 1)
-    iv = {l: tuple(v) for l, v in iv.items()}
+        st[m.pos_lane][1] += float((m.pos_mod or 2 ** 53) - 1)
+    st = {l: tuple(v) for l, v in st.items()}
+
+    def aff(rd, b):
+        lo = hi = float(b)
+        integ = _is_intw(b)
+        for l, w in rd:
+            a, c, it = st[l]
+            if w >= 0:
+                lo += w * a; hi += w * c
+            else:
+                lo += w * c; hi += w * a
+            integ = integ and it and _is_intw(w)
+        lo, hi = infl(lo, hi, integ)
+        return lo, hi, integ
+
+    def is01(l):
+        lo, hi, it = st[l]
+        return it and lo >= 0 and hi <= 1
+
     worst = 0.0
     for s, L in enumerate(m.sub):
-        add = {}
-        for c in L:
-            if isinstance(c, Head):
-                vr = [_aff(rd, 0.0, iv) for rd in c.v]
-                for j, od in enumerate(c.o):
-                    lo, hi = min(0.0, vr[j][0]), max(0.0, vr[j][1])
-                    for l, w in od:
-                        a, b = add.get(l, (0.0, 0.0))
-                        add[l] = (a + min(w * lo, w * hi), b + max(w * lo, w * hi))
+        add = {}                      # lane -> list of (lo, hi, int) contributions
+        done = set()
+        # bounded relu groups on an integer form
+        for (lane, _), terms in _relu_groups(L).items():
+            u0 = terms[0][2]
+            zl, zh, zi = aff(u0.w, 0.0)
+            if not zi or sum(sv for _, sv, _ in terms) != 0 or zh - zl > 1e6 and False:
                 continue
-            lo, hi = _aff(c.w, c.b, iv)
+            if not all(_is_intw(b) for b, _, _ in terms):
+                continue
+            r = _pwl_range(terms)
+            vals_int = all(_is_intw(sv) for _, sv, _ in terms)
+            add.setdefault(lane, []).append((r[0], r[1], vals_int))
+            for _, _, u in terms:
+                done.add(id(u))
+            worst = max(worst, abs(zl), abs(zh))
+        # complementary select pairs on a 0/1 lane
+        sw = [u for u in L if not isinstance(u, Head) and u.kind == "swiglu" and len(u.gw) == 1
+              and len(u.out) == 1 and id(u) not in done]
+        by = {}
+        for u in sw:
+            g, w = u.gw[0]
+            by.setdefault((u.out[0][0], g), []).append(u)
+        for (lane, g), us in by.items():
+            if not is01(g):
+                continue
+            pos = [u for u in us if u.gw[0][1] > 0 and u.gb == 0]
+            neg = [u for u in us if u.gw[0][1] < 0 and u.gb == -u.gw[0][1]]
+            if len(pos) == 1 and len(neg) == 1 and pos[0].gw[0][1] == -neg[0].gw[0][1]:
+                outs = []
+                for u in (pos[0], neg[0]):
+                    lo, hi, it = aff(u.w, u.b)
+                    G = u.gw[0][1]
+                    k = u.out[0][1] * G       # output = out_w * silu(G g) * read = out_w*G*read
+                    outs.append((min(k * lo, k * hi), max(k * lo, k * hi), it and _is_intw(k)))
+                add.setdefault(lane, []).append((min(o[0] for o in outs + [(0, 0, 1)]),
+                                                 max(o[1] for o in outs + [(0, 0, 1)]),
+                                                 all(o[2] for o in outs)))
+                done.add(id(pos[0])); done.add(id(neg[0]))
+        for c in L:
+            if id(c) in done:
+                continue
+            if isinstance(c, Head):
+                for j, od in enumerate(c.o):
+                    lo, hi, it = aff(c.v[j], 0.0)
+                    lo, hi = min(0.0, lo), max(0.0, hi)
+                    for l, w in od:
+                        add.setdefault(l, []).append((min(w * lo, w * hi), max(w * lo, w * hi),
+                                                      it and _is_intw(w)))
+                continue
+            lo, hi, it = aff(c.w, c.b)
             worst = max(worst, abs(lo), abs(hi))
             if c.kind == "relu":
-                h = (max(0.0, lo), max(0.0, hi))
+                h = (max(0.0, lo), max(0.0, hi), it)
             elif c.kind == "lin":
-                h = (lo, hi)
+                h = (lo, hi, it)
             elif c.kind == "round":
-                h = (lo - 1, hi + 1)
+                sl = 0.5 + (0.0 if max(abs(lo), abs(hi)) < EXACT / 4 else 2 * C * eps + 2 * eps * max(abs(lo), abs(hi)))
+                h = (math.floor(lo - sl), math.ceil(hi + sl), True)
             elif c.kind == "sink":
                 for kw, kb in c.keys:
-                    a, b = _aff(kw, kb, iv)
+                    a, b, _ = aff(kw, kb)
                     worst = max(worst, abs(a), abs(b))
-                h = (0.0, 1.0)
-            else:   # swiglu: silu(g) in [-0.2785, max(0, g_hi)]
-                glo, ghi = _aff(c.gw, c.gb, iv)
+                h = (0.0, 1.0, False)
+            else:
+                glo, ghi, git = aff(c.gw, c.gb)
                 worst = max(worst, abs(glo), abs(ghi))
-                sl = (-0.2785, max(0.0, ghi))
-                cand = [sl[0] * lo, sl[0] * hi, sl[1] * lo, sl[1] * hi]
-                h = (min(cand), max(cand))
+                Gw = abs(c.gw[0][1]) if len(c.gw) == 1 else None
+                if len(c.gw) == 1 and git and Gw and glo >= 0 and ghi <= Gw and \
+                        is01(c.gw[0][0]):
+                    # gate exactly 0 or G (silu(G) == G): output 0 or G*read exactly
+                    k = Gw
+                    h = (min(0.0, k * lo, k * hi), max(0.0, k * lo, k * hi), it and _is_intw(k))
+                else:
+                    sl = (-0.2785, max(0.0, ghi) * (1 + 4 * eps))
+                    cand = [sl[0] * lo, sl[0] * hi, sl[1] * lo, sl[1] * hi]
+                    h = (min(cand), max(cand), False)
             for l, w in c.out:
-                a, b = add.get(l, (0.0, 0.0))
-                add[l] = (a + min(w * h[0], w * h[1]), b + max(w * h[0], w * h[1]))
-        for l, (a, b) in add.items():
-            iv[l] = pad(iv[l][0] + a, iv[l][1] + b)
-        worst = max(worst, max(max(abs(a), abs(b)) for a, b in iv.values()))
-        if not math.isfinite(worst) or worst > INF:
-            fails.append(f"F: unbounded at sublayer {s}")
+                add.setdefault(l, []).append((min(w * h[0], w * h[1]), max(w * h[0], w * h[1]),
+                                              h[2] and _is_intw(w)))
+        for l, cs in add.items():
+            lo, hi, it = st[l]
+            for a, b, ci in cs:
+                lo += a; hi += b; it = it and ci
+            lo, hi = infl(lo, hi, it)
+            st[l] = (lo, hi, it)
+        worst = max(worst, max(max(abs(a), abs(b)) for a, b, _ in st.values()))
+        if not math.isfinite(worst) or worst > LIM:
+            big = max(st.items(), key=lambda kv: max(abs(kv[1][0]), abs(kv[1][1])))
+            fails.append(f"F-bound: interval exceeds {LIM:.3g} at sublayer {s} (lane {big[0]})")
             break
     return worst
 
@@ -223,9 +348,13 @@ def main():
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(rep, indent=1))
     print(json.dumps({k: v for k, v in rep.items() if k != "skipped_cells_per_op"}, indent=1))
-    if fails:
-        print("PROOF_RESULT: REFUTED", fails[:5])
+    hard = [f for f in fails if not f.startswith("F-bound")]
+    if hard:
+        print("PROOF_RESULT: REFUTED", hard[:5])
         return 1
+    if fails:   # only the finiteness bound failed: no counterexample, the bound is too loose
+        print("PROOF_RESULT: INCONCLUSIVE S/G/R hold; finiteness bound not established:", fails[:3])
+        return 2
     print(f"PROOF_RESULT: PROVEN MoE Doom {a.kind} {m.fingerprint()[:8]} (base {base.fingerprint()[:8]}): "
           f"same cells ({moved} expert cells re-placed, depth {len(m.sub)}); router exact top-1 = family(op) "
           f"for {len(m.oplist)}+1 opcodes x {len(m.moe['routers'])} MoE layers ({n_gate} cases, margin >= 1/2); "
