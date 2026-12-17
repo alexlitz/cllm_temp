@@ -92,6 +92,67 @@ fn boundary_update(h: &mut doom_rt::sha256::Sha256, dd: &mut Dedup, start: [u32;
     }
 }
 
+// --sample-prof FILE: SIGPROF sampling (1 kHz of CPU time) of the instruction pointer; the
+// addresses are written to FILE for addr2line (measurement only)
+static mut PROF_BUF: [u64; 1 << 20] = [0; 1 << 20];
+static PROF_N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+extern "C" fn prof_handler(_sig: i32, _info: *mut u8, ctx: *mut u8) {
+    unsafe {
+        let rip = *(ctx.add(168) as *const u64);
+        let i = PROF_N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if i < (1 << 20) {
+            PROF_BUF[i] = rip;
+        }
+    }
+}
+fn prof_start() {
+    #[repr(C)]
+    struct Sa {
+        handler: usize,
+        flags: u64,
+        restorer: usize,
+        mask: [u64; 16],
+    }
+    #[repr(C)]
+    struct It {
+        iv_s: i64,
+        iv_us: i64,
+        v_s: i64,
+        v_us: i64,
+    }
+    extern "C" {
+        fn sigaction(sig: i32, act: *const Sa, old: *mut Sa) -> i32;
+        fn setitimer(which: i32, nv: *const It, ov: *mut It) -> i32;
+    }
+    unsafe {
+        let sa = Sa { handler: prof_handler as usize, flags: 4 /* SA_SIGINFO */ | 0x10000000 /* SA_RESTART */, restorer: 0, mask: [0; 16] };
+        sigaction(27, &sa, std::ptr::null_mut());
+        let it = It { iv_s: 0, iv_us: 1000, v_s: 0, v_us: 1000 };
+        setitimer(2 /* ITIMER_PROF */, &it, std::ptr::null_mut());
+    }
+}
+fn prof_dump(path: &str) {
+    let n = PROF_N.load(std::sync::atomic::Ordering::Relaxed).min(1 << 20);
+    let s: String = unsafe { (0..n).map(|i| format!("{:x}\n", PROF_BUF[i])).collect() };
+    std::fs::write(path, s).unwrap();
+    std::fs::write(format!("{path}.maps"), std::fs::read_to_string("/proc/self/maps").unwrap_or_default()).unwrap();
+}
+
+/// this thread's CPU seconds (CLOCK_THREAD_CPUTIME_ID)
+fn thread_cpu_s() -> f64 {
+    #[repr(C)]
+    struct Ts {
+        s: i64,
+        ns: i64,
+    }
+    extern "C" {
+        fn clock_gettime(id: i32, ts: *mut Ts) -> i32;
+    }
+    let mut t = Ts { s: 0, ns: 0 };
+    unsafe { clock_gettime(3, &mut t) };
+    t.s as f64 + t.ns as f64 * 1e-9
+}
+
 fn loadavg() -> String {
     std::fs::read_to_string("/proc/loadavg").unwrap_or_default().trim().to_string()
 }
@@ -194,10 +255,23 @@ fn main() {
 
     if args.contains_key("bench-verify") {
         // one verifier thread alone on the first --steps drafted steps (rounds pre-drafted)
-        let mut d = Draft::new(prog.clone(), &img, files.clone(), log.clone());
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
         let mut rounds = Vec::new();
         let mut total = 0u64;
         let lim = if max_steps == u64::MAX { 50_000_000 } else { max_steps };
+        // --bench-from F: skip the first F steps (the verifier's memory is brought there by
+        // applying the honest draft's composed rounds, not verified) and time the next --steps
+        let from: u64 = args.get("bench-from").map(|x| x.parse().unwrap()).unwrap_or(0);
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        let mut skipped = 0u64;
+        let mut ddx = Dedup::new();
+        while skipped < from {
+            let r = d.run_round(s, k, from - skipped).expect("draft");
+            if r.n == 0 { break; }
+            skipped += r.n as u64;
+            let c = ddx.compose(&r.d_addr, &r.d_val);
+            v.apply(&c.0, &c.1);
+        }
         while total < lim {
             let r = d.run_round(s, k, lim - total).expect("draft");
             if r.n == 0 { break; }
@@ -206,16 +280,23 @@ fn main() {
             rounds.push(r);
             if h { break; }
         }
-        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), cells_all, Some(k));
+        if args.contains_key("sample-prof") {
+            prof_start();
+        }
+        let c0 = thread_cpu_s();
         let t0 = Instant::now();
         let mut acc = 0u64;
         for (i, r) in rounds.iter().enumerate() {
-            let res = v.verify(r, i == 0);
+            let res = v.verify(r, i == 0 && from == 0);
             acc += res.prefix as u64;
             if res.why.is_some() { eprintln!("rejected {:?}", res.why); break; }
         }
         let dt = t0.elapsed().as_secs_f64();
-        println!("{{\"benchVerify\":true,\"mode\":{},\"steps\":{},\"accepted\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"loadavg\":{}}}", jstr(&mode), total, acc, dt, acc as f64 / dt, jstr(&loadavg()));
+        let cpu = thread_cpu_s() - c0;
+        if let Some(pp) = args.get("sample-prof") {
+            prof_dump(pp);
+        }
+        println!("{{\"benchVerify\":true,\"mode\":{},\"steps\":{},\"accepted\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"cpuS\":{:.3},\"stepsPerCpuS\":{:.0},\"loadavg\":{}}}", jstr(&mode), total, acc, dt, acc as f64 / dt, cpu, acc as f64 / cpu, jstr(&loadavg()));
         return;
     }
     if args.contains_key("hist") {

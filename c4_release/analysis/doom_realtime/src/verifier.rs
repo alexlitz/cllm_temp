@@ -115,6 +115,12 @@ impl IoMem for LaneMem {
     }
 }
 
+/// LLMVM_PREFETCH=0 disables the software prefetch of the proposals (a hint, no semantics)
+fn prefetch_on() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_PREFETCH").map(|v| v != "0").unwrap_or(true))
+}
+
 #[inline(always)]
 fn dom(x: f64) -> bool {
     is_u32(x) && x <= HI_OK
@@ -308,7 +314,15 @@ impl Verifier {
             let mut fail_t: Option<usize> = None;
             let mut why = "";
             let mut why_owned = String::new();
+            let pf = prefetch_on();
             for t in 0..l {
+                // performance hint only: pull the draft's proposals for a few steps ahead
+                #[cfg(target_arch = "x86_64")]
+                if pf {
+                    unsafe {
+                        std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(states.as_ptr().wrapping_add(4 * (base + t) + 64) as *const i8);
+                    }
+                }
                 let (ppc, pax, psp, pbp) = (lane.pc, lane.ax, lane.sp, lane.bp);
                 let pre_halted = lane.halted;
                 self.mem.bad = false;

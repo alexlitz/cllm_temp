@@ -42,6 +42,24 @@ const fn pow16_table() -> [f64; 8] {
 }
 pub static POW16: [f64; 8] = pow16_table();
 
+/// LLMVM_FAST_CELLS=1 (default ON; =0 selects the literal fmod transcription): `fmod(y, 2^k)`
+/// on an integral 0 <= y < 2^53 is computed as y - 2^k * floor(y * 2^-k).  Every operation
+/// in that formula is exact for such y (scaling by a power of two, floor of a double, an
+/// integer product and difference below 2^53), so it equals fmod exactly; the same rewrite
+/// as the CUDA step (DOOM_GPU_VERIFIER.md §3.2).  Gated by the port battery.
+pub fn fast_cells() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_FAST_CELLS").map(|v| v != "0").unwrap_or(true))
+}
+#[inline(always)]
+fn fmod_p2(y: f64, m: f64, inv_m: f64, fast: bool) -> f64 {
+    if fast {
+        y - m * (y * inv_m).floor()
+    } else {
+        y % m
+    }
+}
+
 /// torch.round: round half to even (JS `rhe`)
 #[inline(always)]
 pub fn rhe(x: f64) -> f64 {
@@ -89,10 +107,11 @@ fn silu(x: f64) -> f64 {
 /// fp64_whole.reciprocal_logsink_batched for one lane
 pub fn reciprocal_logsink(b: f64) -> f64 {
     let m = u32i(rhe(b) - 1.0);
+    let fast = fast_cells();
     let mut mx = f64::NEG_INFINITY;
     let mut logv = [0.0f64; 8];
     for j in 0..8 {
-        let d = (m / POW16[j]).floor() % 16.0;
+        let d = fmod_p2((m / POW16[j]).floor(), 16.0, 1.0 / 16.0, fast);
         let lv = if d > 0.0 { (POW16[j] * d).ln() } else { -1e30 };
         logv[j] = lv;
         if lv > mx {
@@ -177,10 +196,12 @@ pub fn udivmod_candidates(v: f64, d: f64) -> (f64, f64) {
 pub fn mul_candidate(v: f64, d: f64) -> f64 {
     let ai = u32i(rhe(fpm32(v)));
     let bi = u32i(rhe(fpm32(d)));
-    let al = ai % 65536.0;
-    let ah = (ai / 65536.0).floor() % 65536.0;
-    let bl = bi % 65536.0;
-    let bh = (bi / 65536.0).floor() % 65536.0;
+    let f = fast_cells();
+    const I16: f64 = 1.0 / 65536.0;
+    let al = fmod_p2(ai, 65536.0, I16, f);
+    let ah = fmod_p2((ai / 65536.0).floor(), 65536.0, I16, f);
+    let bl = fmod_p2(bi, 65536.0, I16, f);
+    let bh = fmod_p2((bi / 65536.0).floor(), 65536.0, I16, f);
     let pll = al * bl;
     let plh = al * bh;
     let phl = ah * bl;
@@ -199,9 +220,10 @@ pub fn bitwise_candidates(v: f64, d: f64) -> (f64, f64, f64) {
     let mut sor = 0.0f64;
     let mut sand = 0.0f64;
     let mut sxor = 0.0f64;
+    let f = fast_cells();
     for i in 0..32 {
-        let ab = (ai / POW2[i]).floor() % 2.0;
-        let bb = (bi / POW2[i]).floor() % 2.0;
+        let ab = fmod_p2((ai / POW2[i]).floor(), 2.0, 0.5, f);
+        let bb = fmod_p2((bi / POW2[i]).floor(), 2.0, 0.5, f);
         let prod = ((if ab == 1.0 { s1 } else { s0 }) * bb) / S;
         sor += ((1.0 * ab + 1.0 * bb) + -1.0 * prod) * POW2[i];
         sand += ((0.0 * ab + 0.0 * bb) + 1.0 * prod) * POW2[i];
