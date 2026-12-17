@@ -252,11 +252,21 @@ fn main() {
         let hash_b = args.contains_key("boundary-hash");
         let mut r = 0usize;
         let mut dsize = 0u64;
+        let page_stats = args.contains_key("page-stats");
+        let mut pages_boot: std::collections::HashSet<u32> = Default::default();
+        let mut pages_after: std::collections::HashSet<u32> = Default::default();
         loop {
             let cp = fp.run_round(r, s, k, max_steps - total).expect("fast pass");
             r += 1;
             total += cp.n;
             dsize += cp.d_addr.len() as u64;
+            if page_stats {
+                let after = !sc.frames.is_empty();
+                for &a in &cp.d_addr {
+                    let pg = a >> 12;
+                    if after { pages_after.insert(pg); } else { pages_boot.insert(pg); }
+                }
+            }
             if hash_b && cp.n > 0 {
                 boundary_update(&mut bh, &mut dd, cp.start, &cp.ext0, cp.n, &cp.d_addr, &cp.d_val);
             }
@@ -266,6 +276,10 @@ fn main() {
             }
         }
         let dt = t0.elapsed().as_secs_f64();
+        if page_stats {
+            let both = pages_after.iter().filter(|p| pages_boot.contains(p)).count();
+            eprintln!("{{\"pageStats4k\":{{\"writtenBeforeFrame0\":{},\"writtenAfterFrame0\":{},\"afterAlsoBefore\":{},\"afterOnly\":{}}}}}", pages_boot.len(), pages_after.len(), both, pages_after.len() - both);
+        }
         let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{},\"steps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s)).collect();
         let per_frame = if sc.frames.len() >= 2 { let a = &sc.frames[0]; let b = sc.frames.last().unwrap(); Some(((b.wall_s - a.wall_s) / (sc.frames.len() - 1) as f64 * 1e3, (b.accepted_steps - a.accepted_steps) as f64 / (sc.frames.len() - 1) as f64)) } else { None };
         let out = format!("{{\"what\":\"mirror fast pass only (UNTRUSTED, sequential half of the checkpoint-parallel draft, nothing verified)\",\"mode\":{},\"S\":{},\"K\":{},\"rounds\":{},\"steps\":{},\"mirSteps\":{},\"slowSteps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"msPerFrameAfterFirst\":{},\"stepsPerFrameAfterFirst\":{},\"stdoutSha256\":\"{}\",\"boundarySha256\":{},\"storeSetBytes\":{},\"frames\":[{}],\"pinned\":{},\"loadavg\":{}}}", jstr(&mode), s, k, r, total, fp.mir_steps, fp.slow_steps, dt, total as f64 / dt, per_frame.map(|x| format!("{:.3}", x.0)).unwrap_or("null".into()), per_frame.map(|x| format!("{:.0}", x.1)).unwrap_or("null".into()), sc.stdout_hash.hex(), if hash_b { jstr(&bh.hex()) } else { "null".into() }, dsize, frames.join(","), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), jstr(&loadavg()));

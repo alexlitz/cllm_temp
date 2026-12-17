@@ -87,10 +87,19 @@ pub fn zeroed_region(bytes: usize) -> *mut u8 {
         }
         (old * 65536) as *mut u8
     }
+    // Natively: an anonymous private mapping.  The kernel zero-fills each page on first
+    // touch, so only pages actually used count in RSS.  (std::alloc::alloc_zeroed with a
+    // 4096-byte alignment goes through aligned_alloc + memset on glibc, which touched every
+    // page of the 269 MB flat array in every verifier / draft copy.)  Same contents: zeros.
     #[cfg(not(target_arch = "wasm32"))]
     unsafe {
-        let p = std::alloc::alloc_zeroed(std::alloc::Layout::from_size_align(bytes.max(8), 4096).unwrap());
-        assert!(!p.is_null());
+        extern "C" {
+            fn mmap(addr: *mut u8, len: usize, prot: i32, flags: i32, fd: i32, off: i64) -> *mut u8;
+        }
+        const PROT_RW: i32 = 0x1 | 0x2;
+        const MAP_PRIVATE_ANON_NORESERVE: i32 = 0x02 | 0x20 | 0x4000;
+        let p = mmap(std::ptr::null_mut(), bytes.max(8), PROT_RW, MAP_PRIVATE_ANON_NORESERVE, -1, 0);
+        assert!(!p.is_null() && p as isize != -1, "mmap failed");
         p
     }
 }
