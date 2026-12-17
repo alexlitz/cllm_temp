@@ -53,6 +53,7 @@ token pipeline (`FITS05B_LEAN_DIVIDE_REPORT.md`; log-sink divide, reciprocal hos
 ### Min-flop (canonical hand-built transformer; not an off-the-shelf LLM class)
 | branch | what | key doc |
 |---|---|---|
+| `feat/llmvm-mixed` (2026-12-18, **llmvm-mixed**, local variant, not uploaded) | the llmvm-fp32 half-limb machine with fp64 only in MUL/SHL, SHR, DIV/MOD (the fp64 package's own cells, copied verbatim); package `hf_release/c4-vm-minflop-mixed`; step PROVEN (`rt2-mixed-units`, `rt2-mixed-step-z3-s{0..3}of4`); a distinct machine from llmvm-fp64 *[draft — AI-written, pending review]* | `LLMVM_MIXED.md` |
 | `variants/minflop-doom-title-realtime` | byte-exact Doom title 57.8 fps serial / 81.5 fps pipelined (1 GPU) | `recovered/docs/DOOM_MINFLOP_TITLE_REALTIME_2026_09_06.md` |
 | `variants/minflop-doom-gameplay-attnfused` | gameplay 6.3 / 12.7 fps (no render fold) | `recovered/docs/DOOM_MINFLOP_GAMEPLAY_ATTNFUSED_2026_09_06.md` |
 | `variants/minflop-covers-1096` | min-flop fp64-whole covers the 1096 corpus byte-exact | `recovered/docs/MINFLOP_COVERS_1096.md` |

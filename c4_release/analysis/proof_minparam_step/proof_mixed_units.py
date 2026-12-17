@@ -31,6 +31,15 @@ sys.path.insert(0, ROOT)
 def load():
     p64, p32 = PS.load_packages()
     import importlib
+    pkg = os.environ.get("MIXED_PKG")
+    if pkg:
+        # the local llmvm-mixed package (hf_release/c4-vm-minflop-mixed): its own copy of the fp32
+        # limb module (for _fold16) and its mixed.py
+        sys.path.insert(0, pkg)
+        m = importlib.import_module("c4vm_minflop_mixed.mixed")
+        p32 = dict(p32)
+        p32["fp32_limb"] = importlib.import_module("c4vm_minflop_mixed.fp32_limb")
+        return p64, p32, m
     m = importlib.import_module("c4_min.mixed_precision.machine")
     return p64, p32, m
 
