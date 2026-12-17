@@ -1,0 +1,295 @@
+/* forward_template.c -- the frame network's named forward (docs/SELFSIM_L5B.md §2), as an
+ * interpreter over the network's stored weights (tables written by gen.py), in the c4 C
+ * subset.  *[draft -- AI-written, pending review]*
+ *
+ * Template parameters (substituted by gen.py): VW = words per value (2 binary64, 1 binary32),
+ * FADD FSUB FMUL FDIV FLT FISZ FFROMI FEXP FCPY FZERO FNEG = the value operations
+ * (pointer arguments), plus the memory-map constants @NAME@.
+ *
+ * Memory map (byte addresses; word memory):  SCR scratch, G cells, TAB table words,
+ * POOL weight values, X residual, H unit outputs, TMP temporaries, DL/DV pending attention
+ * deltas, CACHE per-head KV entries, OUT emitted tokens.
+ */
+
+/* dot record at t: [n, (lane | widx << 11) * n, bias_widx + 1]; out = sum_i w_i x_lane
+ * (terms in table order, first term initialises, one FMUL + one FADD per later term),
+ * then + bias.  Returns the record length. */
+int dot(int *t, int *out) {
+    int n; int i; int w; int *X; int *P; int *tmp; int b;
+    X = ((int *)@X@); P = ((int *)@POOL@); tmp = ((int *)@TMP@);
+    n = t[0];
+    if (n == 0) FZERO(out);
+    else {
+        w = t[1];
+        FMUL(out, P + VW * (w >> 11), X + VW * (w & 2047));
+        i = 1;
+        while (i < n) {
+            w = t[1 + i];
+            FMUL(tmp, P + VW * (w >> 11), X + VW * (w & 2047));
+            FADD(out, out, tmp);
+            i = i + 1;
+        }
+    }
+    b = t[1 + n];
+    if (b) FADD(out, out, P + VW * (b - 1));
+    return n + 2;
+}
+
+/* one attention head; t = head record; pos = row; isstep = step-row flag (-1: not yet known) */
+int head(int *t, int pos, int isstep) {
+    int step; int sup; int flagd; int ncam; int *camd; int *camq; int qsc; int rho; int win;
+    int dk; int dv; int *cache; int ne; int es; int *kv; int *q; int *u; int i; int j; int c;
+    int *sel; int ns; int *e; int lim; int lo; int *lg; int *mx; int *m; int *den; int *s;
+    int *out; int no; int *tt; int n; int w; int *X; int *P; int ok; int *dl; int *dvv; int nd;
+    int *G;
+    X = ((int *)@X@); P = ((int *)@POOL@); G = ((int *)@G@);
+    step = t[1]; sup = t[2]; flagd = t[3]; ncam = t[4];
+    camd = t + 5; camq = t + 5 + ncam;
+    qsc = t[5 + 2 * ncam]; rho = t[6 + 2 * ncam]; win = t[7 + 2 * ncam];
+    dk = t[8 + 2 * ncam]; dv = t[9 + 2 * ncam];
+    cache = ((int *)@CACHE@) + t[10 + 2 * ncam];         /* [0] = entry count, entries from [1] */
+    tt = t + 11 + 2 * ncam;
+    es = 1 + VW * (dk + dv);
+    ne = cache[0];
+    kv = cache + 1 + ne * es + 1;              /* write k, v straight into the next entry */
+    i = 0;
+    while (i < dk + dv) { tt = tt + dot(tt, kv + VW * i); i = i + 1; }
+    if (!FISZ(kv + VW * flagd)) {
+        kv[0 - 1] = pos;
+        cache[0] = ne + 1;
+        ne = ne + 1;
+    }
+    if (step) {
+        if (isstep < 0) isstep = !FISZ(X + VW * G[0]);
+        if (!isstep) return isstep;
+    }
+    q = ((int *)@TMP@) + 2 * VW;
+    i = 0;
+    while (i < dk) { tt = tt + dot(tt, q + VW * i); i = i + 1; }
+    /* support selection: flag heads -> the entries inside the window (a suffix);
+       cam heads -> entries whose cam key equals q[camq] * qscale, then the window */
+    sel = ((int *)@SEL@); ns = 0;
+    if (sup == 0) {
+        if (ne == 0) return isstep;
+        lo = 0;
+        if (win >= 0 && ne > 1) {
+            lim = cache[1 + (ne - 1) * es] - win - 1;
+            lo = ne - 1;
+            while (lo > 0 && cache[1 + (lo - 1) * es] >= lim) lo = lo - 1;
+        }
+        while (lo < ne) { sel[ns] = lo; ns = ns + 1; lo = lo + 1; }
+    } else {
+        u = ((int *)@TMP@) + (2 + dk) * VW;              /* cam query key (ncam values) */
+        i = 0;
+        while (i < ncam) { FMUL(u + VW * i, q + VW * camq[i], P + VW * qsc); i = i + 1; }
+        i = 0;
+        while (i < ne) {
+            e = cache + 1 + i * es;
+            ok = 1; j = 0;
+            while (j < ncam && ok) {
+                if (!FEQ(e + 1 + VW * camd[j], u + VW * j)) ok = 0;
+                j = j + 1;
+            }
+            if (ok) { sel[ns] = i; ns = ns + 1; }
+            i = i + 1;
+        }
+        if (ns == 0) return isstep;            /* softmax1: only the sink -> output exactly 0 */
+        if (win >= 0 && ns > 1) {
+            lim = cache[1 + sel[ns - 1] * es] - win - 1;
+            lo = ns - 1;
+            while (lo > 0 && cache[1 + sel[lo - 1] * es] >= lim) lo = lo - 1;
+            sel = sel + lo; ns = ns - lo;
+        }
+    }
+    /* logits_i = k_i . q - rho * d_i */
+    lg = ((int *)@LG@); s = ((int *)@TMP@) + (2 + dk + ncam) * VW; mx = s + VW; m = s + 2 * VW; den = s + 3 * VW;
+    i = 0;
+    while (i < ns) {
+        e = cache + 1 + sel[i] * es;
+        FMUL(lg + VW * i, e + 1, q);
+        j = 1;
+        while (j < dk) {
+            FMUL(s, e + 1 + VW * j, q + VW * j);
+            FADD(lg + VW * i, lg + VW * i, s);
+            j = j + 1;
+        }
+        if (rho >= 0) {
+            FFROMI(s, pos - e[0]);
+            FMUL(s, P + VW * rho, s);
+            FSUB(lg + VW * i, lg + VW * i, s);
+        }
+        i = i + 1;
+    }
+    /* m = max(0, max_i logits_i) */
+    FCPY(mx, lg);
+    i = 1;
+    while (i < ns) { if (FLT(mx, lg + VW * i)) FCPY(mx, lg + VW * i); i = i + 1; }
+    FZERO(m);
+    if (FLT(m, mx)) FCPY(m, mx);
+    /* e_i = exp(logits_i - m); den = exp(-m) + sum_i e_i; w_i = e_i / den */
+    i = 0;
+    while (i < ns) {
+        FSUB(s, lg + VW * i, m);
+        FEXP(lg + VW * i, s);
+        i = i + 1;
+    }
+    FCPY(s, lg);
+    i = 1;
+    while (i < ns) { FADD(s, s, lg + VW * i); i = i + 1; }
+    FNEG(mx, m);
+    FEXP(den, mx);
+    FADD(den, den, s);
+    i = 0;
+    while (i < ns) { FDIV(lg + VW * i, lg + VW * i, den); i = i + 1; }
+    /* out_j = sum_i w_i v_ij */
+    out = ((int *)@OUTV@);
+    j = 0;
+    while (j < dv) {
+        e = cache + 1 + sel[0] * es;
+        FMUL(out + VW * j, lg, e + 1 + VW * (dk + j));
+        i = 1;
+        while (i < ns) {
+            e = cache + 1 + sel[i] * es;
+            FMUL(s, lg + VW * i, e + 1 + VW * (dk + j));
+            FADD(out + VW * j, out + VW * j, s);
+            i = i + 1;
+        }
+        j = j + 1;
+    }
+    /* O: per lane c_l = sum_j O_lj out_j, kept pending until the layer ends */
+    dl = ((int *)@DL@); dvv = ((int *)@DV@); nd = G[1];
+    no = tt[0]; tt = tt + 1;
+    i = 0;
+    while (i < no) {
+        n = tt[1];
+        w = tt[2];
+        FMUL(dvv + VW * nd, P + VW * (w >> 11), out + VW * (w & 2047));
+        j = 1;
+        while (j < n) {
+            w = tt[2 + j];
+            FMUL(s, P + VW * (w >> 11), out + VW * (w & 2047));
+            FADD(dvv + VW * nd, dvv + VW * nd, s);
+            j = j + 1;
+        }
+        dl[nd] = tt[0];
+        nd = nd + 1;
+        tt = tt + 2 + n;
+        i = i + 1;
+    }
+    G[1] = nd;
+    return isstep;
+}
+
+/* one FFN unit; h = unit output slot; returns record length */
+int unit(int *t, int *h) {
+    int kind; int *s; int *g; int *P; int nk; int i; int *tt; int *lg; int *mx; int *m; int *a;
+    P = ((int *)@POOL@);
+    kind = t[0];
+    s = ((int *)@TMP@) + 40 * VW; g = s + VW; mx = s + 2 * VW; m = s + 3 * VW; a = s + 4 * VW;
+    tt = t + 3;
+    if (kind == 4) {                           /* sink: exp(-m) / (exp(-m) + sum_j exp(lg_j - m)) */
+        nk = tt[0]; tt = tt + 1;
+        lg = ((int *)@LG@);
+        i = 0;
+        while (i < nk) { tt = tt + dot(tt, lg + VW * i); i = i + 1; }
+        FCPY(mx, lg);
+        i = 1;
+        while (i < nk) { if (FLT(mx, lg + VW * i)) FCPY(mx, lg + VW * i); i = i + 1; }
+        FZERO(m);
+        if (FLT(m, mx)) FCPY(m, mx);
+        i = 0;
+        while (i < nk) { FSUB(s, lg + VW * i, m); FEXP(lg + VW * i, s); i = i + 1; }
+        FCPY(s, lg);
+        i = 1;
+        while (i < nk) { FADD(s, s, lg + VW * i); i = i + 1; }
+        FNEG(g, m);
+        FEXP(a, g);
+        FADD(s, a, s);
+        FDIV(h, a, s);
+        return t[2];
+    }
+    tt = tt + dot(tt, h);                      /* pre */
+    if (kind == 0) { FZERO(s); if (!FLT(s, h)) FZERO(h); }      /* relu: max(pre, 0) */
+    else if (kind == 2) { FADD(s, h, P + VW * @ROUNDC@); FSUB(h, s, P + VW * @ROUNDC@); }
+    else if (kind == 3) {                      /* swiglu: silu(g) * pre, silu(g) = g / (1 + exp(-g)) */
+        tt = tt + dot(tt, g);
+        FNEG(s, g);
+        FEXP(a, s);
+        FADD(a, P + VW * 1, a);
+        FDIV(a, g, a);
+        FMUL(h, a, h);
+    }
+    return t[2];
+}
+
+/* one forward: token tok at row pos; returns the argmax local id */
+int forward(int tok, int pos) {
+    int *T; int *X; int *P; int *G; int *t; int nsub; int li; int kind; int nh; int i; int n; int w;
+    int isstep; int *H; int nu; int *s; int nl; int lane; int j; int *dl; int *dv; int first; int best; int *bv;
+    T = ((int *)@TAB@); X = ((int *)@X@); P = ((int *)@POOL@); G = ((int *)@G@); H = ((int *)@H@); s = ((int *)@TMP@) + 60 * VW;
+    /* embedding: x = E[tok]; x[P] += pos */
+    i = 0;
+    while (i < @D@) { FZERO(X + VW * i); i = i + 1; }
+    t = T + T[@EMB@ + tok];
+    n = t[0]; i = 0;
+    while (i < n) { w = t[1 + i]; FCPY(X + VW * (w & 2047), P + VW * (w >> 11)); i = i + 1; }
+    if (@POSL@ >= 0) {
+        FFROMI(s, pos);
+        FADD(X + VW * @POSL@, X + VW * @POSL@, s);
+    }
+    t = T + @LAYERS@;
+    nsub = @NSUB@;
+    li = 0;
+    while (li < nsub) {
+        kind = t[0];
+        if (kind == 1) {                       /* attention sublayer */
+            nh = t[1]; t = t + 2;
+            G[1] = 0; isstep = -1;
+            i = 0;
+            while (i < nh) { isstep = head(t, pos, isstep); t = t + t[0]; i = i + 1; }
+            dl = ((int *)@DL@); dv = ((int *)@DV@);              /* x = x + delta (heads write disjoint lanes) */
+            i = 0;
+            while (i < G[1]) { FADD(X + VW * dl[i], X + VW * dl[i], dv + VW * i); i = i + 1; }
+        } else {                               /* FFN sublayer */
+            isstep = !FISZ(X + VW * G[0]);
+            nu = t[1]; t = t + 2;
+            i = 0;
+            while (i < nu) {
+                if (isstep || !t[1]) unit(t, H + VW * i);
+                t = t + t[2];
+                i = i + 1;
+            }
+            nl = t[0]; t = t + 1;              /* x_l = x_l + sum_i Wout_li h_i */
+            i = 0;
+            while (i < nl) {
+                lane = t[0]; n = t[1];
+                first = 1; j = 0;
+                while (j < n) {
+                    w = t[2 + j];
+                    if (isstep || !(w & 2048)) {
+                        if (first) { FMUL(s, P + VW * (w >> 12), H + VW * (w & 2047)); first = 0; }
+                        else { FMUL(s + VW, P + VW * (w >> 12), H + VW * (w & 2047)); FADD(s, s, s + VW); }
+                    }
+                    j = j + 1;
+                }
+                if (!first) FADD(X + VW * lane, X + VW * lane, s);
+                t = t + 2 + n;
+                i = i + 1;
+            }
+        }
+        @HOOK@
+        li = li + 1;
+    }
+    /* unembedding + argmax (first maximum) */
+    t = T + @UNEMB@;
+    n = t[0]; t = t + 1;
+    bv = s + 2 * VW;
+    best = 0; i = 0;
+    while (i < n) {
+        t = t + dot(t, s);
+        if (i == 0 || FLT(bv, s)) { FCPY(bv, s); best = i; }
+        i = i + 1;
+    }
+    @HOOKF@
+    return T[@OUTIDS@ + best];
+}
