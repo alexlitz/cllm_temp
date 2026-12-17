@@ -70,6 +70,9 @@ extern "C" {
 pub struct Mir {
     pub run: unsafe extern "C" fn(*mut MS) -> u32,
     pub n: u32,
+    /// ABI 3 (gen_mirror.py --dirty): stores mark a dirty byte per 4 KiB page instead of a
+    /// store set; checkpoints carry the dirty pages
+    pub dirty: bool,
 }
 unsafe impl Send for Mir {}
 impl Mir {
@@ -87,7 +90,8 @@ impl Mir {
                 return Err("mirror symbols missing".into());
             }
             let abif: unsafe extern "C" fn() -> u32 = std::mem::transmute(abi);
-            if abif() != 2 {
+            let abiv = abif();
+            if abiv != 2 && abiv != 3 {
                 return Err("mirror ABI mismatch (rebuild with aot/gen_mirror.py)".into());
             }
             let mxs = dlsym(h, c"mir_mx".as_ptr());
@@ -96,7 +100,7 @@ impl Mir {
                 return Err(format!("mirror library mx={lib_mx} but LLMVM_MX={}", crate::macros::mx()));
             }
             let nf: unsafe extern "C" fn() -> u32 = std::mem::transmute(n);
-            Ok(Mir { run: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut MS) -> u32>(r), n: nf() })
+            Ok(Mir { run: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut MS) -> u32>(r), n: nf(), dirty: abiv == 3 })
         }
     }
 }
@@ -116,9 +120,12 @@ pub struct Checkpoint {
     pub end: [u32; 4],
     pub halted: bool,
     pub need_input: Option<u32>,
-    /// the round's store set (byte addresses, word-deduplicated) and the values at the end
+    /// the round's store set (byte addresses, word-deduplicated) and the values at the end;
+    /// in dirty-page mode only the bytes outside the flat array
     pub d_addr: Vec<u32>,
     pub d_val: Vec<u8>,
+    /// dirty-page mode: (page index, the page's 4096 bytes at the round end)
+    pub pages: Vec<(u32, Box<[u8]>)>,
 }
 
 struct FpIoMem<'a> {
@@ -176,6 +183,11 @@ pub struct FastPass {
     pub slow_steps: u64,
     out: Vec<u8>,
     sdm: bool,
+    /// dirty-page mode: one byte per 4 KiB page of the flat array
+    dmap: Vec<u8>,
+    /// seconds spent building checkpoints (scan + page copies / store-set values)
+    pub ckpt_s: f64,
+    pub ckpt_pages: u64,
 }
 
 enum One {
@@ -194,7 +206,7 @@ impl FastPass {
         let d = Draft::new(prog.clone(), img, files, log.clone());
         let Draft { mem, io, pc, ax, sp, bp, imm32, .. } = d;
         let fl = mem.flat.len();
-        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod() }
+        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod(), dmap: if mir.map_or(false, |m| m.dirty) { vec![0u8; (fl >> 12) + 2] } else { Vec::new() }, ckpt_s: 0.0, ckpt_pages: 0 }
     }
 
     #[inline(always)]
@@ -397,7 +409,7 @@ impl FastPass {
                     bp: self.bp,
                     mem: self.mem.flat.as_mut_ptr(),
                     mem_len: self.mem.flat.len() as u64,
-                    stamp: self.delta.stamp.as_mut_ptr(),
+                    stamp: if mir.dirty { self.dmap.as_mut_ptr() as *mut u32 } else { self.delta.stamp.as_mut_ptr() },
                     gen: self.delta.gen,
                     addrs: self.delta.addrs.as_mut_ptr(),
                     naddrs: self.delta.addrs.len() as u64,
@@ -450,9 +462,54 @@ impl FastPass {
             }
         }
         self.steps += t;
-        let d_addr = std::mem::take(&mut self.delta.addrs);
+        let tc = Instant::now();
+        let mut d_addr = std::mem::take(&mut self.delta.addrs);
+        let mut pages = Vec::new();
+        if !self.dmap.is_empty() {
+            // the Rust-side steps (I/O, slow paths) kept a byte store set: fold its in-flat
+            // addresses into the dirty map, keep the rest as bytes
+            let fl = self.mem.flat.len() as u32;
+            for &a in &d_addr {
+                if a < fl {
+                    self.dmap[(a >> 12) as usize] = 1;
+                }
+            }
+            d_addr.retain(|&a| a >= fl);
+            let flat_len = self.mem.flat.len();
+            let dm = &mut self.dmap;
+            let mut i = 0usize;
+            while i + 8 <= dm.len() {
+                let w = u64::from_le_bytes(dm[i..i + 8].try_into().unwrap());
+                if w != 0 {
+                    for b in 0..8 {
+                        if dm[i + b] != 0 {
+                            dm[i + b] = 0;
+                            let o = (i + b) << 12;
+                            if o < flat_len {
+                                let e = (o + 4096).min(flat_len);
+                                pages.push(((i + b) as u32, self.mem.flat[o..e].to_vec().into_boxed_slice()));
+                            }
+                        }
+                    }
+                }
+                i += 8;
+            }
+            while i < dm.len() {
+                if dm[i] != 0 {
+                    dm[i] = 0;
+                    let o = i << 12;
+                    if o < flat_len {
+                        let e = (o + 4096).min(flat_len);
+                        pages.push((i as u32, self.mem.flat[o..e].to_vec().into_boxed_slice()));
+                    }
+                }
+                i += 1;
+            }
+            self.ckpt_pages += pages.len() as u64;
+        }
         let d_val: Vec<u8> = d_addr.iter().map(|&a| self.mem.get_byte(a)).collect();
-        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val })
+        self.ckpt_s += tc.elapsed().as_secs_f64();
+        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val, pages })
     }
 }
 
@@ -479,6 +536,10 @@ impl Expander {
     pub fn apply(&mut self, cp: &Checkpoint) {
         for (i, &a) in cp.d_addr.iter().enumerate() {
             self.d.mem.set_byte(a, cp.d_val[i]);
+        }
+        for (pg, bytes) in &cp.pages {
+            let o = (*pg as usize) << 12;
+            self.d.mem.flat[o..o + bytes.len()].copy_from_slice(bytes);
         }
     }
     /// a round it owns: resume the recording draft at the checkpoint and run the same steps
@@ -729,7 +790,17 @@ pub fn spawn(
                             }
                         }
                         let mut r = x.expand(&cp);
-                        if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
+                        if let (Ok(rd), true) = (&r, self_check && mir.map_or(false, |m| m.dirty)) {
+                            // dirty-page mode: every page the expansion wrote is a checkpoint
+                            // page, and the expander's pages == the checkpoint's
+                            let set: std::collections::HashSet<u32> = cp.pages.iter().map(|p| p.0).collect();
+                            let fl = x.d.mem.flat.len() as u32;
+                            let bad_page = rd.d_addr.iter().find(|&&a| a < fl && !set.contains(&(a >> 12)));
+                            let bad_bytes = cp.pages.iter().find(|(pg, b)| { let o = (*pg as usize) << 12; &x.d.mem.flat[o..o + b.len()] != &b[..] });
+                            if bad_page.is_some() || bad_bytes.is_some() {
+                                r = Err(format!("self-check: round {} dirty pages differ (unlisted write {:?}, page {:?})", cp.r, bad_page, bad_bytes.map(|p| p.0)));
+                            }
+                        } else if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
                             let a = dd.compose(&rd.d_addr, &rd.d_val);
                             let b = dd.compose(&cp.d_addr, &cp.d_val);
                             let mut pa: Vec<(u32, u8)> = a.0.into_iter().zip(a.1).collect();

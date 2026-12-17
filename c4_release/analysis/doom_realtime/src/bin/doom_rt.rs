@@ -76,6 +76,10 @@ fn parse_cpus(s: &str) -> Vec<usize> {
 /// digest of one round boundary: start registers, seam state, length, and the round's
 /// store set composed last-writer-wins, sorted by address (what a checkpoint must reproduce)
 fn boundary_update(h: &mut doom_rt::sha256::Sha256, dd: &mut Dedup, start: [u32; 4], ext0: &str, n: u64, d_addr: &[u32], d_val: &[u8]) {
+    // DOOM_BOUNDARY_REGS_ONLY=1: registers, seam state and n only (to compare a dirty-page
+    // fast pass, whose checkpoints carry pages instead of a byte store set)
+    let regs_only = std::env::var("DOOM_BOUNDARY_REGS_ONLY").map(|v| v == "1").unwrap_or(false);
+    let (d_addr, d_val) = if regs_only { (&[][..], &[][..]) } else { (d_addr, d_val) };
     let (a, v) = dd.compose(d_addr, d_val);
     let mut p: Vec<(u32, u8)> = a.into_iter().zip(v).collect();
     p.sort_unstable();
@@ -125,7 +129,7 @@ fn prof_start() {
         fn setitimer(which: i32, nv: *const It, ov: *mut It) -> i32;
     }
     unsafe {
-        let sa = Sa { handler: prof_handler as usize, flags: 4 /* SA_SIGINFO */ | 0x10000000 /* SA_RESTART */, restorer: 0, mask: [0; 16] };
+        let sa = Sa { handler: prof_handler as *const () as usize, flags: 4 /* SA_SIGINFO */ | 0x10000000 /* SA_RESTART */, restorer: 0, mask: [0; 16] };
         sigaction(27, &sa, std::ptr::null_mut());
         let it = It { iv_s: 0, iv_us: 1000, v_s: 0, v_us: 1000 };
         setitimer(2 /* ITIMER_PROF */, &it, std::ptr::null_mut());
@@ -389,7 +393,7 @@ fn main() {
         }
         let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{},\"steps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s)).collect();
         let per_frame = if sc.frames.len() >= 2 { let a = &sc.frames[0]; let b = sc.frames.last().unwrap(); Some(((b.wall_s - a.wall_s) / (sc.frames.len() - 1) as f64 * 1e3, (b.accepted_steps - a.accepted_steps) as f64 / (sc.frames.len() - 1) as f64)) } else { None };
-        let out = format!("{{\"what\":\"mirror fast pass only (UNTRUSTED, sequential half of the checkpoint-parallel draft, nothing verified)\",\"mode\":{},\"S\":{},\"K\":{},\"rounds\":{},\"steps\":{},\"mirSteps\":{},\"slowSteps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"msPerFrameAfterFirst\":{},\"stepsPerFrameAfterFirst\":{},\"stdoutSha256\":\"{}\",\"boundarySha256\":{},\"storeSetBytes\":{},\"frames\":[{}],\"pinned\":{},\"loadavg\":{}}}", jstr(&mode), s, k, r, total, fp.mir_steps, fp.slow_steps, dt, total as f64 / dt, per_frame.map(|x| format!("{:.3}", x.0)).unwrap_or("null".into()), per_frame.map(|x| format!("{:.0}", x.1)).unwrap_or("null".into()), sc.stdout_hash.hex(), if hash_b { jstr(&bh.hex()) } else { "null".into() }, dsize, frames.join(","), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), jstr(&loadavg()));
+        let out = format!("{{\"what\":\"mirror fast pass only (UNTRUSTED, sequential half of the checkpoint-parallel draft, nothing verified)\",\"mode\":{},\"S\":{},\"K\":{},\"rounds\":{},\"steps\":{},\"mirSteps\":{},\"slowSteps\":{},\"wallS\":{:.3},\"stepsPerS\":{:.0},\"msPerFrameAfterFirst\":{},\"stepsPerFrameAfterFirst\":{},\"stdoutSha256\":\"{}\",\"boundarySha256\":{},\"storeSetBytes\":{},\"dirtyPages\":{},\"ckptS\":{:.4},\"ckptUsPerRound\":{:.2},\"ckptPagesPerRound\":{:.2},\"frames\":[{}],\"pinned\":{},\"loadavg\":{}}}", jstr(&mode), s, k, r, total, fp.mir_steps, fp.slow_steps, dt, total as f64 / dt, per_frame.map(|x| format!("{:.3}", x.0)).unwrap_or("null".into()), per_frame.map(|x| format!("{:.0}", x.1)).unwrap_or("null".into()), sc.stdout_hash.hex(), if hash_b { jstr(&bh.hex()) } else { "null".into() }, dsize, mir.map_or(false, |m| m.dirty), fp.ckpt_s, fp.ckpt_s / r as f64 * 1e6, fp.ckpt_pages as f64 / r as f64, frames.join(","), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), jstr(&loadavg()));
         println!("{out}");
         if let Some(j) = args.get("json") {
             std::fs::write(j, &out).unwrap();

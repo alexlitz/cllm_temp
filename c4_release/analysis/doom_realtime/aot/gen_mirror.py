@@ -32,6 +32,12 @@ args = sys.argv[1:]
 MX = "--mx" in args
 if MX:
     args.remove("--mx")
+# --dirty: no store set; every store sets one byte per 4 KiB page in a dirty map
+# (s->stamp is then a uint8_t map, page = byte address >> 12; a word store marks the pages of
+# its first and last byte, no branch).  The checkpoint is the dirty pages.  ABI 3.
+DIRTY = "--dirty" in args
+if DIRTY:
+    args.remove("--dirty")
 MXOK = {42, 43, 45, 62} | set(range(46, 62)) | set(range(66, 82))
 if "--chunk" in args:
     i = args.index("--chunk"); CH = int(args[i + 1]); del args[i:i + 2]
@@ -94,6 +100,11 @@ static inline void MARK(MS *s, uint32_t w) {
 static inline void WW(MS *s, uint8_t *m, uint32_t a, uint32_t v) {
   __builtin_memcpy(m + a, &v, 4); MARK(s, a >> 2); if (a & 3) MARK(s, (a >> 2) + 1); }
 static inline void WB(MS *s, uint8_t *m, uint32_t a, uint8_t v) { m[a] = v; MARK(s, a >> 2); }
+"""
+if DIRTY:
+    HDR = HDR.replace("static inline void WW(", "static inline void WW_UNUSED(").replace("static inline void WB(", "static inline void WB_UNUSED(") + r"""
+#define WW(s_, m_, a_, v_) do { uint32_t _a = (a_), _v = (v_); __builtin_memcpy((m_) + _a, &_v, 4); dm[_a >> 12] = 1; dm[(_a + 3u) >> 12] = 1; } while (0)
+#define WB(s_, m_, a_, v_) do { uint32_t _a = (a_); (m_)[_a] = (v_); dm[_a >> 12] = 1; } while (0)
 """
 
 
@@ -210,6 +221,8 @@ for c in range(nch):
     L.append(f"uint32_t mir_c{c}(MS *s) {{")
     L.append("  uint8_t *m = s->mem; const uint64_t ML = s->mem_len;")
     L.append("  uint32_t ax = s->ax, sp = s->sp, bp = s->bp; int64_t bud = s->bud;")
+    if DIRTY:
+        L.append("  uint8_t *const dm = (uint8_t *)s->stamp;")
     tab = []
     for i in range(lo, hi):
         tab.append(f"&&B{i}" if lead[i] and not is_slow(prog[i][0]) else ("&&S" + str(i) if is_slow(prog[i][0]) else "0"))
@@ -230,7 +243,8 @@ for c in range(nch):
             continue
         blen = j - i
         L.append(f"B{i}: if (bud < {blen}) {{ s->pc = {i}; goto near; }} bud -= {blen};")
-        L.append(f"  if (__builtin_expect(s->naddrs > s->addr_cap, 0)) {{ bud += {blen}; s->pc = {i}; goto addrfull; }}")
+        if not DIRTY:
+            L.append(f"  if (__builtin_expect(s->naddrs > s->addr_cap, 0)) {{ bud += {blen}; s->pc = {i}; goto addrfull; }}")
         for p in range(i, j):
             o, imm = prog[p]
             L.append(f"  {step_code(p, o, imm, j - p)}")
@@ -258,7 +272,7 @@ uint32_t mir_run(MS *s) {{
   }}
 }}
 uint32_t mir_n(void) {{ return {n}u; }}
-uint32_t mir_abi(void) {{ return 2u; }}
+uint32_t mir_abi(void) {{ return {3 if DIRTY else 2}u; }}
 uint32_t mir_mx(void) {{ return {1 if MX else 0}u; }}
 """)
 open(os.path.join(outdir, "mir_main.c"), "w").write("\n".join(M) + "\n")
