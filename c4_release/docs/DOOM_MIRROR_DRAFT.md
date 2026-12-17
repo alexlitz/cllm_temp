@@ -764,3 +764,84 @@ cd c4_release/analysis/doom_realtime
 - Smoke-tested under a pty: 40 frames rendered at 31 fps.
 - The browser (wasm) build of this pipeline was not prepared. The mirror, C1′ and the GPU path
   are native only.
+
+## 15. The wild reads: a signedness porting bug, a patched image, and an audit
+
+*[draft — AI-written, pending review]*
+
+### 15.1 Diagnosis
+
+Both out-of-arena reads are the same instruction, image code index 263,628:
+- the combat seed-11 read of 0xffffc168 at frame 78;
+- the idle read of 0xffffc0c0 at frame 144.
+
+refvm's bounds-checked loads and its return-address chain place it in `P_SpawnMissile+229`,
+called from `A_TroopAttack` (the imp fireball), via `P_SetMobjState` ← `P_MobjThinker` ←
+`P_RunThinkers` ← `P_Ticker` ← `G_Ticker` ← `D_DoomLoop`. The function names come from
+`profile/e1m1_symbols.json`, whose recompiled code equals the image.
+
+The source, `doom_interactive.c:25797`:
+
+```c
+int an; ... an = R_PointToAngle2(...); th[8] = an;
+an = (an) >> ((19));                     // vanilla: angle_t an; an >>= ANGLETOFINESHIFT;
+th[18] = FixedMul(..., finecosine[an]);  // an < 0 when the angle is >= 2^31
+```
+
+- **(a) Vanilla linuxdoom does not do this.** `an` is an unsigned `angle_t`, so the shift is
+  logical and `an` stays in 0..8191.
+- **(b) This is a port bug.** angle_t was lowered to `int`, so `>>` is an arithmetic shift and
+  angles ≥ 180° give a negative index.
+  - Most of the port's 36 `>> 19` sites use the masked idiom `((x) >> (19)) & (8191)`, which
+    equals the logical shift for indexing.
+  - Four are the unmasked compound-assignment form: lines 23727 (P_DamageMobj thrust), 25797
+    (P_SpawnMissile), 30754 (P_Thrust: player movement), 36010 (S_AdjustSoundParams).
+  - They read before the start of the sine/cosine table. Usually the read stays inside the
+    arena: the machine and both references read the same wrong value, which is consistent but
+    unlike vanilla.
+  - Sometimes the read leaves the arena: the references raise, and the machine reads 0 and
+    later leaves C6's address domain.
+- **(c) Native gcc on the same inputs: not run.** The ported source treats pointers as 32-bit
+  ints and cannot be built natively as-is. The gcc build of vanilla linuxdoom uses unsigned
+  angles and stays in range.
+
+### 15.2 The patched image (separate program image; opt-in)
+
+- **The patch:** `doom_patch/doom_interactive_angle_patch.c` masks the four sites with
+  `& 8191`, the port's own idiom.
+- **The image:** `doom_patch/doom_angle_patch.c4img`, sha256 `8988d0bf…`, 574,733 instructions.
+  - It is built by `build_interactive_image.py` on the patched source.
+  - The same build path on the unpatched source reproduces the committed image byte for byte.
+- **The committed image and hashes remain the reference configuration.** The patched image
+  has its own reference: refvm on its input logs.
+- **Effect on the 26 committed frames: none.** All 26 scripted frames are equal to the
+  committed hashes.
+- **Effect on the failing inputs:** refvm on the soak log and on the idle log now runs 1,100
+  frames with no out-of-arena access.
+- Whether the patched frames move toward vanilla's was not measured: no gcc build of vanilla
+  E1M1 with this harness's key input was available.
+
+### 15.3 Audit: the same bug class elsewhere in the port (not patched; listed only)
+
+The audit was mechanical. I grepped the port for:
+- angle shifts without the `& 8191` mask;
+- comparisons against the ANG constants (0x20000000, 0x40000000, 0x80000000, 0xc0000000);
+- vanilla `(unsigned)` casts and `unsigned` declarations in the game and renderer, and their
+  port counterparts.
+
+Every comparison in the port is signed: c4 has no unsigned type, and LT/GT are signed.
+
+| class | port lines (doom_interactive.c) | vanilla | effect when the value is ≥ 2^31 |
+|---|---|---|---|
+| unmasked `x = x >> 19` on angles | 23727, 25797, 30754, 36010 | `angle >>= ANGLETOFINESHIFT` (unsigned) | negative table index (**fixed in the patched image**) |
+| signed compare against ANG180 / ANG90 / ANG270 / ANG45 | 864 (P_HitSlideLine), 20862 (`an > ANG90 && an < ANG270`), 21357/21360/21366 (A_Chase turn), 26610/26612/26619 (A_FireSaw), 30886/30895 (P_DeathThink), 34562/34767/34770/34776 (r_segs offsetangle), 38251/38257/38264 (status-bar face) | unsigned compares | wrong branch, e.g. `x > (int)0x80000000` is true for every x but INT_MIN; `an > 0x40000000 && an < (int)0xc0000000` is never true |
+| sprite rotation `(…) >> 29` | 35328 (R_ProjectSprite) | unsigned `>> 29`, rot in 0..7 | rot in −4..−1: a wrong sprite rotation or lump index |
+| unsigned division `0xffffffffu / (unsigned)x` | 34339, 34435 (r_segs dc_iscale) | unsigned | `(int)0xffffffff / x` is −1 / x = 0 when x > 1 (suspect; not checked against rendered output) |
+| `(unsigned)x >= N` range checks | 32458, 32512, 32571, 32631, 32718, 32770 (r_draw dc_x / ds_y), 35315, 35471 (numsprites) | unsigned | negative values pass the check |
+| correct already | r_bsp clipping (31258–31419) uses the `^ 0x80000000` sign flip | — | — |
+
+Notes on the table:
+- Every row except the first changes game or render behaviour relative to vanilla, but
+  identically in the machine and the references. They cause no out-of-arena access in the
+  runs above.
+- Fixing them changes the program. That is the owner's decision.
