@@ -3,11 +3,39 @@
 *[draft — AI-written, pending review]*
 
 Branch `rebuild/05b-v5-mul` (worktree `~/c4_wt/v5-mul`), off `minflop-canonical` 1f330a48. Outputs are in
-`~/c4_runs/v5_mul/`; scripts in `analysis/rebuild_05b_v5_mul/`. No builder code changed: both candidates
-are existing opt-ins (`fixes=('mul',)` composed with `version=5`). The certifier gained two sound,
-opt-in extensions (bounded-KV visibility, lemma RDO), §4.
+`~/c4_runs/v5_mul/`; scripts in `analysis/rebuild_05b_v5_mul/`. Both candidates
+are existing opt-ins (`fixes=('mul',)` composed with `version=5`); the only builder addition is the
+research opt-in fix `cmp` (§4.5). The certifier gained two sound, opt-in extensions (bounded-KV
+visibility, lemma RDO) and two looseness fixes (§4).
 
-__STATUS__
+## Short answer
+
+* **Hashes.** v5c+mul `78075c1e…` (plain v5c layout); v5i+mul `380633b4…` (v5i = I/O + signed DIV/MOD +
+  selector weights 2,½,1,2 + L0 g0 veto, plus `mul`). Both differ from their bases only in the MUL units.
+* **Gates: all requested gates pass on both** (every emitted token vs the reference; eviction +
+  speculation; no compaction): corpus 1,096/1,096 each (2,819,436 tokens); DIV/MOD 464/464,
+  5,200/5,200, edge 20,402/20,402 each; teacher-forced MUL 482 programs / 85,147 positions each;
+  long jumps: v5i+mul at 16.7M 182/184 (the two misses are the 111,476-token program, wrong first at
+  absolute position 16,777,218 = 2^24 + 2, the fp32 RoPE limit), v5c+mul at 14M 184/184; I/O on v5i+mul:
+  asm 5/5, argv 1/1, print 6/6, stdin 6/6 (incl. interactive), stdout == reference == gcc.
+* **Proofs re-run on the combined weights: all PROVEN** (queue): MUL order-free and npz provenance on
+  both; readouts 8/8, memcam and selector bank on both (v5c+mul bank 12/12 shards for N < 12,582,912,
+  the v5c range; v5i+mul 16/16, N < 2^24); L0 g0 veto on v5i+mul.
+* **Order gap `chained` 196–199: closed by v5's design** — certified by the CIF with bounded-KV
+  visibility and lemma RDO (`v5mul-cif-divgate-1of4` PROVEN; the whole 34-program divide gate 4/4 and the
+  11-program memory set PROVEN). The no-eviction control fails at exactly 196–199. The certificate holds
+  for F′ = F with exact-max softmax on the two readout heads (up to 8 online rescales also certify; 16 do
+  not), §4.2.
+* **The 16 `ogmul-cif-c88-short-*` INCONCLUSIVEs were not sizing.** Every job finished in time and
+  memory; 36/79 programs failed: memory reads, plus a "cascade from position 41" that was a certifier
+  bug (a tight bound skipped for streams > ~790 tokens), now fixed. Jobs are now per program. On
+  v5c+mul: __C88SHORT__.
+* **What remains:** a comparison-flag soft unit (NFLG at L8, ON at silu(20), read with gain 20,480): 5
+  corpus88 programs fail at one position each. The research fix `cmp` (6 units) certifies them (§4.5).
+* **Recommendation (§5):** yes, a v5-family build with `mul` should become the next default, in the v5i
+  line (selector weights 2,½,1,2: proven to 2^24) rather than the plain v5c layout, ideally with `cmp`
+  once its gates finish — subject to the owner accepting v5's two protocol changes.
+
 
 ## 1. Builds
 
@@ -17,6 +45,8 @@ __STATUS__
 | **v5c+mul** | `build(version=5, fixes=('mul',))` (plain v5c layout, unsigned, bank weights 1,1,1,1) | **`78075c1eb939a27af5b8b5abad7306f741bf1fe9a10b4a8c6cfc2cf6bd7212eb`** | 864,499 |
 | v5i (reference) | `build_io('neural', version=5)` + signed + SELW 2,½,1,2 | `b5c793ba…` | 891,634 |
 | **v5i+mul** | the same with `LLMVM_05B_FIXES=mul` | **`380633b4ddbdf1b8f4768a9d3c187f44c785a9d6827d8c121d31fb3215d8c87e`** | 892,162 |
+| v5c+mul+cmp (research, §4.5) | `build(version=5, fixes=('mul', 'cmp'))` | `33e904b6a8b342632a25162512badefddd376c2db2f67ab6f47c0904bb5ced38` | 864,499 |
+| v5i+mul+cmp (research) | v5i+mul with `LLMVM_05B_FIXES=mul,cmp` | `7621d7b1787d249b6ea6f3a0825904b1ee24eaf54f8f4693740279bca865e2c7` | 892,162 |
 | v5h+mul | v5i+mul without the L0 g0 veto (`IO._NO_L0G0_VETO`; base of the veto proof only) | `45e9377d49910b98b59f8667bc7ce653494b9fc6b580d1abcc76d1224387e4de` | 892,146 |
 
 * The integration run's `e3f2017c` was `build(version=5, fixes=('mul',))` on the then-broken v5 default
@@ -33,11 +63,46 @@ Runner `c4_min/run_v5_gate.py` (lean bounded-KV), `--spec`, `--max-steps 100000`
 process on cuda:1 (`gpu_gates.sh`, waits for free memory, resumes). CPU shards: queue TEST jobs
 (`gate_job.py`, `tf_v5.py`, `io_job.py`). v5i+mul runs use the signed reference (`LLMVM_SIGNED_DIVMOD=1`).
 
-__GATES__
+| gate | v5c+mul 78075c1e | v5i+mul 380633b4 (signed reference) |
+|---|---|---|
+| corpus 1,096, every program to HALT | **1,096/1,096** (2,819,436 tokens; max 1,510 cached rows) GPU | **1,096/1,096** (2,819,436 tokens; max 1,581 rows) GPU |
+| DIV/MOD 464 former step-2 failures | **464/464** GPU | **464/464** GPU |
+| DIV/MOD fresh, seed 20261125 (2,000 + 600 pairs × 2) | **5,200/5,200** GPU | **5,200/5,200** (4 CPU queue shards) |
+| DIV/MOD edge (10,201 pairs × 2) | **20,402/20,402** GPU | **20,402/20,402** (8 CPU queue shards) |
+| teacher-forced MUL (225 edge pairs, 256 random, MUL/SHL/SHR chain; bounded KV; `tf_v5.py`) | **482/482, 85,147 positions** | **482/482, 85,147 positions** |
+| teacher-forced memory set (11 dup-gap programs + `chained`) | **11/11, 4,981 positions** | **11/11, 4,981 positions** |
+| long jump, corpus shards 0–1 of 12 | jump 14,000,000: **184/184** | jump 16,700,000: **182/184**; both misses = `corpus1096:732`/`745` (111,476 tokens), first wrong token 76,845 at absolute position 16,777,218 > 2^24 (fp32 RoPE collision, REBUILD_05B_V5_UNBOUNDED §7); the 182 runs that stay below 2^24 are exact |
+| I/O asm (incl. the READ request), argv | — | **5/5, 1/1** |
+| I/O print (hello, print_ints, print_chars, print_loop_sum, print_strings, print_widths) | — | **6/6**, stdout == reference == gcc (one queue job per program) |
+| I/O stdin (echo, upper, read_buffer, sum_numbers, count_lines, interactive with 2 mid-run requests) | — | **6/6**, stdout == reference == gcc |
+
+Notes.
+* The 464 / fresh / edge / corpus results are the same counts as v5c and v5h (REBUILD_05B_V5_UNBOUNDED §5, §10.6).
+* The earlier jump gates used programs ≤ 40k tokens; this run includes the 111k-token programs, which is
+  why two of them cross 2^24 at 16.7M. Not a regression.
+* Runner speed: `fastrows.py` replaces BoundedVM's `row_pos` list by an int64 buffer with an O(1)
+  `np.asarray` view (the runner converted the whole list on every speculative forward of every group,
+  O(tokens) per frame: the 293k-token program took > 75 min with the GPU 2% busy; after the patch 213 s).
+  No semantic change (same exact results). The print/stdin I/O jobs were KILLED_MEMORY at the whole-set
+  level (one-shot prefill of the libc prompt: an m × P × P score matrix); they ran one program per job
+  with the prompt prefilled in 2,048-row chunks **without** eviction (`fastrows.patch_prefill`), so every
+  prompt row sees exactly the rows it sees in a one-shot prefill.
 
 ## 3. Proofs on the combined weights (queue)
 
-__PROOFS__
+| job(s) | weights | verdict |
+|---|---|---|
+| `v5mul-v5c-npz-provenance`, `v5mul-v5i-npz-provenance` | 78075c1e, 380633b4 | **PROVEN** (581 / 58x arrays identical to a fresh build from this tree) |
+| `v5mul-v5c-mul-order-free`, `v5mul-v5i-mul-order-free` (`mul_order_free.py`) | both | **PROVEN**: every MUL accumulator exact in every fp32 order incl. FMA, a·b mod 2^32 for all 32-bit a, b |
+| `v5mul-v5c-readout-{fetch,memory}-{0..3}of4`, `v5mul-v5i-readout-…` | both | **PROVEN 8/8 each**: E_real 4.53e-5, E_robust 2.74e-4 ≤ 1e-3 for every N in [33, 2^24); non-anchor rows ≤ −188.2 nats |
+| `v5mul-v5c-memcam`, `v5mul-v5i-memcam` | both | **PROVEN**: hit ≥ 13,230 nats, zero sink ≥ 13,168 nats |
+| `v5mul-v5c-selbank-00..11of16` | 78075c1e | **PROVEN 12/12** (N < 12,582,912; min 0.2796 G²). Shards 12–15 not run: v5c's bank weights are known REFUTED there (v5c `05b-v5-selbank-12..15`), unchanged by `mul` |
+| `v5mul-v5i-selbank-00..15of16` | 380633b4 | **PROVEN 16/16** (every N < 2^24; min 0.1802 G²) |
+| `v5mul-v5i-l0g0-veto` (`prove_l0g0_veto.py` from `rebuild/05b-v5c-input` cf5742cf, base v5h+mul 45e9377d) | 380633b4 | **PROVEN** (veto changes only L0 g0 selector keys; target ≥ 40,926 nats above far rows) |
+| `v5mul-cif-divgate-{0..3}of4` (CIF, bounded KV, RDO from the PROVEN readout jobs) | 78075c1e | **PROVEN 4/4** (34 programs, incl. `chained` and `mul_wrap`) |
+| `v5mul-cif-mem` | 78075c1e | **PROVEN** (11 programs, 4,981 positions: every short dup-gap store/load program and `chained`) |
+| `v5mul-cif-c88-<id>` (79 jobs) | 78075c1e | §4.3 |
+| research build v5c+mul+cmp: `v5mul-v5cc-{npz-provenance, mul-order-free, readout ×8, memcam, selbank ×12, cmp-enable}` | 33e904b6 | **PROVEN** (all 24) |
 
 ## 4. Order gaps on v5 (CIF)
 
