@@ -77,8 +77,9 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
   NOT one process: the box crashed, and the run resumed 3 times from its own checkpoints, each
   resume re-running the reference to the checkpoint step and matching the full-state digest
   (`analysis/doom_fp64_continuous/result_2026-12-17.json`).
-- [ ] **fp64 E1M1 12 frames under the fixed verifier**: queued (`svfix-rerun-e1m1-12frames`).
-  The recorded run (96a87267) used the pre-fix lane verifier.
+- [x] **fp64 E1M1 12 frames under the fixed verifier**: `svfix-rerun-e1m1-12frames` PROVEN
+  (2026-11-25: 434,534,400 steps, 12/12 frames == committed) †. The earlier run (96a87267) used the
+  pre-fix lane verifier.
 - [x] **fp64 step horizon**: fixed in `c4-vm-minflop-v2` (SP/BP wrap; `fp64h-compose-v2`
   PROVEN, no step bound). Package swap pending owner; `fp64h-x4-long-v2` queued.
 - [x] **Early Doom segments vs the fixed translator**: the four opcode-34 sites execute 0/0/0/1 times in both traces and the one execution is the final step, so no segment needed a rerun
