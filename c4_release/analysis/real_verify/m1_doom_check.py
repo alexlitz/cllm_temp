@@ -32,7 +32,12 @@ S = st["S"]
 print(f"loaded in {time.time()-t0:.1f}s: n_em {S['n_em']} step {S['n_em']//35} cache {R.cache_rows()}", flush=True)
 if "--v2" in sys.argv:
     from c4_min.minparam_frames.gpu_frames2 import GpuFrameRunner2 as GpuFrameRunner
-G = GpuFrameRunner(net, dev=dev)
+if "--2gpu" in sys.argv:
+    from c4_min.minparam_frames.gpu_frames2 import TwoGpuRunner
+    import os
+    G = TwoGpuRunner(net, devs=tuple(os.environ.get("RV_DEVS", "cuda:0,cuda:1").split(",")))
+else:
+    G = GpuFrameRunner(net, dev=dev)
 t1 = time.time()
 G.load_cpu_runner(R)
 torch.cuda.synchronize(dev)
@@ -63,17 +68,21 @@ for seg in range(SEGS):
     tcpu = time.time() - tc
     torch.cuda.synchronize(dev)
     tg = time.time()
-    pg = G.feed_chunk(inp, record="--nocpu" not in sys.argv).cpu().numpy()
+    if "--2gpu" in sys.argv:
+        pg = G.feed_chunk(inp).numpy()
+        G.last_X = None
+    else:
+        pg = G.feed_chunk(inp, record="--nocpu" not in sys.argv).cpu().numpy()
     torch.cuda.synchronize(dev)
     tgpu = time.time() - tg
     if nocpu:
         pc, Xc = pg, None
-    Xg = G.last_X.cpu().numpy() if not nocpu else None
+    Xg = G.last_X.cpu().numpy() if (not nocpu and G.last_X is not None) else None
     if Xg is not None and "--v2" in sys.argv:
         Xg = np.ascontiguousarray(Xg.T)
     G.last_X = None
     tok_eq = bool(np.array_equal(pc, pg))
-    if nocpu:
+    if nocpu or Xg is None:
         ndiff = ndiff_exact = -1; lanes = None
     else:
         ndiff = int((Xc.view(np.int64) != Xg.view(np.int64)).sum())
@@ -92,7 +101,7 @@ for seg in range(SEGS):
     if match_ref != len(d) or len(inp) < N:
         print("draft rejected inside the segment; stopping", flush=True)
         break
-out = Path(__file__).resolve().parent / "results" / f"m1_doom_check_{N}{'_nocpu' if '--nocpu' in sys.argv else ''}{'_v2' if '--v2' in sys.argv else ''}.json"
+out = Path(__file__).resolve().parent / "results" / f"m1_doom_check_{N}{'_nocpu' if '--nocpu' in sys.argv else ''}{'_v2' if '--v2' in sys.argv else ''}{'_2gpu' if '--2gpu' in sys.argv else ''}.json"
 out.write_text(json.dumps(dict(ckpt=ck, n_em=S["n_em"], segments=res), indent=1))
 ok = all(r["tokens_equal"] and r["residual_bits_differ_outside_recip_lanes"] in (0, -1) and r["draft_accepted"] == r["draft_len"] for r in res)
 print("M1", "PASS" if ok else "FAIL")

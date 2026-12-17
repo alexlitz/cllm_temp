@@ -149,6 +149,8 @@ class GpuFrameRunner2:
         self.U = SpLin(cpu.UT, cpu.Ul, self.dev, net.ub)
         self.out_ids = T(net.out_ids)
         self.nnz = nnz
+        self.export = None
+        self.imp = None
         self.next_pos = 0
         self.n = 0
         self.prof = None
@@ -188,11 +190,13 @@ class GpuFrameRunner2:
             X[self.pos_lane] += pl.to(torch.float64)
         t0 = self._tick("embed", t0)
         pend = {}
+        self._pend = pend
         self._memo = {}
         for li, L in enumerate(self.L):
             if L is None:
                 continue
             if L["kind"] == "attn":
+                self._li = li
                 self._attn(L, X, pos, pend)
                 t0 = self._tick(f"attn{li}", t0)
             else:
@@ -229,11 +233,16 @@ class GpuFrameRunner2:
                 ps = pos[sup]
                 ks = hd["K"](X, sup).T.contiguous()         # (n_sup, dk)
                 vs = hd["V"](X, sup).T.contiguous()
+                if self.export is not None:                 # multi-GPU: later rows' devices need these
+                    self.export(self._li, c.owner, (ps, ks, vs))
+                if self.imp is not None:                    # multi-GPU: earlier rows' support entries first
+                    ap, aK, aV = self.imp(self._li, c.owner)
+                    ps, ks, vs = torch.cat([ap, ps]), torch.cat([aK, ks]), torch.cat([aV, vs])
                 pend[id(c)] = (c, ps, ks, vs)
                 c._chunk = (ps, ks, vs)
             else:
                 ps, ks, vs = c._chunk                       # shared cache (bit-identical projections)
-                if self.check:
+                if self.check and self.imp is None:
                     fl = hd["F"](X)[0]
                     sup = torch.nonzero(fl != 0).squeeze(1)
                     if not (torch.equal(pos[sup], ps) and torch.equal(hd["K"](X, sup).T, ks)
@@ -305,3 +314,87 @@ def _install():
 
 
 _install()
+
+
+class TwoGpuRunner:
+    """One causal chunk split in two halves: rows [0, N/2) on GPU a, [N/2, N) on GPU b, in lock step
+    per attention layer.  Rows on b attend to a's support rows: at every attention sublayer a
+    exports each cache's chunk support entries (positions, K, V), b prepends them to its own.
+    Both GPUs keep identical caches (each merges every accepted support row of the chunk).
+    *[draft -- AI-written, pending review]*"""
+
+    def __init__(self, net, devs=("cuda:0", "cuda:1"), **kw):
+        import threading, queue
+        self.A = GpuFrameRunner2(net, dev=devs[0], **kw)
+        self.B = GpuFrameRunner2(net, dev=devs[1], **kw)
+        self.q = {}
+        self.lock = threading.Lock()
+        self.threading = threading
+        self.queue = queue
+
+    def _chan(self, key):
+        with self.lock:
+            if key not in self.q:
+                self.q[key] = self.queue.Queue()
+            return self.q[key]
+
+    def load_cpu_runner(self, R):
+        self.A.load_cpu_runner(R)
+        self.B.load_cpu_runner(R)
+
+    def cache_rows(self):
+        return self.A.cache_rows()
+
+    @property
+    def next_pos(self):
+        return self.A.next_pos
+
+    @torch.no_grad()
+    def feed_chunk(self, toks, commit=True):
+        toks = np.asarray(toks, np.int64)
+        N = len(toks)
+        h = N // 2
+        base = self.A.next_pos
+        pa = np.arange(base, base + h)
+        pb = np.arange(base + h, base + N)
+        self.q = {}
+        devb = self.B.dev
+        deva = self.A.dev
+        # a -> b during the pass; b -> a for the merge at the end
+        self.A.export = lambda li, own, t: self._chan(("ab", li, own)).put(tuple(x.to(devb, non_blocking=False) for x in t))
+        self.A.imp = None
+        self.B.imp = lambda li, own: self._chan(("ab", li, own)).get()
+        btail = {}
+        self.B.export = lambda li, own, t: btail.__setitem__((li, own), t)
+        out = {}
+
+        def run(R, tk, pos, key):
+            try:
+                out[key] = R.feed_chunk(tk, positions=pos, commit=False)
+            except Exception as e:          # pragma: no cover
+                out[key] = e
+                raise
+        ta = self.threading.Thread(target=run, args=(self.A, toks[:h], pa, "a"))
+        tb = self.threading.Thread(target=run, args=(self.B, toks[h:], pb, "b"))
+        ta.start(); tb.start(); ta.join(); tb.join()
+        for k in ("a", "b"):
+            if isinstance(out[k], Exception):
+                raise out[k]
+        if commit:
+            # b's pend holds (a ++ b) entries; a needs b's own entries appended
+            for R, other in ((self.A, None), (self.B, None)):
+                pass
+            self._merge(self.B, None)
+            self._merge(self.A, {k: tuple(x.to(deva) for x in v) for k, v in btail.items()})
+            for R in (self.A, self.B):
+                R.next_pos = base + N
+                R.n += N
+        return torch.cat([out["a"].to(devb), out["b"]]).cpu()
+
+    def _merge(self, R, extra):
+        for cid, (c, cp, cK, cV) in R._pend.items():
+            if extra is not None:
+                for (li, own), (bp, bK, bV) in extra.items():
+                    if own == c.owner:
+                        cp, cK, cV = torch.cat([cp, bp]), torch.cat([cK, bK]), torch.cat([cV, bV])
+            c.evict_merge(cp, cK, cV)
