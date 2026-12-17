@@ -516,11 +516,16 @@ class BoundedVM:
             # its slot, exactly as in a prompt at the current origin
             pos += [self.base + 1 + N_ANCHORS + 8 * (i & 0xFFFF) + k for k in range(8)]
         old = {self.slot[i & 0xFFFF][1] + 7 for i in idx if (i & 0xFFFF) in self.slot}
+        # the replaced entries leave the fetch groups BEFORE the page is forwarded: the new rows reuse the
+        # old rows' positions, so after the append the tail rule (position-based) would keep the old rows
+        # as "recent" and the fetch would see two entries for one slot.
+        self.entry_rows = np.array([r for r in self.entry_rows.tolist() if r not in old], dtype=np.int64)
+        if self.evict_on and old:
+            self.evict()
         t0 = self._append_rows(toks, pos)
         for n, i in enumerate(idx):
             self.slot[i & 0xFFFF] = (i, t0 + 8 * n)
-        keep = [r for r in self.entry_rows.tolist() if r not in old]
-        self.entry_rows = np.array(keep + [t0 + 8 * n + 7 for n in range(len(idx))], dtype=np.int64)
+        self.entry_rows = np.concatenate([self.entry_rows, np.array([t0 + 8 * n + 7 for n in range(len(idx))], dtype=np.int64)])
         self.page_loads += 1
         if self.evict_on:
             self.evict()
