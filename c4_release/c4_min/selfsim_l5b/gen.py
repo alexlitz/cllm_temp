@@ -75,7 +75,7 @@ class Tables:
             nz = np.nonzero(row)[0]
             T.append(len(nz))
             for l in nz:
-                T.append(int(l) | (self.wi(row[l]) << 11))
+                T.append(self.term(l, row[l]))
         self.EMB = emb
         self.LAYERS = len(T)
         nsub = 0
@@ -123,7 +123,7 @@ class Tables:
                         assert l not in written, "two heads of one layer write one lane"
                         written.add(l)
                         nz = np.nonzero(O[l])[0]
-                        T += [l, len(nz)] + [int(j) | (self.wi(O[l, j]) << 11) for j in nz]
+                        T += [4 * self.VW * l, len(nz)] + [self.term(j, O[l, j]) for j in nz]
                     T[start] = len(T) - start
             else:
                 P = layer["all"]
@@ -134,11 +134,15 @@ class Tables:
                 nsub += 1
                 units = self.spec.sub[li]
                 assert len(units) == P["H"]
-                T += [2, P["H"]]
+                L0 = len(T)
+                T += [2, 0, 0, 0, 0, 0]                 # offsets: unit list all / ns, out all / ns, end
                 sinks = {i: (Ks, kbs) for i, Ks, kbs in P["sinks"]}
                 gate_row = {int(i): r for r, i in enumerate(P["sw"])}
+                B = 4 * self.VW
+                recs = []
                 for i, u in enumerate(units):
                     start = len(T)
+                    recs.append(start - L0)
                     T += [KIND[u.kind], 1 if u.step else 0, 0]
                     if u.kind == "sink":
                         Ks, kbs = sinks[i]
@@ -151,14 +155,22 @@ class Tables:
                             r = gate_row[i]
                             self.dot(P["Wg"][r], P["bg"][r])
                     T[start + 2] = len(T) - start
+                for slot, keep in ((1, lambda u: True), (2, lambda u: not u.step)):
+                    T[L0 + slot] = len(T) - L0
+                    sel = [i for i, u in enumerate(units) if keep(u)]
+                    T.append(len(sel))
+                    for i in sel:
+                        T += [recs[i], B * i]
                 W = P["Wout"]
-                lanes = [l for l in range(self.D) if np.any(W[l] != 0)]
-                T.append(len(lanes))
-                for l in lanes:
-                    nz = np.nonzero(W[l])[0]
-                    T += [l, len(nz)] + [int(i) | ((1 if units[i].step else 0) << 11) |
-                                         (self.wi(W[l, i]) << 12) for i in nz]
-                assert max(int(i) for i in range(P["H"])) < 2048
+                for slot, keep in ((3, lambda u: True), (4, lambda u: not u.step)):
+                    T[L0 + slot] = len(T) - L0
+                    lanes = [l for l in range(self.D) if any(W[l, i] != 0 and keep(units[i]) for i in range(len(units)))]
+                    T.append(len(lanes))
+                    for l in lanes:
+                        nz = [int(i) for i in np.nonzero(W[l])[0] if keep(units[int(i)])]
+                        T += [B * l, len(nz)] + [(B * i) | ((B * self.wi(W[l, i])) << 15) for i in nz]
+                T[L0 + 5] = len(T) - L0
+                assert 4 * self.VW * P["H"] < 16384 and 4 * self.VW * len(self.pool) < 1 << 16
         self.NSUB = nsub
         self.UNEMB = len(T)
         T.append(len(comp.out_ids))
@@ -187,8 +199,15 @@ class Tables:
         nz = np.nonzero(row)[0]
         self.T.append(len(nz))
         for l in nz:
-            self.T.append(int(l) | (self.wi(row[l]) << 11))
-        self.T.append(self.wi(bias) + 1 if bias != 0 else 0)
+            self.T.append(self.term(l, row[l]))
+        self.T.append(4 * self.VW * self.wi(bias) + 1 if bias != 0 else 0)
+
+    def term(self, l, v):
+        B = 4 * self.VW
+        assert B * int(l) < 16384
+        w = ((B * self.wi(v)) << 14) | (B * int(l))
+        assert 0 <= w < 1 << 31
+        return w
 
 
 OPS64 = dict(FADD="f64_add", FSUB="f64_sub", FMUL="f64_mul", FDIV="f64_div", FLT="f64_lt",
@@ -217,7 +236,12 @@ int v_gt(int *a, int *b) {
 }
 """
 GLUE32 = """
-int v_add(int *r, int *a, int *b) { r[0] = f32_add(a[0], b[0]); return 0; }
+int v_add(int *r, int *a, int *b) {
+    int x; int y; x = a[0]; y = b[0];
+    if ((y & 2147483647) == 0) { if ((x & 2147483647) == 0) r[0] = x & y; else r[0] = x; return 0; }
+    if ((x & 2147483647) == 0) { r[0] = y; return 0; }
+    r[0] = f32_add(x, y); return 0;
+}
 int v_sub(int *r, int *a, int *b) { r[0] = f32_sub(a[0], b[0]); return 0; }
 int v_mul(int *r, int *a, int *b) { r[0] = f32_mul(a[0], b[0]); return 0; }
 int v_div(int *r, int *a, int *b) { r[0] = f32_div(a[0], b[0]); return 0; }
@@ -298,6 +322,9 @@ def source(kind: str, prompt=None, max_tokens: int = 0, mode: str = "c4", backen
         fwd = _re.sub(r"FZERO\((\w+)\);", r"{ \1[0] = 0; }", fwd)
     fwd = fwd.replace("HW]", "%d]" % (VW - 1))
     fwd = fwd.replace("VW", str(VW))
+    if VW == 1:                                # compiler32 does not fold constants
+        fwd = _re.sub(r"(?<![0-9])1 \* ", "", fwd)
+        fwd = _re.sub(r" \* 1(?![0-9x])", "", fwd)
     fwd = _subst(fwd, ops)
     fwd = _subst(fwd, addr)
     parts.append(fwd)

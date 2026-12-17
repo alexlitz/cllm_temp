@@ -1,0 +1,82 @@
+{
+ "kind": "fp64",
+ "programs": [
+  {
+   "id": 1046,
+   "rows": 1141,
+   "tokens_equal": true
+  },
+  {
+   "id": 1047,
+   "rows": 1141,
+   "tokens_equal": true
+  },
+  {
+   "id": 0,
+   "rows": 252,
+   "tokens_equal": true
+  },
+  {
+   "id": 1,
+   "rows": 252,
+   "tokens_equal": true
+  },
+  {
+   "id": 1071,
+   "rows": 394,
+   "tokens_equal": true
+  },
+  {
+   "id": 1072,
+   "rows": 394,
+   "tokens_equal": true
+  },
+  {
+   "id": 150,
+   "rows": 252,
+   "tokens_equal": true
+  },
+  {
+   "id": 151,
+   "rows": 252,
+   "tokens_equal": true
+  }
+ ],
+ "rows": 4078,
+ "rows_bit_identical": 3980,
+ "rows_value_identical": 3980,
+ "lanes_differing_rows": {
+  "LOGK_0": 97,
+  "LOGK_1": 77,
+  "LOGK_2": 46,
+  "LOGK_3": 40,
+  "LOGK_4": 32,
+  "LOGK_5": 32,
+  "LOGK_6": 32,
+  "LOGK_7": 32,
+  "RECIP": 98,
+  "QY": 60,
+  "Q0": 8,
+  "C1": 8,
+  "C1P": 8,
+  "Q1": 8,
+  "UNDER": 8
+ },
+ "lanes_max_rel_diff": {
+  "LOGK_0": 2.7256516361598552e-15,
+  "LOGK_1": 1.2464061740550992e-15,
+  "LOGK_2": 1.2464061740550992e-15,
+  "LOGK_3": 1.2464061740550992e-15,
+  "LOGK_4": 1.2464061740550992e-15,
+  "LOGK_5": 1.2464061740550992e-15,
+  "LOGK_6": 1.2464061740550992e-15,
+  "LOGK_7": 1.2464061740550992e-15,
+  "RECIP": 7.836739341228569e-14,
+  "QY": 7.844769271238869e-14,
+  "Q0": 1.0,
+  "C1": 1.0,
+  "C1P": 1.0,
+  "Q1": 1.0,
+  "UNDER": 9.999999999999999e+299
+ }
+}

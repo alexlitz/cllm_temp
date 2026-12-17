@@ -429,7 +429,7 @@ int f64_to_int(int *a) {
 /* ---------------------------------------------------------------- binary32 -- */
 
 int jam32(int s, int n) {
-    if (n < 31) return lsr(s, n) | ((s << (32 - n)) != 0);
+    if (n < 31) return ((s >> n) & ((1 << (32 - n)) - 1)) | ((s << (32 - n)) != 0);
     return s != 0;
 }
 
@@ -441,7 +441,7 @@ int f32_rp(int sign, int exp, int sig) {
         else if (exp > 253 || sig + 64 < 0) return (sign << 31) | 2139095040;
     }
     rb = sig & 127;
-    sig = lsr(sig + 64, 7);
+    sig = ((sig + 64) >> 7) & 33554431;
     if (rb == 64) sig = sig & (int)0xFFFFFFFE;
     if (sig == 0) exp = 0;
     return (sign << 31) + (exp << 23) + sig;
@@ -537,6 +537,8 @@ int f32_submags(int a, int b, int sz) {
 
 int f32_add(int a, int b) {
     int sa;
+    if ((b & 2147483647) == 0) { if ((a & 2147483647) == 0) return a & b; return a; }
+    if ((a & 2147483647) == 0) return b;
     sa = ((a >> 31) & 1);
     if (sa == ((b >> 31) & 1)) return f32_addmags(a, b, sa);
     return f32_submags(a, b, sa);
@@ -544,6 +546,8 @@ int f32_add(int a, int b) {
 
 int f32_sub(int a, int b) {
     int sa;
+    if ((b & 2147483647) == 0) { if ((a & 2147483647) == 0) return a & (b ^ (int)0x80000000); return a; }
+    if ((a & 2147483647) == 0) return b ^ (int)0x80000000;
     sa = ((a >> 31) & 1);
     if (sa != ((b >> 31) & 1)) return f32_addmags(a, b, sa);
     return f32_submags(a, b, sa);
@@ -552,9 +556,16 @@ int f32_sub(int a, int b) {
 int f32_mul(int a, int b) {
     int sz; int ea; int eb; int fa; int fb; int ez; int sd; int a0; int a1; int b0; int b1;
     int lo; int hi; int m; int s;
+    if ((a & 2147483647) == 0 || (b & 2147483647) == 0) {
+        if (((a | b) & 2139095040) != 2139095040) return (a ^ b) & (int)0x80000000;
+    }
     sz = (((a ^ b) >> 31) & 1);
     ea = (a >> 23) & 255; eb = (b >> 23) & 255;
     fa = a & 8388607; fb = b & 8388607;
+    if (ea != 0 && eb != 0 && ea != 255 && eb != 255) {   /* power-of-two factor: scale */
+        if (fb == 0) { ez = ea + eb - 127; if (ez > 0 && ez < 255) return (sz << 31) | (ez << 23) | fa; }
+        else if (fa == 0) { ez = ea + eb - 127; if (ez > 0 && ez < 255) return (sz << 31) | (ez << 23) | fb; }
+    }
     if (ea == 255) {
         if (fa) return 2143289344;
         if (eb == 255 && fb) return 2143289344;

@@ -11,28 +11,29 @@
  * deltas, CACHE per-head KV entries, OUT emitted tokens.
  */
 
-/* dot record at t: [n, (lane | widx << 11) * n, bias_widx + 1]; out = sum_i w_i x_lane
- * (terms in table order, first term initialises, one FMUL + one FADD per later term),
- * then + bias.  Returns the record length. */
+/* dot record at t: [n, (pool byte offset << 14 | lane byte offset) * n, bias byte offset + 1 (0: none)];
+ * out = sum_i w_i x_lane (terms in table order, the first term initialises, one FMUL + one FADD
+ * per later term; a zero input gives the IEEE signed-zero product inline), then + bias.
+ * Returns the record length in words. */
 int dot(int *t, int *out) {
-    int n; int i; int w; int *X; int *P; int *tmp; int b; int *xp; int *wp; int first; int zs;
-    X = ((int *)@X@); P = ((int *)@POOL@); tmp = ((int *)@TMP@);
+    int n; int tb; int te; int w; int Xb; int Pb; int *tmp; int b; int *xp; int *wp; int first; int zs;
+    Xb = @X@; Pb = @POOL@; tmp = ((int *)@TMP@);
     n = t[0];
-    first = 1; i = 0;
-    while (i < n) {
-        w = t[1 + i];
-        xp = X + VW * (w & 2047); wp = P + VW * (w >> 11);
+    tb = (int)(t + 1); te = tb + 4 * n;
+    first = 1;
+    while (tb < te) {
+        w = *(int *)tb; tb = tb + 4;
+        xp = (int *)(Xb + (w & 16383)); wp = (int *)(Pb + (w >> 14));
         if (ZT(xp)) {                          /* w * (+-0) = +-0 (w finite): inline IEEE */
             zs = (xp[HW] ^ wp[HW]) & (int)0x80000000;
             if (first) { FZERO(out); out[HW] = zs; first = 0; }
             else if (ZT(out)) out[HW] = out[HW] & zs;
         } else if (first) { FMUL(out, wp, xp); first = 0; }
         else { FMUL(tmp, wp, xp); FADD(out, out, tmp); }
-        i = i + 1;
     }
-    if (n == 0) FZERO(out);
-    b = t[1 + n];
-    if (b) FADD(out, out, P + VW * (b - 1));
+    if (first) FZERO(out);
+    b = *(int *)te;
+    if (b) FADD(out, out, (int *)(Pb + b - 1));
     return n + 2;
 }
 
@@ -42,7 +43,7 @@ int head(int *t, int pos, int isstep) {
     int dk; int dv; int *cache; int ne; int es; int *kv; int *q; int *u; int i; int j; int c;
     int *sel; int ns; int *e; int lim; int lo; int *lg; int *mx; int *m; int *den; int *s;
     int *out; int no; int *tt; int n; int w; int *X; int *P; int ok; int *dl; int *dvv; int nd;
-    int *G; int dcap; int lat;
+    int *G; int dcap; int lat; int Ob; int Pb;
     X = ((int *)@X@); P = ((int *)@POOL@); G = ((int *)@G@);
     step = t[1]; sup = t[2]; flagd = t[3]; ncam = t[4];
     camd = t + 5; camq = t + 5 + ncam;
@@ -165,15 +166,16 @@ int head(int *t, int pos, int isstep) {
     /* O: per lane c_l = sum_j O_lj out_j, kept pending until the layer ends */
     dl = ((int *)@DL@); dvv = ((int *)@DV@); nd = G[1];
     no = tt[0]; tt = tt + 1;
+    Ob = (int)out; Pb = (int)P;
     i = 0;
     while (i < no) {
         n = tt[1];
         w = tt[2];
-        FMUL(dvv + VW * nd, P + VW * (w >> 11), out + VW * (w & 2047));
+        FMUL(dvv + VW * nd, (int *)(Pb + (w >> 14)), (int *)(Ob + (w & 16383)));
         j = 1;
         while (j < n) {
             w = tt[2 + j];
-            FMUL(s, P + VW * (w >> 11), out + VW * (w & 2047));
+            FMUL(s, (int *)(Pb + (w >> 14)), (int *)(Ob + (w & 16383)));
             FADD(dvv + VW * nd, dvv + VW * nd, s);
             j = j + 1;
         }
@@ -232,14 +234,15 @@ int unit(int *t, int *h) {
 int forward(int tok, int pos) {
     int *T; int *X; int *P; int *G; int *t; int nsub; int li; int kind; int nh; int i; int n; int w;
     int isstep; int *H; int nu; int *s; int nl; int lane; int j; int *dl; int *dv; int first; int best; int *bv;
-    int *xp; int *wp; int zs;
+    int *xp; int *wp; int zs; int Xb; int Pb; int Hb; int tb; int te; int *ut;
     T = ((int *)@TAB@); X = ((int *)@X@); P = ((int *)@POOL@); G = ((int *)@G@); H = ((int *)@H@); s = ((int *)@TMP@) + 60 * VW;
     /* embedding: x = E[tok]; x[P] += pos */
     i = 0;
     while (i < @D@ * VW) { X[i] = 0; X[i + 1] = 0; X[i + 2] = 0; X[i + 3] = 0; i = i + 4; }
     t = T + T[@EMB@ + tok];
     n = t[0]; i = 0;
-    while (i < n) { w = t[1 + i]; FCPY(X + VW * (w & 2047), P + VW * (w >> 11)); i = i + 1; }
+    Xb = (int)X; Pb = (int)P; Hb = (int)H;
+    while (i < n) { w = t[1 + i]; FCPY((int *)(Xb + (w & 16383)), (int *)(Pb + (w >> 14))); i = i + 1; }
     if (@POSL@ >= 0) {
         if (@PMASK@ >= 0) FFROMI(s, pos & @PMASK@); else FFROMI(s, pos);
         FADD(X + VW * @POSL@, X + VW * @POSL@, s);
@@ -256,38 +259,35 @@ int forward(int tok, int pos) {
             while (i < nh) { isstep = head(t, pos, isstep); t = t + t[0]; i = i + 1; }
             dl = ((int *)@DL@); dv = ((int *)@DV@);              /* x = x + delta (heads write disjoint lanes) */
             i = 0;
-            while (i < G[1]) { FADD(X + VW * dl[i], X + VW * dl[i], dv + VW * i); i = i + 1; }
-        } else {                               /* FFN sublayer */
+            while (i < G[1]) { xp = (int *)(Xb + dl[i]); FADD(xp, xp, dv + VW * i); i = i + 1; }
+        } else {                               /* FFN sublayer: units of the row's pack (all / non-step) */
             isstep = !FISZ(X + VW * G[0]);
-            nu = t[1]; t = t + 2;
+            if (isstep) ut = t + t[1]; else ut = t + t[2];
+            nu = ut[0];
             i = 0;
-            while (i < nu) {
-                if (isstep || !t[1]) unit(t, H + VW * i);
-                t = t + t[2];
-                i = i + 1;
-            }
-            nl = t[0]; t = t + 1;              /* x_l = x_l + sum_i Wout_li h_i */
+            while (i < nu) { unit(t + ut[1 + 2 * i], (int *)(Hb + ut[2 + 2 * i])); i = i + 1; }
+            if (isstep) ut = t + t[3]; else ut = t + t[4];
+            nl = ut[0]; ut = ut + 1;           /* x_l = x_l + sum_i Wout_li h_i (pack units, unit order) */
             i = 0;
             while (i < nl) {
-                lane = t[0]; n = t[1];
-                first = 1; j = 0;
-                while (j < n) {
-                    w = t[2 + j];
-                    if (isstep || !(w & 2048)) {
-                        xp = H + VW * (w & 2047); wp = P + VW * (w >> 12);
-                        if (ZT(xp)) {
-                            zs = (xp[HW] ^ wp[HW]) & (int)0x80000000;
-                            if (first) { FZERO(s); s[HW] = zs; first = 0; }
-                            else if (ZT(s)) s[HW] = s[HW] & zs;
-                        } else if (first) { FMUL(s, wp, xp); first = 0; }
-                        else { FMUL(s + VW, wp, xp); FADD(s, s, s + VW); }
-                    }
-                    j = j + 1;
+                lane = ut[0]; n = ut[1];
+                first = 1;
+                tb = (int)(ut + 2); te = tb + 4 * n;
+                while (tb < te) {
+                    w = *(int *)tb; tb = tb + 4;
+                    xp = (int *)(Hb + (w & 16383)); wp = (int *)(Pb + (w >> 15));
+                    if (ZT(xp)) {
+                        zs = (xp[HW] ^ wp[HW]) & (int)0x80000000;
+                        if (first) { FZERO(s); s[HW] = zs; first = 0; }
+                        else if (ZT(s)) s[HW] = s[HW] & zs;
+                    } else if (first) { FMUL(s, wp, xp); first = 0; }
+                    else { FMUL(s + VW, wp, xp); FADD(s, s, s + VW); }
                 }
-                if (!first) FADD(X + VW * lane, X + VW * lane, s);
-                t = t + 2 + n;
+                if (!first) { xp = (int *)(Xb + lane); FADD(xp, xp, s); }
+                ut = ut + 2 + n;
                 i = i + 1;
             }
+            t = t + t[5];
         }
         @HOOK@
         li = li + 1;
