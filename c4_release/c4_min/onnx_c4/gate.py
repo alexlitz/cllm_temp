@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=100000, help="skip longer reference streams")
     ap.add_argument("--model", type=Path, default=None)
     ap.add_argument("--ort", action="store_true")
+    ap.add_argument("--select", action="store_true", help="row selection: support rows minus (D)")
     ap.add_argument("--timeout", type=int, default=7200)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
@@ -87,12 +88,13 @@ def main():
         sess = session(a.model)
     nh = sum(len(L["heads"]) for k, L in net.layers if k == "attn")
     fetch24 = a.variant == "doom"
-    flags = B.F_TOKENS | (B.F_FETCH24 if fetch24 else 0)
-    rep = dict(kind=a.kind, variant=a.variant, export=info, exe=str(exe), corpus=a.corpus,
+    flags = B.F_TOKENS | (B.F_FETCH24 if fetch24 else 0) | (B.F_SELECT if a.select else 0)
+    meta = B.head_meta(net)
+    rep = dict(kind=a.kind, variant=a.variant, export=info, exe=str(exe), select=a.select, corpus=a.corpus,
                every=a.every, shard=a.shard, rows={})
     if a.out.exists():
         old = json.loads(a.out.read_text())
-        if old.get("export", {}).get("sparse_bytes") == info["sparse_bytes"] and old.get("exe") == str(exe):
+        if old.get("export", {}).get("sparse_bytes") == info["sparse_bytes"] and old.get("exe") == str(exe) and old.get("select") == a.select:
             rep["rows"] = old.get("rows", {})
     ids = set(int(x) for x in a.ids.split(",") if x)
     si, sn = map(int, a.shard.split("/"))
@@ -113,7 +115,7 @@ def main():
             rep["rows"][str(pid)] = dict(verdict="skipped_long", tokens=len(want))
             continue
         t1 = time.time()
-        rc, out, err = B.run_native(exe, B.payload(onnx_bytes, code, flags, len(want) + 35),
+        rc, out, err = B.run_native(exe, B.payload(onnx_bytes, code, flags, len(want) + 35, meta=meta),
                                     timeout=a.timeout)
         toks, end = B.parse_tokens(out)
         row = dict(tokens=len(want), prompt=len(prompt), s=round(time.time() - t1, 2), rc=rc)

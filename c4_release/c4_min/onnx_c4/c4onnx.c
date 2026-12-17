@@ -21,8 +21,10 @@
  *   u32 n_code, n_code x (u32 op, u32 imm)
  *   u32 n_data, n_data data-segment bytes          (input-section rows T_IB, io builds only)
  *   u32 n_stdin, n_stdin stdin bytes               (input-section rows T_IS + T_IEOF, neural io)
+ *   u32 n_meta, n_meta x (i32 flag lane, i32 dominance gap)   per head, for row selection (flag 64)
  * flags: 1 fetch24 (3 instruction-index bytes), 2 io build (input section present),
- *        4 print emitted token ids, 8 print the visible bytes (</think> BYTE <think>)
+ *        4 print emitted token ids, 8 print the visible bytes (</think> BYTE <think>),
+ *        16 progress, 32 print and return the exit code (AX of the last frame), 64 row selection
  * The runtime builds the prompt (BOS, program, input section, SEED, seed frame), then decodes
  * greedily, one token per graph run, carrying the KV cache from present_* to past_*.
  */
@@ -645,6 +647,7 @@ int run_graph() {
  * keeps every row (the dense evaluator's semantics). */
 int NH; int *h_pp; int *h_pk; int *h_pv; int *h_ko; int *h_vo; int *h_dk; int *h_dv;
 int *c_pos; int *c_k; int *c_v; int *c_cap;
+int POLICY; int *h_flag; int *h_gap; int *c_n;
 int T_TOK; int T_POS; int T_NEXT; int POS;
 int *tokbuf; int *posbuf;
 char *NAMEBUF;
@@ -666,6 +669,7 @@ int setup_io() {
   h_pp = malloc(4 * 1024); h_pk = malloc(4 * 1024); h_pv = malloc(4 * 1024); h_ko = malloc(4 * 1024);
   h_vo = malloc(4 * 1024); h_dk = malloc(4 * 1024); h_dv = malloc(4 * 1024);
   c_pos = malloc(4 * 1024); c_k = malloc(4 * 1024); c_v = malloc(4 * 1024); c_cap = malloc(4 * 1024);
+  c_n = malloc(4 * 1024); h_flag = malloc(4 * 1024); h_gap = malloc(4 * 1024);
   NH = 0;
   while (NH < 1024 && find_idx("pk", NH) >= 0) {
     i = NH;
@@ -681,7 +685,7 @@ int setup_io() {
   i = 0;
   while (i < NH) {
     c_cap[i] = CAP; h_dk[i] = 0; h_dv[i] = 0;
-    c_pos[i] = (int)malloc(4 * CAP); c_k[i] = 0; c_v[i] = 0;
+    c_pos[i] = (int)malloc(4 * CAP); c_k[i] = 0; c_v[i] = 0; c_n[i] = 0;
     t_dtype[h_pp[i]] = TI; t_dtype[h_pk[i]] = TF; t_dtype[h_pv[i]] = TF;
     i = i + 1;
   }
@@ -694,14 +698,47 @@ int *grow(int p, int nw_old, int nw_new) {
   return a;
 }
 
+/* Row selection (the host's only power over the cache).  Policy 0: keep every row (dense).
+ * Policy 1 (flag 64 + per-head metadata): keep only support rows (the head's flag lane of the key
+ * is non-zero; every other row has softmax1 weight exactly 0), and on heads with a dominance gap g
+ * drop a cached row x once a row e with a bit-identical key arrives with e - x >= g -- the proven
+ * (D) rule of evict.py / batch_u.HC (cam heads: support only, no (D)/(Z) here). */
+
+int keep_row(int i, int *k, int dk) {
+  if (!POLICY || h_flag[i] < 0) return 1;
+  return (k[h_flag[i]] & ~F_SIGN) != 0;
+}
+
+int dominate(int i, int *k, int dk, int dv) {   /* (D): drop rows dominated by the new key */
+  int r; int w; int j; int same; int *K; int *V; int *P;
+  if (!POLICY || h_gap[i] <= 0) return 0;
+  K = (int *)c_k[i]; V = (int *)c_v[i]; P = (int *)c_pos[i];
+  r = 0; w = 0;
+  while (r < c_n[i]) {
+    same = POS - P[r] >= h_gap[i];
+    j = 0; while (same && j < dk) { if (K[r * dk + j] != k[j]) same = 0; j = j + 1; }
+    if (!same) {
+      if (w != r) {
+        P[w] = P[r];
+        j = 0; while (j < dk) { K[w * dk + j] = K[r * dk + j]; j = j + 1; }
+        j = 0; while (j < dv) { V[w * dv + j] = V[r * dv + j]; j = j + 1; }
+      }
+      w = w + 1;
+    }
+    r = r + 1;
+  }
+  c_n[i] = w;
+  return 0;
+}
+
 int step(int tok) {                /* one graph run on one token; returns the next local id */
-  int i; int j; int dk; int dv; int *src; int *dst;
+  int i; int j; int dk; int dv; int *src; int *dst; int n;
   tokbuf[0] = tok; posbuf[0] = POS;
   i = 0;
   while (i < NH) {
-    set_shape(h_pp[i], 1, POS, 0); t_data[h_pp[i]] = c_pos[i];
-    set_shape(h_pk[i], 2, POS, h_dk[i]); t_data[h_pk[i]] = c_k[i];
-    set_shape(h_pv[i], 2, POS, h_dv[i]); t_data[h_pv[i]] = c_v[i];
+    set_shape(h_pp[i], 1, c_n[i], 0); t_data[h_pp[i]] = c_pos[i];
+    set_shape(h_pk[i], 2, c_n[i], h_dk[i]); t_data[h_pk[i]] = c_k[i];
+    set_shape(h_pv[i], 2, c_n[i], h_dv[i]); t_data[h_pv[i]] = c_v[i];
     i = i + 1;
   }
   AR_TOP = 0;
@@ -710,17 +747,23 @@ int step(int tok) {                /* one graph run on one token; returns the ne
   while (i < NH) {
     dk = t_d1[h_ko[i]]; dv = t_d1[h_vo[i]];
     if (c_k[i] == 0) { h_dk[i] = dk; h_dv[i] = dv; c_k[i] = (int)malloc(4 * dk * c_cap[i] + 4); c_v[i] = (int)malloc(4 * dv * c_cap[i] + 4); }
-    if (POS + 1 > c_cap[i]) {
-      c_pos[i] = (int)grow(c_pos[i], POS, 2 * c_cap[i]);
-      c_k[i] = (int)grow(c_k[i], POS * dk, 2 * c_cap[i] * dk);
-      c_v[i] = (int)grow(c_v[i], POS * dv, 2 * c_cap[i] * dv);
-      c_cap[i] = 2 * c_cap[i];
+    src = (int *)t_data[h_ko[i]];
+    if (keep_row(i, src, dk)) {
+      dominate(i, src, dk, dv);
+      n = c_n[i];
+      if (n + 1 > c_cap[i]) {
+        c_pos[i] = (int)grow(c_pos[i], n, 2 * c_cap[i]);
+        c_k[i] = (int)grow(c_k[i], n * dk, 2 * c_cap[i] * dk);
+        c_v[i] = (int)grow(c_v[i], n * dv, 2 * c_cap[i] * dv);
+        c_cap[i] = 2 * c_cap[i];
+      }
+      ((int *)c_pos[i])[n] = POS;
+      dst = (int *)c_k[i];
+      j = 0; while (j < dk) { dst[n * dk + j] = src[j]; j = j + 1; }
+      src = (int *)t_data[h_vo[i]]; dst = (int *)c_v[i];
+      j = 0; while (j < dv) { dst[n * dv + j] = src[j]; j = j + 1; }
+      c_n[i] = n + 1;
     }
-    ((int *)c_pos[i])[POS] = POS;
-    src = (int *)t_data[h_ko[i]]; dst = (int *)c_k[i];
-    j = 0; while (j < dk) { dst[POS * dk + j] = src[j]; j = j + 1; }
-    src = (int *)t_data[h_vo[i]]; dst = (int *)c_v[i];
-    j = 0; while (j < dv) { dst[POS * dv + j] = src[j]; j = j + 1; }
     i = i + 1;
   }
   POS = POS + 1;
@@ -734,7 +777,7 @@ int op_tok(int op) {
   return 0;
 }
 
-int *PR; int NPR;
+int *PR; int NPR; int *EM;
 int emit(int t) { PR[NPR] = t; NPR = NPR + 1; }
 
 int init_consts() {
@@ -765,7 +808,7 @@ int run_payload(int max_override) {
   parse_model(20, 20 + olen);
   if (flags & 16) printf("PARSED tensors=%d nodes=%d\n", NT, NN);
   setup_io();
-  AR_CAP = 1 << 22; AR = malloc(4 * AR_CAP); AR_TOP = 0;
+  AR_CAP = 1 << 26; AR = malloc(4 * AR_CAP); AR_TOP = 0;
   /* prompt: BOS, program, input section, SEED, seed frame */
   PR = malloc(4 * 4194304); NPR = 0;
   p = 20 + olen; ncode = rd_u32(p); p = p + 4;
@@ -789,6 +832,14 @@ int run_payload(int max_override) {
     emit(577);
   }
   p = p + nstd;
+  POLICY = 0;
+  if (p + 4 <= IN_LEN) {
+    i = rd_u32(p); p = p + 4;
+    if (i == NH && (flags & 64)) POLICY = 1;
+    j = 0;
+    while (j < i) { if (j < NH) { h_flag[j] = rd_u32(p); h_gap[j] = rd_u32(p + 4); } p = p + 8; j = j + 1; }
+  }
+  if (flags & 16) printf("POLICY %d heads %d\n", POLICY, NH);
   emit(306);
   sp = 65536;
   i = 0;
@@ -802,10 +853,11 @@ int run_payload(int max_override) {
   /* prefill, then greedy decode */
   POS = 0; i = 0; nxt = 0;
   while (i < NPR) { nxt = step(PR[i]); i = i + 1; if (flags & 16) printf("P%d ", i); }
-  n_emit = 0; vis = 0; halted = 0;
+  n_emit = 0; vis = 0; halted = 0; EM = malloc(4 * maxtok + 4);
   if (flags & 4) printf("TOKENS");
   while (n_emit < maxtok && !halted) {
     tok = nxt;
+    EM[n_emit] = tok;
     n_emit = n_emit + 1;
     if (flags & 4) printf(" %d", tok);
     if (flags & 8) {
@@ -817,7 +869,21 @@ int run_payload(int max_override) {
     else nxt = step(tok);
   }
   if (flags & 4) printf("\nEND prompt=%d emitted=%d halted=%d\n", NPR, n_emit, halted);
+  if (halted && n_emit >= 36 && (flags & 32)) {
+    j = n_emit - 36;
+    j = EM[j + 6] | (EM[j + 7] << 8) | (EM[j + 8] << 16) | (EM[j + 9] << 24);
+    printf("EXIT %d\n", j);
+    return j;
+  }
   return 0;
+}
+
+int load_bytes(char *src, int n) {   /* an embedded payload (bundle): copy, leaving scratch room */
+  int i;
+  IN = malloc(n + 65536);
+  i = 0; while (i < n) { IN[i] = src[i]; i = i + 1; }
+  IN_LEN = n;
+  return n;
 }
 
 int load_stdin() {
@@ -830,11 +896,3 @@ int load_stdin() {
   return n;
 }
 
-int main(int argc, char **argv) {
-  int mx;
-  init_consts();
-  load_stdin();
-  mx = 0;
-  if (argc > 1) { mx = 0; while (*argv[1]) { mx = mx * 10 + (*argv[1] - '0'); argv[1] = argv[1] + 1; } }
-  return run_payload(mx);
-}

@@ -23,12 +23,12 @@ sys.path.insert(0, str(ROOT))
 SF = ROOT / "c4_min/selfsim_l5b"
 BUILD = Path(os.environ.get("C4ONNX_BUILD", "/tmp/c4onnx_build"))
 
-F_FETCH24, F_IO, F_TOKENS, F_VISIBLE, F_PROGRESS = 1, 2, 4, 8, 16
+F_FETCH24, F_IO, F_TOKENS, F_VISIBLE, F_PROGRESS, F_EXIT, F_SELECT = 1, 2, 4, 8, 16, 32, 64
 
 
-def full_source(main_src: Path = HERE / "c4onnx.c") -> str:
+def full_source(main_src: Path = HERE / "main_stdin.c") -> str:
     return ((SF / "softfloat.c").read_text() + "\n" + (SF / "exp64.c").read_text() + "\n"
-            + Path(main_src).read_text())
+            + (HERE / "c4onnx.c").read_text() + "\n" + Path(main_src).read_text())
 
 
 def build_native(src_text: str | None = None, name: str = "c4onnx") -> Path:
@@ -85,13 +85,32 @@ def export_model(kind: str, variant: str, path: Path, dense_path: Path | None = 
     return spec, net, info
 
 
+def head_meta(net):
+    """Per head (graph order pk0, pk1, ...): (flag lane of the key, dominance gap g or 0).  g is
+    evict.dominance_gap for non-cam heads with rho > 0 (the proven (D) rule); cam heads get 0."""
+    from c4_min.minparam_frames.evict import dominance_gap
+    out = []
+    for kind, layer in net.layers:
+        if kind != "attn":
+            continue
+        for hd in layer["heads"]:
+            h = hd["h"]
+            g = dominance_gap(h, net.spec.dtype) if (h.rho > 0 and h.support != "cam") else 0
+            out.append((int(h.flag_dim), int(g)))
+    return out
+
+
 def payload(onnx_bytes: bytes, code, flags: int, max_tokens: int, data: bytes = b"",
-            stdin: bytes = b"") -> bytes:
+            stdin: bytes = b"", meta=None) -> bytes:
     out = [b"C4OB", struct.pack("<III", 1, flags, max_tokens), struct.pack("<I", len(onnx_bytes)),
            onnx_bytes, struct.pack("<I", len(code))]
     for ins in code:
         out.append(struct.pack("<II", int(ins.op) & 0xFFFFFFFF, int(ins.imm) & 0xFFFFFFFF))
     out += [struct.pack("<I", len(data)), bytes(data), struct.pack("<I", len(stdin)), bytes(stdin)]
+    meta = meta or []
+    out.append(struct.pack("<I", len(meta)))
+    for f, g in meta:
+        out.append(struct.pack("<ii", f, g))
     return b"".join(out)
 
 
@@ -99,7 +118,10 @@ def parse_tokens(stdout: str):
     toks, end = None, None
     for line in stdout.splitlines():
         if line.startswith("TOKENS"):
-            toks = [int(x) for x in line.split()[1:]]
+            try:
+                toks = [int(x) for x in line.split()[1:]]
+            except ValueError:          # the runtime died mid-line (its message follows)
+                toks = None
         elif line.startswith("END"):
             end = dict(kv.split("=") for kv in line.split()[1:])
     return toks, end
