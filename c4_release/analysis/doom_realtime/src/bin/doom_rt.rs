@@ -210,6 +210,68 @@ fn main() {
         println!("{{\"steps\":{total},\"hist\":{{{}}}}}", v.join(","));
         return;
     }
+    if let Some(path) = args.get("profile") {
+        // per-PC execution counts of the (untrusted) draft trajectory over the steady
+        // gameplay frames: from frame --prof-from's newline to frame --frames-1's newline
+        // (default 0 .. 11, i.e. frames 1-11, the window of the fps figures).  Writes
+        // `path` (u64le per translated PC) and `path`.json (window, per-frame steps).
+        let from: usize = arg(&args, "prof-from", "0").parse().unwrap();
+        let upto = if max_frames == usize::MAX { 12 } else { max_frames };
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
+        if args.contains_key("dead") {
+            d.aot = None;
+            d.dead = Some(doom_rt::draft::DeadTrack::new(d.mem.flat.len() / 4 + 2));
+        }
+        let mut counts = vec![0u64; prog.n];
+        let mut sc = Scanner::new();
+        let mut total = 0u64;
+        let mut counting = false;
+        let (mut w0, mut w1) = (0u64, 0u64);
+        let mut fsteps: Vec<u64> = Vec::new();
+        loop {
+            let r = d.run_round(1, 4096, max_steps - total).expect("draft");
+            if r.n == 0 { break; }
+            if counting {
+                let mut pc = r.start[0] as usize;
+                for t in 0..r.n {
+                    counts[pc] += 1;
+                    pc = r.states[4 * t] as usize;
+                }
+            }
+            total += r.n as u64;
+            let before = sc.frames.len();
+            for o in &r.outs {
+                sc.scan(o, total, 0.0);
+            }
+            for _ in before..sc.frames.len() {
+                fsteps.push(total);
+            }
+            if !counting && sc.frames.len() > from {
+                counting = true;
+                w0 = total;
+            }
+            if sc.frames.len() >= upto || r.halted {
+                w1 = total;
+                break;
+            }
+        }
+        let mut b = Vec::with_capacity(8 * prog.n);
+        for c in &counts {
+            b.extend_from_slice(&c.to_le_bytes());
+        }
+        std::fs::write(path, b).unwrap();
+        let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()))).collect();
+        let meta = format!("{{\"what\":\"per-PC counts of the draft trajectory (granularity 4096 steps at the window edges)\",\"translated\":{},\"translatedSha256\":\"{}\",\"signedDivmod\":{},\"fromFrame\":{from},\"toFrame\":{},\"windowStart\":{w0},\"windowEnd\":{w1},\"windowSteps\":{},\"frameEndSteps\":{:?},\"stdoutSha256\":\"{}\",\"frames\":[{}]}}", prog.n, tsha, doom_rt::fp64::signed_divmod(), upto - 1, w1 - w0, fsteps, sc.stdout_hash.hex(), frames.join(","));
+        std::fs::write(format!("{path}.json"), &meta).unwrap();
+        if let Some(dt) = &d.dead {
+            let mut v: Vec<_> = dt.hits.iter().collect();
+            v.sort_by(|a, b| b.1.cmp(a.1));
+            let l: Vec<String> = v.iter().map(|((pc, off), c)| format!("[{pc},{off},{c}]")).collect();
+            std::fs::write(format!("{path}.dead.json"), format!("{{\"what\":\"stale-stack reads [pc, addr-bp, count] over the whole run from boot\",\"hits\":[{}]}}", l.join(","))).unwrap();
+        }
+        println!("{meta}");
+        return;
+    }
     if args.contains_key("draft-only") {
         let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
         let t0 = Instant::now();

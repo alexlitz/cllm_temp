@@ -90,6 +90,93 @@ impl Delta {
     }
 }
 
+/// The machine ALU on int32 words: v op a (v = the left operand: the popped stack word, or
+/// AX for the mx OPI/OPL forms).
+#[inline(always)]
+pub fn alu(op: i32, v: i32, ax: i32, sdm: bool) -> i32 {
+    match op {
+        14 => v | ax,
+        15 => v ^ ax,
+        16 => v & ax,
+        17 => (v == ax) as i32,
+        18 => (v != ax) as i32,
+        19 => (v < ax) as i32,
+        20 => (v > ax) as i32,
+        21 => (v <= ax) as i32,
+        22 => (v >= ax) as i32,
+        23 => if (ax as u32) >= 32 { 0 } else { v.wrapping_shl(ax as u32) },
+        24 => if (ax as u32) >= 32 { v >> 31 } else { v >> (ax as u32) },
+        25 => v.wrapping_add(ax),
+        26 => v.wrapping_sub(ax),
+        27 => v.wrapping_mul(ax),
+        28 => {
+            if ax == 0 { 0 } else if sdm { v.wrapping_div(ax) } else { ((v as u32) / (ax as u32)) as i32 }
+        }
+        _ => {
+            if ax == 0 { 0 } else if sdm { v.wrapping_rem(ax) } else { ((v as u32) % (ax as u32)) as i32 }
+        }
+    }
+}
+
+/// Diagnostic: which loads read a STALE word -- a word below SP that was popped (SP moved
+/// above it) and not written since.  Such a read sees whatever an earlier push left there,
+/// so a fusion that drops or moves pushes can change it.
+pub struct DeadTrack {
+    bits: Vec<u64>,
+    pub hits: std::collections::HashMap<(u32, i64), u64>,
+}
+impl DeadTrack {
+    pub fn new(words: usize) -> DeadTrack {
+        DeadTrack { bits: vec![0; words / 64 + 1], hits: Default::default() }
+    }
+    #[inline]
+    fn get(&self, w: u32) -> bool {
+        self.bits.get((w >> 6) as usize).map(|b| b >> (w & 63) & 1 == 1).unwrap_or(false)
+    }
+    #[inline]
+    fn set(&mut self, w: u32, v: bool) {
+        if let Some(b) = self.bits.get_mut((w >> 6) as usize) {
+            if v { *b |= 1 << (w & 63) } else { *b &= !(1 << (w & 63)) }
+        }
+    }
+    fn live4(&mut self, a: u32) {
+        self.set(a >> 2, false);
+        self.set(a.wrapping_add(3) >> 2, false);
+    }
+    fn read4(&mut self, pc: u32, bp: u32, a: u32) {
+        if self.get(a >> 2) || self.get(a.wrapping_add(3) >> 2) {
+            *self.hits.entry((pc, a as i64 - bp as i64)).or_insert(0) += 1;
+        }
+    }
+    /// one executed step: pre-state (pc, ax, sp, bp), post sp, the SI/SC target address
+    #[allow(clippy::too_many_arguments)]
+    pub fn step(&mut self, op: i32, imm: i32, pc: u32, ax: u32, sp: u32, bp: u32, nsp: u32, d: u32) {
+        let lk = bp.wrapping_add((imm as u32).wrapping_shl(2));
+        match op {
+            8 => { self.read4(pc, bp, bp); self.read4(pc, bp, bp.wrapping_add(4)); }
+            9 | 10 => self.read4(pc, bp, ax),
+            43 | 45 | 66..=81 => self.read4(pc, bp, lk),
+            _ => {}
+        }
+        // pops: everything between the old and the new SP is now stale
+        if nsp > sp && nsp - sp < (1 << 24) {
+            let mut a = sp & !3;
+            while a < nsp {
+                self.set(a >> 2, true);
+                a += 4;
+            }
+        }
+        match op {
+            3 | 13 | 42 | 45 | 62 => self.live4(nsp),
+            6 => self.live4(sp.wrapping_sub(4)),
+            11 | 12 => self.live4(d),
+            44 => self.live4(lk),
+            46..=61 | 66..=81 => self.live4(sp.wrapping_sub(8)),
+            _ => {}
+        }
+    }
+}
+
 pub struct Draft {
     pub prog: std::sync::Arc<Prog>,
     pub imm32: Vec<i32>,
@@ -114,6 +201,8 @@ pub struct Draft {
     /// reuse the previous segment's seam-state string when no I/O op ran since (untrusted
     /// draft-side caching; the verifier checks every string as before)
     pub ext_cache: bool,
+    /// optional diagnostic: stale-stack read tracker (interpreter path only)
+    pub dead: Option<DeadTrack>,
     last_ext: Option<String>,
     io_gen: u64,
     last_ext_gen: u64,
@@ -154,13 +243,13 @@ impl Draft {
         mem.write_bytes_raw(img.data_base, &img.data);
         let io = DoomIO::from_ext(files, &boot_ext(&log), log.interactive()).expect("boot ext");
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
-        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, last_ext: None, io_gen: 1, last_ext_gen: 0 }
+        Draft { prog, imm32, mem, pc: 0, ax: 0, sp: img.stack_top, bp: img.stack_top, halted: false, io, log, delta: Delta::new(fl), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, dead: None, last_ext: None, io_gen: 1, last_ext_gen: 0 }
     }
     /// a draft resumed from an arbitrary state (for adversarial tests)
     pub fn with_state(prog: std::sync::Arc<Prog>, mem: PagedMem, regs: [u32; 4], io: DoomIO, log: InputLog) -> Draft {
         let imm32 = prog.imms.iter().map(|&x| to_int32(x)).collect();
         let mem = FlatMem::from_paged(&mem, 1 << 29);
-        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, last_ext: None, io_gen: 1, last_ext_gen: 0 }
+        Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, dead: None, last_ext: None, io_gen: 1, last_ext_gen: 0 }
     }
 
     #[inline(always)]
@@ -271,6 +360,7 @@ impl Draft {
                     let op = unsafe { *ops.get_unchecked(pcu) };
                     let imm = unsafe { *imm32.get_unchecked(pcu) };
                     let mut npc = pc.wrapping_add(1);
+                    let pre = if self.dead.is_some() { Some((ax, sp, bp, if op == 11 || op == 12 { rd!(sp) } else { 0 })) } else { None };
                     match op {
                         0 => ax = bp.wrapping_add(imm.wrapping_shl(2)),
                         1 => ax = imm,
@@ -299,7 +389,7 @@ impl Draft {
                         8 => {
                             let nb = rd!(bp);
                             npc = rd!(bp.wrapping_add(4));
-                            sp = bp.wrapping_add(8);
+                            sp = bp.wrapping_add(8).wrapping_add(imm.wrapping_shl(2));
                             bp = nb;
                         }
                         9 => ax = rd!(ax),
@@ -309,86 +399,49 @@ impl Draft {
                         }
                         11 => {
                             let d = rd!(sp);
-                            sp = sp.wrapping_add(4);
+                            sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                             Self::ww(mem, delta, d as u32, ax as u32);
                         }
                         12 => {
                             let d = rd!(sp);
-                            sp = sp.wrapping_add(4);
+                            sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                             mem.set_byte(d as u32, (ax & 0xff) as u8);
                             delta.touch_byte(d as u32);
                         }
                         13 => {
-                            sp = sp.wrapping_sub(4);
+                            sp = sp.wrapping_sub(4).wrapping_sub(imm.wrapping_shl(2));
                             Self::ww(mem, delta, sp as u32, ax as u32);
                         }
-                        14 => {
-                            ax |= rd!(sp);
-                            sp = sp.wrapping_add(4);
+                        14..=29 => {
+                            ax = alu(op, rd!(sp), ax, sdm);
+                            sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                         }
-                        15 => {
-                            ax ^= rd!(sp);
-                            sp = sp.wrapping_add(4);
+                        42 => {
+                            // JSRP (mx)
+                            sp = sp.wrapping_sub(12);
+                            Self::ww(mem, delta, sp as u32, pc.wrapping_add(1) as u32);
+                            npc = imm;
                         }
-                        16 => {
-                            ax &= rd!(sp);
-                            sp = sp.wrapping_add(4);
+                        43 => ax = rd!(bp.wrapping_add(imm.wrapping_shl(2))),
+                        44 => Self::ww(mem, delta, bp.wrapping_add(imm.wrapping_shl(2)) as u32, ax as u32),
+                        45 => {
+                            ax = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
+                            sp = sp.wrapping_sub(8);
+                            Self::ww(mem, delta, sp as u32, ax as u32);
                         }
-                        17..=22 => {
-                            let v = rd!(sp);
-                            let r = match op {
-                                17 => v == ax,
-                                18 => v != ax,
-                                19 => v < ax,
-                                20 => v > ax,
-                                21 => v <= ax,
-                                _ => v >= ax,
-                            };
-                            ax = r as i32;
-                            sp = sp.wrapping_add(4);
+                        46..=61 => {
+                            Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
+                            ax = alu(op - 32, ax, imm, sdm)
                         }
-                        23 => {
-                            ax = if (ax as u32) >= 32 { 0 } else { rd!(sp).wrapping_shl(ax as u32) };
-                            sp = sp.wrapping_add(4);
+                        62 => {
+                            ax = bp.wrapping_add(imm.wrapping_shl(2));
+                            sp = sp.wrapping_sub(8);
+                            Self::ww(mem, delta, sp as u32, ax as u32);
                         }
-                        24 => {
-                            let v = rd!(sp);
-                            ax = if (ax as u32) >= 32 { v >> 31 } else { v >> (ax as u32) };
-                            sp = sp.wrapping_add(4);
-                        }
-                        25 => {
-                            ax = rd!(sp).wrapping_add(ax);
-                            sp = sp.wrapping_add(4);
-                        }
-                        26 => {
-                            ax = rd!(sp).wrapping_sub(ax);
-                            sp = sp.wrapping_add(4);
-                        }
-                        27 => {
-                            ax = rd!(sp).wrapping_mul(ax);
-                            sp = sp.wrapping_add(4);
-                        }
-                        28 => {
-                            let d = ax as u32;
-                            ax = if d == 0 {
-                                0
-                            } else if sdm {
-                                rd!(sp).wrapping_div(ax) // C truncating; INT_MIN / -1 wraps
-                            } else {
-                                ((rd!(sp) as u32) / d) as i32
-                            };
-                            sp = sp.wrapping_add(4);
-                        }
-                        29 => {
-                            let d = ax as u32;
-                            ax = if d == 0 {
-                                0
-                            } else if sdm {
-                                rd!(sp).wrapping_rem(ax) // sign of the dividend; INT_MIN % -1 = 0
-                            } else {
-                                ((rd!(sp) as u32) % d) as i32
-                            };
-                            sp = sp.wrapping_add(4);
+                        66..=81 => {
+                            let x = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
+                            Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
+                            ax = alu(op - 52, ax, x, sdm)
                         }
                         38 => halted = true,
                         _ => {
@@ -412,6 +465,9 @@ impl Draft {
                                 ax = 0;
                             }
                         }
+                    }
+                    if let (Some(dt), Some((ax0, sp0, bp0, d0))) = (self.dead.as_mut(), pre) {
+                        dt.step(op, imm, pc as u32, ax0 as u32, sp0 as u32, bp0 as u32, sp as u32, d0 as u32);
                     }
                     pc = npc;
                     let s = 4 * t;

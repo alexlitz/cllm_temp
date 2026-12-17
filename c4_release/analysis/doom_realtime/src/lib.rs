@@ -12,6 +12,7 @@ pub mod fp64;
 pub mod gpu;
 pub mod io;
 pub mod json;
+pub mod macros;
 pub mod mem;
 pub mod pipeline;
 pub mod program;
