@@ -70,8 +70,13 @@ stated; unchecked boxes are real gaps, not formatting. Sequenced by dependency.
 - [x] **One continuous fp64 Doom run from step 0**: 97,552,051 steps boot→HALT in one process
   under sound speculation (1,150 s; 6abc37a5). Re-run under the fixed verifier: PASS
   (`svfix-rerun-doom-boot-halt`, 1,885 s), and on fp64 v2 (`fp64h-doom-boot-halt`). The serial
-  plain run (`~/c4_runs/doom_fp64_continuous/`) continues as extra evidence; it has no
-  committed result yet.
+  plain run (no speculation, one thread) FINISHED 2026-12-17: 97,552,051 translated steps
+  (67,768,103 doom) boot→HALT, PC/AX/SP/BP/halt equal to the plain-bytes reference at every step,
+  390/390 memory+stdout checks equal, stdout sha `f2a03561` (135,377 bytes), end-state sha
+  `d82cfee4` equal on machine and reference; driver-side byte-memory shim; 205,302 s wall. It was
+  NOT one process: the box crashed, and the run resumed 3 times from its own checkpoints, each
+  resume re-running the reference to the checkpoint step and matching the full-state digest
+  (`analysis/doom_fp64_continuous/result_2026-12-17.json`).
 - [ ] **fp64 E1M1 12 frames under the fixed verifier**: queued (`svfix-rerun-e1m1-12frames`).
   The recorded run (96a87267) used the pre-fix lane verifier.
 - [x] **fp64 step horizon**: fixed in `c4-vm-minflop-v2` (SP/BP wrap; `fp64h-compose-v2`
