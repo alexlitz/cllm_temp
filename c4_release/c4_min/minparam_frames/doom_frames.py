@@ -66,12 +66,18 @@ TITLE_LINE_SHA8 = "2e883404"
 
 
 # ------------------------------------------------------------------------------ program --
-def translate(code, argc_at):
-    """doom (op, imm) list -> frame-ISA (op, imm) list + src map (see module docstring)."""
+def translate(code, argc_at, compact=False):
+    """doom (op, imm) list -> frame-ISA (op, imm) list + src map (see module docstring).
+    compact (opt-in, lean E1M1 image, docs/FRAMES_E1M1_MOE.md): no stack-slot padding -- one
+    4-byte slot per c4vm32 8-byte slot: PSH -> PSH, pop ops keep no ADJ, JSR -> JSR, and
+    LEA/ENT/ADJ immediates are slot counts (imm // 8).  Valid for code whose stack objects are
+    all single scalars (the compiler allocates every local/parameter as one slot)."""
     n = len(code)
 
     def tlen(i):
         op = code[i][0]
+        if compact:
+            return 2 if op in REQ_OPS else 1
         if op == PSH:
             return 2
         if op == JSR:
@@ -93,19 +99,24 @@ def translate(code, argc_at):
 
     for i, (op, imm) in enumerate(code):
         if op == PSH:
-            emit(PSH, 0, None)
+            if not compact:
+                emit(PSH, 0, None)
             emit(PSH, 0, i)
         elif op == JSR:
+            if compact:
+                emit(JSR, start[imm], i)
+                continue
             emit(PSH, 0, None)
             emit(PSH, 0, None)
             emit(JSR, start[imm], i)
             emit(ADJ, 2, None)
         elif op in (LEA, ENT, ADJ):
             assert imm % 8 == 0, (i, op, imm)
-            emit(op, imm // 4, i)
+            emit(op, imm // 8 if compact else imm // 4, i)
         elif op in POP_OPS:
             emit(op, imm, i)
-            emit(ADJ, 1, None)
+            if not compact:
+                emit(ADJ, 1, None)
         elif op in (JMP, BZ, BNZ):
             emit(op, start[imm], i)
         elif op in SYSCALL_OPS:
@@ -141,7 +152,7 @@ class _Asm:
         return self.code
 
 
-def stubs(base_index, BASE, CUR=CUR_ADDR):
+def stubs(base_index, BASE, CUR=CUR_ADDR, slot=8):
     """The result stubs (frame ISA: 4-byte slots).  BASE = 0xC00000 + n_data = the address of
     the first mid-run input byte; CUR = cursor word (bytes consumed so far)."""
     a = _Asm(base_index)
@@ -159,7 +170,7 @@ def stubs(base_index, BASE, CUR=CUR_ADDR):
     a((ENT, 4), L(-1), (PSH, 0), (JSR, "RES"), (SI, 0))
     a(L(-1), (LI, 0), (PSH, 0), (IMM, 0), (GT, 0), (BZ, "RD_DONE"))
     a(L(-2), (PSH, 0), (IMM, CUR), (LI, 0), (PSH, 0), (IMM, BASE), (ADD, 0), (SI, 0))   # s
-    a(L(-3), (PSH, 0), L(4), (LI, 0), (SI, 0))                                         # d = buf
+    a(L(-3), (PSH, 0), L(4 if slot == 8 else 3), (LI, 0), (SI, 0))   # d = buf (doom arg 1)
 
     def set_end(mask):          # e = BASE + cur + (r & mask)
         a(L(-4), (PSH, 0), (IMM, CUR), (LI, 0), (PSH, 0), (IMM, BASE), (ADD, 0), (PSH, 0),
@@ -209,13 +220,14 @@ def load_program(pkl: Path = DEF_PKL):
     return prepare(d["code"], d["data"], d["argc_at"])
 
 
-def prepare(doom_code, data, argc_at):
+def prepare(doom_code, data, argc_at, cur=CUR_ADDR, compact=False):
     """c4vm32-ABI program (DoomCompiler output: (op, imm) list, data bytes, argc table) ->
-    the frame program (translated stream + result stubs)."""
-    tr, src, sites = translate(doom_code, argc_at)
+    the frame program (translated stream + result stubs).  cur: the stubs' cursor word (the
+    title program keeps CUR_ADDR; it must lie outside the input rows actually delivered)."""
+    tr, src, sites = translate(doom_code, argc_at, compact=compact)
     data = bytes(data)
     base = C.STDIN_BASE + len(data)
-    st, lab = stubs(len(tr), base)
+    st, lab = stubs(len(tr), base, cur, slot=4 if compact else 8)
     for k in sites:
         op = -1 - tr[k][1]
         tr[k] = (JSR, lab["RD"] if op == READ else lab["FST"] if op == FSTAT else lab["RES"])
@@ -223,8 +235,13 @@ def prepare(doom_code, data, argc_at):
     src = src + [None] * len(st)
     code = [Ins(op, imm & M32 if imm >= 0 else imm) for op, imm in tr]
     h = hashlib.sha256(repr([(i.op, i.imm & M32) for i in code]).encode()).hexdigest()
-    return dict(code=code, data=data, src=src, n_doom=len(doom_code), base=base, stubs=lab,
-                translation_sha256=h)
+    out = dict(code=code, data=data, src=src, n_doom=len(doom_code), base=base, stubs=lab,
+               translation_sha256=h)
+    if cur != CUR_ADDR:
+        out["cur"] = cur
+    if compact:
+        out["slot"] = 4                 # syscall arguments are 4 bytes apart
+    return out
 
 
 # ------------------------------------------------------------------------------ prompt --
@@ -310,6 +327,8 @@ class DoomTool:
     caller passes (the host: memory written by the model's own tokens).  Returns the bytes to
     deliver as input rows: 4 bytes result, then the READ bytes / the FSTAT size word."""
 
+    slot = 8                            # syscall argument spacing (4: compact translation)
+
     def __init__(self, wad: bytes = b"", stdin: bytes = b"", files: Optional[Dict[str, bytes]] = None):
         self.files = dict(files) if files is not None else {"doom1.wad": wad}
         self.fds: Dict[int, list] = {}
@@ -329,7 +348,7 @@ class DoomTool:
         self.n_calls = st["n_calls"]
 
     def handle(self, op, argc, sp, mem: Mem) -> bytes:
-        argv = [mem.rw(sp + 8 * (argc - 1 - k)) for k in range(argc)]
+        argv = [mem.rw(sp + self.slot * (argc - 1 - k)) for k in range(argc)]
         self.n_calls += 1
         extra = b""
         if op == OPEN:
@@ -454,6 +473,7 @@ class Ref:
         self.stdout = tool.stdout           # one stdout: PUTCHAR bytes and the tool's printf text
         self.tool = tool
         self.guard = guard
+        self.guard_lo = min(0x00C00000, prog.get("cur", CUR_ADDR))
         self.n_req = 0
 
     def state(self):
@@ -471,7 +491,7 @@ class Ref:
         self.stdout = self.tool.stdout
 
     def _g(self, a):
-        if self.guard and 0x00C00000 <= (a & M32) < 0x00E00000:
+        if self.guard and self.guard_lo <= (a & M32) < 0x00E00000:
             raise AssertionError(f"Doom code touches the reserved I/O region at {a:#x}, pc {self.pc}")
 
     def step(self):
@@ -571,6 +591,8 @@ class Ref:
             ev = ("out", ax & 255)
         elif op in REQ_OPS:
             add = self.tool.handle(op, imm, sp, mem)
+            if C.STDIN_BASE + self.n_input + len(add) > self.cur_addr >= C.STDIN_BASE + self.n_input:
+                raise AssertionError("delivered input rows reach the stubs' cursor word")
             for j, b in enumerate(add):
                 mem.wb(C.STDIN_BASE + self.n_input + j, b)
             self.n_input += len(add)
@@ -590,6 +612,7 @@ class Ref:
         return i >= self.stub_start
 
     stub_start = 1 << 62
+    cur_addr = CUR_ADDR
 
 
 _B = list(range(256))
@@ -618,7 +641,9 @@ def frame_local(st, ev=None) -> List[int]:
 
 def make_ref(prog, wad: bytes = b"", tool=None):
     r = Ref(prog, tool if tool is not None else DoomTool(wad))
+    r.tool.slot = prog.get("slot", 8)
     r.stub_start = min(prog["stubs"].values())
+    r.cur_addr = prog.get("cur", CUR_ADDR)
     return r
 
 

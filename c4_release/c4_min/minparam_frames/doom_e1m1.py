@@ -35,6 +35,10 @@ IMG = ROOT / "analysis" / "browser_webgpu" / "web" / "doom_interactive_level32.c
 REF_JSON = ROOT / "analysis" / "browser_webgpu" / "web" / "doom_interactive_level32_ref.json"
 WAD = ROOT / "analysis" / "browser_webgpu" / "web" / "doom1.wad"
 IMG_SHA = "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8"
+# the stubs' cursor word: E1M1 delivers more than 2^20 input bytes, so the title program's
+# 0xD00000 would lie inside the delivered rows; 0xBFFFFC is just below the input section
+# (Ref asserts Doom's own code never touches [0xBFFFFC, 0xE00000))
+CUR_E1M1 = 0x00BFFFFC
 
 # common.DEFAULT_INPUT / io.rs batch_for_frame (doom keycodes), period 26
 RIGHT, LEFT, UP, FIRE = 0xAE, 0xAC, 0xAD, 157
@@ -66,13 +70,13 @@ def load_c4img(path: Path = IMG):
     return code, data, argc_at, hdr
 
 
-def load_program(path: Path = IMG):
+def load_program(path: Path = IMG, expect_sha=IMG_SHA, compact=False):
     code, data, argc_at, hdr = load_c4img(path)
-    assert hdr["sha256"] == IMG_SHA, "unexpected E1M1 image"
+    assert expect_sha is None or hdr["sha256"] == expect_sha, "unexpected E1M1 image"
     # the frame programs place data at IN_BASE and the stack at STACK_TOP (doom_frames)
     from . import codec as C
     assert hdr["data_base"] == C.IN_BASE and hdr["stack_top"] == D.STACK_TOP, hdr
-    prog = D.prepare(code, data, argc_at)
+    prog = D.prepare(code, data, argc_at, cur=CUR_E1M1, compact=compact)
     prog["image"] = hdr
     return prog
 
@@ -96,6 +100,7 @@ class E1M1Tool(D.DoomTool):
         self.hash_hex = ""                 # chained sha256 over every drained chunk
         self.fd0_reads = 0
         self.on_frame = None
+        self.planar = False                # lean images: planar hex line (decode_frame_line)
 
     def scan(self):
         buf = self.stdout
@@ -107,7 +112,7 @@ class E1M1Tool(D.DoomTool):
             line = bytes(buf[:nl])
             self.scanned = nl + 1
             if len(line) >= 100000 and all(c in b"0123456789abcdef" for c in line[:64]):
-                sha = hashlib.sha256(bytes.fromhex(line.decode("ascii"))).hexdigest()
+                sha = hashlib.sha256(decode_frame_line(line, self.planar)).hexdigest()
                 self.frames.append(sha)
                 self.owed += self.script(len(self.frames))
                 if self.on_frame:
@@ -120,7 +125,7 @@ class E1M1Tool(D.DoomTool):
 
     def handle(self, op, argc, sp, mem):
         if op == D.READ:
-            argv = [mem.rw(sp + 8 * (argc - 1 - k)) for k in range(argc)]
+            argv = [mem.rw(sp + self.slot * (argc - 1 - k)) for k in range(argc)]
             if argv[0] == 0:
                 self.n_calls += 1
                 self.scan()
@@ -145,6 +150,19 @@ class E1M1Tool(D.DoomTool):
         self.pending, self.owed = bytearray(st["pending"]), bytearray(st["owed"])
         self.frames, self.scanned = list(st["frames"]), st["scanned"]
         self.drained, self.hash_hex, self.fd0_reads = st["drained"], st["hash_hex"], st["fd0_reads"]
+
+
+def decode_frame_line(line: bytes, planar: bool) -> bytes:
+    """The 64,000 framebuffer bytes of a frame line.  Original image: 128,000 hex chars, two per
+    pixel (high nibble first).  Lean images (planar): the low-nibble plane (64,000 hex chars)
+    then the high-nibble plane: pixel i = hex(line[64000 + i]) * 16 + hex(line[i])."""
+    if not planar:
+        return bytes.fromhex(line.decode("ascii"))
+    assert len(line) == 128000, len(line)
+    inter = bytearray(128000)
+    inter[0::2] = line[64000:]
+    inter[1::2] = line[:64000]
+    return bytes.fromhex(inter.decode("ascii"))
 
 
 def read_wad() -> bytes:

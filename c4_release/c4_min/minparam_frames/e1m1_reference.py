@@ -47,14 +47,19 @@ def main():
     ap.add_argument("--ckpt-frames", default="0,1,8,13,22")
     ap.add_argument("--ckpt-steps", default="1000000,50000000")
     ap.add_argument("--resume-every", type=float, default=900.0)
+    ap.add_argument("--img", type=Path, default=None, help="a lean image (default: the committed one)")
+    ap.add_argument("--compact", action="store_true", help="compact translation (no slot padding)")
+    ap.add_argument("--planar", action="store_true", help="planar frame lines (lean 'out' patch)")
     a = ap.parse_args()
     a.ckpt_dir.mkdir(parents=True, exist_ok=True)
     ck_frames = {int(x) for x in a.ckpt_frames.split(",") if x}
     ck_steps = {int(x) for x in a.ckpt_steps.split(",") if x}
     want = E.committed_frames()
-    prog = E.load_program()
+    prog = E.load_program(a.img, expect_sha=None, compact=a.compact) if a.img else \
+        E.load_program(compact=a.compact)
     ref = E.make_ref(prog)
     tool = ref.tool
+    tool.planar = a.planar
     res_path = a.ckpt_dir / "resume.pkl"
     R = dict(hist={}, reads=[], frames=[], ckpts=[], wall=0.0, req_ops={}, delivered=0,
              putchar=0)
@@ -133,6 +138,7 @@ def main():
                         tokens=35 * (reads[i]["step"] - reads[i - 1]["step"])))
     nw, nb = live_words(ref)
     out = dict(program=dict(image_sha256=prog["image"]["sha256"], n_code=prog["n_doom"],
+                            compact=a.compact, planar=a.planar,
                             translated=len(prog["code"]),
                             translation_sha256=prog["translation_sha256"],
                             data_bytes=len(prog["data"]), stubs=prog["stubs"]),
