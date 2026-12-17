@@ -184,6 +184,40 @@ class BatchRunner:
                                     WgT=np.ascontiguousarray(P_["Wg"][:, inl].T) if len(P_["Wg"]) else None,
                                     WoutT=np.ascontiguousarray(P_["Wout"][outl].T))
                 g["exact"] = exact
+                if "route" in layer:
+                    # MoE layer (moe.py): per route, the gathered pack of the routed units only
+                    # (non-step, shared step, the route's expert) -- exact layers; inexact layers
+                    # are evaluated row by row with the full matrices and the other experts' unit
+                    # outputs set to 0 (identical rounding to core.Runner's routed mode)
+                    R_ = layer["route"]
+                    A = layer["all"]
+                    packs = []
+                    for e, m in zip(R_["experts"], R_["masks"]):
+                        units = [u for u, keep in zip(cells, m) if keep]
+                        idxs = np.nonzero(m)[0]
+                        ex = exact_of(units)
+                        Win, b_ = A["Win"][idxs], A["b"][idxs]
+                        swm = np.isin(A["sw"], idxs)
+                        pk = dict(idx=idxs, exact=ex, H=len(idxs))
+                        if ex and len(idxs):
+                            inl = _cols(Win, A["Wg"][swm]) if swm.any() else _cols(Win)
+                            Wout = A["Wout"][:, idxs]
+                            outl = np.nonzero(np.any(Wout != 0, axis=1))[0]
+                            loc = {int(k): j for j, k in enumerate(idxs)}
+                            sub = dict(H=len(idxs), b=b_, bg=A["bg"][swm],
+                                       relu=np.array([loc[int(k)] for k in A["relu"] if int(k) in loc], np.int64),
+                                       lin=np.array([loc[int(k)] for k in A["lin"] if int(k) in loc], np.int64),
+                                       rnd=np.array([loc[int(k)] for k in A["rnd"] if int(k) in loc], np.int64),
+                                       sw=np.array([loc[int(k)] for k in A["sw"] if int(k) in loc], np.int64),
+                                       sinks=[(loc[i], Ks, kbs) for (i, Ks, kbs) in A["sinks"] if i in loc])
+                            pk.update(sub=sub, inl=inl, outl=outl,
+                                      WinT=np.ascontiguousarray(Win[:, inl].T),
+                                      WgT=np.ascontiguousarray(A["Wg"][swm][:, inl].T) if swm.any() else None,
+                                      WoutT=np.ascontiguousarray(Wout[outl].T))
+                        else:
+                            pk["mask"] = m
+                        packs.append(pk)
+                    g["route"] = dict(Wr=R_["Wr"], br=R_["br"], experts=R_["experts"], packs=packs)
                 self.L.append(g)
         self.Ul = _cols(net.U)
         self.UT = np.ascontiguousarray(net.U[:, self.Ul].T)
@@ -344,6 +378,9 @@ class BatchRunner:
             if G[which] is None or not len(rows):
                 continue
             groups.append((which, rows))
+        if "route" in G and getattr(self, "moe", "routed") == "routed" and groups and \
+                groups[0][0] == "all":
+            return self._ffn_routed(li, layer, X, groups)
         upd = []
         for which, rows in groups:
             L = layer[which]
@@ -367,7 +404,59 @@ class BatchRunner:
             else:
                 X[np.ix_(rows, outl)] += d
 
-    def _units(self, L, Xfull, pre, g, rowwise=False):
+    def _ffn_routed(self, li, layer, X, groups):
+        """MoE layer, routed: step rows are grouped by the router's top-1 expert (the router reads
+        the residual's opcode lanes: logits = Wr x + br); each group evaluates only its pack."""
+        G = self.L[li]
+        Rt = G["route"]
+        A = layer["all"]
+        upd = []
+        rows_all = groups[0][1]
+        Xs = X[rows_all]
+        route = np.argmax(Xs @ Rt["Wr"].T + Rt["br"], axis=1)
+        if getattr(self, "route_log", None) is not None:
+            self.route_log.append((li, np.bincount(route, minlength=len(Rt["experts"]))))
+        for e in np.unique(route):
+            rows = rows_all[route == e]
+            pk = Rt["packs"][e]
+            if pk["H"] == 0:
+                continue
+            if "mask" in pk:            # inexact layer: per-token code, other experts' units = 0
+                m = pk["mask"]
+                for r_ in rows:
+                    x = X[r_]
+                    h = self._units(A, x[None, :], A["Win"] @ x + A["b"],
+                                    (A["Wg"] @ x + A["bg"]) if len(A["sw"]) else None, rowwise=True,
+                                    mask=m)
+                    upd.append((r_, None, x + A["Wout"] @ np.where(m, h, self.dt(0.0))))
+                continue
+            Xg = X[np.ix_(rows, pk["inl"])]
+            pre = Xg @ pk["WinT"] + pk["sub"]["b"]
+            gg = (Xg @ pk["WgT"] + pk["sub"]["bg"]) if pk["WgT"] is not None else None
+            h = self._units(pk["sub"], X[rows] if pk["sub"]["sinks"] else None, pre, gg)
+            upd.append((rows, pk["outl"], h @ pk["WoutT"]))
+        for which, rows in groups[1:]:
+            L = layer[which]
+            g = G[which]
+            if not G["exact"][which]:
+                for r_ in rows:
+                    x = X[r_]
+                    h = self._units(L, x[None, :], L["Win"] @ x + L["b"],
+                                    (L["Wg"] @ x + L["bg"]) if len(L["sw"]) else None, rowwise=True)
+                    upd.append((r_, None, x + L["Wout"] @ h))
+                continue
+            Xg = X[np.ix_(rows, g["inl"])]
+            pre = Xg @ g["WinT"] + L["b"]
+            gg = (Xg @ g["WgT"] + L["bg"]) if g["WgT"] is not None else None
+            h = self._units(L, X[rows] if L["sinks"] else None, pre, gg)
+            upd.append((rows, g["outl"], h @ g["WoutT"]))
+        for rows, outl, d in upd:
+            if outl is None:
+                X[rows] = d
+            else:
+                X[np.ix_(rows, outl)] += d
+
+    def _units(self, L, Xfull, pre, g, rowwise=False, mask=None):
         if rowwise:
             pre = pre[None, :]
             if g is not None:
@@ -382,6 +471,8 @@ class BatchRunner:
         if len(L["sw"]):
             h[:, L["sw"]] = silu(g) * pre[:, L["sw"]]
         for (i, Ks, kbs) in L["sinks"]:
+            if mask is not None and not mask[i]:
+                continue
             for j in range(len(h)):
                 x = Xfull[j]
                 lg = Ks @ x + kbs
