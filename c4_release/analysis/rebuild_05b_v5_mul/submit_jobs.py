@@ -82,6 +82,13 @@ if grp == "io_print_split":
         job(f"v5mul-i-io-print-{nm}", f"TEST: I/O print program '{nm}' on v5i+mul: token-exact vs the I/O reference (signed), stdout == reference == gcc, weights {SHA[I]}",
             "TEST", f"io05b print {nm}", f"FASTROWS_PREFILL_CHUNK=2048 LLMVM_SIGNED_DIVMOD=1 PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/io_job.py {R}/gates/io_print_{nm}.json --npz {I} --set print --names {nm} --spec --gcc",
             14400, 6)
+if grp == "cmp_c88_long":
+    progs = {p["id"]: p for p in json.load(open(f"{R}/cif/corpus88_programs.json"))}
+    for pid in os.environ.get("IDS", "725 525 901 476 726 775 751").split():
+        p = progs[pid]
+        job(f"v5mul-v5cc-cif-c88-{pid}", f"CIF certification (bounded KV + lemma RDO from PROVEN v5mul-v5cc-readout-*) of corpus88 program {pid} ({p['desc']}, {p['tokens']} tokens) on the cmp build {SHA[M]}",
+            "other", f"corpus88 program {pid}", f"{PY} cif_v5_run.py {M} --set corpus88 --ids {pid} --rdo queue:v5cc --out {R}/cif/v5cc_c88_{pid}.json",
+            max(1800, int(5 * 1.6 * p["tokens"])), 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
 if grp == "cmp_proofs":
     os.makedirs(f"{R}/proofs", exist_ok=True)
     proofs(M, "v5cc", range(12), "v5c_mulcmp")

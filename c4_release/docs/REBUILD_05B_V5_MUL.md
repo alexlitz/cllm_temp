@@ -92,7 +92,7 @@ Notes.
 
 | job(s) | weights | verdict |
 |---|---|---|
-| `v5mul-v5c-npz-provenance`, `v5mul-v5i-npz-provenance` | 78075c1e, 380633b4 | **PROVEN** (581 / 58x arrays identical to a fresh build from this tree) |
+| `v5mul-v5c-npz-provenance`, `v5mul-v5i-npz-provenance` | 78075c1e, 380633b4 | **PROVEN** (581 arrays identical to a fresh build from this tree, each) |
 | `v5mul-v5c-mul-order-free`, `v5mul-v5i-mul-order-free` (`mul_order_free.py`) | both | **PROVEN**: every MUL accumulator exact in every fp32 order incl. FMA, a·b mod 2^32 for all 32-bit a, b |
 | `v5mul-v5c-readout-{fetch,memory}-{0..3}of4`, `v5mul-v5i-readout-…` | both | **PROVEN 8/8 each**: E_real 4.53e-5, E_robust 2.74e-4 ≤ 1e-3 for every N in [33, 2^24); non-anchor rows ≤ −188.2 nats |
 | `v5mul-v5c-memcam`, `v5mul-v5i-memcam` | both | **PROVEN**: hit ≥ 13,230 nats, zero sink ≥ 13,168 nats |
