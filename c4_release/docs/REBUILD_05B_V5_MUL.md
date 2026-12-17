@@ -164,7 +164,21 @@ The CIF (`analysis/proof_complete_all/cif05b.py`) certifies one token stream for
 
 ### 4.3 corpus88 short set
 
-__C88__
+One queue job per program (`v5mul-cif-c88-<id>`), bounded KV, lemma RDO with E_robust from the PROVEN
+`v5mul-v5c-readout-*` jobs (exact-max tier), the certifier at d37c598a/cdb56a51 (row-local counts, the
+einsum fix). Weights 78075c1e. The set is the same 79 programs as the v4 jobs (≤ 5,000 v4 tokens =
+≤ 5,033 v5 tokens).
+
+| | v4+mul a7339143, 16 shards (old certifier) | **v5c+mul 78075c1e, per program** |
+|---|---|---|
+| programs certified | 43/79 | **__C88OK__/79** |
+| memory-read failures (expr_paren/expr_mul_div/expr_mod 196, if_var/edge_loop 336–337, func_min/max 257, var_mul/var_update, func_identity's 44 STK reads, …) | 20+ programs | **none** |
+| "cascade from position 41" (≥ 1,129 tokens) | 15 programs | none (certifier fix, §4.4) |
+| comparison-flag class (one or two positions, margin ≈ −2.8e7) | (counted above) | __C88CMP__ |
+
+Every v4 memory-read failure that has finished on v5c+mul certifies: of the 36 programs v4+mul did not
+certify, __C88NEW__ certify on v5c+mul. The failures left are all the comparison-flag class of §4.5
+(trace of if_lt_1 and rec_factorial_0; the others have the same −2.8e7 margin signature).
 
 ### 4.4 Why the 16 `ogmul-cif-c88-short-*` jobs (v4 + mul) all ended INCONCLUSIVE
 

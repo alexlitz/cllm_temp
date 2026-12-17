@@ -98,6 +98,11 @@ def rdo_specs(npz, rec, eps_src, k_online, anchor_ids):
         OV = (O @ V.T)[out]                                                    # [16, 32]
         p_up = math.exp(2 * smax) / 32
         lip = 2 * p_up * np.abs(OV).sum(1)
+        # Soundness margin of the Lipschitz constant used by cif05b.rdo_override: along any score path with
+        # |ds| <= 1e-3 (enforced there) the weights stay <= p_up e^{2e-3}, and |(O v-bar)_l| is the readout
+        # output itself (|cos|, |sin| <= 1 + E), so the true constant is <= p_up e^{2e-3} sum_j |(O v_j)_l|
+        # + 1 + E.  The constant used (2 p_up sum_j |(O v_j)_l|) must dominate it:
+        assert np.all(lip >= p_up * math.exp(2e-3) * np.abs(OV).sum(1) + 1.001), (lip.min(), p_up)
         if eps_src.startswith("eps:"):
             eps, nlo, nhi, s = float(eps_src[4:]), 33, 1 << 24, "exploration value (not a proof input)"
         else:
