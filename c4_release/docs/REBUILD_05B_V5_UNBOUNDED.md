@@ -511,7 +511,7 @@ The `05b-v5gio-selbank-*` jobs ended NO_RESULT_LINE: v5g had two bank-weight cla
 which honours `LLMVM_SIGNED_DIVMOD`.
 
 **Result.** print_ints is exact on signed v5h and unsigned v5f, with stdout equal to gcc. hello
-and print_chars are also exact on both; the other print programs are __P__.
+and print_chars are also exact on both. On v5i the whole print set is exact (§11.3 table).
 
 ### 11.3 Mid-run input without re-prefill (v5i = v5h + one L0 change)
 
@@ -545,12 +545,11 @@ and print_chars are also exact on both; the other print programs are __P__.
 | asm battery including the READ request | **5/5** |
 | C stdin set including `interactive` (2 requests answered mid-run) | **6/6**, stdout == reference == gcc |
 | argv | 1/1 |
-| C print set | __P__ |
+| C print set (hello, print_ints, print_chars, print_loop_sum, print_widths, print_strings) | **6/6**, stdout == reference == gcc (print_widths 249,096 tokens; `~/c4_runs/v5_unbounded/gates/v5i/io_print.json`) |
 | self-host L1 one-liner with the source in 2 stdin blocks (1 READ request mid-compile) | __TWO__ |
 
-**Not proven.** The v5h queue proofs cover the readouts, the selector bank and the memcam. v5i's
-L0 g0 veto changes only K entries of input/BOS rows in one group, and no separate proof was run
-for it.
+**Proven (§12.2).** `05b-v5iio-l0g0-veto` PROVEN: the veto is the only difference from v5h, and no far
+BOS/input row can win a role head of L0 g0 at any distance or position < 2^24.
 
 ### 11.4 Still open
 

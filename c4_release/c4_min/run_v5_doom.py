@@ -232,6 +232,8 @@ class LazyRef:
                 ins = self.m.code[st['at']]
                 self.m.deliver(self.host.handle(ins.op, ins.imm, self.m.sp, self.m.mem, bp=self.m.bp))
                 self.requests += 1
+                if self.requests == 1:
+                    self.first_request_step = self.steps
 
     def __len__(self):
         self._fill(len(self.buf) + 1)
@@ -265,7 +267,7 @@ def main():
     EP = IO.EP
     image = pickle.load(open(a.image, 'rb'))
     code, link = link_doom(image, isa, IO)
-    files = {'doom1.wad': WAD.read_bytes()}
+    files = {'./doom1.wad': WAD.read_bytes()}          # Doom probes ./<name>.wad (IdentifyVersion)
     ref = LazyRef(O, IO, code, DoomHost(files), a.max_steps)
     if a.ref_only:
         t0 = time.perf_counter()
@@ -276,7 +278,7 @@ def main():
                 first_req = ref.steps
             ref.buf = ref.buf[-70:] if len(ref.buf) > 10 ** 6 else ref.buf     # keep memory flat
         rep = dict(link=link, steps=ref.steps, halted=bool(ref.m.halted), requests=ref.requests,
-                   first_request_by_step=first_req, calls=ref.host.log[:40], ncalls=len(ref.host.log),
+                   first_request_step=getattr(ref, 'first_request_step', None), calls=ref.host.log[:40], ncalls=len(ref.host.log),
                    stdout=bytes(ref.host.stdout).decode('latin-1'), seconds=round(time.perf_counter() - t0, 1))
         print(json.dumps({k: v for k, v in rep.items() if k != 'calls'})[:3000], flush=True)
         a.output.parent.mkdir(parents=True, exist_ok=True)
