@@ -430,3 +430,89 @@ Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series
 - **Hand-off to `perf/doom-realtime-2`.** Flags: `--mirror /tmp/mirror_mx/libmir_e1m1.so
   --expanders 3 --local-states --mirror-ext-cache` (built by `gen_mirror.py --mx`).
 
+
+## 11. Rule C1′ (segment-granular; opt-in) — soundness argument
+
+*[draft — AI-written, pending review]*
+
+`doom_rt --rule c1prime` (default: rule C0–C7, unchanged). Results under it are labelled
+**"rule C1′ (segment-granular; opt-in)"**; every earlier number in this doc is **"rule C0–C7"**.
+
+**What the draft sends.** Per round (one segment of n ≤ K steps):
+- the start state, chained by the orchestrator from the previous round's claimed end (C2);
+- the claimed end registers, the seam state at the end, the round's stdout;
+- the store-set claim D: every byte of each page the fast pass dirtied, plus any bytes outside
+  the flat array.
+
+There are no per-step proposals and no expanders.
+
+**What the verifier checks.**
+- **C7:** shape, as before; the state list holds one end state per segment.
+- **C0:** the first round starts at the boot state this code builds.
+- **The lane runs the trusted fp64 step from the seed, step by step.**
+  - **C4** (op in range, executable) and **C6** (canonical registers, address domains) are
+    evaluated on the lane's own pre- and post-states at every step, exactly as before.
+  - I/O steps run through the same DoomIO rules, and an I/O error fails the step.
+- **C1′:** at the segment end, the lane's (PC, AX, SP, BP) must equal the claimed end state.
+- **C3:** unchanged.
+  - On keys(lane stores) ∪ keys(D): lane end memory equals base ⊕ D.
+  - The lane's stdout equals the claim, and the lane's seam state equals the claimed end seam
+    state.
+- **C5:** a halt claim must be the lane's own HALT at the last step.
+- **Acceptance is whole-segment.** A segment that fails any check contributes no accepted steps.
+
+**Argument.**
+- **Within a segment, every step is correct by construction.** If the segment's seed equals
+  the serial machine's state, every lane state equals the serial state. Each lane step *is*
+  the trusted step: Lemma A, and the lane-step == machine-step results reused below.
+- **The seed of round 0 is the serial boot state** (C0).
+- **Seams carry correctness forward.** Suppose round i's lane ends on the serial state. C1′
+  makes the claimed end registers equal the lane's end registers. C3 makes the claimed memory
+  equal the lane's memory on every address either one touched; elsewhere both equal the base,
+  because only stores change memory. The I/O half of C3 does the same for the seam state.
+  Therefore the next round's seed, which is chained from that claim, is the serial state
+  (Lemma B′).
+- **By induction, every accepted lane trajectory equals the serial trace.** Accepted stdout is
+  the lanes' own stdout. The per-step proposals of rule C0–C7 add nothing to this argument: C1
+  only compared them against the very trajectory that C1′ trusts.
+- **Not changed:** the C3 completeness argument (only stores change memory) and the claim
+  that the accepted prefix stops at the first failure. At segment granularity the prefix is a
+  multiple of the segment length.
+
+**Machine-checked.** `analysis/proof_fastpath/spec_control_c1prime_z3.py`, a port of
+`spec_control_z3.py` (queue `fastpath-control-z3`, PROVEN; PROOF_FASTPATH_SOUNDNESS S2):
+- unbounded induction with F uninterpreted over an uninterpreted state sort: Lemma A, Lemma B′
+  and base C0, all unsat;
+- without C3 and without C1′ the seam lemma is sat;
+- a bounded model check over all F on 64 states, K ≤ 4, S ≤ 4, plus the prefix form;
+- every proper subset of {C0, C1′, C3} is SAT.
+
+**PROVEN on the queue: `mirror-c1prime-control-z3`** (5 s; record in
+`results/mirror/c1p/queue_mirror-c1prime-control-z3.json`).
+
+**Reused, not re-proven:**
+- Lane step == package step: the Rust port battery (200,000 cases, 0/0; DIV/MOD 2,016,640, 0)
+  and the earlier per-op proofs of the package cells (INTERP_DEPLOYED_PROOF).
+- The fix/spec-verifier-soundness fixes (FIX_SPEC_VERIFIER_SOUNDNESS.md):
+  - the C7 shape check;
+  - short-segment masking, which is moot here because a round is one segment and the lane
+    runs exactly n steps;
+  - the fromhex host state and fd paths, which are lane-side I/O and unchanged.
+
+**Tested (TEST, not proof).** `gates/tamper_c1p.py`, K = 65,536:
+- orchestrator tampers: boot, reg, mem, memnew, out;
+- checkpoint lies on title and E1M1: end SP, every page byte, one page byte, a seam-state lie,
+  an extra stdout byte.
+
+**17/17 were rejected in exactly the tampered round with R·K steps accepted; 2/2 honest 3M
+windows were accepted.** The default-rule `inbyte` case flips the seam state of a segment ≥ 1.
+A C1′ round has one segment, so its counterpart is `ckext`.
+
+**Frames (rule C1′):**
+- title boot→HALT: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404`;
+- E1M1 12/12 and 26/26 == committed; 26-frame stdout `2ec05e16`, the same as under rule C0–C7.
+
+Results are in `results/mirror/c1p/`.
+
+**Cost of the change.** A failure is reported at segment granularity. The tamper
+predictions are restated accordingly.
