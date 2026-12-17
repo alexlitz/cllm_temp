@@ -557,3 +557,40 @@ BOS/input row can win a role head of L0 g0 at any distance or position < 2^24.
   keeps growing, so this limit, not the protocol, now blocks long interactive input.
 * **Doom.** It reads its WAD through tool calls, i.e. thousands of input rows; tool mode on v5 is
   also not wired. Doom needs the position-based input decoder first.
+
+## 12. Fourth round: delivery-relative input, tool mode, code paging, Doom boot on v5
+
+*[draft — AI-written, pending review]*
+
+Branch `rebuild/05b-v5c-input`. No canonical package weight was changed.
+
+### 12.1 Builds and the anchor-layout fix
+
+* **The fix.** `build(version=5)` had silently become the v5f layout (commit e92c3261). The layout is now
+  a build parameter: `build(version=5, v5_layout='v5c'|'v5f')`, default `'v5c'`.
+  * `build_io(version=5)` asks for `'v5f'` (anchors at VBASE+900, fetch readout on L1 q-head 6, anchor
+    flag lane).
+  * Prompts take `anchor_base`; `anchor_base_for(meta)` reads it from an export's metadata.
+* **Rebuilt hashes** (`analysis/rebuild_05b_v5c/build_hash.py`): v2 `8306321d`, v4 `3528187f`, v5c
+  `b64acf40`, v5h `04b4999c`, v5i `b5c793ba`, all equal to the recorded ones.
+* **New build: v5i-tool** = v5i's construction with `build_io('tool', version=5)`, sha256 `ea314623…`
+  (`~/c4_runs/v5c_input/builds/v5i_io_tool.sparse.npz`). Every weight mechanism is v5i's; only the I/O
+  mode differs (OPEN/READ/CLOS/PRTF are requests, no neural stdout route).
+
+### 12.2 Proof: the v5i L0 g0 veto
+
+`analysis/rebuild_05b_v5c/prove_l0g0_veto.py`, job `05b-v5iio-l0g0-veto`: **PROVEN** (analytic interval
+bound on the real exported weights, any fp32 summation order). It checks:
+
+* **Structure.** v5i differs from v5h in exactly one tensor: L0 `k_proj`, kv group 0, selector lanes
+  0..3 / 32..35, on the four in-class flag columns. Every entry there is −K[lane, ONE]. So no key of any
+  other token changed, and the v5h selector-bank proof still covers every tail competitor.
+* **Margin.** For each of the 453 live query tokens and the four role heads (q-heads 0..3), the design
+  target in the tail beats every one of the 515 far tokens (BOS, T_IB, T_IS, T_IE, T_IEOF).
+  * This holds at every distance and every query position < 2^24.
+  * The margin is ≥ 40,926 nats; 388 logits are needed for 2^40 far rows to weigh < 2^-30.
+  * The angle-error bound is deliberately crude: 2 rad on pair 0, 1 on pair 1, 0.5 on pairs 2–3.
+* **Values.** The far rows carry 0 on every value lane those heads read, so they can only dilute.
+* **Counter.** The counter head (q-head 5) reads only lane 31. There the veto changed nothing, and every
+  far key is exactly 0.
+
