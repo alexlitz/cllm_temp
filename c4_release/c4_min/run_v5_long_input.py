@@ -53,6 +53,7 @@ def main():
     ap.add_argument('--seed', type=int, default=20261205)
     ap.add_argument('--jump', type=int, default=0)
     ap.add_argument('--threads', type=int, default=2)
+    ap.add_argument('--device', default='cpu')
     ap.add_argument('--log-every', type=int, default=2000)
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--checkpoint', help='resumable state file (pickle); resumed if present')
@@ -84,7 +85,10 @@ def main():
                           expected_tokens=len(exp), steps=ref['steps'], ref_seconds=round(time.perf_counter() - t0, 1))),
           flush=True)
     prompt = IO.build_prompt_io(code, dels[0], v5=True)
-    vm = FQ.LeanVM(npz=a.npz)
+    if a.device.startswith('cuda'):
+        while torch.cuda.mem_get_info(torch.device(a.device))[0] < 4 * 2 ** 30:
+            time.sleep(30)
+    vm = FQ.LeanVM(npz=a.npz, device=a.device)
     b = UB.BoundedVM(vm, EP, evict=True, jump=a.jump)
     b.io = IO
     meta = json.loads(open(a.npz + '.json').read())

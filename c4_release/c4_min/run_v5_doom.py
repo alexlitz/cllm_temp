@@ -254,6 +254,10 @@ def main():
     ap.add_argument('--log-every', type=int, default=2000)
     ap.add_argument('--checkpoint')
     ap.add_argument('--checkpoint-every', type=float, default=900.0)
+    ap.add_argument('--device', default='cpu')
+    ap.add_argument('--rebase-above', type=int, default=0,
+                    help='OPT-IN, pending owner ruling: host re-rotates cached keys (BoundedVM.rebase) when a frame ends above this position')
+    ap.add_argument('--rebase-to', type=int, default=600000)
     ap.add_argument('--ref-only', action='store_true', help='run the reference alone (stdout, requests, steps)')
     ap.add_argument('--output', type=Path, required=True)
     a = ap.parse_args()
@@ -286,8 +290,12 @@ def main():
         return
     meta = json.loads(open(a.npz + '.json').read())
     assert meta.get('io') == 'tool', 'needs the tool-mode build'
-    vm = FQ.LeanVM(npz=a.npz)
+    if a.device.startswith('cuda'):
+        while torch.cuda.mem_get_info(torch.device(a.device))[0] < 4 * 2 ** 30:
+            time.sleep(30)
+    vm = FQ.LeanVM(npz=a.npz, device=a.device)
     b = UB.BoundedVM(vm, EP, evict=True)
+    b.rebase_above, b.rebase_to = a.rebase_above, a.rebase_to
     b.io = IO
     fr = meta.get('fetch_readout') or {}
     if isinstance(fr, str):
@@ -314,12 +322,15 @@ def main():
     exp = ref.buf
     bad = FQ.first_diff(got, exp[:len(got)])
     steps_exact = (bad if bad is not None else len(got)) // 35
-    rep = dict(npz=a.npz, weights=vm.info['state_dict_sha256'], link=link, emitted=len(got), exact_prefix=bad is None,
+    rep = dict(npz=a.npz, weights=vm.info['state_dict_sha256'], link=link, device=a.device,
+               mode=('rebase: host re-rotates cached keys; pending owner ruling' if a.rebase_above else 'no rebase'),
+               rebase_above=a.rebase_above, rebase_to=a.rebase_to, rebases=getattr(b, 'rebases', 0),
+               base=getattr(b, 'base', 0), absolute_last_position=int(b.row_pos[-1]), emitted=len(got), exact_prefix=bad is None,
                first_bad=bad, got=None if bad is None else got[bad], want=None if bad is None else exp[bad],
                steps_exact=steps_exact, reference_steps=ref.steps, requests=getattr(b, 'requests', 0),
                reference_requests=ref.requests, tool_calls_equal=b.tool_runner.log == ref.host.log[:len(b.tool_runner.log)],
                tool_log_tail=b.tool_runner.log[-5:], stdout=bytes(b.tool_runner.stdout).decode('latin-1'),
-               page_loads=b.page_loads, last_position=int(b.row_pos[-1]), max_cached_rows=b.max_cached,
+               page_loads=b.page_loads, last_position=int(b.row_pos[-1]) - getattr(b, 'base', 0), max_cached_rows=b.max_cached,
                live_bytes=len(b.latest), seconds=round(dt, 1), resumed_from=getattr(b, 'resumed_from', None),
                tok_s=round((len(got) - (getattr(b, 'resumed_from', 0) or 0)) / max(dt, 1e-9), 1))
     if bad is not None:

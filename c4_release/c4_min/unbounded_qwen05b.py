@@ -260,7 +260,7 @@ class BoundedVM:
             first = self.dlen
         else:
             first = self.n_input
-        pos = [self.input_start + first + j for j in range(len(tokens))]
+        pos = [self.base + self.input_start + first + j for j in range(len(tokens))]
         t0 = self._append_rows(tokens, pos)
         self.delivery = []
         for j, t in enumerate(tokens):
@@ -471,7 +471,9 @@ class BoundedVM:
             ins = self.code[i]
             toks += [A.T_MIN, A.T_BYTE(i & 0xFF), A.T_BYTE((i >> 8) & 0xFF), A.T_OP(ins.op)]
             toks += [A.T_BYTE((ins.imm >> (8 * k)) & 0xFF) for k in range(4)]
-            pos += [1 + N_ANCHORS + 8 * (i & 0xFFFF) + k for k in range(8)]
+            # natural slot in the CURRENT origin (after rebasing, base > 0): the row's effective position is
+            # its slot, exactly as in a prompt at the current origin
+            pos += [self.base + 1 + N_ANCHORS + 8 * (i & 0xFFFF) + k for k in range(8)]
         old = {self.slot[i & 0xFFFF][1] + 7 for i in idx if (i & 0xFFFF) in self.slot}
         t0 = self._append_rows(toks, pos)
         for n, i in enumerate(idx):
@@ -550,10 +552,10 @@ class BoundedVM:
             if self.evict_on:
                 self.evict()
                 self.check_invariant()
-            if self.paging:
-                self._ensure_page(self._prev_pc(self.frames_done + 1))
             if self.rebase_above and self.position(t) > self.rebase_above:
                 self.rebase(self.position(t) - self.rebase_to)
+            if self.paging:
+                self._ensure_page(self._prev_pc(self.frames_done + 1))
             cr = self.cached_rows()
             self.max_cached = max(self.max_cached, cr)
             if log_every and self.frames_done % log_every == 0:
