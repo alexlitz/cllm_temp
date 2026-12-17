@@ -325,3 +325,108 @@ $B/doom_play --mirror $M --aot $A --workers 9 --expanders 2 --local-states --pin
     --verifier-cpus 0-28,32-60 --inflight 128 --frames 200 --lead 0 [--speculate] --events poisson:250:3 --json p.json
 $B/doom_play ... --frames 26 --lead 0 --speculate --events script          # rollback gate: 26/26 == committed
 ```
+
+## 10. Follow-ups (2026-12-17, after the merge; RSS cap raised to 10 GiB for this process)
+
+*[draft — AI-written, pending review]*
+
+### 10.1 The ~270 MB per verifier was an allocator bug, not Doom's memory (fixed)
+
+- **Measured:** through 12 E1M1 frames Doom writes **859 distinct 4 KiB pages (3.4 MB)**. 150
+  of them are written after frame 0, and 140 of those were also written during boot
+  (`--page-stats`, `results/mirror/pagestats.txt`).
+- **Cause:** `mem::zeroed_region` used `std::alloc::alloc_zeroed` with 4096-byte alignment.
+  On glibc that is `aligned_alloc` + memset, so it touched all 269 MB of every verifier's (and
+  every draft's) flat array.
+- **Fix:** an anonymous private `mmap` (kernel zero-fill on first touch). Same contents, so no
+  copy-on-write scheme is needed; threads now scale.
+  - The W10+E2 pipeline went from **4.84 GiB to 0.66 GiB** RSS.
+  - The first verified frame now arrives at 0.6–0.9 s instead of 1.9–2.7 s.
+- **Re-gated:** `tamper_mirror.py` 11/11 + 2/2; title boot→HALT gate PASS; E1M1 12/12 and
+  26/26.
+- This touches trusted code, but only the allocation; the wasm path is unchanged.
+
+### 10.2 More verifier threads (E1M1 26 frames, 26/26 == committed in every run; `results/mirror/scale/`)
+
+All runs: pinned, `--local-states`.
+
+| configuration | verified fps median (range), 3 runs | steady accepted steps/s | max RSS GiB | load |
+|---|---|---|---|---|
+| W10 + E2 | 17.38 (13.67–17.61) | 262–338M | 0.83 | 21–23 |
+| W14 + E2 | 16.94 (13.37–19.62) | 256–376M | 0.86 | 22–24 |
+| **W16 + E3** | **20.23 (19.12–20.33)** | 367–390M | 1.16 | 22–24 |
+| W20 + E3 | 19.34 (17.85–20.02) | 342–384M | 1.27 | 22–25 |
+| W16 + E4 / W20 + E5 / W24 + E6 (next series, load 25–31) | 16.43 / 16.19 / 14.38 | 252–331M | 1.2–1.8 | 25–31 |
+| interleaved at load 29–31: W14+E3 / W16+E3 / W16+E4 / W20+E3 | 18.25 / 18.02 / 18.79 / 18.86 (range 16.8–20.9) | 322–402M | 1.0–1.2 | 29–31 |
+
+- **20 verified fps was reached:** W16+E3 median 20.23 at load 21–24. At load 29–31, every
+  configuration from W14 to W20 sits at 18–19 fps median.
+- **Where the bound is:** the host's free cores.
+  - Total verifier CPU per run is fixed (~26–28 s for 704M steps), and wall time stops
+    shrinking past ~14 verifier threads.
+  - With 20 verifiers only ~13 run at a time. The other users' load (21–31 runnable threads)
+    plus ours exceeds the 32 physical cores, so threads share SMT siblings.
+  - More expanders made it worse (E4–E6).
+  - *Derived:* more fps on this host needs cheaper steps (mx, below) or an idle host, not more
+    threads.
+
+### 10.3 Interactivity re-run after the hang fix (and the allocator fix)
+
+Setup: W16 + E3, 200 frames, seeds 3 and 4, load 29–34 (`results/mirror/series_play_200f_postfix/`).
+
+| policy | key changes | verified fps | latency p50 / p90 / max ms |
+|---|---|---|---|
+| **lead 1** (recommended) | ~1/s | **20.66 / 20.76** | 112–117 / 133–137 / 141–143 |
+| lead 1 | ~4/s | 13.79 / 15.06 | 163–178 / 209–216 / 233–264 |
+| lead 0 (lock-step) | ~1/s | 10.81 / 14.64 | 110–140 / 134–184 / 140–195 |
+| lead 0 (lock-step) | ~4/s | 11.70 / 10.59 | 136–139 / 164–185 / 198–200 |
+
+- No hang and no rejection in any run.
+- At ~4 key changes/s the frames themselves cost more: the player moves and fires, so frames
+  are longer.
+
+### 10.4 GPU + CPU hybrid: why it got slower with the new draft (`results/mirror/hybrid/`)
+
+- **With the AOT draft, the hybrid barely used the GPU.** The draft was slow, so the CPU
+  threads always had room: 1,659–2,691 of the rounds went to the CPU, and the GPU verified
+  0–1M steps.
+- **With the fast draft, rounds overflow onto the GPU** (124–243M steps). The GPU verifies them
+  in batches of 4–16.7M steps that take ~100+ ms, and in-order acceptance waits behind each
+  batch.
+- Measured in the same session, 26 frames:
+
+| configuration | verified fps |
+|---|---|
+| hybrid, 16 CPU threads + GPU | 8.1–10.8 |
+| hybrid, smaller GPU batches (`--batch-steps 4M`) | 9.8–10.1 |
+| **CPU only, W16 + E3** | **15.2–17.1** |
+
+- **Recommendation:** CPU only. Add the GPU only with a scheduler that gives it rounds far
+  ahead of the acceptance point (not built).
+
+### 10.5 The mirror drives the mx machine (`perf/doom-mirror-mx`, which merges `perf/doom-realtime-2`)
+
+- **What changed.**
+  - `gen_mirror.py --mx` and `FastPass::one` carry the mx semantics (imm-generalised PSH / pops /
+    LEV, JSRP, LDL, LDLP, OPI, LEAP, OPL; STL and the mx2 measurement-only opcodes go to the
+    interpreter).
+  - The library exports `mir_mx`, and loading checks it against `LLMVM_MX`.
+- **Gates.**
+  - mx round-boundary digest == mx draft (`b07ead13…`).
+  - Parallel-draft per-step proposals == mx AOT draft over all 165,937,152 steps (`19e3338a…`).
+  - 12/12 frames.
+- **Alone.** The mx fast pass runs 666–691M steps/s, **13.7–14.1 ms per frame**, against
+  17.2–19.0 ms for the mx AOT draft. An mx step does more work, so the gain is 1.3×, not 2×.
+- **End to end** (12 frames, 3 interleaved runs, load 26; all 12/12; `results/mirror/mx/series/`):
+
+| configuration | mx AOT draft | mirror draft |
+|---|---|---|
+| 1 GPU | 12.27 (11.56–12.68) | 12.54 (12.53–15.87) |
+| 2 GPUs (GPU 0 shared with another job at 85–92%) | 10.65 (8.15–12.96) | 9.68 (8.54–21.26) |
+| CPU, 16 verifiers | 16.34 (15.29–17.62) | 16.87 (16.80–19.04) |
+
+- **Reading:** on mx the draft is no longer the bound with either draft; the verifiers and the
+  shared GPU 0 are.
+- **Hand-off to `perf/doom-realtime-2`.** Flags: `--mirror /tmp/mirror_mx/libmir_e1m1.so
+  --expanders 3 --local-states --mirror-ext-cache` (built by `gen_mirror.py --mx`).
+
