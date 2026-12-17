@@ -542,6 +542,18 @@ class CIF:
                     # VIS[L][g][j] was computed, so later queries do not see it (A8: an absent cache row is
                     # an exactly-masked key).  HULL stays sound: its prefix hull contains the visible set.
                     mask = mask | (VIS[L][g][None, :] < (ar[s:e_])[:, None])
+                # Row-local A4/A1 counts (rebuild/05b-v5-mul): row t's softmax has only the keys it sees, so the
+                # online-rescale count is <= min(ceil((t+1)/16) + 1, n_vis + 1) (blocks >= 16 over keys 0..t, or
+                # over the cached rows; a block with no visible key never raises the max) and the sums have
+                # n_vis terms.  The old global ceil(T/16) + 1 / T made early rows' bounds depend on the stream
+                # length (CIF_FR_GLOBAL=1 restores it).
+                nv = (~mask).sum(1).astype(np.float64)[:, None]
+                if os.environ.get("CIF_FR_GLOBAL"):
+                    FRr, nT = np.full((n_, 1), FR), np.full((n_, 1), float(T))
+                else:
+                    tt = (ar[s:e_] + 1).astype(np.float64)[:, None]
+                    FRr = (1 + EPS_EXP) ** np.minimum(np.ceil(tt / 16) + 1, nv + 1)
+                    nT = nv
                 # a query that sees an unbounded score gets an unbounded output
                 badrow = (~mask & ~(np.isfinite(c) & np.isfinite(ind) & np.isfinite(qkr))).any(1)
                 c = np.where(np.isfinite(c), c, 0.0)
@@ -583,12 +595,12 @@ class CIF:
                     print(f"DEBUG L{L} h{h} row {rr + s}: j*={jstar[rr]} mass={mass[rr]:.3g} hard={hard[rr]} "
                           f"closest {list(zip(o.tolist(), lowD[rr][o].tolist(), Dc[rr][o].tolist(), Dr[rr][o].tolist()))}", flush=True)
                 # hard rows (see module doc): numerator = 1*v* + tiny terms; denominator exactly 1
-                pn = up64(FR * (1 + U) ** (T + 1) * (tiny @ vabs) + (T + 2) * SUB)
+                pn = up64(FRr * (1 + U) ** (nT + 1) * (tiny @ vabs) + (nT + 2) * SUB)
                 vstar_c, vstar_r = vc[jstar], vr[jstar]
                 cb, ca = f32_cell(vstar_c)
                 snapv = (vstar_r == 0) & (vstar_c != 0) & (pn < np.minimum(cb, ca))
                 zerov = (vstar_r == 0) & (vstar_c == 0)
-                genR = up64(vstar_r + pn + gam(T + 1) * (np.abs(vstar_c) + vstar_r + pn) + SUB)
+                genR = up64(vstar_r + pn + gam(nT + 1) * (np.abs(vstar_c) + vstar_r + pn) + SUB)
                 hC = vstar_c.copy()
                 hR = np.where(snapv, 0.0, np.where(zerov, pn, genR))
                 if (~hard).any():
@@ -600,8 +612,9 @@ class CIF:
                     up_ = np.minimum(-Dc_s + Dr_s + sl_s, 60.0)
                     lo_ = -Dc_s - Dr_s - sl_s
                     big = np.exp(np.maximum(0.0, np.where(m_s, 0.0, up_)).max(1, keepdims=True))   # e_j*'s scale floor
-                    rl = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_, -745)) / FR ** 2 * (1 - EPS_EXP) ** 2 - SUB * big))
-                    rh = np.where(m_s, 0.0, np.exp(up_) * FR ** 2 * (1 + EPS_EXP) ** 2 + SUB * big)
+                    FRs = FRr[idx]
+                    rl = np.where(m_s, 0.0, np.maximum(0.0, np.exp(np.maximum(lo_, -745)) / FRs ** 2 * (1 - EPS_EXP) ** 2 - SUB * big))
+                    rh = np.where(m_s, 0.0, np.exp(up_) * FRs ** 2 * (1 + EPS_EXP) ** 2 + SUB * big)
                     rl[np.arange(len(idx)), js] = 1.0
                     rh[np.arange(len(idx)), js] = 1.0
                     Sl, Sh = rl.sum(1, keepdims=True), rh.sum(1, keepdims=True)
