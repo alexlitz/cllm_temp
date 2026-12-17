@@ -7,10 +7,10 @@
 import argparse, json, os, sys, tempfile
 from pathlib import Path
 import numpy as np
-ap = argparse.ArgumentParser(); ap.add_argument('npz'); ap.add_argument('--variant', required=True, choices=['v5c_mul', 'v5i_mul', 'v5c_mulcmp'])
+ap = argparse.ArgumentParser(); ap.add_argument('npz'); ap.add_argument('--variant', required=True, choices=['v5c_mul', 'v5i_mul', 'v5c_mulcmp', 'v5i_mulcmp'])
 a = ap.parse_args()
-if a.variant == 'v5i_mul':
-    os.environ.update(LLMVM_SIGNED_DIVMOD='1', LLMVM_05B_SELW='2,0.5,1,2', LLMVM_05B_FIXES='mul')
+if a.variant in ('v5i_mul', 'v5i_mulcmp'):
+    os.environ.update(LLMVM_SIGNED_DIVMOD='1', LLMVM_05B_SELW='2,0.5,1,2', LLMVM_05B_FIXES='mul,cmp' if a.variant == 'v5i_mulcmp' else 'mul')
 else:
     for k in ('LLMVM_SIGNED_DIVMOD', 'LLMVM_05B_SELW', 'LLMVM_05B_FIXES'):
         os.environ.pop(k, None)
@@ -20,10 +20,10 @@ sys.path.insert(0, str(ROOT / 'c4_release')); sys.path.insert(0, str(ROOT / 'hf_
 import torch
 torch.set_num_threads(2)
 from llmvm_qwen05b import sparse_io
-if a.variant == 'v5i_mul':
+if a.variant in ('v5i_mul', 'v5i_mulcmp'):
     from c4_min import autonomous_qwen05b_io as IO
     vm = IO.build_io('neural', version=5)
-    desc = "build_io('neural', version=5) [signed, SELW 2,0.5,1,2, fixes=mul]"
+    desc = f"build_io('neural', version=5) [signed, SELW 2,0.5,1,2, fixes={os.environ['LLMVM_05B_FIXES']}]"
 else:
     from c4_min import autonomous_qwen05b_divmod_endpark as EP
     fx = ('mul', 'cmp') if a.variant == 'v5c_mulcmp' else ('mul',)

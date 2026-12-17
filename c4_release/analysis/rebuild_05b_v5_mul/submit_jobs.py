@@ -9,7 +9,8 @@ PY = "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3"
 R = "/home/alexlitz/c4_runs/v5_mul"
 C, I, H = f"{R}/v5c_mul.sparse.npz", f"{R}/v5i_mul.sparse.npz", f"{R}/v5h_mul.sparse.npz"
 M = f"{R}/v5c_mulcmp.sparse.npz"
-SHA = {C: "78075c1e", I: "380633b4", H: "45e9377d", M: "33e904b6"}
+N, HN = f"{R}/v5i_mulcmp.sparse.npz", f"{R}/v5h_mulcmp.sparse.npz"
+SHA = {C: "78075c1e", I: "380633b4", H: "45e9377d", M: "33e904b6", N: "7621d7b1"}
 ENV = "PYTHONHASHSEED=0 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2"
 jobs = []
 
@@ -89,6 +90,14 @@ if grp == "cmp_c88_long":
         job(f"v5mul-v5cc-cif-c88-{pid}", f"CIF certification (bounded KV + lemma RDO from PROVEN v5mul-v5cc-readout-*) of corpus88 program {pid} ({p['desc']}, {p['tokens']} tokens) on the cmp build {SHA[M]}",
             "other", f"corpus88 program {pid}", f"{PY} cif_v5_run.py {M} --set corpus88 --ids {pid} --rdo queue:v5cc --out {R}/cif/v5cc_c88_{pid}.json",
             max(1800, int(5 * 1.6 * p["tokens"])), 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+if grp == "icmp_proofs":
+    os.makedirs(f"{R}/proofs", exist_ok=True)
+    SHA[HN] = json.load(open(HN + ".json"))["sha256"][:8]
+    proofs(N, "v5ic", range(16), "v5i_mulcmp")
+    job("v5mul-v5ic-cmp-enable", f"NFLG exact in every fp32 order incl. FMA, from the real weights {SHA[N]} (G': exact one-hot OPB/MID)",
+        "EXH", "6 units x {0,1}^2", f"{PY} analysis/rebuild_05b_v5_mul/prove_cmp_enable.py {N}", 600, 2)
+    job("v5mul-v5ic-l0g0-veto", f"v5i+mul+cmp ({SHA[N]}) differs from v5h+mul+cmp ({SHA[HN]}) only by the L0 g0 selector veto, and the veto keeps every live role-head target above every far BOS/input row (prove_l0g0_veto.py)",
+        "other", "all N < 2^24, all far rows", f"{PY} analysis/rebuild_05b_v5_mul/prove_l0g0_veto.py --npz {N} --base {HN}", 1800, 4)
 if grp == "cmp_proofs":
     os.makedirs(f"{R}/proofs", exist_ok=True)
     proofs(M, "v5cc", range(12), "v5c_mulcmp")
