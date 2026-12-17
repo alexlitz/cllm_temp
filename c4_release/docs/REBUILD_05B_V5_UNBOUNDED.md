@@ -594,3 +594,47 @@ bound on the real exported weights, any fp32 summation order). It checks:
 * **Counter.** The counter head (q-head 5) reads only lane 31. There the veto changed nothing, and every
   far key is exactly 0.
 
+### 12.3 Lifting the 1,024-row input limit: delivery-relative input (no weight change)
+
+**The position-based decoder was not built.** It is not buildable to 2^24 on these weights within any
+budget I could justify (*derived*, from the RoPE table and fp32, not from a build):
+
+* **Slow pairs are ambiguous.** Qwen2.5's slowest pair (θ₃₁ = 1.54·10⁻⁶) has a period of 4.08M positions,
+  shorter than 2^24. So no single pair identifies a position in [0, 2^24). Combining pairs means
+  composing rotations, i.e. products of phasors in the FFN, an inexact operation whose error compounds.
+* **Fast pairs are lost to fp32.** The fast pairs that would resolve the low bits lose up to 0.5–1 rad of
+  angle near 2^24 (fl32(θ·N); §10.3).
+* **Readout resolution.** The anchor readout's 2.7·10⁻⁴ residual resolves a slow-pair position only to
+  ~9 tokens (§7).
+
+An exact integer decoder therefore needs a multi-stage unwrap whose error budget I could not close.
+
+**What replaces it: delivery-relative input.** The limit was only a limit because every delivery got a
+fresh, ever-growing index. Opt-in: `LLMVM_IO_DELIVERY=relative`, or `relative=True` in
+`io05b_oracle.Machine`, `io05b_link.compile_io` and `BoundedVM`.
+
+* **Rule.** Every delivery (the next stdin block, or a tool result) replaces the previous one. Its rows
+  are input rows DLEN.. (DLEN = the data-segment rows, which stay). The reference clears the previous
+  delivery's stdin/flag bytes.
+* **Libc.** The cursor rewinds to DLEN after every request. `compile_io(relative=True)` rewrites
+  `__raw_inreq();` (neural) and the head of `__lib_tres` (tool).
+* **Host** (selection only):
+  * The previous delivery's rows leave the counter's group (L0 g0) and the latest-writer map, so their
+    memory-CAM keys are evicted.
+  * The new rows are forwarded at **positions input_start + DLEN + j**, exactly where that delivery
+    would sit in a prompt that carried it.
+  * The seed frame and every later row are moved behind the whole N_MAX window (`seed_gap`).
+  * So a delivery's rows see BOS, the anchors, the program's entry rows and the data rows: what a
+    re-prefill would show them, and no frame.
+* **The model computes the index itself**, as before: the counter (exact 0 key for in-class rows, any
+  distance) plus the proven 1,024-row bank.
+
+What is and is not lifted:
+* **Per delivery:** still ≤ N_MAX − DLEN rows (the bank).
+* **Total input:** unbounded.
+* **Positions:** the input rows always sit at the same low positions, while frames run anywhere below
+  2^24. The memory CAM is proven at every key age (`05b-v5hio-memcam`), and the veto proof (§12.2)
+  covers the far rows.
+
+The weights are unchanged (v5i), so the v5h/v5i proofs apply as they are.
+
