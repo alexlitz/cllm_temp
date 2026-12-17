@@ -72,9 +72,10 @@ class _Writer:
         return t
 
 
-def export(npz, out):
+def export(npz, out, sparse=False):
+    """sparse=True: every weight as a graph sparse_initializer (COO, linear int64 indices); no external data"""
     import onnx
-    from onnx import TensorProto, helper
+    from onnx import TensorProto, helper, numpy_helper
     z = np.load(npz)
     meta = json.loads(bytes(z['meta']).decode())
     T = meta['tensors']
@@ -89,7 +90,17 @@ def export(npz, out):
         a[z[f"i{m['slot']}"]] = z[f"v{m['slot']}"]
         return a.reshape(m['shape'])
 
+    sp_inits = []
+
     def init(name, arr):
+        if sparse:
+            arr = np.ascontiguousarray(arr)
+            flat = arr.reshape(-1)
+            nz = np.nonzero(flat)[0].astype(np.int64)
+            vals = numpy_helper.from_array(flat[nz].astype(np.float32), name)
+            idx = numpy_helper.from_array(nz, name + '_idx')
+            sp_inits.append(helper.make_sparse_tensor(vals, idx, list(arr.shape)))
+            return name
         inits.append(W.add(name, arr))
         return name
 
@@ -196,7 +207,7 @@ def export(npz, out):
     named('ArgMax', [logits], 'next_ids', axis=1, keepdims=0)
     outputs = [helper.make_tensor_value_info('next_ids', TensorProto.INT64, ['S'])] + outputs
     W.f.close()
-    g = helper.make_graph(nodes, 'llmvm_qwen05b', inputs, outputs, initializer=inits)
+    g = helper.make_graph(nodes, 'llmvm_qwen05b', inputs, outputs, initializer=inits, sparse_initializer=sp_inits)
     m = helper.make_model(g, opset_imports=[helper.make_opsetid('', 18)], producer_name='llmvm onnx_qwen05b')
     m.ir_version = 9
     onnx.save_model(m, str(out))
@@ -204,7 +215,10 @@ def export(npz, out):
     info = dict(npz=str(npz), state_dict_sha256=meta['state_dict_sha256'], onnx=str(out),
                 onnx_bytes=out.stat().st_size, data_bytes=W.off, data_sha256_named=W.h.hexdigest(),
                 nodes=len(nodes), ops=ops, initializers=len(inits),
-                dense_params=int(sum(int(np.prod(t.dims)) for t in inits)))
+                dense_params=int(sum(int(np.prod(t.dims)) for t in inits) + sum(int(np.prod(t.dims)) for t in sp_inits)),
+                sparse_initializers=len(sp_inits), sparse_nnz=int(sum(len(t.values.float_data) or (len(t.values.raw_data) // 4) for t in sp_inits)))
+    if sparse:
+        os.remove(W.path)
     return info
 
 
@@ -277,8 +291,9 @@ def main():
     ap.add_argument('cmd', choices=['export'])
     ap.add_argument('--npz', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--sparse', action='store_true')
     a = ap.parse_args()
-    print(json.dumps(export(a.npz, a.out)))
+    print(json.dumps(export(a.npz, a.out, a.sparse)))
 
 
 if __name__ == '__main__':

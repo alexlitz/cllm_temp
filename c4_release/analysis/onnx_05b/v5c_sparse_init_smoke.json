@@ -1,0 +1,69 @@
+{
+ "onnx": "/home/alexlitz/c4_runs/onnx05b/v5c_sparse/model.onnx",
+ "npz": "/home/alexlitz/c4_runs/v5_unbounded/v5c.sparse.npz",
+ "weights_sha256": "b64acf40789165190e9e093013d205599c72e652a89fb7abd145e243317163dd",
+ "version": 5,
+ "evict": true,
+ "runtime": "onnxruntime CPUExecutionProvider, ORT_DISABLE_ALL, prepacking off",
+ "threads": 4,
+ "sample": {
+  "set": null,
+  "every": 1,
+  "offset": 0,
+  "max_tokens": null
+ },
+ "load_s": 6.3,
+ "programs": 3,
+ "exact": 3,
+ "tokens": 2733,
+ "rows": [
+  {
+   "spec": "base:si_li",
+   "status": "halted",
+   "prompt_tokens": 125,
+   "tokens": 246,
+   "emitted": 246,
+   "exact": true,
+   "first_bad_token": null,
+   "ort_calls": 9,
+   "max_cached_rows": 3462,
+   "seconds": 5.3,
+   "tok_s": 46.7,
+   "rss_gib": 2.44,
+   "got": null,
+   "want": null
+  },
+  {
+   "spec": "base:func",
+   "status": "halted",
+   "prompt_tokens": 117,
+   "tokens": 141,
+   "emitted": 141,
+   "exact": true,
+   "first_bad_token": null,
+   "ort_calls": 5,
+   "max_cached_rows": 3460,
+   "seconds": 3.3,
+   "tok_s": 42.1,
+   "rss_gib": 2.44,
+   "got": null,
+   "want": null
+  },
+  {
+   "spec": "src:loop_sum:3",
+   "status": "halted",
+   "prompt_tokens": 381,
+   "tokens": 2346,
+   "emitted": 2346,
+   "exact": true,
+   "first_bad_token": null,
+   "ort_calls": 74,
+   "max_cached_rows": 3526,
+   "seconds": 41.9,
+   "tok_s": 56.0,
+   "rss_gib": 2.77,
+   "got": null,
+   "want": null
+  }
+ ]
+}
