@@ -86,6 +86,9 @@ if grp.startswith("cif_c88"):
             f"{p['id']} ({p['desc']}, {p['tokens']} tokens): every emitted token certified for every execution in F, weights {SHA[C]}",
             "other", f"corpus88 program {p['id']}", f"{PY} cif_v5_run.py {C} --set corpus88 --ids {p['id']} --rdo queue:v5c --rdo-online {k_on} "
             f"--out {R}/cif/c88_{p['id']}{suf}.json", to, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+if grp == "cif_mem":
+    job("v5mul-cif-mem", f"CIF certification with bounded KV and lemma RDO (readout bound from PROVEN v5mul-v5c-readout-*; exact-max softmax on the two readout heads) of the memory set (short dup-gap store/load programs + chained): every emitted token certified for every execution in F, weights {SHA[C]}",
+        "other", "mem set", f"{PY} cif_v5_run.py {C} --set mem --rdo queue:v5c --out {R}/cif/mem.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
 if grp == "cif_divgate":
     for k in range(4):
         job(f"v5mul-cif-divgate-{k}of4", f"CIF certification (bounded KV) of the 34-program divide gate, shard {k}/4, weights {SHA[C]}", "other", f"divgate shard {k}/4",
