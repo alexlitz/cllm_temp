@@ -406,11 +406,14 @@ class EvictBatchRunner(BatchRunner):
                 if id(c) not in seen:
                     seen.add(id(c))
                     c.truncate(cut)
-        while self.log and self.log[-1][0] >= cut:
-            r, c, key, sl = self.log.pop()
-            if int(c.slab.rows[sl]) >= cut:
-                continue
-            c.restore(key, sl)
+        keep = []
+        for e in self.log:                  # (the log is not ordered by evictor across heads)
+            r, c, key, sl = e
+            if r < cut:
+                keep.append(e)
+            elif int(c.slab.rows[sl]) < cut:
+                c.restore(key, sl)
+        self.log = keep
         if self.record:
             del self.residuals[n:]
         self.next_pos = cut
