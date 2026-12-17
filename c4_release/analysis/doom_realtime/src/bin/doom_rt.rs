@@ -336,6 +336,8 @@ fn main() {
         let page_stats = args.contains_key("page-stats");
         let mut pages_boot: std::collections::HashSet<u32> = Default::default();
         let mut pages_after: std::collections::HashSet<u32> = Default::default();
+        let mut per_round_pages: Vec<usize> = Vec::new();
+        let mut per_round_words: Vec<usize> = Vec::new();
         loop {
             let cp = fp.run_round(r, s, k, max_steps - total).expect("fast pass");
             r += 1;
@@ -343,6 +345,13 @@ fn main() {
             dsize += cp.d_addr.len() as u64;
             if page_stats {
                 let after = !sc.frames.is_empty();
+                if after {
+                    let mut pg: Vec<u32> = cp.d_addr.iter().map(|a| a >> 12).collect();
+                    pg.sort_unstable();
+                    pg.dedup();
+                    per_round_pages.push(pg.len());
+                    per_round_words.push(cp.d_addr.len() / 4);
+                }
                 for &a in &cp.d_addr {
                     let pg = a >> 12;
                     if after { pages_after.insert(pg); } else { pages_boot.insert(pg); }
@@ -359,7 +368,12 @@ fn main() {
         let dt = t0.elapsed().as_secs_f64();
         if page_stats {
             let both = pages_after.iter().filter(|p| pages_boot.contains(p)).count();
-            eprintln!("{{\"pageStats4k\":{{\"writtenBeforeFrame0\":{},\"writtenAfterFrame0\":{},\"afterAlsoBefore\":{},\"afterOnly\":{}}}}}", pages_boot.len(), pages_after.len(), both, pages_after.len() - both);
+            let mut pp = per_round_pages.clone();
+            pp.sort_unstable();
+            let mut ww = per_round_words.clone();
+            ww.sort_unstable();
+            let q = |v: &Vec<usize>, f: f64| v.get(((v.len() as f64 - 1.0) * f) as usize).copied().unwrap_or(0);
+            eprintln!("{{\"pageStats4k\":{{\"writtenBeforeFrame0\":{},\"writtenAfterFrame0\":{},\"afterAlsoBefore\":{},\"afterOnly\":{},\"roundsAfterFrame0\":{},\"dirtyPagesPerRound\":[{},{},{},{}],\"dirtyWordsPerRound\":[{},{},{},{}]}}}}", pages_boot.len(), pages_after.len(), both, pages_after.len() - both, pp.len(), q(&pp, 0.0), q(&pp, 0.5), q(&pp, 0.9), q(&pp, 1.0), q(&ww, 0.0), q(&ww, 0.5), q(&ww, 0.9), q(&ww, 1.0));
         }
         let frames: Vec<String> = sc.frames.iter().map(|f| format!("{{\"k\":{},\"sha256\":{},\"equalsCommitted\":{},\"steps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), want.get(&f.k).map(|w| (Some(w.as_str()) == f.sha256.as_deref()).to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s)).collect();
         let per_frame = if sc.frames.len() >= 2 { let a = &sc.frames[0]; let b = sc.frames.last().unwrap(); Some(((b.wall_s - a.wall_s) / (sc.frames.len() - 1) as f64 * 1e3, (b.accepted_steps - a.accepted_steps) as f64 / (sc.frames.len() - 1) as f64)) } else { None };
