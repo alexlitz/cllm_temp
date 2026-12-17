@@ -43,6 +43,9 @@ def get_io_net(kind, mode, unbounded=False, doom=False):
         if doom:        # the Doom variant (docs/FRAMES_DOOM.md)
             assert mode == "tool"
             spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+            if doom == "moe":   # MoE organisation, routed evaluation (moe.py)
+                from c4_min.minparam_frames.moe import moe_spec
+                spec = moe_spec(spec)
         else:
             spec = M.build(io=mode, unbounded=unbounded)
         _NETS[key] = (spec, spec.compile())
@@ -105,10 +108,12 @@ def main():
     ap.add_argument("--unbounded", action="store_true")
     ap.add_argument("--evict", action="store_true")
     ap.add_argument("--doom", action="store_true", help="the Doom variant build (tool mode)")
+    ap.add_argument("--moe", action="store_true", help="with --doom: its MoE organisation (routed)")
     a = ap.parse_args()
     if a.doom:
         a.unbounded = True
-    eng = FrameEngine(a.kind, a.mode, a.eval, a.unbounded, a.evict, doom=a.doom)
+    eng = FrameEngine(a.kind, a.mode, a.eval, a.unbounded, a.evict,
+                      doom=("moe" if a.moe else True) if a.doom else False)
     rows = []
     for c in G.cases(a.mode, a.set):
         if a.names and c["name"] not in a.names:
@@ -157,7 +162,7 @@ def main():
         a.output.parent.mkdir(parents=True, exist_ok=True)
         a.output.write_text(json.dumps(rep, indent=1))
     bad = [r["name"] for r in rows if not r["pass"]]
-    line = (f"{a.kind} frames{' Doom variant' if a.doom else ''}{' unbounded' if a.unbounded else ''}{' evict' if a.evict else ''}, I/O {a.mode} {'/'.join(a.set)} ({a.eval} evaluator, build "
+    line = (f"{a.kind} frames{' Doom variant' if a.doom else ''}{' MoE' if a.moe else ''}{' unbounded' if a.unbounded else ''}{' evict' if a.evict else ''}, I/O {a.mode} {'/'.join(a.set)} ({a.eval} evaluator, build "
             f"{rep['fingerprint'][:8]}): {rep['passed']}/{rep['programs']} programs pass, every token "
             f"equal to the 0.5B I/O reference stream, stdout vs reference and gcc; {rep['tokens']} tokens")
     print(("PROOF_RESULT: PROVEN " if rows and not bad else "PROOF_RESULT: REFUTED ") + line

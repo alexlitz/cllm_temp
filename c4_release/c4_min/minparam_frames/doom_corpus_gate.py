@@ -89,11 +89,12 @@ def main():
     ap.add_argument("--n", type=int, default=40, help="battery: random pairs per op")
     ap.add_argument("--start-pos", type=int, default=0, help="row index of the first token")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--moe", action="store_true", help="the MoE organisation, routed evaluation")
     a = ap.parse_args()
     START[0] = a.start_pos
     from c4_min.minparam_frames import run as RR, validate_corpus as VC
     from c4_min.minparam_frames.batch_u_check import get
-    spec, net = get(a.kind, "doom")
+    spec, net = get(a.kind, "doom-moe" if a.moe else "doom")
     si, sn = map(int, a.shard.split("/"))
     rep = dict(what=a.what, corpus=a.corpus, kind=a.kind, shard=a.shard, drafts=a.drafts,
                start_pos=a.start_pos,
@@ -157,7 +158,7 @@ def main():
     n_pass = sum(r["verdict"] == "pass" for r in rows)
     bad = [k for k, r in rep["rows"].items() if r["verdict"] not in ("pass", "unsupported")]
     toks = sum(r.get("tokens", 0) for r in rows if r["verdict"] == "pass")
-    line = (f"Doom variant {a.kind} {spec.fingerprint()[:8]} {a.what}"
+    line = (f"Doom variant{' MoE (routed)' if a.moe else ''} {a.kind} {spec.fingerprint()[:8]} {a.what}"
             f"{' ' + a.corpus if a.what == 'corpus' else ''} shard {a.shard}"
             f"{' rows from ' + str(a.start_pos) if a.start_pos else ''}: {n_pass}/{len(rep['rows'])} "
             f"pass (every token == signed reference, drafts {a.drafts}), {toks} tokens")
