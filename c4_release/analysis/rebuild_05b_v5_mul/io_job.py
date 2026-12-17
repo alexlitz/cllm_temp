@@ -4,7 +4,7 @@ PROVEN TEST PASS iff every program ran (none skipped), is token-exact and its st
 import json, subprocess, sys
 from pathlib import Path
 out = Path(sys.argv[1]); args = sys.argv[2:]
-r = subprocess.run([sys.executable, '-m', 'c4_min.run_v5_io_gate', *args, '--output', str(out)])
+r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / 'run_fast.py'), 'c4_min.run_v5_io_gate', *args, '--output', str(out)])
 if r.returncode or not out.exists():
     print(f"PROOF_RESULT: INCONCLUSIVE run_v5_io_gate exit {r.returncode}"); sys.exit(2)
 d = json.loads(out.read_text())

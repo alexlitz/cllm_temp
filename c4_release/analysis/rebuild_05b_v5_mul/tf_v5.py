@@ -93,6 +93,7 @@ def main():
     torch.set_num_threads(a.threads)
     from c4_min import fast_qwen05b as FQ
     from c4_min import unbounded_qwen05b as UB
+    sys.path.insert(0, str(HERE)); import fastrows; fastrows.patch()
     from c4_min import validate_autonomous_longrun as LRV
     from c4_min import autonomous_qwen05b_v5_fixes as FX5
     A, V = FQ.load_A()

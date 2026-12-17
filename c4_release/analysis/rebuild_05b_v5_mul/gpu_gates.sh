@@ -14,7 +14,7 @@ run() {  # run NAME SIGNED ARGS...
   local name=$1 signed=$2; shift 2
   [ -f $G/$name.json ] && return
   wait_gpu
-  LLMVM_SIGNED_DIVMOD=$signed $PY -m c4_min.run_v5_gate --device cuda:1 --spec --max-steps 100000 "$@" --output $G/$name.json > $G/$name.log 2>&1
+  LLMVM_SIGNED_DIVMOD=$signed $PY analysis/rebuild_05b_v5_mul/run_fast.py c4_min.run_v5_gate --device cuda:1 --spec --max-steps 100000 "$@" --output $G/$name.json > $G/$name.log 2>&1
 }
 for s in $(seq 0 11); do run c_c1096_s${s}of12 0 --npz $C --set corpus1096 --shard $s 12; done
 for s in $(seq 0 11); do run i_c1096_s${s}of12 1 --npz $I --set corpus1096 --shard $s 12; done
