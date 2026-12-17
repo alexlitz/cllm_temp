@@ -1,0 +1,35 @@
+{
+ "ckpt": "/tmp/rv_ckpt.pkl",
+ "n_em": 232674505,
+ "segments": [
+  {
+   "seg": 0,
+   "tokens": 35000,
+   "tokens_equal": true,
+   "residual_bits_differ": 6195,
+   "residual_bits_differ_outside_recip_lanes": 0,
+   "residual_lanes_differ": [
+    465,
+    466,
+    467,
+    468,
+    469,
+    470,
+    471,
+    472,
+    473,
+    474
+   ],
+   "draft_accepted": 35000,
+   "draft_len": 35000,
+   "cpu_s": 5.704,
+   "gpu_s": 0.63,
+   "cpu_tok_s": 6136,
+   "gpu_tok_s": 55579,
+   "gpu_steps_s": 1588,
+   "gpu_peak_gib": 0.8,
+   "cache_cpu": 942156,
+   "cache_gpu": 942156
+  }
+ ]
+}

@@ -14,7 +14,9 @@ from c4_min.minparam_frames import gpu_frames as GF
 ck, N = sys.argv[1], int(sys.argv[2])
 dev = sys.argv[3] if len(sys.argv) > 3 else "cuda:1"
 st = pickle.load(open(ck, "rb"))
-spec, net = build_net("fp64")
+import os
+KIND = os.environ.get("RV_KIND", "fp64")
+spec, net = build_net(KIND)
 R = EvictBatchRunner(net); R.load(st["runner"])
 ref = D.make_ref(D.load_program(), tool=D.DoomTool(files={"doom1.wad": D.read_wad()}, stdin=b""))
 stream = RefStream(ref); stream.load(st["stream"])
@@ -57,4 +59,4 @@ for seg in range(3):
              layers={li: round(v, 3) for li, v in sorted((getattr(G, "prof", None) or {}).items(), key=lambda x: -x[1])[:12]})
     print(json.dumps(r), flush=True)
     out.append(r)
-(Path(__file__).resolve().parent / "results" / f"profile_gpu_{N}{'_v2' if '--v2' in sys.argv else ''}.json").write_text(json.dumps(out, indent=1))
+(Path(__file__).resolve().parent / "results" / f"profile_gpu_{N}{'_v2' if '--v2' in sys.argv else ''}_{KIND}.json").write_text(json.dumps(out, indent=1))

@@ -20,7 +20,9 @@ SEGS = int(sys.argv[3]) if len(sys.argv) > 3 else 2
 dev = sys.argv[4] if len(sys.argv) > 4 else "cuda:1"
 t0 = time.time()
 st = pickle.load(open(ck, "rb"))
-spec, net = build_net("fp64")
+import os
+KIND = os.environ.get("RV_KIND", "fp64")
+spec, net = build_net(KIND)
 assert st["fingerprint"] == spec.fingerprint()
 prog = D.load_program()
 R = EvictBatchRunner(net, record=True)
@@ -48,7 +50,7 @@ res = []
 # starts with the last emitted token (doom_run's S["last"] == the token at n_em - 1)
 a = S["n_em"] - 1
 assert stream.tok(a) == S["last"]
-inexact = [spec.lanes[x] for x in ("LOGK_0", "LOGK_1", "LOGK_2", "LOGK_3", "LOGK_4", "LOGK_5", "LOGK_6", "LOGK_7", "RECIP", "QY")]
+inexact = [spec.lanes[x] for x in ("LOGK_0", "LOGK_1", "LOGK_2", "LOGK_3", "LOGK_4", "LOGK_5", "LOGK_6", "LOGK_7", "RECIP", "QY") if x in spec.lanes]
 exact_lanes = np.setdiff1d(np.arange(net.D), inexact)
 for seg in range(SEGS):
     inp = stream(a, N + 1)
@@ -82,12 +84,17 @@ for seg in range(SEGS):
         Xg = np.ascontiguousarray(Xg.T)
     G.last_X = None
     tok_eq = bool(np.array_equal(pc, pg))
+    if not tok_eq:
+        bad = np.nonzero(pc != pg)[0]
+        print("token mismatches", len(bad), bad[:10].tolist(), pc[bad[:5]].tolist(), pg[bad[:5]].tolist(), flush=True)
     if nocpu or Xg is None:
         ndiff = ndiff_exact = -1; lanes = None
     else:
-        ndiff = int((Xc.view(np.int64) != Xg.view(np.int64)).sum())
-        ndiff_exact = int((Xc[:, exact_lanes].view(np.int64) != Xg[:, exact_lanes].view(np.int64)).sum())
-        lanes = sorted(set(np.nonzero((Xc.view(np.int64) != Xg.view(np.int64)).any(axis=0))[0].tolist()))[:20]
+        UI = np.uint64 if Xc.dtype == np.float64 else np.uint32
+        Xc, Xg = np.ascontiguousarray(Xc), np.ascontiguousarray(Xg)
+        ndiff = int((Xc.view(UI) != Xg.view(UI)).sum())
+        ndiff_exact = int((np.ascontiguousarray(Xc[:, exact_lanes]).view(UI) != np.ascontiguousarray(Xg[:, exact_lanes]).view(UI)).sum())
+        lanes = sorted(set(np.nonzero((Xc.view(UI) != Xg.view(UI)).any(axis=0))[0].tolist()))[:20]
     match_ref = int(np.sum(pc[:len(d)] == np.asarray(d)))
     r = dict(seg=seg, tokens=len(inp), tokens_equal=tok_eq, residual_bits_differ=ndiff,
              residual_bits_differ_outside_recip_lanes=ndiff_exact,
@@ -101,7 +108,7 @@ for seg in range(SEGS):
     if match_ref != len(d) or len(inp) < N:
         print("draft rejected inside the segment; stopping", flush=True)
         break
-out = Path(__file__).resolve().parent / "results" / f"m1_doom_check_{N}{'_nocpu' if '--nocpu' in sys.argv else ''}{'_v2' if '--v2' in sys.argv else ''}{'_2gpu' if '--2gpu' in sys.argv else ''}.json"
+out = Path(__file__).resolve().parent / "results" / f"m1_doom_check_{N}{'_nocpu' if '--nocpu' in sys.argv else ''}{'_v2' if '--v2' in sys.argv else ''}{'_2gpu' if '--2gpu' in sys.argv else ''}_{KIND}.json"
 out.write_text(json.dumps(dict(ckpt=ck, n_em=S["n_em"], segments=res), indent=1))
 ok = all(r["tokens_equal"] and r["residual_bits_differ_outside_recip_lanes"] in (0, -1) and r["draft_accepted"] == r["draft_len"] for r in res)
 print("M1", "PASS" if ok else "FAIL")

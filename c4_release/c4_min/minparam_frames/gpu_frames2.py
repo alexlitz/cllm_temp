@@ -32,13 +32,14 @@ class SpLin:
     """y[j, :] = b[j] + sum_p w[j, p] * X[lane[j, p], cols]  (X lane-major)"""
 
     def __init__(self, WT, inl, dev, bias=None):
+        dt = np.asarray(WT).dtype
         WT = np.asarray(WT)
         inl = np.asarray(inl, np.int64)
         out = WT.shape[1]
         cols = [np.nonzero(WT[:, j])[0] for j in range(out)]
         P = max([len(c) for c in cols] + [1])
         lane = np.zeros((out, P), np.int64)
-        w = np.zeros((out, P), np.float64)
+        w = np.zeros((out, P), dt)
         for j, c in enumerate(cols):
             lane[j, :len(c)] = inl[c]
             w[j, :len(c)] = WT[c, j]
@@ -46,7 +47,7 @@ class SpLin:
         self.out = out
         self.lane = torch.as_tensor(lane, device=dev)
         self.w = torch.as_tensor(w, device=dev)
-        self.b = None if bias is None else torch.as_tensor(np.asarray(bias, np.float64), device=dev)
+        self.b = None if bias is None else torch.as_tensor(np.asarray(bias, dt), device=dev)
         self.nnz = int(sum(len(c) for c in cols))
 
     def __call__(self, X, cols=None):
@@ -105,7 +106,8 @@ class GpuFrameRunner2:
                     if key is not None and key in groups:
                         c = groups[key]
                     else:
-                        c = Cache(h, hd["K"].shape[0], hd["V"].shape[0], self.dev, evict)
+                        c = Cache(h, hd["K"].shape[0], hd["V"].shape[0], self.dev, evict,
+                                  dtype=torch.float64 if net.spec.dtype == np.float64 else torch.float32)
                         c.owner = (li, hi)
                         if key is not None:
                             groups[key] = c
@@ -187,7 +189,7 @@ class GpuFrameRunner2:
         X = self.ET[:, toks].contiguous()               # (D, N)
         if self.pos_lane is not None:
             pl = pos % self.pos_mod if self.pos_mod else pos
-            X[self.pos_lane] += pl.to(torch.float64)
+            X[self.pos_lane] += pl.to(X.dtype)
         t0 = self._tick("embed", t0)
         pend = {}
         self._pend = pend
@@ -316,6 +318,12 @@ def _install():
 _install()
 
 
+def _xdev(x, dev):
+    """device-to-device copy through host memory: on this box the direct peer copy between the two
+    A5000s returns zeros (torch reports peer access available; measured 2026-12-17)"""
+    return x.cpu().to(dev)
+
+
 class TwoGpuRunner:
     """One causal chunk split in two halves: rows [0, N/2) on GPU a, [N/2, N) on GPU b, in lock step
     per attention layer.  Rows on b attend to a's support rows: at every attention sublayer a
@@ -361,7 +369,10 @@ class TwoGpuRunner:
         devb = self.B.dev
         deva = self.A.dev
         # a -> b during the pass; b -> a for the merge at the end
-        self.A.export = lambda li, own, t: self._chan(("ab", li, own)).put(tuple(x.to(devb, non_blocking=False) for x in t))
+        def export_ab(li, own, t):
+            torch.cuda.synchronize(deva)            # the source tensors are complete
+            self._chan(("ab", li, own)).put(tuple(_xdev(x, devb) for x in t))
+        self.A.export = export_ab
         self.A.imp = None
         self.B.imp = lambda li, own: self._chan(("ab", li, own)).get()
         btail = {}
@@ -370,7 +381,9 @@ class TwoGpuRunner:
 
         def run(R, tk, pos, key):
             try:
+                torch.cuda.set_device(R.dev)
                 out[key] = R.feed_chunk(tk, positions=pos, commit=False)
+                torch.cuda.synchronize(R.dev)
             except Exception as e:          # pragma: no cover
                 out[key] = e
                 raise
@@ -385,11 +398,11 @@ class TwoGpuRunner:
             for R, other in ((self.A, None), (self.B, None)):
                 pass
             self._merge(self.B, None)
-            self._merge(self.A, {k: tuple(x.to(deva) for x in v) for k, v in btail.items()})
+            self._merge(self.A, {k: tuple(_xdev(x, deva) for x in v) for k, v in btail.items()})
             for R in (self.A, self.B):
                 R.next_pos = base + N
                 R.n += N
-        return torch.cat([out["a"].to(devb), out["b"]]).cpu()
+        return torch.cat([out["a"].cpu(), out["b"].cpu()])
 
     def _merge(self, R, extra):
         for cid, (c, cp, cK, cV) in R._pend.items():

@@ -43,7 +43,8 @@ SHIFT = 35                         # composite key = group * 2^35 + position (po
 
 def _hash_cols(cols: torch.Tensor) -> torch.Tensor:
     """(n, k) float64 -> (n,) int64 hash of the exact values (-0.0 normalised to +0.0)."""
-    b = (cols + 0.0).contiguous().view(torch.int64)
+    c = (cols + 0.0).contiguous()
+    b = c.view(torch.int64) if c.dtype == torch.float64 else c.view(torch.int32).to(torch.int64)
     h = torch.full((cols.shape[0],), 0x2545F4914F6CDD1D, dtype=torch.int64, device=cols.device)
     for j in range(b.shape[1]):
         h = (h ^ b[:, j]) * M1
@@ -55,19 +56,20 @@ class Cache:
     """One (possibly shared) head cache on the GPU: positions, keys, values, cam hash, sorted
     by (hash, position)."""
 
-    def __init__(self, h, dk, dv, dev, evict=True):
+    def __init__(self, h, dk, dv, dev, evict=True, dtype=torch.float64):
         self.cam = h.support == "cam"
         self.cam_dims = list(h.cam_dims)
         self.rho = float(h.rho)
         self.window = int(800.0 / self.rho) + 1 if self.rho > 0 else None
-        self.g = dominance_gap(h, np.float64) if (evict and h.rho > 0) else None
+        npdt = np.float64 if dtype == torch.float64 else np.float32
+        self.g = dominance_gap(h, npdt) if (evict and h.rho > 0) else None
         self.zero = evict and h.role == "memory"
         self.dcap = int(h.dcap)
         self.dev = dev
         z = torch.zeros
         self.pos = z(0, dtype=torch.int64, device=dev)
-        self.K = z((0, dk), dtype=torch.float64, device=dev)
-        self.V = z((0, dv), dtype=torch.float64, device=dev)
+        self.K = z((0, dk), dtype=dtype, device=dev)
+        self.V = z((0, dv), dtype=dtype, device=dev)
         self.hk = z(0, dtype=torch.int64, device=dev)
         self.owner = None
 
@@ -421,7 +423,7 @@ class GpuFrameRunner:
         d = r.unsqueeze(1) - spos[idc]
         if c.dcap:
             d = torch.clamp(d, max=c.dcap)
-        logits = torch.einsum("nwd,nd->nw", Kw, q) - hd["rho"] * d.to(torch.float64)
+        logits = torch.einsum("nwd,nd->nw", Kw, q) - hd["rho"] * d.to(q.dtype)
         logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
         m = torch.clamp(logits.max(dim=1).values, min=0.0)
         e = torch.exp(logits - m.unsqueeze(1))
