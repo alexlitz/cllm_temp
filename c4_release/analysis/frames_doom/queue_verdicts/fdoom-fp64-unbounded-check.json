@@ -1,0 +1,19 @@
+{
+ "id": "fdoom-fp64-unbounded-check",
+ "target": "frames-doom (feat/frames-doom 8b72018a)",
+ "claim": "Doom-variant fp64 cc937c27: U1 position audit, U2 diff vs bounded build (only dist wrap tents, INIDX wrap cells, memory cap), U3 periodic dist + INIDX = (P-PIN-1) mod 2^22 for every raw value, U4 dominance gaps, U5 bounded-cache reads",
+ "method": "EXH",
+ "domain": "all raw values in (-2^22, 2^22); U4 exhaustive/exact per head",
+ "cwd": "/home/alexlitz/c4_wt/frames-doom-q/c4_release",
+ "cmd": "python3 c4_min/minparam_frames/proofs/check_unbounded.py --kind fp64 --doom",
+ "threads": 1,
+ "timeout_s": 3600,
+ "mem_gb": 4,
+ "author": "frames-doom agent",
+ "verdict": "PROVEN",
+ "detail": "fp64 io-tool Doom variant unbounded build cc937c27 (bounded build 805d262b): U1 positions read only by marker/dist/instart/INIDX cells; U2 cell-for-cell equal to the bounded build except {'distdeta': 9, 'distdetb': 9, 'distdetc': 9, 'in_wrap': 2, 'in_addr': 1} + memory cap [8589934592]; U3 periodic dist/INIDX decode exact for all 8388607 raw values; U4 dominance gaps {\"marker rho=1024 T/2=16384\": {\"gap\": 1, \"how\": \"exact arithmetic\"}, \"gather_byte rho=32 T/2=4096\": {\"gap\": 24, \"how\": \"exact arit",
+ "exit": 0,
+ "wall_s": 5.2,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/fdoom-fp64-unbounded-check.log",
+ "finished": "2026-12-17 12:55:28"
+}

@@ -23,6 +23,7 @@ from .cells import Cells
 from .core import Spec
 
 NOPS = 40
+EXT_OPS = [40, 41, 64, 65]          # LSEEK FSTAT GETCHAR PUTCHAR (ext_io builds, docs/FRAMES_DOOM.md)
 TYPES = ["PC", "AX", "SP", "BP", "STK", "MEM", "END", "MIN"]
 REG_ROLES = {r: range(0, 5) for r in C.REGS}
 ROLE_SET = [(r, d) for r in C.REGS for d in range(5)] + [("MEM", d) for d in range(9)] + \
@@ -53,11 +54,33 @@ def role(t, d):
     return f"ROLE_{t}_{d}"
 
 
-def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
+def opcodes(ext: bool = False) -> List[int]:
+    """opcode one-hots of a build: 0..39, plus LSEEK/FSTAT/GETCHAR/PUTCHAR (ext_io builds)."""
+    return list(range(NOPS)) + (EXT_OPS if ext else [])
+
+
+def op_token(o: int) -> int:
+    """local token id of opcode o (o < 40: the 0.5B's; ext ops: codec.L_OPX)."""
+    return C.L_OP0 + o if o < NOPS else C.L_OPX[o]
+
+
+def entry_len(fetch24: bool = False) -> int:
+    """tokens per program entry: [MIN, index bytes (2 | 3), OP, imm b0..b3]"""
+    return 9 if fetch24 else 8
+
+
+def build_frame_front(c: Cells, heads: Dict, io: str = None, fetch24: bool = False,
+                      ext: bool = False) -> Dict:
     """Embedding, roles, step-row gathers, program-entry gathers.  Returns lane names.
     io (None | "neural" | "tool"): the 0.5B I/O protocol (input-section rows, think/tool tokens,
-    byte-coherent memory keyed on emitted value-byte rows and input rows)."""
+    byte-coherent memory keyed on emitted value-byte rows and input rows).
+    fetch24: 9-token program entries [MIN, i0, i1, i2, OP, imm] (24-bit instruction index).
+    ext: opcode one-hots for LSEEK, FSTAT, GETCHAR, PUTCHAR (new token ids codec.L_OPX)."""
     s = c.s
+    ops = opcodes(ext)
+    s.oplist = ops
+    s.fetch24 = fetch24
+    E = entry_len(fetch24)
     s.lane("X"); s.lane("P"); s.pos_lane = "P"
     M = heads.get("pos_mod")
     if M:
@@ -65,7 +88,7 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
     for t in TYPES + ["BOS"]:
         s.lane("TY_" + t)
     s.lane("MSTF")
-    for o in range(NOPS):
+    for o in ops:
         s.lane(f"OP_{o}")
     # ---- embedding table -------------------------------------------------
     for b in range(1, 256):
@@ -78,8 +101,8 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
     s.embed[C.L_SEED] = [("TY_END", 1.0)]
     s.embed[C.L_MIN] = [("TY_MIN", 1.0)]
     s.embed[C.L_BOS] = [("TY_BOS", 1.0)]
-    for o in range(NOPS):
-        s.embed[C.L_OP0 + o] = [(f"OP_{o}", 1.0)]
+    for o in ops:
+        s.embed[op_token(o)] = [(f"OP_{o}", 1.0)]
     if io:
         for l in ("INROW", "KB_IB", "KB_IS", "KB_F"):
             s.lane(l)
@@ -106,7 +129,7 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
         c.is_eq(dist, d, f"D_{d}", role="distdet")
         if M:       # periodic lane: P - PM = d or d - M
             c.is_eq(dist, d - M, f"D_{d}", role="distdet")
-    for (t, d) in ROLE_SET:
+    for (t, d) in ROLE_SET + ([("MIN", 8)] if fetch24 else []):
         c.and2("LT_" + t, f"D_{d}", role(t, d), role="role")
     s.step_lane = role("END", 0)
     # ---- step-row gathers: previous frame -------------------------------
@@ -127,15 +150,17 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
                    role="gather_flag", step=True)
     # ---- program-entry gathers (all rows; keys used at (MIN,7) rows) ----
     T, rho = heads["prog"]
-    c.recency_head(role("MIN", 1), [[("X", 1.0)]], [[("I0", 1.0)]], T, rho, role="prog_byte")
-    c.recency_head(role("MIN", 2), [[("X", 1.0)]], [[("I1", 1.0)]], T, rho, role="prog_byte")
-    c.recency_head(role("MIN", 3), [[(f"OP_{o}", 1.0)] for o in range(NOPS)],
-                   [[(f"IOP_{o}", 1.0)] for o in range(NOPS)], T, rho, role="prog_op")
-    for j in range(4):
-        c.recency_head(role("MIN", 4 + j), [[("X", 1.0)]], [[(f"IM_b{j}", 1.0)]], T, rho,
+    nidx = E - 6                    # index bytes per entry
+    for j in range(nidx):
+        c.recency_head(role("MIN", 1 + j), [[("X", 1.0)]], [[(f"I{j}", 1.0)]], T, rho,
                        role="prog_byte")
-    c.prod([("I0", 1.0)], 0, [("I0", 1.0)], 0, [("I0SQ", 1.0)], role="square")
-    c.prod([("I1", 1.0)], 0, [("I1", 1.0)], 0, [("I1SQ", 1.0)], role="square")
+    c.recency_head(role("MIN", 1 + nidx), [[(f"OP_{o}", 1.0)] for o in ops],
+                   [[(f"IOP_{o}", 1.0)] for o in ops], T, rho, role="prog_op")
+    for j in range(4):
+        c.recency_head(role("MIN", 2 + nidx + j), [[("X", 1.0)]], [[(f"IM_b{j}", 1.0)]], T, rho,
+                       role="prog_byte")
+    for j in range(nidx):
+        c.prod([(f"I{j}", 1.0)], 0, [(f"I{j}", 1.0)], 0, [(f"I{j}SQ", 1.0)], role="square")
     if io:
         return dict(step=role("END", 0))
     # memory key flag: step row whose previous frame stored
@@ -146,6 +171,8 @@ def build_frame_front(c: Cells, heads: Dict, io: str = None) -> Dict:
 
 
 def io_key_flags(c: Cells, heads):
+    s = c.s
+    last = role("MIN", entry_len(getattr(s, "fetch24", False)) - 1)
     """Byte-memory key flags (I/O builds).  A row is a memory key if it is (a) an input-section
     row, or (b) the row whose input is value byte j of a store frame (role (MEM, 5+j)), j = 0
     always, j >= 1 only for word stores (SC writes one byte).  The store flag is the frame's MST
@@ -161,8 +188,17 @@ def io_key_flags(c: Cells, heads):
     # input row index i = P - P(last program row) - 1: a long-reach recency head finds the last
     # program-entry row (role (MIN,7)); the section follows the program directly
     T2, rho2 = heads["instart"]
-    c.recency_head(role("MIN", 7), [[("P", 1.0)]], [[("PIN", 1.0)]], T2, rho2, role="instart")
-    c.lin("INIDX", [("P", 1.0), ("PIN", -1.0)], b=-1.0, role="in_addr")
+    c.recency_head(last, [[("P", 1.0)]], [[("PIN", 1.0)]], T2, rho2, role="instart")
+    M = heads.get("pos_mod")
+    if getattr(s, "fetch24", False) and M:
+        # fetch24 + unbounded: a long program puts the input section past a multiple of
+        # POS_MOD, so i = (P - PIN - 1) mod POS_MOD: NEGX = [P - PIN - 1 < 0] (two relus on an
+        # integer, exact), then i = P - PIN - 1 + POS_MOD*NEGX (all terms integers < 2^23)
+        c.relu([("P", -1.0), ("PIN", 1.0)], 1.0, [("NEGX", 1.0)], role="in_wrap")
+        c.relu([("P", -1.0), ("PIN", 1.0)], 0.0, [("NEGX", -1.0)], role="in_wrap")
+        c.lin("INIDX", [("P", 1.0), ("PIN", -1.0), ("NEGX", float(M))], b=-1.0, role="in_addr")
+    else:
+        c.lin("INIDX", [("P", 1.0), ("PIN", -1.0)], b=-1.0, role="in_addr")
     # (unbounded builds: P - PIN needs no wrap: the prompt -- program and input section -- lies
     # in rows 0 .. 2^19 + 2^21 < POS_MOD, so P = row there; see FRAMES_UNBOUNDED_EVICTION.md)
     c.lin("IA", [("INIDX", 1.0), ("KB_IB", float(C.IN_BASE)),
@@ -184,16 +220,21 @@ def mem_read_byte(c: Cells, heads, q_bytes: Sequence[str], out: str, tag: str):
 
 
 def fetch(c: Cells, heads, pc_bytes: Sequence[str], imm_out: Callable):
-    """Instruction fetch at step rows: op one-hot OPC_k + immediate (via imm_out lanes)."""
-    for j in range(2):
+    """Instruction fetch at step rows: op one-hot OPC_k + immediate (via imm_out lanes).
+    fetch24 builds match 3 index bytes (PC byte 3 must be 0), else 2 (PC bytes 2, 3 zero)."""
+    s = c.s
+    ops = getattr(s, "oplist", list(range(NOPS)))
+    E = entry_len(getattr(s, "fetch24", False))
+    nidx = E - 6
+    for j in range(nidx):
         c.prod([(pc_bytes[j], 1.0)], 0, [(pc_bytes[j], 1.0)], 0, [(f"PCSQ{j}", 1.0)],
                role="square", step=True)
     T, rho = heads["fetch"]
-    v = [[(f"IOP_{o}", 1.0)] for o in range(NOPS)] + [[(f"IM_b{j}", 1.0)] for j in range(4)]
-    o = [[(f"OPC_{k}", 1.0)] for k in range(NOPS)] + [[(f"IMM_b{j}", 1.0)] for j in range(4)]
-    c.match_head(pc_bytes[:2], ["PCSQ0", "PCSQ1"], ["I0", "I1"], ["I0SQ", "I1SQ"],
-                 role("MIN", 7), v, o, T, rho, role="fetch", step=True,
-                 q_zero=pc_bytes[2:4])
+    v = [[(f"IOP_{o}", 1.0)] for o in ops] + [[(f"IM_b{j}", 1.0)] for j in range(4)]
+    o = [[(f"OPC_{k}", 1.0)] for k in ops] + [[(f"IMM_b{j}", 1.0)] for j in range(4)]
+    c.match_head(pc_bytes[:nidx], [f"PCSQ{j}" for j in range(nidx)], [f"I{j}" for j in range(nidx)],
+                 [f"I{j}SQ" for j in range(nidx)], role("MIN", E - 1), v, o, T, rho, role="fetch",
+                 step=True, q_zero=pc_bytes[nidx:4])
 
 
 def mem_read(c: Cells, heads, addr_bytes: Sequence[str], val_v: List, val_o: List, tag: str,

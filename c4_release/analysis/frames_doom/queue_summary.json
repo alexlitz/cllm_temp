@@ -1,0 +1,230 @@
+{
+ "fdoom-fp32-heads": {
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 5.2,
+  "detail": "fp32 io-tool Doom variant 8b5d4fe1 (fetch head matches 3 index bytes): all 56 heads select exactly one row (weights exactly 1/0; underflow U=104.3); families {'marker': [(4096.0, 128.0)], 'gather_byte': [(1024.0, 8.0)], 'gather_flag': [(1024.0, 8.0)], 'prog_byte': [(1024.0, 32.0)], 'prog_op': [(1024.0, 32.0)], 'instart': [(268435456.0, 32.0)], 'fetch': [(1024.0, 0.0)], 'emit': [(1024.0, 8.0)], 'me"
+ },
+ "fdoom-fp32-unbounded-check": {
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 5.0,
+  "detail": "fp32 io-tool Doom variant unbounded build 8b5d4fe1 (bounded build aed101de): U1 positions read only by marker/dist/instart/INIDX cells; U2 cell-for-cell equal to the bounded build except {'distdeta': 9, 'distdetb': 9, 'distdetc': 9, 'in_wrap': 2, 'in_addr': 1} + memory cap [16777216]; U3 periodic dist/INIDX decode exact for all 8388607 raw values; U4 dominance gaps {\"marker rho=128 T/2=2048\": {\"ga"
+ },
+ "fdoom-fp64-heads": {
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 5.0,
+  "detail": "fp64 io-tool Doom variant cc937c27 (fetch head matches 3 index bytes): all 56 heads select exactly one row (weights exactly 1/0; underflow U=747.7); families {'marker': [(32768.0, 1024.0)], 'gather_byte': [(8192.0, 32.0)], 'gather_flag': [(8192.0, 32.0)], 'prog_byte': [(4096.0, 128.0)], 'prog_op': [(4096.0, 128.0)], 'instart': [(4294967296.0, 128.0)], 'fetch': [(4096.0, 0.0)], 'emit': [(8192.0, 32"
+ },
+ "fdoom-fp64-recip-bound": {
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 5.2,
+  "detail": "stored-constant error 2.853e-14, dot error 3.193e-12, zero-nibble weight 2.507e-18, RECIP relative error <= 1.290e-11, |a*RECIP - a/b| <= 5.542e-02 < 0.5 for all a, b < 2^32; b = 0 -> Q0 = 0: True"
+ },
+ "fdoom-fp64-unbounded-check": {
+  "state": "done",
+  "verdict": "PROVEN",
+  "wall_s": 5.2,
+  "detail": "fp64 io-tool Doom variant unbounded build cc937c27 (bounded build 805d262b): U1 positions read only by marker/dist/instart/INIDX cells; U2 cell-for-cell equal to the bounded build except {'distdeta': 9, 'distdetb': 9, 'distdetc': 9, 'in_wrap': 2, 'in_addr': 1} + memory cap [8589934592]; U3 periodic dist/INIDX decode exact for all 8388607 raw values; U4 dominance gaps {\"marker rho=1024 T/2=16384\": "
+ },
+ "fdoom-fp32-batchu-c88-0of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-batchu-c88-1of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-batchu-c88-2of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-batchu-c88-3of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-battery": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c1096-0of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c1096-1of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c1096-2of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c1096-3of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c88-row1099511627783": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c88-row16773216": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-c88-row2147483653": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-embed-unembed-exh": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-io-gate": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-iosets-tool": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-stepcore-z3-divmod": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp32-stepcore-z3-nodiv": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-batchu-c88-0of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-batchu-c88-1of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-batchu-c88-2of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-batchu-c88-3of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-battery": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c1096-0of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c1096-1of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c1096-2of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c1096-3of4": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c88-row1099511627783": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c88-row16773216": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-c88-row2147483653": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-embed-unembed-exh": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-io-gate": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-iosets-tool": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ },
+ "fdoom-fp64-stepcore-z3": {
+  "state": "pending",
+  "verdict": null,
+  "wall_s": null,
+  "detail": ""
+ }
+}

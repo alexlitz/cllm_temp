@@ -27,6 +27,9 @@ L_IB0, L_IE, L_IEOF = 320, 576, 577
 L_THEND, L_THSTART, L_TOOL = 578, 579, 580
 L_IS0 = 600
 IN_BASE, STDIN_BASE, FLAG_BASE = 0x10000, 0x00C00000, 0x00E00000
+# ext_io builds (docs/FRAMES_DOOM.md, opt-in, NOT in the 0.5B codec): opcode tokens for
+# LSEEK (40), FSTAT (41), GETCHAR (64), PUTCHAR (65) at local ids the 0.5B I/O vocabulary leaves free
+L_OPX = {40: 581, 41: 582, 64: 583, 65: 584}
 
 
 def check_io_codec_matches_05b():
@@ -45,20 +48,31 @@ def T(local: int) -> int:
     return VBASE + local
 
 
-def build_prompt(code) -> List[int]:
-    """Program and seed frame as prompt token ids (0.5B format)."""
-    if len(code) > 65536:
-        raise ValueError("The prompt encodes only 16 instruction-index bits")
+def op_local(op: int) -> int:
+    return L_OP0 + op if op < 40 else L_OPX[op]
+
+
+def program_ids(code, fetch24: bool = False) -> List[int]:
+    """BOS + one entry per instruction: [MIN, idx bytes (2, or 3 with fetch24), OP, imm b0..b3]."""
+    nb = 3 if fetch24 else 2
+    if len(code) > 1 << (8 * nb):
+        raise ValueError(f"The prompt encodes only {8 * nb} instruction-index bits")
     ids = [T(L_BOS)]
     for i, ins in enumerate(code):
-        ids += [T(L_MIN), T(i & 0xFF), T((i >> 8) & 0xFF), T(L_OP0 + int(ins.op))]
+        ids += [T(L_MIN)] + [T((i >> (8 * j)) & 0xFF) for j in range(nb)] + [T(op_local(int(ins.op)))]
         ids += [T((int(ins.imm) >> (8 * j)) & 0xFF) for j in range(4)]
-    ids += [T(L_SEED)] + seed_frame_ids()
     return ids
 
 
-def seed_frame_ids() -> List[int]:
-    regv = {"PC": 0, "AX": 0, "SP": SP_INIT, "BP": SP_INIT, "STK": 0}
+def build_prompt(code, fetch24: bool = False) -> List[int]:
+    """Program and seed frame as prompt token ids (0.5B format; fetch24: 3 index bytes)."""
+    if not fetch24 and len(code) > 65536:
+        raise ValueError("The prompt encodes only 16 instruction-index bits")
+    return program_ids(code, fetch24) + [T(L_SEED)] + seed_frame_ids()
+
+
+def seed_frame_ids(sp: int = SP_INIT) -> List[int]:
+    regv = {"PC": 0, "AX": 0, "SP": sp, "BP": sp, "STK": 0}
     ids: List[int] = []
     for r in REGS:
         ids.append(T(L_REG[r]))
