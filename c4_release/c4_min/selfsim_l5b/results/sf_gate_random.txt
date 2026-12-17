@@ -1,0 +1,1 @@
+random: 20001352 binary64 operand pairs (x6 ops + f64->f32 + to_int), 20000000 binary32 pairs (x6 ops, both orders), 10000000 int conversions; failures 0

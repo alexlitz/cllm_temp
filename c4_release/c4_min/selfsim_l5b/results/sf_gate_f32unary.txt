@@ -1,0 +1,1 @@
+f32unary: all 2^32 patterns (f32->f64 exact, int32->f32 RNE); failures 0
