@@ -243,12 +243,9 @@ class GpuFrameRunner2:
             lg = self.U(X, cols)                        # (n_out, b)
             preds[a:a + cols.shape[0]] = self.out_ids[torch.argmax(lg, dim=0)]
         t0 = self._tick("unembed", t0)
+        self._pend_n = (N, positions is None)
         if commit:
-            for cid, (c, cp, cK, cV) in pend.items():
-                c.evict_merge(cp, cK, cV)
-            if positions is None:
-                self.next_pos += N
-            self.n += N
+            self.commit_pending()
         t0 = self._tick("evict", t0)
         if record:
             self.last_X = X
@@ -270,6 +267,16 @@ class GpuFrameRunner2:
             dmin = min(dmin, int(hd["h"].dcap))
         lmax = smax - hd["rho"] * float(dmin)
         return lmax < -(self.Uflow + 1e-6 * (abs(smax) + hd["rho"] * abs(float(dmin)) + 1.0))
+
+    def commit_pending(self):
+        """merge the last chunk's support rows into the caches (with eviction)"""
+        for cid, (c, cp, cK, cV) in self._pend.items():
+            c.evict_merge(cp, cK, cV)
+        N, adv = self._pend_n
+        if adv:
+            self.next_pos += N
+        self.n += N
+        self._pend = {}
 
     def _attn(self, L, X, pos, pend):
         stepm = None
