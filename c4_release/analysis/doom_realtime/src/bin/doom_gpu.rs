@@ -449,6 +449,16 @@ fn main() {
                     }
                     break;
                 }
+                // keys mode: the batch a READ in this GPU batch needs was committed before the
+                // round was drafted; pick it up right before the host decides (not only at the
+                // top of the loop: the round may have arrived while this thread was blocked)
+                {
+                    let si = sh_in.lock().unwrap();
+                    while seen_inputs < si.len() {
+                        gv.host.add_input(si[seen_inputs].0, si[seen_inputs].1.clone());
+                        seen_inputs += 1;
+                    }
+                }
                 match gv.complete_oldest() {
                     Ok(v) => {
                         if v.iter().any(|x| x.1.why.is_some() || x.1.prefix < x.1.n) {
