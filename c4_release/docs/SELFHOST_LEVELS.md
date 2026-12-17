@@ -157,6 +157,17 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
     74,602 steps), **code and data == compiler32**, the compiled programs run verified and exit 42 / 10
     / 45. compiler32 used only as the independent check. Host roles as [^l4r].
 [^l5a]: §6.1.
+
+*[draft — AI-written, pending review]* **Frames batch evaluator on the unbounded builds**
+(2026-12-17, needed for fp32 F L2 past 2^24): `batch.py` now takes the positional lane mod
+pos_mod, the ALiBi distance as an exact integer clipped to dcap, (D) dominance pruning for capped
+heads, and `start_pos` (core.Runner semantics). `batch_unbounded_check.py`
+(`results/batch_unbounded_check.json`): **PROVEN 149/149 as expected** — 88-corpus programs on the
+fp64 / fp32 unbounded builds from rows 0, 2^24−3000, 2^31+5 with honest and shift1 drafts exact;
+the long_run program on the cam_dcap=2048 test builds exact with pruning and diverging without
+(fp64 at token 232,546, as the core.Runner control); the bounded fp32 build from 2^24−3000
+diverges. Bounded builds unchanged: frames fp64 / fp32 one-liner re-run PROVEN, 810,951 tokens
+(`frames_*_oneliner_idcheck.json`).
 [^l5b]: §6.2.
 
 ## 3. Verifier for the long runs (`analysis/selfhost_levels/chain_verify.py`)
