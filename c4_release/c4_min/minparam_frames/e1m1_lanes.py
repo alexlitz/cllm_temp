@@ -184,6 +184,7 @@ def run_lane(kind, ckpt, steps, out, prefix_cache=None, img=None, compact=False,
         host.mem.pages = {k: bytearray(p) for k, p in ref.mem.pages.items()}
         host.n_input = ref.n_input
         host.tool.load(ref.tool.state())
+        host.stdout = host.tool.stdout       # load() replaces the tool's stdout buffer: re-link
         host.prev_pc = ref.pc
         seed_info = dict(memory_frames=len(words), seed_tokens=len(toks) + F,
                          memory_bytes_live=sum(1 for a, w in words for t in range(4) if (w >> 8 * t) & 255))
