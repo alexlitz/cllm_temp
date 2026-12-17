@@ -81,6 +81,7 @@ class Cache:
         return _hash_cols(K[:, self.cam_dims])
 
     def set_entries(self, pos, K, V):
+        self._grp = None
         hk = self.key_hash(K)
         o = torch.argsort(pos, stable=True)
         pos, K, V, hk = pos[o], K[o], V[o], hk[o]
@@ -115,6 +116,9 @@ class Cache:
 
     def evict_merge(self, cpos, cK, cV):
         """append accepted chunk support rows, then (D) and (Z)"""
+        if cpos.shape[0] == 0:
+            return                       # the base was already evicted when it was merged
+        self._grp = None
         pos, K, V, hk = self.combined(cpos, cK, cV)
         if pos.shape[0] and (self.g is not None or self.zero):
             # subgroups of bit-identical full keys within a hash group
@@ -262,13 +266,22 @@ class GpuFrameRunner:
             pl = pos % self.pos_mod if self.pos_mod else pos
             X[:, self.pos_lane] += pl.to(torch.float64)
         pend = {}                                   # cache id -> (cache, pos, K, V) of chunk support rows
+        self._memo = {}
+        prof = getattr(self, "prof", None)
         for li, L in enumerate(self.L):
             if L is None:
                 continue
+            if prof is not None:
+                torch.cuda.synchronize(self.dev)
+                t0 = __import__("time").time()
             if L["kind"] == "attn":
                 self._attn(L, X, pos, pend)
             else:
                 self._ffn(L, X)
+            if prof is not None:
+                torch.cuda.synchronize(self.dev)
+                prof[li] = prof.get(li, 0.0) + __import__("time").time() - t0
+        self._memo = {}
         logits = X[:, self.Ul] @ self.UT + self.ub
         preds = self.out_ids[torch.argmax(logits, dim=1)]
         if commit:
@@ -328,21 +341,42 @@ class GpuFrameRunner:
             if out is None:
                 continue
             adds.append((qi[ok], hd, out))
+        N = X.shape[0]
         for qi, hd, out in adds:
-            X[qi.unsqueeze(1), hd["outl"].unsqueeze(0)] += out @ hd["OcT"]
+            contrib = out @ hd["OcT"]
+            if qi.shape[0] == N:
+                X[:, hd["outl"]] += contrib          # (qi is then every row, in order)
+            else:
+                X.index_put_((qi.unsqueeze(1), hd["outl"].unsqueeze(0)), contrib, accumulate=True)
+
+    def _groups(self, c, spos, shk, base_only):
+        if base_only and getattr(c, "_grp", None) is not None:
+            return c._grp
+        n = spos.shape[0]
+        newg = torch.ones(n, dtype=torch.bool, device=spos.device)
+        newg[1:] = shk[1:] != shk[:-1]
+        gid = torch.cumsum(newg.to(torch.int64), 0) - 1
+        ghash = shk[newg]
+        comp = (gid << SHIFT) + spos
+        if base_only:
+            c._grp = (gid, ghash, comp)
+        return gid, ghash, comp
 
     def _lookup(self, c, hd, q, r, cpos, cK, cV):
-        spos, sK, sV, shk = c.combined(cpos, cK, cV)
+        # the combined, grouped entries are built once per (cache, chunk): the 16 byte-memory
+        # heads share one cache and reuse them
+        memo = self._memo.get(id(c))
+        if memo is None:
+            spos, sK, sV, shk = c.combined(cpos, cK, cV)
+            grp = self._groups(c, spos, shk, cpos.shape[0] == 0) if spos.shape[0] else None
+            memo = self._memo[id(c)] = (spos, sK, sV, shk, grp)
+        spos, sK, sV, shk, grp = memo
         n = spos.shape[0]
         if n == 0:
             return None, None
         dev = q.device
         # groups of equal hash -> composite (group, position) keys, sorted
-        newg = torch.ones(n, dtype=torch.bool, device=dev)
-        newg[1:] = shk[1:] != shk[:-1]
-        gid = torch.cumsum(newg.to(torch.int64), 0) - 1
-        ghash = shk[newg]
-        comp = (gid << SHIFT) + spos
+        gid, ghash, comp = grp
         if c.cam:
             qa = q[:, hd["cam_q"]] * hd["qscale"]
             qh = _hash_cols(qa)
@@ -367,7 +401,9 @@ class GpuFrameRunner:
         q = q[ok]
         r = r[ok]
         if c.window is not None:
-            W = c.window + 1
+            # only as wide as the widest window actually present (one host sync per head)
+            lo = torch.searchsorted(comp, (gid[last] << SHIFT) + (spos[last] - c.window))
+            W = int((last - lo).max().item()) + 1
         else:
             W = 1
             if self.check:
