@@ -138,6 +138,18 @@ fn main() {
         BTreeMap::new()
     };
 
+    if let Some(path) = args.get("dump-mx-map") {
+        // base-translation index -> mx index (u32le per base instruction, then n_base), for profiling
+        let base = doom_rt::program::translate_opts(&img, mode == "e1m1", mode == "e1m1" && !doom_rt::fp64::signed_divmod()).expect("translate");
+        let (_, map) = doom_rt::macros::rewrite(&base, &doom_rt::macros::MxCfg::from_env()).expect("rewrite");
+        let mut b = Vec::with_capacity(4 * map.len());
+        for m in &map {
+            b.extend_from_slice(&(*m as u32).to_le_bytes());
+        }
+        std::fs::write(path, b).unwrap();
+        println!("wrote {} entries", map.len());
+        return;
+    }
     if let Some(path) = args.get("dump-prog") {
         let mut b = Vec::with_capacity(4 + 8 * prog.n);
         b.extend_from_slice(&(prog.n as u32).to_le_bytes());

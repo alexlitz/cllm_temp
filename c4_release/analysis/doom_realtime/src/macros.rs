@@ -43,6 +43,15 @@ pub const LDLP: i32 = 45;
 pub const OPI0: i32 = 46; // OPI(op) = OPI0 + op - 14, op in 14..=29 -> 46..=61
 pub const OPL0: i32 = 66; // OPL(op) = OPL0 + op - 14 -> 66..=81
 pub const LEAP: i32 = 62;
+/// mx2 (MEASUREMENT ONLY: draft interpreter semantics, not in the machine, not proven):
+/// second-level fusions on top of mx, to measure what further idioms would save.
+pub const INCL: i32 = 83; // LEA k;PSH;PSH;LEA k;LI;PSH;PSH;IMM 1;ADD;ADJ 1;SI;ADJ 1 -> mem[bp+4k] += 1, AX = new
+pub const DECL: i32 = 84; // same with SUB
+pub const SIJ: i32 = 85; // SI;ADJ 1;JMP t -> SI (8-byte pop) and PC = t
+pub const ADDLC: i32 = 86; // ADD;ADJ 1;LC -> AX = sext8(mem[pop + AX]) (dependent read)
+pub const LCX: i32 = 87; // PSH;PSH;LEA k;LI;ADD;ADJ 1;LC -> AX = sext8(mem[AX + mem[bp+4k]]) (two serial reads)
+pub const CBL0: i32 = 88; // 88 + 2*(cmp-17) + bnz: PSH;PSH;LEA k;LI;cmp;ADJ 1;BZ|BNZ t (imm = t | k<<20, k signed 12 bits)
+pub const CBI0: i32 = 100; // 100 + ...: PSH;PSH;IMM c;cmp;ADJ 1;BZ|BNZ t (c in [-2048, 2047])
 pub const MX_MAX_OP: i32 = 82;
 
 #[inline(always)]
@@ -78,17 +87,18 @@ pub struct MxCfg {
     pub stl: bool,
     pub opl: bool,
     pub leap: bool,
+    pub mx2: bool,
 }
 impl MxCfg {
     pub fn all() -> MxCfg {
-        MxCfg { abi: true, opi: true, ldl: true, ldlp: true, stl: false, opl: true, leap: true }
+        MxCfg { abi: true, opi: true, ldl: true, ldlp: true, stl: false, opl: true, leap: true, mx2: false }
     }
     /// LLMVM_MX_RULES=abi,opi,... (default: all)
     pub fn from_env() -> MxCfg {
         match std::env::var("LLMVM_MX_RULES") {
             Ok(s) if !s.is_empty() && s != "all" => {
                 let h: HashSet<&str> = s.split(',').collect();
-                MxCfg { abi: h.contains("abi"), opi: h.contains("opi"), ldl: h.contains("ldl"), ldlp: h.contains("ldlp"), stl: h.contains("stl"), opl: h.contains("opl"), leap: h.contains("leap") }
+                MxCfg { abi: h.contains("abi"), opi: h.contains("opi"), ldl: h.contains("ldl"), ldlp: h.contains("ldlp"), stl: h.contains("stl"), opl: h.contains("opl"), leap: h.contains("leap"), mx2: h.contains("mx2") }
             }
             _ => MxCfg::all(),
         }
@@ -219,6 +229,36 @@ pub fn rewrite(p: &Prog, cfg: &MxCfg) -> Result<(Prog, Vec<usize>), String> {
         }
         let o = op(i);
         let ok = |l: usize| free(i, l) && !blocked(i, l);
+        if cfg.mx2 {
+            let sk = |k: u32| (k as i32) >= -2048 && (k as i32) <= 2047;
+            // INCL / DECL
+            if o == LEA && op(i + 1) == PSH && op(i + 2) == PSH && op(i + 3) == LEA && im(i + 3) == im(i) && op(i + 4) == LI
+                && op(i + 5) == PSH && op(i + 6) == PSH && op(i + 7) == IMM && im(i + 7) == 1 && (op(i + 8) == 25 || op(i + 8) == 26)
+                && op(i + 9) == ADJ && im(i + 9) == 1 && op(i + 10) == SI && op(i + 11) == ADJ && im(i + 11) == 1 && ok(12)
+            {
+                c.push((12, if op(i + 8) == 25 { INCL } else { DECL }, im(i)));
+            }
+            if o == SI && op(i + 1) == ADJ && im(i + 1) == 1 && op(i + 2) == JMP && ok(3) {
+                c.push((3, SIJ, im(i + 2)));
+            }
+            if o == 25 && op(i + 1) == ADJ && im(i + 1) == 1 && op(i + 2) == LC && ok(3) {
+                c.push((3, ADDLC, 0));
+            }
+            if o == PSH && op(i + 1) == PSH && op(i + 2) == LEA && op(i + 3) == LI && op(i + 4) == 25 && op(i + 5) == ADJ && im(i + 5) == 1 && op(i + 6) == LC && ok(7) {
+                c.push((7, LCX, im(i + 2)));
+            }
+            if o == PSH && op(i + 1) == PSH && (op(i + 2) == LEA || op(i + 2) == IMM) && sk(im(i + 2)) {
+                let (lea, off) = if op(i + 2) == LEA { (true, 1) } else { (false, 0) };
+                let j = i + 3 + off; // the compare
+                if lea && op(i + 3) != LI {
+                } else if (17..=22).contains(&op(j)) && op(j + 1) == ADJ && im(j + 1) == 1 && (op(j + 2) == BZ || op(j + 2) == BNZ) && ok(j + 3 - i) {
+                    let base = if lea { CBL0 } else { CBI0 };
+                    let code = base + 2 * (op(j) - 17) + (op(j + 2) == BNZ) as i32;
+                    // target fixed up below (low 20 bits); k in the high 12 bits
+                    c.push((j + 3 - i, code, (im(j + 2) & 0xfffff) | ((im(i + 2) & 0xfff) << 20)));
+                }
+            }
+        }
         if cfg.abi && o == PSH && op(i + 1) == PSH && op(i + 2) == JSR && op(i + 3) == ADJ && im(i + 3) == 2
             && (1..3).all(|j| !tgt[i + j]) && !blocked(i, 4) && (im(i + 2) as usize) < helper_start
         {
@@ -290,12 +330,22 @@ pub fn rewrite(p: &Prog, cfg: &MxCfg) -> Result<(Prog, Vec<usize>), String> {
     map[n] = out_ops.len();
     // targets
     for (o, k) in out_ops.iter().zip(out_imm.iter_mut()) {
-        if matches!(*o, JMP | JSR | BZ | BNZ | JSRP) {
+        if matches!(*o, JMP | JSR | BZ | BNZ | JSRP | SIJ) {
             let t = *k as usize;
             if t > n {
                 return Err(format!("target {t} out of range"));
             }
             *k = map[t] as u32;
+        } else if (CBL0..CBI0 + 12).contains(o) {
+            let t = (*k & 0xfffff) as usize;
+            if t > n {
+                return Err(format!("target {t} out of range"));
+            }
+            let nt = map[t] as u32;
+            if nt >= (1 << 20) {
+                return Err("mx2 packed target overflow".into());
+            }
+            *k = (*k & !0xfffff) | nt;
         }
     }
     for (k, o) in out_ops.iter().enumerate() {

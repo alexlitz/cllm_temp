@@ -438,6 +438,38 @@ impl Draft {
                             sp = sp.wrapping_sub(8);
                             Self::ww(mem, delta, sp as u32, ax as u32);
                         }
+                        83 | 84 => {
+                            // mx2 INCL / DECL (measurement only)
+                            let a = bp.wrapping_add(imm.wrapping_shl(2));
+                            ax = if op == 83 { rd!(a).wrapping_add(1) } else { rd!(a).wrapping_sub(1) };
+                            Self::ww(mem, delta, a as u32, ax as u32);
+                        }
+                        85 => {
+                            let d = rd!(sp);
+                            sp = sp.wrapping_add(8);
+                            Self::ww(mem, delta, d as u32, ax as u32);
+                            npc = imm;
+                        }
+                        86 => {
+                            let b = rd!(rd!(sp).wrapping_add(ax)) & 0xff;
+                            ax = if b >= 128 { b - 256 } else { b };
+                            sp = sp.wrapping_add(8);
+                        }
+                        87 => {
+                            let b = rd!(ax.wrapping_add(rd!(bp.wrapping_add(imm.wrapping_shl(2))))) & 0xff;
+                            ax = if b >= 128 { b - 256 } else { b };
+                        }
+                        88..=111 => {
+                            let k = (imm as u32 >> 20) as i32;
+                            let k = if k >= 2048 { k - 4096 } else { k };
+                            let x = if op < 100 { rd!(bp.wrapping_add(k.wrapping_shl(2))) } else { k };
+                            let r = (op - if op < 100 { 88 } else { 100 }) as i32;
+                            ax = alu(17 + r / 2, ax, x, sdm);
+                            let take = if r % 2 == 0 { ax == 0 } else { ax != 0 };
+                            if take {
+                                npc = imm & 0xfffff;
+                            }
+                        }
                         66..=81 => {
                             let x = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
                             Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
