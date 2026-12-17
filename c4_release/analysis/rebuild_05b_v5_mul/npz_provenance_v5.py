@@ -7,7 +7,7 @@
 import argparse, json, os, sys, tempfile
 from pathlib import Path
 import numpy as np
-ap = argparse.ArgumentParser(); ap.add_argument('npz'); ap.add_argument('--variant', required=True, choices=['v5c_mul', 'v5i_mul'])
+ap = argparse.ArgumentParser(); ap.add_argument('npz'); ap.add_argument('--variant', required=True, choices=['v5c_mul', 'v5i_mul', 'v5c_mulcmp'])
 a = ap.parse_args()
 if a.variant == 'v5i_mul':
     os.environ.update(LLMVM_SIGNED_DIVMOD='1', LLMVM_05B_SELW='2,0.5,1,2', LLMVM_05B_FIXES='mul')
@@ -26,8 +26,9 @@ if a.variant == 'v5i_mul':
     desc = "build_io('neural', version=5) [signed, SELW 2,0.5,1,2, fixes=mul]"
 else:
     from c4_min import autonomous_qwen05b_divmod_endpark as EP
-    vm = EP.build(version=5, fixes=('mul',))
-    desc = "build(version=5, fixes=('mul',))"
+    fx = ('mul', 'cmp') if a.variant == 'v5c_mulcmp' else ('mul',)
+    vm = EP.build(version=5, fixes=fx)
+    desc = f"build(version=5, fixes={fx})"
 assert 'mul' in vm.fixes, vm.fixes
 sha = sparse_io.state_dict_sha256(vm.model)
 tmp = Path(tempfile.mkdtemp()) / 'fresh.npz'

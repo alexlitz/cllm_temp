@@ -8,7 +8,8 @@ WT = "/home/alexlitz/c4_wt/v5-mul/c4_release"
 PY = "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3"
 R = "/home/alexlitz/c4_runs/v5_mul"
 C, I, H = f"{R}/v5c_mul.sparse.npz", f"{R}/v5i_mul.sparse.npz", f"{R}/v5h_mul.sparse.npz"
-SHA = {C: "78075c1e", I: "380633b4", H: "45e9377d"}
+M = f"{R}/v5c_mulcmp.sparse.npz"
+SHA = {C: "78075c1e", I: "380633b4", H: "45e9377d", M: "33e904b6"}
 ENV = "PYTHONHASHSEED=0 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2"
 jobs = []
 
@@ -68,6 +69,20 @@ if grp == "cpu_gates":
             "TEST", "482 programs", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mul --n 256 --out {R}/gates/tf_mul_{tag}.json", 7200, 3)
         job(f"v5mul-{tag}-tf-mem", f"TEST: teacher-forced memory battery (short dup-gap programs + chained) on bounded KV, weights {SHA[npz]}",
             "TEST", "mem set", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mem --out {R}/gates/tf_mem_{tag}.json", 7200, 3)
+if grp == "cmp_proofs":
+    os.makedirs(f"{R}/proofs", exist_ok=True)
+    proofs(M, "v5cc", range(12), "v5c_mulcmp")
+    job("v5mul-v5cc-cmp-enable", f"NFLG exact (1 on CMP-op AX rows, 0 otherwise) in every fp32 order incl. FMA, from the real weights {SHA[M]} (G': exact one-hot OPB/MID)",
+        "EXH", "6 units x {0,1}^2", f"{PY} analysis/rebuild_05b_v5_mul/prove_cmp_enable.py {M}", 600, 2)
+if grp == "cmp_cif":
+    for ids, tag in (("376 700 701", "c88fail"),):
+        job(f"v5mul-v5cc-cif-{tag}", f"CIF certification (bounded KV + lemma RDO from PROVEN v5mul-v5cc-readout-*) of corpus88 programs {ids} (the three that fail on 78075c1e) on the cmp build {SHA[M]}",
+            "other", f"corpus88 {ids}", f"{PY} cif_v5_run.py {M} --set corpus88 --ids {ids} --rdo queue:v5cc --out {R}/cif/v5cc_c88fail.json", 7200, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+    job("v5mul-v5cc-cif-divgate", f"CIF certification (bounded KV + RDO) of the 34-program divide gate on {SHA[M]}", "other", "divgate",
+        f"{PY} cif_v5_run.py {M} --set divgate --rdo queue:v5cc --out {R}/cif/v5cc_divgate.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+    for tag, npz, sg in (("cc", M, False),):
+        job(f"v5mul-{tag}-tf-mul", f"TEST: teacher-forced MUL battery (482 programs) on bounded KV, weights {SHA[npz]}",
+            "TEST", "482 programs", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mul --n 256 --out {R}/gates/tf_mul_{tag}.json", 7200, 3)
 if grp == "io":
     for st in ("asm", "print", "stdin", "argv"):
         job(f"v5mul-i-io-{st}", f"TEST: I/O set '{st}' on v5i+mul (neural I/O, mid-run input appended without re-prefill): every emitted token == the I/O reference VM (signed DIV/MOD), stdout == reference (and gcc for C programs), bounded KV + speculation, weights {SHA[I]}",
