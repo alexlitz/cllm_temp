@@ -301,7 +301,7 @@ the run-to-run spread):
 
 ## 7. Commits
 
-On `perf/doom-mirror-draft`: COMMITS
+On `perf/doom-mirror-draft`: `f419b08c9`, `892516503`, `e7b8cd51d`, `bed620fc3`, `f0c9c9b88`, `c10284e99`, `853cc6c2d`, `c687b093e`, `2a40dde67`, and the commit that adds this list.
 
 ## 8. Rerun
 
