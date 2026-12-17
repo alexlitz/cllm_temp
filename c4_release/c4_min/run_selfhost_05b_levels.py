@@ -80,7 +80,7 @@ class Expected:
                 self.done = True
             elif st["event"] and st["event"][0] == "request":
                 add = self.blocks.pop(0) if self.blocks else [IO.T_IEOF]
-                self.m.rows = O.apply_input(self.m.mem, add, self.m.rows)
+                self.m.deliver(add)
 
     def get(self, n, k):
         self._fill(n + k)

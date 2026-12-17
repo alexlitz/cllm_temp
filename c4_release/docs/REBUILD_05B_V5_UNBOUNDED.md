@@ -511,7 +511,7 @@ The `05b-v5gio-selbank-*` jobs ended NO_RESULT_LINE: v5g had two bank-weight cla
 which honours `LLMVM_SIGNED_DIVMOD`.
 
 **Result.** print_ints is exact on signed v5h and unsigned v5f, with stdout equal to gcc. hello
-and print_chars are also exact on both; the other print programs are __P__.
+and print_chars are also exact on both. On v5i the whole print set is exact (§11.3 table).
 
 ### 11.3 Mid-run input without re-prefill (v5i = v5h + one L0 change)
 
@@ -545,12 +545,11 @@ and print_chars are also exact on both; the other print programs are __P__.
 | asm battery including the READ request | **5/5** |
 | C stdin set including `interactive` (2 requests answered mid-run) | **6/6**, stdout == reference == gcc |
 | argv | 1/1 |
-| C print set | __P__ |
-| self-host L1 one-liner with the source in 2 stdin blocks (1 READ request mid-compile) | __TWO__ |
+| C print set (hello, print_ints, print_chars, print_loop_sum, print_widths, print_strings) | **6/6**, stdout == reference == gcc (print_widths 249,096 tokens; `~/c4_runs/v5_unbounded/gates/v5i/io_print.json`) |
+| self-host L1 one-liner with the source in 2 stdin blocks (1 READ request mid-compile) | **exact**: 935,796 tokens / 26,737 steps, 1 request answered mid-run, stdout == reference, listing == host compiler (5 words, data equal); max 17,560 cached rows. Run on 2026-12-17 with checkpoints (killed three times by machine crashes, resumed at token 429,731; the resumed segment ran at 808 tok/s after the runner speed fix of §12.5). `~/c4_runs/v5c_input/gates/selfhost_l1_oneliner_2blocks_v5i.json` |
 
-**Not proven.** The v5h queue proofs cover the readouts, the selector bank and the memcam. v5i's
-L0 g0 veto changes only K entries of input/BOS rows in one group, and no separate proof was run
-for it.
+**Proven (§12.2).** `05b-v5iio-l0g0-veto` PROVEN: the veto is the only difference from v5h, and no far
+BOS/input row can win a role head of L0 g0 at any distance or position < 2^24.
 
 ### 11.4 Still open
 
@@ -558,3 +557,214 @@ for it.
   keeps growing, so this limit, not the protocol, now blocks long interactive input.
 * **Doom.** It reads its WAD through tool calls, i.e. thousands of input rows; tool mode on v5 is
   also not wired. Doom needs the position-based input decoder first.
+
+## 12. Fourth round: delivery-relative input, tool mode, code paging, Doom boot on v5
+
+*[draft — AI-written, pending review]*
+
+Branch `rebuild/05b-v5c-input`. No canonical package weight was changed.
+
+### 12.1 Builds and the anchor-layout fix
+
+* **The fix.** `build(version=5)` had silently become the v5f layout (commit e92c3261). The layout is now
+  a build parameter: `build(version=5, v5_layout='v5c'|'v5f')`, default `'v5c'`.
+  * `build_io(version=5)` asks for `'v5f'` (anchors at VBASE+900, fetch readout on L1 q-head 6, anchor
+    flag lane).
+  * Prompts take `anchor_base`; `anchor_base_for(meta)` reads it from an export's metadata.
+* **Rebuilt hashes** (`analysis/rebuild_05b_v5c/build_hash.py`): v2 `8306321d`, v4 `3528187f`, v5c
+  `b64acf40`, v5h `04b4999c`, v5i `b5c793ba`, all equal to the recorded ones.
+* **New build: v5i-tool** = v5i's construction with `build_io('tool', version=5)`, sha256 `ea314623…`
+  (`~/c4_runs/v5c_input/builds/v5i_io_tool.sparse.npz`). Every weight mechanism is v5i's; only the I/O
+  mode differs (OPEN/READ/CLOS/PRTF are requests, no neural stdout route).
+
+### 12.2 Proof: the v5i L0 g0 veto
+
+`analysis/rebuild_05b_v5c/prove_l0g0_veto.py`, job `05b-v5iio-l0g0-veto`: **PROVEN** (analytic interval
+bound on the real exported weights, any fp32 summation order). It checks:
+
+* **Structure.** v5i differs from v5h in exactly one tensor: L0 `k_proj`, kv group 0, selector lanes
+  0..3 / 32..35, on the four in-class flag columns. Every entry there is −K[lane, ONE]. So no key of any
+  other token changed, and the v5h selector-bank proof still covers every tail competitor.
+* **Margin.** For each of the 453 live query tokens and the four role heads (q-heads 0..3), the design
+  target in the tail beats every one of the 515 far tokens (BOS, T_IB, T_IS, T_IE, T_IEOF).
+  * This holds at every distance and every query position < 2^24.
+  * The margin is ≥ 40,926 nats; 388 logits are needed for 2^40 far rows to weigh < 2^-30.
+  * The angle-error bound is deliberately crude: 2 rad on pair 0, 1 on pair 1, 0.5 on pairs 2–3.
+* **Values.** The far rows carry 0 on every value lane those heads read, so they can only dilute.
+* **Counter.** The counter head (q-head 5) reads only lane 31. There the veto changed nothing, and every
+  far key is exactly 0.
+
+### 12.3 Lifting the 1,024-row input limit: delivery-relative input (no weight change)
+
+**The position-based decoder was not built.** It is not buildable to 2^24 on these weights within any
+budget I could justify (*derived*, from the RoPE table and fp32, not from a build):
+
+* **Slow pairs are ambiguous.** Qwen2.5's slowest pair (θ₃₁ = 1.54·10⁻⁶) has a period of 4.08M positions,
+  shorter than 2^24. So no single pair identifies a position in [0, 2^24). Combining pairs means
+  composing rotations, i.e. products of phasors in the FFN, an inexact operation whose error compounds.
+* **Fast pairs are lost to fp32.** The fast pairs that would resolve the low bits lose up to 0.5–1 rad of
+  angle near 2^24 (fl32(θ·N); §10.3).
+* **Readout resolution.** The anchor readout's 2.7·10⁻⁴ residual resolves a slow-pair position only to
+  ~9 tokens (§7).
+
+An exact integer decoder therefore needs a multi-stage unwrap whose error budget I could not close.
+
+**What replaces it: delivery-relative input.** The limit was only a limit because every delivery got a
+fresh, ever-growing index. Opt-in: `LLMVM_IO_DELIVERY=relative`, or `relative=True` in
+`io05b_oracle.Machine`, `io05b_link.compile_io` and `BoundedVM`.
+
+* **Rule.** Every delivery (the next stdin block, or a tool result) replaces the previous one. Its rows
+  are input rows DLEN.. (DLEN = the data-segment rows, which stay). The reference clears the previous
+  delivery's stdin/flag bytes.
+* **Libc.** The cursor rewinds to DLEN after every request. `compile_io(relative=True)` rewrites
+  `__raw_inreq();` (neural) and the head of `__lib_tres` (tool).
+* **Host** (selection only):
+  * The previous delivery's rows leave the counter's group (L0 g0) and the latest-writer map, so their
+    memory-CAM keys are evicted.
+  * The new rows are forwarded at **positions input_start + DLEN + j**, exactly where that delivery
+    would sit in a prompt that carried it.
+  * The seed frame and every later row are moved behind the whole N_MAX window (`seed_gap`).
+  * So a delivery's rows see BOS, the anchors, the program's entry rows and the data rows: what a
+    re-prefill would show them, and no frame.
+* **The model computes the index itself**, as before: the counter (exact 0 key for in-class rows, any
+  distance) plus the proven 1,024-row bank.
+
+What is and is not lifted:
+* **Per delivery:** still ≤ N_MAX − DLEN rows (the bank).
+* **Total input:** unbounded.
+* **Positions:** the input rows always sit at the same low positions, while frames run anywhere below
+  2^24. The memory CAM is proven at every key age (`05b-v5hio-memcam`), and the veto proof (§12.2)
+  covers the far rows.
+
+The weights are unchanged (v5i), so the v5h/v5i proofs apply as they are.
+
+### 12.4 Past 2^24 without host rotation: re-origin by token routing (proposal, with a feasibility estimate)
+
+Rebasing (§10.4) re-rotates the cached keys on the host. The owner has not ruled on it, so the Doom run
+in §12.6 uses it only as a labelled opt-in mode. The alternative below needs no host arithmetic: the host
+only routes tokens the model already emitted, or program tokens, to new positions, and the model
+recomputes every key itself.
+
+**Re-origin R** (every ~16M positions). The host starts a fresh cache epoch at origin 0 and prefills, by
+token routing only:
+
+1. BOS and the 32 anchors (constants);
+2. the resident code pages, verbatim program entries at their natural slots (§12.5);
+3. the current input delivery, verbatim, at its usual rows;
+4. **the memory image:** for every live word, the latest frame that stored it, re-fed verbatim. These
+   are the model's own emitted tokens: the MST marker, the address bytes and the value bytes. Frames
+   that stored only zero bytes can be dropped, because the zero sink answers 0 (rule R_Z of
+   `paged_longrun`);
+5. the last two frames verbatim, then generation continues.
+
+This is the v1–v4 compaction re-prefill (frame selection, already accepted host power) applied once per
+2^24 positions instead of every few thousand.
+
+**What has to hold.**
+
+* **(E1) Store keys depend only on the frame's own tokens.** A re-fed store frame must produce the
+  same L22 g1 key and value rows whatever frame precedes it. The key comes from the MEM section's
+  address phases (ADRB, built from the MADDR tokens through the L6/L7 carry and the L10 rotation) and the
+  value bytes. The heads that feed those rows select within ≤ 68 tokens, i.e. possibly into the
+  preceding frame. So E1 needs an attention-dependency audit of the rows that build ADRB/MBYTE at O_V0..
+  If the audit fails, each stored word costs its own frame plus its predecessor (2 × 35 tokens), as in
+  the v2 compaction rules.
+* **(E2) Every replayed key carries the latest value.** This holds by construction: one frame per live
+  word, chosen from the latest-writer map the runner already keeps.
+* **(E3) Gate.** The model's argmax at each replayed position equals the replayed token (the v2
+  `replay_inconsistent` check), and every later token matches the reference.
+
+**Cost (measured inputs, derived total).**
+
+* About 35 tokens per live non-zero word (70 without E1) per re-origin, plus 8 per resident instruction.
+* Doom's live set, measured on the reference at step 800,000 (just past the first WAD open at step 728,686): 143,038 bytes written, of which 78,068 non-zero, in 29,222 non-zero words. One re-origin then costs ~1.02M tokens (29,222 × 35; ~2.05M without E1) plus ≤ 524k for the resident code, against ~16M positions per epoch: about 10–16% overhead (*derived*).
+* The total is derived, not measured. No weight change is needed.
+* Not built: the dependency audit (E1) and the re-origin driver. Both are bounded work. The driver is the
+  existing `autonomous_longrun.select_frames` with a selection rule of "latest writer of every live word".
+
+### 12.5 Gates: long input, tool mode, code paging (every token vs the reference; eviction + speculation; no re-prefill)
+
+| gate | build | result |
+|---|---|---|
+| **long input** (`run_v5_long_input`): a straight-line reader LIs every word of a 1,020-byte delivery (the LI frames' AX tokens are the bytes), reads the flag row, issues a READ request; 100 deliveries | v5i | **exact: 102,000 input bytes, 100 deliveries, 99 requests answered mid-run, 3,608,501 tokens / 103,100 steps**, exit = the 32-bit word sum; input rows always at positions 8,313–9,333 while frames reach 3,617,872; max 5,400 cached rows. Resumed once from its checkpoint (a runner speed fix, below); 1,118 tok/s on GPU 0 after the fix. `~/c4_runs/v5c_input/gates/long_input_100.json` |
+| asm I/O battery, relative deliveries | v5i | 5/5 exact (the asm `request` program now reads its delivery at row 0, as the relative reference does) |
+| tool mode, relative deliveries: tool_hello, tool_missing, tool_cat_file (22 tool calls), tool_stdin (+ asm flag_read) | **v5i-tool** `ea314623` | **5/5 exact**; tool-call logs equal the reference's; stdout == reference == gcc. `gates/v5itool_rel_tool.json` |
+| code paging smoke (`run_v5_gate --page 8`): base:func, loop_sum:3 with only page 0 in the prompt, pages loaded on demand, frames from position ~525k | v5i | 2/2 exact (4 page loads) |
+| Doom (§12.6) | v5i-tool | first run diverged at the first slot replacement — a paging-host bug, fixed |
+
+**Code paging on v5** (`BoundedVM.paging`). The fetch CAM is keyed by the low 16 index bits, so a program
+larger than 65,536 instructions is paged.
+* Slot j (= index & 0xFFFF) always sits at positions 33 + 8j…, the place `build_prompt` gives instruction j.
+  The code region therefore spans positions 33…524,320, the input window comes after it, and frames start
+  behind both.
+* At every frame END the host checks the slot of the next PC. If another instruction occupies it, the host
+  forwards that page's 8-token entries, verbatim, at their natural slots. The replaced entry rows leave L2
+  before the forward.
+* The host decodes PC tokens and selects pages; it computes no value.
+* Bug found and fixed: the tail rule is positional, and a new page reuses its predecessor's positions. So
+  without the pre-eviction the old entry stayed cached as "recent", and the slot had two entries. Doom run 1
+  diverged at exactly the first slot replacement (frame 19,844, a JSR whose imm came from the doubled slot).
+
+**Runner speed fix.** `row_pos` was a Python list, converted with `np.asarray` in every eviction and every
+multi-token forward. That made the runner quadratic in run length. It is now a growable int64 array.
+Long-input throughput went from ~140 to ~1,100 tok/s on GPU 0; Doom on CPU runs at ~330 tok/s.
+
+### 12.6 Doom boot on v5 (tool mode, code paging, relative deliveries)
+
+**Setup** (`c4_min/run_v5_doom.py`).
+* **Program.** The 0.5B Doom image (`doom_image_05b`: translated Doom + start stub + initial-memory section,
+  880,217 instructions).
+* **Syscalls.** Its 86 syscall sites are linked to 13 appended stubs. Each stub issues one tool request:
+  carrier op OPEN, imm = kind << 8 | argc. It reads the result word (and, for READ and FSTAT, the data)
+  back from the delivery.
+  * READ is chunked by ≤ 1,016 bytes per delivery. It loops while it gets full chunks, and copies words,
+    then bytes.
+  * The host (`DoomHost`) is DoomIO's service set: open/read/close/lseek/fstat/printf/putchar/getchar,
+    with DoomIO's printf formatter copied verbatim. It reads arguments from the memory the model's own
+    tokens wrote.
+  * The reference is `io05b_oracle` in tool mode with relative deliveries and its own DoomHost.
+* **DIV/MOD.** The reference uses Doom's semantics (unsigned c4vm32 DIV/MOD); the v5i-tool weights are
+  signed. They agree whenever both operands are < 2^31, and a mismatch would show up as a divergence.
+* **Run.** Every emitted token is compared with the reference. Speculation is on (draft = the reference
+  stream). The run stops at the first divergence and checkpoints every 20 minutes.
+
+**Reference facts (measured, `--ref-only`).**
+* The first syscall is at step 728,686: the OPEN of `./doom1.wad`, after probes of six other WAD names.
+* Stdout so far: "DOOM Shareware Startup v1.10 / V_Init: allocate screens."
+* By step 800,000 there are 10 tool calls; the live set is 29,222 non-zero words.
+* So the first WAD read lies at ~25.5M positions. That is past 2^24, and the no-rebase run is capped at
+  ~463k steps.
+
+**Rebasing (opt-in, labelled).** "rebase: host re-rotates cached keys; pending owner ruling".
+`--rebase-above 16,000,000 --rebase-to 600,000`. Pages and deliveries are placed at the current origin. The
+no-rebase control is the same run up to its first rebase: until then the computation is identical.
+
+**Runs.** Each failure below was a host bug found by the per-token comparison and then fixed.
+
+| run | result |
+|---|---|
+| 1 | diverged at frame 19,844 (first replacement of a code slot). The page was loaded at frame END, and the tail rule kept the replaced entry, so the slot had two entries |
+| 2 | (pre-evicting replaced entries) same frame 19,844. The fetch of code[PC(f)] happens inside frame f, right after its PC bytes, so the page must be loaded at offset 4, not at frame END |
+| 3 | (mid-frame loading) diverged at frame 17,701, offset 6. The eviction tail was measured from the last row, which was the page, so the page rows lingered in the FIXED groups. Fixed: the tail is measured from the newest generated row |
+| 4 | running (see the end of this section) |
+
+| 4 | (+ fix 4: the page of the next instruction is loaded at offset 4 of frame f, but frame f's later rows still fetch the CURRENT instruction; a page that aliases the current instruction's slot replaced it mid-frame. Found by the regression program `pagealias:6`, which diverged at token 711. Fix: a load never replaces the current instruction's slot. If consecutive instructions share one slot exactly, the runner fail-stops) resumed from its checkpoint with the fix |
+
+### 12.7 Regression gates for the paging / eviction fixes (runner code at this branch's head)
+
+| gate | result |
+|---|---|
+| `05b-v5c-paging-regress` (`analysis/rebuild_05b_v5c/paging_regress.sh`): `pagealias:6`, `pagealias:3:128`, `pagealias:4:20000`, base:func, base:si_li, loop_sum:3 with `--page 32 --check-host-rows` | **PASS** 6/6 exact. The host-row monitor raises if a page or delivery row lingers outside its policy group, or if L2 caches a replaced entry row |
+| `05b-v5c-tool-gate-r2`: tool set + asm in tool mode, relative deliveries | **PASS** 5/5 |
+
+The regression programs pin the bugs as follows:
+* `pagealias:R[:A]`: region A at instruction A (default 64) and region B at 65,600 share code slot 64, and
+  the program bounces between them R times.
+  * It fails on fix 4's bug (measured: token 711).
+  * It exercises fixes 1 and 2 on every bounce.
+* Fix 3 (eviction tail) is pinned by the monitor, not by a divergence.
+* I did not re-introduce fixes 1–3 one by one to watch the gate fail.
+
+| long input r2 (100 deliveries, final runner code, CPU 4 threads, one uninterrupted run) | **exact**: 102,000 bytes, 99 requests, 3,608,501 tokens, 884 tok/s. `gates/long_input_100_r2.json` |
+| self-host one-liner, 2 stdin blocks, r2 (final runner code, CPU, one uninterrupted run) | **exact**: 935,796 tokens, 1 request, listing == host compiler (5 words, data equal), 592 tok/s. `gates/selfhost_l1_oneliner_2blocks_v5i_r2.json` |
+

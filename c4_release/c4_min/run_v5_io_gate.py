@@ -34,9 +34,12 @@ def main():
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--gcc', action='store_true')
     ap.add_argument('--appends', action='store_true', help='answer READ requests by appending input rows (no re-prefill)')
+    ap.add_argument('--relative', action='store_true', help='delivery-relative input (§12): each delivery replaces the previous one')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
+    if a.relative:
+        os.environ['LLMVM_IO_DELIVERY'] = 'relative'
     os.environ['LLMVM_05B_NPZ'] = a.npz
     from c4_min import fast_qwen05b as FQ
     from c4_min import unbounded_qwen05b as UB
@@ -55,12 +58,16 @@ def main():
         if a.names and c['name'] not in a.names:
             continue
         blocks = [list(x) for x in (c.get('blocks') or [])]
-        ref = R.reference(c['code'], a.mode, c['input'], stdin_blocks=[list(x) for x in blocks])
+        tool = a.mode == 'tool'
+        mk_runner = (lambda: R.ToolRunner(*(c.get('runner') or ({}, b'')))) if tool else (lambda: None)
+        ref_runner = mk_runner()
+        ref = R.reference(c['code'], a.mode, c['input'], stdin_blocks=[list(x) for x in blocks], tool_runner=ref_runner)
         if (blocks or ref['appended']) and not a.appends:
             rows.append(dict(name=c['name'], set=c['set'], skipped='mid-run input request'))
             print(json.dumps(rows[-1]), flush=True)
             continue
-        b.blocks = blocks if a.appends else None
+        b.blocks = blocks if (a.appends and not tool) else None
+        b.tool_runner = mk_runner() if (a.appends and tool) else None
         b.keep_input_rows = a.appends
         b.requests = 0
         exp = ref['tokens']
@@ -74,6 +81,11 @@ def main():
         bad = FQ.first_diff(got, exp)
         out = bytes(got[i + 1] - EP.VBASE for i in range(len(got) - 1) if got[i] == IO.T_THINK_END)
         ref_out = bytes(ref['stdout'])
+        calls_equal = None
+        if tool:
+            out = bytes(b.tool_runner.stdout)
+            ref_out = bytes(ref_runner.stdout)
+            calls_equal = b.tool_runner.log == ref_runner.log
         gcc = None
         if a.gcc and c.get('src'):
             g = GT.gcc_run(c['src'], c.get('stdin'), c.get('files'), c.get('argv'))
@@ -81,10 +93,12 @@ def main():
         rows.append(dict(name=c['name'], set=c['set'], input_rows=len(c['input']), steps=ref['steps'],
                          tokens=len(exp), exact=bad is None, first_bad=bad, stdout=out.decode('latin-1'),
                          stdout_equals_reference=out == ref_out, stdout_equals_gcc=gcc,
-                         max_cached_rows=b.max_cached, live_bytes=len(b.latest), requests=b.requests, reference_requests=len(ref['appended']), seconds=round(dt, 1)))
+                         max_cached_rows=b.max_cached, live_bytes=len(b.latest), requests=b.requests, reference_requests=len(ref['appended']),
+                         tool_calls_equal=calls_equal, tool_calls=(len(ref_runner.log) if tool else None),
+                         relative=bool(b.relative), deliveries=getattr(b, 'deliveries', 0), seconds=round(dt, 1)))
         print(json.dumps(rows[-1]), flush=True)
     ran = [r for r in rows if 'skipped' not in r]
-    rep = dict(npz=a.npz, mode=a.mode, spec=a.spec, programs=len(ran), exact=sum(r['exact'] for r in ran),
+    rep = dict(npz=a.npz, mode=a.mode, spec=a.spec, relative=a.relative, programs=len(ran), exact=sum(r['exact'] for r in ran),
                stdout_ok=sum(r['stdout_equals_reference'] for r in ran), skipped=len(rows) - len(ran), rows=rows)
     print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}))
     if a.output:
