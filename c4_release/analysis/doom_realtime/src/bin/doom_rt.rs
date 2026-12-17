@@ -210,6 +210,41 @@ fn main() {
         println!("{{\"steps\":{total},\"hist\":{{{}}}}}", v.join(","));
         return;
     }
+    if let Some(path) = args.get("audit") {
+        // §C: sequential draft -> verify (cells all) over E1M1 frames; with the "audit" feature
+        // every named fp64 intermediate is recorded (value range / fp32 representability)
+        let upto = if max_frames == usize::MAX { 12 } else { max_frames };
+        let mut d = mk_draft(prog.clone(), &img, files.clone(), log.clone());
+        let mut v = Verifier::new(prog.clone(), &img, files.clone(), log.clone(), true, Some(k));
+        let mut sc = Scanner::new();
+        let (mut total, mut acc) = (0u64, 0u64);
+        let mut r0 = true;
+        let mut prev: Option<([f64; 4], String)> = None;
+        let t0 = Instant::now();
+        loop {
+            let mut r = d.run_round(s, k, max_steps - total).expect("draft");
+            if r.n == 0 { break; }
+            if let Some((st, ex)) = &prev { r.start = *st; r.ext0 = ex.clone(); }
+            let l = r.n;
+            prev = Some(([r.states[4 * l - 4] as f64, r.states[4 * l - 3] as f64, r.states[4 * l - 2] as f64, r.states[4 * l - 1] as f64], r.end_ext.clone()));
+            total += l as u64;
+            let res = v.verify(&r, r0);
+            r0 = false;
+            acc += res.prefix as u64;
+            if res.why.is_some() || res.prefix < res.n { eprintln!("rejected {:?}", res.why); break; }
+            for o in &res.stdout { sc.scan(o, acc, 0.0); }
+            if sc.frames.len() >= upto || r.halted || total >= max_steps { break; }
+        }
+        let eq = sc.frames.iter().filter(|f| want.get(&f.k).map(|w| Some(w.as_str()) == f.sha256.as_deref()) == Some(true)).count();
+        #[cfg(feature = "audit")]
+        let cells = doom_rt::fp64::audit::json();
+        #[cfg(not(feature = "audit"))]
+        let cells = "null".to_string();
+        let out = format!("{{\"what\":\"fp64 step value audit (step_all, every evaluated candidate) over verified E1M1 steps\",\"accepted\":{acc},\"frames\":{},\"framesEqualCommitted\":{eq},\"wallS\":{:.1},\"cells\":{cells}}}", sc.frames.len(), t0.elapsed().as_secs_f64());
+        std::fs::write(path, &out).unwrap();
+        println!("{out}");
+        return;
+    }
     if let Some(path) = args.get("profile") {
         // per-PC execution counts of the (untrusted) draft trajectory over the steady
         // gameplay frames: from frame --prof-from's newline to frame --frames-1's newline

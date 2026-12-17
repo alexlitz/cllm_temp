@@ -38,14 +38,22 @@ fn main() {
     let words = rd(&format!("{base}_words.f64"));
     let out = rd(&format!("{base}_out.f64"));
     let n = inp.len() / 6;
-    let dev = wait_for_gpu(1500, 3600.0, None).expect("no GPU with free memory");
+    let pref = std::env::var("GV_DEVICE").ok().and_then(|v| v.parse().ok());
+    let dev = wait_for_gpu(1500, 3600.0, pref).expect("no GPU with free memory");
     let lib = Lib::load(&lib_path).expect("lib");
     unsafe { (lib.set_device)(dev) };
     let info = lib.device_info();
     let prog = Prog { ops: (0..n).map(|b| inp[6 * b] as i32).collect(), imms: (0..n).map(|b| inp[6 * b + 1]).collect(), n };
     let mut parts = Vec::new();
     let mut all_ok = true;
-    for (mode, mode_all) in [("all", 1), ("sel", 0), ("conv", 2)] {
+    // LLMVM_MACHINE=fp32 | mixed: the limb step (modes 3 / 4) vs that machine's package outputs
+    let mach = doom_rt::limb::machine();
+    let modes: Vec<(&str, i32)> = match mach {
+        1 => vec![("limb_fp32", 3)],
+        2 => vec![("limb_mixed", 4)],
+        _ => vec![("all", 1), ("sel", 0), ("conv", 2)],
+    };
+    for (mode, mode_all) in modes {
         let mut g = vec![0f64; 9 * n];
         let t0 = std::time::Instant::now();
         assert_eq!(unsafe { (lib.battery)(inp.as_ptr(), words.as_ptr(), g.as_mut_ptr(), n as i32, mode_all) }, 0);
@@ -74,7 +82,9 @@ fn main() {
             }
             let mut mem = WM { m, wrote: None };
             let mut lane = Lane { pc: inp[6 * b + 2], ax: inp[6 * b + 3], sp: inp[6 * b + 4], bp: inp[6 * b + 5], ..Default::default() };
-            if mode_all == 1 {
+            if mach != 0 {
+                lane.step_limb(&prog, &mut mem, mach == 2);
+            } else if mode_all == 1 {
                 lane.step_all(&prog, &mut mem);
             } else {
                 lane.step_sel(&prog, &mut mem);
@@ -115,7 +125,7 @@ fn main() {
     }
     all_ok &= dm_exact_bad == 0 && dm_bits_bad == 0;
     let j = format!(
-        "{{\"what\":\"CUDA fp64 step (gpu/gpu_verify.cu, nvcc --fmad=false) vs the package CleverVM.step (Fp64WholeFullISAVM) on the port_battery.py cases, and bit-for-bit vs the Rust port; DIV/MOD cell on the GPU vs exact division and vs the Rust port\",\"device\":{info},{},\"divmod\":{{\"cases\":{},\"mismatchesVsExact\":{dm_exact_bad},\"bitMismatchesVsRustPort\":{dm_bits_bad}}},\"verdict\":\"{}\"}}",
+        "{{\"machine\":{mach},\"what\":\"CUDA step (LLMVM_MACHINE; default fp64) (gpu/gpu_verify.cu, nvcc --fmad=false) vs the package CleverVM.step (Fp64WholeFullISAVM) on the port_battery.py cases, and bit-for-bit vs the Rust port; DIV/MOD cell on the GPU vs exact division and vs the Rust port\",\"device\":{info},{},\"divmod\":{{\"cases\":{},\"mismatchesVsExact\":{dm_exact_bad},\"bitMismatchesVsRustPort\":{dm_bits_bad}}},\"verdict\":\"{}\"}}",
         parts.join(","),
         a.len(),
         if all_ok { "PASS" } else { "FAIL" }

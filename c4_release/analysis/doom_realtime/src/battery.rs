@@ -40,7 +40,10 @@ pub fn run_battery(inp: &[f64], words: &[f64], out: &[f64], target: &str) -> (bo
             }
             let mut mem = WM { m, wrote: None };
             let mut lane = Lane { pc: inp[6 * b + 2], ax: inp[6 * b + 3], sp: inp[6 * b + 4], bp: inp[6 * b + 5], ..Default::default() };
-            if mode == "all" {
+            let mach = crate::limb::machine();
+            if mach != 0 {
+                lane.step_limb(&prog, &mut mem, mach == 2);
+            } else if mode == "all" {
                 lane.step_all(&prog, &mut mem);
             } else {
                 lane.step_sel(&prog, &mut mem);
@@ -79,8 +82,8 @@ pub fn run_battery(inp: &[f64], words: &[f64], out: &[f64], target: &str) -> (bo
     }
     let verdict = res.iter().all(|r| r.1 == 0) && dm_bad == 0;
     let j = format!(
-        "{{\"what\":\"Rust port (doom_rt::fp64) vs the package CleverVM.step (Fp64WholeFullISAVM) on the port_battery.py cases; DIV/MOD cell vs exact division\",\"target\":\"{}\",\"cases\":{},\"stepAll_mismatches\":{},\"stepSel_mismatches\":{},\"firstBad\":{:?},\"divmod\":{{\"cases\":{},\"mismatches\":{}}},\"verdict\":\"{}\"}}",
-        target, n, res[0].1, res[1].1, res[0].2.clone().or(res[1].2.clone()).unwrap_or_default(), dm_n, dm_bad, if verdict { "PASS" } else { "FAIL" }
+        "{{\"what\":\"Rust port vs the package step on the port battery cases (machine: LLMVM_MACHINE, default fp64 = Fp64WholeFullISAVM; fp32 = Fp32LimbFullISAVM; mixed = MixedFullISAVM); DIV/MOD fp64 cell vs exact division\",\"machine\":{},\"target\":\"{}\",\"cases\":{},\"stepAll_mismatches\":{},\"stepSel_mismatches\":{},\"firstBad\":{:?},\"divmod\":{{\"cases\":{},\"mismatches\":{}}},\"verdict\":\"{}\"}}",
+        crate::limb::machine(), target, n, res[0].1, res[1].1, res[0].2.clone().or(res[1].2.clone()).unwrap_or_default(), dm_n, dm_bad, if verdict { "PASS" } else { "FAIL" }
     );
     (verdict, j)
 }

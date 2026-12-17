@@ -419,6 +419,181 @@ __device__ void step_all(LaneRegs& L, const int* __restrict__ ops, const double*
     L.halted = L.halted || (is_halt && !L.halted) || !in_range;
 }
 
+// ---------------------------------------------------------------- llmvm-fp32 / llmvm-mixed (DOOM_REALTIME_2 §C)
+// Port of src/limb.rs (itself a port of hf_release/c4-vm-minflop-fp32 Fp32LimbFullISAVM and
+// c4_min/mixed_precision MixedFullISAVM).  Every float op on the fp32 path is on integers < 2^24
+// (exact, order-free).  Registers stay u32-valued doubles in LaneRegs; they are converted to and
+// from u32 with integer bit operations only (no fp64 instruction), so the fp32 machine issues no
+// fp64 arithmetic in its step; the mixed machine issues fp64 only in its MUL/SHL/SHR/DIV/MOD cells.
+struct Hv { float hi, lo; };
+__device__ __forceinline__ float f16fold(float x) { return x - 65536.f * floorf(x * (1.f / 65536.f)); }
+__device__ __forceinline__ Hv hsplit(uint32_t v) { Hv h; h.hi = (float)(v >> 16); h.lo = (float)(v & 0xffffu); return h; }
+__device__ __forceinline__ uint32_t hjoin(Hv h) { return ((uint32_t)h.hi << 16) | (uint32_t)h.lo; }
+// u32 -> the exact double, by integer ops only
+__device__ __forceinline__ double u32_to_d(uint32_t v) {
+    if (v == 0) return 0.0;
+    int lz = __clz(v);
+    unsigned long long m = ((unsigned long long)v << (lz + 21)) & ((1ull << 52) - 1);
+    unsigned long long e = (unsigned long long)(1023 + 31 - lz) << 52;
+    return __longlong_as_double((long long)(m | e));
+}
+__device__ __forceinline__ Hv hadd(Hv a, Hv b) {
+    float lo = a.lo + b.lo; float c = floorf(lo * (1.f / 65536.f)); lo = lo - c * 65536.f;
+    Hv r; r.hi = f16fold(a.hi + b.hi + c); r.lo = lo; return r;
+}
+__device__ __forceinline__ Hv hsub(Hv a, Hv b) {
+    float lo = a.lo - b.lo; float br = lo < 0.f ? 1.f : 0.f; lo = lo + br * 65536.f;
+    Hv r; r.hi = f16fold(a.hi - b.hi - br); r.lo = lo; return r;
+}
+__device__ __forceinline__ Hv hk(uint32_t v) { return hsplit(v); }
+__device__ __forceinline__ Hv hm32(Hv a) { Hv r; r.hi = f16fold(a.hi); r.lo = f16fold(a.lo); return r; }
+__device__ __forceinline__ Hv hm8(Hv a) { Hv r; r.hi = 0.f; r.lo = a.lo - 256.f * floorf(a.lo * (1.f / 256.f)); return r; }
+__device__ __forceinline__ bool hge_u(Hv a, Hv b) { return a.hi > b.hi || (a.hi == b.hi && a.lo >= b.lo); }
+__device__ __forceinline__ bool hge_s(Hv a, Hv b) { bool an = a.hi >= 32768.f, bn = b.hi >= 32768.f; return an != bn ? !an : hge_u(a, b); }
+__device__ __forceinline__ Hv hfour(Hv x) { Hv t = hadd(x, x); return hadd(t, t); }
+__device__ __forceinline__ float hpeel(float x, int k) { float f = floorf(x * __int_as_float((127 - k) << 23)); return f - 2.f * floorf(f * 0.5f); }
+__device__ __noinline__ float hbit16(float a, float b, float c1, float c2, float c3) {
+    a = f16fold(a); b = f16fold(b);
+    float r = 0.f;
+#pragma unroll 4
+    for (int k = 0; k < 16; k++) {
+        float ak = hpeel(a, k), bk = hpeel(b, k);
+        r += (c1 * ak + c2 * bk + c3 * (ak * bk)) * __int_as_float((127 + k) << 23);
+    }
+    return r;
+}
+__device__ __forceinline__ Hv hpow2(float n) {
+    float e = n > 31.f ? 31.f : n;
+    float p = __int_as_float((127 + (int)e) << 23);
+    if (n >= 32.f) p = 0.f;
+    Hv r; r.hi = f16fold(floorf(p * (1.f / 65536.f))); r.lo = f16fold(p); return r;
+}
+__device__ __noinline__ Hv hmul(Hv a, Hv b) {
+    float alo = f16fold(a.lo), ahi = f16fold(a.hi), blo = f16fold(b.lo), bhi = f16fold(b.hi);
+    float al[4] = { alo - 256.f * floorf(alo * (1.f / 256.f)), floorf(alo * (1.f / 256.f)), ahi - 256.f * floorf(ahi * (1.f / 256.f)), floorf(ahi * (1.f / 256.f)) };
+    float bl[4] = { blo - 256.f * floorf(blo * (1.f / 256.f)), floorf(blo * (1.f / 256.f)), bhi - 256.f * floorf(bhi * (1.f / 256.f)), floorf(bhi * (1.f / 256.f)) };
+    float cols[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+#pragma unroll
+    for (int i = 0; i < 4; i++)
+#pragma unroll
+        for (int j = 0; j < 4; j++) cols[i + j] += al[i] * bl[j];
+    float out[4]; float carry = 0.f;
+#pragma unroll
+    for (int p = 0; p < 4; p++) { float v = cols[p] + carry; carry = floorf(v * (1.f / 256.f)); out[p] = v - 256.f * carry; }
+    // (output limbs 4..7 do not reach the low 32 bits)
+    Hv r; r.hi = out[2] + 256.f * out[3]; r.lo = out[0] + 256.f * out[1]; return hm32(r);
+}
+__device__ __forceinline__ Hv hshl1(Hv a, float bit) {
+    float lo2 = a.lo * 2.f + bit; float c = floorf(lo2 * (1.f / 65536.f)); float lo = lo2 - c * 65536.f;
+    float hi2 = a.hi * 2.f + c; Hv r; r.hi = hi2 - floorf(hi2 * (1.f / 65536.f)) * 65536.f; r.lo = lo; return r;
+}
+__device__ __noinline__ void hdivmod(Hv v, Hv d, Hv* qo, Hv* ro) {
+    v.hi = f16fold(v.hi); v.lo = f16fold(v.lo);
+    Hv q; q.hi = 0.f; q.lo = 0.f; Hv r = q;
+    for (int i = 31; i >= 0; i--) {
+        float src = i >= 16 ? v.hi : v.lo; int k = i >= 16 ? i - 16 : i;
+        float bit = hpeel(src, k);
+        r = hshl1(r, bit); q = hshl1(q, 0.f);
+        if (hge_u(r, d)) {
+            float lo = r.lo - d.lo; float br = lo < 0.f ? 1.f : 0.f;
+            r.hi = r.hi - d.hi - br; r.lo = lo + br * 65536.f; q.lo += 1.f;
+        }
+    }
+    if (d.hi == 0.f && d.lo == 0.f) { q.hi = q.lo = r.hi = r.lo = 0.f; }
+    *qo = hm32(q); *ro = hm32(r);
+}
+__device__ __noinline__ Hv hshr(Hv v, float n) {
+    v.hi = f16fold(v.hi); v.lo = f16fold(v.lo);
+    bool neg = v.hi >= 32768.f;
+    Hv z; z.hi = 0.f; z.lo = 0.f;
+    Hv mag = neg ? hsub(z, v) : v;
+    Hv d = hpow2(n), q, rr, qn;
+    hdivmod(mag, d, &q, &rr);
+    Hv adj = hadd(mag, hsub(d, hk(1)));
+    hdivmod(adj, d, &qn, &rr);
+    Hv out = neg ? hsub(z, qn) : q;
+    if (n >= 32.f && neg) out = hk(0xffffffffu);
+    return hm32(out);
+}
+template <bool MIXED, class M>
+__device__ __forceinline__ void step_limb(LaneRegs& L, const Ins* __restrict__ P, int n, M& mem) {
+    if (L.halted || !(is_u32(L.pc) && u32_of(L.pc) < (uint32_t)n)) {
+        // (registers of a live lane are u32-valued here; an out-of-range pc halts, as step_sel)
+        double idx = rhe(L.pc);
+        bool in_range = idx >= 0.0 && idx < (double)n;
+        L.op = in_range ? P[(int)idx].op : -1;
+        L.alive = false; L.halted = true; return;
+    }
+    Ins ins = P[u32_of(L.pc)];
+    int op = ins.op;
+    L.op = op; L.alive = true;
+    Hv imm = hsplit(u32_of(ins.imm));
+    Hv pc = hsplit(u32_of(L.pc)), sp = hsplit(u32_of(L.sp)), bp = hsplit(u32_of(L.bp)), ax = hsplit(u32_of(L.ax));
+    Hv pcn = hadd(pc, hk(1));
+    Hv npc = pcn, nsp = sp, nbp = bp, nax = ax;
+    // reads (hoisted, as step_conv)
+    bool r1 = op == 8 || op == 9 || op == 10 || op == 11 || op == 12 || (op >= 14 && op <= 29);
+    uint32_t v1 = 0, v2 = 0;
+    if (r1) v1 = mem.read_u(hjoin(op == 8 ? bp : ((op == 9 || op == 10) ? ax : sp)));
+    if (op == 8) v2 = mem.read_u(hjoin(hadd(bp, hk(4))));
+    bool wr = false, wb = false; Hv wa, wv; wa.hi = wa.lo = wv.hi = wv.lo = 0.f;
+    Hv axm = hm32(ax);
+    switch (op) {
+    case 0: nax = hm32(hadd(bp, hfour(imm))); break;
+    case 1: nax = hm32(imm); break;
+    case 2: npc = imm; break;
+    case 3: nsp = hsub(sp, hk(4)); npc = imm; wr = true; wa = nsp; wv = hm32(pcn); break;
+    case 4: npc = (ax.hi == 0.f && ax.lo == 0.f) ? imm : pcn; break;
+    case 5: npc = !(ax.hi == 0.f && ax.lo == 0.f) ? imm : pcn; break;
+    case 6: { Hv e = hsub(sp, hk(4)); nbp = e; nsp = hsub(e, hfour(imm)); wr = true; wa = e; wv = hm32(bp); } break;
+    case 7: nsp = hadd(sp, hfour(imm)); break;
+    case 8: nbp = hsplit(v1); npc = hsplit(v2); nsp = hadd(bp, hk(8)); break;
+    case 9: nax = hm32(hsplit(v1)); break;
+    case 10: { Hv b = hm8(hsplit(v1)); nax = hm32(b.lo >= 128.f ? hsub(b, hk(256)) : b); } break;
+    case 11: case 12: nsp = hadd(sp, hk(4)); wr = true; wb = op == 12; wa = hsplit(v1); wv = op == 11 ? hm32(ax) : hm8(ax); break;
+    case 13: nsp = hsub(sp, hk(4)); wr = true; wa = nsp; wv = axm; break;
+    default:
+        if (op >= 14 && op <= 29) {
+            nsp = hadd(sp, hk(4));
+            Hv v = hm32(hsplit(v1));
+            if (op == 14) { nax.hi = hbit16(v.hi, axm.hi, 1.f, 1.f, -1.f); nax.lo = hbit16(v.lo, axm.lo, 1.f, 1.f, -1.f); }
+            else if (op == 15) { nax.hi = hbit16(v.hi, axm.hi, 1.f, 1.f, -2.f); nax.lo = hbit16(v.lo, axm.lo, 1.f, 1.f, -2.f); }
+            else if (op == 16) { nax.hi = hbit16(v.hi, axm.hi, 0.f, 0.f, 1.f); nax.lo = hbit16(v.lo, axm.lo, 0.f, 0.f, 1.f); }
+            else if (op <= 22) {
+                bool eq = v.hi == axm.hi && v.lo == axm.lo, ge = hge_s(v, axm);
+                bool r = op == 17 ? eq : op == 18 ? !eq : op == 19 ? !ge : op == 20 ? (ge && !eq) : op == 21 ? (!ge || eq) : ge;
+                nax.hi = 0.f; nax.lo = r ? 1.f : 0.f;
+            } else if (op == 23 || op == 24) {
+                float sh = axm.hi > 0.f ? 63.f : fminf(f16fold(axm.lo), 63.f);
+                if (MIXED) {
+                    // SHL = the MUL island on (v, 2^n); SHR = the fp64 shift cell (count n)
+                    double vf = u32_to_d(hjoin(v));
+                    nax = hsplit(u32_of(op == 23 ? mul_candidate(vf, u32_to_d(hjoin(hpow2(sh)))) : shr_candidate(vf, (double)sh)));
+                } else {
+                    nax = op == 23 ? hmul(v, hpow2(sh)) : hshr(v, sh);
+                }
+            } else if (op == 25) nax = hm32(hadd(v, axm));
+            else if (op == 26) nax = hm32(hsub(v, axm));
+            else if (op == 27) {
+                if (MIXED) nax = hsplit(u32_of(mul_candidate(u32_to_d(hjoin(v)), u32_to_d(hjoin(axm)))));
+                else nax = hmul(v, axm);
+            } else {
+                if (MIXED) {
+                    double q, r;
+                    divmod_candidates(u32_to_d(hjoin(v)), u32_to_d(hjoin(axm)), &q, &r);
+                    nax = hsplit(u32_of(op == 28 ? q : r));
+                } else {
+                    Hv q, r; hdivmod(v, axm, &q, &r); nax = op == 28 ? q : r;
+                }
+            }
+        } else if (op >= NUM_OPS || op < 0) { npc.hi = npc.lo = nsp.hi = nsp.lo = nbp.hi = nbp.lo = nax.hi = nax.lo = 0.f; }
+    }
+    if (wr) mem.write_u(hjoin(wa), hjoin(wv), wb);
+    L.pc = u32_to_d(hjoin(npc)); L.sp = u32_to_d(hjoin(nsp)); L.bp = u32_to_d(hjoin(nbp)); L.ax = u32_to_d(hjoin(nax));
+    if (op == 38) L.halted = true;
+}
+
+
 // ---------------------------------------------------------------- battery memory (word map)
 struct BatMem {
     double a[4], w[4];
@@ -430,6 +605,8 @@ struct BatMem {
         return 0.0;
     }
     __device__ void write(double addr, double val, bool b) { wrote = true; wa = addr; wv = val; wb = b; }
+    __device__ uint32_t read_u(uint32_t q) { return u32_of(read(u32_to_d(q))); }
+    __device__ void write_u(uint32_t a, uint32_t v, bool b) { write(u32_to_d(a), u32_to_d(v), b); }
 };
 
 // inp: 6 per case (op, imm, pc, ax, sp, bp); words: 8 per case (addr, word) x4
@@ -447,7 +624,9 @@ __global__ void k_battery(const double* inp, const double* words, double* out, c
     L.halted = false; L.op = -1; L.alive = false;
     // each case is its own one-instruction program: ops[b], imms[b] -- but the lane's PC
     // indexes the program, so the battery program is the n-instruction list (as battery.rs)
-    if (mode_all == 1) step_all(L, ops, imms, n, m); else if (mode_all == 2) step_conv(L, P, n, m); else step_sel(L, ops, imms, n, m);
+    if (mode_all == 1) step_all(L, ops, imms, n, m); else if (mode_all == 2) step_conv(L, P, n, m);
+    else if (mode_all == 3) step_limb<false>(L, P, n, m); else if (mode_all == 4) step_limb<true>(L, P, n, m);
+    else step_sel(L, ops, imms, n, m);
     double* o = out + 9 * b;
     o[0] = L.pc; o[1] = L.ax; o[2] = L.sp; o[3] = L.bp;
     o[4] = m.wa; o[5] = m.wv; o[6] = m.wrote ? 1.0 : 0.0; o[7] = m.wb ? 1.0 : 0.0; o[8] = L.halted ? 1.0 : 0.0;
@@ -626,6 +805,28 @@ struct LaneMemG {
         setw(w, (0xfu << o) & 0xf, (uint32_t)x);
         setw(w + 1, (0xfu << o) >> 4, (uint32_t)(x >> 32));
     }
+    // u32 interface (limb machines): same semantics as read/write on a u32-valued address/value
+    __device__ __forceinline__ uint32_t read_u(uint32_t a) {
+        if ((uint64_t)a + 4 > cD.flat_len) { host = true; return 0u; }
+        uint32_t w = a >> 2, o = a & 3;
+        if (o == 0) return cur_word(w);
+        uint64_t lo = cur_word(w), hi = cur_word(w + 1);
+        return (uint32_t)(((hi << 32) | lo) >> (8 * o));
+    }
+    __device__ __forceinline__ void write_u(uint32_t ai, uint32_t vi, bool is_byte) {
+        if (ai > 4294967287u) bad = true;
+        uint32_t w = ai >> 2, o = ai & 3;
+        if (is_byte) {
+            if ((uint64_t)ai + 1 > cD.flat_len) { host = true; return; }
+            setw(w, 1u << o, (vi & 0xff) << (8 * o));
+            return;
+        }
+        if ((uint64_t)ai + 4 > cD.flat_len) { host = true; return; }
+        if (o == 0) { setw(w, 0xf, vi); return; }
+        uint64_t x = (uint64_t)vi << (8 * o);
+        setw(w, (0xfu << o) & 0xf, (uint32_t)x);
+        setw(w + 1, (0xfu << o) >> 4, (uint32_t)(x >> 32));
+    }
     // IoMem::load_word (verifier LaneMem): a = u32i(rhe(addr)), bad if a > HI_OK
     __device__ double load_word(double addr) {
         double a = u32i(rhe(addr));
@@ -698,7 +899,9 @@ __global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __
 #ifdef GV_COUNT
         long long c0 = clock64();
 #endif
-        if (USE_ALL == 1) step_all(L, D.ops, D.imms, D.n, M); else if (USE_ALL == 2) step_sel(L, D.ops, D.imms, D.n, M); else step_conv(L, D.prog, D.n, M);
+        if (USE_ALL == 1) step_all(L, D.ops, D.imms, D.n, M); else if (USE_ALL == 2) step_sel(L, D.ops, D.imms, D.n, M);
+        else if (USE_ALL == 3) step_limb<false>(L, D.prog, D.n, M); else if (USE_ALL == 4) step_limb<true>(L, D.prog, D.n, M);
+        else step_conv(L, D.prog, D.n, M);
 #ifdef GV_COUNT
         long long c1_ = clock64();
         if ((threadIdx.x & 31) == 0) { CNT(5, c1_ - c0); CNT(7, 1); }
@@ -1025,7 +1228,13 @@ extern "C" int gv_launch(int s, int nlanes, unsigned long long nsteps, unsigned 
     CK(cudaMemsetAsync(S.cput_n, 0, 4, st));
     if (timing) cudaEventRecord(te[1], st);
     if (block > 128) block = 128;
-    if (use_all == 2)
+    if (use_all == 3)
+        k_verify<3><<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
+                                                                   S.cput_t, S.cput_b, S.cput_n, nlanes, abl);
+    else if (use_all == 4)
+        k_verify<4><<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
+                                                                   S.cput_t, S.cput_b, S.cput_n, nlanes, abl);
+    else if (use_all == 2)
         k_verify<2><<<(nlanes + block - 1) / block, block, 0, st>>>(D, S.lin, S.lout, S.states, S.d_addr, S.d_val, C.put_t, C.put_b, C.put_cap,
                                                                    S.cput_t, S.cput_b, S.cput_n, nlanes, abl);
     else if (use_all)

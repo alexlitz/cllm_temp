@@ -312,7 +312,11 @@ impl Verifier {
                 let (ppc, pax, psp, pbp) = (lane.pc, lane.ax, lane.sp, lane.bp);
                 let pre_halted = lane.halted;
                 self.mem.bad = false;
-                if use_all {
+                let mach = crate::limb::machine();
+                if mach != 0 {
+                    // LLMVM_MACHINE=fp32 | mixed (DOOM_REALTIME_2 §C)
+                    lane.step_limb(&prog, &mut self.mem, mach == 2);
+                } else if use_all {
                     lane.step_all(&prog, &mut self.mem);
                 } else {
                     lane.step_sel(&prog, &mut self.mem);

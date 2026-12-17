@@ -107,6 +107,8 @@ fn main() {
     let cells_s = arg(&args, "cells", "conv");
     let cells_all = cells_s == "all";
     let cells_mode: i32 = match cells_s.as_str() { "all" => 1, "sel" => 2, _ => 0 };
+    // LLMVM_MACHINE=fp32 | mixed: the limb kernels (DOOM_REALTIME_2 §C)
+    let cells_mode: i32 = match doom_rt::limb::machine() { 1 => 3, 2 => 4, _ => cells_mode };
     let max_steps: u64 = args.get("steps").map(|x| x.parse().unwrap()).unwrap_or(u64::MAX);
     let max_frames: usize = args.get("frames").map(|x| x.parse().unwrap()).unwrap_or(usize::MAX);
     let batch_steps: usize = arg(&args, "batch-steps", "16777216").parse().unwrap();
@@ -293,6 +295,11 @@ fn main() {
     }
 
     // ---------------- threads ----------------
+    // the orchestrator (this thread) and every thread it spawns start on the verifier CPUs;
+    // only the draft re-pins itself (--pin-draft), so nothing else time-shares the draft's core
+    if !verifier_cpus.is_empty() && !args.contains_key("no-pin-main") {
+        set_affinity(&verifier_cpus);
+    }
     let (up_tx, up_rx) = channel::<Up>();
     let (tok_tx, tok_rx) = sync_channel::<()>(inflight + 1);
     let (rec_tx, rec_rx) = channel::<Vec<u32>>();
@@ -725,5 +732,12 @@ fn main() {
     if let Some(j) = args.get("json") {
         std::fs::write(j, &out).unwrap();
     }
-    std::process::exit(0);
+    // _exit: skip the atexit teardown of the per-device CUDA runtime copies (two static
+    // cudart instances crashed in their destructors at exit; everything is written by now)
+    use std::io::Write;
+    let _ = std::io::stdout().flush();
+    unsafe { _exit(0) }
+}
+extern "C" {
+    fn _exit(code: i32) -> !;
 }
