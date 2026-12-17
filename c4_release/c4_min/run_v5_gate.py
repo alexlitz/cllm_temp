@@ -22,6 +22,22 @@ for _k, _v in [('USE_TF', '0'), ('USE_FLAX', '0'), ('HF_HUB_OFFLINE', '1')]:
 import torch  # noqa: E402
 
 
+def pagealias_program(rounds, a_at=64):
+    """paging regression program (REBUILD_05B_V5 §12.7): instructions 64.. (region A) and 65,600.. (region B)
+    share code slot 64, so every round trip replaces that slot's page twice.  A counts rounds in memory
+    (load/store), B does an ADD and jumps back; HALT with the count."""
+    from c4_min import isa
+    a, B0 = 0x20000, 65600
+    code = [('JMP', a_at)] + [('NOP', 0)] * (a_at - 1)
+    regA = [('IMM', a), ('PSH', 0), ('IMM', a), ('LI', 0), ('PSH', 0), ('IMM', 1), ('ADD', 0), ('SI', 0),
+            ('IMM', a), ('LI', 0), ('PSH', 0), ('IMM', rounds), ('LT', 0), ('BZ', a_at + 15), ('JMP', B0),
+            ('IMM', a), ('LI', 0), ('HALT', 0)]
+    code += regA
+    code += [('NOP', 0)] * (B0 - len(code))
+    code += [('IMM', 0x1234), ('PSH', 0), ('IMM', 0x10), ('ADD', 0), ('JMP', a_at)]
+    return isa.assemble(code)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('specs', nargs='*')
@@ -47,6 +63,7 @@ def main():
     ap.add_argument('--hf', action='store_true', help='stock transformers Qwen2ForCausalLM + DynamicCache (literal loop)')
     ap.add_argument('--rebase-above', type=int, default=0)
     ap.add_argument('--rebase-to', type=int, default=100000)
+    ap.add_argument('--check-host-rows', action='store_true', help='regression monitor: BoundedVM.check_host_rows after every frame')
     ap.add_argument('--page', type=int, default=0, help='code paging (REBUILD_05B_V5 §12.5): prompt holds the first page only; pages load at their natural slots on demand')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
@@ -82,7 +99,12 @@ def main():
     bvm.readout_group = (int(_fr.get('layer', 1)), int(_fr.get('kv_group', 0)))
     bvm.readout_layer = bvm.readout_group[0]
     jobs = []
+    bvm.check_rows = a.check_host_rows
     for spec in a.specs:
+        if spec.startswith('pagealias:'):
+            parts = spec.split(':')
+            jobs.append((spec, pagealias_program(int(parts[1]), *(int(x) for x in parts[2:]))))
+            continue
         jobs.append((spec, G.program(spec, A, V)))
     if a.set:
         entries = FQ.entries_for(V, a.set, A)

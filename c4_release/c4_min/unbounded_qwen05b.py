@@ -509,7 +509,7 @@ class BoundedVM:
         pc = self._prev_pc(f) & (0xFFFFFFFF if self.paging else 0xFFFF)
         return self.code[pc].op if pc < len(self.code) else None
 
-    def _ensure_page(self, pc):
+    def _ensure_page(self, pc, protect=None):
         """code paging (§12.5): before the frame that executes code[pc] is fed, the page holding pc must
         occupy its natural slots (positions 33 + 8 (i & 0xFFFF) ..).  A missing page is prefilled there,
         verbatim build_prompt entries; the entry rows it replaces leave the fetch groups."""
@@ -520,7 +520,12 @@ class BoundedVM:
             return
         P = self.paging['page']
         i0 = pc - pc % P
-        idx = [i for i in range(i0, min(i0 + P, len(self.code)))]
+        # `protect` = the instruction the current frame executes: its slot is read by the frame's remaining
+        # rows too, so a page load never replaces it (the skipped neighbour loads when it is needed)
+        if protect is not None and (protect & 0xFFFF) == j and protect != pc:
+            raise RuntimeError(f'consecutive instructions {protect} and {pc} share code slot {j}: not pageable')
+        idx = [i for i in range(i0, min(i0 + P, len(self.code)))
+               if protect is None or (i & 0xFFFF) != (protect & 0xFFFF) or i == protect]
         toks, pos = [], []
         A = self.A
         for i in idx:
@@ -544,6 +549,33 @@ class BoundedVM:
         self.page_loads += 1
         if self.evict_on:
             self.evict()
+
+    def check_host_rows(self):
+        """regression monitor (§12.7): host-placed rows (code pages, deliveries) may stay cached only where
+        the policy keeps them -- page entry rows in L2, delivery rows in L0 g0 (counter) and L22 g1 (latest
+        keys) -- never in another group as 'tail'; and every code slot has at most one entry row in L2."""
+        host = set()
+        for _gb, r0, c in self.appends:
+            host.update(range(r0, r0 + c))
+        inrows = set(self.input_rows)
+        entry = set(self.entry_rows.tolist())
+        live = set(self.latest.values())
+        for L in range(NL):
+            for g in range(NKV):
+                c = self.caches[L][g]
+                for r in c.rows[:c.n].tolist():
+                    if r not in host:
+                        continue
+                    ok = (L == 2 and r in entry) or ((L, g) == (0, 0) and r in inrows) or ((L, g) == (22, 1) and r in live)
+                    if not ok:
+                        raise RuntimeError(f'host row {r} lingers in L{L} g{g}')
+        if self.paging:
+            current = {r0 + 7 for _i, r0 in self.slot.values()}
+            for g in range(NKV):
+                c = self.caches[2][g]
+                for r in c.rows[:c.n].tolist():
+                    if r in host and r not in current:
+                        raise RuntimeError(f'L2 g{g} still caches replaced entry row {r}: two entries for one code slot')
 
     def _append_rows(self, tokens, positions):
         """forward host-placed rows (input deliveries, code pages) at the given positions; they are not
@@ -612,7 +644,8 @@ class BoundedVM:
             # the frame's PC bytes (offsets 1..4) are in: the rows that follow fetch code[PC] (the next
             # instruction), so its page must be resident before the next row is fed
             g0 = g - 4
-            self._ensure_page(sum((self._gtok(g0 + 1 + j) - self.A.VBASE) << (8 * j) for j in range(4)))
+            self._ensure_page(sum((self._gtok(g0 + 1 + j) - self.A.VBASE) << (8 * j) for j in range(4)),
+                              protect=self._prev_pc(g // FRAME + 1))
         if g >= 0 and g % FRAME == FRAME - 1:
             self.frames_done += 1
             self._account_frame(self.frames_done)
@@ -620,6 +653,8 @@ class BoundedVM:
                 self.evict()
                 if self.frames_done % getattr(self, 'invariant_every', 1) == 0:
                     self.check_invariant()
+            if getattr(self, 'check_rows', False):
+                self.check_host_rows()
             if self.rebase_above and self.position(t) > self.rebase_above:
                 self.rebase(self.position(t) - self.rebase_to)
             if self.paging:
