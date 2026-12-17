@@ -323,14 +323,46 @@ int parse_graph(int end) {
   }
 }
 
+/* metadata_props "c4onnx.head_select" = "f0 g0 f1 g1 ..." (decimal; flag lane and dominance gap
+ * per head, graph order): the host-side row-selection data, carried in the model file. */
+int MD_N; int *MD_V;
+int parse_meta(int end) {
+  int f; int wt; int len; int kp; int kn; int vp; int vn; int q; int neg; int v; int c;
+  kp = 0; kn = 0; vp = 0; vn = 0;
+  while (PB_POS < end) {
+    f = pb_varint(); wt = f & 7; f = lsr(f, 3);
+    if (wt == 2) {
+      len = pb_varint();
+      if (f == 1) { kp = PB_POS; kn = len; }
+      if (f == 2) { vp = PB_POS; vn = len; }
+      PB_POS = PB_POS + len;
+    } else if (wt == 0) pb_varint();
+  }
+  if (!streq_in(kp, kn, "c4onnx.head_select")) return 0;
+  MD_V = malloc(4 * vn + 4); MD_N = 0; q = 0;
+  while (q < vn) {
+    while (q < vn && IN[vp + q] == ' ') q = q + 1;
+    if (q < vn) {
+      neg = 0; v = 0;
+      if (IN[vp + q] == '-') { neg = 1; q = q + 1; }
+      c = IN[vp + q];
+      while (q < vn && c >= '0' && c <= '9') { v = v * 10 + (c - '0'); q = q + 1; if (q < vn) c = IN[vp + q]; }
+      if (neg) v = -v;
+      MD_V[MD_N] = v; MD_N = MD_N + 1;
+    }
+  }
+  return 0;
+}
+
 int parse_model(int start, int end) {
   int f; int wt; int len; int sub;
-  PB_POS = start;
+  PB_POS = start; MD_N = 0;
   while (PB_POS < end) {
     f = pb_varint(); wt = f & 7; f = lsr(f, 3);
     if (wt == 2) {
       len = pb_varint(); sub = PB_POS + len;
       if (f == 7) parse_graph(sub);
+      else if (f == 14) parse_meta(sub);
       PB_POS = sub;
     } else if (wt == 0) pb_varint();
     else if (wt == 5) PB_POS = PB_POS + 4;
@@ -838,6 +870,10 @@ int run_payload(int max_override) {
     if (i == NH && (flags & 64)) POLICY = 1;
     j = 0;
     while (j < i) { if (j < NH) { h_flag[j] = rd_u32(p); h_gap[j] = rd_u32(p + 4); } p = p + 8; j = j + 1; }
+  }
+  if (!POLICY && (flags & 64) && MD_N == 2 * NH) {
+    POLICY = 1;
+    j = 0; while (j < NH) { h_flag[j] = MD_V[2 * j]; h_gap[j] = MD_V[2 * j + 1]; j = j + 1; }
   }
   if (flags & 16) printf("POLICY %d heads %d\n", POLICY, NH);
   emit(306);

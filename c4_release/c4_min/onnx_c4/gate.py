@@ -115,7 +115,7 @@ def main():
             rep["rows"][str(pid)] = dict(verdict="skipped_long", tokens=len(want))
             continue
         t1 = time.time()
-        rc, out, err = B.run_native(exe, B.payload(onnx_bytes, code, flags, len(want) + 35, meta=meta),
+        rc, out, err = B.run_native(exe, B.payload(onnx_bytes, code, flags, len(want) + 35),
                                     timeout=a.timeout)
         toks, end = B.parse_tokens(out)
         row = dict(tokens=len(want), prompt=len(prompt), s=round(time.time() - t1, 2), rc=rc)

@@ -76,6 +76,10 @@ def export_model(kind: str, variant: str, path: Path, dense_path: Path | None = 
     info = OX.export(net, tmp, kv=True)
     m = onnx.load(str(tmp))
     moved = sparsify(m)
+    meta = head_meta(net)
+    e = m.metadata_props.add()
+    e.key = "c4onnx.head_select"
+    e.value = " ".join(f"{f} {g}" for f, g in meta)
     onnx.checker.check_model(m)
     onnx.save(m, str(path))
     if dense_path is None:

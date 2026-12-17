@@ -45,10 +45,11 @@ def main():
     ap.add_argument("--max-emit", type=int, default=0, help="0 = whole reference stream")
     ap.add_argument("--max-steps", type=int, default=10 ** 11)
     ap.add_argument("--progress", action="store_true")
+    ap.add_argument("--select", action="store_true", help="row selection (model metadata)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     from c4_min.minparam_frames import codec as C, run as RR, validate_corpus as VC
-    model = Path(f"/tmp/c4onnx_{a.kind}_{a.variant}.onnx")
+    model = Path(os.environ.get("C4ONNX_MODEL", f"/tmp/c4onnx_{a.kind}_{a.variant}.onnx"))
     spec, net, info = B.export_model(a.kind, a.variant, model)
     for (pid, desc, exp, code, reasons) in VC.programs("1096"):
         if pid == a.pid:
@@ -56,7 +57,7 @@ def main():
     ref, want = RR.reference_tokens(code)
     want = [t - C.VBASE for t in want]
     n = a.max_emit or len(want)
-    flags = B.F_TOKENS | (B.F_FETCH24 if a.variant == "doom" else 0) | (B.F_PROGRESS if a.progress else 0)
+    flags = B.F_TOKENS | (B.F_FETCH24 if a.variant == "doom" else 0) | (B.F_PROGRESS if a.progress else 0) | (B.F_SELECT if a.select else 0) | B.F_EXIT
     pl = B.payload(model.read_bytes(), code, flags, n)
     exe = B.build_native()
     rc, nat, _ = B.run_native(exe, pl)
