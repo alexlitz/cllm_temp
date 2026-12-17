@@ -75,9 +75,9 @@ if grp == "cmp_proofs":
     job("v5mul-v5cc-cmp-enable", f"NFLG exact (1 on CMP-op AX rows, 0 otherwise) in every fp32 order incl. FMA, from the real weights {SHA[M]} (G': exact one-hot OPB/MID)",
         "EXH", "6 units x {0,1}^2", f"{PY} analysis/rebuild_05b_v5_mul/prove_cmp_enable.py {M}", 600, 2)
 if grp == "cmp_cif":
-    for ids, tag in (("376 700 701", "c88fail"),):
-        job(f"v5mul-v5cc-cif-{tag}", f"CIF certification (bounded KV + lemma RDO from PROVEN v5mul-v5cc-readout-*) of corpus88 programs {ids} (the three that fail on 78075c1e) on the cmp build {SHA[M]}",
-            "other", f"corpus88 {ids}", f"{PY} cif_v5_run.py {M} --set corpus88 --ids {ids} --rdo queue:v5cc --out {R}/cif/v5cc_c88fail.json", 7200, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+    for ids, tag in (("376 700 701 675 676", "c88fail"),):
+        job(f"v5mul-v5cc-cif-{tag}", f"CIF certification (bounded KV + lemma RDO from PROVEN v5mul-v5cc-readout-*) of corpus88 programs {ids} (those that fail on 78075c1e at the comparison flag) on the cmp build {SHA[M]}",
+            "other", f"corpus88 {ids}", f"{PY} cif_v5_run.py {M} --set corpus88 --ids {ids} --rdo queue:v5cc --out {R}/cif/v5cc_c88fail.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
     job("v5mul-v5cc-cif-divgate", f"CIF certification (bounded KV + RDO) of the 34-program divide gate on {SHA[M]}", "other", "divgate",
         f"{PY} cif_v5_run.py {M} --set divgate --rdo queue:v5cc --out {R}/cif/v5cc_divgate.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
     for tag, npz, sg in (("cc", M, False),):
