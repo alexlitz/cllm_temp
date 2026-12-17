@@ -66,7 +66,85 @@ not of the network.
 Legend: **PASS** = gate passed as stated, with the verification named; **—** = not done,
 reason in the footnote; *derived* = computed from a measured rate, not run.
 
-(filled in §5 after the runs; see §4 for the evidence classification)
+Rows = levels, columns = model × form. **R** = runtime package (state vector), **F** = 35-byte
+frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-levels`).
+
+| level | fp64 R | fp32 R | fp64 F | fp32 F |
+|---|---|---|---|---|
+| **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
+| **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | — not finished (run killed by reboot): every token exact through 210,000,000 emitted tokens (6,000,000 steps) [^l2f64] | **FAIL at the fp32 position horizon** [^l2f32] |
+| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | — blocked: no linker without the host compiler [^l3f] | — (L2 not reached) |
+| **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | — not finished (run killed by reboot) [^l3b32] | — [^l3f] | — |
+| **L4** no host compiler after the seed | **PASS** [^l4r] | — not finished (needs L3b; run killed by reboot) [^l3b32] | — [^l3f] | — |
+| **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
+| **L5a** depth 2 | — not run [^l5a] | — | — | — |
+| **L5b** literal float forward | — not built [^l5b] | — | — | — |
+
+[^l1r]: `levels.py l1` (`results/fp64_l1_local.json`, `fp32_l1_local.json`): C0 (the shipped
+    `system_prompt.json`) on the shipped package datapath, every step verified by
+    `chain_verify` (sound rule), source on stdin **without** NUL, listing from the accepted
+    stdout; **code and data == compiler32** for one-liner / if-else / loop (17,744 / 65,216 /
+    74,602 steps incl. 25 / 173 / 199 I/O); the compiled programs, also verified, exit 42 / 10
+    / 45. Host assists: §1.1. Compiler: original READ/PRTF `system_prompt.c`; source in as
+    stdin bytes (READ), bytecode out as printf'd decimal text.
+[^l1f]: `frames_selfhost.py` (`results/frames_{fp64,fp32}_*_local.json`): the original
+    compiler linked by `io05b_link.compile_io` (7,125 instructions incl. the neural libc) on the
+    frame I/O network (neural mode; fingerprints fp64 `74cb0371`, fp32 `fe150408`), source as
+    stdin rows + EOF without NUL, listing out as `</think> BYTE <think>` frames; sound chunked
+    verify (`perf/spec-frames` fd4ab502 `batch.speculate`), every emitted token == the
+    reference stream, compared on the fly: 810,951 / 3,421,741 / 3,914,226 tokens
+    (23,170 / 97,764 / 111,835 steps), ~11.8K–13.9K tok/s, 1 CPU thread. Listing from the
+    network's own stdout: **code and data == compiler32**; the compiled program runs exact on
+    the frames, exits 42 / 10 / 45. Host assists: the host link step `compile_io` (compiler32 +
+    libc source + site rewriting + data rows), prompt building, routing.
+[^l2f32]: `frames_selfhost.py --kind fp32 --src self`: every token exact through **16,000,320**
+    emitted tokens (457,152 steps of the 29,981,723-step self-compile), then the fast
+    evaluator's support assertion fails (`gather_byte#72: support flag != 1`) before the next
+    progress mark. Prompt ≈ 100K tokens, so this is where positions pass 2^24 = 16,777,216, the
+    fp32 build's stated exact-position limit (`MINPARAM_35BYTE_FRAMES.md` §1). By design: the
+    fp32 frame build cannot run a 1.05·10^9-token program without position re-basing / compaction.
+    Log `results/logs/frames_l2_fp32.log`.
+[^l3f]: The frame path's compiler is linked by `io05b_link.compile_io`, which rewrites PRTF/READ
+    sites to the neural libc using **compiler32's symbol table** (function addresses of
+    `__lib_printf`, `__raw_inreq`, `main`). The machine's listing has no symbol table, so a
+    machine-made C1 cannot be linked for the frames without the host compiler. Options: the
+    compiler emits its symbol table (a compiler change), or a frame build whose PRTF/READ are
+    native ops (as in R). Not done.
+[^l2r]: `parallel.py` (results `fp64_l2par_local.json`, `fp32_l2par_local.json`): C0 runs on the
+    shipped package datapath with `system_prompt.c` + `stdlib/memory.c4` (37,998 bytes) on
+    stdin; 22,455,206 steps verified (937 before the 2 READs, 18,899,391 compute, then the
+    printf phase), cut into 4 chained segments (§3.1), every step under the sound rule. The
+    accepted stdout lists **6,379 code words and 456 data bytes == compiler32's compile of the
+    same source == C0** (listing sha `429054a9…`, both machines). Wall 15,989 s (fp64, B=128) /
+    24,783 s (fp32, B=256), 4 processes × 2 threads, nice 15, load 70–140; 1,404 / 906
+    verified steps/s aggregate. Neural stdin read bounded as §4.2.
+[^l3r]: C1 is read from the L2 result file, i.e. parsed from the machine's accepted stdout, and
+    loaded with the package loader (§1.1). L3a (`levels.py l3`, `fp64_l3a_local.json`,
+    `fp32_l3a_local.json`): C1 compiles the three programs, code and data == compiler32, the
+    programs run verified, exits 42 / 10 / 45 (17,744 / 65,216 / 74,602 steps, the same counts as
+    C0 — C1 is word-identical to C0). L3b (`parallel.py --compiler … --key c1`,
+    `fp64_l3bpar_c1_local.json`): C1 compiles its own source on the machine, 22,455,206 steps,
+    5 chained segments, 8,825 s; **C2 == C1 == compiler32** (sha `429054a9…`).
+[^l4r]: The chain seed → C1 → C2 → programs ran entirely on the machine with no host compiler
+    after the seed: C0 (`system_prompt.json`, built once by compiler32) → L2 → C1 → L3b → C2 →
+    `levels.py l3 --key c2` (`fp64_l3a_c2_local.json`): C2 compiles one-liner / if-else / loop,
+    == host, programs exit 42 / 10 / 45. compiler32 was used only as the independent check.
+    Remaining host roles: the stdlib text append, the loader (24-bit imm decode,
+    `tag_syscalls` argc fold + LEA/ENT/ADJ ÷4, argv layout, 4-instruction start stub, branch
+    +4 relocation, data placement), parsing the decimal listing, the I/O boundary executor,
+    and the speculation draft (untrusted).
+[^l2f64]: `frames_selfhost.py --kind fp64 --src self` (frozen worktree q2, log
+    `selfhost-levels-q2/.../results/frames_fp64_self_local.log`, not committed): progress marks every
+    10M tokens, `bad: null` at all 21 marks through **210,000,000** tokens (6,000,000 steps,
+    36,462 s, 5.8K tok/s, cache 1.33M rows); the process died in the ~2026-11-26 reboot before the
+    run ended. Not re-run here.
+[^l3b32]: `parallel.py --compiler … --key c1` on fp32 (frozen worktree q4, log
+    `fp32_parallel_local.log`, not committed): segments 0–3 reached their targets (4,395,945 /
+    4,395,008 ×3 steps verified); the last segment (printf phase) had accepted 4,512,200 steps when
+    the process died in the ~2026-11-26 reboot. No C2 was produced, so L3b and L4 on fp32 are open.
+    Not re-run here.
+[^l5a]: §6.1.
+[^l5b]: §6.2.
 
 ## 3. Verifier for the long runs (`analysis/selfhost_levels/chain_verify.py`)
 
@@ -89,6 +167,30 @@ same acceptance rule window by window, so memory is bounded by one window:
 The soundness argument is the one of `pipelined_tier2` (C0′ chaining of chunks) and
 `io_hybrid` (C3-END + executor between stretches), composed. Negative controls:
 `negative_controls.py` (§5).
+
+**Negative controls** (`negative_controls.py`, both machines, `results/*_negative_controls.json`):
+on the one-liner compile with B=4, K=64 (so windows split, pieces end at I/O and seams occur
+every few hundred steps) the honest draft is accepted to a verified HALT (17,744 steps) and
+five wrong drafts stop at a correct prefix with the predicted check: register lie → C1 (401),
+memory lie in a tail checkpoint → C3 (384), memory lie at an I/O op → C3-END (900), wrong
+piece start → C0′ (576), false HALT claim → C5 (192). Identical on fp64 and fp32.
+
+**Verifier-side memory read** (`sorted_mem.py`): the lanes' seeded base table (≈ 38K live
+cells here) is read by per-lane `searchsorted` instead of the all-pairs compare; the same
+function when a lane's base table has unique addresses, which `reset` asserts. Random-table
+self-test: 0 mismatches vs the original `DeviceLog.read`.
+
+### 3.1 Parallel chained segments (`parallel.py`)
+
+The self-compile is ~19M compute steps between the last READ and the first PRTF. An
+untrusted draft fixes boundary states D_p at t0 + p·L (L a multiple of K); segment p is
+verified by its own process from D_p and stops exactly L steps later at a verified tail
+checkpoint E_p; the last segment starts with the executor state (stdin consumed, syscall
+count, empty stdout) set and runs to a verified HALT. The main process then requires
+E_p == D_{p+1} exactly (registers and every non-zero memory cell) and that segment 0's executor
+really ended in the assumed state. Controls (`parallel_negative.py`, loop compile, P=3): honest
+passes; a one-cell change in D_1, a register change in D_1 and a wrong assumed stdin position
+each fail the chain.
 
 ## 4. Existing evidence, classified (read, not rerun unless stated)
 
@@ -172,6 +274,7 @@ order the reference uses (numpy `@` for F) or the claim must name the order.
 |---|---|---|---|---|
 | L5b | — not built (blocker above) | — | — | — |
 
+
 ## 0.5B column (Q form) — from `feat/selfhost-05b-levels`
 
 *[draft — AI-written, pending review]* Filled by the 0.5B levels agent with the definitions
@@ -192,3 +295,63 @@ speculation (reference as untrusted draft, every kept token the model's argmax).
 | L5a depth 1 | PASS 5-step target (EMULATION_05B) | PASS 7-step target `addsi` (2,603,511 tokens exact, output == the real 0.5B's stream); PASS 22-step `cnt5` (9,872,451 tokens exact) |
 | L5a depth 2 | — | — (not attempted: time + live memory) |
 | L5b | does not fit | does not fit: ≥ 3,507 live words for a 1-step target (measured on the real forward with ideal eviction and weights as code immediates) vs ≤ 936 store frames in the window |
+
+## 7. Rates (measured, shared machine, CPU, nice 15, load 70–140)
+
+| run | steps / tokens | wall | rate |
+|---|---|---|---|
+| L1 R fp64, 3 programs (1 process, 2 threads, B=64 K=256) | 17,744 / 65,216 / 74,602 steps | 13 / 26 / 35 s | 1.4K–2.5K steps/s |
+| L1 R fp32, same | same | 46 / 180 / 167 s | 0.4K–0.45K steps/s |
+| L2 R fp64 (4 segments × 2 threads, B=128 K=512) | 22,455,206 steps | 15,989 s | 1,404 steps/s |
+| L2 R fp32 (4 × 2, B=256) | 22,455,206 | 24,783 s | 906 |
+| L3b R fp64 (5 × 2, B=128) | 22,455,206 | 8,825 s | 2,545 |
+| L1 F fp64 / fp32, 1 thread | 0.81M–3.9M tokens | 62–323 s | 11.8K–13.9K tok/s |
+| L2 F fp64, 1 thread (running) | 210,000,000 tokens exact (6,000,000 steps), then killed by the reboot | | 4.8K–7.9K tok/s, slowing as the cache grows |
+| L2 F fp32, 1 thread | 16,000,320 tokens exact, then the horizon | 2,112 s to that point | 7.6K tok/s |
+
+The plain shipped `step()` runs ~430 (fp64) / ~20 (fp32) steps/s
+(SPECULATION_ALL_MODELS §1); the plain package cannot run L2 at all (§4.2).
+
+## 8. Proposed FEATURE_MATRIX rows (replace the single "Self-host" row; not applied)
+
+| | llmvm-qwen2.5-0.5b | llmvm-fp64 | llmvm-fp32 |
+|---|---|---|---|
+| Self-host L1: compiles a program | see SELFHOST_05B_LEVELS | **yes**, runtime and frame network [^shl1] | **yes**, runtime and frame network [^shl1] |
+| Self-host L2: compiles the compiler (fixed point) | see SELFHOST_05B_LEVELS | **yes** (runtime): 22.46M steps, output == host == seed [^shl2]; frames: not finished (run killed by reboot at 210M tokens, all exact) | **yes** (runtime) [^shl2]; frames: no — past the 2^24-position limit [^shl2] |
+| Self-host L3: machine-made compiler bootstraps | see SELFHOST_05B_LEVELS | **yes** (runtime): compiles programs; compiles itself, C2 == C1 [^shl3] | L3a **yes** (runtime) [^shl3]; L3b not finished (run killed by reboot) |
+| Self-host L4: no host compiler after the seed | see SELFHOST_05B_LEVELS | **yes** (runtime); host still loads/links bytecode [^shl3] | not finished (needs L3b; run killed by reboot) |
+| Self-simulation L5a / L5b | see SELFHOST_05B_LEVELS | L5a **yes** (runtime, depth 1); L5b no [^shl5] | L5a **yes** (runtime, depth 1); L5b no [^shl5] |
+
+[^shl1]: `SELFHOST_LEVELS.md` §2: one-liner / if-else / loop; code **and data** equal to
+    compiler32 (source fed without the NUL byte, §4.1); runtime under the sound windowed
+    verifier, frames under sound chunked verify with on-the-fly token comparison.
+[^shl2]: `SELFHOST_LEVELS.md` §2, §3.1. Every step verified under the sound rule (4 chained
+    segments). The plain package OOMs on the 38 KB stdin read (§4.2). The earlier "20.93M-step
+    chain" (TRANSPILER_M5) used a research verify cell with draft-injected memory reads (§4).
+[^shl3]: C1 parsed from the machine's own stdout; C1 compiles the 3 programs, and C1 compiles
+    its own source (22.46M steps) to C2 == C1; C2 compiles the 3 programs. Host roles: stdlib
+    text append, loader (imm decode, syscall argc fold, slot scaling, start stub, relocation),
+    listing parse, I/O boundary. Frames: not possible without the host linker (§2 [^l3f]).
+[^shl5]: `SELFHOST_LEVELS.md` §6: own-forward emulator = L5a (mechanism, integer). L5b needs
+    soft-float plus a named library's `exp` (torch and numpy disagree on 110 / 7,884 of 20,000
+    arguments in fp64 / fp32); not built.
+
+## 9. Proposed STATUS_MAP rows (not applied)
+
+| id | item | status | proof level |
+|---|---|---|---|
+| F6a / S4a | self-host L1, R and F, code+data | PASS 3/3 × 4 cells (`results/*_l1_local.json`, `frames_*_local.json`) | TEST (fixed set) |
+| F6b / S4b | self-host L2, R | PASS fp64 and fp32: 22,455,206 verified steps, listing == host == seed | TEST (one run, every step verified) |
+| F6c | self-host L3a/L3b/L4, R fp64 | PASS | TEST |
+| S4c | self-host L3a, R fp32 | PASS; L3b/L4 not finished (run killed by reboot) | TEST |
+| F6d | self-host L2, F fp64 | not finished (run killed by reboot): 210,000,000 tokens exact (6,000,000 steps), no mismatch | TEST |
+| S4d | self-host L2, F fp32 | FAIL at token ~16.7M (2^24 positions), by design | — |
+
+## 10. Files and commits
+
+`analysis/selfhost_levels/`: `chain_verify.py` (windowed verifier), `sorted_mem.py`,
+`levels.py` (L1/L2/L3 driver), `parallel.py` (chained segments), `negative_controls.py`,
+`parallel_negative.py`, `frames_selfhost.py` (streamed frame driver; needs a
+`perf/spec-frames` checkout, used at fd4ab502), `l5b_inventory.py`, `l5b_exp_check.py`,
+`results/`. Runs used frozen worktrees of this branch (q2 a44a4a7b, q3 1811b3c6, q4 a8e260ff).
+Branch commits: see `git log minflop-canonical..feat/selfhost-levels-minparam` (head 622f5cf1); merged on `integrate/2026-12-05`.

@@ -1,0 +1,22 @@
+{"tokens": 2000320, "steps": 57152, "s": 251.6, "tok_per_s": 7951, "bad": null, "cache_rows": 668526, "pruned": 3024681}
+{"tokens": 4000640, "steps": 114304, "s": 499.1, "tok_per_s": 8016, "bad": null, "cache_rows": 708926, "pruned": 5983465}
+{"tokens": 6000960, "steps": 171456, "s": 755.3, "tok_per_s": 7945, "bad": null, "cache_rows": 749262, "pruned": 8942313}
+{"tokens": 8000160, "steps": 228576, "s": 1029.2, "tok_per_s": 7773, "bad": null, "cache_rows": 689422, "pruned": 11999721}
+{"tokens": 10000480, "steps": 285728, "s": 1309.2, "tok_per_s": 7638, "bad": null, "cache_rows": 729822, "pruned": 14958505}
+{"tokens": 12000800, "steps": 342880, "s": 1557.8, "tok_per_s": 7703, "bad": null, "cache_rows": 770158, "pruned": 17917353}
+{"tokens": 14000000, "steps": 400000, "s": 1829.9, "tok_per_s": 7651, "bad": null, "cache_rows": 808894, "pruned": 20876201}
+{"tokens": 16000320, "steps": 457152, "s": 2112.2, "tok_per_s": 7575, "bad": null, "cache_rows": 750670, "pruned": 23933609}
+Traceback (most recent call last):
+  File "/home/alexlitz/c4_wt/selfhost-levels-q2/c4_release/analysis/selfhost_levels/frames_selfhost.py", line 200, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/alexlitz/c4_wt/selfhost-levels-q2/c4_release/analysis/selfhost_levels/frames_selfhost.py", line 143, in main
+    speculate(br, [t - VB for t in prompt], ref, stop_local=tuple(t - VB for t in STOP),
+  File "/home/alexlitz/c4_wt/specframes-frozen/c4_release/c4_min/minparam_frames/batch.py", line 473, in speculate
+    preds = runner.feed_many([last] + d).tolist()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alexlitz/c4_wt/specframes-frozen/c4_release/c4_min/minparam_frames/batch.py", line 212, in feed_many
+    self._attn(li, layer, X, pos)
+  File "/home/alexlitz/c4_wt/specframes-frozen/c4_release/c4_min/minparam_frames/batch.py", line 245, in _attn
+    raise AssertionError(f"{h.name}: support flag != 1")
+AssertionError: gather_byte#72: support flag != 1

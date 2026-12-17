@@ -1,0 +1,146 @@
+[
+ {
+  "kind": "fp64",
+  "id": 575,
+  "draft": "honest",
+  "equal": true,
+  "rounds": 17,
+  "accepted": 580,
+  "tokens": 596
+ },
+ {
+  "kind": "fp64",
+  "id": 575,
+  "draft": "empty",
+  "equal": true,
+  "rounds": 596,
+  "accepted": 0,
+  "tokens": 596
+ },
+ {
+  "kind": "fp64",
+  "id": 575,
+  "draft": "flip97",
+  "equal": true,
+  "rounds": 19,
+  "accepted": 578,
+  "tokens": 596
+ },
+ {
+  "kind": "fp64",
+  "id": 575,
+  "draft": "shift1",
+  "equal": true,
+  "rounds": 378,
+  "accepted": 218,
+  "tokens": 596
+ },
+ {
+  "kind": "fp64",
+  "id": 900,
+  "draft": "honest",
+  "equal": true,
+  "rounds": 145,
+  "accepted": 5072,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp64",
+  "id": 900,
+  "draft": "empty",
+  "equal": true,
+  "rounds": 5216,
+  "accepted": 0,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp64",
+  "id": 900,
+  "draft": "flip97",
+  "equal": true,
+  "rounds": 162,
+  "accepted": 5055,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp64",
+  "id": 900,
+  "draft": "shift1",
+  "equal": true,
+  "rounds": 3269,
+  "accepted": 1947,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp32",
+  "id": 575,
+  "draft": "honest",
+  "equal": true,
+  "rounds": 17,
+  "accepted": 580,
+  "tokens": 596
+ },
+ {
+  "kind": "fp32",
+  "id": 575,
+  "draft": "empty",
+  "equal": true,
+  "rounds": 596,
+  "accepted": 0,
+  "tokens": 596
+ },
+ {
+  "kind": "fp32",
+  "id": 575,
+  "draft": "flip97",
+  "equal": true,
+  "rounds": 19,
+  "accepted": 578,
+  "tokens": 596
+ },
+ {
+  "kind": "fp32",
+  "id": 575,
+  "draft": "shift1",
+  "equal": true,
+  "rounds": 378,
+  "accepted": 218,
+  "tokens": 596
+ },
+ {
+  "kind": "fp32",
+  "id": 900,
+  "draft": "honest",
+  "equal": true,
+  "rounds": 145,
+  "accepted": 5072,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp32",
+  "id": 900,
+  "draft": "empty",
+  "equal": true,
+  "rounds": 5216,
+  "accepted": 0,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp32",
+  "id": 900,
+  "draft": "flip97",
+  "equal": true,
+  "rounds": 162,
+  "accepted": 5055,
+  "tokens": 5216
+ },
+ {
+  "kind": "fp32",
+  "id": 900,
+  "draft": "shift1",
+  "equal": true,
+  "rounds": 3269,
+  "accepted": 1947,
+  "tokens": 5216
+ }
+]

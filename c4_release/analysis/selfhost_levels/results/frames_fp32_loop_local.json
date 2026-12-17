@@ -1,0 +1,39 @@
+{
+ "kind": "fp32",
+ "src": "loop",
+ "nul": false,
+ "fingerprint": "fe1504089753ef731f7d54907766a765cc3af83162d2e0c461d25969c782924f",
+ "compiler_instructions": 7125,
+ "prompt_tokens": 57594,
+ "input_rows": 557,
+ "emitted": 3914226,
+ "reference_steps": 111835,
+ "ref_event": null,
+ "exact": true,
+ "first_bad": null,
+ "stream_sha256_u32le": "f254353d0c2b5b8a23647de1dc8deb9870010effe96c2ed6e9bc27e24f014f1a",
+ "words": 39,
+ "data": 0,
+ "code_equal_host": true,
+ "data_equal_host": true,
+ "data_equal_host_mod_trailing_zeros": true,
+ "listing_sha": "0d67e50a2fde6b7a595bd66bcab6f6067512ae54cb5dc5cf2f3b1751cfb59729",
+ "seconds": 322.9,
+ "tok_per_s": 12120,
+ "spec_stats": {
+  "rounds": 3495,
+  "accepted_draft": 3910732,
+  "fed_rows": 3971820,
+  "rejected_rows": 0,
+  "emitted": 3914226
+ },
+ "cache_rows": 62541,
+ "pruned": 5967657,
+ "phase2": {
+  "tokens": 9066,
+  "exact": true,
+  "exit": 45,
+  "expected_exit": 45
+ },
+ "pass": true
+}

@@ -193,6 +193,8 @@ def main():
                     help="negative control: state the other DIV/MOD semantics than the build's")
     ap.add_argument("--negative", action="store_true",
                     help="negative controls: wrong specifications must be refuted")
+    ap.add_argument("--unbounded", action="store_true",
+                    help="the unbounded build (periodic position lane, capped memory distance)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as Mod
@@ -202,9 +204,9 @@ def main():
         mant, rlim = 24, Fr(2) ** 22
     IO_MODE[0] = args.io
     SIGNED[0] = args.signed if args.claims == "auto" else args.claims == "signed"
-    spec = Mod.build(io=args.io, signed_divmod=args.signed)
-    print(f"build {args.kind} io={args.io} signed_divmod={args.signed} fingerprint {spec.fingerprint()}",
-          flush=True)
+    spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded)
+    print(f"build {args.kind} io={args.io} signed_divmod={args.signed} unbounded={args.unbounded} "
+          f"fingerprint {spec.fingerprint()}", flush=True)
     fp32 = args.kind == "fp32"
     if args.io and args.ops == ",".join(ALL_OPS):
         args.ops = ",".join(ALL_OPS + IO_OPS)

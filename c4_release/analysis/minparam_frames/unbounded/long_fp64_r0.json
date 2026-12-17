@@ -1,0 +1,2193 @@
+{
+ "kind": "fp64",
+ "fingerprint": "a0edd29ca26599dfa8362fb46dc09c675eeed9b10ab68f6038408237392c975e",
+ "census": 3629,
+ "unbounded": true,
+ "evict": true,
+ "cam_dcap": null,
+ "start_pos": 0,
+ "iters": 2600,
+ "steps": 307132,
+ "status": "halted",
+ "exit": 23,
+ "expected_tokens": 10749621,
+ "prompt_tokens": 1621,
+ "src": "\nint mix(int x, int y) { return (x * 31 + y * 7 + 3) % 1000003; }\nint main() {\n  int *a;\n  int keep; int i; int j; int s; int t;\n  a = (int *)131072;\n  keep = 777;\n  i = 0;\n  while (i < 192) { a[i] = i * 3 + 1; i = i + 1; }\n  s = 0; j = 0;\n  while (j < 2600) {\n    i = (j * 7) % 192;\n    t = mix(a[(i + 13) % 192], j);\n    a[i] = t;\n    if (j % 5 == 0) { a[(i + 1) % 192] = 0; }\n    s = (s + t / 3) ^ (j << 2);\n    j = j + 1;\n  }\n  return (s + keep) & 255;\n}\n",
+ "curve": [
+  {
+   "tokens": 100000,
+   "row": 101620,
+   "cache": 598,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 360,
+    "emit": 1
+   },
+   "live_words": 90,
+   "dominated": 116002,
+   "zero": 24,
+   "s": 120.9,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 200000,
+   "row": 201620,
+   "cache": 934,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 696,
+    "emit": 1
+   },
+   "live_words": 174,
+   "dominated": 230458,
+   "zero": 24,
+   "s": 236.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 300000,
+   "row": 301620,
+   "cache": 1050,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 812,
+    "emit": 1
+   },
+   "live_words": 203,
+   "dominated": 345198,
+   "zero": 116,
+   "s": 368.7,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 400000,
+   "row": 401620,
+   "cache": 1030,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 792,
+    "emit": 1
+   },
+   "live_words": 198,
+   "dominated": 460182,
+   "zero": 156,
+   "s": 509.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 500000,
+   "row": 501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 575154,
+   "zero": 200,
+   "s": 652.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 600000,
+   "row": 601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 690127,
+   "zero": 240,
+   "s": 797.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 700000,
+   "row": 701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 805092,
+   "zero": 280,
+   "s": 939.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 800000,
+   "row": 801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 920062,
+   "zero": 320,
+   "s": 1093.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 900000,
+   "row": 901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1035030,
+   "zero": 356,
+   "s": 1249.4,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1000000,
+   "row": 1001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1150006,
+   "zero": 392,
+   "s": 1406.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1100000,
+   "row": 1101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1264954,
+   "zero": 444,
+   "s": 1566.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1200000,
+   "row": 1201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1379922,
+   "zero": 484,
+   "s": 1741.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1300000,
+   "row": 1301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1494887,
+   "zero": 528,
+   "s": 1900.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1400000,
+   "row": 1401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1609856,
+   "zero": 568,
+   "s": 2059.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1500000,
+   "row": 1501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1724826,
+   "zero": 608,
+   "s": 2225.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1600000,
+   "row": 1601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1839794,
+   "zero": 648,
+   "s": 2403.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1700000,
+   "row": 1701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 1954762,
+   "zero": 688,
+   "s": 2559.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1800000,
+   "row": 1801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2069710,
+   "zero": 740,
+   "s": 2718.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 1900000,
+   "row": 1901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2184678,
+   "zero": 780,
+   "s": 2877.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2000000,
+   "row": 2001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2299647,
+   "zero": 824,
+   "s": 3026.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2100000,
+   "row": 2101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2414612,
+   "zero": 864,
+   "s": 3185.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2200000,
+   "row": 2201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2529582,
+   "zero": 904,
+   "s": 3341.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2300000,
+   "row": 2301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2644550,
+   "zero": 944,
+   "s": 3502.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2400000,
+   "row": 2401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2759514,
+   "zero": 984,
+   "s": 3676.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2500000,
+   "row": 2501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2874478,
+   "zero": 1024,
+   "s": 3855.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2600000,
+   "row": 2601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 2989434,
+   "zero": 1076,
+   "s": 4051.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2700000,
+   "row": 2701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3104411,
+   "zero": 1108,
+   "s": 4248.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2800000,
+   "row": 2801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3219372,
+   "zero": 1152,
+   "s": 4433.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 2900000,
+   "row": 2901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3334342,
+   "zero": 1192,
+   "s": 4641.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3000000,
+   "row": 3001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3449310,
+   "zero": 1232,
+   "s": 4852.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3100000,
+   "row": 3101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3564282,
+   "zero": 1272,
+   "s": 5018.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3200000,
+   "row": 3201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3679242,
+   "zero": 1312,
+   "s": 5197.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3300000,
+   "row": 3301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3794210,
+   "zero": 1352,
+   "s": 5373.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3400000,
+   "row": 3401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 3909167,
+   "zero": 1404,
+   "s": 5528.9,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3500000,
+   "row": 3501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4024136,
+   "zero": 1444,
+   "s": 5679.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3600000,
+   "row": 3601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4139102,
+   "zero": 1488,
+   "s": 5842.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3700000,
+   "row": 3701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4254070,
+   "zero": 1528,
+   "s": 5994.4,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3800000,
+   "row": 3801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4369038,
+   "zero": 1568,
+   "s": 6121.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 3900000,
+   "row": 3901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4483994,
+   "zero": 1612,
+   "s": 6260.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4000000,
+   "row": 4001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4598962,
+   "zero": 1652,
+   "s": 6438.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4100000,
+   "row": 4101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4713935,
+   "zero": 1692,
+   "s": 6598.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4200000,
+   "row": 4201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4828884,
+   "zero": 1748,
+   "s": 6755.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4300000,
+   "row": 4301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 4943854,
+   "zero": 1788,
+   "s": 6898.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4400000,
+   "row": 4401620,
+   "cache": 1026,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 788,
+    "emit": 1
+   },
+   "live_words": 197,
+   "dominated": 5058814,
+   "zero": 1828,
+   "s": 7030.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4500000,
+   "row": 4501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5173794,
+   "zero": 1864,
+   "s": 7166.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4600000,
+   "row": 4601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5288754,
+   "zero": 1904,
+   "s": 7302.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4700000,
+   "row": 4701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5403722,
+   "zero": 1944,
+   "s": 7435.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4800000,
+   "row": 4801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5518691,
+   "zero": 1984,
+   "s": 7573.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 4900000,
+   "row": 4901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5633644,
+   "zero": 2036,
+   "s": 7713.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5000000,
+   "row": 5001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5748614,
+   "zero": 2076,
+   "s": 7856.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5100000,
+   "row": 5101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5863582,
+   "zero": 2116,
+   "s": 8015.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5200000,
+   "row": 5201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 5978550,
+   "zero": 2160,
+   "s": 8165.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5300000,
+   "row": 5301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6093510,
+   "zero": 2200,
+   "s": 8306.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5400000,
+   "row": 5401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6208478,
+   "zero": 2240,
+   "s": 8442.9,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5500000,
+   "row": 5501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6323447,
+   "zero": 2280,
+   "s": 8578.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5600000,
+   "row": 5601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6438416,
+   "zero": 2320,
+   "s": 8707.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5700000,
+   "row": 5701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6553374,
+   "zero": 2372,
+   "s": 8824.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5800000,
+   "row": 5801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6668342,
+   "zero": 2412,
+   "s": 8946.7,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 5900000,
+   "row": 5901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6783306,
+   "zero": 2456,
+   "s": 9058.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6000000,
+   "row": 6001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 6898266,
+   "zero": 2496,
+   "s": 9160.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6100000,
+   "row": 6101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7013234,
+   "zero": 2536,
+   "s": 9276.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6200000,
+   "row": 6201620,
+   "cache": 1026,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 788,
+    "emit": 1
+   },
+   "live_words": 197,
+   "dominated": 7128207,
+   "zero": 2568,
+   "s": 9402.4,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6300000,
+   "row": 6301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7243180,
+   "zero": 2608,
+   "s": 9512.7,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6400000,
+   "row": 6401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7358146,
+   "zero": 2648,
+   "s": 9622.7,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6500000,
+   "row": 6501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7473102,
+   "zero": 2700,
+   "s": 9743.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6600000,
+   "row": 6601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7588074,
+   "zero": 2740,
+   "s": 9873.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6700000,
+   "row": 6701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7703030,
+   "zero": 2784,
+   "s": 10007.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6800000,
+   "row": 6801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7817998,
+   "zero": 2824,
+   "s": 10151.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 6900000,
+   "row": 6901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 7932967,
+   "zero": 2864,
+   "s": 10284.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7000000,
+   "row": 7001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8047932,
+   "zero": 2904,
+   "s": 10428.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7100000,
+   "row": 7101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8162902,
+   "zero": 2944,
+   "s": 10574.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7200000,
+   "row": 7201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8277870,
+   "zero": 2984,
+   "s": 10733.4,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7300000,
+   "row": 7301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8392830,
+   "zero": 3036,
+   "s": 10883.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7400000,
+   "row": 7401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8507790,
+   "zero": 3076,
+   "s": 11043.9,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7500000,
+   "row": 7501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8622754,
+   "zero": 3120,
+   "s": 11198.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7600000,
+   "row": 7601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8737723,
+   "zero": 3160,
+   "s": 11355.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7700000,
+   "row": 7701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8852692,
+   "zero": 3200,
+   "s": 11514.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7800000,
+   "row": 7801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 8967658,
+   "zero": 3244,
+   "s": 11679.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 7900000,
+   "row": 7901620,
+   "cache": 1026,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 788,
+    "emit": 1
+   },
+   "live_words": 197,
+   "dominated": 9082622,
+   "zero": 3280,
+   "s": 11842.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8000000,
+   "row": 8001620,
+   "cache": 1018,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 780,
+    "emit": 1
+   },
+   "live_words": 195,
+   "dominated": 9197594,
+   "zero": 3324,
+   "s": 12016.4,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8100000,
+   "row": 8101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 9312546,
+   "zero": 3372,
+   "s": 12185.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8200000,
+   "row": 8201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 9427514,
+   "zero": 3412,
+   "s": 12366.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8300000,
+   "row": 8301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 9542479,
+   "zero": 3456,
+   "s": 12536.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8400000,
+   "row": 8401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 9657448,
+   "zero": 3496,
+   "s": 12718.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8500000,
+   "row": 8501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 9772414,
+   "zero": 3536,
+   "s": 12874.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8600000,
+   "row": 8601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 9887382,
+   "zero": 3576,
+   "s": 13042.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8700000,
+   "row": 8701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10002354,
+   "zero": 3616,
+   "s": 13203.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8800000,
+   "row": 8801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10117302,
+   "zero": 3668,
+   "s": 13373.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 8900000,
+   "row": 8901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10232270,
+   "zero": 3708,
+   "s": 13526.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9000000,
+   "row": 9001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10347235,
+   "zero": 3752,
+   "s": 13686.2,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9100000,
+   "row": 9101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10462200,
+   "zero": 3792,
+   "s": 13843.1,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9200000,
+   "row": 9201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10577170,
+   "zero": 3832,
+   "s": 13998.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9300000,
+   "row": 9301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10692138,
+   "zero": 3872,
+   "s": 14169.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9400000,
+   "row": 9401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10807110,
+   "zero": 3912,
+   "s": 14353.9,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9500000,
+   "row": 9501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 10922070,
+   "zero": 3952,
+   "s": 14513.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9600000,
+   "row": 9601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11037026,
+   "zero": 4004,
+   "s": 14667.0,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9700000,
+   "row": 9701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11151999,
+   "zero": 4040,
+   "s": 14812.4,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9800000,
+   "row": 9801620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11266968,
+   "zero": 4080,
+   "s": 14972.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 9900000,
+   "row": 9901620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11381934,
+   "zero": 4120,
+   "s": 15125.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10000000,
+   "row": 10001620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11496902,
+   "zero": 4160,
+   "s": 15275.7,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10100000,
+   "row": 10101620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11611870,
+   "zero": 4200,
+   "s": 15427.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10200000,
+   "row": 10201620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11726834,
+   "zero": 4240,
+   "s": 15582.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10300000,
+   "row": 10301620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11841802,
+   "zero": 4280,
+   "s": 15727.7,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10400000,
+   "row": 10401620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 11956759,
+   "zero": 4332,
+   "s": 15878.6,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10500000,
+   "row": 10501620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 12071728,
+   "zero": 4372,
+   "s": 16042.5,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10600000,
+   "row": 10601620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 12186690,
+   "zero": 4416,
+   "s": 16194.3,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10700000,
+   "row": 10701620,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 12301658,
+   "zero": 4456,
+   "s": 16334.8,
+   "rss_mb": 1170
+  },
+  {
+   "tokens": 10749621,
+   "row": 10751241,
+   "cache": 1022,
+   "per_role": {
+    "marker": 1,
+    "gather_byte": 28,
+    "gather_flag": 3,
+    "prog_byte": 6,
+    "prog_op": 1,
+    "fetch": 198,
+    "memory": 784,
+    "emit": 1
+   },
+   "live_words": 196,
+   "dominated": 12358702,
+   "zero": 4472,
+   "s": 16405.3,
+   "rss_mb": 1170
+  }
+ ],
+ "checked_tokens": 10749621,
+ "exact": true,
+ "first_bad": null,
+ "partial": false,
+ "decode_s": 16405.2556078434,
+ "forwards": 10751241,
+ "final_row": 10751241,
+ "ms_per_token": 1.5261240943367778,
+ "max_cache": 1050,
+ "max_live_words": 203,
+ "loadavg": [
+  90.36181640625,
+  87.47216796875,
+  87.9404296875
+ ]
+}

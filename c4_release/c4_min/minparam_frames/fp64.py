@@ -60,14 +60,20 @@ def signed_divmod_default(signed_divmod=None) -> bool:
     return SIGNED_DEFAULT if signed_divmod is None else bool(signed_divmod)
 
 
-def build(verbose=False, io=None, signed_divmod=None) -> Spec:
+def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None) -> Spec:
     """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
     signed_divmod: DIV/MOD are c4.c's signed truncating division (docs/SIGNED_DIVMOD.md)
-    instead of the unsigned floor; default from LLMVM_SIGNED_DIVMOD=1 (else unsigned)."""
+    instead of the unsigned floor; default from LLMVM_SIGNED_DIVMOD=1 (else unsigned).
+    unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
+    cam_dcap overrides the memory-head distance cap (test builds only)."""
     sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float64, C.VOCAB_IO if io else C.VOCAB, ROUND_C64)
     c = Cells(s)
     H = F.HEADS64
+    if unbounded:
+        H = F.unbounded(H, "fp64")
+        if cam_dcap:
+            H["cam_dcap"] = int(cam_dcap)
     F.build_frame_front(c, H, io)
     st = True
     # ------------------------------------------------ previous-frame words --

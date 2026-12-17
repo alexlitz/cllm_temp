@@ -1,0 +1,70 @@
+[
+ {
+  "case": "honest",
+  "stopped": {
+   "window": 98,
+   "piece": 0,
+   "why": "halted_verified"
+  },
+  "accepted": 17744,
+  "expected_check": "halted_verified",
+  "pass_": true
+ },
+ {
+  "case": "A1_register_lie",
+  "stopped": {
+   "window": 3,
+   "piece": 0,
+   "why": "C1_step_regs",
+   "at": 17
+  },
+  "accepted": 401,
+  "expected_check": "C1_step_regs",
+  "pass_": true
+ },
+ {
+  "case": "A2_tail_checkpoint_memory_lie",
+  "stopped": {
+   "window": 2,
+   "piece": 0,
+   "why": "C3_seam_mem",
+   "at": 192
+  },
+  "accepted": 384,
+  "expected_check": "C3_seam_mem",
+  "pass_": true
+ },
+ {
+  "case": "A3_memory_lie_at_io",
+  "stopped": {
+   "window": 5,
+   "piece": 0,
+   "why": "C3_end_memory_at_io"
+  },
+  "accepted": 900,
+  "expected_check": "C3_end_memory_at_io",
+  "pass_": true
+ },
+ {
+  "case": "A4_wrong_start_checkpoint",
+  "stopped": {
+   "window": 4,
+   "piece": 0,
+   "why": "C0prime_start_state"
+  },
+  "accepted": 576,
+  "expected_check": "C0prime_start_state",
+  "pass_": true
+ },
+ {
+  "case": "A5_false_halt",
+  "stopped": {
+   "window": 2,
+   "piece": 0,
+   "why": "C5_halt"
+  },
+  "accepted": 192,
+  "expected_check": "C5_halt",
+  "pass_": true
+ }
+]

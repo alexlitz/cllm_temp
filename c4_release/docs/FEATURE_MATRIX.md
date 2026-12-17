@@ -1,4 +1,4 @@
-# llmvm feature matrix: canonical models (refreshed 2026-11-25)
+# llmvm feature matrix: canonical models (refreshed 2026-11-25; partial refresh 2026-12-05)
 
 *\[draft — AI-written, pending review\]*
 
@@ -8,6 +8,17 @@ committed doc, commit or queue verdict it comes from (`~/c4_runs/proof_queue/don
 numbers. *Derived* means arithmetic on measured numbers. "Spec" means speculate-and-verify:
 a draft proposes, the model or machine checks every accepted token or step. Per-claim test and
 proof status: `STATUS_MAP_2026_11_25.md`. One-page summary: `STATE_OF_LLMVM_2026_11_25.md`.
+
+**2026-12-05 integration refresh** *\[draft — AI-written, pending review\]*: rows marked † were rewritten from the
+proposed text in `SPEC_05B_EVERYWHERE.md` §9, `TRAIN_FOLLOWUPS.md` §4, `REBUILD_05B_ORDER_GAPS.md`
+§7, `SELFHOST_LEVELS.md` §8, `SELFHOST_05B_LEVELS.md` §6, `REBUILD_05B_V5_UNBOUNDED.md` §8 + §10–11,
+`FRAMES_UNBOUNDED_EVICTION.md` §8 and `SIGNED_DIVMOD.md` §8 (counts and caveats as those docs state
+them). Cells without † still read as of 2026-11-25; several of their IN PROGRESS branches have since
+merged (35-byte frames, 0.5B I/O, emulation, v3/v4) and their cells are not yet rewritten.
+**Hash caveat (found at integration):** at the current `minflop-canonical` tip, `build(version=5)`
+produces state-dict sha `ffb84d96…`, not the v5c `b64acf40…` the v5 gates and proofs ran on; the
+change came with commit `e92c3261` (v5f anchor move + anchor flag lane), whose parent still builds
+`b64acf40`. v2 / v3 / v4 / v4+signed / v4+`mul` reproduce.
 
 Release rules (2026-11-19): **full c4 ISA**, **self-host**, **self-emulate**, the **35-byte-token
 step frame**, and **fit a named standard LLM host** (novel configs allowed). Cells that do not
@@ -27,23 +38,29 @@ meet a rule yet say so.
 | Step format | **35 byte tokens per step**, one stock forward per token | one machine step per instruction. 35-byte-frame cell builds: IN PROGRESS [^frames] | same as fp64 |
 | Program input | prompt tokens; after that only the model's own tokens | host loader, or the compiler as system prompt | host loader |
 | Vanilla `transformers` | yes: real config, `input_ids` only, literal generate loop [^v2] | the 0.5B engine retargeted as a carrier: 86/88 [^van] | same carrier: 86/88 [^van] |
-| Whole ISA | yes, except I/O. Opt-in I/O build IN PROGRESS [^io05] | yes. DIV/MOD unsigned [^sdiv] | yes. DIV/MOD unsigned [^sdiv] |
-| DIV/MOD | radix-16 inside the frame. v2: 464/464 former failures, 5,200/5,200 fresh, edge set 20,402/20,402 [^v2] [^div05] | log-sink divide; DIV64 PROVEN for all v, d [^p64] | long division; U-DIV32 PROVEN [^p32] |
+| Whole ISA † | yes, except I/O. Opt-in I/O build IN PROGRESS [^io05]. Speculation path run: see SPEC_05B_EVERYWHERE §4 | yes. **DIV/MOD signed (C) in v3** (prepared, not uploaded) [^sdiv] | yes. **DIV/MOD signed in v2** (prepared) [^sdiv] |
+| DIV/MOD † | radix-16 inside the frame. v2: 464/464 former failures, 5,200/5,200 fresh, edge set 20,402/20,402 [^v2] [^div05]. **Signed DIV/MOD opt-in** `build(version=4, signed_divmod=True)` (`c92176ac`), sign cells PROVEN exhaustively on the weights; gates in `SIGNED_DIVMOD.md` §7 [^sdiv]. Order-certification fix over v4 (opt-in): `build(version=4, fixes=('mul',))`, sha a7339143, makes every MUL accumulator exact in every fp32 summation order, including FMA — PROVEN for all 32-bit operands on the real weights; the memory-CAM latest-wins read (`chained`) is not certifiable on v4's spline-compensated phases [^og] | log-sink divide; DIV64 PROVEN for all v, d [^p64] | long division; U-DIV32 PROVEN [^p32] |
 | Corpus, full 1,096 | **1,096/1,096**, every token (v1, package loop) [^c05]. v2: 1,082/1,088 uncompacted, rest with compaction [^v2] | **1,096/1,096**, per-step 84,908/84,908 (v1). v2: per-step 1,096/1,096 [^c64] | **1,096/1,096**, per-step 84,908/84,908 [^c64] |
 | Context and memory reach | 32,768-token window. Live reads older than ~12K tokens fail (design limit, bracketed [11,956, 12,070]). Compaction beyond that [^age] | unbounded write log | same as fp64 |
-| Self-host | IN PROGRESS: one-liner and if/else compiled on the machine exactly, with opt-in v2-reach weights and host code paging [^sh05] | **yes**: 20.93M-step chain; one-liner, if/else and loop bytecode equal the host's [^sh64] | **yes**: one-liner, if/else and loop equal the host's [^sh64] |
-| Emulation A: own-forward | not built (branch has code, no results) [^emu05] | **7/7 gates**; emulator ≡ machine PROVEN (Z3, 29 ops) [^of] | **7/7 gates** (loopsum and divide ran on the pre-fix generator) [^of] |
-| Emulation B: depth 2 | not built | **yes**: 14,716 steps [^d23] | **yes**: loop + 5 ALU programs [^d23] |
+| Unbounded positions / bounded KV † | **v5 candidate** (opt-in, `build(version=5)`, sha `b64acf40…` — see the hash caveat above): phases read from RoPE through 32 anchor tokens; no 1/N head, no splines, no memory recency. Cache constant in the run length (~1,300 rows at 1M tokens vs 577M floats plain). Gates (every token, no compaction): 1,096/1,096; 1.0M-token runs; 10M-token runs 2/2 exact; DIV/MOD 464, 5,200, edge 20,402/20,402; stock HF loop to 14M. Proofs: readout residual ≤ 2.75e-4 for every position < 2^24 (EXH); memory reads win by ≥ 13k nats given the eviction invariant; FIXED selector bank proven < 12.9M. **v5h** (`04b4999c`, selector (2, ½, 1, 2) + signed DIV/MOD + neural I/O): bank PROVEN for every N < 2^24, jump 16.7M 182/182. Protocol changes: a 33-token prompt header; eviction required [^v5] | frame builds `build(unbounded=True)`: positions enter only as row mod 2^22 and integer ALiBi distances; memory heads cap the distance. Token-exact on 10.7M-token runs and at start rows 2^31, 2^40. Bounded builds: memory age horizon 1.7·10^10 rows [^fub] | same, fp32: exact on a 10.7M-token run from row 12.78M to 23.5M (past the old 2^24 ceiling). Bounded build: exact below 2^24 positions; memory age horizon 3.4·10^7 rows [^fub] |
+| Self-host L1: compiles a program † | one-liner compiled with the **original READ/PRTF compiler through the neural I/O build** (v3 + I/O wrapper, opt-in): 929,741 tokens exact, listing equal to the host compiler's, exit 42. if/else and loop compile exactly with the memory-I/O variant (v2-reach); with the original compiler and paging their live set exceeds the 32,768-position window [^sh05l]. **v5h (no paging, no compaction, eviction + spec): one-liner and if/else exact** (929,741 / 3,533,706 tokens, listing == host) [^v5] | **yes**, runtime and frame network [^shl1] | **yes**, runtime and frame network [^shl1] |
+| Self-host L2: compiles the compiler (fixed point) † | does not fit (v3): 36,951 input rows > N_MAX 1,024; one store frame per live word [^sh05l] | **yes** (runtime): 22.46M steps, output == host == seed [^shl2]; frames: not finished (run killed by reboot at 210M tokens, all exact) | **yes** (runtime) [^shl2]; frames: no — past the 2^24-position limit [^shl2] |
+| Self-host L3: machine-made compiler bootstraps † | blocked by L2 | **yes** (runtime): compiles programs; compiles itself, C2 == C1 [^shl3] | L3a **yes** (runtime) [^shl3]; L3b not finished (run killed by reboot) |
+| Self-host L4: no host compiler after the seed † | blocked by L2 | **yes** (runtime); host still loads/links bytecode [^shl3] | not finished (needs L3b; run killed by reboot) |
+| Self-simulation L5a / L5b † | L5a PASS depth 1: 5-step target (v2), 7-step target `addsi` (v3, 2,603,511 tokens exact, output == the real 0.5B's stream), 22-step `cnt5` (v3, 9,872,451 tokens exact); L5b does not fit: ≥ 3,507 live words for a 1-step target, ≤ 936 possible [^sh05l] | L5a **yes** (runtime, depth 1); L5b no [^shl5] | L5a **yes** (runtime, depth 1); L5b no [^shl5] |
+| Emulation A: own-forward † | mechanism-form own-step (L5a) PASS: see the L5a row. v3+v4b under spec, GPU: A own-step pshli PASS (1,571,571 tokens, 3,130 s) [^spec05b] | **7/7 gates**; emulator ≡ machine PROVEN (Z3, 29 ops) [^of] | **7/7 gates** (loopsum and divide ran on the pre-fix generator) [^of] |
+| Emulation B: depth 2 † | v3+v4b under spec, GPU: B depth 2 6/6 (942,766 tokens); B div 78 s vs 2,200 s for the plain paged loop [^spec05b] | **yes**: 14,716 steps [^d23] | **yes**: loop + 5 ALU programs [^d23] |
 | Emulation C: depth 3 | not built | **yes**: exit 15, 1,437,850 steps [^d23] | **yes** under spec: exit 15, 1,437,850 steps [^d23] |
 | Emulation D: host-embed | IN PROGRESS (code only) [^emu05] | no runnable carrier fits the named hosts. The carrier ran 14/14 inside Qwen2.5-0.5B, but the host's own outputs were destroyed [^embed] | same as fp64 |
-| SGD-stable | **no**: about 10 one-ulp weight moves break it (v1). v2 also fails; a bounded-decode variant is IN PROGRESS [^sgd05] | research construction: 1,096/1,096, recovers from σ=1e-3. Not the shipped cells [^sgd] | IN PROGRESS: same construction, 1,096/1,096 [^sgd] |
+| SGD-stable † | **v4 measured, not stable on DIV/MOD.** The v4 order-free divide does not widen the basin. On divmod34 it holds about 10 one-ulp weights, the same as v2. One ulp on the divide's 50K weights gives 12/34 and 7/34, while one ulp on the other 203K FFN weights gives 34/34. AdamW recovery diverges at relative lr 1e-5 and 1e-6. bounded_decode + v4 (`edfd9839`) keeps σ = 1e-5 on the non-divide programs, and one ulp on every weight still passes 28/28 of them. An attractor needs a re-quantizing divide [^tfu] | research construction: 1,096/1,096, recovers from σ=1e-3. Not the shipped cells [^sgd] | IN PROGRESS: same construction, 1,096/1,096 [^sgd] |
+| Trained from random weights † | **not reached.** End to end: 0/77 (rung 2). Unit by unit inside the v4 sparsity: 11,611 of 24,352 constrained FFN units reach bit-exact on their observed domain, but no layer reaches 100 %. Attention v/o is exact in 7 of 8 groups and q/k in 0 of 8. Composed: 0/62. With the canonical weights kept for the non-exact units: 55/62 and corpus-88 87/88. The v4 divide proofs REFUTE the trained divide units [^tfu] | yes, with the routing sparsity given (`TRAIN_BYTEEXACT_FROM_RANDOM.md`) | **yes, with the routing sparsity given (2 seeds)**: trained from random and snapped to fp32; 1096/1096 corpus programs and 84,908/84,908 steps equal to the shipped machine; 18/18 unit lemmas PROVEN on the trained weights (`tfu-fp32-masked-seed{0,1}-unit-*`); held-out 20,000/20,000 steps per seed (BATTERY); composed-step Z3 theorem not re-run; dense routing diverged [^tfu] |
 | Doom | not reachable with the current memory representation (stops at 1,048 exact steps) [^sh05] | **boot→HALT, 97.55M steps in one process**, every step verified (fixed verifier). **E1M1, 12/12 frames**: re-run under the fixed verifier pending [^doom64] | IN PROGRESS: boot→HALT and E1M1 12/12 under spec [^doom32] |
 | Browser demo | not built [^web] | `/doom/canonical/`: a JS port of the fp64 step verifies Doom; E1M1 12/12 and title HALT [^web] | not built |
 | Proofs | v2: 145 PROVEN / 0 REFUTED. Per-trace order invariance PROVEN 11/11 (conditional, [^cif]). **Divide not order-invariant: REFUTED** [^p05] | composed step PROVEN for 524,285 steps (v1); **no step bound on v2** [^p64] | composed step PROVEN for every number of steps [^p32] |
 | Fits inside | is the exact Qwen2.5-0.5B config | static census fit ProtGPT3-MSA (21M). The runnable carrier does not fit [^fit] | static fit APT3-275M. Carrier: same as fp64 [^fit] |
-| Throughput, plain loop | GPU B=1: 19.3–25.0 tok/s (0.55–0.71 steps/s). CPU: 3.0 tok/s (v1) [^tp05] | 793–810 steps/s (CPU, 1 thread, idle host) [^bench] | 43.1–44.5 steps/s [^bench] |
-| Throughput, fast paths (same weights) | lean runner, CPU: 70 tok/s. GPU graph: 170 tok/s. **Spec: 968 tok/s B=1; 6,569 tok/s (188 steps/s) at 64 lanes** (v1) [^tp05] | **sound pipelined spec, GPU: median 381K–511K accepted steps/s** [^spec] | 315K–406K accepted steps/s [^spec] |
-| Self-host speed | IN PROGRESS: one-liner 1,627 s (9.55 steps/s, GPU) [^sh05] | plain: 19,815 steps in 59 s. Spec, CPU: 7.3K–11.0K steps/s [^shspeed] | plain: 463 s. Spec, CPU: 2.0K–2.6K steps/s [^shspeed] |
+| Throughput, plain loop † | GPU B=1: package run_ar 18.6–22.8 tok/s, lean one-token 30.8–31.6 tok/s (v2, v3, v3+v4b, 5,183 tokens). CPU 1 thread: lean 38–41 tok/s on 8 corpus88 programs. Contended machine [^tp05] | 793–810 steps/s (CPU, 1 thread, idle host) [^bench] | 43.1–44.5 steps/s [^bench] |
+| Throughput, fast paths (same weights) † | lean CUDA graph B=1: 283–318 tok/s. **Spec: 515–1,096 tok/s B=1** (== package run_ar 3/3 on each weight set); **3,893–7,939 tok/s over the 1,053 corpus programs ≤ 9,000 tokens at 64 lanes, no rowblock** (1,053/1,053 on v2, v3, v3+v4b); CPU 1 thread 120–144 tok/s (3.1–3.8× lean, 8/8 identical) [^tp05] | **sound pipelined spec, GPU: median 381K–511K accepted steps/s** [^spec] | 315K–406K accepted steps/s [^spec] |
+| Self-host speed † | v3+v4b, spec, GPU: compile one-liner 758 s (v3: 1,091 s), if/else 6,928 s (v2-reach: 1,627 / 13,186 s); bytecode == host, exits correct. Over the first 1,500 frames the plain paged loop takes 1,584 s, spec 35 s (45×; v3 52×). Whole compiles are 80–91 % rebuild prefill, which speculation does not reduce. v2 cannot run the compile (age limit) [^spec05b] | plain: 19,815 steps in 59 s. Spec, CPU: 7.3K–11.0K steps/s [^shspeed]. L2 under the windowed sound verifier: 22,455,206 steps in 15,989 s (1,404 steps/s, 4 × 2 threads) [^shl2] | plain: 463 s. Spec, CPU: 2.0K–2.6K steps/s [^shspeed]. L2: 24,783 s (906 steps/s) [^shl2] |
 | Doom speed | n/a | boot→HALT: 1,150 s (4 workers), 1,885 s on the fixed-verifier re-run. E1M1: 129.6K steps/s, ≈280 s per frame (*derived*) [^doom64] | IN PROGRESS: E1M1 89.9K steps/s [^doom32] |
 | Step anatomy | 35 tokens per step. Stock KV cache 24 KiB per token (*derived* from the config). The lean runner caches only non-zero K/V (511 floats per position) [^kv] | no token stream | same as fp64 |
 
@@ -52,14 +69,14 @@ meet a rule yet say so.
 | technique | 0.5B | fp64 | fp32 |
 |---|---|---|---|
 | Incremental decode | KV loop. Lean runner: a preallocated cache of the non-zero K/V only [^fast] | n/a | n/a |
-| KV eviction | **exact** (dropped entries have fp32 weight 0; PROVEN). About 10× smaller cache at 31K positions, about 2× tok/s; 1,082/1,088 [^kv] | n/a | n/a |
+| KV eviction † | **exact** (dropped entries have fp32 weight 0; PROVEN). About 10× smaller cache at 31K positions, about 2× tok/s; 1,082/1,088 [^kv]. Composes with speculation (spec_evict_qwen05b): corpus88 88/88 and loop_sum:37 token-identical to the plain evicting loop on v2 and v3, same evictions and drops; 2.0–3.0× its tok/s on CPU; adversarial 24/24; the age70 mutant is still caught [^spec05b] | frame builds: proven-exact eviction (dominance + zero words; `check_unbounded` U4/U5, PROVEN). The cache is bounded by 40 + program length + memory heads × live words, independent of run length; 1096/1096 with eviction on (2,819,436 tokens per build); full cache vs eviction residuals bit-identical on 88/88 [^fub] | same as fp64 [^fub] |
 | Memory reads | attention over emitted MEM rows. No host lookup | exact sorted/dict lookup. Latest-wins comes from the cell's code [^mem] | same as fp64 [^mem] |
 | Sparse kernels | lean runner skips exact zeros (PROVEN on v2). 23× over plain on CPU [^fast] | n/a | n/a |
 | Lane batching | 1,053/1,053 at 16 lanes × 8 processes, 425 tok/s [^fast] | `step()` lock-step is a negative result (496→81 steps/s); tier-2 lanes PROVEN [^spec] | same (43→20) |
-| Draft → verify | greedy chunked verify. Equality with the plain loop is measured (88/88, 96/96 adversarial). GPU needs `--rowblock` (v1) [^tp05] | sound C0–C7 rule is the default. Pipelined verifier PROVEN (Lean) [^spec] | same as fp64 [^spec] |
+| Draft → verify † | greedy chunked verify on every 0.5B workload: corpus lanes, compaction, I/O builds (gate + 1,096 corpus with I/O), paged self-host and emulation, KV eviction. Equality with plain decoding measured on every row that ran both (3/3 vs package run_ar on GPU per weight set; 96/96 adversarial vs lean and package per weight set; I/O-protocol wrong drafts 33/33 per I/O build). **`--rowblock` no longer needed on GPU** (v2, v3, v3+v4b: 1,053/1,053 and the DIV/MOD shape sweep 64/64 without it; v1 fails the same sweep 61/64) [^tp05] | sound C0–C7 rule is the default. Pipelined verifier PROVEN (Lean) [^spec] | same as fp64 [^spec] |
 | CUDA graphs | 170 tok/s at B=1 vs 25.0 plain [^fast] | in the spec rows above | same |
 | `torch.compile` | no gain [^fast] | not used | not used |
-| Long runs | compaction by frame selection: 8/8 programs beyond the window; a 100,066-token run exact [^fast] | Doom in one process (row above) | IN PROGRESS |
+| Long runs † | compaction by frame selection: 8/8 programs beyond the window; a 100,066-token run exact [^fast]. Under spec on the GPU host engine: 8/8 beyond the window in 1,511–2,776 s (longest 292,916 tokens in 865 s, v2) [^spec05b] | Doom in one process (row above) | IN PROGRESS |
 | fp16 / bf16 | **unsound** (0/11, 4/11) [^fast] | n/a | n/a |
 | Model-change folds | none; a fold would add opcodes, which the release rule forbids | none | none |
 
@@ -96,8 +113,15 @@ the retired Qwen2 Doom model, the nibble VM, and the 1096 compiler-DSL model.
     `hello`, `echo` and `tool_hello` pass. The 1,096 corpus with I/O was 960/960 at last
     report, still running. PROVEN: `io05b-p1-*`, `io05b-p2-putc-route-neural-c188dc7f`,
     `io05b-p3-token-decode-*`. GPU gates are queued.
-[^sdiv]: `DOOM_INDEFINITE_AND_SITE.md` §1.2: the package reference defines unsigned DIV/MOD.
-    Doom's signed divide runs as a driver-side translated helper.
+[^sdiv]: † `SIGNED_DIVMOD.md`: fp64 v3 = sign cells around the unchanged log-sink divider;
+    cells PROVEN exhaustively, unsigned core = DIV64; corpus 1,096/1,096; Doom title boot→HALT and
+    E1M1 12/12 frames without the signed-divide bridge (sound speculation). fp32 v2 and the frame
+    builds: proofs and gates as listed in `SIGNED_DIVMOD.md` §3, §4, §7 (several were queued at
+    that doc's snapshot). Doom rows: driver-side ABI translation, byte shim, I/O services; the
+    signed-divide bridge is not needed on v3. Earlier text: `DOOM_INDEFINITE_AND_SITE.md` §1.2 (the
+    v1/v2 package reference defines unsigned DIV/MOD; Doom's signed divide ran as a driver-side
+    helper). Integration check 2026-12-05 (CPU): frame builds with `signed_divmod=True` reproduce
+    fingerprints `dee00d9b` (fp64) / `997d312c` (fp32); corpus 1,096 shard 0/16 69/69 on each.
 [^div05]: The edge set is from 967356b8 (0.5B divide operand battery).
 [^c05]: 11-24 96be2f83: 1,065 plain + 31 with compaction, on v1 5bccf8bb, through the
     package's literal generate loop (`analysis/corpus1096_05b/`). Spec run d661771e: 1,082
@@ -187,7 +211,10 @@ the retired Qwen2 Doom model, the nibble VM, and the 1096 compiler-DSL model.
     machine is still battery only (84,908 steps).
 [^fit]: `CANONICAL_MODELS.md` zoo fits (11-18, static) and `ZOO_HOST_EMBED_VALIDATION.md`. The
     runnable carrier needs 894 dims, 24 L, 4,102 FFN units and 14 heads.
-[^tp05]: `SPECULATION_ALL_MODELS.md` §1–2 (v1 5bccf8bb): package plain 19.3 tok/s on GPU B=1;
+[^tp05]: † `SPEC_05B_EVERYWHERE.md` §2, §3, §8 (v2 8306321d, v3 e7aad237, v3+v4b 3528187f;
+    2026-11-25, contended GPUs, rates vary ~2× run to run). The v1 numbers (SPECULATION_ALL_MODELS
+    §1) are superseded for the 0.5B column. Superseded v1 text, for provenance:
+    `SPECULATION_ALL_MODELS.md` §1–2 (v1 5bccf8bb): package plain 19.3 tok/s on GPU B=1;
     spec 968 tok/s at B=1; 6,569 tok/s over 1,053 programs at 64 lanes with `--rowblock 140`
     (without it, 189/1,053 GEMM-shape DIV/MOD flips on v1). `CANONICAL_FASTPATHS.md` §2: plain
     25.0 tok/s GPU, 3.0 CPU. All on a contended machine; not re-gated on v2
@@ -248,3 +275,54 @@ the 128/128 combined gate, the 79/79 history gate, the 61/61 standalone divider,
 Newton divide unit's 260,000/260,000 battery (not the divide the canonical model uses). The
 reduced-vocabulary vanilla carrier (25/25 per dtype) is in `VANILLA_MINPARAM_QWEN2.md`. The
 earlier cell texts (11-21 to 11-24) are in this file's git history.
+
+## Footnotes added 2026-12-05 † *\[draft — AI-written, pending review\]*
+
+[^og]: `REBUILD_05B_ORDER_GAPS.md` §1–5 (merged 2026-12-05). `ogmul-mul-order-free` and
+    `ogmul-npz-provenance` PROVEN. The certified interval forward gains three sound lemmas (UNI,
+    CLR, HULL); `mul_wrap`, `mul_0`, `div_1` and `if_var_0` (except one memory read) now certify.
+    The memory-CAM latest-wins read (`chained`, the STK reads of the function programs): the
+    summation-order freedom of the L9 spline alone moves a key score by about ±250 nats, against
+    about 100 nats of recency at gap 105; closing it needs v5's exact phase codes or eviction.
+    Gates on a7339143: 464/464, 5,200/5,200, edge 20,402/20,402, corpus88 88/88, I/O 5/5 + 5/5 +
+    2/2, literal-loop set 12/12, corpus 1,096 lean 1,053/1,053 + 35/35, self-host one-liner exact.
+    `memkey` stays a research opt-in. Integration (2026-12-05): `build(version=4, fixes=('mul',))`
+    re-built on the merged builder, sha a7339143 reproduces.
+[^v5]: `REBUILD_05B_V5_UNBOUNDED.md` §1–8 (v5c `b64acf40`), §10 (v5h `04b4999c`), §11 (v5i
+    `b5c793ba`: mid-run input without re-prefill; asm 5/5 incl. the READ request, C stdin 6/6 incl.
+    `interactive`, argv 1/1; no separate proof for the L0 g0 veto). Selector bank on v5c PROVEN
+    N < 12,582,912 (`05b-v5-selbank-00..11of16`), REFUTED from 12,917,856; v5h
+    `05b-v5hio-selbank-*` PROVEN 16/16, readouts 8/8, memcam PROVEN. Self-host on v5f+io / v5h:
+    §10.6, §11.1. Rebasing past 2^24 is measured but needs an owner ruling (host-side RoPE
+    application). Eviction invariant: runtime monitor, not machine-checked. Still open (§11.4): the
+    1,024-row input limit; Doom (tool mode on v5 not wired). The v5i C print set and the 2-block
+    self-host row are unfilled in the source doc. See the hash caveat at the top.
+[^fub]: `FRAMES_UNBOUNDED_EVICTION.md` (merged 2026-12-05): fingerprints fp64 `a0edd29c`, fp32
+    `514959f5` (+ I/O builds); U1–U5 PROVEN 6/6 (`fub-*-unbounded-check`); 1,096 corpus with
+    eviction 1096/1096 per build; 88/88 at start rows 2^24−3,000, 2^31+5, 2^40+7; long runs 3/3
+    exact (10,749,621 tokens each); mutants caught; speculation + eviction 8/8 == plain per build.
+    Doom on frames: blocked by the frame codec (16-bit instruction index, missing opcodes), not the
+    cache. Integration check 2026-12-05 (CPU): all 14 frame fingerprints reproduce on the merged
+    code; corpus 1,096 shard 1/16 unbounded + eviction 69/69 per build; fp64 `check_unbounded` PROVEN.
+[^shl1]: `SELFHOST_LEVELS.md` §2: one-liner / if-else / loop; code **and data** equal to
+    compiler32 (source fed without the NUL byte, §4.1); runtime under the sound windowed
+    verifier, frames under sound chunked verify with on-the-fly token comparison.
+[^shl2]: `SELFHOST_LEVELS.md` §2, §3.1. Every step verified under the sound rule (4 chained
+    segments). The plain package OOMs on the 38 KB stdin read (§4.2). The earlier "20.93M-step
+    chain" (TRANSPILER_M5) used a research verify cell with draft-injected memory reads (§4).
+    fp64 frames L2: every token exact through 210,000,000 tokens (6,000,000 steps) when the run was
+    killed by the ~2026-11-26 reboot; fp32 frames L2 fails at the 2^24-position limit by design.
+[^shl3]: C1 parsed from the machine's own stdout; C1 compiles the 3 programs, and C1 compiles
+    its own source (22.46M steps) to C2 == C1; C2 compiles the 3 programs. Host roles: stdlib
+    text append, loader (imm decode, syscall argc fold, slot scaling, start stub, relocation),
+    listing parse, I/O boundary. Frames: not possible without the host linker. fp32 L3b: 4 of 5
+    segments verified, the last killed by the reboot at 4,512,200 accepted steps; no C2.
+[^shl5]: `SELFHOST_LEVELS.md` §6: own-forward emulator = L5a (mechanism, integer). L5b needs
+    soft-float plus a named library's `exp` (torch and numpy disagree on 110 / 7,884 of 20,000
+    arguments in fp64 / fp32); not built.
+[^sh05l]: `SELFHOST_05B_LEVELS.md` §0–§6 (v3 e7aad237, v3+io cffb9405) and the 0.5B column of
+    `SELFHOST_LEVELS.md`. Host assists: code paging, frame-selection compaction, input section in
+    the prompt, READ requests answered with the next stdin block, listing parse, loader, sound
+    speculation. Memory-I/O variant: `SELFHOST_05B.md` §5 (v2-reach `a822f1a4`).
+[^spec05b]: `SPEC_05B_EVERYWHERE.md` §5, §6, §8 (v2, v3, v3+v4b; contended GPUs).
+[^tfu]: `TRAIN_FOLLOWUPS.md` §1–3 (v4 SGD basin; 0.5B unit-wise from random; fp32 rung 1).

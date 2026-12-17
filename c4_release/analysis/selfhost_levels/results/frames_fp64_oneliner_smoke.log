@@ -1,0 +1,4 @@
+{"tokens": 200480, "steps": 5728, "s": 13.8, "tok_per_s": 14490, "bad": null, "cache_rows": 24507, "pruned": 351292}
+{"tokens": 400960, "steps": 11456, "s": 23.8, "tok_per_s": 16872, "bad": null, "cache_rows": 32619, "pruned": 642556}
+{"tokens": 600320, "steps": 17152, "s": 33.5, "tok_per_s": 17937, "bad": null, "cache_rows": 38587, "pruned": 934588}
+{"tokens": 800800, "steps": 22880, "s": 43.2, "tok_per_s": 18516, "bad": null, "cache_rows": 42603, "pruned": 1246652}

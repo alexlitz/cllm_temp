@@ -90,6 +90,14 @@ DEFAULT_VERSION = int(_os.environ.get('LLMVM_05B_VERSION', '2'))
 #          byte-2 scalar copy/decoder is gone).
 # LLMVM_05B_DIVIDE=v4b switches the default for tools that call build() with no argument.
 DEFAULT_DIVIDE = _os.environ.get("LLMVM_05B_DIVIDE", "v2")
+# Order-certification fixes (opt-in over version 4, docs/REBUILD_05B_ORDER_GAPS.md,
+# c4_min/autonomous_qwen05b_order_fixes.py): a comma list of
+#   'mul'    = exact MUL (predicate enable, conjunction products, integer-offset digit banks);
+#   'memkey' = exact memory-CAM key address phases (L0 MSEL[6..9,30..33], L3 G_MEME, L6 KCARRY,
+#              L7 ADRB units re-expressed as conjunction predicates at the exact step gain).
+# LLMVM_05B_FIXES switches the default for tools that call build() with no argument.
+ORDER_FIXES = ("mul", "memkey")
+DEFAULT_FIXES = tuple(f for f in _os.environ.get("LLMVM_05B_FIXES", "").split(",") if f)
 
 
 # Signed DIV/MOD (opt-in, docs/SIGNED_DIVMOD.md): build(version=4, signed_divmod=True) = v4 with
@@ -99,10 +107,13 @@ DEFAULT_SIGNED = _os.environ.get("LLMVM_SIGNED_DIVMOD", "0") == "1"
 
 
 def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, divide=None,
-          signed_divmod=None):
+          signed_divmod=None, fixes=None):
     assert version in (1, 2, 3, 4, 5), version
     signed_divmod = DEFAULT_SIGNED if signed_divmod is None else bool(signed_divmod)
     assert not signed_divmod or version >= 4, "signed DIV/MOD is an option of version 4+"
+    fixes = tuple(DEFAULT_FIXES if fixes is None else fixes)
+    assert all(f in ORDER_FIXES for f in fixes), fixes
+    assert not fixes or version >= 4, "the order-certification fixes are defined over version 4"
     if version >= 4:
         # v4 is defined as v3 + the v4b divide; any other divide on version 4 would be ambiguous.
         # v5 = v4 + the v5 fixes (same divide).
@@ -137,7 +148,16 @@ def build(device=None, verbose=False, phasecomp=True, version=DEFAULT_VERSION, d
         # 1/N phase on generated rows (fetch query + memory CAM), memory CAM without recency.
         from . import autonomous_qwen05b_v5_fixes as _FX5
         _FX5.apply_v5(vm, _DIVMOD)
+    # Order-certification fixes (docs/REBUILD_05B_ORDER_GAPS.md) are applied last; they were
+    # certified over version 4 (v4 / v4+fixes hashes are unaffected by this placement).
+    if "mul" in fixes:
+        from . import autonomous_qwen05b_order_fixes as _OF
+        _OF.apply_exact_mul(vm, _DIVMOD)
+    if "memkey" in fixes:
+        from . import autonomous_qwen05b_order_fixes as _OF
+        _OF.apply_exact_mem_key_phases(vm, _DIVMOD)
     vm.version = version
+    vm.fixes = fixes
     vm.step_gain = step_gain
     if device:
         vm.model.to(device)
