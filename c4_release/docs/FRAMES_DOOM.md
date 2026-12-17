@@ -19,9 +19,9 @@ nothing here changes the 0.5B codec.
 | | fp64 frames | fp32 frames |
 |---|---|---|
 | Doom variant build | `cc937c27` (3,192 stored / 6,303 unrolled weights, 22 layers, 56 heads) | `8b5d4fe1` (3,048 / 10,782, 111 layers, 56 heads) |
-| Doom title boot → HALT, every emitted token vs the reference | __FP64_RUN__ | __FP32_RUN__ |
-| proofs (queue) | __FP64_PROOFS__ | __FP32_PROOFS__ |
-| gates | __FP64_GATES__ | __FP32_GATES__ |
+| Doom title boot → HALT, every emitted token vs the reference | IN PROGRESS: 427,332,990 / 3,568,231,241 tokens (12.0%; 12,209,514 steps) exact, no mismatch, 18 requests served, at 2026-12-17 18:21 (§7) | IN PROGRESS: 469,625,310 / 3,568,231,241 tokens (13.2%; 13,417,866 steps) exact, no mismatch, 18 requests served, at 2026-12-17 18:21 (§7) |
+| proofs (queue) | heads, unbounded-check, recip-bound, embed-unembed-exh, stepcore-z3 (40 opcodes): **PROVEN 5/5** | heads, unbounded-check, embed-unembed-exh: **PROVEN 3/3**; step core: DIV/MOD first run INCONCLUSIVE (assembly query timeout), reruns `fdoom-fp32-stepcore-z3-{div,mod}-r2` and `-nodiv` queued (`PROOF_CLOSE_2026_12.md`) |
+| gates | all queue gates PASS (§5): I/O gate 1/1, batch_u 88/88, corpus 1,096/1,096, battery 1,334/1,334, rows 3×88/88, io05b sets 6/6 | all queue gates PASS (§5): same counts as fp64 |
 
 The reference stream for the title run (the frame protocol's reference VM on the translated
 program) is **101,949,464 steps = 3,568,231,241 tokens**; its stdout is byte-identical to the
@@ -167,12 +167,12 @@ corpora.
 
 | gate | fp64 | fp32 |
 |---|---|---|
-| Doom-ABI I/O program (open/read/lseek/fstat/close/printf/getchar/putchar, compiled with the Doom compiler): reference == native c4vm32 (stdout, exit), network every token == reference, residuals evict on/off equal (`doom_io_gate`) | local **1/1** (373,626 tokens, 41 requests, 321 input rows; residuals 385,860 rows equal) · queue __IOG64__ | queue __IOG32__ |
-| EvictBatchRunner == core.Runner per token, corpus88 (`batch_u_check`, 3 drafts, residuals) | local 8/8 sample · queue __BU64__ | local 3/3 sample · queue __BU32__ |
-| corpus 1,096, drafts honest + flip97 (`doom_corpus_gate`) | local shard 0/64: **18/18** · queue __C64__ | queue __C32__ |
-| operand battery incl. signed DIV/MOD corners | queue __BAT64__ | queue __BAT32__ |
-| corpus88 from rows 2^24−3,000 / 2^31+5 / 2^40+7 | queue __ROW64__ | local shard 0/16 at 2^40+7: **6/6** · queue __ROW32__ |
-| io05b tool sets asm + tool + argv (0.5B host loop with re-prefill, 9-token-entry prompts) | local asm **1/1** · queue __IOS64__ | queue __IOS32__ |
+| Doom-ABI I/O program (open/read/lseek/fstat/close/printf/getchar/putchar, compiled with the Doom compiler): reference == native c4vm32 (stdout, exit), network every token == reference, residuals evict on/off equal (`doom_io_gate`) | local **1/1** (373,626 tokens, 41 requests, 321 input rows; residuals 385,860 rows equal) · queue `fdoom-fp64-io-gate-r2` **PASS 1/1** (r1 KILLED_MEMORY) | queue `fdoom-fp32-io-gate-r2` **PASS 1/1** (r1 KILLED_MEMORY) |
+| EvictBatchRunner == core.Runner per token, corpus88 (`batch_u_check`, 3 drafts, residuals) | local 8/8 sample · queue `fdoom-fp64-batchu-c88-{0..3}of4` **PASS 88/88** (honest, flip97, empty drafts; residuals bit-identical) | local 3/3 sample · queue `fdoom-fp32-batchu-c88-{0..3}of4` **PASS 88/88** (same) |
+| corpus 1,096, drafts honest + flip97 (`doom_corpus_gate`) | local shard 0/64: **18/18** · queue `fdoom-fp64-c1096-{0..3}of4` **PASS 1,096/1,096** (2,819,436 tokens) | queue `fdoom-fp32-c1096-{0..3}of4` **PASS 1,096/1,096** (2,819,436 tokens) |
+| operand battery incl. signed DIV/MOD corners | queue `fdoom-fp64-battery` **PASS 1,334/1,334** (235,344 tokens) | queue `fdoom-fp32-battery` **PASS 1,334/1,334** (235,344 tokens) |
+| corpus88 from rows 2^24−3,000 / 2^31+5 / 2^40+7 | queue `fdoom-fp64-c88-row{16773216,2147483653,1099511627783}` **PASS 3×88/88** | local shard 0/16 at 2^40+7: **6/6** · queue `fdoom-fp32-c88-row{16773216,2147483653,1099511627783}` **PASS 3×88/88** |
+| io05b tool sets asm + tool + argv (0.5B host loop with re-prefill, 9-token-entry prompts) | local asm **1/1** · queue `fdoom-fp64-iosets-tool` **PASS 6/6** (293,551 tokens; stdout vs reference and gcc) | queue `fdoom-fp32-iosets-tool` **PASS 6/6** (293,551 tokens) |
 
 ## 6. Proofs (queue, on the built weights)
 
@@ -181,9 +181,9 @@ corpora.
 | `fdoom-{fp64,fp32}-heads`: all 56 heads one-hot, incl. the 3-byte fetch head (content terms exhaustive over 256×256 per byte) | **PROVEN 2/2** |
 | `fdoom-{fp64,fp32}-unbounded-check`: U1 position audit; U2 diff vs the bounded Doom build (only wrap tents, INIDX wrap cells, memory cap); U3 dist decode and `INIDX = (P−PIN−1) mod 2^22` for every raw value in (−2^22, 2^22); U4 dominance gaps; U5 bounded-cache reads | **PROVEN 2/2** |
 | `fdoom-fp64-recip-bound` | **PROVEN** |
-| `fdoom-{fp64,fp32}-embed-unembed-exh`: 856 embedding rows incl. the 4 new opcode tokens; role decode incl. (MIN,8) for every dist < 2^22; emission incl. PUTCHAR output frames; input-row keys for every index < 2^21 × 3 kinds × both index placements (wrap / no wrap) | __EU__ |
-| `fdoom-fp64-stepcore-z3`: 40 opcodes (incl. LSEEK FSTAT GETCHAR PUTCHAR) == reference step, signed DIV/MOD, float exact, negative controls | __SC64__ |
-| `fdoom-fp32-stepcore-z3-{divmod,nodiv}` | __SC32__ |
+| `fdoom-{fp64,fp32}-embed-unembed-exh`: 856 embedding rows incl. the 4 new opcode tokens; role decode incl. (MIN,8) for every dist < 2^22; emission incl. PUTCHAR output frames; input-row keys for every index < 2^21 × 3 kinds × both index placements (wrap / no wrap) | **PROVEN 2/2** |
+| `fdoom-fp64-stepcore-z3`: 40 opcodes (incl. LSEEK FSTAT GETCHAR PUTCHAR) == reference step, signed DIV/MOD, float exact, negative controls | **PROVEN** (512 s) |
+| `fdoom-fp32-stepcore-z3-{divmod,nodiv}` | `-divmod` **INCONCLUSIVE** (2,511 s: the signed assembly goal, stated with div/mod over the 32-term quotient sum, timed out at 900 s for signs (0,0)); `-nodiv` queued. Reruns with the assembly goals restated linearly (`PROOF_CLOSE_2026_12.md` §1): `fdoom-fp32-stepcore-z3-{div,mod}-r2` queued |
 
 ## 7. The Doom runs
 
@@ -193,8 +193,31 @@ prompt, then chunked verify with the reference stream as the draft (chunk ≤ 1,
 eviction on, a checkpoint every 30 min (`ckpt.pkl`, ~0.5 GB; re-running the command resumes),
 progress in `log.jsonl`. The run stops at the first token that differs from the reference.
 
-__RUNS__
+Status at 2026-12-17 18:21 (`log.jsonl`, one progress line per minute; both processes alive):
+
+| | fp64 | fp32 |
+|---|---|---|
+| tokens verified exact | 427,332,990 (12.0% of 3,568,231,241) | 469,625,310 (13.2%) |
+| VM steps | 12,209,514 | 13,417,866 |
+| first mismatch | none | none |
+| requests served / input rows | 18 / 20,308 | 18 / 20,308 |
+| stdout bytes so far | 208 | 208 |
+| cache rows (fetch / memory) | 982,136 (864,032 / 118,065) | 987,204 (864,032 / 123,133) |
+| rows evicted (dominated) | 464,888,044 | 510,070,624 |
+| wall since start | 19,644 s | 19,296 s |
+| throughput (last segment) | 21,754 tok/s | 24,338 tok/s |
+
+The prefill of the 7.80M-row prompt took about 5 minutes. At the measured segment rates the
+remaining 3.1G tokens take about 40 h (fp64) and 35 h (fp32): *derived*, not measured. No
+verdict on the title run is claimed until the run reaches HALT.
 
 ## 8. What remains
 
-__REMAINS__
+* The two title runs (§7) must reach HALT with every token equal; then stdout sha256 and the
+  framebuffer line can be compared with c4vm32 (`f2a03561…`, `2e883404…`).
+* fp32 step core: `fdoom-fp32-stepcore-z3-{div,mod}-r2` and `-nodiv` (queued). Until they pass,
+  the fp32 Doom step core is BATTERY-level for DIV/MOD (1,334/1,334 battery, corpus 1,096).
+* ONNX of the Doom builds: 896/1,096 (fp64, 3,000-token cap) and 1,032/1,096 (fp32, 8,000 cap)
+  in onnxruntime. Streaming KV-cache export for the rest: `PROOF_CLOSE_2026_12.md` §3.
+* The design change (9-token entries, four opcode tokens, reserved input positions) still needs
+  the owner's approval.
