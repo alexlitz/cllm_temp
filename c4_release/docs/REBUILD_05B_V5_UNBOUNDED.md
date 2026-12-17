@@ -638,3 +638,47 @@ What is and is not lifted:
 
 The weights are unchanged (v5i), so the v5h/v5i proofs apply as they are.
 
+### 12.4 Past 2^24 without host rotation: re-origin by token routing (proposal, with a feasibility estimate)
+
+Rebasing (§10.4) re-rotates the cached keys on the host. The owner has not ruled on it, so the Doom run
+in §12.6 uses it only as a labelled opt-in mode. The alternative below needs no host arithmetic: the host
+only routes tokens the model already emitted, or program tokens, to new positions, and the model
+recomputes every key itself.
+
+**Re-origin R** (every ~16M positions). The host starts a fresh cache epoch at origin 0 and prefills, by
+token routing only:
+
+1. BOS and the 32 anchors (constants);
+2. the resident code pages, verbatim program entries at their natural slots (§12.5);
+3. the current input delivery, verbatim, at its usual rows;
+4. **the memory image:** for every live word, the latest frame that stored it, re-fed verbatim. These
+   are the model's own emitted tokens: the MST marker, the address bytes and the value bytes. Frames
+   that stored only zero bytes can be dropped, because the zero sink answers 0 (rule R_Z of
+   `paged_longrun`);
+5. the last two frames verbatim, then generation continues.
+
+This is the v1–v4 compaction re-prefill (frame selection, already accepted host power) applied once per
+2^24 positions instead of every few thousand.
+
+**What has to hold.**
+
+* **(E1) Store keys depend only on the frame's own tokens.** A re-fed store frame must produce the
+  same L22 g1 key and value rows whatever frame precedes it. The key comes from the MEM section's
+  address phases (ADRB, built from the MADDR tokens through the L6/L7 carry and the L10 rotation) and the
+  value bytes. The heads that feed those rows select within ≤ 68 tokens, i.e. possibly into the
+  preceding frame. So E1 needs an attention-dependency audit of the rows that build ADRB/MBYTE at O_V0..
+  If the audit fails, each stored word costs its own frame plus its predecessor (2 × 35 tokens), as in
+  the v2 compaction rules.
+* **(E2) Every replayed key carries the latest value.** This holds by construction: one frame per live
+  word, chosen from the latest-writer map the runner already keeps.
+* **(E3) Gate.** The model's argmax at each replayed position equals the replayed token (the v2
+  `replay_inconsistent` check), and every later token matches the reference.
+
+**Cost (measured inputs, derived total).**
+
+* About 35 tokens per live non-zero word (70 without E1) per re-origin, plus 8 per resident instruction.
+* Doom's live set: see the measured counts in §12.6 (reference memory at the first WAD open).
+* The total is derived, not measured. No weight change is needed.
+* Not built: the dependency audit (E1) and the re-origin driver. Both are bounded work. The driver is the
+  existing `autonomous_longrun.select_frames` with a selection rule of "latest writer of every live word".
+
