@@ -153,13 +153,23 @@ class ChainVerifier:
         return self.lanes
 
     def run(self, mem0, sp0, stdin, max_steps=60_000_000, progress_every=60.0, tamper=None,
-            start=None, ex_setup=None, stop_since_io=None, stop_after_ios=0, forbid_io=False):
+            start=None, ex_setup=None, stop_since_io=None, stop_after_ios=0, forbid_io=False,
+            checkpoint=None, checkpoint_every=900.0):
         """Default: from boot.  For a parallel SEGMENT (parallel.py): ``start`` = (regs, mem)
         replaces boot (the caller ties it to the previous segment's verified end state);
         ``ex_setup(ex)`` sets the executor's state; ``stop_since_io``: stop exactly when
         that many compute steps were accepted after the ``stop_after_ios``-th I/O step (a
         multiple of K: the end state is then a verified tail checkpoint); ``forbid_io``:
-        an I/O op stops the run ("io_forbidden")."""
+        an I/O op stops the run ("io_forbidden").
+
+        ``checkpoint``: a file path.  At the end of a window with no stop (every piece of it
+        accepted), at most every ``checkpoint_every`` seconds, the ACCEPTED state is written
+        there atomically (registers, non-zero memory, counters, the executor's stdout /
+        syscall id / stdin position).  If the file exists when ``run`` starts, the run
+        resumes from it instead of boot / ``start``.  Resuming is the same as starting a
+        chained segment at a verified state: the saved state is the end state of an accepted
+        window, i.e. the serial machine's state after ``accepted`` steps, so the induction
+        continues unchanged (the executor's mutable state is restored with it)."""
         code, K, B = self.code, self.K, self.B
         bound_neural_read(self.machine)
         ex = H.make_io(self.machine, stdin, neural=True)      # trusted executor
@@ -177,6 +187,37 @@ class ChainVerifier:
         ok_stdout = 0
         windows = 0
         t0 = time.perf_counter()
+        prior_wall = 0.0
+        self.resumed_from = None
+        if checkpoint and os.path.exists(checkpoint):
+            import pickle
+            with open(checkpoint, "rb") as f:
+                ck = pickle.load(f)
+            regs, mem = tuple(ck["regs"]), dict(ck["mem"])
+            accepted, io_acc, since_io = ck["accepted"], ck["io_acc"], ck["since_io"]
+            windows, prior_wall = ck["windows"], ck["wall"]
+            ex.runner.stdout[:] = ck["stdout"]
+            ok_stdout = len(ex.runner.stdout)
+            ex._fid = ck["fid"]
+            ex.runner.stdin.pos = ck["stdin_pos"]
+            self.resumed_from = dict(accepted=accepted, windows=windows, wall=prior_wall)
+            self.log(f"[chain {self.machine}] RESUMED from {checkpoint}: accepted {accepted:,} "
+                     f"({io_acc:,} I/O), window {windows}, prior wall {prior_wall:.0f}s")
+        t_ck = time.perf_counter()
+
+        def save_ck():
+            import pickle
+            ck = dict(regs=list(regs), mem=mem, accepted=accepted, io_acc=io_acc,
+                      since_io=since_io, windows=windows,
+                      wall=prior_wall + time.perf_counter() - t0,
+                      stdout=bytes(ex.runner.stdout), fid=int(ex._fid),
+                      stdin_pos=int(ex.runner.stdin.pos))
+            tmp = checkpoint + ".tmp"
+            with open(tmp, "wb") as f:
+                pickle.dump(ck, f, protocol=pickle.HIGHEST_PROTOCOL)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, checkpoint)
         t_last = t0
         tm = dict(draft=0.0, pack=0.0, verify=0.0, io=0.0)
         stop = None
@@ -359,18 +400,23 @@ class ChainVerifier:
                 stop = dict(window=windows, piece=j, why="draft_ended_unhalted")
                 break
             now = time.perf_counter()
+            if checkpoint and stop is None and now - t_ck > checkpoint_every:
+                assert len(ex.runner.stdout) == ok_stdout
+                save_ck()
+                t_ck = time.perf_counter()
             if now - t_last > progress_every:
                 t_last = now
-                el = now - t0
+                el = now - t0 + prior_wall
                 self.log(f"[chain {self.machine}] w{windows} accepted {accepted:,} "
                          f"({io_acc:,} I/O) {el:.0f}s {accepted / el:,.0f} steps/s M={self.M} "
                          f"rss={rss_gb():.2f}GB draft={tm['draft']:.0f} pack={tm['pack']:.0f} "
                          f"verify={tm['verify']:.0f} io={tm['io']:.0f}")
-        wall = time.perf_counter() - t0
+        wall = time.perf_counter() - t0 + prior_wall
         self.final_state = (tuple(regs), mem)
         res = dict(machine=self.machine, device=self.device, mode=self.mode, B=B, K=K,
                    accepted=accepted, io_steps_accepted=io_acc, windows=windows,
                    stopped=stop, final_regs=list(regs), wall_s=wall,
                    accepted_per_s=accepted / wall if wall else 0.0, lanes_M=self.M,
-                   max_pack_M=max_M, timing=tm, rss_gb=rss_gb())
+                   max_pack_M=max_M, timing=tm, rss_gb=rss_gb(),
+                   resumed_from=self.resumed_from)
         return res, bytes(ex.stdout[:ok_stdout])

@@ -106,7 +106,16 @@ def plan(machine, code, mem0, sp0, stdin, K, P, last_frac=1.0):
 
 
 def _worker(args):
-    (idx, P, machine, compiler_file, key, B, K, threads, start, pl, logpath, src_name) = args
+    (idx, P, machine, compiler_file, key, B, K, threads, start, pl, logpath, src_name,
+     ckdir, ck_every) = args
+    done_path = os.path.join(ckdir, f"seg{idx}.done.pkl") if ckdir else None
+    if done_path and os.path.exists(done_path):
+        import pickle
+        with open(done_path, "rb") as f:
+            out = pickle.load(f)
+        with open(logpath, "a") as lf:
+            lf.write(f"[seg {idx}] already done (loaded {done_path})\n")
+        return out
     import torch
     torch.set_num_threads(threads)
     L, api, C, cw, cd, code_i, code, mem, src = _setup(machine, compiler_file, key, src_name)
@@ -125,6 +134,8 @@ def _worker(args):
             ex.runner.stdin.pos = pl["stdin_pos"]
             ex._fid = pl["fid"]
         kw = dict(start=start, ex_setup=ex_setup)
+    if ckdir:
+        kw.update(checkpoint=os.path.join(ckdir, f"seg{idx}.ck.pkl"), checkpoint_every=ck_every)
     res, so = cv.run(mem, api.STACK_TOP, stdin, progress_every=300.0, **kw)
     ex = cv.ex
     out = dict(idx=idx, res=res, stdout=so.decode("latin-1"),
@@ -132,6 +143,11 @@ def _worker(args):
                ex_stdin_pos=int(ex.runner.stdin.pos), ex_fid=int(ex._fid),
                ex_stdout_len=len(ex.stdout))
     logf.write(f"[seg {idx}] done {json.dumps(res)[:400]}\n")
+    if done_path:
+        import pickle
+        with open(done_path + ".tmp", "wb") as f:
+            pickle.dump(out, f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(done_path + ".tmp", done_path)
     return out
 
 
@@ -148,21 +164,51 @@ def main():
     ap.add_argument("--last-frac", type=float, default=1.0,
                     help="share of a compute segment given to the last segment (it also runs the PRTF phase)")
     ap.add_argument("--src", default=None, help="test only: compile a levels.SRCS program instead")
+    ap.add_argument("--workers", type=int, default=None,
+                    help="processes verifying segments at once (default P); the last segment "
+                         "(printf phase, the longest) is started first")
+    ap.add_argument("--B-last", type=int, default=None, help="lane budget of the last segment")
+    ap.add_argument("--ckdir", default=None,
+                    help="checkpoint dir: the plan, each finished segment and each running "
+                         "segment's accepted state are saved there; a rerun with the same "
+                         "arguments resumes (finished segments are loaded, running ones resume)")
+    ap.add_argument("--ck-every", type=float, default=900.0)
     a = ap.parse_args()
     t_all = time.time()
     L, api, C, cw, cd, code_i, code, mem, src = _setup(a.machine, a.compiler, a.key, a.src)
     t0 = time.time()
-    pl = plan(a.machine, code, mem, api.STACK_TOP, src.encode(), a.K, a.P, a.last_frac)
+    plan_path = os.path.join(a.ckdir, "plan.pkl") if a.ckdir else None
+    if a.ckdir:
+        os.makedirs(a.ckdir, exist_ok=True)
+    import pickle
+    if plan_path and os.path.exists(plan_path):
+        with open(plan_path, "rb") as f:
+            pl = pickle.load(f)
+        assert pl["_args"] == [a.machine, a.compiler, a.key, a.K, a.P, a.last_frac, a.src], \
+            "checkpoint dir belongs to a different run"
+        print("plan loaded from", plan_path, flush=True)
+    else:
+        pl = plan(a.machine, code, mem, api.STACK_TOP, src.encode(), a.K, a.P, a.last_frac)
+        pl["_t_start"] = t_all
+        pl["_args"] = [a.machine, a.compiler, a.key, a.K, a.P, a.last_frac, a.src]
+        if plan_path:
+            with open(plan_path + ".tmp", "wb") as f:
+                pickle.dump(pl, f, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(plan_path + ".tmp", plan_path)
     t_plan = time.time() - t0
-    print(json.dumps({k: v for k, v in pl.items() if k != "bounds"}), f"plan {t_plan:.0f}s", flush=True)
+    print(json.dumps({k: v for k, v in pl.items() if k not in ("bounds", "_args", "_t_start")}),
+          f"plan {t_plan:.0f}s", flush=True)
     os.makedirs(L.RESULTS, exist_ok=True)
     logpath = os.path.join(L.RESULTS, f"{a.machine}_parallel_{a.tag}.log")
     starts = [None] + pl["bounds"]
-    jobs = [(i, a.P, a.machine, a.compiler, a.key, a.B, a.K, a.threads, starts[i], pl, logpath, a.src)
+    jobs = [(i, a.P, a.machine, a.compiler, a.key,
+             (a.B_last or a.B) if i == a.P - 1 else a.B, a.K, a.threads, starts[i], pl,
+             logpath, a.src, a.ckdir, a.ck_every)
             for i in range(a.P)]
+    jobs = [jobs[-1]] + jobs[:-1]                 # longest (last, printf phase) first
     ctx = mp.get_context("spawn")
-    with ctx.Pool(a.P) as pool:
-        outs = pool.map(_worker, jobs)
+    with ctx.Pool(a.workers or a.P, maxtasksperchild=1) as pool:
+        outs = pool.map(_worker, jobs, chunksize=1)
     outs.sort(key=lambda o: o["idx"])
     # ---- chain checks
     chain = []
@@ -190,7 +236,12 @@ def main():
     comp_eq = (mw == [int(w) & MASK for w in cw]) and (md == [int(b) & 0xFF for b in cd])
     wall = time.time() - t_all
     rec = dict(level="L2" if not a.compiler else f"L3b({a.key})", machine=a.machine, P=a.P,
-               B=a.B, K=a.K, plan={k: v for k, v in pl.items() if k != "bounds"},
+               B=a.B, B_last=a.B_last or a.B, K=a.K, workers=a.workers or a.P,
+               plan={k: v for k, v in pl.items() if k not in ("bounds", "_args", "_t_start")},
+               resumed=[o["res"].get("resumed_from") for o in outs],
+               seg_wall_sum_s=sum(o["res"]["wall_s"] for o in outs),
+               max_seg_wall_s=max(o["res"]["wall_s"] for o in outs),
+               elapsed_since_first_start_s=time.time() - pl.get("_t_start", t_all),
                chain=chain, chain_ok=ok, accepted=accepted, words=len(mw), data=len(md),
                code_equal_host=mw == hw, data_equal_host=md == hd,
                output_equals_running_compiler=comp_eq, listing_well_formed=well,

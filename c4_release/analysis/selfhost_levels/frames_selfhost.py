@@ -43,7 +43,20 @@ def main():
     ap.add_argument("--progress", type=int, default=2_000_000)
     ap.add_argument("--max-tokens", type=int, default=2_000_000_000)
     ap.add_argument("--tag", default="run")
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--ckpt", default=None,
+                    help="checkpoint file: the evaluator's KV cache + counters + the reference "
+                         "machine are saved there every --ck-every s; if it exists the run "
+                         "resumes from it")
+    ap.add_argument("--ck-every", type=float, default=1800.0)
     a = ap.parse_args()
+    for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ[k] = str(a.threads)
+    try:
+        from threadpoolctl import threadpool_limits
+        threadpool_limits(a.threads)
+    except ImportError:
+        pass
     root = Path(a.spec_root).resolve()
     sys.path.insert(0, str(root))
     sys.path.insert(0, str(root.parent / "hf_release/c4-vm-minflop"))
@@ -108,10 +121,47 @@ def main():
             return [t - VB for t in self.buf[max(0, i):max(0, i) + n]]
 
     ref = Ref()
-    state = dict(n=0, bad=None, h=hashlib.sha256(), next=a.progress, out=bytearray(),
-                 prev_think=False)
+    # stream hash, resumable: H_k = sha256(H_{k-1} || sha256(block_k)) over blocks of
+    # HBLOCK tokens (u32 little-endian), the final partial block included at the end
+    HBLOCK = 1 << 20
+    state = dict(n=0, bad=None, H=b"", hb=bytearray(), next=a.progress, out=bytearray(),
+                 prev_think=False, last=None)
     br = BatchRunner(net)
+    prior = 0.0
+    resumed = None
+    import pickle
+    if a.ckpt and os.path.exists(a.ckpt):
+        with open(a.ckpt, "rb") as f:
+            ck = pickle.load(f)
+        assert ck["args"] == [a.kind, a.src, a.nul, spec.fingerprint(), len(prompt)], \
+            "checkpoint belongs to a different run"
+        br.n, br.pruned, br.cache = ck["br_n"], ck["br_pruned"], ck["br_cache"]
+        ref.__dict__.update(ck["ref"])
+        state.update(ck["state"])
+        st0 = ck["spec_stats"]
+        prior = ck["wall"]
+        resumed = dict(tokens=state["n"], wall=prior)
+        print(json.dumps(dict(resumed=resumed, cache_rows=br.cache_rows())), flush=True)
+    else:
+        st0 = {}
     t0 = time.perf_counter()
+    t_ck = [t0]
+
+    def save_ck():
+        for lc in br.cache:                 # shrink the capacity-doubled buffers
+            for c in (lc or []):
+                for name in ("rows", "K", "V"):
+                    setattr(c, name, getattr(c, name)[:max(c.n, 1)].copy())
+        ck = dict(args=[a.kind, a.src, a.nul, spec.fingerprint(), len(prompt)],
+                  br_n=br.n, br_pruned=br.pruned, br_cache=br.cache, ref=dict(ref.__dict__),
+                  state=state, spec_stats=dict(st),
+                  wall=prior + time.perf_counter() - t0)
+        tmp = a.ckpt + ".tmp"
+        with open(tmp, "wb") as f:
+            pickle.dump(ck, f, protocol=pickle.HIGHEST_PROTOCOL)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, a.ckpt)
     log = open(RESULTS / f"frames_{a.kind}_{a.src}_{a.tag}.log", "a", buffering=1) \
         if RESULTS.exists() else None
 
@@ -124,12 +174,16 @@ def main():
             if state["prev_think"]:
                 state["out"].append((g - VB) & 0xFF)
             state["prev_think"] = g == IO.T_THINK_END
-            state["h"].update(g.to_bytes(4, "little"))
+            state["hb"] += g.to_bytes(4, "little")
             state["n"] += 1
+            if len(state["hb"]) == 4 * HBLOCK:
+                state["H"] = hashlib.sha256(state["H"] + hashlib.sha256(state["hb"]).digest()).digest()
+                state["hb"] = bytearray()
+        state["last"] = ts[-1] if ts else state["last"]
         ref.drop_before(state["n"])
         if state["n"] >= state["next"]:
             state["next"] += a.progress
-            el = time.perf_counter() - t0
+            el = time.perf_counter() - t0 + prior
             msg = dict(tokens=state["n"], steps=state["n"] // C.FRAME, s=round(el, 1),
                        tok_per_s=round(state["n"] / el), bad=state["bad"],
                        cache_rows=br.cache_rows(), pruned=br.pruned)
@@ -138,10 +192,23 @@ def main():
                 log.write(json.dumps(msg) + "\n")
         if state["bad"] is not None:
             raise StopIteration
-    st = {}
+        if a.ckpt and time.perf_counter() - t_ck[0] > a.ck_every:
+            # consistent point: the runner holds prompt + emitted[:-1]; the next round feeds
+            # state["last"] (= the last emitted token) -- see batch.speculate
+            save_ck()
+            t_ck[0] = time.perf_counter()
+            if log:
+                log.write(json.dumps(dict(checkpoint=state["n"], file=a.ckpt)) + "\n")
+    st = dict(st0)
     try:
-        speculate(br, [t - VB for t in prompt], ref, stop_local=tuple(t - VB for t in STOP),
-                  max_tokens=a.max_tokens, chunk=a.chunk, stats=st, on_tokens=on_tokens)
+        if state["n"] == 0:
+            speculate(br, [t - VB for t in prompt], ref, stop_local=tuple(t - VB for t in STOP),
+                      max_tokens=a.max_tokens, chunk=a.chunk, stats=st, on_tokens=on_tokens)
+        else:
+            assert br.n == len(prompt) + state["n"] - 1, (br.n, len(prompt), state["n"])
+            speculate(br, [state["last"]], ref, stop_local=tuple(t - VB for t in STOP),
+                      max_tokens=a.max_tokens - state["n"], chunk=a.chunk, stats=st,
+                      on_tokens=on_tokens, emitted_base=state["n"])
     except StopIteration:
         pass
     t1 = time.perf_counter()
@@ -163,11 +230,15 @@ def main():
                compiler_instructions=len(lk["code"]), prompt_tokens=len(prompt),
                input_rows=len(inp), emitted=state["n"], reference_steps=ref.steps,
                ref_event=ref.event, exact=exact, first_bad=state["bad"],
-               stream_sha256_u32le=state["h"].hexdigest(), words=len(words), data=len(data),
+               stream_sha256_chain1M_u32le=hashlib.sha256(
+                   state["H"] + hashlib.sha256(state["hb"]).digest()).hexdigest(),
+               words=len(words), data=len(data),
                code_equal_host=code_eq, data_equal_host=data_eq,
                data_equal_host_mod_trailing_zeros=data_eq_strip,
                listing_sha=hashlib.sha256(json.dumps([words, data]).encode()).hexdigest(),
-               seconds=round(t1 - t0, 1), tok_per_s=round(state["n"] / max(1e-9, t1 - t0)),
+               seconds=round(t1 - t0 + prior, 1),
+               tok_per_s=round(state["n"] / max(1e-9, t1 - t0 + prior)), resumed=resumed,
+               threads=a.threads, chunk=a.chunk,
                spec_stats=st, cache_rows=br.cache_rows(), pruned=br.pruned)
     phase2_ok = True
     if want_exit is not None and code_eq:
