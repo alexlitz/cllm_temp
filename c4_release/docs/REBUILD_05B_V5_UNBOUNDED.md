@@ -682,3 +682,30 @@ This is the v1–v4 compaction re-prefill (frame selection, already accepted hos
 * Not built: the dependency audit (E1) and the re-origin driver. Both are bounded work. The driver is the
   existing `autonomous_longrun.select_frames` with a selection rule of "latest writer of every live word".
 
+### 12.5 Gates: long input, tool mode, code paging (every token vs the reference; eviction + speculation; no re-prefill)
+
+| gate | build | result |
+|---|---|---|
+| **long input** (`run_v5_long_input`): a straight-line reader LIs every word of a 1,020-byte delivery (the LI frames' AX tokens are the bytes), reads the flag row, issues a READ request; 100 deliveries | v5i | **exact: 102,000 input bytes, 100 deliveries, 99 requests answered mid-run, 3,608,501 tokens / 103,100 steps**, exit = the 32-bit word sum; input rows always at positions 8,313–9,333 while frames reach 3,617,872; max 5,400 cached rows. Resumed once from its checkpoint (a runner speed fix, below); 1,118 tok/s on GPU 0 after the fix. `~/c4_runs/v5c_input/gates/long_input_100.json` |
+| asm I/O battery, relative deliveries | v5i | 5/5 exact (the asm `request` program now reads its delivery at row 0, as the relative reference does) |
+| tool mode, relative deliveries: tool_hello, tool_missing, tool_cat_file (22 tool calls), tool_stdin (+ asm flag_read) | **v5i-tool** `ea314623` | **5/5 exact**; tool-call logs equal the reference's; stdout == reference == gcc. `gates/v5itool_rel_tool.json` |
+| code paging smoke (`run_v5_gate --page 8`): base:func, loop_sum:3 with only page 0 in the prompt, pages loaded on demand, frames from position ~525k | v5i | 2/2 exact (4 page loads) |
+| Doom (§12.6) | v5i-tool | first run diverged at the first slot replacement — a paging-host bug, fixed |
+
+**Code paging on v5** (`BoundedVM.paging`). The fetch CAM is keyed by the low 16 index bits, so a program
+larger than 65,536 instructions is paged.
+* Slot j (= index & 0xFFFF) always sits at positions 33 + 8j…, the place `build_prompt` gives instruction j.
+  The code region therefore spans positions 33…524,320, the input window comes after it, and frames start
+  behind both.
+* At every frame END the host checks the slot of the next PC. If another instruction occupies it, the host
+  forwards that page's 8-token entries, verbatim, at their natural slots. The replaced entry rows leave L2
+  before the forward.
+* The host decodes PC tokens and selects pages; it computes no value.
+* Bug found and fixed: the tail rule is positional, and a new page reuses its predecessor's positions. So
+  without the pre-eviction the old entry stayed cached as "recent", and the slot had two entries. Doom run 1
+  diverged at exactly the first slot replacement (frame 19,844, a JSR whose imm came from the doubled slot).
+
+**Runner speed fix.** `row_pos` was a Python list, converted with `np.asarray` in every eviction and every
+multi-token forward. That made the runner quadratic in run length. It is now a growable int64 array.
+Long-input throughput went from ~140 to ~1,100 tok/s on GPU 0; Doom on CPU runs at ~330 tok/s.
+
