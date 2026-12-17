@@ -1,0 +1,129 @@
+{
+ "bounded": [
+  {
+   "checks": "none",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C0",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1p",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C3",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C0+C1p",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C0+C3",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C1p+C3",
+   "K1S2": "sat",
+   "K2S2": "sat",
+   "K2S3": "sat",
+   "K3S3": "sat",
+   "K4S3": "sat",
+   "K3S4": "sat"
+  },
+  {
+   "checks": "C0+C1p+C3",
+   "K1S2": "unsat",
+   "K2S2": "unsat",
+   "K2S3": "unsat",
+   "K3S3": "unsat",
+   "K4S3": "unsat",
+   "K3S4": "unsat"
+  }
+ ],
+ "prefix": [
+  {
+   "K": 2,
+   "S": 3,
+   "segments_checked": 1,
+   "result": "unsat"
+  },
+  {
+   "K": 2,
+   "S": 3,
+   "segments_checked": 2,
+   "result": "unsat"
+  },
+  {
+   "K": 2,
+   "S": 3,
+   "segments_checked": 3,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 1,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 2,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 3,
+   "result": "unsat"
+  },
+  {
+   "K": 3,
+   "S": 4,
+   "segments_checked": 4,
+   "result": "unsat"
+  }
+ ],
+ "induction": {
+  "lemma_A_step_preserves_lane_eq_serial": "unsat",
+  "lemma_Bp_seam_C1p_C3": "unsat",
+  "lemma_Bp_without_C3": "sat",
+  "lemma_Bp_without_C1p": "sat",
+  "base_C0": "unsat"
+ },
+ "verdict": "PASS",
+ "wall_s": 0.989769458770752
+}

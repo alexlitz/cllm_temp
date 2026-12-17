@@ -70,6 +70,9 @@ extern "C" {
 pub struct Mir {
     pub run: unsafe extern "C" fn(*mut MS) -> u32,
     pub n: u32,
+    /// ABI 3 (gen_mirror.py --dirty): stores mark a dirty byte per 4 KiB page instead of a
+    /// store set; checkpoints carry the dirty pages
+    pub dirty: bool,
 }
 unsafe impl Send for Mir {}
 impl Mir {
@@ -87,11 +90,17 @@ impl Mir {
                 return Err("mirror symbols missing".into());
             }
             let abif: unsafe extern "C" fn() -> u32 = std::mem::transmute(abi);
-            if abif() != 2 {
+            let abiv = abif();
+            if abiv != 2 && abiv != 3 {
                 return Err("mirror ABI mismatch (rebuild with aot/gen_mirror.py)".into());
             }
+            let mxs = dlsym(h, c"mir_mx".as_ptr());
+            let lib_mx = if mxs.is_null() { false } else { std::mem::transmute::<*mut c_void, unsafe extern "C" fn() -> u32>(mxs)() == 1 };
+            if lib_mx != crate::macros::mx() {
+                return Err(format!("mirror library mx={lib_mx} but LLMVM_MX={}", crate::macros::mx()));
+            }
             let nf: unsafe extern "C" fn() -> u32 = std::mem::transmute(n);
-            Ok(Mir { run: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut MS) -> u32>(r), n: nf() })
+            Ok(Mir { run: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut MS) -> u32>(r), n: nf(), dirty: abiv == 3 })
         }
     }
 }
@@ -111,9 +120,84 @@ pub struct Checkpoint {
     pub end: [u32; 4],
     pub halted: bool,
     pub need_input: Option<u32>,
-    /// the round's store set (byte addresses, word-deduplicated) and the values at the end
+    /// the round's store set (byte addresses, word-deduplicated) and the values at the end;
+    /// in dirty-page mode only the bytes outside the flat array
     pub d_addr: Vec<u32>,
     pub d_val: Vec<u8>,
+    /// dirty-page mode: (page index, the page's 4096 bytes at the round end)
+    pub pages: Vec<(u32, Box<[u8]>)>,
+    /// the round's stdout and the seam state at its end
+    pub stdout: Vec<u8>,
+    pub end_ext: String,
+}
+
+/// Rule C1' round of several segments: each checkpoint is one segment (run back to back
+/// by the fast pass), so segment i claims checkpoint i's end state, seam state, stdout and
+/// store set.  Untrusted.
+pub fn c1p_round_from(cps: Vec<Checkpoint>) -> Round {
+    let mut rd = Round { start: [cps[0].start[0] as f64, cps[0].start[1] as f64, cps[0].start[2] as f64, cps[0].start[3] as f64], ext0: cps[0].ext0.clone(), ..Default::default() };
+    let total: usize = cps.iter().map(|c| c.d_addr.len() + 4096 * c.pages.len()).sum();
+    rd.d_addr.reserve(total);
+    rd.d_val.reserve(total);
+    rd.states.reserve(4 * cps.len());
+    rd.d_off.push(0);
+    for cp in cps {
+        rd.states.extend_from_slice(&cp.end);
+        rd.seg_len.push(cp.n as i32);
+        rd.seg_ext.push(cp.ext0);
+        rd.outs.push(cp.stdout);
+        for (pg, b) in &cp.pages {
+            let o = (*pg as u32) << 12;
+            for (j, &v) in b.iter().enumerate() {
+                rd.d_addr.push(o + j as u32);
+                rd.d_val.push(v);
+            }
+        }
+        rd.d_addr.extend_from_slice(&cp.d_addr);
+        rd.d_val.extend_from_slice(&cp.d_val);
+        rd.d_off.push(rd.d_addr.len() as i32);
+        rd.n += cp.n as usize;
+        rd.end_ext = cp.end_ext;
+        rd.halted = cp.halted;
+        rd.need_input = cp.need_input;
+    }
+    rd
+}
+
+impl Checkpoint {
+    /// The round as rule C1' (segment-granular; opt-in) takes it: one segment, the claimed
+    /// end state instead of per-step proposals, the dirty pages (all their bytes) plus any
+    /// out-of-flat bytes as the store-set claim.  Untrusted, like the checkpoint itself.
+    pub fn to_c1p_round(&self) -> Round {
+        let n = self.n as usize;
+        let mut d_addr = Vec::with_capacity(self.d_addr.len() + 4096 * self.pages.len());
+        let mut d_val = Vec::with_capacity(d_addr.capacity());
+        for (pg, b) in &self.pages {
+            let o = (*pg as u32) << 12;
+            for (j, &v) in b.iter().enumerate() {
+                d_addr.push(o + j as u32);
+                d_val.push(v);
+            }
+        }
+        d_addr.extend_from_slice(&self.d_addr);
+        d_val.extend_from_slice(&self.d_val);
+        let len = d_addr.len() as i32;
+        Round {
+            start: [self.start[0] as f64, self.start[1] as f64, self.start[2] as f64, self.start[3] as f64],
+            ext0: self.ext0.clone(),
+            states: self.end.to_vec(),
+            seg_len: vec![n as i32],
+            seg_ext: vec![self.ext0.clone()],
+            outs: vec![self.stdout.clone()],
+            d_addr,
+            d_val,
+            d_off: vec![0, len],
+            end_ext: self.end_ext.clone(),
+            halted: self.halted,
+            need_input: self.need_input,
+            n,
+        }
+    }
 }
 
 struct FpIoMem<'a> {
@@ -171,6 +255,17 @@ pub struct FastPass {
     pub slow_steps: u64,
     out: Vec<u8>,
     sdm: bool,
+    /// dirty-page mode: one byte per 4 KiB page of the flat array
+    dmap: Vec<u8>,
+    /// seconds spent building checkpoints (scan + page copies / store-set values)
+    pub ckpt_s: f64,
+    pub ckpt_pages: u64,
+    ext_cached: Option<String>,
+    /// an I/O step or PUTCHAR bytes since `ext_cached` was computed (or the state was replaced)
+    pub io_dirty: bool,
+    /// end a round at the last block boundary that fits instead of interpreting the remainder
+    /// (rounds may then be shorter than n_seg * k; used by the rule C1' drafts)
+    pub block_aligned: bool,
 }
 
 enum One {
@@ -189,7 +284,7 @@ impl FastPass {
         let d = Draft::new(prog.clone(), img, files, log.clone());
         let Draft { mem, io, pc, ax, sp, bp, imm32, .. } = d;
         let fl = mem.flat.len();
-        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod() }
+        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod(), dmap: if mir.map_or(false, |m| m.dirty) { vec![0u8; (fl >> 12) + 2] } else { Vec::new() }, ckpt_s: 0.0, ckpt_pages: 0, ext_cached: None, io_dirty: true, block_aligned: false }
     }
 
     #[inline(always)]
@@ -245,7 +340,7 @@ impl FastPass {
             8 => {
                 let nb = rd!(bp);
                 npc = rd!(bp.wrapping_add(4));
-                sp = bp.wrapping_add(8);
+                sp = bp.wrapping_add(8).wrapping_add(imm.wrapping_shl(2));
                 bp = nb;
             }
             9 => ax = rd!(ax),
@@ -255,72 +350,85 @@ impl FastPass {
             }
             11 => {
                 let d = rd!(sp);
-                sp = sp.wrapping_add(4);
+                sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                 Self::ww(mem, delta, d as u32, ax as u32);
             }
             12 => {
                 let d = rd!(sp);
-                sp = sp.wrapping_add(4);
+                sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
                 mem.set_byte(d as u32, (ax & 0xff) as u8);
                 delta.touch_byte(d as u32);
             }
             13 => {
-                sp = sp.wrapping_sub(4);
+                sp = sp.wrapping_sub(4).wrapping_sub(imm.wrapping_shl(2));
                 Self::ww(mem, delta, sp as u32, ax as u32);
             }
+            // the mx machine (perf/doom-realtime-2 src/macros.rs; draft.rs semantics)
+            42 => {
+                sp = sp.wrapping_sub(12);
+                Self::ww(mem, delta, sp as u32, pc.wrapping_add(1) as u32);
+                npc = imm;
+            }
+            43 => ax = rd!(bp.wrapping_add(imm.wrapping_shl(2))),
+            44 => Self::ww(mem, delta, bp.wrapping_add(imm.wrapping_shl(2)) as u32, ax as u32),
+            45 => {
+                ax = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
+                sp = sp.wrapping_sub(8);
+                Self::ww(mem, delta, sp as u32, ax as u32);
+            }
+            46..=61 => {
+                Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
+                ax = crate::draft::alu(op - 32, ax, imm, self.sdm)
+            }
+            62 => {
+                ax = bp.wrapping_add(imm.wrapping_shl(2));
+                sp = sp.wrapping_sub(8);
+                Self::ww(mem, delta, sp as u32, ax as u32);
+            }
+            66..=81 => {
+                let x = rd!(bp.wrapping_add(imm.wrapping_shl(2)));
+                Self::ww(mem, delta, sp.wrapping_sub(8) as u32, ax as u32);
+                ax = crate::draft::alu(op - 52, ax, x, self.sdm)
+            }
+            83 | 84 => {
+                let a = bp.wrapping_add(imm.wrapping_shl(2));
+                ax = if op == 83 { rd!(a).wrapping_add(1) } else { rd!(a).wrapping_sub(1) };
+                Self::ww(mem, delta, a as u32, ax as u32);
+            }
+            85 => {
+                let d = rd!(sp);
+                sp = sp.wrapping_add(8);
+                Self::ww(mem, delta, d as u32, ax as u32);
+                npc = imm;
+            }
+            86 => {
+                let b = rd!(rd!(sp).wrapping_add(ax)) & 0xff;
+                ax = if b >= 128 { b - 256 } else { b };
+                sp = sp.wrapping_add(8);
+            }
+            87 => {
+                let b = rd!(ax.wrapping_add(rd!(bp.wrapping_add(imm.wrapping_shl(2))))) & 0xff;
+                ax = if b >= 128 { b - 256 } else { b };
+            }
+            88..=111 => {
+                let k = (imm as u32 >> 20) as i32;
+                let k = if k >= 2048 { k - 4096 } else { k };
+                let x = if op < 100 { rd!(bp.wrapping_add(k.wrapping_shl(2))) } else { k };
+                let r = op - if op < 100 { 88 } else { 100 };
+                ax = crate::draft::alu(17 + r / 2, ax, x, self.sdm);
+                let take = if r % 2 == 0 { ax == 0 } else { ax != 0 };
+                if take {
+                    npc = imm & 0xfffff;
+                }
+            }
             14..=29 => {
-                let v = rd!(sp);
-                ax = match op {
-                    14 => ax | v,
-                    15 => ax ^ v,
-                    16 => ax & v,
-                    17 => (v == ax) as i32,
-                    18 => (v != ax) as i32,
-                    19 => (v < ax) as i32,
-                    20 => (v > ax) as i32,
-                    21 => (v <= ax) as i32,
-                    22 => (v >= ax) as i32,
-                    23 => {
-                        if (ax as u32) >= 32 {
-                            0
-                        } else {
-                            v.wrapping_shl(ax as u32)
-                        }
-                    }
-                    24 => {
-                        if (ax as u32) >= 32 {
-                            v >> 31
-                        } else {
-                            v >> (ax as u32)
-                        }
-                    }
-                    25 => v.wrapping_add(ax),
-                    26 => v.wrapping_sub(ax),
-                    27 => v.wrapping_mul(ax),
-                    28 => {
-                        if ax as u32 == 0 {
-                            0
-                        } else if self.sdm {
-                            v.wrapping_div(ax)
-                        } else {
-                            ((v as u32) / (ax as u32)) as i32
-                        }
-                    }
-                    _ => {
-                        if ax as u32 == 0 {
-                            0
-                        } else if self.sdm {
-                            v.wrapping_rem(ax)
-                        } else {
-                            ((v as u32) % (ax as u32)) as i32
-                        }
-                    }
-                };
-                sp = sp.wrapping_add(4);
+                ax = crate::draft::alu(op, rd!(sp), ax, self.sdm);
+                sp = sp.wrapping_add(4).wrapping_add(imm.wrapping_shl(2));
             }
             38 => halted = true,
             _ => {
                 if is_io_op(op) {
+                    self.io_dirty = true;
                     let mut im = FpIoMem { mem, delta };
                     match self.io.dispatch(op, ax as u32 as f64, imm as u32 as f64, sp as u32 as f64, &mut im, &self.log) {
                         Ok(r) => ax = to_int32(r),
@@ -349,6 +457,9 @@ impl FastPass {
     }
 
     fn flush_out(&mut self, nout: usize) -> Result<(), String> {
+        if nout > 0 {
+            self.io_dirty = true;
+        }
         for i in 0..nout {
             let b = self.out[i];
             self.io.putchar_byte(b).map_err(|e| format!("fast pass PUTCHAR: {}", e.msg()))?;
@@ -362,7 +473,11 @@ impl FastPass {
         let limit = ((n_seg * k) as u64).min(max_steps);
         let start = [self.pc, self.ax, self.sp, self.bp];
         let halted0 = self.halted;
-        let ext0 = self.io.ext();
+        // the seam string, cached while no I/O step and no PUTCHAR byte changed the I/O state
+        let ext0 = match (&self.ext_cached, self.io_dirty) {
+            (Some(e), false) => e.clone(),
+            _ => self.io.ext(),
+        };
         self.delta.new_segment();
         self.delta.addrs.clear();
         self.io.stdout.clear();
@@ -380,7 +495,7 @@ impl FastPass {
                     bp: self.bp,
                     mem: self.mem.flat.as_mut_ptr(),
                     mem_len: self.mem.flat.len() as u64,
-                    stamp: self.delta.stamp.as_mut_ptr(),
+                    stamp: if mir.dirty { self.dmap.as_mut_ptr() as *mut u32 } else { self.delta.stamp.as_mut_ptr() },
                     gen: self.delta.gen,
                     addrs: self.delta.addrs.as_mut_ptr(),
                     naddrs: self.delta.addrs.len() as u64,
@@ -402,6 +517,11 @@ impl FastPass {
                 self.flush_out(st.nout as usize)?;
                 match rc {
                     MIR_ADDRFULL | MIR_OUTFULL => continue,
+                    MIR_NEAR if self.block_aligned && t > 0 => {
+                        // end the round at this block boundary (a shorter round; the shape
+                        // allows any length <= K): no step-by-step remainder
+                        break;
+                    }
                     MIR_NEAR => {
                         // finish the round step by step (fewer steps than one block)
                         while t < limit {
@@ -433,9 +553,61 @@ impl FastPass {
             }
         }
         self.steps += t;
-        let d_addr = std::mem::take(&mut self.delta.addrs);
+        let tc = Instant::now();
+        // copy out (exact size) and keep the buffer: a fresh 400 KB reservation per round costs
+        // an mmap/munmap pair once the rounds are freed on other threads
+        let mut d_addr = self.delta.addrs.clone();
+        self.delta.addrs.clear();
+        let mut pages = Vec::new();
+        if !self.dmap.is_empty() {
+            // the Rust-side steps (I/O, slow paths) kept a byte store set: fold its in-flat
+            // addresses into the dirty map, keep the rest as bytes
+            let fl = self.mem.flat.len() as u32;
+            for &a in &d_addr {
+                if a < fl {
+                    self.dmap[(a >> 12) as usize] = 1;
+                }
+            }
+            d_addr.retain(|&a| a >= fl);
+            let flat_len = self.mem.flat.len();
+            let dm = &mut self.dmap;
+            let mut i = 0usize;
+            while i + 8 <= dm.len() {
+                let w = u64::from_le_bytes(dm[i..i + 8].try_into().unwrap());
+                if w != 0 {
+                    for b in 0..8 {
+                        if dm[i + b] != 0 {
+                            dm[i + b] = 0;
+                            let o = (i + b) << 12;
+                            if o < flat_len {
+                                let e = (o + 4096).min(flat_len);
+                                pages.push(((i + b) as u32, self.mem.flat[o..e].to_vec().into_boxed_slice()));
+                            }
+                        }
+                    }
+                }
+                i += 8;
+            }
+            while i < dm.len() {
+                if dm[i] != 0 {
+                    dm[i] = 0;
+                    let o = i << 12;
+                    if o < flat_len {
+                        let e = (o + 4096).min(flat_len);
+                        pages.push((i as u32, self.mem.flat[o..e].to_vec().into_boxed_slice()));
+                    }
+                }
+                i += 1;
+            }
+            self.ckpt_pages += pages.len() as u64;
+        }
         let d_val: Vec<u8> = d_addr.iter().map(|&a| self.mem.get_byte(a)).collect();
-        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val })
+        self.ckpt_s += tc.elapsed().as_secs_f64();
+        let stdout = std::mem::take(&mut self.io.stdout);
+        let end_ext = if self.io_dirty || self.ext_cached.is_none() { self.io.ext() } else { ext0.clone() };
+        self.ext_cached = Some(end_ext.clone());
+        self.io_dirty = false;
+        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val, pages, stdout, end_ext })
     }
 }
 
@@ -462,6 +634,10 @@ impl Expander {
     pub fn apply(&mut self, cp: &Checkpoint) {
         for (i, &a) in cp.d_addr.iter().enumerate() {
             self.d.mem.set_byte(a, cp.d_val[i]);
+        }
+        for (pg, bytes) in &cp.pages {
+            let o = (*pg as usize) << 12;
+            self.d.mem.flat[o..o + bytes.len()].copy_from_slice(bytes);
         }
     }
     /// a round it owns: resume the recording draft at the checkpoint and run the same steps
@@ -712,7 +888,17 @@ pub fn spawn(
                             }
                         }
                         let mut r = x.expand(&cp);
-                        if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
+                        if let (Ok(rd), true) = (&r, self_check && mir.map_or(false, |m| m.dirty)) {
+                            // dirty-page mode: every page the expansion wrote is a checkpoint
+                            // page, and the expander's pages == the checkpoint's
+                            let set: std::collections::HashSet<u32> = cp.pages.iter().map(|p| p.0).collect();
+                            let fl = x.d.mem.flat.len() as u32;
+                            let bad_page = rd.d_addr.iter().find(|&&a| a < fl && !set.contains(&(a >> 12)));
+                            let bad_bytes = cp.pages.iter().find(|(pg, b)| { let o = (*pg as usize) << 12; &x.d.mem.flat[o..o + b.len()] != &b[..] });
+                            if bad_page.is_some() || bad_bytes.is_some() {
+                                r = Err(format!("self-check: round {} dirty pages differ (unlisted write {:?}, page {:?})", cp.r, bad_page, bad_bytes.map(|p| p.0)));
+                            }
+                        } else if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
                             let a = dd.compose(&rd.d_addr, &rd.d_val);
                             let b = dd.compose(&cp.d_addr, &cp.d_val);
                             let mut pa: Vec<(u32, u8)> = a.0.into_iter().zip(a.1).collect();
@@ -809,6 +995,7 @@ pub fn spawn(
                             [fp.pc, fp.ax, fp.sp, fp.bp] = sn.regs;
                             fp.halted = sn.halted;
                             fp.io = sn.io;
+                            fp.io_dirty = true;
                             if let InputLog::Keys(m) = &mut fp.log {
                                 m.insert(kb, b.clone());
                                 m.retain(|&k2, _| k2 <= kb);

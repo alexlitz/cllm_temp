@@ -197,7 +197,12 @@ impl Tamper {
             }
             "reg" if inr => {
                 let w = 4 * (at - lo) as usize + 1;
-                rd.states[w] ^= 0x100;
+                if w < rd.states.len() {
+                    rd.states[w] ^= 0x100;
+                } else {
+                    // rule C1': the round carries only its claimed end state
+                    rd.states[1] ^= 0x100;
+                }
                 self.done = true;
             }
             "mem" if inr => {

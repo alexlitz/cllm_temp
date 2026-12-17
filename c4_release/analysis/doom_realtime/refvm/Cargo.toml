@@ -1,0 +1,15 @@
+[package]
+name = "c4draft"
+version = "0.1.0"
+edition = "2021"
+description = "Native Rust c4-ISA speculative draft VM (32-bit values, 8-byte addressing stride); byte-identical to id_port/c4vm32.py. Runs a c4 image and emits per-step draft frames for the transformer verifier."
+
+[[bin]]
+name = "c4draft"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

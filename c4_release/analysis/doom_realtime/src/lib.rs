@@ -12,13 +12,20 @@ pub mod fp64;
 pub mod gpu;
 pub mod io;
 pub mod json;
+pub mod keys;
+pub mod limb;
+pub mod macros;
 pub mod mem;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mirror;
 pub mod pipeline;
 pub mod program;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod roundio;
 pub mod sha256;
 pub mod verifier;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod view;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm;
 

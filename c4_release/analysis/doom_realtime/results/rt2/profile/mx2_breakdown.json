@@ -1,0 +1,30 @@
+{
+ "INCL (i=i+1 on a local)": {
+  "execsPerFrame": 150762.9090909091,
+  "savedPerFrame": 452288.7272727273
+ },
+ "DECL (i=i-1)": {
+  "execsPerFrame": 14497.454545454546,
+  "savedPerFrame": 43492.36363636364
+ },
+ "SIJ (store + jump)": {
+  "execsPerFrame": 53349.09090909091,
+  "savedPerFrame": 53349.09090909091
+ },
+ "ADDLC (byte load a[i], i on stack)": {
+  "execsPerFrame": 187684.63636363635,
+  "savedPerFrame": 187684.63636363635
+ },
+ "LCX (byte load a[i], i local)": {
+  "execsPerFrame": 182877.81818181818,
+  "savedPerFrame": 182877.81818181818
+ },
+ "CMP_L+BZ": {
+  "execsPerFrame": 167882.8181818182,
+  "savedPerFrame": 167882.8181818182
+ },
+ "CMP_I+BZ": {
+  "execsPerFrame": 67115.54545454546,
+  "savedPerFrame": 67115.54545454546
+ }
+}
