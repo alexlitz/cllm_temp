@@ -25,6 +25,9 @@ use std::time::Instant;
 
 enum Up {
     Round(Round, f64),
+    NeedInput(u32),
+    Key(u8, u8),
+    Tick,
     DraftEnd(Option<String>),
     Results(usize, bool, Vec<(usize, Res)>),
     CpuResult(usize, usize, Res, f64),
@@ -33,6 +36,7 @@ enum Up {
 enum Down {
     Verify(usize, Arc<Round>),
     ApplyComposed(Arc<(Vec<u32>, Vec<u8>)>),
+    Input(u32, Vec<u8>),
 }
 
 fn arg(args: &HashMap<String, String>, k: &str, d: &str) -> String {
@@ -151,7 +155,21 @@ fn main() {
     let mut fm = HashMap::new();
     fm.insert(b"doom1.wad".to_vec(), Arc::new(wad));
     let files: Files = Arc::new(fm);
-    let log = if mode == "e1m1" { InputLog::Script } else { InputLog::None };
+    // --events SPEC: keys mode with live key events (interactivity harness, rule C1' draft):
+    //   poisson:MEAN_MS:SEED | trace:NAME:SEED (idle | walk | combat | turns) | script (the
+    //   committed batches through keys mode)
+    let events_s = args.get("events").cloned();
+    let keys_mode = events_s.is_some();
+    let script_keys = events_s.as_deref() == Some("script");
+    let log = if keys_mode {
+        let mut m0 = HashMap::new();
+        m0.insert(0u32, if script_keys { doom_rt::io::batch_for_frame(0) } else { vec![0xff, 0x00] });
+        InputLog::Keys(m0)
+    } else if mode == "e1m1" {
+        InputLog::Script
+    } else {
+        InputLog::None
+    };
     let want: BTreeMap<usize, String> = if mode == "e1m1" {
         let r = json::parse(&std::fs::read(&ref_path).expect("ref")).expect("ref json");
         r.get("frames")
@@ -340,6 +358,7 @@ fn main() {
                         }
                     }
                     Down::ApplyComposed(c) => v.apply(&c.0, &c.1),
+                    Down::Input(kb, b) => v.add_input(kb, b),
                 }
             }
         });
@@ -353,6 +372,8 @@ fn main() {
     // CPU-shaped rounds drafted but not yet decided (the draft makes CPU-shaped rounds while < cap)
     let cpu_outstanding = Arc::new(AtomicUsize::new(0));
     let gpu_stats: Vec<Arc<std::sync::Mutex<String>>> = (0..ngpu).map(|_| Arc::new(std::sync::Mutex::new(String::new()))).collect();
+    // keys mode: committed batches, read by the GPU threads' host verifiers before each batch
+    let shared_inputs: Arc<std::sync::Mutex<Vec<(u32, Vec<u8>)>>> = Arc::new(std::sync::Mutex::new(Vec::new()));
     let mut gtx: Vec<std::sync::mpsc::Sender<(bool, Vec<(usize, Arc<Round>, bool)>)>> = Vec::new();
     let mut gpu_handles = Vec::new();
     for gi in 0..ngpu {
@@ -366,6 +387,7 @@ fn main() {
         let rec = rec_tx.clone();
         let gstats = gpu_stats[gi].clone();
         let cross = args.contains_key("cross-check-base");
+        let sh_in = shared_inputs.clone();
         let vc = verifier_cpus.clone();
         gpu_handles.push(std::thread::spawn(move || {
             if !vc.is_empty() {
@@ -386,7 +408,15 @@ fn main() {
             let mut open = true;
             let mut rejected = false;
             let mut own_q: std::collections::VecDeque<bool> = Default::default();
+            let mut seen_inputs = 0usize;
             loop {
+                {
+                    let si = sh_in.lock().unwrap();
+                    while seen_inputs < si.len() {
+                        gv.host.add_input(si[seen_inputs].0, si[seen_inputs].1.clone());
+                        seen_inputs += 1;
+                    }
+                }
                 // keep up to two batches on the GPU
                 while open && gv.in_flight() < 2 {
                     let got = if gv.in_flight() == 0 {
@@ -471,6 +501,8 @@ fn main() {
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     let expanders: usize = arg(&args, "expanders", "3").parse().unwrap();
     let expander_cpus: Vec<usize> = args.get("expander-cpus").map(|x| parse_cpus(x)).unwrap_or_default();
+    let (in_tx, in_rx0) = channel::<(u32, Vec<u8>)>();
+    let mut in_rx_opt = if keys_mode { Some(in_rx0) } else { None };
     if rule_c1p {
         // rule C1' (segment-granular; opt-in): the fast pass alone, each round = S segments
         // run back to back, each segment claiming its end state, seam, stdout and store set
@@ -487,6 +519,7 @@ fn main() {
         let stats = par_stats0.clone();
         let ckt: Option<(String, usize)> = args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) });
         drop(rec_rx);
+        let in_rx = in_rx_opt.take();
         std::thread::spawn(move || {
             if let Some(c) = pin_draft {
                 pin_to(c);
@@ -508,11 +541,33 @@ fn main() {
                 let t0 = Instant::now();
                 let mut cps = Vec::with_capacity(rs);
                 let mut err = None;
-                for _ in 0..rs {
+                let mut seg = 0usize;
+                while seg < rs {
                     match fp.run_round(r, 1, rk, max_steps - drafted) {
+                        Ok(cp) if cp.n == 0 && cp.need_input.is_some() && in_rx.is_some() => {
+                            // keys mode: the fast pass is at a READ whose batch is not committed
+                            if !cps.is_empty() {
+                                // close this round at the input wait (its last segment ends at it)
+                                break;
+                            }
+                            let want = cp.need_input.unwrap();
+                            if up.send(Up::NeedInput(want)).is_err() {
+                                return;
+                            }
+                            loop {
+                                let Ok((kb, b)) = in_rx.as_ref().unwrap().recv() else { return };
+                                if let InputLog::Keys(m) = &mut fp.log {
+                                    m.insert(kb, b);
+                                }
+                                if kb == want {
+                                    break;
+                                }
+                            }
+                        }
                         Ok(cp) => {
+                            seg += 1;
                             drafted += cp.n;
-                            let stop = cp.n == 0 || cp.halted || drafted >= max_steps;
+                            let stop = cp.n == 0 || cp.halted || drafted >= max_steps || cp.need_input.is_some();
                             if cp.n > 0 {
                                 cps.push(cp);
                             }
@@ -558,7 +613,7 @@ fn main() {
                     st.rounds += 1;
                 }
                 r += 1;
-                let end = rd.halted || drafted >= max_steps || last_n == 0;
+                let end = rd.halted || drafted >= max_steps || (last_n == 0 && rd.need_input.is_none());
                 if up.send(Up::Round(rd, dt)).is_err() {
                     return;
                 }
@@ -656,11 +711,48 @@ fn main() {
             }
         });
     }
+    // ---- keys mode: the key-event thread (started when frame 0 is verified) and a 2 ms tick
+    let sched: Vec<(f64, u8, u8)> = events_s.as_deref().map(doom_rt::keys::schedule).unwrap_or_default();
+    let mut key_thread: Option<Box<dyn FnOnce() + Send>> = None;
+    if keys_mode && !script_keys {
+        let up_keys = up_tx.clone();
+        key_thread = Some(Box::new(move || {
+            let t0 = Instant::now();
+            for (t, ty, kc) in sched {
+                let now = t0.elapsed().as_secs_f64();
+                if t > now {
+                    std::thread::sleep(std::time::Duration::from_secs_f64(t - now));
+                }
+                if up_keys.send(Up::Key(ty, kc)).is_err() {
+                    return;
+                }
+            }
+        }));
+    }
+    if keys_mode {
+        let tick_up = up_tx.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            if tick_up.send(Up::Tick).is_err() {
+                return;
+            }
+        });
+    }
+    // --lead D | inf | adaptive:N (lead 1 while keys are stable, lock-step for N tics after a change)
+    let lead_s = arg(&args, "lead", "inf");
+    let lead_fixed: Option<i64> = if lead_s == "inf" || lead_s.starts_with("adaptive") { None } else { Some(lead_s.parse().unwrap()) };
+    let adaptive_hold: Option<i64> = lead_s.strip_prefix("adaptive:").map(|x| x.parse().unwrap());
     drop(up_tx);
     drop(rec_tx);
 
     // ---------------- trusted orchestrator ----------------
     let mut tamper = args.get("tamper").and_then(|t| Tamper::parse(t));
+    let mut pending_keys: Vec<(f64, u8, u8)> = Vec::new();
+    let mut need: Option<(u32, f64)> = None;
+    let mut ev_log: Vec<(f64, u8, u8, u32)> = Vec::new();
+    let mut commit_log: Vec<(u32, f64, usize, i64)> = Vec::new();
+    let mut lock_until: i64 = -1;
+    let mut stall_s = 0.0f64;
     let mut scanner = Scanner::new();
     let (mut next_r, mut consume_r) = (0usize, 0usize);
     let mut drafted: u64 = 0;
@@ -688,6 +780,9 @@ fn main() {
     'outer: while let Ok(m) = up_rx.recv() {
         let tm = Instant::now();
         match m {
+            Up::Tick => {}
+            Up::Key(ty, kc) => pending_keys.push((t_start.elapsed().as_secs_f64(), ty, kc)),
+            Up::NeedInput(kb) => need = Some((kb, t_start.elapsed().as_secs_f64())),
             Up::Round(mut rd, dt) => {
                 draft_s += dt;
                 if first_draft_round_s.is_none() {
@@ -796,7 +891,12 @@ fn main() {
                             if !quiet {
                                 eprintln!("frame {} sha {} line {} committed {:?} at {} steps, {:.2} s", f.k, f.sha256.as_deref().unwrap_or("null").get(..16).unwrap_or(""), &f.line_sha256[..8], eq, f.accepted_steps, f.wall_s);
                             }
-                            frames_json.push(format!("{{\"k\":{},\"sha256\":{},\"lineSha256\":\"{}\",\"equalsCommitted\":{},\"acceptedSteps\":{},\"wallS\":{:.3}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), f.line_sha256, eq.map(|x| x.to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s));
+                            frames_json.push(format!("{{\"k\":{},\"sha256\":{},\"lineSha256\":\"{}\",\"equalsCommitted\":{},\"acceptedSteps\":{},\"wallS\":{:.4}}}", f.k, f.sha256.as_deref().map(jstr).unwrap_or("null".into()), f.line_sha256, eq.map(|x| x.to_string()).unwrap_or("null".into()), f.accepted_steps, f.wall_s));
+                            if f.k == 0 {
+                                if let Some(kt) = key_thread.take() {
+                                    std::thread::spawn(kt);
+                                }
+                            }
                         }
                     }
                     if res.halt_verified {
@@ -821,6 +921,44 @@ fn main() {
                     last_print = el;
                     eprintln!("  accepted {accepted} drafted {drafted} {:.1}M steps/s frames {}", accepted as f64 / el / 1e6, scanner.frames.len());
                 }
+            }
+        }
+        // keys mode: commit batch kb (trusted input log) under the lead policy
+        if let Some((kb, since)) = need {
+            let shown = scanner.frames.len() as i64;
+            let lead = match (lead_fixed, adaptive_hold) {
+                (Some(d), _) => Some(d),
+                (None, Some(_)) => Some(if (kb as i64) <= lock_until { 0 } else { 1 }),
+                (None, None) => None,
+            };
+            if lead.map_or(true, |d| shown >= kb as i64 - d) {
+                let t = t_start.elapsed().as_secs_f64();
+                let b: Vec<u8> = if script_keys {
+                    doom_rt::io::batch_for_frame(kb)
+                } else {
+                    let mut b = Vec::new();
+                    for &(ta, ty, kc) in &pending_keys {
+                        b.push(ty);
+                        b.push(kc);
+                        ev_log.push((ta, ty, kc, kb));
+                    }
+                    b.extend_from_slice(&[0xff, 0x00]);
+                    b
+                };
+                if let Some(h) = adaptive_hold {
+                    if !pending_keys.is_empty() {
+                        lock_until = kb as i64 + h;
+                    }
+                }
+                commit_log.push((kb, t, pending_keys.len(), kb as i64 - shown));
+                pending_keys.clear();
+                shared_inputs.lock().unwrap().push((kb, b.clone()));
+                for tx in &vtx {
+                    tx.send(Down::Input(kb, b.clone())).unwrap();
+                }
+                let _ = in_tx.send((kb, b));
+                stall_s += t - since;
+                need = None;
             }
         }
         // send the open batch when it is full, when the GPU is idle and it is big enough, or at the end
@@ -862,6 +1000,12 @@ fn main() {
         None
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
+    let keys_json = if keys_mode {
+        let ft: Vec<f64> = scanner.frames.iter().map(|f| f.wall_s).collect();
+        doom_rt::keys::report(&ev_log, &ft, &commit_log, stall_s, &lead_s, events_s.as_deref().unwrap_or(""))
+    } else {
+        "null".to_string()
+    };
     let gs: Vec<String> = gpu_stats.iter().map(|g| g.lock().unwrap().clone()).collect();
     let gstats = if gs.iter().any(|x| x.is_empty()) { String::new() } else if ngpu == 1 { gs[0].clone() } else { format!("[{}]", gs.join(",")) };
     let mirror_json = if rule_c1p {
@@ -874,14 +1018,14 @@ fn main() {
         "null".to_string()
     };
     let out = format!(
-        "{{\"ngpu\":{ngpu},\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"mirror\":{},\"gpu\":{},\"host\":{}}}",
+        "{{\"ngpu\":{ngpu},\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"mirror\":{},\"keys\":{},\"gpu\":{},\"host\":{}}}",
         jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), verifier_cpus.len(), dev_info,
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
         fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()),
         title_line, stdout_sha.starts_with("f2a03561"), halt_verified, accepted == 97552051,
-        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent, cpu_workers, cpu_rounds, cpu_verify_s, next_r, mirror_json,
+        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent, cpu_workers, cpu_rounds, cpu_verify_s, next_r, mirror_json, keys_json,
         if gstats.is_empty() { "null".to_string() } else { gstats }, host
     );
     println!("{out}");
