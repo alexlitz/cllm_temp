@@ -26,7 +26,7 @@ use std::time::Instant;
 enum Up {
     Round(Round, f64),
     DraftEnd(Option<String>),
-    Results(Vec<(usize, Res)>),
+    Results(usize, bool, Vec<(usize, Res)>),
     CpuResult(usize, usize, Res, f64),
     GpuErr(String),
 }
@@ -194,18 +194,42 @@ fn main() {
     // device bytes (approx): own tables 10 B/slot/lane, 2 slots x (states 16 B/step + compact puts 5 B/step + deltas 5 B), overlay ~24 B/delta, base
     let need = (cfg.max_lanes as u64 * (10u64 << tbits) + cfg.max_lanes as u64 * 5 * k as u64 + 2 * (21 * cfg.max_steps as u64 + 5 * max_d as u64) + 30 * max_d as u64 + img.mem_size as u64 + (1 << 28)) >> 20;
     let smi0 = nvidia_smi_free_mib();
-    let dev = match wait_for_gpu(need + 512, arg(&args, "gpu-wait-s", "7200").parse().unwrap(), gpu_pref) {
-        Some(d) => d,
-        None => {
-            println!("{{\"error\":\"no GPU with {need} MiB free\",\"smi\":{:?}}}", format!("{smi0:?}"));
-            std::process::exit(2);
-        }
+    // --gpus 0,1: one verifier thread per listed device (each with its own copy of the CUDA
+    // library, so each has its own host-side context); default: one device (--gpu or the freest)
+    let gpu_list: Vec<Option<i32>> = match args.get("gpus") {
+        Some(l) => l.split(',').map(|x| Some(x.parse::<i32>().unwrap())).collect(),
+        None => vec![gpu_pref],
     };
-    let lib = Lib::load(&lib_path).expect("gpu lib");
-    unsafe { (lib.set_device)(dev) };
-    let calib = lib.calib();
-    let dev_info = format!("{{\"info\":{},\"calib\":{{\"fp64Gflops\":{:.1},\"chaseNs\":{:.0},\"randLoadsGps\":{:.2}}}}}", lib.device_info(), calib.0, calib.1, calib.2);
-    eprintln!("device {dev_info}");
+    let mut devs: Vec<i32> = Vec::new();
+    let mut libs: Vec<Lib> = Vec::new();
+    let mut dev_infos: Vec<String> = Vec::new();
+    for (gi, pref) in gpu_list.iter().enumerate() {
+        let dev = match wait_for_gpu(need + 512, arg(&args, "gpu-wait-s", "7200").parse().unwrap(), *pref) {
+            Some(d) => d,
+            None => {
+                println!("{{\"error\":\"no GPU with {need} MiB free\",\"smi\":{:?}}}", format!("{smi0:?}"));
+                std::process::exit(2);
+            }
+        };
+        let lp = if gi == 0 {
+            lib_path.clone()
+        } else {
+            let c = format!("{lib_path}.copy{gi}.so");
+            std::fs::copy(&lib_path, &c).expect("copy gpu lib");
+            c
+        };
+        let lib = Lib::load(&lp).expect("gpu lib");
+        unsafe { (lib.set_device)(dev) };
+        let calib = lib.calib();
+        let di = format!("{{\"dev\":{dev},\"info\":{},\"calib\":{{\"fp64Gflops\":{:.1},\"chaseNs\":{:.0},\"randLoadsGps\":{:.2}}}}}", lib.device_info(), calib.0, calib.1, calib.2);
+        eprintln!("device {di}");
+        devs.push(dev);
+        libs.push(lib);
+        dev_infos.push(di);
+    }
+    let ngpu = libs.len();
+    let lib = libs[0];
+    let dev_info = if ngpu == 1 { dev_infos[0].clone() } else { format!("[{}]", dev_infos.join(",")) };
     let t_build = Instant::now();
     if args.contains_key("bench-gpu") {
         // GPU verifier alone on the first --steps drafted steps (rounds pre-drafted, batches one at a time)
@@ -275,7 +299,6 @@ fn main() {
     for _ in 0..inflight {
         tok_tx.send(()).unwrap();
     }
-    let (gtx, grx) = channel::<Vec<(usize, Arc<Round>, bool)>>();
     // optional CPU verifier threads next to the GPU (the unchanged CPU verifier, as doom_rt)
     let cpu_workers: usize = arg(&args, "cpu-workers", "0").parse().unwrap();
     let cpu_q: usize = arg(&args, "cpu-queue", "2").parse().unwrap();
@@ -312,23 +335,31 @@ fn main() {
     let mut dedup = Dedup::new();
     let mut cpu_rounds = 0usize;
     let mut cpu_verify_s = 0.0f64;
-    let gpu_batches_inflight = Arc::new(AtomicUsize::new(0));
+    // batches each GPU OWNS (its lanes carry verdicts) that are not yet decided
+    let mut gpu_owned: Vec<usize> = vec![0; ngpu];
     // CPU-shaped rounds drafted but not yet decided (the draft makes CPU-shaped rounds while < cap)
     let cpu_outstanding = Arc::new(AtomicUsize::new(0));
-    let gpu_stats = Arc::new(std::sync::Mutex::new(String::new()));
-    // GPU thread
-    let gpu_handle = {
+    let gpu_stats: Vec<Arc<std::sync::Mutex<String>>> = (0..ngpu).map(|_| Arc::new(std::sync::Mutex::new(String::new()))).collect();
+    let mut gtx: Vec<std::sync::mpsc::Sender<(bool, Vec<(usize, Arc<Round>, bool)>)>> = Vec::new();
+    let mut gpu_handles = Vec::new();
+    for gi in 0..ngpu {
+        let (gtx1, grx) = channel::<(bool, Vec<(usize, Arc<Round>, bool)>)>();
+        gtx.push(gtx1);
+        let lib = libs[gi];
+        let dev = devs[gi];
         let up = up_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
         let rec = rec_tx.clone();
-        let gstats = gpu_stats.clone();
+        let gstats = gpu_stats[gi].clone();
         let cross = args.contains_key("cross-check-base");
         let vc = verifier_cpus.clone();
-        std::thread::spawn(move || {
+        gpu_handles.push(std::thread::spawn(move || {
             if !vc.is_empty() {
                 set_affinity(&vc);
             }
+            // the CUDA runtime's current device is per host thread
+            unsafe { (lib.set_device)(dev) };
             let img = load_c4img(&img_b).unwrap();
             let host = Verifier::new(prog, &img, files, log, cells_all, Some(kmax));
             let mut gv = match GpuVerifier::new(lib, host, cfg) {
@@ -340,6 +371,7 @@ fn main() {
             };
             let mut open = true;
             let mut rejected = false;
+            let mut own_q: std::collections::VecDeque<bool> = Default::default();
             loop {
                 // keep up to two batches on the GPU
                 while open && gv.in_flight() < 2 {
@@ -353,8 +385,9 @@ fn main() {
                         }
                     };
                     match got {
-                        Some(b) => {
+                        Some((own, b)) => {
                             if !rejected {
+                                own_q.push_back(own);
                                 if let Err(e) = gv.submit_mixed(b) {
                                     let _ = up.send(Up::GpuErr(e));
                                     return;
@@ -381,7 +414,8 @@ fn main() {
                             }
                         }
                         *gstats.lock().unwrap() = gpu_stats_json(&gv.stats, None);
-                        if up.send(Up::Results(v)).is_err() {
+                        let own = own_q.pop_front().unwrap_or(true);
+                        if up.send(Up::Results(gi, own, v)).is_err() {
                             return;
                         }
                     }
@@ -393,7 +427,29 @@ fn main() {
             }
             let mismatch = if cross && !rejected { Some(gv.cross_check_base()) } else { None };
             *gstats.lock().unwrap() = gpu_stats_json(&gv.stats, mismatch);
-        })
+        }));
+    }
+    // send a closed batch: the least-loaded GPU owns it; every other GPU gets the same rounds as
+    // pseudo-lanes (claimed deltas only, in order -- as the CPU threads apply other rounds' claims)
+    // --owner rr: round-robin ownership (the tamper gates use it so both GPUs own batches)
+    let owner_rr = arg(&args, "owner", "least") == "rr";
+    let rr = std::cell::Cell::new(0usize);
+    let send_batch = |batch: Vec<(usize, Arc<Round>, bool)>, owned: &mut Vec<usize>| {
+        let owner = if owner_rr {
+            let o = rr.get() % owned.len();
+            rr.set(rr.get() + 1);
+            o
+        } else {
+            (0..owned.len()).min_by_key(|&g| owned[g]).unwrap()
+        };
+        owned[owner] += 1;
+        for (g, tx) in gtx.iter().enumerate() {
+            if g == owner {
+                continue;
+            }
+            tx.send((false, batch.iter().map(|(r, rd, _)| (*r, rd.clone(), true)).collect())).unwrap();
+        }
+        gtx[owner].send((true, batch)).unwrap();
     };
     // draft
     {
@@ -499,8 +555,7 @@ fn main() {
                     drafted += l as u64;
                     // capacity: a round that would overflow the batch closes it first
                     if !batch.is_empty() && (batch_steps_acc + l > cfg.max_steps || batch_lanes + rd.seg_len.len() > cfg.max_lanes || batch_nd + rd.d_addr.len() > cfg.max_d) {
-                        gpu_batches_inflight.fetch_add(1, Ordering::SeqCst);
-                        gtx.send(std::mem::take(&mut batch)).unwrap();
+                        send_batch(std::mem::take(&mut batch), &mut gpu_owned);
                         batches_sent += 1;
                         batch_steps_acc = 0;
                         batch_lanes = 0;
@@ -558,8 +613,11 @@ fn main() {
                         cpu_verify_s += dt;
                         results.insert(r, res);
                     }
-                    Up::Results(v) => {
-                        gpu_batches_inflight.fetch_sub(1, Ordering::SeqCst);
+                    Up::Results(g, own, v) => {
+                        // every GPU decides every batch in order; only the owner's lanes carry verdicts
+                        if own {
+                            gpu_owned[g] -= 1;
+                        }
                         for (r, res) in v {
                             results.insert(r, res);
                         }
@@ -613,13 +671,12 @@ fn main() {
         }
         // send the open batch when it is full, when the GPU is idle and it is big enough, or at the end
         if !batch.is_empty() {
-            let idle = gpu_batches_inflight.load(Ordering::SeqCst) == 0;
+            let idle = gpu_owned.iter().any(|&c| c == 0);
             // flush when full; when the GPU is idle and the batch is big enough OR holds the next
             // round to be consumed (otherwise in-order consumption could wait on it forever); at the end
             let holds_next = batch.first().is_some_and(|b| b.0 <= consume_r);
             if batch_steps_acc >= batch_steps || (idle && (batch_steps_acc >= min_batch || holds_next)) || draft_done {
-                gpu_batches_inflight.fetch_add(1, Ordering::SeqCst);
-                gtx.send(std::mem::take(&mut batch)).unwrap();
+                send_batch(std::mem::take(&mut batch), &mut gpu_owned);
                 batches_sent += 1;
                 batch_steps_acc = 0;
                 batch_lanes = 0;
@@ -635,7 +692,9 @@ fn main() {
     drop(gtx);
     let full_stop = rejected.is_none() && gpu_err.is_none() && draft_done && consume_r == next_r;
     if full_stop {
-        let _ = gpu_handle.join();
+        for h in gpu_handles {
+            let _ = h.join();
+        }
     }
     let smi1 = nvidia_smi_free_mib();
     let all_accepted = rejected.is_none() && accepted == drafted && draft_err.is_none() && gpu_err.is_none();
@@ -649,9 +708,10 @@ fn main() {
         None
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
-    let gstats = gpu_stats.lock().unwrap().clone();
+    let gs: Vec<String> = gpu_stats.iter().map(|g| g.lock().unwrap().clone()).collect();
+    let gstats = if gs.iter().any(|x| x.is_empty()) { String::new() } else if ngpu == 1 { gs[0].clone() } else { format!("[{}]", gs.join(",")) };
     let out = format!(
-        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"gpu\":{},\"host\":{}}}",
+        "{{\"ngpu\":{ngpu},\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"gpu\":{},\"host\":{}}}",
         jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), verifier_cpus.len(), dev_info,
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
