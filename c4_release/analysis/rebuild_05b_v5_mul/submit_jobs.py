@@ -68,6 +68,11 @@ if grp == "cpu_gates":
             "TEST", "482 programs", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mul --n 256 --out {R}/gates/tf_mul_{tag}.json", 7200, 3)
         job(f"v5mul-{tag}-tf-mem", f"TEST: teacher-forced memory battery (short dup-gap programs + chained) on bounded KV, weights {SHA[npz]}",
             "TEST", "mem set", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mem --out {R}/gates/tf_mem_{tag}.json", 7200, 3)
+if grp == "io":
+    for st in ("asm", "print", "stdin", "argv"):
+        job(f"v5mul-i-io-{st}", f"TEST: I/O set '{st}' on v5i+mul (neural I/O, mid-run input appended without re-prefill): every emitted token == the I/O reference VM (signed DIV/MOD), stdout == reference (and gcc for C programs), bounded KV + speculation, weights {SHA[I]}",
+            "TEST", f"io05b set {st}", f"LLMVM_SIGNED_DIVMOD=1 PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/io_job.py {R}/gates/io_{st}.json --npz {I} --set {st} --spec --appends --gcc",
+            14400, 4)
 if grp.startswith("cif_c88"):
     # one job per program (rebuild/05b-v5-mul): a shard of interleaved programs is INCONCLUSIVE as soon as
     # any one program has a failing position, which hid every certified program of the v4 shards.
