@@ -1,0 +1,88 @@
+"""Submit the rebuild/05b-v5-mul queue jobs (proofs + CPU gate shards).
+  python submit_jobs.py GROUP [--dry]
+GROUP: proofs | proofs_v5i | cpu_gates | cif_chained | cif_c88 | cif_mem"""
+import json, os, sys
+from pathlib import Path
+Q = Path.home() / "c4_runs/proof_queue/pending"
+WT = "/home/alexlitz/c4_wt/v5-mul/c4_release"
+PY = "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3"
+R = "/home/alexlitz/c4_runs/v5_mul"
+C, I, H = f"{R}/v5c_mul.sparse.npz", f"{R}/v5i_mul.sparse.npz", f"{R}/v5h_mul.sparse.npz"
+SHA = {C: "78075c1e", I: "380633b4", H: "45e9377d"}
+ENV = "PYTHONHASHSEED=0 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2"
+jobs = []
+
+
+def job(id_, claim, method, domain, cmd, timeout, mem=4, threads=2, cwd=WT, target="0.5B v5+mul candidate (rebuild/05b-v5-mul)"):
+    jobs.append(dict(id=id_, target=target, claim=claim, method=method, domain=domain, cwd=cwd, cmd=f"{ENV} {cmd}",
+                     threads=threads, timeout_s=timeout, mem_gb=mem, author="rebuild/05b-v5-mul"))
+
+
+def proofs(npz, tag, sel_shards, variant):
+    s = SHA[npz]
+    job(f"v5mul-{tag}-npz-provenance", f"{Path(npz).name} == sparse export of a fresh {variant} build from {WT} [weights {s}]",
+        "EXH", "all arrays of the export", f"PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/npz_provenance_v5.py {npz} --variant {variant}", 2400, 6)
+    job(f"v5mul-{tag}-mul-order-free", f"every MUL accumulator exact in every fp32 summation order incl. FMA and a*b mod 2^32 correct for all 32-bit a, b, on the real weights {s} (G', N, NI' as in REBUILD_05B_ORDER_GAPS 1.3)",
+        "EXH+Z3", "all 32-bit a, b; all MUL units", f"{PY} mul_order_free.py {npz}", 2400, 4,
+        cwd=f"{WT}/analysis/rebuild_05b_order_gaps")
+    for which in ("fetch", "memory"):
+        for k in range(4):
+            lo = max(33, k * (1 << 22)); hi = (k + 1) * (1 << 22)
+            job(f"v5mul-{tag}-readout-{which}-{k}of4", f"{which} anchor readout residual <= 1e-3 (robust tier) for every query position N in [{lo}, {hi}) and non-anchor rows of age <= 900,000 suppressed, weights {s}",
+                "EXH", f"N in [{lo}, {hi})", f"{PY} analysis/rebuild_05b_v5/prove_readout.py --npz {npz} --which {which} --range {lo}:{hi} --out {R}/proofs/v5mul-{tag}-readout-{which}-{k}of4.json", 3600, 4)
+    job(f"v5mul-{tag}-memcam", f"memory CAM without recency: hit and zero sink win at every N < 2^24, every key age, every cache satisfying the eviction invariant, weights {s} (E_comp <= 1e-3 from the readout jobs)",
+        "other", "all N < 2^24, all ages", f"{PY} analysis/rebuild_05b_v5/prove_memcam_v5.py --npz {npz} --e-comp 1e-3", 300, 2, 1)
+    for k in sel_shards:
+        lo, hi = k * (1 << 20), (k + 1) * (1 << 20)
+        job(f"v5mul-{tag}-selbank-{k:02d}of16", f"FIXED selector bank keeps >= 0.0968 G^2 design margin for every absolute query position N in [{lo}, {hi}), every d <= 68, every tail competitor <= 104, weights {s}",
+            "EXH", f"N in [{lo}, {hi})", f"{PY} analysis/rebuild_05b_v5/prove_selector_bank.py --npz {npz} --range {lo}:{hi} --out {R}/proofs/v5mul-{tag}-selbank-{k:02d}of16.json", 1800, 2)
+
+
+def gate(id_, npz, args, signed, timeout, desc):
+    s = SHA[npz]
+    out = f"{R}/gates/q_{id_}.json"
+    job(f"v5mul-{id_}", f"TEST: {desc}: every emitted token equals the reference VM's ({'signed' if signed else 'unsigned'} DIV/MOD), bounded KV with eviction + speculation, no compaction, weights {s}",
+        "TEST", desc, f"LLMVM_SIGNED_DIVMOD={int(signed)} PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/gate_job.py {out} --npz {npz} --spec --max-steps 100000 {args}",
+        timeout, 3)
+
+
+grp = sys.argv[1]
+if grp == "proofs":
+    os.makedirs(f"{R}/proofs", exist_ok=True)
+    proofs(C, "v5c", range(12), "v5c_mul")
+if grp == "proofs_v5i":
+    os.makedirs(f"{R}/proofs", exist_ok=True)
+    proofs(I, "v5i", range(16), "v5i_mul")
+    job("v5mul-v5i-l0g0-veto", f"v5i+mul ({SHA[I]}) differs from v5h+mul ({SHA[H]}) only by the L0 g0 selector veto, and the veto keeps every live role-head target >= M above every far BOS/input row at any distance, every N < 2^24 (prove_l0g0_veto.py, from rebuild/05b-v5c-input cf5742cf)",
+        "other", "all N < 2^24, all far rows", f"{PY} analysis/rebuild_05b_v5_mul/prove_l0g0_veto.py --npz {I} --base {H}", 1800, 4)
+if grp == "cpu_gates":
+    F464 = "/home/alexlitz/c4_runs/rebuild_05b_v2/gates4/failing_pairs.json"
+    for k in range(4):
+        lo, hi = k * 650, (k + 1) * 650
+        gate(f"i-fresh5200-{k}of4", I, f"--div battery --seed 20261125 --slice {lo} {hi}", True, 14400, f"fresh DIV/MOD battery seed 20261125 pairs [{lo},{hi}) of 2,600 x DIV/MOD on v5i+mul")
+    for k in range(8):
+        lo, hi = k * 1276, min(10201, (k + 1) * 1276)
+        gate(f"i-edge-{k}of8", I, f"--div edge --slice {lo} {hi}", True, 14400, f"DIV/MOD edge pairs [{lo},{hi}) of 10,201 x DIV/MOD on v5i+mul")
+    for tag, npz, sg in (("c", C, False), ("i", I, True)):
+        job(f"v5mul-{tag}-tf-mul", f"TEST: teacher-forced MUL battery (225 edge pairs, 256 random, a MUL/SHL/SHR chain) on bounded KV, every prediction position == reference, weights {SHA[npz]}",
+            "TEST", "482 programs", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mul --n 256 --out {R}/gates/tf_mul_{tag}.json", 7200, 3)
+        job(f"v5mul-{tag}-tf-mem", f"TEST: teacher-forced memory battery (short dup-gap programs + chained) on bounded KV, weights {SHA[npz]}",
+            "TEST", "mem set", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mem --out {R}/gates/tf_mem_{tag}.json", 7200, 3)
+if grp.startswith("cif_c88"):
+    n = int(os.environ.get("NSHARD", "16"))
+    for k in range(n):
+        job(f"v5mul-cif-c88-short-{k}of{n}", f"CIF certification (bounded KV, v5 eviction) of corpus88 programs with v5 prompt+trace <= 5033 tokens, shard {k}/{n} of the length-sorted list, weights {SHA[C]}",
+            "other", f"corpus88 <= 5033 tokens shard {k}/{n}", f"{PY} cif_v5_run.py {C} --set corpus88 --max-tokens 5033 --shard {k}/{n} --out {R}/cif/c88_short_{k}of{n}.json",
+            int(os.environ.get("TIMEOUT", "14400")), 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+if grp == "cif_divgate":
+    for k in range(4):
+        job(f"v5mul-cif-divgate-{k}of4", f"CIF certification (bounded KV) of the 34-program divide gate, shard {k}/4, weights {SHA[C]}", "other", f"divgate shard {k}/4",
+            f"{PY} cif_v5_run.py {C} --set divgate --shard {k}/4 --out {R}/cif/divgate_{k}of4.json", 14400, 6, cwd=f"{WT}/analysis/rebuild_05b_v5_mul")
+dry = "--dry" in sys.argv
+for j in jobs:
+    p = Q / f"{j['id']}.json"
+    if dry:
+        print(json.dumps(j)[:300]); continue
+    tmp = Q / f".{j['id']}.tmp"
+    tmp.write_text(json.dumps(j, indent=1)); tmp.rename(p)
+    print("submitted", j["id"])

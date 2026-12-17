@@ -63,6 +63,9 @@ HARD_TINY = 2.0 ** -26
 THETA = 2.0 ** -100      # 'significant' magnitude threshold for the n_eff rounding counts     # total non-target softmax mass below which the target weight is exactly 1
 HID, NL, NH, NKV, HD = PM.HID, PM.NL, PM.NH, PM.NKV, PM.HD
 F32_MAX = float(np.finfo(np.float32).max)
+# Bounded-KV visibility (None = the plain causal cache): {layer: int64 [NKV, T]} = the last row index
+# computed while row j was still cached in (layer, kv group); np.iinfo(int64).max = never evicted.
+VIS = None
 
 
 def gam(n):
@@ -467,6 +470,11 @@ class CIF:
                 ind += HD * ((np.where(qa > THETA, 0.0, qa) @ ka.T) + (qa @ np.where(ka > THETA, 0.0, ka).T)) / 8
                 qkr = (q_r @ kr.T) / 8                                     # q radius x k radius
                 mask = ar[None, :] > (ar[s:e_])[:, None]
+                if VIS is not None and L in VIS:
+                    # bounded KV (v5, rebuild/05b-v5-mul): row j was evicted from (L, g) after row
+                    # VIS[L][g][j] was computed, so later queries do not see it (A8: an absent cache row is
+                    # an exactly-masked key).  HULL stays sound: its prefix hull contains the visible set.
+                    mask = mask | (VIS[L][g][None, :] < (ar[s:e_])[:, None])
                 # a query that sees an unbounded score gets an unbounded output
                 badrow = (~mask & ~(np.isfinite(c) & np.isfinite(ind) & np.isfinite(qkr))).any(1)
                 c = np.where(np.isfinite(c), c, 0.0)
