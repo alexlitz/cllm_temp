@@ -77,7 +77,7 @@ The CIF (`analysis/proof_complete_all/cif05b.py`) certifies one token stream for
 | generic rules only | on | off | 91–94, 196–199 | −4.6e8 |
 | **RDO, k = 0 (proof tier)** | on | E = 2.75e-4 | **none: certified** | 7.36e6 |
 | RDO, k = 4 | on | E + 4 rescales | **none: certified** | 7.33e6 |
-| RDO, k = 8 | on | E + 8 rescales | __K8__ | |
+| RDO, k = 8 | on | E + 8 rescales | **none: certified** | 7.33e6 |
 | RDO, k = 16 / 66 | on | | 91–94, 196–199 | −4.5e8 |
 | control: no eviction | **off** | k = 0 | **196–199** (91–94 certify) | −1.3e8 |
 
@@ -90,7 +90,7 @@ The CIF (`analysis/proof_complete_all/cif05b.py`) certifies one token stream for
 * **What remains** is the readout heads' A4 freedom. Under arbitrary online-softmax rescaling (a term
   can see up to 2·32 + 2 rescale factors when keys are processed in an adversarial order and split-K is
   allowed) the RDO widening is 66·2^-22·132 ≈ 2.1e-3 per lane, and the memory reads (91–94, 196–199)
-  no longer certify. The certified envelope is k ≤ __KMAX__ rescales per anchor term. Torch CPU softmax
+  no longer certify. The certified envelope is k ≤ 8 rescales (k = 16 fails) per anchor term. Torch CPU softmax
   (the lean runner) subtracts the exact max (k = 0). A flash-style CUDA kernel processing the cache in
   order sees the 32 anchors (rows 1..32, contiguous) in at most 2–3 key blocks, i.e. k ≤ 3 per term
   plus split-K levels; that is an argument about kernels, not a proof. Closing the full-A4 case needs a
@@ -114,7 +114,16 @@ classes:
   in var_mul / var_update — the v4 latest-wins / phase-spline class of §4.2;
 * **a cascade from position 41** (margins −1e158; every later position fails) in the longer programs
   (var_three, absdiff, nested_quad, nested_sumsq, rec_fib, loop_pow2, gcd, loop_countdown, rec_power,
-  rec_sum): __V4CASCADE__
+  rec_sum). This class is **certifier looseness, not the weights**: the soft-attention rule's
+  correlated value-deviation bound (`einsum` of p_j·|v_j − a|) was only applied when
+  rows × T × 64 < 4e7, i.e. it silently fell back to a much looser bound for streams longer than
+  ~790 tokens. Every cascading program is ≥ 1,129 tokens, every non-cascading one ≤ 938; and
+  truncating `var_three_0` to 420 tokens certifies the same rows that fail in the full stream (a
+  causality violation of the bound, not of the model). Fixed (row blocks, `CIF_EINSUM_CAP=1` restores
+  the old rule): `var_three_0` on v4+mul goes from 654/876 failing positions (from 41) to 12 (301, 441,
+  616, 617, 651, …: memory reads). A second stream-length dependence (the online-rescale count and sum
+  lengths used T instead of the row's own key count) was also made row-local; alone it did not remove
+  the cascade.
 
 **Sizing fix.** One queue job per program (`submit_jobs.py cif_c88`), timeout max(1800, 8·tokens) s,
 mem 6 GB, so certified programs get their own PROVEN verdict and a failing program cannot hide the
