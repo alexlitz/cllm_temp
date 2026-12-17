@@ -262,6 +262,8 @@ def main():
     ap.add_argument("--ckpt", default=None)
     ap.add_argument("--ck-every", type=float, default=1800.0)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--compiler-from", default=None,
+                    help="L3a: run the machine-made C1 (listing in this selfio L2 result json)")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     from c4_min import io05b_link as LK, io05b_oracle as O
@@ -272,14 +274,52 @@ def main():
     from c4vm_minflop import compiler32 as C32, api as PKG
     VB = C.VBASE
 
+    # the exact text io05b_link compiles for the compiler (compiler + neural libc + memory.c4)
+    seen_src = []
+    _orig_compile = LK._compile
+
+    def _cap(s):
+        seen_src.append(s)
+        return _orig_compile(s)
+    LK._compile = _cap
+    lk = LK.compile_io(Path(COMPILER).read_text(), "neural")
+    LK._compile = _orig_compile
+    io_src = seen_src[0]
+    io_src_full = io_src
+    if True:
+        if C32._source_calls_any(io_src_full, C32.STDLIB_SYMBOLS):
+            io_src_full += "\n" + (Path(C32.__file__).parent / "stdlib" / "memory.c4").read_text()
+    link_assist = None
+    if a.compiler_from:
+        # L3a: the compiler that runs is C1 = the listing a machine printed (words + data); the link step
+        # (syscall sites -> neural libc) takes ONLY the symbol table from compiler32 (host assist)
+        c1 = json.loads(Path(a.compiler_from).read_text())
+        assert c1["pass"] and c1["src"] == "selfio", "C1 must come from a passing selfio L2 run"
+        mw, md = c1["listing"]["code"], c1["listing"]["data"]
+
+        def _machine(s):
+            hw_, hd_, comp_ = _orig_compile(s)
+            return list(mw), list(md), comp_
+        LK._compile = _machine
+        lk1 = LK.compile_io(Path(COMPILER).read_text(), "neural")
+        LK._compile = _orig_compile
+        link_assist = dict(c1_from=a.compiler_from, c1_words=len(mw), c1_data=len(md),
+                           symbols_from="compiler32 (function addresses of the same source)",
+                           linked_c1_equals_linked_c0=[(i.op, i.imm) for i in lk1["code"]] ==
+                           [(i.op, i.imm) for i in lk["code"]] and lk1["data"] == lk["data"])
+        print(json.dumps(dict(link_assist=link_assist)), flush=True)
+        lk = lk1
     if a.src == "self":
         src, want_exit = PKG.link_stdlib(Path(COMPILER).read_text()), None
+        host_src = src
+    elif a.src == "selfio":
+        # L2 on the exact compile_io source: its listing can be linked for the frames (L3a)
+        src, want_exit = io_src_full, None
         host_src = src
     else:
         src, want_exit = SRCS[a.src]
         host_src = PKG.link_stdlib(src)
-    lk = LK.compile_io(Path(COMPILER).read_text(), "neural")
-    stdin = PKG.link_stdlib(src).encode() if a.src != "self" else src.encode()
+    stdin = PKG.link_stdlib(src).encode() if a.src not in ("self", "selfio") else src.encode()
     if a.nul:
         stdin += b"\0"
     inp = lk["input_tokens"] + LK.stdin_tokens(stdin, eof=True)
@@ -452,6 +492,7 @@ def main():
                ref_s=round(state["ref_s"], 1), host_s=round(state["host_s"], 1),
                cache_rows=G.cache_rows(), pruned=G.pruned,
                peak_gpu_gib=round(torch.cuda.max_memory_allocated(G.dev) / 2 ** 30, 2))
+    rep["link_assist"] = link_assist
     phase2_ok = True
     if want_exit is not None and code_eq:
         from c4vm_minflop import abi as ABI
@@ -465,7 +506,7 @@ def main():
         rep["phase2"] = dict(tokens=len(ref2["tokens"]), exact=ex2, exit=ref2["exit"], expected_exit=want_exit,
                              evaluator="core.Runner (CPU, plain one-token loop)")
         phase2_ok = ex2 and ref2["exit"] == want_exit
-    if a.src == "self":
+    if a.src in ("self", "selfio"):
         rep["listing"] = dict(code=words, data=data)
     ok = exact and code_eq and (data_eq or (a.nul and data_eq_strip)) and phase2_ok
     rep["pass"] = ok
