@@ -600,7 +600,8 @@ fn main() {
                         t.apply(r, &mut rd, drafted);
                     }
                     let l = rd.n;
-                    prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
+                    let w = rd.states.len() - 4; // == 4 * l - 4 (rule C1': the claimed end state)
+                    prev_end = Some(([rd.states[w] as f64, rd.states[w + 1] as f64, rd.states[w + 2] as f64, rd.states[w + 3] as f64], rd.end_ext.clone()));
                     drafted += l as u64;
                     // capacity: a round that would overflow the batch closes it first
                     if !batch.is_empty() && (batch_steps_acc + l > cfg.max_steps || batch_lanes + rd.seg_len.len() > cfg.max_lanes || batch_nd + rd.d_addr.len() > cfg.max_d) {

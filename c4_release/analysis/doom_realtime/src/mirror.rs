@@ -126,6 +126,45 @@ pub struct Checkpoint {
     pub d_val: Vec<u8>,
     /// dirty-page mode: (page index, the page's 4096 bytes at the round end)
     pub pages: Vec<(u32, Box<[u8]>)>,
+    /// the round's stdout and the seam state at its end
+    pub stdout: Vec<u8>,
+    pub end_ext: String,
+}
+
+impl Checkpoint {
+    /// The round as rule C1' (segment-granular; opt-in) takes it: one segment, the claimed
+    /// end state instead of per-step proposals, the dirty pages (all their bytes) plus any
+    /// out-of-flat bytes as the store-set claim.  Untrusted, like the checkpoint itself.
+    pub fn to_c1p_round(&self) -> Round {
+        let n = self.n as usize;
+        let mut d_addr = Vec::with_capacity(self.d_addr.len() + 4096 * self.pages.len());
+        let mut d_val = Vec::with_capacity(d_addr.capacity());
+        for (pg, b) in &self.pages {
+            let o = (*pg as u32) << 12;
+            for (j, &v) in b.iter().enumerate() {
+                d_addr.push(o + j as u32);
+                d_val.push(v);
+            }
+        }
+        d_addr.extend_from_slice(&self.d_addr);
+        d_val.extend_from_slice(&self.d_val);
+        let len = d_addr.len() as i32;
+        Round {
+            start: [self.start[0] as f64, self.start[1] as f64, self.start[2] as f64, self.start[3] as f64],
+            ext0: self.ext0.clone(),
+            states: self.end.to_vec(),
+            seg_len: vec![n as i32],
+            seg_ext: vec![self.ext0.clone()],
+            outs: vec![self.stdout.clone()],
+            d_addr,
+            d_val,
+            d_off: vec![0, len],
+            end_ext: self.end_ext.clone(),
+            halted: self.halted,
+            need_input: self.need_input,
+            n,
+        }
+    }
 }
 
 struct FpIoMem<'a> {
@@ -509,7 +548,9 @@ impl FastPass {
         }
         let d_val: Vec<u8> = d_addr.iter().map(|&a| self.mem.get_byte(a)).collect();
         self.ckpt_s += tc.elapsed().as_secs_f64();
-        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val, pages })
+        let stdout = std::mem::take(&mut self.io.stdout);
+        let end_ext = self.io.ext();
+        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val, pages, stdout, end_ext })
     }
 }
 

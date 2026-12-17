@@ -157,6 +157,9 @@ pub struct Verifier {
     stamps: Vec<Option<Box<[u32]>>>,
     gen: u32,
     pub verified_steps: u64,
+    /// rule C1' (segment-granular; opt-in, docs/DOOM_MIRROR_DRAFT.md §11): `states` holds one
+    /// claimed end state per segment instead of one proposal per step
+    pub rule_c1p: bool,
 }
 
 const POP_OPS: [bool; 64] = {
@@ -210,6 +213,7 @@ impl Verifier {
             stamps,
             gen: 2,
             verified_steps: 0,
+            rule_c1p: false,
         }
     }
     /// computed on first use (as web/verifier.js: keys mode adds input batch 0 after construction)
@@ -260,7 +264,8 @@ impl Verifier {
         if r.outs.len() != s || r.seg_ext.len() != s || r.d_off.len() != s + 1 {
             return false;
         }
-        if r.states.len() < 4 * r.n || r.d_val.len() != r.d_addr.len() {
+        let need_states = if self.rule_c1p { 4 * s } else { 4 * r.n };
+        if r.states.len() < need_states || r.d_val.len() != r.d_addr.len() {
             return false;
         }
         let mut sum: u64 = 0;
@@ -309,7 +314,8 @@ impl Verifier {
             let seed = if i == 0 {
                 r.start
             } else {
-                let w = 4 * (base - 1);
+                // C2: the previous segment's last proposed state (rule C1': its claimed end)
+                let w = if self.rule_c1p { 4 * (i - 1) } else { 4 * (base - 1) };
                 [states[w] as f64, states[w + 1] as f64, states[w + 2] as f64, states[w + 3] as f64]
             };
             let ext_seed: &str = if i == 0 { &r.ext0 } else { &r.seg_ext[i] };
@@ -324,7 +330,7 @@ impl Verifier {
             for t in 0..l {
                 // performance hint only: pull the draft's proposals for a few steps ahead
                 #[cfg(target_arch = "x86_64")]
-                if pf {
+                if pf && !self.rule_c1p {
                     unsafe {
                         std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(states.as_ptr().wrapping_add(4 * (base + t) + 64) as *const i8);
                     }
@@ -398,8 +404,12 @@ impl Verifier {
                 if bad {
                     c6 = false;
                 }
-                let w = 4 * (base + t);
-                let c1 = pc == states[w] as f64 && ax == states[w + 1] as f64 && sp == states[w + 2] as f64 && bp == states[w + 3] as f64;
+                // C1 (default rule): the lane's registers == the draft's proposal after every
+                // step.  Rule C1' (opt-in): no per-step proposals; checked at the segment end.
+                let c1 = self.rule_c1p || {
+                    let w = 4 * (base + t);
+                    pc == states[w] as f64 && ax == states[w + 1] as f64 && sp == states[w + 2] as f64 && bp == states[w + 3] as f64
+                };
                 if !(c1 && c4 && c6) {
                     fail_t = Some(t);
                     why = if !c4 {
@@ -413,8 +423,19 @@ impl Verifier {
                 }
             }
             self.lane = lane;
+            if self.rule_c1p && fail_t.is_none() {
+                // C1': the lane's end registers == the segment's claimed end state
+                let w = 4 * i;
+                if !(lane.pc == states[w] as f64 && lane.ax == states[w + 1] as f64 && lane.sp == states[w + 2] as f64 && lane.bp == states[w + 3] as f64) {
+                    fail_t = Some(l);
+                    why = "C1p_end_regs";
+                }
+            }
             if let Some(ft) = fail_t {
-                res.prefix += ft;
+                // rule C1': segment-granular, the failing segment is not accepted at all
+                if !self.rule_c1p {
+                    res.prefix += ft;
+                }
                 let check = if why_owned.is_empty() { why.to_string() } else { why_owned };
                 res.why = Some(Why { check, seg: i, step: base + ft });
                 return res;
@@ -422,7 +443,9 @@ impl Verifier {
             // C5
             if r.halted && i == s_count - 1 {
                 if !(lane.halted && lane.op == 38) {
-                    res.prefix += l;
+                    if !self.rule_c1p {
+                        res.prefix += l;
+                    }
                     res.why = Some(Why { check: "C5_halt".into(), seg: i, step: base + l });
                     return res;
                 }
@@ -466,7 +489,9 @@ impl Verifier {
             };
             let c3x = lane_ext == ext_next && lane_out == r.outs[i];
             if !(c3 && c3x) {
-                res.prefix += l;
+                if !self.rule_c1p {
+                    res.prefix += l;
+                }
                 res.why = Some(Why { check: if !c3 { "C3_seam_mem".into() } else { "C3_seam_io".into() }, seg: i, step: base + l });
                 return res;
             }

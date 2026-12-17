@@ -256,6 +256,8 @@ fn main() {
         d
     };
     let mirror_mode = args.contains_key("mirror");
+    // --rule c1prime: rule C1' (segment-granular; opt-in).  Default: rule C0-C7.
+    let rule_c1p = arg(&args, "rule", "c0c7") == "c1prime";
     let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
         let m = doom_rt::mirror::Mir::load(p).expect("mirror");
         assert_eq!(m.n as usize, prog.n, "mirror library is for a different program");
@@ -376,7 +378,7 @@ fn main() {
             if hash_b && cp.n > 0 {
                 boundary_update(&mut bh, &mut dd, cp.start, &cp.ext0, cp.n, &cp.d_addr, &cp.d_val);
             }
-            sc.scan(&fp.io.stdout, total, t0.elapsed().as_secs_f64());
+            sc.scan(&cp.stdout, total, t0.elapsed().as_secs_f64());
             if cp.n == 0 || cp.halted || total >= max_steps || sc.frames.len() >= max_frames || cp.need_input.is_some() {
                 break;
             }
@@ -610,6 +612,7 @@ fn main() {
             }
             let img = load_c4img(&img_b).unwrap();
             let mut v = Verifier::new(prog, &img, files, log, cells_all, Some(k));
+            v.rule_c1p = rule_c1p;
             drop(img_b);
             while let Ok(m) = rx.recv() {
                 match m {
@@ -632,7 +635,70 @@ fn main() {
     }
     // draft
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
-    if mirror_mode {
+    if rule_c1p {
+        // rule C1' (segment-granular; opt-in): the fast pass alone; each checkpoint is a
+        // one-segment round claiming only its end state, seam state, stdout and dirty pages
+        let up = up_tx.clone();
+        let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
+        let img_b = img_bytes.clone();
+        let stats = par_stats.clone();
+        let ckt: Option<(String, usize)> = args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) });
+        drop(rec_rx);
+        std::thread::spawn(move || {
+            if let Some(c) = pin_draft {
+                set_affinity(&[c]);
+            }
+            let img = load_c4img(&img_b).unwrap();
+            let mut fp = doom_rt::mirror::FastPass::new(prog, &img, files, log, mir);
+            let mut drafted = 0u64;
+            let mut r = 0usize;
+            loop {
+                if tok_rx.recv().is_err() {
+                    return;
+                }
+                let t0 = Instant::now();
+                match fp.run_round(r, 1, k, max_steps - drafted) {
+                    Ok(cp) => {
+                        let mut rd = cp.to_c1p_round();
+                        // negative controls inside the draft: a lying checkpoint
+                        if let Some((kind, tr)) = &ckt {
+                            if *tr == r {
+                                match kind.as_str() {
+                                    "ckreg" => rd.states[2] ^= 0x100,
+                                    "ckmem" => rd.d_val.iter_mut().for_each(|v| *v ^= 1),
+                                    "ckpage" => { if let Some(v) = rd.d_val.first_mut() { *v ^= 0x40 } }
+                                    "ckext" => rd.end_ext = rd.end_ext.replacen("[[", "[[[9,\"x\",0],", 1),
+                                    "ckout" => rd.outs[0].push(b'X'),
+                                    _ => {}
+                                }
+                            }
+                        }
+                        let dt = t0.elapsed().as_secs_f64();
+                        {
+                            let mut st = stats.lock().unwrap();
+                            st.fast_busy_s += dt;
+                            st.fast_steps = fp.steps;
+                            st.rounds += 1;
+                        }
+                        drafted += rd.n as u64;
+                        r += 1;
+                        let end = rd.n == 0 || rd.halted || drafted >= max_steps;
+                        if up.send(Up::Round(rd, dt)).is_err() {
+                            return;
+                        }
+                        if end {
+                            let _ = up.send(Up::DraftEnd(None));
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = up.send(Up::DraftEnd(Some(e)));
+                        return;
+                    }
+                }
+            }
+        });
+    } else if mirror_mode {
         // checkpoint-parallel draft (UNTRUSTED): fast pass + expanders, rounds in order
         let up = up_tx.clone();
         let pool = Arc::new(std::sync::Mutex::new(Vec::<Vec<u32>>::new()));
@@ -749,7 +815,8 @@ fn main() {
                         t.apply(r, &mut rd, drafted);
                     }
                     let l = rd.n;
-                    prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
+                    let w = rd.states.len() - 4; // == 4 * l - 4 (rule C1': the claimed end state)
+                    prev_end = Some(([rd.states[w] as f64, rd.states[w + 1] as f64, rd.states[w + 2] as f64, rd.states[w + 3] as f64], rd.end_ext.clone()));
                     drafted += l as u64;
                     let wi = r % workers;
                     raw_delta_bytes += rd.d_addr.len() as u64;
@@ -853,8 +920,8 @@ fn main() {
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()));
     let out = format!(
-        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"signedDivmod\":{},\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"mirror\":{},\"textTail\":{},\"host\":{}}}",
-        doom_rt::fp64::signed_divmod(), jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
+        "{{\"what\":\"native doom_rt: untrusted Rust draft + llmvm-fp64 step verifier threads\",\"rule\":{},\"signedDivmod\":{},\"mode\":{},\"workers\":{},\"K\":{},\"S\":{},\"cells\":{},\"apply\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"verifyBusyS\":{:.3},\"orchBusyS\":{:.3},\"draftStepsPerBusyS\":{:.0},\"pinDraft\":{},\"niceVerifiers\":{},\"verifierCpus\":{},\"extCache\":{},\"rawDeltaBytes\":{},\"composedBytes\":{},\"mirror\":{},\"textTail\":{},\"host\":{}}}",
+        jstr(if rule_c1p { "C1prime (segment-granular; opt-in)" } else { "C0-C7" }), doom_rt::fp64::signed_divmod(), jstr(&mode), workers, k, s, jstr(if cells_all { "all" } else { "sel" }), jstr(&apply_mode),
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
