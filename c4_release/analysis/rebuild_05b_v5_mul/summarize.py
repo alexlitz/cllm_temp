@@ -14,6 +14,9 @@ def gates():
         d = json.loads(Path(f).read_text())
         if "rows" not in d or "programs" not in d:
             continue
+        if "exact" not in d:          # teacher-forced: positions / wrong programs
+            d = dict(d, exact=d["programs"] - d.get("wrong_programs", 0),
+                     rows=[dict(tokens=sum(r["positions"] for r in d["rows"]))])
         key = name.split("_s")[0] if "_c1096_" in name or "_jump" in name else name
         key = key.replace("q_v5mul-", "")
         g = groups.setdefault(key, [0, 0, 0, set()])

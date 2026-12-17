@@ -254,3 +254,51 @@ def apply_exact_mem_key_phases(vm, divmod, step_gain=None):
             stats[L] = stats.get(L, 0) + 1
     vm.exact_mem_key = dict(step_gain=P, units=stats)
     return vm.exact_mem_key
+
+
+def cmp_enable_slots(vm):
+    """The base comparison-enable units (L8 writers of NFLG, one per CMP op), on the built weights."""
+    down8 = vm.model.model.layers[8].mlp.down_proj.weight
+    return sorted(torch.nonzero(down8[vm.B.NFLG[0]] != 0).flatten().tolist())
+
+
+@torch.no_grad()
+def apply_exact_cmp_enable(vm, divmod, step_gain=None):
+    """Fix 'cmp' (docs/REBUILD_05B_V5_MUL.md §4.5): the comparison enable NFLG exact.
+
+    Base (autonomous_qwen05b_divmod_base, signed comparison): per op in CMP_OPS an L8 unit
+    gate 40*(MSEL[5] + OPB[op] - 1.5), i.e. ON at silu(20) (SiLU transition region, A5), writes NFLG.
+    The L9 byte detectors read NFLG with gain 40*512 = 20480, so NFLG's CIF radius (7.3e-6) becomes a
+    gate radius of ~0.2 there and ~2.3 in the L10 FLr unit: the corpus88 if_lt_1 / rec_factorial
+    positions that do not certify.  Replacement, in the same slots (the MUL_EN fix's predicate):
+    NFLG += predicate(OPB[op] + MID[AX] - 1.5) at gain P = step_gain (ON gate exactly P/2 >= 32,
+    OFF <= -P/2), down 1/(P/2); exact one-hot inputs, so NFLG is exactly 0 or 1."""
+    from . import divide_radix16_feasibility as R
+    B = vm.B
+    P = step_gain or R.silu_exact_step_gain()
+    assert P >= 128 and P & (P - 1) == 0
+    one = B.ONE[0]
+    mid = B.MID[0] + divmod.MID_NAMES.index("AX")
+    nflg = B.NFLG[0]
+    m = vm.model.model.layers[8].mlp
+    slots = cmp_enable_slots(vm)
+    ops = sorted(divmod.CMP_OPS)
+    assert len(slots) == len(ops), (slots, ops)
+    seen = []
+    for u in slots:
+        g = m.gate_proj.weight[u]
+        opc = [c for c in torch.nonzero(g).flatten().tolist() if B.OPB[0] <= c < B.OPB[0] + B.OPB[1]]
+        assert len(opc) == 1, (u, opc)
+        op = opc[0] - B.OPB[0]
+        assert op in ops and op not in seen, (u, op)
+        seen.append(op)
+        assert torch.count_nonzero(m.down_proj.weight[:, u]) == 1
+        m.gate_proj.weight[u].zero_(); m.up_proj.weight[u].zero_(); m.down_proj.weight[:, u].zero_()
+        m.gate_proj.weight[u, B.OPB[0] + op] = P
+        m.gate_proj.weight[u, mid] = P
+        m.gate_proj.weight[u, one] = -1.5 * P
+        m.up_proj.weight[u, one] = 1.0
+        m.down_proj.weight[nflg, u] = 1.0 / (P / 2)
+    assert sorted(seen) == ops
+    vm.cmp_enable_fix = dict(slots=slots, P=P)
+    return slots
