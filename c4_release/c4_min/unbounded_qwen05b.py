@@ -240,14 +240,20 @@ class BoundedVM:
             extra -= c
         return t - self.P - extra
 
-    def _frame_row0(self, f):
-        g0 = (f - 1) * FRAME
+    def _row_of(self, g):
+        """row id of generated row g (host-appended rows -- deliveries, code pages -- may sit inside a frame)."""
         extra = self.n_extra
         for gb, _r0, c in reversed(self.appends):
-            if gb <= g0:
+            if gb <= g:
                 break
             extra -= c
-        return self.P + g0 + extra
+        return self.P + g + extra
+
+    def _gtok(self, g):
+        return self.tokens[self._row_of(g)]
+
+    def _frame_row0(self, f):
+        return self._row_of((f - 1) * FRAME)
 
     def _maybe_answer(self, out):
         """neural-mode READ request: the frame's END is T_TOOL_CALL (emitted, not yet fed).  The host
@@ -262,11 +268,11 @@ class BoundedVM:
             f = self.frames_done + 1                    # the request frame (END not fed yet)
             pc = self._prev_pc(f) & (0xFFFFFFFF if self.paging else 0xFFFF)
             ins = self.code[pc]
-            s0 = self._frame_row0(f)
-            sp = sum((self.tokens[s0 + self.A.OFF['SP'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
+            g0 = (f - 1) * FRAME
+            sp = sum((self._gtok(g0 + self.A.OFF['SP'] + 1 + j) - self.A.VBASE) << (8 * j) for j in range(4))
             kw = {}
             if getattr(self.tool_runner, 'wants_bp', False):
-                kw['bp'] = sum((self.tokens[s0 + self.A.OFF['BP'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
+                kw['bp'] = sum((self._gtok(g0 + self.A.OFF['BP'] + 1 + j) - self.A.VBASE) << (8 * j) for j in range(4))
             self.append_input(self.tool_runner.handle(ins.op, ins.imm, sp, self.tmem, **kw))
         else:
             self.append_input(self.blocks.pop(0) if self.blocks else [io.T_IEOF])
@@ -421,8 +427,11 @@ class BoundedVM:
     # --------------------------------------------------------------- eviction
     def _frame_tokens(self, f):
         """tokens of generated frame f (1-based); generated frame 1 starts right after the prompt."""
-        s = self._frame_row0(f)
-        return self.tokens[s:s + FRAME]
+        g0 = (f - 1) * FRAME
+        if not self.appends or self.appends[-1][0] <= g0:          # no host rows inside this frame
+            s = self._frame_row0(f)
+            return self.tokens[s:s + FRAME]
+        return [self._gtok(g0 + k) for k in range(FRAME)]
 
     def _prev_pc(self, f):
         prev = self._frame_tokens(f - 1) if f > 1 else self.tokens[self.seed0 + 1:self.seed0 + 1 + FRAME]
@@ -436,14 +445,15 @@ class BoundedVM:
         op = self._frame_op(f)
         width = 1 if op == isa.SC else 4
         addr = sum((tok[self.A.O_A0 + j] - self.A.VBASE) << (8 * j) for j in range(4))
-        base = self._frame_row0(f)
+        g0 = (f - 1) * FRAME
         for k in range(width):
             a = (addr + k) & 0xFFFFFFFF
             old = self.latest.get(a)
             if old is not None:
                 self.dead_keys.add(old)
-            self.latest[a] = base + self.A.O_V0 + k
-            self.key_addr[base + self.A.O_V0 + k] = a
+            r = self._row_of(g0 + self.A.O_V0 + k)
+            self.latest[a] = r
+            self.key_addr[r] = a
             self.tmem[a] = tok[self.A.O_V0 + k] - self.A.VBASE
 
     def evict(self, late=False):
@@ -556,14 +566,15 @@ class BoundedVM:
         width = 1 if op == isa.SC else 4
         prev = self._frame_tokens(f - 1) if f > 1 else self.tokens[self.seed0 + 1:self.seed0 + 1 + FRAME]
         stk = sum((prev[self.A.OFF['STK'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
-        base = self._frame_row0(f)
+        g0 = (f - 1) * FRAME
         for k in range(width):
             a = (stk + k) & 0xFFFFFFFF
             old = self.latest.get(a)
             if old is not None:
                 self.dead_keys.add(old)
-            self.latest[a] = base + 6 + k
-            self.key_addr[base + 6 + k] = a
+            r = self._row_of(g0 + 6 + k)
+            self.latest[a] = r
+            self.key_addr[r] = a
         c = self.caches[22][1]
         live = np.fromiter(self.latest.values(), dtype=np.int64)
         now = len(self.tokens) - 1
@@ -592,6 +603,11 @@ class BoundedVM:
         g = self._gen_index(t)
         if g >= 0 and self.evict_on and self._early_point(g):
             self._account_early(g // FRAME + 1)
+        if g >= 0 and self.paging and g % FRAME == 4:
+            # the frame's PC bytes (offsets 1..4) are in: the rows that follow fetch code[PC] (the next
+            # instruction), so its page must be resident before the next row is fed
+            g0 = g - 4
+            self._ensure_page(sum((self._gtok(g0 + 1 + j) - self.A.VBASE) << (8 * j) for j in range(4)))
         if g >= 0 and g % FRAME == FRAME - 1:
             self.frames_done += 1
             self._account_frame(self.frames_done)
@@ -704,7 +720,7 @@ class BoundedVM:
             g = self._gen_index(t)
             k = min(FRAME - (g % FRAME), max_new - len(out))
             for kk in range(1, k + 1):                # stop at an SI/SC early-key eviction point
-                if self._early_point(g + kk - 1):
+                if self._early_point(g + kk - 1) or (self.paging and (g + kk - 1) % FRAME == 4):
                     k = kk
                     break
             i0 = len(out)
