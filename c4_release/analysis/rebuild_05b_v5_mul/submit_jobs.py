@@ -69,6 +69,12 @@ if grp == "cpu_gates":
             "TEST", "482 programs", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mul --n 256 --out {R}/gates/tf_mul_{tag}.json", 7200, 3)
         job(f"v5mul-{tag}-tf-mem", f"TEST: teacher-forced memory battery (short dup-gap programs + chained) on bounded KV, weights {SHA[npz]}",
             "TEST", "mem set", f"LLMVM_SIGNED_DIVMOD={int(sg)} {PY} analysis/rebuild_05b_v5_mul/tf_v5.py {npz} --set mem --out {R}/gates/tf_mem_{tag}.json", 7200, 3)
+if grp == "io_stdin_split":
+    # the whole-set job was KILLED_MEMORY at mem_gb 4; one job per program at mem_gb 6
+    for nm in ("echo", "upper", "read_buffer", "sum_numbers", "count_lines", "interactive"):
+        job(f"v5mul-i-io-stdin-{nm}", f"TEST: I/O stdin program '{nm}' on v5i+mul (neural I/O, mid-run input appended without re-prefill): token-exact vs the I/O reference (signed), stdout == reference == gcc, weights {SHA[I]}",
+            "TEST", f"io05b stdin {nm}", f"LLMVM_SIGNED_DIVMOD=1 PYTHONPATH={WT} {PY} analysis/rebuild_05b_v5_mul/io_job.py {R}/gates/io_stdin_{nm}.json --npz {I} --set stdin --names {nm} --spec --appends --gcc",
+            14400, 6)
 if grp == "cmp_proofs":
     os.makedirs(f"{R}/proofs", exist_ok=True)
     proofs(M, "v5cc", range(12), "v5c_mulcmp")
