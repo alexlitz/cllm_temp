@@ -369,6 +369,9 @@ class BoundedVM:
         else:
             abspos = [self.position(int(t)) + self.base for t in rows]
         self.row_pos.extend(abspos)
+        if self.pending_pos is None:
+            self.gen_hi = max(abspos)       # the tail is measured from the newest prompt/generated row, never
+                                            # from host-placed rows (deliveries, pages sit far behind the frames)
         qpos = np.asarray(abspos, dtype=np.int64)
         pos = torch.tensor([float(p - self.base) for p in abspos], dtype=torch.float32, device=vm.device)
         freqs = pos[:, None] * vm.inv_freq[None, :]
@@ -461,7 +464,7 @@ class BoundedVM:
         late=True: the state of a long run (every prompt row older than the tail); used once by the
         jump emulation before the seed frame is prefilled."""
         now = len(self.tokens) - 1 + (10 ** 12 if late else 0)
-        nowpos = (self.row_pos[-1] if self.row_pos else 0) + (10 ** 12 if late else 0)
+        nowpos = getattr(self, 'gen_hi', self.row_pos[-1] if self.row_pos else 0) + (10 ** 12 if late else 0)
         rp = np.asarray(self.row_pos, dtype=np.int64)
         inrows = np.asarray(self.input_rows, dtype=np.int64)
         live = np.fromiter(self.latest.values(), dtype=np.int64) if self.latest else np.zeros(0, np.int64)
@@ -499,6 +502,8 @@ class BoundedVM:
                     c.keep(c.rows < n_rows)
         del self.tokens[n_rows:]
         del self.row_pos[n_rows:]
+        if hasattr(self, 'gen_hi') and self.row_pos:
+            self.gen_hi = self.row_pos[-1]          # speculation rows (generated) are the newest rows
 
     def _frame_op(self, f):
         pc = self._prev_pc(f) & (0xFFFFFFFF if self.paging else 0xFFFF)
