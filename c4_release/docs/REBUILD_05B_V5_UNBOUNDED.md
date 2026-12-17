@@ -765,3 +765,6 @@ The regression programs pin the bugs as follows:
 * Fix 3 (eviction tail) is pinned by the monitor, not by a divergence.
 * I did not re-introduce fixes 1–3 one by one to watch the gate fail.
 
+| long input r2 (100 deliveries, final runner code, CPU 4 threads, one uninterrupted run) | **exact**: 102,000 bytes, 99 requests, 3,608,501 tokens, 884 tok/s. `gates/long_input_100_r2.json` |
+| self-host one-liner, 2 stdin blocks, r2 (final runner code, CPU, one uninterrupted run) | **exact**: 935,796 tokens, 1 request, listing == host compiler (5 words, data equal), 592 tok/s. `gates/selfhost_l1_oneliner_2blocks_v5i_r2.json` |
+
