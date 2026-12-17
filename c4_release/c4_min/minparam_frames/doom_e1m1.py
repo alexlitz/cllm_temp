@@ -1,0 +1,155 @@
+"""E1M1 gameplay on the 35-byte frame networks: program, keyboard feed, reference.
+*[draft — AI-written, pending review]*  Opt-in variant (docs/FRAMES_E1M1_MOE.md), built on the
+Doom frame variant of docs/FRAMES_DOOM.md (fetch24 + ext_io + tool I/O + signed DIV/MOD +
+unbounded positions).
+
+Program.  The looping E1M1 image of the realtime pipeline
+(`analysis/browser_webgpu/web/doom_interactive_level32.c4img`, sha256 34e412e3..., 574,721
+c4vm32-ABI instructions; docs/DOOM_REALTIME_CANONICAL.md) goes through `doom_frames.prepare`:
+the same mechanical ABI translation as the title program plus the result stubs.  No signed-divide
+bridge: the frame builds execute c4.c's signed DIV/MOD natively (signed_divmod=True).
+
+Keyboard feed.  The program reads one input batch per game tic from fd 0.  The rule is the one the
+realtime pipeline, the Rust verifier and `c4_min/doom_indefinite/common.Host` use (gated against
+the committed native-c4vm32 frame hashes there): batch 0 is pending at start; when a frame line
+(>= 100,000 chars, hex prefix) ends on stdout, the batch for the next frame is OWED; the next fd-0
+read takes its bytes from the pending buffer, then the owed bytes are appended.  Here fd-0 READ is
+a tool request like any other: the host answers it from its pending buffer, and the bytes reach the
+network as input rows at reserved positions.  The frame scan runs over the host's OWN stdout (the
+PUTCHAR bytes the network emitted and the printf text the tool formatted), lazily at each fd-0 read
+(equivalent: the owed batch only matters at the next read).  Frame lines are hashed
+(sha256 of the 64,000 decoded bytes, as `common.Host`) and drained from the buffer.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import struct
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from . import doom_frames as D
+
+ROOT = Path(__file__).resolve().parents[2]
+IMG = ROOT / "analysis" / "browser_webgpu" / "web" / "doom_interactive_level32.c4img"
+REF_JSON = ROOT / "analysis" / "browser_webgpu" / "web" / "doom_interactive_level32_ref.json"
+WAD = ROOT / "analysis" / "browser_webgpu" / "web" / "doom1.wad"
+IMG_SHA = "34e412e3cdee1962ce98963c3994cd4d718db55b632c4da40f7fa2d2f41388a8"
+
+# common.DEFAULT_INPUT / io.rs batch_for_frame (doom keycodes), period 26
+RIGHT, LEFT, UP, FIRE = 0xAE, 0xAC, 0xAD, 157
+SCRIPT = {8: [(0, RIGHT)], 12: [(1, RIGHT)], 13: [(0, UP)], 17: [(1, UP)],
+          18: [(0, LEFT)], 21: [(1, LEFT)], 22: [(0, FIRE)], 23: [(1, FIRE)]}
+
+
+def batch_for_frame(k: int) -> bytes:
+    out = bytearray()
+    for ty, key in SCRIPT.get(k % 26, []):
+        out += bytes([ty, key])
+    return bytes(out + b"\xff\x00")
+
+
+def load_c4img(path: Path = IMG):
+    b = Path(path).read_bytes()
+    assert b[:8] == b"C4IMG32\0"
+    n_code, n_data, data_base, stack_top, mem_size, n_argc = struct.unpack_from("<IIIIII", b, 8)
+    off = 32
+    code = [struct.unpack_from("<bq", b, off + 9 * i) for i in range(n_code)]
+    code = [((op + 256) if op < 0 else op, imm) for op, imm in code]
+    off += 9 * n_code
+    data = b[off:off + n_data]
+    off += n_data
+    argc_at = dict(struct.unpack_from("<II", b, off + 8 * i) for i in range(n_argc))
+    assert off + 8 * n_argc == len(b)
+    hdr = dict(n_code=n_code, n_data=n_data, data_base=data_base, stack_top=stack_top,
+               mem_size=mem_size, sha256=hashlib.sha256(b).hexdigest())
+    return code, data, argc_at, hdr
+
+
+def load_program(path: Path = IMG):
+    code, data, argc_at, hdr = load_c4img(path)
+    assert hdr["sha256"] == IMG_SHA, "unexpected E1M1 image"
+    # the frame programs place data at IN_BASE and the stack at STACK_TOP (doom_frames)
+    from . import codec as C
+    assert hdr["data_base"] == C.IN_BASE and hdr["stack_top"] == D.STACK_TOP, hdr
+    prog = D.prepare(code, data, argc_at)
+    prog["image"] = hdr
+    return prog
+
+
+def committed_frames() -> Dict[int, str]:
+    r = json.loads(REF_JSON.read_text())
+    return {int(f["frame"]): f["sha256"] for f in r["frames"]}
+
+
+class E1M1Tool(D.DoomTool):
+    """DoomTool + the interactive host rule on fd 0 (module docstring)."""
+
+    def __init__(self, wad: bytes, script=batch_for_frame):
+        super().__init__(files={"doom1.wad": wad}, stdin=b"")
+        self.script = script
+        self.pending = bytearray(script(0))
+        self.owed = bytearray()
+        self.frames: List[str] = []        # sha256 of each frame's 64,000 decoded bytes
+        self.scanned = 0                   # stdout bytes already scanned (after the last drain)
+        self.drained = 0
+        self.hash_hex = ""                 # chained sha256 over every drained chunk
+        self.fd0_reads = 0
+        self.on_frame = None
+
+    def scan(self):
+        buf = self.stdout
+        while True:
+            nl = buf.find(b"\n", self.scanned)
+            if nl < 0:
+                self.scanned = len(buf)
+                return
+            line = bytes(buf[:nl])
+            self.scanned = nl + 1
+            if len(line) >= 100000 and all(c in b"0123456789abcdef" for c in line[:64]):
+                sha = hashlib.sha256(bytes.fromhex(line.decode("ascii"))).hexdigest()
+                self.frames.append(sha)
+                self.owed += self.script(len(self.frames))
+                if self.on_frame:
+                    self.on_frame(len(self.frames) - 1, sha)
+            # drain every complete line (frame or text); a running hash keeps the stream
+            self.hash_hex = hashlib.sha256(self.hash_hex.encode() + bytes(buf[:nl + 1])).hexdigest()
+            self.drained += nl + 1
+            del buf[:nl + 1]
+            self.scanned = 0
+
+    def handle(self, op, argc, sp, mem):
+        if op == D.READ:
+            argv = [mem.rw(sp + 8 * (argc - 1 - k)) for k in range(argc)]
+            if argv[0] == 0:
+                self.n_calls += 1
+                self.scan()
+                n = argv[2]
+                chunk = bytes(self.pending[:n])
+                del self.pending[:len(chunk)]
+                self.pending += self.owed
+                del self.owed[:]
+                self.fd0_reads += 1
+                return (len(chunk) & D.M32).to_bytes(4, "little") + chunk
+        return super().handle(op, argc, sp, mem)
+
+    def state(self):
+        st = super().state()
+        st.update(pending=bytes(self.pending), owed=bytes(self.owed), frames=list(self.frames),
+                  scanned=self.scanned, drained=self.drained, hash_hex=self.hash_hex,
+                  fd0_reads=self.fd0_reads)
+        return st
+
+    def load(self, st):
+        super().load(st)
+        self.pending, self.owed = bytearray(st["pending"]), bytearray(st["owed"])
+        self.frames, self.scanned = list(st["frames"]), st["scanned"]
+        self.drained, self.hash_hex, self.fd0_reads = st["drained"], st["hash_hex"], st["fd0_reads"]
+
+
+def read_wad() -> bytes:
+    return D.read_wad(WAD)
+
+
+def make_ref(prog, wad: Optional[bytes] = None):
+    return D.make_ref(prog, tool=E1M1Tool(wad if wad is not None else read_wad()))

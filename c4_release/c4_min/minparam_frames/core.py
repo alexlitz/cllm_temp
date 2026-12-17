@@ -196,7 +196,15 @@ class Spec:
             stored += n
         n_heads = sum(isinstance(c, Head) for L in self.sub for c in L)
         n_units = sum(not isinstance(c, Head) for L in self.sub for c in L)
-        return dict(unrolled=unrolled, stored=stored, distinct=len(distinct),
+        extra = {}
+        if getattr(self, "moe", None):
+            from .moe import census_moe
+            extra["moe"] = census_moe(self)
+            rw = extra["moe"]["router_weights"]
+            groups["router"] = rw
+            unrolled += rw
+            stored += rw
+        return dict(**extra, unrolled=unrolled, stored=stored, distinct=len(distinct),
                     lanes=len(self.lanes), sublayers=len(self.sub),
                     layers=(len(self.sub) + 1) // 2, heads=n_heads, ffn_units=n_units,
                     groups=dict(sorted(groups.items())),
@@ -216,6 +224,10 @@ class Spec:
                sorted(self.unembed.items()), self.out_ids]
         if self.pos_mod:
             hdr.append(["pos_mod", self.pos_mod])
+        moe = getattr(self, "moe", None)
+        if moe:                         # MoE organisation (moe.py, opt-in; absent by default)
+            hdr.append(["moe", sorted(moe["assign"].items(), key=lambda kv: kv[0]),
+                        moe["families"], sorted((k, v) for k, v in moe["routers"].items())])
         h.update(json.dumps(hdr, sort_keys=True, default=str).encode())
         for i, L in enumerate(self.sub):
             for c in L:
@@ -283,8 +295,11 @@ class Compiled:
                 self.layers.append(("attn", heads))
             else:
                 ns = [u for u in layer if not u.step]
-                self.layers.append(("ffn", dict(all=_pack(layer, D, idx, dt),
-                                                ns=_pack(ns, D, idx, dt))))
+                d = dict(all=_pack(layer, D, idx, dt), ns=_pack(ns, D, idx, dt))
+                moe = getattr(spec, "moe", None)
+                if moe and s in moe["routers"]:
+                    d["route"] = _router(moe, s, layer, D, idx, dt)
+                self.layers.append(("ffn", d))
         U = np.zeros((len(spec.out_ids), D), dtype=dt)
         ub = np.zeros(len(spec.out_ids), dtype=dt)
         for j, tok in enumerate(spec.out_ids):
@@ -294,6 +309,21 @@ class Compiled:
             ub[j] = b
         self.U, self.ub = U, ub
         self.out_ids = np.array(spec.out_ids)
+
+
+def _router(moe, s, layer, D, idx, dt):
+    """MoE layer s: router matrix (routes x D) + bias, and per route the mask over the layer's
+    units ("all" pack order): non-step units, shared step units, and the route's expert."""
+    r = moe["routers"][s]
+    ex = r["experts"]
+    Wr = np.stack([_vec(D, r["W"].get(e, []), idx, dt) for e in ex])
+    br = np.array([r["b"][e] for e in ex], dtype=dt)
+    asg = moe["assign"]
+    masks = []
+    for e in ex:
+        masks.append(np.array([(not u.step) or asg.get(u.name) is None or asg.get(u.name) == e
+                               for u in layer], bool))
+    return dict(experts=ex, Wr=Wr, br=br, masks=masks)
 
 
 def _pack(units, D, idx, dt):
@@ -357,8 +387,11 @@ class Runner:
 
     def __init__(self, net: Compiled, mode: str = "fast", step_lane: str = "IS_STEP",
                  cap: int = 4096, record: bool = False, evict: bool = False,
-                 start_pos: int = 0, evict_log: bool = False):
+                 start_pos: int = 0, evict_log: bool = False, moe: str = "routed"):
         assert mode in ("dense", "fast")
+        assert moe in ("routed", "ungated")
+        self.moe = moe                  # MoE nets: "routed" (top-1 expert; others give 0) or
+        self.routes = []                # "ungated" (every cell, = the non-MoE network)
         assert not (evict and mode != "fast"), "eviction is implemented on the fast cache"
         self.net = net
         self.mode = mode
@@ -531,6 +564,14 @@ class Runner:
                     continue
                 pre = L["Win"] @ x + L["b"]
                 h = np.zeros_like(pre)
+                mask = None
+                if "route" in layer and L is layer["all"] and self._is_step(x) and \
+                        self.moe == "routed":
+                    R = layer["route"]
+                    e = int(np.argmax(R["Wr"] @ x + R["br"]))
+                    mask = R["masks"][e]
+                    if self.record:
+                        self.routes.append((self.n, li, R["experts"][e]))
                 if len(L["relu"]):
                     h[L["relu"]] = np.maximum(pre[L["relu"]], 0)
                 if len(L["lin"]):
@@ -544,6 +585,8 @@ class Runner:
                     lg = Ks @ x + kbs
                     m = max(dt(0.0), lg.max())
                     h[i] = np.exp(-m) / (np.exp(-m) + np.exp(lg - m).sum())
+                if mask is not None:
+                    h = np.where(mask, h, self.dt(0.0))    # top-1 gate: other experts x 0
                 x = x + L["Wout"] @ h
         if self.record:
             self.residuals.append(x.copy())
