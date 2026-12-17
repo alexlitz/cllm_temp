@@ -541,6 +541,7 @@ fn main() {
                         match kind.as_str() {
                             "ckreg" => rd.states[2] ^= 0x100,
                             "ckmem" => rd.d_val.iter_mut().for_each(|v| *v ^= 1),
+                            "ckpage" => { if let Some(v) = rd.d_val.first_mut() { *v ^= 0x40 } }
                             "ckext" => rd.end_ext = rd.end_ext.replacen("[[", "[[[9,\"x\",0],", 1),
                             "ckout" => rd.outs[0].push(b'X'),
                             _ => {}
