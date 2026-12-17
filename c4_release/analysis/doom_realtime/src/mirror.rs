@@ -445,13 +445,18 @@ pub struct Expander {
     pub d: Draft,
     pub interactive: bool,
     pub check: bool,
+    /// write the per-step proposals into a buffer that stays in this core's cache, then copy
+    /// them out with non-temporal stores (a recycled buffer was last read by a verifier on
+    /// another core: writing it in place costs a cross-core ownership transfer per line)
+    pub local_states: bool,
+    local: Vec<u32>,
 }
 impl Expander {
     pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog, aot: Option<crate::aot::Aot>) -> Expander {
         let interactive = log.interactive();
         let mut d = Draft::new(prog, img, files, log);
         d.aot = aot;
-        Expander { d, interactive, check: true }
+        Expander { d, interactive, check: true, local_states: false, local: Vec::new() }
     }
     /// a round this expander does not own: its store set, applied to the memory
     pub fn apply(&mut self, cp: &Checkpoint) {
@@ -468,7 +473,23 @@ impl Expander {
         d.bp = cp.start[3];
         d.halted = cp.halted0;
         d.io = DoomIO::from_ext(d.io.files.clone(), &cp.ext0, self.interactive).map_err(|e| format!("expander seam state: {}", e.msg()))?;
+        d.invalidate_ext_cache();
+        let mut out_buf: Option<Vec<u32>> = None;
+        if self.local_states {
+            out_buf = Some(d.pool.pop().unwrap_or_default());
+            d.pool.push(std::mem::take(&mut self.local));
+        }
         let mut rd = d.run_round(cp.n_seg, cp.k, cp.n)?;
+        if let Some(mut ob) = out_buf {
+            let n = rd.states.len();
+            ob.clear();
+            ob.reserve(n);
+            unsafe {
+                nt_copy(rd.states.as_ptr(), ob.as_mut_ptr(), n);
+                ob.set_len(n);
+            }
+            self.local = std::mem::replace(&mut rd.states, ob);
+        }
         // a round that ends at an input wait: the expander stops at the same step count
         // (before the READ); the wait itself is the fast pass's
         if rd.need_input.is_none() {
@@ -480,6 +501,32 @@ impl Expander {
         }
         Ok(rd)
     }
+}
+
+/// copy n u32 with non-temporal (streaming) stores where possible
+unsafe fn nt_copy(src: *const u32, dst: *mut u32, n: usize) {
+    #[cfg(target_arch = "x86_64")]
+    {
+        use std::arch::x86_64::{__m128i, _mm_loadu_si128, _mm_sfence, _mm_stream_si128};
+        let mut i = 0usize;
+        // align dst to 16 bytes
+        while i < n && (dst.add(i) as usize) & 15 != 0 {
+            *dst.add(i) = *src.add(i);
+            i += 1;
+        }
+        while i + 4 <= n {
+            let v = _mm_loadu_si128(src.add(i) as *const __m128i);
+            _mm_stream_si128(dst.add(i) as *mut __m128i, v);
+            i += 4;
+        }
+        while i < n {
+            *dst.add(i) = *src.add(i);
+            i += 1;
+        }
+        _mm_sfence();
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    std::ptr::copy_nonoverlapping(src, dst, n);
 }
 
 /// Messages of the parallel draft to its consumer, in round order.
@@ -531,6 +578,10 @@ pub struct ParCfg {
     /// recycled per-step proposal buffers (handed back by the verifiers): fresh 4 MB buffers
     /// cost page faults in every expansion
     pub pool: Option<Arc<Mutex<Vec<Vec<u32>>>>>,
+    /// see Expander::local_states
+    pub local_states: bool,
+    /// the expanders' seam-state string cache (draft.rs ext_cache; invalidated at every resume)
+    pub ext_cache: bool,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -557,7 +608,7 @@ pub fn set_affinity(cpus: &[usize]) -> bool {
 
 enum ExMsg {
     Own(Arc<Checkpoint>, u64),
-    Other(Arc<Checkpoint>),
+    Other(Arc<Checkpoint>, u64),
     Input(u32, Vec<u8>),
     /// boundary memory values; batch k (replaced); batches > k forgotten
     Restore(Arc<Vec<(u32, u8)>>, u32),
@@ -598,7 +649,13 @@ pub fn spawn(
     let (out_tx, out_rx) = channel::<ParMsg>();
     let (ro_tx, ro_rx) = channel::<RoMsg>();
     let mut ex_tx: Vec<Sender<ExMsg>> = Vec::new();
+    // rollbacks (new epoch, first discarded round), recorded by the fast pass before it tells
+    // anyone: an expander skips a queued round of the discarded branch (its memory is then
+    // restored at every address the fast pass wrote since the boundary anyway)
+    let rbs_shared: Arc<Mutex<Vec<(u64, usize)>>> = Arc::new(Mutex::new(Vec::new()));
     for _j in 0..e {
+        let rbs_x = rbs_shared.clone();
+        let stale = move |r: usize, ep: u64| rbs_x.lock().unwrap().iter().any(|&(e2, b2)| e2 > ep && r >= b2);
         let (tx, rx) = channel::<ExMsg>();
         ex_tx.push(tx);
         let (prog, files, log, img_b) = (prog.clone(), files.clone(), log.clone(), img_bytes.clone());
@@ -608,6 +665,8 @@ pub fn spawn(
         let self_check = cfg.self_check;
         let xcheck = cfg.expander_check;
         let pool = cfg.pool.clone();
+        let local_states = cfg.local_states;
+        let ext_cache = cfg.ext_cache;
         std::thread::spawn(move || {
             if !cpus.is_empty() {
                 set_affinity(&cpus);
@@ -615,6 +674,8 @@ pub fn spawn(
             let img = crate::program::load_c4img(&img_b).unwrap();
             let mut x = Expander::new(prog, &img, files, log, aot);
             x.check = xcheck;
+            x.local_states = local_states;
+            x.d.ext_cache = ext_cache;
             drop(img);
             let mut dd = if self_check { Some(crate::pipeline::Dedup::new()) } else { None };
             while let Ok(m) = rx.recv() {
@@ -632,12 +693,18 @@ pub fn spawn(
                             m.retain(|&k2, _| k2 <= kb);
                         }
                     }
-                    ExMsg::Other(cp) => {
+                    ExMsg::Other(cp, ep) => {
+                        if stale(cp.r, ep) {
+                            continue;
+                        }
                         let t0 = Instant::now();
                         x.apply(&cp);
                         stats.lock().unwrap().apply_busy_s += t0.elapsed().as_secs_f64();
                     }
                     ExMsg::Own(cp, epoch) => {
+                        if stale(cp.r, epoch) {
+                            continue;
+                        }
                         let t0 = Instant::now();
                         if x.d.pool.is_empty() {
                             if let Some(b) = pool.as_ref().and_then(|p| p.lock().unwrap().pop()) {
@@ -675,6 +742,7 @@ pub fn spawn(
         let pin = cfg.pin_fast;
         let inputs = cfg.inputs;
         let ckt = cfg.ckpt_tamper.clone();
+        let rbs_fp = rbs_shared.clone();
         std::thread::spawn(move || {
             if let Some(c) = pin {
                 set_affinity(&[c]);
@@ -722,6 +790,7 @@ pub fn spawn(
                             addrs.sort_unstable();
                             addrs.dedup();
                             epoch += 1;
+                            rbs_fp.lock().unwrap().push((epoch, sn.r));
                             let discarded = r - sn.r;
                             if ro.send(RoMsg::Rollback { k: kb, r: sn.r, epoch, discarded, addrs }).is_err() {
                                 return;
@@ -829,7 +898,7 @@ pub fn spawn(
                         }
                         let owner = r % ex_tx.len();
                         for (j, tx) in ex_tx.iter().enumerate() {
-                            let m = if j == owner { ExMsg::Own(cp.clone(), epoch) } else { ExMsg::Other(cp.clone()) };
+                            let m = if j == owner { ExMsg::Own(cp.clone(), epoch) } else { ExMsg::Other(cp.clone(), epoch) };
                             if tx.send(m).is_err() {
                                 return;
                             }

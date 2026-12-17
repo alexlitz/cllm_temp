@@ -265,7 +265,7 @@ fn main() {
     let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
     {
         let up = up_tx.clone();
-        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps: u64::MAX, pin_fast, expander_cpus, self_check: false, inputs: Some(in_rx), ckpt_tamper: None, expander_check: true, pool: None };
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps: u64::MAX, pin_fast, expander_cpus, self_check: false, inputs: Some(in_rx), ckpt_tamper: None, expander_check: true, pool: None, local_states: args.contains_key("local-states"), ext_cache: args.contains_key("ext-cache") || args.contains_key("mirror-ext-cache") };
         let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, Box::new(move || (s, k)), par_stats.clone());
         std::thread::spawn(move || {
             while let Ok(m) = rx.recv() {
@@ -374,6 +374,8 @@ fn main() {
     // still in the channels is from the discarded branch (all rounds before the boundary had
     // been received and accepted when the rollback was decided)
     let mut await_rb = false;
+    let mut last_progress = (0u64, 0.0f64);
+    let mut stall_log: Vec<String> = Vec::new();
     // the lowest boundary among uncommitted speculative batches
     let spec_floor = |spec: &BTreeMap<u32, Option<(usize, u64, Option<([f64; 4], String)>)>>| -> Option<usize> { spec.values().filter_map(|b| b.as_ref().map(|x| x.0)).min() };
     'outer: while let Ok(m) = up_rx.recv() {
@@ -494,6 +496,19 @@ fn main() {
                         break 'outer;
                     }
                 }
+            }
+        }
+        // watchdog: no accepted step for 20 s -> report the state and stop
+        {
+            let tn = now();
+            if accepted != last_progress.0 {
+                last_progress = (accepted, tn);
+            } else if tn - last_progress.1 > 20.0 {
+                let msg = format!("watchdog: no progress for 20 s; consume_r {consume_r} next_r {next_r} await_rb {await_rb} need {:?} spec {:?} results {:?}", need, spec.iter().map(|(k, b)| (*k, b.as_ref().map(|x| x.0))).collect::<Vec<_>>(), results.keys().take(8).collect::<Vec<_>>());
+                eprintln!("{msg}");
+                stall_log.push(msg.clone());
+                draft_err = Some(msg);
+                break 'outer;
             }
         }
         let shown = scanner.frames.len() as i64;
