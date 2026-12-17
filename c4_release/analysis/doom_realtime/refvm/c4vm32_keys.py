@@ -10,7 +10,7 @@ import hashlib, json, os, struct, sys
 sys.path.insert(0, "/home/alexlitz/Documents/misc/c4_doom/id_port")
 import c4vm32  # noqa: E402
 
-img, waddir, keys_path, nframes, out = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
+img, waddir, keys_path, nframes, out = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), os.path.abspath(sys.argv[5])
 b = open(img, "rb").read()
 assert b[:8] == b"C4IMG32\0"
 n_code, n_data, data_base, stack_top, mem_size, n_argc = struct.unpack_from("<IIIIII", b, 8)

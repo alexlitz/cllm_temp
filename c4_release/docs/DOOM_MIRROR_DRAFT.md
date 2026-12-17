@@ -724,13 +724,26 @@ Notes:
     c4vm32.py would raise IndexError). Frames 0–143 are equal.
   - The machine itself defines that read (32-bit memory, unwritten bytes read 0) and
     continues. This is a property of the Doom port under long idle; it is recorded, not fixed.
-  - The c4vm32.py == refvm cross-check, 32 frames per trace: CHECK32.
+  - The c4vm32.py == refvm cross-check, 32 frames per trace: combat 32/32 and turns 32/32,
+    each with 7 key events in batches 0–31. Walk and idle: pending at the time of writing.
 - **(b) Latency:** §14.2.
 - **(c) Tampers during play** (`gates/tamper_play.py`): 9/9 rejected as predicted.
   - 5 checkpoint lies in exactly round R; 4 orchestrator tampers.
   - Every frame presented before the rejection equals refvm on the run's committed input log,
     so no unverified frame was presented.
-- **(d) Soak:** SOAK.
+- **(d) Soak: FAILED, on a property of the Doom port.**
+  - The 10-minute combat soak (seed 11) was rejected after 684 frames, at 34.1 fps (p50 61 ms,
+    p95 88 ms), with C6_canonical in round 48,594.
+  - On the same committed input log, refvm reads outside its arena (address 0xffffc168) during
+    frame 78. c4vm32.py would raise IndexError at that read. Frames 0–77 are equal.
+  - The machine defines that read (unwritten memory reads 0) and continued until a later
+    access left C6's address domain, where the honest run was rejected.
+  - The idle trace shows the same pattern (0xffffc0c0 at frame 144). The walk, combat (seed 7)
+    and turns traces did not trigger it within 1,100 frames.
+  - A 10-minute honest soak therefore needs the wild-pointer read in the Doom port fixed, or a
+    defined out-of-domain semantics in both the reference and the rule.
+  - RSS grew from 0.90 to 0.97 GiB over the run (per-frame records).
+  - Files: `results/mirror/interactive/soak/`.
 
 ### 14.4 Local play (not deployed)
 
