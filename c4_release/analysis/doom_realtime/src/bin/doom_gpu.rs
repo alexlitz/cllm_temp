@@ -534,6 +534,7 @@ fn main() {
                     let _ = up.send(Up::DraftEnd(None));
                     return;
                 }
+                let t_run = t0.elapsed().as_secs_f64();
                 let last_n = cps.last().map_or(0, |c| c.n);
                 let mut rd = doom_rt::mirror::c1p_round_from(cps);
                 if let Some((kind, tr)) = &ckt {
@@ -552,6 +553,7 @@ fn main() {
                 {
                     let mut st = stats.lock().unwrap();
                     st.fast_busy_s += dt;
+                    st.expand_busy_s += t_run; // (rule C1': the fast pass's run_round share of fast_busy_s)
                     st.fast_steps = fp.steps;
                     st.rounds += 1;
                 }
@@ -864,7 +866,7 @@ fn main() {
     let gstats = if gs.iter().any(|x| x.is_empty()) { String::new() } else if ngpu == 1 { gs[0].clone() } else { format!("[{}]", gs.join(",")) };
     let mirror_json = if rule_c1p {
         let st = par_stats0.lock().unwrap().clone();
-        format!("{{\"rule\":\"C1prime (segment-granular; opt-in)\",\"fastBusyS\":{:.3},\"fastSteps\":{},\"rounds\":{}}}", st.fast_busy_s, st.fast_steps, st.rounds)
+        format!("{{\"rule\":\"C1prime (segment-granular; opt-in)\",\"fastBusyS\":{:.3},\"fastRunRoundS\":{:.3},\"fastSteps\":{},\"rounds\":{}}}", st.fast_busy_s, st.expand_busy_s, st.fast_steps, st.rounds)
     } else if mirror_mode {
         let st = par_stats.lock().unwrap().clone();
         format!("{{\"expanders\":{},\"expanderCpus\":{},\"fastBusyS\":{:.3},\"fastSteps\":{},\"fastStepsPerBusyS\":{:.0},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3},\"rounds\":{}}}", expanders, expander_cpus.len(), st.fast_busy_s, st.fast_steps, st.fast_steps as f64 / st.fast_busy_s.max(1e-9), st.expand_busy_s, st.apply_busy_s, st.rounds)
