@@ -1,0 +1,60 @@
+{
+ "ckpt": "/tmp/rv_ckpt.pkl",
+ "n_em": 232674505,
+ "segments": [
+  {
+   "seg": 0,
+   "tokens": 350000,
+   "tokens_equal": true,
+   "residual_bits_differ": -1,
+   "residual_bits_differ_outside_recip_lanes": -1,
+   "residual_lanes_differ": null,
+   "draft_accepted": 350000,
+   "draft_len": 350000,
+   "cpu_s": 0.0,
+   "gpu_s": 1.283,
+   "cpu_tok_s": 97867093333,
+   "gpu_tok_s": 272852,
+   "gpu_steps_s": 7796,
+   "gpu_peak_gib": 5.42,
+   "cache_cpu": 942156,
+   "cache_gpu": 942156
+  },
+  {
+   "seg": 1,
+   "tokens": 350000,
+   "tokens_equal": true,
+   "residual_bits_differ": -1,
+   "residual_bits_differ_outside_recip_lanes": -1,
+   "residual_lanes_differ": null,
+   "draft_accepted": 350000,
+   "draft_len": 350000,
+   "cpu_s": 0.0,
+   "gpu_s": 0.943,
+   "cpu_tok_s": 209715200000,
+   "gpu_tok_s": 371187,
+   "gpu_steps_s": 10605,
+   "gpu_peak_gib": 5.42,
+   "cache_cpu": 942156,
+   "cache_gpu": 942158
+  },
+  {
+   "seg": 2,
+   "tokens": 350000,
+   "tokens_equal": true,
+   "residual_bits_differ": -1,
+   "residual_bits_differ_outside_recip_lanes": -1,
+   "residual_lanes_differ": null,
+   "draft_accepted": 350000,
+   "draft_len": 350000,
+   "cpu_s": 0.0,
+   "gpu_s": 0.939,
+   "cpu_tok_s": 209715200000,
+   "gpu_tok_s": 372662,
+   "gpu_steps_s": 10647,
+   "gpu_peak_gib": 5.42,
+   "cache_cpu": 942156,
+   "cache_gpu": 942158
+  }
+ ]
+}
