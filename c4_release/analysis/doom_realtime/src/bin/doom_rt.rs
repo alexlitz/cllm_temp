@@ -346,6 +346,9 @@ fn main() {
         }
         let mut fp = doom_rt::mirror::FastPass::new(prog.clone(), &img, files.clone(), log.clone(), mir);
         fp.block_aligned = block_aligned;
+        if args.contains_key("sample-prof") {
+            prof_start();
+        }
         let t0 = Instant::now();
         let mut total = 0u64;
         let mut sc = Scanner::new();
@@ -387,6 +390,9 @@ fn main() {
             }
         }
         let dt = t0.elapsed().as_secs_f64();
+        if let Some(pp) = args.get("sample-prof") {
+            prof_dump(pp);
+        }
         if page_stats {
             let both = pages_after.iter().filter(|p| pages_boot.contains(p)).count();
             let mut pp = per_round_pages.clone();

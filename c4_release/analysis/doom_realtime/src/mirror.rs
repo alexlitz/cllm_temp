@@ -134,20 +134,30 @@ pub struct Checkpoint {
 /// Rule C1' round of several segments: each checkpoint is one segment (run back to back
 /// by the fast pass), so segment i claims checkpoint i's end state, seam state, stdout and
 /// store set.  Untrusted.
-pub fn c1p_round_from(cps: &[Checkpoint]) -> Round {
+pub fn c1p_round_from(cps: Vec<Checkpoint>) -> Round {
     let mut rd = Round { start: [cps[0].start[0] as f64, cps[0].start[1] as f64, cps[0].start[2] as f64, cps[0].start[3] as f64], ext0: cps[0].ext0.clone(), ..Default::default() };
+    let total: usize = cps.iter().map(|c| c.d_addr.len() + 4096 * c.pages.len()).sum();
+    rd.d_addr.reserve(total);
+    rd.d_val.reserve(total);
+    rd.states.reserve(4 * cps.len());
     rd.d_off.push(0);
     for cp in cps {
-        let one = cp.to_c1p_round();
-        rd.states.extend_from_slice(&one.states);
-        rd.seg_len.push(one.n as i32);
-        rd.seg_ext.push(cp.ext0.clone());
-        rd.outs.push(one.outs.into_iter().next().unwrap());
-        rd.d_addr.extend_from_slice(&one.d_addr);
-        rd.d_val.extend_from_slice(&one.d_val);
+        rd.states.extend_from_slice(&cp.end);
+        rd.seg_len.push(cp.n as i32);
+        rd.seg_ext.push(cp.ext0);
+        rd.outs.push(cp.stdout);
+        for (pg, b) in &cp.pages {
+            let o = (*pg as u32) << 12;
+            for (j, &v) in b.iter().enumerate() {
+                rd.d_addr.push(o + j as u32);
+                rd.d_val.push(v);
+            }
+        }
+        rd.d_addr.extend_from_slice(&cp.d_addr);
+        rd.d_val.extend_from_slice(&cp.d_val);
         rd.d_off.push(rd.d_addr.len() as i32);
-        rd.n += one.n;
-        rd.end_ext = cp.end_ext.clone();
+        rd.n += cp.n as usize;
+        rd.end_ext = cp.end_ext;
         rd.halted = cp.halted;
         rd.need_input = cp.need_input;
     }

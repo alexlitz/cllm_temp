@@ -534,7 +534,8 @@ fn main() {
                     let _ = up.send(Up::DraftEnd(None));
                     return;
                 }
-                let mut rd = doom_rt::mirror::c1p_round_from(&cps);
+                let last_n = cps.last().map_or(0, |c| c.n);
+                let mut rd = doom_rt::mirror::c1p_round_from(cps);
                 if let Some((kind, tr)) = &ckt {
                     if *tr == r {
                         match kind.as_str() {
@@ -554,7 +555,7 @@ fn main() {
                     st.rounds += 1;
                 }
                 r += 1;
-                let end = rd.halted || drafted >= max_steps || cps.last().map_or(true, |c| c.n == 0);
+                let end = rd.halted || drafted >= max_steps || last_n == 0;
                 if up.send(Up::Round(rd, dt)).is_err() {
                     return;
                 }
