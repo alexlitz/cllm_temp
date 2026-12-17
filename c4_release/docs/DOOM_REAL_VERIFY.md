@@ -9,6 +9,12 @@ network's own gate), no external memory or logic (memory and code reads are atte
 cache; proven-exact eviction allowed), causal, token input only, ONNX-exportable; base ISA
 (19.09M steps per E1M1 frame); batch-verified teacher-forced on GPU.
 
+## 0. Status 2026-12-17 (evening)
+
+The frame network batch-verifies Doom title chunks on GPU at **2.6–2.85M tokens/s (75–82K steps/s)
+on one A5000 and 3.1–3.2M tokens/s (89–92K steps/s) on both**, token-for-token equal to the CPU
+evaluator and to the reference, from the running fp64 Doom checkpoint. Derived E1M1 rate: 0.0048 fps.
+
 ## 1. Where the earlier work stands (two lines)
 
 Every fps number in DOOM_REALTIME_CANONICAL / DOOM_GPU_VERIFIER / DOOM_REALTIME_2 is from a Rust/CUDA
@@ -53,7 +59,22 @@ the host to compute KV entries, which the rules forbid.)
 | v1 (dense gathered matmuls, row-major) | 35K / 350K / 1.05M | 106K / 373K / 374K | 3.0K / 10.7K / 10.7K | 0.8 / 5.4 / 15.5 GiB | PASS (35K ×3) |
 | v2 (lane-major, non-zeros only, K/V on support rows, Q on query rows) | 350K / 1.05M / 2.1M | 778K / 1.44M / **1.74M** | 22K / 41K / **49.7K** | — / — / 14.3 GiB | PASS (35K ×2) |
 | v2 split in two halves (TwoGpuRunner), both halves on cuda:1 (correctness only) | 70K | 148K | 4.2K | 1.4 GiB | PASS (70K ×2, incl. the cache merge) |
-| v2 on cuda:0 + cuda:1 | 2.1M | (pending: cuda:0 had 1 GiB free, waiting) | | | |
+| v2 on cuda:0 + cuda:1 (host-staged copies) | 2.1M | 2.07–2.21M | 59–63K | — | PASS (70K ×2) |
+| v2 fp32 frame build `8b5d4fe1` (111 layers), cuda:1 | 1.05M / 2.1M | 1.26M / 1.67M | 36K / 48K | 6.3 / 12.4 GiB | PASS (35K ×2): tokens and **every** residual lane bit-identical |
+| v2 + fused CUDA kernels (`cuda/splin.cu`), cuda:1 | 2.1M | **2.62–2.85M** | **75–82K** | 14.3 GiB | PASS (35K ×2) |
+| v2 + fused kernels, cuda:0 + cuda:1 | 2.1M | **3.13–3.21M** | **89–92K** | — | PASS (70K) |
+
+**Verified fps, derived** (E1M1 is not wired on frames yet): 92K steps/s ÷ 19.09M steps per frame =
+**0.0048 fps** on both GPUs. 20 fps needs 382M steps/s = 13.4G tokens/s, ~4,200× the measured rate.
+
+**What bounds it.** Per chunk of 1.05M tokens before the fused kernels (torch profiler, CUDA time
+541 ms): index gathers 29%, sorted-scatter `index_put` 18%, elementwise mul/add 19%, the small
+lookup matmuls (bmm/gemv) 17%, copies 7%, sorts 4%. The fused sparse-linear kernel removed the
+gather/mul/add passes and the sort-based scatter. What remains per row: the 34 L4 gather heads and
+the emission heads run on every row (34 of 35 rows are not step rows); every sublayer touches the
+row's lanes; the eviction merge per chunk. Two GPUs give 1.13×: lock step per attention sublayer
+with host-staged transfers (the direct peer copy between the two A5000s returns zeros on this box).
+The fp32 build is no faster: it has 111 layers against 44.
 
 Residuals: bit-identical to the CPU evaluator on every lane except LOGK_0..7, RECIP, QY (the fp64
 log-sink reciprocal cells), which differ in the last bits because the summation order differs.
@@ -74,7 +95,9 @@ sublayer < 0.03.
 | one long causal chunk instead of row-by-row | — | exact: the network is causal and teacher-forced inputs are known |
 | v2 summation order (non-zeros only, any order) | dot products are exact in any order | proof-backed on the exact sublayers (dyadic weights, proven bounds: check_alu, MINPARAM_35BYTE_FRAMES.md §3); on LOGK/RECIP/QY by `fdoom-fp64-recip-bound` (gamma_n bounds, any order) + the ±1 corrector |
 | 16 byte-memory heads share one lookup | their K/V projections are bit-identical | checked at build (`_share_key`) and per chunk when `check=True` |
-| two-GPU split | b's rows see a's support entries before b's lookups | exact by construction (lock step per attention sublayer); gated on cuda:1+cuda:1 |
+| two-GPU split | b's rows see a's support entries before b's lookups | exact by construction (lock step per attention sublayer); gated on cuda:1+cuda:1 and on cuda:0+cuda:1 |
+| fused sparse-linear kernel | same operations in the same order as the torch path (first term, then + each next term, then + bias; no FMA) | exact on dyadic sublayers in any order; gated bit-identical outside the reciprocal lanes |
+| grouped flag-head lookup | one searchsorted over (head, position) keys equals the per-head lookup | identical arithmetic per (head, query); gated |
 
 MoE routing (plan step 5) and E1M1 on frames (step 1) are the other agent's (feat/frames-e1m1-moe).
 
