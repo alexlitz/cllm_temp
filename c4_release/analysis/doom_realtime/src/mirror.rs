@@ -1,0 +1,990 @@
+//! Checkpoint-parallel UNTRUSTED draft (native only).  *[draft -- AI-written, pending review]*
+//!
+//! The sequential draft (draft.rs, with or without the AOT library) records (pc, ax, sp, bp)
+//! after every step, so one core has to produce every proposal.  Here the draft is split:
+//!
+//!  * the FAST PASS (one thread) runs the translated program through the compiled C
+//!    "mirror" (aot/gen_mirror.py -> libmir_*.so) on the same flat memory, recording
+//!    nothing per step.  Per round it emits a `Checkpoint`: the registers and seam state at
+//!    the round start, the round's length, and the round's store set (word-deduplicated
+//!    byte addresses + their values at the round end);
+//!  * E EXPANDERS (threads) each keep their own copy of the draft memory.  Expander j owns
+//!    the rounds r = j (mod E): it resumes the ordinary recording draft (draft.rs + AOT)
+//!    from the round's checkpoint and produces the ordinary `Round` (per-step proposals,
+//!    per-segment store sets, seam strings, stdout).  For every other round it applies the
+//!    checkpoint's store set to its memory, so its memory is the draft memory at the start
+//!    of each round it owns;
+//!  * a reorder stage hands the Rounds to the trusted orchestrator in round order.
+//!
+//! None of this is trusted, and none of the verifier / orchestrator code changes: the
+//! orchestrator receives the same `Round` messages as from the sequential draft and does
+//! the same C2 chaining, delta composition and in-order acceptance (C0-C7).  A wrong
+//! checkpoint can only make an expanded Round wrong, which the verifier rejects.
+#![cfg(not(target_arch = "wasm32"))]
+
+use crate::draft::{to_int32, Delta, Draft};
+use crate::fp64::Prog;
+use crate::io::{is_io_op, DoomIO, Files, InputLog, IoErr, IoMem};
+use crate::mem::FlatMem;
+use crate::program::Img;
+use crate::Round;
+use std::collections::BTreeMap;
+use std::ffi::{c_char, c_void, CString};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+#[repr(C)]
+pub struct MS {
+    pub pc: u32,
+    pub ax: u32,
+    pub sp: u32,
+    pub bp: u32,
+    pub mem: *mut u8,
+    pub mem_len: u64,
+    pub stamp: *mut u32,
+    pub gen: u32,
+    pub addrs: *mut u32,
+    pub naddrs: u64,
+    pub bud: i64,
+    pub addr_cap: u64,
+    pub out: *mut u8,
+    pub nout: u64,
+    pub out_cap: u64,
+}
+pub const MIR_NEAR: u32 = 0;
+pub const MIR_SLOW: u32 = 1;
+pub const MIR_NOENTRY: u32 = 3;
+pub const MIR_OUTFULL: u32 = 4;
+pub const MIR_ADDRFULL: u32 = 5;
+/// the largest number of instructions in one mirror block (gen_mirror.py's chunk size)
+const MAX_BLOCK: usize = 4096;
+
+extern "C" {
+    fn dlopen(filename: *const c_char, flag: i32) -> *mut c_void;
+    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+    fn dlerror() -> *const c_char;
+}
+
+#[derive(Clone, Copy)]
+pub struct Mir {
+    pub run: unsafe extern "C" fn(*mut MS) -> u32,
+    pub n: u32,
+}
+unsafe impl Send for Mir {}
+impl Mir {
+    pub fn load(path: &str) -> Result<Mir, String> {
+        unsafe {
+            let c = CString::new(path).unwrap();
+            let h = dlopen(c.as_ptr(), 2);
+            if h.is_null() {
+                return Err(format!("dlopen {path}: {:?}", std::ffi::CStr::from_ptr(dlerror())));
+            }
+            let r = dlsym(h, c"mir_run".as_ptr());
+            let n = dlsym(h, c"mir_n".as_ptr());
+            let abi = dlsym(h, c"mir_abi".as_ptr());
+            if r.is_null() || n.is_null() || abi.is_null() {
+                return Err("mirror symbols missing".into());
+            }
+            let abif: unsafe extern "C" fn() -> u32 = std::mem::transmute(abi);
+            if abif() != 2 {
+                return Err("mirror ABI mismatch (rebuild with aot/gen_mirror.py)".into());
+            }
+            let nf: unsafe extern "C" fn() -> u32 = std::mem::transmute(n);
+            Ok(Mir { run: std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut MS) -> u32>(r), n: nf() })
+        }
+    }
+}
+
+/// One round boundary of the fast pass (untrusted).
+#[derive(Clone, Debug)]
+pub struct Checkpoint {
+    pub r: usize,
+    pub n_seg: usize,
+    pub k: usize,
+    /// registers and seam state at the round start
+    pub start: [u32; 4],
+    pub halted0: bool,
+    pub ext0: String,
+    /// steps in the round, and the state after them
+    pub n: u64,
+    pub end: [u32; 4],
+    pub halted: bool,
+    pub need_input: Option<u32>,
+    /// the round's store set (byte addresses, word-deduplicated) and the values at the end
+    pub d_addr: Vec<u32>,
+    pub d_val: Vec<u8>,
+}
+
+struct FpIoMem<'a> {
+    mem: &'a mut FlatMem,
+    delta: &'a mut Delta,
+}
+fn u32f(x: f64) -> u32 {
+    let m = x - 4294967296.0 * (x / 4294967296.0).floor();
+    if m.is_finite() {
+        m as u32
+    } else {
+        0
+    }
+}
+impl IoMem for FpIoMem<'_> {
+    fn load_word(&mut self, a: f64, _bad: &mut bool) -> f64 {
+        self.mem.word(u32f((a + 0.5).floor())) as f64
+    }
+    fn write_bytes(&mut self, a: f64, bytes: &[u8], _bad: &mut bool) {
+        let a = u32f(a);
+        for (i, &b) in bytes.iter().enumerate() {
+            let x = a.wrapping_add(i as u32);
+            self.mem.set_byte(x, b);
+            self.delta.touch_byte(x);
+        }
+    }
+    fn write_word(&mut self, a: f64, v: f64, _bad: &mut bool) {
+        let a = u32f(a);
+        let v = to_int32(v) as u32;
+        for i in 0..4u32 {
+            let x = a.wrapping_add(i);
+            self.mem.set_byte(x, (v >> (8 * i)) as u8);
+            self.delta.touch_byte(x);
+        }
+    }
+}
+
+/// The sequential fast pass: the mirror library + a one-step interpreter (draft.rs's
+/// semantics) for the steps the C code does not execute.
+pub struct FastPass {
+    pub prog: Arc<Prog>,
+    imm32: Vec<i32>,
+    pub mem: FlatMem,
+    pub pc: u32,
+    pub ax: u32,
+    pub sp: u32,
+    pub bp: u32,
+    pub halted: bool,
+    pub io: DoomIO,
+    pub log: InputLog,
+    pub delta: Delta,
+    pub mir: Option<Mir>,
+    pub steps: u64,
+    pub mir_steps: u64,
+    pub slow_steps: u64,
+    out: Vec<u8>,
+    sdm: bool,
+}
+
+enum One {
+    /// a step was executed (and counted)
+    Stepped,
+    /// a HALT step was executed (counted); the draft stops
+    HaltStep,
+    /// the pc is out of range: the draft stops without a step
+    PcOut,
+    NeedInput(u32),
+}
+
+impl FastPass {
+    pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog, mir: Option<Mir>) -> FastPass {
+        // the same boot state as Draft::new
+        let d = Draft::new(prog.clone(), img, files, log.clone());
+        let Draft { mem, io, pc, ax, sp, bp, imm32, .. } = d;
+        let fl = mem.flat.len();
+        FastPass { prog, imm32, mem, pc, ax, sp, bp, halted: false, io, log, delta: Delta::new(fl), mir, steps: 0, mir_steps: 0, slow_steps: 0, out: vec![0u8; 1 << 16], sdm: crate::fp64::signed_divmod() }
+    }
+
+    #[inline(always)]
+    fn ww(mem: &mut FlatMem, delta: &mut Delta, a: u32, v: u32) {
+        mem.set_word(a, v);
+        delta.touch4(a);
+    }
+
+    /// one step, with draft.rs's semantics exactly (including I/O and halting)
+    fn one(&mut self) -> Result<One, String> {
+        let n = self.prog.n as u32;
+        let (mut pc, mut ax, mut sp, mut bp) = (self.pc as i32, self.ax as i32, self.sp as i32, self.bp as i32);
+        if (pc as u32) >= n {
+            self.halted = true;
+            return Ok(One::PcOut);
+        }
+        let op = self.prog.ops[pc as usize];
+        let imm = self.imm32[pc as usize];
+        let mem = &mut self.mem;
+        let delta = &mut self.delta;
+        macro_rules! rd {
+            ($a:expr) => {
+                mem.word(($a) as u32) as i32
+            };
+        }
+        let mut npc = pc.wrapping_add(1);
+        let mut halted = false;
+        match op {
+            0 => ax = bp.wrapping_add(imm.wrapping_shl(2)),
+            1 => ax = imm,
+            2 => npc = imm,
+            3 => {
+                sp = sp.wrapping_sub(4);
+                Self::ww(mem, delta, sp as u32, pc.wrapping_add(1) as u32);
+                npc = imm;
+            }
+            4 => {
+                if ax == 0 {
+                    npc = imm
+                }
+            }
+            5 => {
+                if ax != 0 {
+                    npc = imm
+                }
+            }
+            6 => {
+                Self::ww(mem, delta, sp.wrapping_sub(4) as u32, bp as u32);
+                bp = sp.wrapping_sub(4);
+                sp = bp.wrapping_sub(imm.wrapping_shl(2));
+            }
+            7 => sp = sp.wrapping_add(imm.wrapping_shl(2)),
+            8 => {
+                let nb = rd!(bp);
+                npc = rd!(bp.wrapping_add(4));
+                sp = bp.wrapping_add(8);
+                bp = nb;
+            }
+            9 => ax = rd!(ax),
+            10 => {
+                let b = rd!(ax) & 0xff;
+                ax = if b >= 128 { b - 256 } else { b };
+            }
+            11 => {
+                let d = rd!(sp);
+                sp = sp.wrapping_add(4);
+                Self::ww(mem, delta, d as u32, ax as u32);
+            }
+            12 => {
+                let d = rd!(sp);
+                sp = sp.wrapping_add(4);
+                mem.set_byte(d as u32, (ax & 0xff) as u8);
+                delta.touch_byte(d as u32);
+            }
+            13 => {
+                sp = sp.wrapping_sub(4);
+                Self::ww(mem, delta, sp as u32, ax as u32);
+            }
+            14..=29 => {
+                let v = rd!(sp);
+                ax = match op {
+                    14 => ax | v,
+                    15 => ax ^ v,
+                    16 => ax & v,
+                    17 => (v == ax) as i32,
+                    18 => (v != ax) as i32,
+                    19 => (v < ax) as i32,
+                    20 => (v > ax) as i32,
+                    21 => (v <= ax) as i32,
+                    22 => (v >= ax) as i32,
+                    23 => {
+                        if (ax as u32) >= 32 {
+                            0
+                        } else {
+                            v.wrapping_shl(ax as u32)
+                        }
+                    }
+                    24 => {
+                        if (ax as u32) >= 32 {
+                            v >> 31
+                        } else {
+                            v >> (ax as u32)
+                        }
+                    }
+                    25 => v.wrapping_add(ax),
+                    26 => v.wrapping_sub(ax),
+                    27 => v.wrapping_mul(ax),
+                    28 => {
+                        if ax as u32 == 0 {
+                            0
+                        } else if self.sdm {
+                            v.wrapping_div(ax)
+                        } else {
+                            ((v as u32) / (ax as u32)) as i32
+                        }
+                    }
+                    _ => {
+                        if ax as u32 == 0 {
+                            0
+                        } else if self.sdm {
+                            v.wrapping_rem(ax)
+                        } else {
+                            ((v as u32) % (ax as u32)) as i32
+                        }
+                    }
+                };
+                sp = sp.wrapping_add(4);
+            }
+            38 => halted = true,
+            _ => {
+                if is_io_op(op) {
+                    let mut im = FpIoMem { mem, delta };
+                    match self.io.dispatch(op, ax as u32 as f64, imm as u32 as f64, sp as u32 as f64, &mut im, &self.log) {
+                        Ok(r) => ax = to_int32(r),
+                        Err(IoErr::InputPending(fr)) => return Ok(One::NeedInput(fr)),
+                        Err(e) => return Err(format!("fast pass I/O error at PC {pc}: {}", e.msg())),
+                    }
+                } else if op >= 40 {
+                    npc = 0;
+                    sp = 0;
+                    bp = 0;
+                    ax = 0;
+                }
+            }
+        }
+        pc = npc;
+        self.pc = pc as u32;
+        self.ax = ax as u32;
+        self.sp = sp as u32;
+        self.bp = bp as u32;
+        self.slow_steps += 1;
+        if halted {
+            self.halted = true;
+            return Ok(One::HaltStep);
+        }
+        Ok(One::Stepped)
+    }
+
+    fn flush_out(&mut self, nout: usize) -> Result<(), String> {
+        for i in 0..nout {
+            let b = self.out[i];
+            self.io.putchar_byte(b).map_err(|e| format!("fast pass PUTCHAR: {}", e.msg()))?;
+        }
+        Ok(())
+    }
+
+    /// Advance one round of (up to) n_seg x k steps, exactly as Draft::run_round would
+    /// (fewer at halt / input wait / max_steps).
+    pub fn run_round(&mut self, r: usize, n_seg: usize, k: usize, max_steps: u64) -> Result<Checkpoint, String> {
+        let limit = ((n_seg * k) as u64).min(max_steps);
+        let start = [self.pc, self.ax, self.sp, self.bp];
+        let halted0 = self.halted;
+        let ext0 = self.io.ext();
+        self.delta.new_segment();
+        self.delta.addrs.clear();
+        self.io.stdout.clear();
+        let mut t = 0u64;
+        let mut need_input = None;
+        // halted at the start: the draft makes an empty round
+        while t < limit && !self.halted && need_input.is_none() {
+            if let Some(mir) = self.mir {
+                self.delta.addrs.reserve(8 * MAX_BLOCK + (1 << 16));
+                let cap = self.delta.addrs.capacity();
+                let mut st = MS {
+                    pc: self.pc,
+                    ax: self.ax,
+                    sp: self.sp,
+                    bp: self.bp,
+                    mem: self.mem.flat.as_mut_ptr(),
+                    mem_len: self.mem.flat.len() as u64,
+                    stamp: self.delta.stamp.as_mut_ptr(),
+                    gen: self.delta.gen,
+                    addrs: self.delta.addrs.as_mut_ptr(),
+                    naddrs: self.delta.addrs.len() as u64,
+                    bud: (limit - t) as i64,
+                    addr_cap: (cap - 8 * MAX_BLOCK - 64) as u64,
+                    out: self.out.as_mut_ptr(),
+                    nout: 0,
+                    out_cap: self.out.len() as u64,
+                };
+                let rc = unsafe { (mir.run)(&mut st) };
+                unsafe { self.delta.addrs.set_len(st.naddrs as usize) };
+                let done = (limit - t) - st.bud as u64;
+                t += done;
+                self.mir_steps += done;
+                self.pc = st.pc;
+                self.ax = st.ax;
+                self.sp = st.sp;
+                self.bp = st.bp;
+                self.flush_out(st.nout as usize)?;
+                match rc {
+                    MIR_ADDRFULL | MIR_OUTFULL => continue,
+                    MIR_NEAR => {
+                        // finish the round step by step (fewer steps than one block)
+                        while t < limit {
+                            match self.one()? {
+                                One::Stepped => t += 1,
+                                One::HaltStep => {
+                                    t += 1;
+                                    break;
+                                }
+                                One::PcOut => break,
+                                One::NeedInput(f) => {
+                                    need_input = Some(f);
+                                    break;
+                                }
+                            }
+                        }
+                        continue;
+                    }
+                    _ => {} // MIR_SLOW / MIR_NOENTRY: one interpreted step
+                }
+            }
+            if t >= limit {
+                break;
+            }
+            match self.one()? {
+                One::Stepped | One::HaltStep => t += 1,
+                One::PcOut => {}
+                One::NeedInput(f) => need_input = Some(f),
+            }
+        }
+        self.steps += t;
+        let d_addr = std::mem::take(&mut self.delta.addrs);
+        let d_val: Vec<u8> = d_addr.iter().map(|&a| self.mem.get_byte(a)).collect();
+        Ok(Checkpoint { r, n_seg, k, start, halted0, ext0, n: t, end: [self.pc, self.ax, self.sp, self.bp], halted: self.halted, need_input, d_addr, d_val })
+    }
+}
+
+/// An expander: the ordinary recording draft (draft.rs, + AOT) over its own copy of the draft
+/// memory, resumed from checkpoints.
+pub struct Expander {
+    pub d: Draft,
+    pub interactive: bool,
+    pub check: bool,
+    /// write the per-step proposals into a buffer that stays in this core's cache, then copy
+    /// them out with non-temporal stores (a recycled buffer was last read by a verifier on
+    /// another core: writing it in place costs a cross-core ownership transfer per line)
+    pub local_states: bool,
+    local: Vec<u32>,
+}
+impl Expander {
+    pub fn new(prog: Arc<Prog>, img: &Img, files: Files, log: InputLog, aot: Option<crate::aot::Aot>) -> Expander {
+        let interactive = log.interactive();
+        let mut d = Draft::new(prog, img, files, log);
+        d.aot = aot;
+        Expander { d, interactive, check: true, local_states: false, local: Vec::new() }
+    }
+    /// a round this expander does not own: its store set, applied to the memory
+    pub fn apply(&mut self, cp: &Checkpoint) {
+        for (i, &a) in cp.d_addr.iter().enumerate() {
+            self.d.mem.set_byte(a, cp.d_val[i]);
+        }
+    }
+    /// a round it owns: resume the recording draft at the checkpoint and run the same steps
+    pub fn expand(&mut self, cp: &Checkpoint) -> Result<Round, String> {
+        let d = &mut self.d;
+        d.pc = cp.start[0];
+        d.ax = cp.start[1];
+        d.sp = cp.start[2];
+        d.bp = cp.start[3];
+        d.halted = cp.halted0;
+        d.io = DoomIO::from_ext(d.io.files.clone(), &cp.ext0, self.interactive).map_err(|e| format!("expander seam state: {}", e.msg()))?;
+        d.invalidate_ext_cache();
+        let mut out_buf: Option<Vec<u32>> = None;
+        if self.local_states {
+            out_buf = Some(d.pool.pop().unwrap_or_default());
+            d.pool.push(std::mem::take(&mut self.local));
+        }
+        let mut rd = d.run_round(cp.n_seg, cp.k, cp.n)?;
+        if let Some(mut ob) = out_buf {
+            let n = rd.states.len();
+            ob.clear();
+            ob.reserve(n);
+            unsafe {
+                nt_copy(rd.states.as_ptr(), ob.as_mut_ptr(), n);
+                ob.set_len(n);
+            }
+            self.local = std::mem::replace(&mut rd.states, ob);
+        }
+        // a round that ends at an input wait: the expander stops at the same step count
+        // (before the READ); the wait itself is the fast pass's
+        if rd.need_input.is_none() {
+            rd.need_input = cp.need_input;
+        }
+        // (untrusted self-consistency of the draft; the verifier decides)
+        if self.check && (rd.n as u64 != cp.n || [d.pc, d.ax, d.sp, d.bp] != cp.end || rd.halted != cp.halted || rd.need_input != cp.need_input) {
+            return Err(format!("expander != fast pass at round {}: n {} vs {}, end {:?} vs {:?}", cp.r, rd.n, cp.n, [d.pc, d.ax, d.sp, d.bp], cp.end));
+        }
+        Ok(rd)
+    }
+}
+
+/// copy n u32 with non-temporal (streaming) stores where possible
+unsafe fn nt_copy(src: *const u32, dst: *mut u32, n: usize) {
+    #[cfg(target_arch = "x86_64")]
+    {
+        use std::arch::x86_64::{__m128i, _mm_loadu_si128, _mm_sfence, _mm_stream_si128};
+        let mut i = 0usize;
+        // align dst to 16 bytes
+        while i < n && (dst.add(i) as usize) & 15 != 0 {
+            *dst.add(i) = *src.add(i);
+            i += 1;
+        }
+        while i + 4 <= n {
+            let v = _mm_loadu_si128(src.add(i) as *const __m128i);
+            _mm_stream_si128(dst.add(i) as *mut __m128i, v);
+            i += 4;
+        }
+        while i < n {
+            *dst.add(i) = *src.add(i);
+            i += 1;
+        }
+        _mm_sfence();
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    std::ptr::copy_nonoverlapping(src, dst, n);
+}
+
+/// Messages of the parallel draft to its consumer, in round order.
+pub enum ParMsg {
+    /// the expanded round, the fast pass's busy seconds for it, the expander's seconds
+    Round(Round, f64, f64),
+    /// keys mode: the fast pass waits for input batch k (sent as soon as it happens, not in
+    /// round order)
+    NeedInput(u32),
+    /// keys mode: the draft rolled back to the boundary before the READ of batch k (first
+    /// round r); it discarded `discarded` rounds it had produced; it now waits for
+    /// DraftCtl::Restore with the boundary memory values at `addrs` (every address the fast
+    /// pass wrote since the boundary)
+    RolledBack { k: u32, r: usize, discarded: usize, addrs: Vec<u32> },
+    End(Option<String>),
+}
+
+/// keys mode: control messages to the parallel draft (untrusted side)
+pub enum DraftCtl {
+    /// input batch k; `spec`: a speculative batch that may later be replaced (the draft keeps
+    /// a snapshot of its state at the boundary)
+    Input(u32, Vec<u8>, bool),
+    /// the speculative batch k was committed unchanged: drop its snapshot
+    Confirm(u32),
+    /// batch k is `bytes`, not the speculated one: roll back to the boundary
+    Rollback(u32, Vec<u8>),
+    /// boundary memory values for the addresses of ParMsg::RolledBack
+    Restore(Arc<Vec<(u32, u8)>>),
+}
+
+pub struct ParCfg {
+    pub expanders: usize,
+    pub max_steps: u64,
+    pub pin_fast: Option<usize>,
+    pub expander_cpus: Vec<usize>,
+    /// verify that each expanded round's composed store set == the checkpoint's (untrusted
+    /// self-check of the draft; off in timed runs)
+    pub self_check: bool,
+    /// keys mode: committed input batches (k, bytes); the fast pass waits at a READ whose
+    /// batch is not yet committed and forwards each batch to the expanders
+    pub inputs: Option<Receiver<DraftCtl>>,
+    /// negative controls inside the untrusted draft (the checkpoint lies; the verifier must
+    /// reject): "ckreg@R" (round R's checkpoint start SP ^= 0x100), "ckmem@R" (every value of
+    /// round R's checkpoint store set ^= 1, as the other expanders apply it)
+    pub ckpt_tamper: Option<(String, usize)>,
+    /// the draft's own consistency check (expanded round end == checkpoint end); off for the
+    /// negative controls, so that an inconsistent round reaches the verifier
+    pub expander_check: bool,
+    /// recycled per-step proposal buffers (handed back by the verifiers): fresh 4 MB buffers
+    /// cost page faults in every expansion
+    pub pool: Option<Arc<Mutex<Vec<Vec<u32>>>>>,
+    /// see Expander::local_states
+    pub local_states: bool,
+    /// the expanders' seam-state string cache (draft.rs ext_cache; invalidated at every resume)
+    pub ext_cache: bool,
+}
+
+#[derive(Default, Debug, Clone)]
+pub struct ParStats {
+    pub fast_busy_s: f64,
+    pub fast_steps: u64,
+    pub fast_mir_steps: u64,
+    pub fast_slow_steps: u64,
+    pub expand_busy_s: f64,
+    pub apply_busy_s: f64,
+    pub rounds: u64,
+}
+
+extern "C" {
+    fn sched_setaffinity(pid: i32, cpusetsize: usize, mask: *const u64) -> i32;
+}
+pub fn set_affinity(cpus: &[usize]) -> bool {
+    let mut m = [0u64; 16];
+    for &c in cpus {
+        m[c / 64] |= 1u64 << (c % 64);
+    }
+    unsafe { sched_setaffinity(0, std::mem::size_of_val(&m), m.as_ptr()) == 0 }
+}
+
+enum ExMsg {
+    Own(Arc<Checkpoint>, u64),
+    Other(Arc<Checkpoint>, u64),
+    Input(u32, Vec<u8>),
+    /// boundary memory values; batch k (replaced); batches > k forgotten
+    Restore(Arc<Vec<(u32, u8)>>, u32),
+}
+enum RoMsg {
+    Need(u32),
+    /// the fast pass finished round r (busy seconds; last round?) or failed at round r
+    Fast(usize, Result<(f64, bool), String>),
+    /// an expander finished round r in draft epoch e (expander seconds)
+    Expanded(usize, u64, Result<(Round, f64), String>),
+    Rollback { k: u32, r: usize, epoch: u64, discarded: usize, addrs: Vec<u32> },
+}
+
+struct Snap {
+    r: usize,
+    regs: [u32; 4],
+    halted: bool,
+    io: DoomIO,
+    done: u64,
+}
+
+/// Spawn the checkpoint-parallel draft.  `tokens`: one per round (flow control, as the
+/// sequential draft thread); `shape`: (segments, K) of the next round.
+#[allow(clippy::too_many_arguments)]
+pub fn spawn(
+    prog: Arc<Prog>,
+    img_bytes: Arc<Vec<u8>>,
+    files: Files,
+    log: InputLog,
+    mir: Option<Mir>,
+    aot: Option<crate::aot::Aot>,
+    cfg: ParCfg,
+    tokens: Receiver<()>,
+    mut shape: Box<dyn FnMut() -> (usize, usize) + Send>,
+    stats: Arc<Mutex<ParStats>>,
+) -> Receiver<ParMsg> {
+    let e = cfg.expanders.max(1);
+    let (out_tx, out_rx) = channel::<ParMsg>();
+    let (ro_tx, ro_rx) = channel::<RoMsg>();
+    let mut ex_tx: Vec<Sender<ExMsg>> = Vec::new();
+    // rollbacks (new epoch, first discarded round), recorded by the fast pass before it tells
+    // anyone: an expander skips a queued round of the discarded branch (its memory is then
+    // restored at every address the fast pass wrote since the boundary anyway)
+    let rbs_shared: Arc<Mutex<Vec<(u64, usize)>>> = Arc::new(Mutex::new(Vec::new()));
+    for _j in 0..e {
+        let rbs_x = rbs_shared.clone();
+        let stale = move |r: usize, ep: u64| rbs_x.lock().unwrap().iter().any(|&(e2, b2)| e2 > ep && r >= b2);
+        let (tx, rx) = channel::<ExMsg>();
+        ex_tx.push(tx);
+        let (prog, files, log, img_b) = (prog.clone(), files.clone(), log.clone(), img_bytes.clone());
+        let ro = ro_tx.clone();
+        let cpus = cfg.expander_cpus.clone();
+        let stats = stats.clone();
+        let self_check = cfg.self_check;
+        let xcheck = cfg.expander_check;
+        let pool = cfg.pool.clone();
+        let local_states = cfg.local_states;
+        let ext_cache = cfg.ext_cache;
+        std::thread::spawn(move || {
+            if !cpus.is_empty() {
+                set_affinity(&cpus);
+            }
+            let img = crate::program::load_c4img(&img_b).unwrap();
+            let mut x = Expander::new(prog, &img, files, log, aot);
+            x.check = xcheck;
+            x.local_states = local_states;
+            x.d.ext_cache = ext_cache;
+            drop(img);
+            let mut dd = if self_check { Some(crate::pipeline::Dedup::new()) } else { None };
+            while let Ok(m) = rx.recv() {
+                match m {
+                    ExMsg::Input(k, b) => {
+                        if let InputLog::Keys(m) = &mut x.d.log {
+                            m.insert(k, b);
+                        }
+                    }
+                    ExMsg::Restore(vals, kb) => {
+                        for &(a, v) in vals.iter() {
+                            x.d.mem.set_byte(a, v);
+                        }
+                        if let InputLog::Keys(m) = &mut x.d.log {
+                            m.retain(|&k2, _| k2 <= kb);
+                        }
+                    }
+                    ExMsg::Other(cp, ep) => {
+                        if stale(cp.r, ep) {
+                            continue;
+                        }
+                        let t0 = Instant::now();
+                        x.apply(&cp);
+                        stats.lock().unwrap().apply_busy_s += t0.elapsed().as_secs_f64();
+                    }
+                    ExMsg::Own(cp, epoch) => {
+                        if stale(cp.r, epoch) {
+                            continue;
+                        }
+                        let t0 = Instant::now();
+                        if x.d.pool.is_empty() {
+                            if let Some(b) = pool.as_ref().and_then(|p| p.lock().unwrap().pop()) {
+                                x.d.pool.push(b);
+                            }
+                        }
+                        let mut r = x.expand(&cp);
+                        if let (Ok(rd), Some(dd)) = (&r, dd.as_mut()) {
+                            let a = dd.compose(&rd.d_addr, &rd.d_val);
+                            let b = dd.compose(&cp.d_addr, &cp.d_val);
+                            let mut pa: Vec<(u32, u8)> = a.0.into_iter().zip(a.1).collect();
+                            let mut pb: Vec<(u32, u8)> = b.0.into_iter().zip(b.1).collect();
+                            pa.sort_unstable();
+                            pb.sort_unstable();
+                            if pa != pb {
+                                r = Err(format!("self-check: round {} store set: expanded {} entries vs checkpoint {}", cp.r, pa.len(), pb.len()));
+                            }
+                        }
+                        let dt = t0.elapsed().as_secs_f64();
+                        stats.lock().unwrap().expand_busy_s += dt;
+                        if ro.send(RoMsg::Expanded(cp.r, epoch, r.map(|rd| (rd, dt)))).is_err() {
+                            return;
+                        }
+                    }
+                }
+            }
+        });
+    }
+    // fast pass
+    {
+        let ro = ro_tx.clone();
+        let (prog, files, log, img_b) = (prog.clone(), files.clone(), log.clone(), img_bytes.clone());
+        let stats = stats.clone();
+        let max_steps = cfg.max_steps;
+        let pin = cfg.pin_fast;
+        let inputs = cfg.inputs;
+        let ckt = cfg.ckpt_tamper.clone();
+        let rbs_fp = rbs_shared.clone();
+        std::thread::spawn(move || {
+            if let Some(c) = pin {
+                set_affinity(&[c]);
+            }
+            let img = crate::program::load_c4img(&img_b).unwrap();
+            let mut fp = FastPass::new(prog, &img, files, log, mir);
+            drop(img);
+            let mut done = 0u64;
+            let mut r = 0usize;
+            let mut have_token = false;
+            let mut sh = (0usize, 0usize);
+            let mut epoch = 0u64;
+            let mut snaps: BTreeMap<u32, Snap> = BTreeMap::new();
+            let mut hist: std::collections::VecDeque<(usize, Arc<Checkpoint>)> = std::collections::VecDeque::new();
+            // one control message; Err(()) = stop.  Ok(true) = state rolled back.
+            macro_rules! handle {
+                ($m:expr) => {{
+                    let mut rolled = false;
+                    match $m {
+                        DraftCtl::Input(kb, b, spec) => {
+                            for tx in &ex_tx {
+                                let _ = tx.send(ExMsg::Input(kb, b.clone()));
+                            }
+                            if let InputLog::Keys(m) = &mut fp.log {
+                                m.insert(kb, b);
+                            }
+                            if spec {
+                                snaps.insert(kb, Snap { r, regs: [fp.pc, fp.ax, fp.sp, fp.bp], halted: fp.halted, io: fp.io.clone(), done });
+                            }
+                        }
+                        DraftCtl::Confirm(kb) => {
+                            snaps.remove(&kb);
+                            let lo = snaps.values().map(|s| s.r).min();
+                            while let Some((hr, _)) = hist.front() {
+                                if lo.map_or(true, |lo| *hr < lo) {
+                                    hist.pop_front();
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                        DraftCtl::Rollback(kb, b) => {
+                            let Some(sn) = snaps.remove(&kb) else { return };
+                            let mut addrs: Vec<u32> = hist.iter().filter(|(hr, _)| *hr >= sn.r).flat_map(|(_, c)| c.d_addr.iter().copied()).collect();
+                            addrs.sort_unstable();
+                            addrs.dedup();
+                            epoch += 1;
+                            rbs_fp.lock().unwrap().push((epoch, sn.r));
+                            let discarded = r - sn.r;
+                            if ro.send(RoMsg::Rollback { k: kb, r: sn.r, epoch, discarded, addrs }).is_err() {
+                                return;
+                            }
+                            // wait for the boundary values
+                            let vals = loop {
+                                match inputs.as_ref().unwrap().recv() {
+                                    Ok(DraftCtl::Restore(v)) => break v,
+                                    Ok(_) => {}
+                                    Err(_) => return,
+                                }
+                            };
+                            for &(a, v) in vals.iter() {
+                                fp.mem.set_byte(a, v);
+                            }
+                            [fp.pc, fp.ax, fp.sp, fp.bp] = sn.regs;
+                            fp.halted = sn.halted;
+                            fp.io = sn.io;
+                            if let InputLog::Keys(m) = &mut fp.log {
+                                m.insert(kb, b.clone());
+                                m.retain(|&k2, _| k2 <= kb);
+                            }
+                            snaps.retain(|&k2, _| k2 < kb);
+                            hist.retain(|(hr, _)| *hr < sn.r);
+                            r = sn.r;
+                            done = sn.done;
+                            for tx in &ex_tx {
+                                let _ = tx.send(ExMsg::Restore(vals.clone(), kb));
+                                let _ = tx.send(ExMsg::Input(kb, b.clone()));
+                            }
+                            rolled = true;
+                        }
+                        DraftCtl::Restore(_) => {}
+                    }
+                    rolled
+                }};
+            }
+            loop {
+                if !have_token {
+                    loop {
+                        match tokens.recv_timeout(std::time::Duration::from_millis(1)) {
+                            Ok(()) => break,
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                            Err(_) => return,
+                        }
+                        if let Some(ctl) = inputs.as_ref() {
+                            while let Ok(m) = ctl.try_recv() {
+                                handle!(m);
+                            }
+                        }
+                    }
+                    sh = shape();
+                }
+                have_token = false;
+                if let Some(ctl) = inputs.as_ref() {
+                    while let Ok(m) = ctl.try_recv() {
+                        handle!(m);
+                    }
+                }
+                let (ns, k) = sh;
+                let t0 = Instant::now();
+                match fp.run_round(r, ns, k, max_steps - done) {
+                    Ok(cp) if cp.n == 0 && cp.need_input.is_some() && inputs.is_some() => {
+                        // keys mode: wait for the batch (or a rollback), then retry
+                        let want = cp.need_input.unwrap();
+                        if ro.send(RoMsg::Need(want)).is_err() {
+                            return;
+                        }
+                        loop {
+                            let Ok(m) = inputs.as_ref().unwrap().recv() else { return };
+                            let rolled = handle!(m);
+                            let have = matches!(&fp.log, InputLog::Keys(m) if m.contains_key(&want));
+                            if rolled || have {
+                                break;
+                            }
+                        }
+                        have_token = true;
+                        continue;
+                    }
+                    Ok(cp) => {
+                        let dt = t0.elapsed().as_secs_f64();
+                        {
+                            let mut s = stats.lock().unwrap();
+                            s.fast_busy_s += dt;
+                            s.fast_steps = fp.steps;
+                            s.fast_mir_steps = fp.mir_steps;
+                            s.fast_slow_steps = fp.slow_steps;
+                            s.rounds += 1;
+                        }
+                        done += cp.n;
+                        let mut cp = cp;
+                        if let Some((kind, tr)) = &ckt {
+                            if *tr == r {
+                                match kind.as_str() {
+                                    "ckreg" => cp.start[2] ^= 0x100,
+                                    "ckmem" => cp.d_val.iter_mut().for_each(|v| *v ^= 1),
+                                    _ => {}
+                                }
+                            }
+                        }
+                        let end = (cp.n == 0 && cp.need_input.is_none()) || cp.halted || done >= max_steps || (cp.need_input.is_some() && inputs.is_none());
+                        let cp = Arc::new(cp);
+                        if !snaps.is_empty() {
+                            hist.push_back((r, cp.clone()));
+                        }
+                        let owner = r % ex_tx.len();
+                        for (j, tx) in ex_tx.iter().enumerate() {
+                            let m = if j == owner { ExMsg::Own(cp.clone(), epoch) } else { ExMsg::Other(cp.clone(), epoch) };
+                            if tx.send(m).is_err() {
+                                return;
+                            }
+                        }
+                        if ro.send(RoMsg::Fast(r, Ok((dt, end)))).is_err() {
+                            return;
+                        }
+                        r += 1;
+                        if end {
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = ro.send(RoMsg::Fast(r, Err(e)));
+                        return;
+                    }
+                }
+            }
+        });
+    }
+    drop(ro_tx);
+    // reorder stage: expanded rounds in round order; the end / an error after the last good round
+    std::thread::spawn(move || {
+        let mut pend: BTreeMap<usize, Result<(Round, f64), String>> = BTreeMap::new();
+        let mut fast_dt: BTreeMap<usize, f64> = BTreeMap::new();
+        let mut next = 0usize;
+        let mut end_at: Option<(usize, Option<String>)> = None;
+        // rollbacks (epoch, first discarded round): a result of epoch e for round r is stale
+        // if a later-epoch rollback discarded r
+        let mut rbs: Vec<(u64, usize)> = Vec::new();
+        loop {
+            while let Some(x) = pend.remove(&next) {
+                match x {
+                    Ok((rd, edt)) => {
+                        let fdt = fast_dt.remove(&next).unwrap_or(0.0);
+                        if out_tx.send(ParMsg::Round(rd, fdt, edt)).is_err() {
+                            return;
+                        }
+                    }
+                    Err(e) => {
+                        let _ = out_tx.send(ParMsg::End(Some(e)));
+                        return;
+                    }
+                }
+                next += 1;
+            }
+            if let Some((n_end, e)) = &end_at {
+                if next >= *n_end {
+                    let _ = out_tx.send(ParMsg::End(e.clone()));
+                    return;
+                }
+            }
+            match ro_rx.recv() {
+                Ok(RoMsg::Need(k)) => {
+                    if out_tx.send(ParMsg::NeedInput(k)).is_err() {
+                        return;
+                    }
+                }
+                Ok(RoMsg::Rollback { k, r, epoch, discarded, addrs }) => {
+                    rbs.push((epoch, r));
+                    pend.retain(|&r2, _| r2 < r);
+                    fast_dt.retain(|&r2, _| r2 < r);
+                    next = next.min(r);
+                    if out_tx.send(ParMsg::RolledBack { k, r, discarded, addrs }).is_err() {
+                        return;
+                    }
+                }
+                Ok(RoMsg::Expanded(r, e, x)) => {
+                    let stale = rbs.iter().any(|&(e2, r2)| e2 > e && r >= r2);
+                    if !stale {
+                        pend.insert(r, x);
+                    }
+                }
+                Ok(RoMsg::Fast(r, Ok((dt, end)))) => {
+                    fast_dt.insert(r, dt);
+                    if end {
+                        end_at = Some((r + 1, None));
+                    }
+                }
+                Ok(RoMsg::Fast(r, Err(e))) => end_at = Some((r, Some(e))),
+                Err(_) => {
+                    let _ = out_tx.send(ParMsg::End(Some("parallel draft stopped".into())));
+                    return;
+                }
+            }
+        }
+    });
+    out_rx
+}

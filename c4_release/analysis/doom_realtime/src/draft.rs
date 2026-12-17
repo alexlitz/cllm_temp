@@ -163,6 +163,13 @@ impl Draft {
         Draft { prog, imm32, mem, pc: regs[0], ax: regs[1], sp: regs[2], bp: regs[3], halted: false, io, log, delta: Delta::new(1 << 29), steps: 0, #[cfg(not(target_arch = "wasm32"))] aot: None, aot_steps: 0, pool: Vec::new(), prof: None, ext_cache: false, last_ext: None, io_gen: 1, last_ext_gen: 0 }
     }
 
+    /// forget the cached seam-state string (after the I/O state was replaced from outside,
+    /// e.g. a checkpoint-parallel expander resuming at a checkpoint)
+    pub fn invalidate_ext_cache(&mut self) {
+        self.last_ext = None;
+        self.io_gen += 1;
+    }
+
     #[inline(always)]
     fn ww(mem: &mut FlatMem, delta: &mut Delta, a: u32, v: u32) {
         mem.set_word(a, v);

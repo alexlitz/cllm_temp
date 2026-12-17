@@ -1,0 +1,327 @@
+# Doom on llmvm-fp64: a checkpoint-parallel draft (compiled mirror), and measured interactivity
+
+*[draft — AI-written, pending review]*
+
+Branch `perf/doom-mirror-draft` (worktree `~/c4_wt/doom-mirror`, off `minflop-canonical` `d5994828`).
+Code: `c4_release/analysis/doom_realtime/` (new: `aot/gen_mirror.py`, `src/mirror.rs`,
+`src/bin/doom_play.rs`, `gates/tamper_mirror.py`; opt-in flags in `doom_rt` / `doom_gpu`; one
+untrusted helper in `src/draft.rs`). Results: `c4_release/analysis/doom_realtime/results/mirror/`.
+No verifier, rule or package code changed. No package weight changed. Nothing deployed.
+
+**Conditions.** Same shared 64-CPU host as DOOM_REALTIME_CANONICAL.md / DOOM_GPU_VERIFIER.md,
+but lighter: load average 24–33 during these runs (75–161 in the earlier docs). The box now has
+62 GB RAM. All runs of one process stayed under 5 GiB RSS (each JSON records it; GiB =
+2^30 bytes) unless a row says otherwise. GPU 1 (RTX A5000) was nearly idle (fp64
+calibration 115–163 GFLOP/s). "fps" = **verified** frames per second, frames 1..N over the
+wall time from frame 0 to frame N; a frame counts only after every step that produced it was
+accepted by the fp64 step under C0–C7. Rates vary ~2× between runs on this host, so tables
+list every run (interleaved series). Nothing is projected; the derived figures are labelled
+*derived*.
+
+## 1. Answer
+
+- **The sequential-draft bound is removed.** The draft is now a fast sequential pass that
+  emits only round checkpoints, plus parallel expanders that rebuild the per-step proposals.
+  The fast pass is a compiled C "mirror" of the translated E1M1 program (894,559 instructions).
+  It runs on the machine's flat memory with the same step counting and the same I/O seam, and
+  records nothing per step.
+  - Alone: **1,130–1,166M steps/s, 18.3–19.4 ms per E1M1 frame** (3 runs). The AOT draft
+    in the same series: 535–602M steps/s, 33.0–38.1 ms per frame.
+  - Inside the pipeline the fast pass is busy 0.6–0.9 s per 434.6M steps (12 frames), against
+    3.4–4.6 s for the AOT draft thread. It is no longer the bound.
+- **The draft stays untrusted, and the verifier and orchestrator are unchanged.** Every
+  expanded round is the same `Round` message the sequential draft sends.
+  - Gates: per-step proposals == the interpreter draft == the AOT draft over all 434,634,752
+    steps of 12 E1M1 frames (sha256 `1df7a8da…`); round-boundary digest identical (`2d3f7aa6…`).
+  - Tampers: 7/7 orchestrator tampers + 4/4 checkpoint lies rejected at the predicted check
+    and prefix; 2/2 honest windows accepted.
+- **CPU end to end (12 E1M1 frames, 12/12 == committed in every run).**
+  - AOT draft, 12 verifier threads, draft pinned: 10.89 / 10.95 fps. The draft thread runs
+    ~200M steps/s inside the pipeline and is the bound. Unpinned: 5.37–6.56 fps.
+  - Parallel draft, 10 verifier threads + 2 expanders, pinned, expanders writing proposals
+    locally: **14.37 / 14.40 / 16.03 / 16.57 fps**; 275–317M accepted steps/s in steady
+    gameplay (frames 1–11).
+  - With 9 verifier threads, 200-frame keyboard runs gave 12.3–15.7 fps (§5).
+- **Where the bound is now.**
+  - CPU: the fp64 verifier threads. A 5 GiB RSS cap allows ~10 of them next to the draft (each
+    holds a ~270 MB copy of Doom's memory), and they run at ~25–28M steps/s each.
+  - GPU: the GPU verifier thread itself (kernel + host staging, ~85–100M accepted steps/s on
+    one A5000). The new draft does not raise GPU-only fps (§4.3).
+  - *Derived:* 20 fps needs 382M accepted steps/s, i.e. ~14 verifier threads at the measured
+    rate, which does not fit the memory cap in one process.
+- **Interactivity (measured with live key events, §5).** With the fast draft, lock-step input
+  ("wait for input each tic", lead 0) costs little throughput, because one frame (73 rounds) is
+  already enough parallel work for the verifiers.
+  - 200-frame runs, lock-step: **input → verified-frame latency p50 110–127 ms, p90 ≈ 150 ms,
+    max ≤ 201 ms** at 12.4–13.3 fps.
+  - Lead 1: p50 ≈ 156 ms, max ≈ 200 ms, at the full rate of 15.6 fps.
+  - Free-running (≈ 2 frames ahead, the web page's rule): p50 ≈ 217 ms at 14.5–15.4 fps.
+  - Speculating "keys unchanged" with rollback (verifier undo + draft restore) is gated
+    correct: 26/26 frames with 8 rollbacks. It did **not** beat lock-step: at ~1 key change/s
+    13.6 fps and p50 135 ms, at ~4/s 12.3 fps and p50 155 ms.
+  - Recommended: lead 1, no speculation (§5.4).
+
+## 2. What was built
+
+| piece | file | trusted? | what it is |
+|---|---|---|---|
+| mirror generator | `aot/gen_mirror.py` → C → `libmir_e1m1.so` | **no** | The translated stream compiled to C, as the AOT draft, but labels only at basic-block leaders (15,984). The step budget is charged once per block, not per step; a block that does not fit returns and the Rust one-step interpreter finishes the round exactly. There is no per-step record. PUTCHAR runs in C into a byte buffer, which Rust replays through `DoomIO::putchar_byte` in order before any other I/O step. Word-granular store set per **round**. Exits before any side effect of a step it does not execute. `-O2`, 224 chunks of 4,000 instructions (~19 CPU-min of gcc). |
+| fast pass | `src/mirror.rs` `FastPass` | **no** | Runs the mirror plus a one-step interpreter with `draft.rs` semantics (I/O, halt, out-of-range pc, the input wait). Per round it emits a `Checkpoint`: start registers + seam state, step count, the round's store set with end values, end registers, halt / input-wait flags. Stops at exactly the steps `Draft::run_round` stops at. |
+| expanders | `src/mirror.rs` `Expander` | **no** | E threads, each with its own draft memory. The owner of round r resumes the ordinary recording draft (`draft.rs` + AOT library) at the checkpoint and produces the ordinary `Round`. For every other round it applies the checkpoint's store set. Options: `--local-states` (proposals written to a core-local buffer, then copied out with non-temporal stores), `--mirror-ext-cache` (seam-string cache, invalidated at every resume). |
+| reorder + flow control | `src/mirror.rs` `spawn` | no | Rounds go to the consumer in order, one token per round as before. |
+| pipeline flags | `doom_rt --mirror LIB --expanders E`, `doom_gpu --mirror …` | scheduling | Replace the sequential draft thread. The orchestrator code path (C2 chaining, delta composition, in-order acceptance, tampers) is unchanged. |
+| checkpoint lies | `--ckpt-tamper ckreg@R|ckmem@R`, `--no-expander-check` | negative controls | Wrong checkpoint SP; corrupted checkpoint store set. |
+| interactive driver | `src/bin/doom_play.rs` | orchestrator: yes; draft: no | E1M1 in keys mode with a live key-event thread, a commit-lead policy and optional speculation with rollback (§5). |
+| draft helper | `src/draft.rs` `invalidate_ext_cache()` | no | Lets an expander resume with a replaced I/O state. |
+
+**Why this is sound with no new trusted code in `doom_rt` / `doom_gpu`.**
+- The fast pass, the expanders and the reorder stage are all draft. The orchestrator receives
+  the same `Round` messages as from the sequential draft, and chains, composes and accepts them
+  exactly as before.
+- A wrong checkpoint (start state or store set) can only make an expanded round wrong. The
+  verifier then rejects it: C2 seeding plus C1 catch a wrong start, and C1/C3 catch wrong
+  memory. Both cases are tamper-gated (§3).
+
+**Composition with `perf/doom-realtime-2`** (2 GPUs, mx macro-instruction machine,
+mixed-precision machine).
+- The parallel draft is verifier-agnostic: it feeds `doom_gpu`'s N-GPU path unchanged.
+- For the mx machine, `gen_mirror.py`'s `step_code` and `FastPass::one` need mx's fused-op
+  semantics, which are already written for their AOT and Rust draft. The expanders run their
+  draft as is.
+- Fewer steps per frame (19.09M → 6.24M) cut the fast pass's work by the same ratio.
+
+## 3. Gates (all PASS)
+
+| gate | what | result | file |
+|---|---|---|---|
+| fast pass == sequential draft at every round boundary | digest of (start regs, seam state, n, store set composed last-writer-wins and sorted) per round, `--boundary-hash` | title boot→HALT 97,552,051 steps and E1M1 260M steps (Rust fast pass), E1M1 12 frames (C mirror): **digests equal** (`587668f9…`, `dbe57d32…`, `2d3f7aa6…`) | `results/mirror/fast_only_e1m1_12f_r*.json`, `hash_*.json` |
+| per-step proposals | sha256 of all 4 × 434,634,752 proposed register words: interpreter draft, AOT draft, parallel draft (mirror + 3 AOT expanders, `--self-check`: every expanded round's composed store set == its checkpoint's) | **all `1df7a8da…`**; stdout `8186dc3c…`; 12/12 frames == committed | `results/mirror/hash_interp.json`, `hash_aot.json`, `hash_par_mir_aot.json` |
+| tampers | `gates/tamper_mirror.py`: the 7 tampers of `tamper_native.py` with the parallel draft (title with the Rust fast pass, E1M1 with the mirror); `ckreg@5` (checkpoint SP ^= 0x100) and `ckmem@3` (round 3's checkpoint store set ^= 1) on title and E1M1; 2 honest 3M windows | **11/11 rejected as predicted** (ckreg: C1 at step 0 of round 5, 5 × 262,144 accepted; ckmem: C1 in round 4, rounds ≤ 3 accepted); honest accepted in full | `results/mirror/tamper_mirror.json` |
+| keys mode through the parallel draft | `doom_play --events script` (the committed 26-frame batches committed through the keys path) | lead inf and lead 0: **12/12 == committed** | `results/mirror/play_script_lead{inf,0}.json` |
+| speculation with rollback | `doom_play --events script --lead 0 --speculate`: every scripted key change is a misspeculation | **26/26 == committed** after 8 rollbacks + 17 confirmations (3 runs) | `results/mirror/play_script_lead0_spec*.json` |
+| tampers through the speculative keys pipeline | `doom_play --lead 0 --speculate --events script --tamper reg@250000000 / mem@250000000 / inbyte@250000000 / memnew@300000000` | **4/4 rejected**: C1 at 250,000,000; C3_seam_mem at the segment end 250,003,155; C3_seam_io at 249,994,963; C3_seam_mem at 300,003,855 | `results/mirror/play_tamper_*.json` |
+| tampers, final options | `tamper_mirror.py` again with `MIRROR_EXTRA="--local-states --mirror-ext-cache"` and AOT expanders | **11/11 + 2/2** | `results/mirror/tamper_mirror_local_aot.json` |
+| CUDA library rebuilt here | `gpu_battery` on 200,000 package cases (regenerated) + DIV/MOD 2,016,640, `libgpu_verify.so` built with nvcc 13.2 (`NVCC_CCBIN=/usr/bin/g++-14`; gcc 16 headers do not compile under nvcc 13.2) | step_all/sel/conv **0/0/0 vs package, 0 bit diffs vs Rust**; DIV/MOD 0 | `results/mirror/gate_gpu_battery_rebuild.json` |
+| Rust port battery | `port_battery`, same cases | 0 / 0; DIV/MOD 0 | (stdout, §8) |
+| every e2e run | CPU, GPU, keys | 12/12 (or 26/26) == committed in every completed 12-frame run, no rejection | `results/mirror/series_*` |
+
+Batteries are sampled BATTERY evidence, not proofs. No proof job was submitted.
+
+## 4. Rates (measured)
+
+### 4.1 The draft alone (E1M1 12 frames, 434.6M steps, interleaved, load 24)
+
+| draft | steps/s (3 runs) | ms per frame after frame 0 | file |
+|---|---|---|---|
+| **mirror fast pass** (checkpoints only) | **1,130 / 1,160 / 1,166M** | **18.3 / 18.8 / 19.4** | `results/mirror/series_alone/fast_r*.json` |
+| AOT draft (per-step proposals) | 535 / 563 / 602M | 33.0 / 33.2 / 38.1 | `series_alone/aot_r*.json` |
+| parallel draft, fast pass + 2 AOT expanders (no `--local-states`), no verifier | 232 / 245 / 245M | 36.0 / 40.9 / 45.5 | `series_alone/par_e2_r*.json` |
+
+Notes.
+- The earlier docs' 212–313M steps/s for the AOT draft were measured at load 75–161.
+- The first fast-pass runs here (558–575M steps/s, `fast_only_e1m1_12f_r*.json`) included
+  the boundary digest (sha256 per round). That is not part of the draft.
+- The expanders' rate alone is not the in-pipeline rate. See 4.2.
+
+### 4.2 CPU end to end (`doom_rt`, E1M1 12 frames from boot; 12/12 == committed in every run)
+
+| configuration | verified fps (runs) | first frame s | accepted steps/s (whole run) | max RSS GiB |
+|---|---|---|---|---|
+| AOT draft, 12 verifier threads, in-flight 128 | 5.37 / 6.28 / 6.56 | 2.6–2.8 | 92–100M | 3.92 |
+| AOT draft, 12 verifier threads, draft pinned (cpu 63), verifiers off it | 10.89 / 10.95 | 1.7 | 158–160M | 3.93 |
+| parallel draft, W10 + E2, in-flight 64 | 7.54 / 8.56 / 9.12 | 2.4–3.0 | 97–117M | 4.82 |
+| + fast pass pinned (cpu 63), expanders 61–62, verifiers off them | 9.07 / 9.37 / 9.82 / 10.73 / 11.72 | 2.0–2.4 | 122–148M | 4.84 |
+| **+ `--local-states`** | **14.37 / 14.40 / 16.03 / 16.57** | 1.3–2.7 | 126–221M | 4.85 |
+
+Files: `results/mirror/series_cpu/`.
+
+Where the time goes (these runs):
+- Fast pass: busy 0.6–0.8 s of a 3.4 s run.
+- Expanders: busy 3.1–3.3 s with `--local-states`, 4.0–5.7 s without. Without it, every
+  recycled 4 MB proposal buffer was last read by a verifier on another core, so writing it
+  costs a cross-core line transfer per 64 B. The AOT draft thread pays the same cost inside
+  the pipeline: 115–127M steps/s against 535–602M alone.
+- Verifiers: 12–14 s busy. In frames 1–11 of the 14.4 and 16.6 fps runs the pipeline accepted
+  275M and 317M steps/s, 27–32M per verifier thread. That is the single-thread verifier rate,
+  so the **verifiers are the bound**.
+- The pinned AOT run is draft-bound: 10.9 fps × 19.1M ≈ 208M steps/s, about the AOT thread's
+  rate inside the pipeline (draft busy 2.2 s of 3.4 s).
+- *Derived:* 20 fps = 382M steps/s ≈ 14 verifier threads at that rate. With the fast pass
+  and 2 expanders that is ~17 memory copies ≈ 5.6 GB, above the 5 GiB cap for one process.
+
+### 4.3 GPU end to end (`doom_gpu`, GPU 1, E1M1 12 frames; 12/12 == committed in every run)
+
+| configuration | verified fps (runs) | GPU kernel s | GPU host staging s | draft / expand busy s |
+|---|---|---|---|---|
+| AOT draft, GPU only (K 1024 S 128) | 6.82 / 6.97 / 5.74 / 4.18 | 2.6–3.5 | 2.7–4.1 | 2.9–5.7 |
+| parallel draft E3–E4, GPU only (`--local-states`, E4 with `--mirror-ext-cache`) | 5.14 / 6.01 / 6.81 / 5.04 | 2.7–3.6 | 2.9–4.1 | 0.8–1.1 / 5.0–7.2 |
+| AOT draft, GPU + 8 CPU verifier threads | 7.31 / 7.05 | 0.2 (GPU took ~0 steps) | 0.2 | 3.1–3.3 |
+| parallel draft E2, GPU + 8 CPU threads | 5.50 / 5.15 (**RSS 5.28 GB decimal = 4.92 GiB, at the cap**) | 2.1 | 1.9–2.1 | 0.6 / 3.6–4.2 |
+
+Files: `results/mirror/series_gpu/`.
+- GPU only: the GPU verifier thread (kernel + host-side staging, run one after the other per
+  batch) accepts ~85–100M steps/s. That thread is the bound with either draft. The GPU-shaped
+  rounds (K 1024) cost the expanders 8× more seam strings per step.
+- The 2-GPU and staging work on `perf/doom-realtime-2` is what moves this. Not duplicated
+  here.
+
+## 5. Interactivity (measured with live key events)
+
+### 5.1 How it was measured
+
+- **Input model.** `doom_play` runs E1M1 in keys mode: the deployed page's keyboard-mode
+  rules (`web/pipeline.js`), on the native pipeline with the parallel draft.
+  - Doom reads one input batch per tic: after frame line k the host owes batch k, and the next
+    fd-0 READ needs it.
+  - A key-event thread starts when frame 0 is verified. It sends key changes (press/release of
+    →, ←, ↑, FIRE) at exponential intervals: mean 250 ms ("busy player", ~4 changes/s) or
+    1000 ms.
+  - The trusted orchestrator **commits** batch k = every key event received and not yet
+    committed. The verifiers and the draft get the same committed batch.
+- **Latency of an event.** From its arrival to the wall time at which frame k, the first frame
+  computed after the READ of its batch k, is VERIFIED.
+- **Policies.**
+  - `--lead D`: commit batch k once frames 0..k−1−D are verified, so the draft runs at most D
+    frames ahead of the display. D = 0 is lock-step ("wait for input each tic"). `inf`
+    commits as soon as the draft asks, as the deployed page does; the in-flight window limits
+    it, here to ~2 frames.
+  - `--speculate`: while batch k is uncommitted, the draft AND the verifiers go on with the
+    speculative batch "keys unchanged".
+    - When batch k is committed (lead rule) and is equal, the speculative rounds are accepted.
+    - Otherwise, **rollback**. Every verifier restores the old bytes it kept before each
+      speculative apply or verify (an accepted round changes memory only at its claimed
+      addresses, by C3). Queued messages of the discarded branch are skipped. The draft
+      restores its boundary snapshot, with memory values read back from a verifier. Then
+      everything after the READ is drafted and verified again.
+    - A speculative round is never accepted before its batch is committed equal. A discarded
+      speculative round that FAILED verification stops the run.
+- Setup: 9 verifier threads, 2 expanders, pinned, `--local-states`, in-flight 128 rounds
+  (33.5M steps ≈ 1.75 frames), 200 frames per run.
+
+### 5.2 Results
+
+**200 frames per run** (`results/mirror/series_play_200f/`; events seeded `poisson:MEAN:3`).
+Every run: 200 frames, no rejection. Max RSS of the same configuration in the 80-frame
+series: 4.54–4.84 GiB.
+
+| policy | key changes | verified fps | latency p50 / p90 / p99 / max (ms), n events | frame period p50 / p90 (ms) | draft stalled for input (s) | speculation: rollbacks / confirmed; rounds discarded (drafted / sent to verifiers); verifier CPU discarded |
+|---|---|---|---|---|---|---|
+| lead 0 (lock-step) | ~4/s | 12.41 | **127 / 152 / 179 / 201**, 71 | 79 / 93 | 11.2 | — |
+| lead 0 (lock-step) | ~1/s | 13.32 | **110 / 149 / 150 / 150**, 15 | 74 / 83 | 10.8 | — |
+| lead 1 | ~4/s | **15.56** | 157 / 189 / 201 / 202, 60 | 62 / 72 | 6.9 | — |
+| lead 1 | ~1/s | **15.70** | 156 / 183 / 196 / 196, 14 | 63 / 69 | 7.3 | — |
+| lead inf (≈2 frames, window-limited) | ~4/s | 15.35 | 216 / 236 / 255 / 256, 61 | 64 / 71 | 0 | — |
+| lead inf | ~1/s | 14.50 | 218 / 252 / 260 / 260, 14 | 68 / 81 | 0 | — |
+| lead 0 + speculate | ~4/s | 12.35 | 155 / 208 / 227 / 248, 71 | 70 / 117 | 0 | 61 / 138; 7,767 / 1,099; 4.3 s of 124 s |
+| lead 0 + speculate | ~1/s | 13.55 | 135 / 182 / 186 / 186, 14 | 71 / 86 | 0 | 14 / 185; 1,777 / 315; 1.1 s of 125 s |
+
+**Shorter runs** (80 frames, seeds 1–2, same setup; `results/mirror/series_play_80f/`; they show
+the run-to-run spread):
+- lead 0: 11.2 / 8.0 fps, p50 125 / 191 ms (~4/s); 10.2 / 11.6 fps, p50 132 / 138 ms (~1/s);
+- lead 1: 13.7 / 14.2 fps, p50 200 / 168 ms;
+- lead inf: 11.6–15.5 fps, p50 223–336 ms (10 runs);
+- speculate, lead 0, ~4/s: 7.8–13.1 fps, p50 137–277 ms. Before the expanders learned to skip
+  the discarded branch: 7.8–8.6 fps.
+- speculate, lead 0, ~1/s: 13.0 / 11.8 fps, p50 125 / 178 ms.
+
+### 5.3 Answers to (a)–(d)
+
+**(a) Input → verified-frame latency.**
+- Lock-step (lead 0): p50 110–127 ms, p90 ≈ 150 ms, max 150–201 ms at 12.4–13.3 fps.
+- Lead 1: p50 ≈ 156 ms, max ≈ 200 ms at 15.6 fps.
+- Free-running (the deployed page's rule, here ≈ 2 frames ahead): p50 ≈ 217 ms, max ≈ 260 ms.
+- Every policy's latency is about (wait for the next commit, 0–1 frame period) + (lead + 1)
+  frame periods. The draft no longer adds a term: it drafts a frame in ~19 ms and runs far
+  ahead of the verifiers.
+
+**(b) How far ahead must the pipeline run, and what is thrown away.**
+- With the fast draft, one frame is 73 rounds of 262K steps, enough parallel work for 9
+  verifier threads. Lock-step (0 frames ahead) still reached **~80–85%** of the free-running
+  fps (12.4–13.3 vs 14.5–15.4).
+- One frame ahead (lead 1) reached the full free-running rate (15.6).
+- Without speculation nothing is thrown away when a key changes: the event simply waits for
+  the next commit. The cost of lock-step is the per-frame pipeline drain: the draft stalled
+  11 s of 18 s waiting for input.
+- With speculation, each misspeculated batch threw away about the whole in-flight window of
+  draft work: 7,767 rounds / 61 rollbacks ≈ 127 rounds ≈ 33M steps ≈ 1.7 frames. It also
+  threw away ~18 rounds already sent to verifiers (≈ 70 ms of verifier CPU per rollback;
+  3.5% of all verifier CPU at ~4 changes/s).
+
+**(c) Speculating "keys unchanged" with rollback vs waiting each tic.**
+- Measured, it did not beat lock-step:
+  - ~1 change/s: 13.55 vs 13.32 fps, p50 135 vs 110 ms;
+  - ~4 changes/s: 12.35 vs 12.41 fps, p50 155 vs 127 ms, with a longer tail (p90 208 vs 152 ms).
+- Each rollback costs a round trip (verifier undo → read-back → draft restore → refill),
+  plus the queued branch the expanders must skip.
+- What speculation can save is the per-frame drain, and lock-step already loses only ~15% of
+  throughput. Lead 1 recovers that 15% with ~30–45 ms more latency and no rollback machinery.
+
+**(d) In-flight window depth needed.**
+- For throughput: ~1 frame (19.1M steps ≈ 73 rounds). The in-flight per-step proposals cost
+  16 bytes per step: **≈ 305 MB of RSS per frame of lead**. That is the memory price of a
+  deeper window.
+- For latency: as shallow as possible; each frame of lead adds one frame period (~65 ms).
+
+### 5.4 Recommended configuration
+
+- **Playable: `--lead 1`, speculation off.** Fast-pass mirror + 2 expanders
+  (`--local-states`, pinned), 9–10 fp64 verifier threads, in-flight ≥ 1 frame (here 128 rounds).
+  Measured 15.6 verified fps, input latency p50 ≈ 156 ms, max ≈ 200 ms.
+- **Lowest latency: `--lead 0`.** p50 110–127 ms, max ≤ 201 ms, at 12.4–13.3 fps.
+- **Not recommended:** free-running (+60 ms latency for no fps gain) and speculation (no gain
+  at these key rates; more code on the trusted side: undo records, read-back).
+- For comparison: Doom's native tic is 28.6 ms (35 Hz). These latencies are 4–7 tics, the
+  range of a slow display pipeline rather than of a turn-based loop. *Derived:* reaching
+  native feel needs the frame period itself to drop (§6.1).
+
+## 6. What remains, and why
+
+1. **Realtime (20 fps) is not reached.** The best measured run is 14.4 fps with CPU verifiers,
+   which are now the bound. *Derived:* about 14 verifier threads are needed at the measured
+   ~27M steps/s each; they do not fit next to the draft under the 5 GiB RSS cap in one
+   process. The paths are fewer steps per frame (the mx machine on `perf/doom-realtime-2`:
+   19.09M → 6.24M steps/frame), cheaper verifier steps, or verifier memory shared across
+   threads. None of these was attempted here.
+2. **The GPU path is bound by its own verifier thread** (kernel + staging, ~85–100M accepted
+   steps/s on one A5000), not by the draft.
+3. **A speculation hang was found and fixed.** One speculative run stalled. A tamper run then
+   reproduced it, and the 20 s watchdog (which stops the run; a stop is never an acceptance)
+   printed the state.
+   - Cause: the draft's input request can reach the orchestrator after the round that ends at
+     the READ, because the fast pass first waits for a flow-control token. That boundary was
+     then never recorded.
+   - Fix: boundaries are now recorded for every input wait.
+   - The interactivity series of §5 ran before the fix. Its speculative runs all completed;
+     the fix only changes runs that would have stalled.
+4. **No title mirror library was built.** Title runs use the Rust fast pass (`--mirror none`),
+   which has the same parallel structure.
+5. **Memory per verifier.** Each verifier and expander holds its own ~270 MB copy of Doom's
+   memory. That, not CPU count, capped the thread counts here.
+6. **The mirror is not used in the browser build** (wasm). Not attempted.
+
+## 7. Commits
+
+On `perf/doom-mirror-draft`: `f419b08c9`, `892516503`, `e7b8cd51d`, `bed620fc3`, `f0c9c9b88`, `c10284e99`, `853cc6c2d`, `c687b093e`, `2a40dde67`, and the commit that adds this list.
+
+## 8. Rerun
+
+```
+cd c4_release/analysis/doom_realtime
+GCCLIB=$(dirname "$(ls /usr/lib/gcc/*/*/libgcc_s.so | tail -1)")
+CARGO_TARGET_DIR=/tmp/doom_mirror_target RUSTFLAGS="-C target-cpu=native -L $GCCLIB" cargo build --release
+NVCC_CCBIN=/usr/bin/g++-14 GPU_OUT=/tmp/doom_mirror_target/libgpu_verify.so sh gpu/build_gpu.sh
+B=/tmp/doom_mirror_target/release
+$B/doom_rt --mode e1m1 --dump-prog /tmp/mirror_e1m1/prog.bin
+python3 aot/gen_mirror.py /tmp/mirror_e1m1/prog.bin /tmp/mirror_e1m1/msrc     # then gcc -O2 -fPIC each mir_*.c, gcc -shared
+aot/build_aot.sh e1m1                                                         # the recording AOT draft (expanders)
+M=/tmp/mirror_e1m1/libmir_e1m1.so; A=/tmp/aot_e1m1/libaot_e1m1.so
+$B/doom_rt --mode e1m1 --draft-only --fast-only --mirror $M --frames 12        # fast pass alone
+$B/doom_rt --mode e1m1 --draft-only --mirror $M --aot $A --expanders 3 --self-check --hash-states --boundary-hash --frames 12
+$B/doom_rt --mode e1m1 --frames 12 --workers 10 --mirror $M --aot $A --expanders 2 --inflight 64 \
+    --pin-draft 63 --expander-cpus 61,62 --verifier-cpus 0-28,32-60 --local-states --json e.json
+$B/doom_gpu --mode e1m1 --frames 12 --lib /tmp/doom_mirror_target/libgpu_verify.so --gpu 1 --mirror $M --aot $A --expanders 3 --local-states
+DOOM_RT=$B/doom_rt python3 gates/tamper_mirror.py $M
+$B/doom_play --mirror $M --aot $A --workers 9 --expanders 2 --local-states --pin-draft 63 --expander-cpus 61,62 \
+    --verifier-cpus 0-28,32-60 --inflight 128 --frames 200 --lead 0 [--speculate] --events poisson:250:3 --json p.json
+$B/doom_play ... --frames 26 --lead 0 --speculate --events script          # rollback gate: 26/26 == committed
+```

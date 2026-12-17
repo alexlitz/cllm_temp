@@ -396,7 +396,48 @@ fn main() {
         })
     };
     // draft
-    {
+    let mirror_mode = args.contains_key("mirror");
+    let par_stats = Arc::new(std::sync::Mutex::new(doom_rt::mirror::ParStats::default()));
+    let expanders: usize = arg(&args, "expanders", "3").parse().unwrap();
+    let expander_cpus: Vec<usize> = args.get("expander-cpus").map(|x| parse_cpus(x)).unwrap_or_default();
+    if mirror_mode {
+        // checkpoint-parallel UNTRUSTED draft (src/mirror.rs): fast pass + expanders, rounds
+        // in order; the same per-round shape choice as the sequential draft thread below
+        let mir = args.get("mirror").filter(|p| p.as_str() != "none").map(|p| {
+            let m = doom_rt::mirror::Mir::load(p).expect("mirror");
+            assert_eq!(m.n as usize, prog.n, "mirror library is for a different program");
+            m
+        });
+        let up = up_tx.clone();
+        let cpu_out = cpu_outstanding.clone();
+        let cpu_cap = cpu_workers * arg(&args, "cpu-queue", "2").parse::<usize>().unwrap();
+        let shape = Box::new(move || {
+            let cpu_shape = cpu_cap > 0 && cpu_out.load(Ordering::SeqCst) < cpu_cap;
+            if cpu_shape {
+                cpu_out.fetch_add(1, Ordering::SeqCst);
+            }
+            if cpu_shape { (cpu_s, cpu_k) } else { (s, k) }
+        });
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check: args.contains_key("self-check"), inputs: None, ckpt_tamper: args.get("ckpt-tamper").map(|t| { let (a, b) = t.split_once('@').unwrap(); (a.to_string(), b.parse().unwrap()) }), expander_check: !args.contains_key("no-expander-check"), pool: None, local_states: args.contains_key("local-states"), ext_cache: args.contains_key("ext-cache") || args.contains_key("mirror-ext-cache") };
+        let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, shape, par_stats.clone());
+        drop(rec_rx);
+        std::thread::spawn(move || {
+            while let Ok(m) = rx.recv() {
+                match m {
+                    doom_rt::mirror::ParMsg::Round(r, fdt, _) => {
+                        if up.send(Up::Round(r, fdt)).is_err() {
+                            return;
+                        }
+                    }
+                    doom_rt::mirror::ParMsg::End(e) => {
+                        let _ = up.send(Up::DraftEnd(e));
+                        return;
+                    }
+                    doom_rt::mirror::ParMsg::NeedInput(_) | doom_rt::mirror::ParMsg::RolledBack { .. } => {}
+                }
+            }
+        });
+    } else {
         let up = up_tx.clone();
         let (prog, files, log) = (prog.clone(), files.clone(), log.clone());
         let img_b = img_bytes.clone();
@@ -650,15 +691,21 @@ fn main() {
     };
     let host = format!("{{\"cpus\":{},\"loadavg\":{},\"smiStart\":{},\"smiEnd\":{}}}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), jstr(&loadavg()), jstr(&format!("{smi0:?}")), jstr(&format!("{smi1:?}")));
     let gstats = gpu_stats.lock().unwrap().clone();
+    let mirror_json = if mirror_mode {
+        let st = par_stats.lock().unwrap().clone();
+        format!("{{\"expanders\":{},\"expanderCpus\":{},\"fastBusyS\":{:.3},\"fastSteps\":{},\"fastStepsPerBusyS\":{:.0},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3},\"rounds\":{}}}", expanders, expander_cpus.len(), st.fast_busy_s, st.fast_steps, st.fast_steps as f64 / st.fast_busy_s.max(1e-9), st.expand_busy_s, st.apply_busy_s, st.rounds)
+    } else {
+        "null".to_string()
+    };
     let out = format!(
-        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"gpu\":{},\"host\":{}}}",
+        "{{\"what\":\"native doom_gpu: untrusted draft + llmvm-fp64 step on CUDA lanes, verdicts decided in order on the host (sound rule C0-C7; NEED_HOST segments on the CPU verifier)\",\"mode\":{},\"K\":{},\"S\":{},\"batchSteps\":{},\"cells\":{},\"pinDraft\":{},\"verifierCpus\":{},\"device\":{},\"tamper\":{},\"translated\":{},\"translatedSha256\":\"{}\",\"drafted\":{},\"acceptedSteps\":{},\"allAccepted\":{},\"draftError\":{},\"gpuError\":{},\"rejected\":{},\"haltVerified\":{},\"ioSteps\":{},\"stdoutBytes\":{},\"stdoutSha256\":\"{}\",\"frames\":[{}],\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"titleGate\":{{\"lineSha_2e883404\":{},\"stdoutSha_f2a03561\":{},\"haltVerified\":{},\"steps_97552051\":{}}},\"wallS\":{:.3},\"setupS\":{:.3},\"acceptedStepsPerS\":{:.0},\"draftBusyS\":{:.3},\"orchBusyS\":{:.3},\"batchesSent\":{},\"cpuWorkers\":{},\"cpuRounds\":{},\"cpuVerifyBusyS\":{:.3},\"rounds\":{},\"mirror\":{},\"gpu\":{},\"host\":{}}}",
         jstr(&mode), k, s, batch_steps, jstr(&cells_s), pin_draft.map(|c| c.to_string()).unwrap_or("null".into()), verifier_cpus.len(), dev_info,
         args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), prog.n, tsha, drafted, accepted, all_accepted,
         draft_err.as_deref().map(jstr).unwrap_or("null".into()), gpu_err.as_deref().map(jstr).unwrap_or("null".into()), rejected.clone().unwrap_or("null".into()), halt_verified, io_steps,
         scanner.stdout_len, stdout_sha, frames_json.join(","), equal_committed, with_committed,
         fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()),
         title_line, stdout_sha.starts_with("f2a03561"), halt_verified, accepted == 97552051,
-        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent, cpu_workers, cpu_rounds, cpu_verify_s, next_r,
+        wall, t_start.duration_since(t_build).as_secs_f64(), accepted as f64 / wall, draft_s, orch_s, batches_sent, cpu_workers, cpu_rounds, cpu_verify_s, next_r, mirror_json,
         if gstats.is_empty() { "null".to_string() } else { gstats }, host
     );
     println!("{out}");
