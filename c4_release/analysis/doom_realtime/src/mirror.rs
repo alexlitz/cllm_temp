@@ -467,7 +467,12 @@ impl Expander {
         d.bp = cp.start[3];
         d.halted = cp.halted0;
         d.io = DoomIO::from_ext(d.io.files.clone(), &cp.ext0, self.interactive).map_err(|e| format!("expander seam state: {}", e.msg()))?;
-        let rd = d.run_round(cp.n_seg, cp.k, cp.n)?;
+        let mut rd = d.run_round(cp.n_seg, cp.k, cp.n)?;
+        // a round that ends at an input wait: the expander stops at the same step count
+        // (before the READ); the wait itself is the fast pass's
+        if rd.need_input.is_none() {
+            rd.need_input = cp.need_input;
+        }
         // (untrusted self-consistency of the draft; the verifier decides)
         if rd.n as u64 != cp.n || [d.pc, d.ax, d.sp, d.bp] != cp.end || rd.halted != cp.halted || rd.need_input != cp.need_input {
             return Err(format!("expander != fast pass at round {}: n {} vs {}, end {:?} vs {:?}", cp.r, rd.n, cp.n, [d.pc, d.ax, d.sp, d.bp], cp.end));
@@ -480,6 +485,9 @@ impl Expander {
 pub enum ParMsg {
     /// the expanded round, the fast pass's busy seconds for it, the expander's seconds
     Round(Round, f64, f64),
+    /// keys mode: the fast pass waits for input batch k (sent as soon as it happens, not in
+    /// round order)
+    NeedInput(u32),
     End(Option<String>),
 }
 
@@ -491,6 +499,9 @@ pub struct ParCfg {
     /// verify that each expanded round's composed store set == the checkpoint's (untrusted
     /// self-check of the draft; off in timed runs)
     pub self_check: bool,
+    /// keys mode: committed input batches (k, bytes); the fast pass waits at a READ whose
+    /// batch is not yet committed and forwards each batch to the expanders
+    pub inputs: Option<Receiver<(u32, Vec<u8>)>>,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -518,8 +529,10 @@ pub fn set_affinity(cpus: &[usize]) -> bool {
 enum ExMsg {
     Own(Arc<Checkpoint>),
     Other(Arc<Checkpoint>),
+    Input(u32, Vec<u8>),
 }
 enum RoMsg {
+    Need(u32),
     /// the fast pass finished round r (busy seconds; last round?) or failed at round r
     Fast(usize, Result<(f64, bool), String>),
     /// an expander finished round r (expander seconds)
@@ -563,6 +576,11 @@ pub fn spawn(
             let mut dd = if self_check { Some(crate::pipeline::Dedup::new()) } else { None };
             while let Ok(m) = rx.recv() {
                 match m {
+                    ExMsg::Input(k, b) => {
+                        if let InputLog::Keys(m) = &mut x.d.log {
+                            m.insert(k, b);
+                        }
+                    }
                     ExMsg::Other(cp) => {
                         let t0 = Instant::now();
                         x.apply(&cp);
@@ -599,6 +617,7 @@ pub fn spawn(
         let stats = stats.clone();
         let max_steps = cfg.max_steps;
         let pin = cfg.pin_fast;
+        let inputs = cfg.inputs;
         std::thread::spawn(move || {
             if let Some(c) = pin {
                 set_affinity(&[c]);
@@ -608,13 +627,40 @@ pub fn spawn(
             drop(img);
             let mut done = 0u64;
             let mut r = 0usize;
+            let mut have_token = false;
+            let mut sh = (0usize, 0usize);
             loop {
-                if tokens.recv().is_err() {
-                    return;
+                if !have_token {
+                    if tokens.recv().is_err() {
+                        return;
+                    }
+                    sh = shape();
                 }
-                let (ns, k) = shape();
+                have_token = false;
+                let (ns, k) = sh;
                 let t0 = Instant::now();
                 match fp.run_round(r, ns, k, max_steps - done) {
+                    Ok(cp) if cp.n == 0 && cp.need_input.is_some() && inputs.is_some() => {
+                        // keys mode: wait for the batch, hand it to the expanders, retry
+                        let want = cp.need_input.unwrap();
+                        if ro.send(RoMsg::Need(want)).is_err() {
+                            return;
+                        }
+                        loop {
+                            let Ok((kb, b)) = inputs.as_ref().unwrap().recv() else { return };
+                            for tx in &ex_tx {
+                                let _ = tx.send(ExMsg::Input(kb, b.clone()));
+                            }
+                            if let InputLog::Keys(m) = &mut fp.log {
+                                m.insert(kb, b);
+                            }
+                            if kb == want {
+                                break;
+                            }
+                        }
+                        have_token = true;
+                        continue;
+                    }
                     Ok(cp) => {
                         let dt = t0.elapsed().as_secs_f64();
                         {
@@ -626,7 +672,7 @@ pub fn spawn(
                             s.rounds += 1;
                         }
                         done += cp.n;
-                        let end = cp.n == 0 || cp.halted || done >= max_steps || cp.need_input.is_some();
+                        let end = (cp.n == 0 && cp.need_input.is_none()) || cp.halted || done >= max_steps || (cp.need_input.is_some() && inputs.is_none());
                         let cp = Arc::new(cp);
                         let owner = r % ex_tx.len();
                         for (j, tx) in ex_tx.iter().enumerate() {
@@ -681,6 +727,11 @@ pub fn spawn(
                 }
             }
             match ro_rx.recv() {
+                Ok(RoMsg::Need(k)) => {
+                    if out_tx.send(ParMsg::NeedInput(k)).is_err() {
+                        return;
+                    }
+                }
                 Ok(RoMsg::Expanded(r, x)) => {
                     pend.insert(r, x);
                 }

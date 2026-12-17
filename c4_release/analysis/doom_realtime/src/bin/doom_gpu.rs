@@ -418,7 +418,7 @@ fn main() {
             }
             if cpu_shape { (cpu_s, cpu_k) } else { (s, k) }
         });
-        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check: args.contains_key("self-check") };
+        let cfg = doom_rt::mirror::ParCfg { expanders, max_steps, pin_fast: pin_draft, expander_cpus: expander_cpus.clone(), self_check: args.contains_key("self-check"), inputs: None };
         let rx = doom_rt::mirror::spawn(prog.clone(), Arc::new(img_bytes.clone()), files.clone(), log.clone(), mir, aot, cfg, tok_rx, shape, par_stats.clone());
         drop(rec_rx);
         std::thread::spawn(move || {
@@ -433,6 +433,7 @@ fn main() {
                         let _ = up.send(Up::DraftEnd(e));
                         return;
                     }
+                    doom_rt::mirror::ParMsg::NeedInput(_) => {}
                 }
             }
         });
