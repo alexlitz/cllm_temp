@@ -490,3 +490,35 @@ summary of what RL can do here.
   draft-bound honesty and the 549M/s verify headroom.
 - NEW sections to write: the fly chapter (0.7), the browser/WebGPU chapter (0.8), the RL
   ratchet (0.9) — each with its own evidence trail in docs/ and analysis/.
+
+## 2026-12-17 — prose patch of the vault draft (AI-written, pending review)
+
+*[draft — AI-written, pending review]*
+
+Edited in place: `Vault_0/personal/blog_posts/drafts/LLMVM - Making a Tiny Transformer That Can Run C Code.md`.
+Backup of the pre-edit file: `/tmp/blog_backup_prosepatch_20261217_174836.md`. Every new or materially
+changed paragraph ends with the AI-written marker. Sources are docs on `minflop-canonical` (714bdd49)
+unless a worktree is named.
+
+| section | what changed | source |
+|---|---|---|
+| Registers (frame) | + one paragraph: all three models use the 35-token frame; the small machines also exist as frame networks | MINPARAM_35BYTE_FRAMES §1 |
+| Adapting to Different Precisions | + paragraph: frame-network builds (1,999/3,521 fp64; 1,898/7,531 fp32), 1,096/1,096, 2,819,436 tokens | MINPARAM_35BYTE_FRAMES §1, table at l.104, l.174 |
+| KV Cache Pruning | + two paragraphs: eviction proven exact (0.5B: dropped weight exactly +0.0; frames: dominance + zero-word rules); v2 1.68M vs 15.97M floats; v5 1,298–1,302 rows over 10,079,826 tokens, corpus max 1,510; frames 598–1,050 rows over 10.7M tokens, 12,358,702 + 4,472 drops; 88/88 residuals bit-identical | KV_EVICTION_05B, REBUILD_05B_V5_UNBOUNDED §5–6, FRAMES_UNBOUNDED_EVICTION short answer + long-run table |
+| Self-Hosting | 20.93M-step "Update" kept, + note that it is superseded (research verify cell with draft memory reads); + level definitions L1–L5, table per model, host roles, L2 wall times, L5b reason; + ONNX self-hosting not re-established | SELFHOST_LEVELS §1–2, footnotes l2r/l3b32/l4r32/l2f64/l2f32/l3f, 0.5B column; SELFHOST_05B_LEVELS; REBUILD_05B_V5_UNBOUNDED §10.6 |
+| Moving Into a Real LLM | division sentence (batteries 464 / 5,200 / 20,402); 88-of-88 / 26-failures paragraphs replaced by: RoPE park fix in one sentence, version list v2/v3/v4/MUL fix/signed/v5/v5h/v5i, speed paragraph (plain 18.6–22.8, lean graph 283–318, spec 515–1,096 B=1, 3,893–7,939 at 64 lanes, v5 runner 712–840 tok/s), caveats (one-ulp basin, COO 37/6,089, fp16/bf16, `chained` gap, Doom not booted on 0.5B: paging, first WAD read ~25.5M positions, ~463k-step cap, rebasing pending ruling); closing sentence of the "older builds" paragraph updated | FEATURE_MATRIX, REBUILD_05B_V3, _V4_DIVIDE §1/§9, _ORDER_GAPS, SIGNED_DIVMOD §4, REBUILD_05B_V5_UNBOUNDED short answer/§5/§10.3/§10.6/§11.3/§12.5–12.6, IO_05B, SPEC_05B_EVERYWHERE, A5_CANONICAL_05B_BASIN, TRAIN_FOLLOWUPS §1 |
+| Running Doom | 5.3M steps/frame → 19.2M on the current image (18.85–19.48M); + why (hex output 5.25M, byte memcpy 3.05M, translation padding 5.84M) and the lean image 9.2–9.5M; "Draft, then verify" rewritten so the fast checker is "a ported step function re-checks every step"; folding paragraph notes folds are not in current models; speed table rebuilt into three kinds (network: E1M1 frames 1–3 at 0.00156 fps, 2,003,735,965 tokens, and title chunks 2.62–3.21M tok/s; ported step: 41.02 fps (39.32–45.45) contended / 57.21 (49.65–58.45) quiet window, rule C1′, base ISA; title with DRAWPATCH fold 57.8 fps with the audit caveat); browser 23 fps and d3200 rows moved to a sentence; + latency paragraph; fp64 paragraph replaced by the finished serial run (97,552,051 steps, 390/390 checks, 3 resumes, 205,302 s, shim caveat kept); + frames-Doom paragraph; + port-fidelity paragraph (signed-angle bug, patched image, audit counts) | DOOM_REALTIME_2 §2 (perf/doom-realtime-2), FRAMES_E1M1_MOE §0/§1/§3 (feat/frames-e1m1-moe worktree), DOOM_REAL_VERIFY §0–0.1/§3.1, DOOM_MIRROR_DRAFT §1/§12.1/§13.2/§14/§15 (perf/doom-mirror-draft worktree), DOOM_INDEFINITE_AND_SITE l.379–408, FRAMES_DOOM §0–1, COVERAGE_CHECKLIST l.70–79 + analysis/doom_fp64_continuous/result_2026-12-17.json, FEATURE_MATRIX (model-change folds) |
+| The optimizations, one by one | "title screen genuinely real-time" softened to point at the audit caveat; Fast-drafting: "out of the checker", caveat paragraph now says a ported step re-checks every step (not the transformer), mirror wired in (1,130–1,166 M steps/s, 18.3–19.4 ms/frame); batched-verification paragraph labelled step-per-instruction form | DOOM_MIRROR_DRAFT §1, §13.2 |
+| Doom in the Browser | "runs the transformer" → ported fp32 step cells, file-syscall steps take the driver's state, not a transformer forward | DOOM_INDEFINITE_AND_SITE l.408, FEATURE_MATRIX [^web] |
+| Proving It Correct | + five bullets (small machines, 0.5B CIF + v4/MUL/v5 proofs, eviction, speculation S2 + six fixed holes + C1′ Z3, MoE routing) + errata paragraph (latest-wins log-sum-exp underflow 1,400→7,000; A5 SiLU assumption false on torch; CIF NaN bug) | PROOF_LEDGER_2026_11_24 §1–2, PROOF_COMPLETE_ALL §1/§2.3/§4, PROOF_FASTPATH_SOUNDNESS S2, FIX_SPEC_VERIFIER_SOUNDNESS §1, DOOM_MIRROR_DRAFT §11, FRAMES_E1M1_MOE §4.2, REBUILD_05B_V5_UNBOUNDED §10.7 |
+| Reflections | + training follow-ups paragraph (fp32 from random 2 seeds with routing given; 0.5B v4 not an attractor on DIV/MOD; unit-wise 47.7%, 0/62 composed, 55/62 with canonical fallback) | TRAIN_FOLLOWUPS §0 |
+| new: What is not done | ONNX-runtime-in-C4 / bundler / quine not re-established; ONNX export fp32 896/1,096 with 200 > 3,000 tokens skipped, fp64 killed for memory; MoE opt-in; 0.5B, frames, realtime, L5b gaps; owner decisions | TESTING_CHECKLIST.md, COVERAGE_CHECKLIST §G, queue verdicts `fonnx-fp32-c1096-{0..3}of4-r2` (228+227+219+222 = 896; 46+47+55+52 = 200 skipped) and `fonnx-fp64-c1096-{0,1}of4` (KILLED_MEMORY) |
+
+Not sourced in a committed doc, so left out or flagged:
+- The ONNX 896/1,096 figure is from queue verdicts only; FRAMES_E1M1_MOE §5 still has placeholders.
+- "frames L2 in progress": no committed doc says a re-run is running; the blog says it must be re-run.
+- The coordinator's "672,263,200 tokens, 646.9 s" for the first gameplay frame is not in any committed
+  doc; the blog uses DOOM_REAL_VERIFY §0.1 (frame 1 at 647 s; 2,003,735,965 tokens for frames 1–3).
+- Left unchanged: "Speculation" (Rust draft ~665 M vs ~857 steps/s), the nibble-VM "Draft, then verify
+  (no model change)" paragraph in the optimizations list, the Bundling/Quine sections (now flagged in
+  "What is not done"), and the old 20.93M / 2.92 s self-host paragraph (now marked superseded).
