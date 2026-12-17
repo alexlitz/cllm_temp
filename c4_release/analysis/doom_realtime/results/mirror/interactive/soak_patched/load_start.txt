@@ -1,0 +1,4 @@
+ 17:55:59 up 2 days, 21:33,  2 users,  load average: 27.82, 29.01, 28.89
+               total        used        free      shared  buff/cache   available
+Mem:              62          40           1           0          21          21
+Swap:            255          27         228

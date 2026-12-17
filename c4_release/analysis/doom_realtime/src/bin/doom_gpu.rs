@@ -780,6 +780,7 @@ fn main() {
     let mut ev_log: Vec<(f64, u8, u8, u32)> = Vec::new();
     let mut commit_log: Vec<(u32, f64, usize, i64)> = Vec::new();
     let mut lock_until: i64 = -1;
+    let max_wall_s: f64 = arg(&args, "max-wall-s", "0").parse().unwrap();
     let pal = if view { doom_rt::view::playpal(&std::fs::read(&wad_path).unwrap()) } else { Vec::new() };
     let mut view_buf: Vec<u8> = Vec::with_capacity(1 << 21);
     let mut view_lat: Option<f64> = None;
@@ -977,6 +978,10 @@ fn main() {
                     eprintln!("  accepted {accepted} drafted {drafted} {:.1}M steps/s frames {}", accepted as f64 / el / 1e6, scanner.frames.len());
                 }
             }
+        }
+        // --max-wall-s: stop cleanly after this much wall time (soak runs)
+        if max_wall_s > 0.0 && t_start.elapsed().as_secs_f64() > max_wall_s {
+            break 'outer;
         }
         // keys mode: commit batch kb (trusted input log) under the lead policy
         if let Some((kb, since)) = need {
