@@ -32,10 +32,12 @@ pub fn run_battery(inp: &[f64], words: &[f64], out: &[f64], target: &str) -> (bo
         let mut first: Option<String> = None;
         for b in 0..n {
             let mut m = HashMap::new();
-            for j in 0..4 {
-                let a = words[8 * b + 2 * j];
+            // (addr, word) pairs per case: 4 (base battery) or 5 (mx battery: + BP + 4 imm)
+            let wpc = words.len() / n / 2;
+            for j in 0..wpc {
+                let a = words[2 * wpc * b + 2 * j];
                 if a >= 0.0 {
-                    m.insert(a as u64, words[8 * b + 2 * j + 1]);
+                    m.insert(a as u64, words[2 * wpc * b + 2 * j + 1]);
                 }
             }
             let mut mem = WM { m, wrote: None };

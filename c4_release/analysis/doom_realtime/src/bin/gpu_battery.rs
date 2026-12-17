@@ -51,12 +51,14 @@ fn main() {
     let modes: Vec<(&str, i32)> = match mach {
         1 => vec![("limb_fp32", 3)],
         2 => vec![("limb_mixed", 4)],
+        _ if doom_rt::macros::mx() => vec![("sel", 0), ("conv", 2)],   // (mx: step_all is not ported to CUDA)
         _ => vec![("all", 1), ("sel", 0), ("conv", 2)],
     };
+    let wpc = words.len() / n / 2;
     for (mode, mode_all) in modes {
         let mut g = vec![0f64; 9 * n];
         let t0 = std::time::Instant::now();
-        assert_eq!(unsafe { (lib.battery)(inp.as_ptr(), words.as_ptr(), g.as_mut_ptr(), n as i32, mode_all) }, 0);
+        assert_eq!(unsafe { (lib.battery)(inp.as_ptr(), words.as_ptr(), g.as_mut_ptr(), n as i32, mode_all | ((wpc as i32) << 8)) }, 0);
         let dt = t0.elapsed().as_secs_f64();
         let (mut bad_pkg, mut bad_rust_bits) = (0usize, 0usize);
         let mut first: Option<String> = None;
@@ -74,10 +76,12 @@ fn main() {
             }
             // vs the Rust port, bit for bit
             let mut m = HashMap::new();
-            for j in 0..4 {
-                let a = words[8 * b + 2 * j];
+            // (addr, word) pairs per case: 4 (base battery) or 5 (mx battery: + BP + 4 imm)
+            let wpc = words.len() / n / 2;
+            for j in 0..wpc {
+                let a = words[2 * wpc * b + 2 * j];
                 if a >= 0.0 {
-                    m.insert(a as u64, words[8 * b + 2 * j + 1]);
+                    m.insert(a as u64, words[2 * wpc * b + 2 * j + 1]);
                 }
             }
             let mut mem = WM { m, wrote: None };

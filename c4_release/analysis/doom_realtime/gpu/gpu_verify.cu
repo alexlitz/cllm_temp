@@ -28,6 +28,7 @@
 #define KV_MINB 1
 #endif
 #define NUM_OPS 40
+#define NUM_OPS_MX 82
 #define T32 4294967296.0
 #define INV_T32 (1.0 / 4294967296.0)
 #define HI_OK (4294967295.0 - 8.0)
@@ -98,6 +99,7 @@ __constant__ double POW16[8];
 __constant__ double INV_POW2[64];
 __constant__ double INV_POW16[8];
 __constant__ double SILU01[2];
+__constant__ int cMX;   // LLMVM_MX=1: the mx machine (c4_min/mx/machine.py)
 
 __device__ __noinline__ double reciprocal_logsink(double b) {
     double m = u32i(rhe(b) - 1.0);
@@ -185,6 +187,24 @@ __device__ __noinline__ double shr_candidate(double v, double n) {
     return fpm32(floor(vs / pow2c(n)));
 }
 __device__ __forceinline__ double b2f(bool b) { return b ? 1.0 : 0.0; }
+// the mx OPI/OPL ALU: op o (14..29) on the operand pair (v, x), as MxFp64VM._alu / fp64.rs alu_all
+__device__ __noinline__ double alu_one(int o, double v, double x) {
+    if (o == 25) return fpm32(v + x);
+    if (o == 26) return fpm32(v - x);
+    if (o >= 17 && o <= 22) {
+        if (o == 17) return b2f(v == x);
+        if (o == 18) return b2f(v != x);
+        double vs = v >= 2147483648.0 ? v - 4294967296.0 : v;
+        double xs = x >= 2147483648.0 ? x - 4294967296.0 : x;
+        return o == 19 ? b2f(vs < xs) : o == 20 ? b2f(vs > xs) : o == 21 ? b2f(vs <= xs) : b2f(vs >= xs);
+    }
+    double vm = fpm32(v), xm = fpm32(x);
+    if (o <= 16) { double a, b, c; bitwise_candidates(vm, xm, &a, &b, &c); return o == 14 ? a : (o == 16 ? b : c); }
+    if (o == 23) return shl_candidate(vm, x);
+    if (o == 24) return shr_candidate(vm, x);
+    if (o == 27) return mul_candidate(vm, xm);
+    double q, r; divmod_candidates(vm, xm, &q, &r); return o == 28 ? q : r;
+}
 
 struct __align__(16) Ins { int op; int pad; double imm; };   // packed (op, imm): one 16-byte fetch
 
@@ -213,6 +233,8 @@ __device__ __forceinline__ void step_sel(LaneRegs& L, const int* __restrict__ op
     L.alive = true;
     double pc = L.pc, sp = L.sp, bp = L.bp, ax = L.ax;
     double npc = pc + 1.0, nsp = sp, nbp = bp, nax = ax;
+    const bool mx = cMX != 0;
+    const double xi = mx ? 4.0 * imm : 0.0;
     switch (op) {
     case 0: nax = fpm32(bp + 4.0 * imm); break;
     case 1: nax = fpm32(imm); break;
@@ -222,20 +244,20 @@ __device__ __forceinline__ void step_sel(LaneRegs& L, const int* __restrict__ op
     case 5: npc = ax != 0.0 ? imm : pc + 1.0; break;
     case 6: { double e = sp - 4.0; nbp = e; nsp = e - 4.0 * imm; mem.write(sp - 4.0, fpm32(bp), false); } break;
     case 7: nsp = sp + 4.0 * imm; break;
-    case 8: nbp = mem.read(bp); npc = mem.read(bp + 4.0); nsp = bp + 8.0; break;
+    case 8: nbp = mem.read(bp); npc = mem.read(bp + 4.0); nsp = bp + 8.0 + xi; break;
     case 9: nax = fpm32(mem.read(ax)); break;
     case 10: { double b = fpm8(mem.read(ax)); nax = fpm32(b >= 128.0 ? b - 256.0 : b); } break;
-    case 11: { nsp = sp + 4.0; double a = mem.read(sp); mem.write(a, fpm32(ax), false); } break;
-    case 12: { nsp = sp + 4.0; double a = mem.read(sp); mem.write(a, fpm8(ax), true); } break;
-    case 13: nsp = sp - 4.0; mem.write(sp - 4.0, fpm32(ax), false); break;
+    case 11: { nsp = sp + 4.0 + xi; double a = mem.read(sp); mem.write(a, fpm32(ax), false); } break;
+    case 12: { nsp = sp + 4.0 + xi; double a = mem.read(sp); mem.write(a, fpm8(ax), true); } break;
+    case 13: nsp = sp - 4.0 - xi; mem.write(sp - 4.0 - xi, fpm32(ax), false); break;
     case 14: case 15: case 16: {
-        nsp = sp + 4.0;
+        nsp = sp + 4.0 + xi;
         double o1, o2, o3;
         bitwise_candidates(fpm32(mem.read(sp)), fpm32(ax), &o1, &o2, &o3);
         nax = op == 14 ? o1 : (op == 16 ? o2 : o3);
     } break;
     case 17: case 18: case 19: case 20: case 21: case 22: {
-        nsp = sp + 4.0;
+        nsp = sp + 4.0 + xi;
         double v = mem.read(sp);
         if (op == 17) nax = b2f(v == ax);
         else if (op == 18) nax = b2f(v != ax);
@@ -245,19 +267,25 @@ __device__ __forceinline__ void step_sel(LaneRegs& L, const int* __restrict__ op
             nax = op == 19 ? b2f(vs < as_) : op == 20 ? b2f(vs > as_) : op == 21 ? b2f(vs <= as_) : b2f(vs >= as_);
         }
     } break;
-    case 23: nsp = sp + 4.0; nax = shl_candidate(fpm32(mem.read(sp)), ax); break;
-    case 24: nsp = sp + 4.0; nax = shr_candidate(fpm32(mem.read(sp)), ax); break;
-    case 25: nsp = sp + 4.0; nax = fpm32(mem.read(sp) + ax); break;
-    case 26: nsp = sp + 4.0; nax = fpm32(mem.read(sp) - ax); break;
-    case 27: nsp = sp + 4.0; nax = mul_candidate(fpm32(mem.read(sp)), fpm32(ax)); break;
+    case 23: nsp = sp + 4.0 + xi; nax = shl_candidate(fpm32(mem.read(sp)), ax); break;
+    case 24: nsp = sp + 4.0 + xi; nax = shr_candidate(fpm32(mem.read(sp)), ax); break;
+    case 25: nsp = sp + 4.0 + xi; nax = fpm32(mem.read(sp) + ax); break;
+    case 26: nsp = sp + 4.0 + xi; nax = fpm32(mem.read(sp) - ax); break;
+    case 27: nsp = sp + 4.0 + xi; nax = mul_candidate(fpm32(mem.read(sp)), fpm32(ax)); break;
     case 28: case 29: {
-        nsp = sp + 4.0;
+        nsp = sp + 4.0 + xi;
         double q, r;
         divmod_candidates(fpm32(mem.read(sp)), fpm32(ax), &q, &r);
         nax = op == 28 ? q : r;
     } break;
     default:
-        if (op >= NUM_OPS || op < 0) { npc = 0.0; nsp = 0.0; nbp = 0.0; nax = 0.0; }
+        if (mx && op == 42) { nsp = sp - 12.0; npc = imm; mem.write(sp - 12.0, fpm32(pc + 1.0), false); }
+        else if (mx && op == 43) nax = fpm32(mem.read(bp + 4.0 * imm));
+        else if (mx && op == 45) { nax = fpm32(mem.read(bp + 4.0 * imm)); nsp = sp - 8.0; mem.write(sp - 8.0, nax, false); }
+        else if (mx && op == 62) { nax = fpm32(bp + 4.0 * imm); nsp = sp - 8.0; mem.write(sp - 8.0, nax, false); }
+        else if (mx && op >= 46 && op <= 61) { mem.write(sp - 8.0, fpm32(ax), false); nax = alu_one(op - 32, ax, fpm32(imm)); }
+        else if (mx && op >= 66 && op <= 81) { double x = fpm32(mem.read(bp + 4.0 * imm)); mem.write(sp - 8.0, fpm32(ax), false); nax = alu_one(op - 52, ax, x); }
+        else if (op >= (mx ? NUM_OPS_MX : NUM_OPS) || op < 0) { npc = 0.0; nsp = 0.0; nbp = 0.0; nax = 0.0; }
     }
     L.pc = npc; L.sp = nsp; L.bp = nbp; L.ax = nax;
     if (op == 38) L.halted = true;
@@ -289,6 +317,10 @@ __device__ __forceinline__ void step_conv(LaneRegs& L, const Ins* __restrict__ P
     double v1 = 0.0, v2 = 0.0;
     if (r1) v1 = mem.read(op == 8 ? bp : ((op == 9 || op == 10) ? ax : sp));
     if (op == 8) v2 = mem.read(bp + 4.0);
+    const bool mx = cMX != 0;
+    const double xi = mx ? 4.0 * imm : 0.0;
+    double v3 = 0.0;   // mx: the frame-local word mem[BP + 4 imm]
+    if (mx && (op == 43 || op == 45 || (op >= 66 && op <= 81))) v3 = mem.read(bp + 4.0 * imm);
     double npc = pc + 1.0, nsp = sp, nbp = bp, nax = ax;
     bool wr = false, wbyte = false;
     double wa = 0.0, wv = 0.0;
@@ -301,20 +333,20 @@ __device__ __forceinline__ void step_conv(LaneRegs& L, const Ins* __restrict__ P
     case 5: npc = ax != 0.0 ? imm : pc + 1.0; break;
     case 6: { double e = sp - 4.0; nbp = e; nsp = e - 4.0 * imm; wr = true; wa = sp - 4.0; wv = fpm32(bp); } break;
     case 7: nsp = sp + 4.0 * imm; break;
-    case 8: nbp = v1; npc = v2; nsp = bp + 8.0; break;
+    case 8: nbp = v1; npc = v2; nsp = bp + 8.0 + xi; break;
     case 9: nax = fpm32(v1); break;
     case 10: { double b = fpm8(v1); nax = fpm32(b >= 128.0 ? b - 256.0 : b); } break;
-    case 11: nsp = sp + 4.0; wr = true; wa = v1; wv = fpm32(ax); break;
-    case 12: nsp = sp + 4.0; wr = true; wbyte = true; wa = v1; wv = fpm8(ax); break;
-    case 13: nsp = sp - 4.0; wr = true; wa = sp - 4.0; wv = fpm32(ax); break;
+    case 11: nsp = sp + 4.0 + xi; wr = true; wa = v1; wv = fpm32(ax); break;
+    case 12: nsp = sp + 4.0 + xi; wr = true; wbyte = true; wa = v1; wv = fpm8(ax); break;
+    case 13: nsp = sp - 4.0 - xi; wr = true; wa = sp - 4.0 - xi; wv = fpm32(ax); break;
     case 14: case 15: case 16: {
-        nsp = sp + 4.0;
+        nsp = sp + 4.0 + xi;
         double o1, o2, o3;
         bitwise_candidates(fpm32(v1), fpm32(ax), &o1, &o2, &o3);
         nax = op == 14 ? o1 : (op == 16 ? o2 : o3);
     } break;
     case 17: case 18: case 19: case 20: case 21: case 22: {
-        nsp = sp + 4.0;
+        nsp = sp + 4.0 + xi;
         double v = v1;
         if (op == 17) nax = b2f(v == ax);
         else if (op == 18) nax = b2f(v != ax);
@@ -324,19 +356,25 @@ __device__ __forceinline__ void step_conv(LaneRegs& L, const Ins* __restrict__ P
             nax = op == 19 ? b2f(vs < as_) : op == 20 ? b2f(vs > as_) : op == 21 ? b2f(vs <= as_) : b2f(vs >= as_);
         }
     } break;
-    case 23: nsp = sp + 4.0; nax = shl_candidate(fpm32(v1), ax); break;
-    case 24: nsp = sp + 4.0; nax = shr_candidate(fpm32(v1), ax); break;
-    case 25: nsp = sp + 4.0; nax = fpm32(v1 + ax); break;
-    case 26: nsp = sp + 4.0; nax = fpm32(v1 - ax); break;
-    case 27: nsp = sp + 4.0; nax = mul_candidate(fpm32(v1), fpm32(ax)); break;
+    case 23: nsp = sp + 4.0 + xi; nax = shl_candidate(fpm32(v1), ax); break;
+    case 24: nsp = sp + 4.0 + xi; nax = shr_candidate(fpm32(v1), ax); break;
+    case 25: nsp = sp + 4.0 + xi; nax = fpm32(v1 + ax); break;
+    case 26: nsp = sp + 4.0 + xi; nax = fpm32(v1 - ax); break;
+    case 27: nsp = sp + 4.0 + xi; nax = mul_candidate(fpm32(v1), fpm32(ax)); break;
     case 28: case 29: {
-        nsp = sp + 4.0;
+        nsp = sp + 4.0 + xi;
         double q, r;
         divmod_candidates(fpm32(v1), fpm32(ax), &q, &r);
         nax = op == 28 ? q : r;
     } break;
     default:
-        if (op >= NUM_OPS || op < 0) { npc = 0.0; nsp = 0.0; nbp = 0.0; nax = 0.0; }
+        if (mx && op == 42) { nsp = sp - 12.0; npc = imm; wr = true; wa = sp - 12.0; wv = fpm32(pc + 1.0); }
+        else if (mx && op == 43) nax = fpm32(v3);
+        else if (mx && op == 45) { nax = fpm32(v3); nsp = sp - 8.0; wr = true; wa = sp - 8.0; wv = nax; }
+        else if (mx && op == 62) { nax = fpm32(bp + 4.0 * imm); nsp = sp - 8.0; wr = true; wa = sp - 8.0; wv = nax; }
+        else if (mx && op >= 46 && op <= 61) { wr = true; wa = sp - 8.0; wv = fpm32(ax); nax = alu_one(op - 32, ax, fpm32(imm)); }
+        else if (mx && op >= 66 && op <= 81) { wr = true; wa = sp - 8.0; wv = fpm32(ax); nax = alu_one(op - 52, ax, fpm32(v3)); }
+        else if (op >= (mx ? NUM_OPS_MX : NUM_OPS) || op < 0) { npc = 0.0; nsp = 0.0; nbp = 0.0; nax = 0.0; }
     }
     if (wr) mem.write(wa, wv, wbyte);
     L.pc = npc; L.sp = nsp; L.bp = nbp; L.ax = nax;
@@ -596,12 +634,13 @@ __device__ __forceinline__ void step_limb(LaneRegs& L, const Ins* __restrict__ P
 
 // ---------------------------------------------------------------- battery memory (word map)
 struct BatMem {
-    double a[4], w[4];
+    double a[5], w[5];
+    int nw;
     bool wrote; double wa, wv; bool wb;
     __device__ double read(double q) {
         double r = rhe(q);
         r = r - T32 * floor(r * INV_T32);
-        for (int j = 0; j < 4; j++) if (a[j] >= 0.0 && a[j] == r) return w[j];
+        for (int j = 0; j < nw; j++) if (a[j] >= 0.0 && a[j] == r) return w[j];
         return 0.0;
     }
     __device__ void write(double addr, double val, bool b) { wrote = true; wa = addr; wv = val; wb = b; }
@@ -617,8 +656,11 @@ __global__ void k_battery(const double* inp, const double* words, double* out, c
     BatMem m;
     // first match wins in a HashMap insert-overwrite (later keys overwrite): emulate by
     // filling in order and letting the LAST equal key win
-    for (int j = 0; j < 4; j++) { m.a[j] = words[8 * b + 2 * j]; m.w[j] = words[8 * b + 2 * j + 1]; }
-    for (int j = 0; j < 4; j++) for (int k = j + 1; k < 4; k++) if (m.a[j] >= 0.0 && m.a[j] == m.a[k]) m.w[j] = m.w[k];
+    int wpc = (mode_all >> 8) ? (mode_all >> 8) : 4;   // (addr, word) pairs per case: 4, or 5 (mx)
+    mode_all &= 0xff;
+    m.nw = wpc;
+    for (int j = 0; j < wpc; j++) { m.a[j] = words[2 * wpc * b + 2 * j]; m.w[j] = words[2 * wpc * b + 2 * j + 1]; }
+    for (int j = 0; j < wpc; j++) for (int k = j + 1; k < wpc; k++) if (m.a[j] >= 0.0 && m.a[j] == m.a[k]) m.w[j] = m.w[k];
     m.wrote = false; m.wa = m.wv = 0; m.wb = false;
     LaneRegs L; L.pc = inp[6 * b + 2]; L.ax = inp[6 * b + 3]; L.sp = inp[6 * b + 4]; L.bp = inp[6 * b + 5];
     L.halted = false; L.op = -1; L.alive = false;
@@ -938,6 +980,7 @@ __global__ void __launch_bounds__(128, KV_MINB) k_verify(Dev D, const LaneIn* __
             if (opc < 64 && pop_op(opc) && !dom(psp)) c6 = false;
             else if ((opc == 9 || opc == 10) && !dom(pax)) c6 = false;
             else if (opc == 8 && !(dom(pbp) && dom(pbp + 4.0))) c6 = false;
+            else if (cMX && (opc == 43 || opc == 45 || (opc >= 66 && opc <= 81)) && !dom(u32i(pbp + 4.0 * D.imms[(int)ppc]))) c6 = false;
         }
         if (bad) c6 = false;
         uint4 s = *(const uint4*)(stp + 4ull * t);
@@ -1085,6 +1128,9 @@ static int upload_consts() {
     CK(cudaMalloc(&ds, 16)); k_silu<<<1, 1>>>(ds); CK(cudaDeviceSynchronize());
     CK(cudaMemcpy(hs, ds, 16, cudaMemcpyDeviceToHost)); cudaFree(ds);
     CK(cudaMemcpyToSymbol(SILU01, hs, sizeof hs));
+    const char* e = getenv("LLMVM_MX");
+    int mx = (e && e[0] == '1') ? 1 : 0;
+    CK(cudaMemcpyToSymbol(cMX, &mx, sizeof mx));
     return 0;
 }
 
@@ -1095,9 +1141,10 @@ extern "C" int gv_battery(const double* inp, const double* words, double* out, i
     int* hops = (int*)malloc(sizeof(int) * n); double* himm = (double*)malloc(sizeof(double) * n);
     for (int b = 0; b < n; b++) { hops[b] = (int)inp[6 * b]; himm[b] = inp[6 * b + 1]; }
     CK(cudaMalloc(&ops, sizeof(int) * n)); CK(cudaMalloc(&imms, sizeof(double) * n));
-    CK(cudaMalloc(&dinp, sizeof(double) * 6 * n)); CK(cudaMalloc(&dw, sizeof(double) * 8 * n)); CK(cudaMalloc(&dout, sizeof(double) * 9 * n));
+    int wpc = (mode_all >> 8) ? (mode_all >> 8) : 4;
+    CK(cudaMalloc(&dinp, sizeof(double) * 6 * n)); CK(cudaMalloc(&dw, sizeof(double) * 2 * wpc * n)); CK(cudaMalloc(&dout, sizeof(double) * 9 * n));
     CK(cudaMemcpy(ops, hops, sizeof(int) * n, cudaMemcpyHostToDevice)); CK(cudaMemcpy(imms, himm, sizeof(double) * n, cudaMemcpyHostToDevice));
-    CK(cudaMemcpy(dinp, inp, sizeof(double) * 6 * n, cudaMemcpyHostToDevice)); CK(cudaMemcpy(dw, words, sizeof(double) * 8 * n, cudaMemcpyHostToDevice));
+    CK(cudaMemcpy(dinp, inp, sizeof(double) * 6 * n, cudaMemcpyHostToDevice)); CK(cudaMemcpy(dw, words, sizeof(double) * 2 * wpc * n, cudaMemcpyHostToDevice));
     Ins* hp = (Ins*)malloc(sizeof(Ins) * n); Ins* dp;
     for (int b = 0; b < n; b++) { hp[b].op = hops[b]; hp[b].pad = 0; hp[b].imm = himm[b]; }
     CK(cudaMalloc(&dp, sizeof(Ins) * n)); CK(cudaMemcpy(dp, hp, sizeof(Ins) * n, cudaMemcpyHostToDevice));

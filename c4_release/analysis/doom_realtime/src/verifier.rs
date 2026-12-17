@@ -181,6 +181,12 @@ impl Verifier {
         for o in [30, 31, 32, 33, 40, 41, 64, 65] {
             ok[o] = 1;
         }
+        if crate::macros::mx() {
+            // the mx opcodes the machine executes (c4_min/mx/machine.py); 44 (STL) is not wired
+            for o in [42, 43, 45, 62].into_iter().chain(46..=61).chain(66..=81) {
+                ok[o] = 1;
+            }
+        }
         let pc_ok = prog.ops.iter().map(|&o| if (0..256).contains(&o) { ok[o as usize] } else { 0 }).collect();
         let mut stamps = Vec::with_capacity(65536);
         stamps.resize_with(65536, || None);
@@ -369,6 +375,9 @@ impl Verifier {
                     } else if (opc == 9 || opc == 10) && !dom(pax) {
                         c6 = false;
                     } else if opc == 8 && !(dom(pbp) && dom(pbp + 4.0)) {
+                        c6 = false;
+                    } else if crate::macros::mx() && (opc == 43 || opc == 45 || (66..=81).contains(&opc)) && !dom(u32i(pbp + 4.0 * prog.imms[ppc as usize])) {
+                        // mx: the frame-local read mem[BP + 4 imm] (address mod 2^32, as the machine's CAM)
                         c6 = false;
                     }
                 }

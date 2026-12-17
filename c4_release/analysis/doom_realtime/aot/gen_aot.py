@@ -19,6 +19,11 @@ import os, struct, sys
 
 CH = 2000
 args = sys.argv[1:]
+# --mx: the program is an mx program (src/macros.rs; LLMVM_MX=1): imm-generalised PSH / pops /
+# LEV and the mx opcodes 42, 43, 45, 62, 46..61, 66..81 are compiled (draft.rs semantics)
+MX = "--mx" in args
+if MX:
+    args.remove("--mx")
 if "--chunk" in args:
     i = args.index("--chunk"); CH = int(args[i + 1]); del args[i:i + 2]
 src, outdir = args
@@ -50,10 +55,26 @@ static inline void WW(St *s, uint8_t *m, uint32_t a, uint32_t v) {
 static inline void WB(St *s, uint8_t *m, uint32_t a, uint8_t v) { m[a] = v; MARK(s, a >> 2); }
 """
 
+def alu_expr(op, L, R):
+    """draft.rs alu(op, L, R) on uint32 C locals"""
+    return {14: f"{L} | {R}", 15: f"{L} ^ {R}", 16: f"{L} & {R}",
+            17: f"(uint32_t)({L} == {R})", 18: f"(uint32_t)({L} != {R})",
+            19: f"(uint32_t)((int32_t){L} < (int32_t){R})", 20: f"(uint32_t)((int32_t){L} > (int32_t){R})",
+            21: f"(uint32_t)((int32_t){L} <= (int32_t){R})", 22: f"(uint32_t)((int32_t){L} >= (int32_t){R})",
+            23: f"({R} >= 32 ? 0u : {L} << {R})",
+            24: f"(uint32_t)({R} >= 32 ? ((int32_t){L} >> 31) : ((int32_t){L} >> {R}))",
+            25: f"{L} + {R}", 26: f"{L} - {R}", 27: f"{L} * {R}",
+            28: f"({R} == 0 ? 0u : {L} / {R})", 29: f"({R} == 0 ? 0u : {L} % {R})"}[op]
+
+
 def step_code(i, op, imm):
     """C for one instruction at pc i; uses locals ax sp bp t; on exit sets s->pc."""
     nxt = i + 1
     S = lambda pc: f"REC({pc});"
+    if MX:
+        c = mx_code(i, op, imm)
+        if c is not None:
+            return c
     if op in IO or op == 38 or op >= 40 or op < 0:
         return f"s->pc = {i}; goto slow;"
     simm = imm - (1 << 32) if imm >= (1 << 31) else imm
@@ -102,6 +123,43 @@ def step_code(i, op, imm):
     if op in (34, 35, 36, 37, 39):
         return S(nxt)
     return f"s->pc = {i}; goto slow;"
+
+def mx_code(i, op, imm):
+    """the mx semantics (draft.rs); None = not an mx-specific instruction"""
+    nxt = i + 1
+    S = lambda pc: f"REC({pc});"
+    x4 = f"((uint32_t){imm}u << 2)"
+    slow = f"{{ s->pc = {i}; goto slow; }}"
+    if op == 8:
+        return (f"{{ if (!OK4(bp) || !OK4(bp + 4)) {slow} uint32_t nb = RD(m, bp), np = RD(m, bp + 4); "
+                f"sp = bp + 8 + {x4}; bp = nb; REC(np); JUMP(np); }}")
+    if op in (11, 12):
+        chk = "OK4(d)" if op == 11 else "OK1(d)"
+        st = "WW(s, m, d, ax)" if op == 11 else "WB(s, m, d, (uint8_t)ax)"
+        return (f"{{ if (!OK4(sp)) {slow} uint32_t d = RD(m, sp); if (!{chk}) {slow} "
+                f"sp += 4 + {x4}; {st}; }} {S(nxt)}")
+    if op == 13:
+        return f"{{ uint32_t a = sp - 4 - {x4}; if (!OK4(a)) {slow} sp = a; WW(s, m, a, ax); }} {S(nxt)}"
+    if 14 <= op <= 29:
+        return f"{{ if (!OK4(sp)) {slow} uint32_t v = RD(m, sp); ax = {alu_expr(op, 'v', 'ax')}; sp += 4 + {x4}; }} {S(nxt)}"
+    if op == 42:
+        return (f"{{ uint32_t a = sp - 12; if (!OK4(a)) {slow} sp = a; WW(s, m, a, {nxt}u); }} "
+                f"REC({imm}u); JUMP({imm}u);")
+    if op == 43:
+        return f"{{ uint32_t a = bp + {x4}; if (!OK4(a)) {slow} ax = RD(m, a); }} {S(nxt)}"
+    if op == 45:
+        return (f"{{ uint32_t a = bp + {x4}, b = sp - 8; if (!OK4(a) || !OK4(b)) {slow} "
+                f"ax = RD(m, a); sp = b; WW(s, m, b, ax); }} {S(nxt)}")
+    if op == 62:
+        return f"{{ uint32_t b = sp - 8; if (!OK4(b)) {slow} ax = bp + {x4}; sp = b; WW(s, m, b, ax); }} {S(nxt)}"
+    if 46 <= op <= 61:
+        return (f"{{ uint32_t b = sp - 8, k = {imm}u; if (!OK4(b)) {slow} WW(s, m, b, ax); "
+                f"ax = {alu_expr(op - 32, 'ax', 'k')}; }} {S(nxt)}")
+    if 66 <= op <= 81:
+        return (f"{{ uint32_t a = bp + {x4}, b = sp - 8; if (!OK4(a) || !OK4(b)) {slow} uint32_t x = RD(m, a); "
+                f"WW(s, m, b, ax); ax = {alu_expr(op - 52, 'ax', 'x')}; }} {S(nxt)}")
+    return None
+
 
 nch = (n + CH - 1) // CH
 for c in range(nch):

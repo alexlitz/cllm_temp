@@ -109,6 +109,7 @@ fn main() {
     let cells_mode: i32 = match cells_s.as_str() { "all" => 1, "sel" => 2, _ => 0 };
     // LLMVM_MACHINE=fp32 | mixed: the limb kernels (DOOM_REALTIME_2 §C)
     let cells_mode: i32 = match doom_rt::limb::machine() { 1 => 3, 2 => 4, _ => cells_mode };
+    assert!(!(doom_rt::macros::mx() && cells_mode == 1), "--cells all is not ported to CUDA for the mx machine");
     let max_steps: u64 = args.get("steps").map(|x| x.parse().unwrap()).unwrap_or(u64::MAX);
     let max_frames: usize = args.get("frames").map(|x| x.parse().unwrap()).unwrap_or(usize::MAX);
     let batch_steps: usize = arg(&args, "batch-steps", "16777216").parse().unwrap();

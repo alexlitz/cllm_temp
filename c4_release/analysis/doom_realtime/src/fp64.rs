@@ -64,6 +64,39 @@ pub mod audit {
 }
 
 pub const NUM_OPS: usize = 40;
+/// the mx machine's dispatch width (c4_min/mx/machine.py NUM_OPS_MX)
+pub const NUM_OPS_MX: usize = 82;
+
+/// every ALU op's candidate (index op - 14) for the operand pair (v, x), as
+/// c4_min/mx/machine.py MxFp64VM._alu (the package's producers and formulas)
+pub fn alu_all(v: f64, x: f64) -> [f64; 16] {
+    let mut o = [0.0f64; 16];
+    o[25 - 14] = fpm32(v + x);
+    o[26 - 14] = fpm32(v - x);
+    let sign = 2147483648.0;
+    let vs = if v >= sign { v - 2.0 * sign } else { v };
+    let xs = if x >= sign { x - 2.0 * sign } else { x };
+    let b2f = |b: bool| if b { 1.0 } else { 0.0 };
+    o[17 - 14] = b2f(v == x);
+    o[18 - 14] = b2f(v != x);
+    o[19 - 14] = b2f(vs < xs);
+    o[20 - 14] = b2f(vs > xs);
+    o[21 - 14] = b2f(vs <= xs);
+    o[22 - 14] = b2f(vs >= xs);
+    let vm = fpm32(v);
+    let xm = fpm32(x);
+    let bw = bitwise_candidates(vm, xm);
+    o[14 - 14] = bw.0;
+    o[16 - 14] = bw.1;
+    o[15 - 14] = bw.2;
+    o[23 - 14] = shl_candidate(vm, x);
+    o[24 - 14] = shr_candidate(vm, x);
+    let dm = divmod_candidates(vm, xm);
+    o[28 - 14] = dm.0;
+    o[29 - 14] = dm.1;
+    o[27 - 14] = mul_candidate(vm, xm);
+    o
+}
 pub const T32: f64 = 4294967296.0;
 pub const HI_OK: f64 = 4294967295.0 - 8.0;
 
@@ -353,13 +386,15 @@ impl Lane {
         let liv = au!(5, mem.read(ax0));
         let lev_bp = mem.read(bp0);
         let lev_pc = mem.read(bp0 + 4.0);
-        let mut npc = [pc_next; NUM_OPS];
-        let mut nsp = [sp0; NUM_OPS];
-        let mut nbp = [bp0; NUM_OPS];
-        let mut nax = [ax0; NUM_OPS];
-        let mut wa = [0.0f64; NUM_OPS];
-        let mut wv = [0.0f64; NUM_OPS];
-        let mut wact = [0.0f64; NUM_OPS];
+        let mx = crate::macros::mx();
+        let nops = if mx { NUM_OPS_MX } else { NUM_OPS };
+        let mut npc = [pc_next; NUM_OPS_MX];
+        let mut nsp = [sp0; NUM_OPS_MX];
+        let mut nbp = [bp0; NUM_OPS_MX];
+        let mut nax = [ax0; NUM_OPS_MX];
+        let mut wa = [0.0f64; NUM_OPS_MX];
+        let mut wv = [0.0f64; NUM_OPS_MX];
+        let mut wact = [0.0f64; NUM_OPS_MX];
         use op::*;
         nax[IMM] = au!(3, fpm32(imm));
         nax[0] = au!(2, fpm32(au!(1, bp0 + 4.0 * imm)));
@@ -431,9 +466,47 @@ impl Lane {
         nax[MUL] = mul_candidate(v, axm);
         nax[LI] = fpm32(liv);
         wv[SI] = fpm32(ax0);
+        if mx {
+            // c4_min/mx/machine.py MxFp64VM._step_candidates
+            nsp[PSH] = sp0 - 4.0 - 4.0 * imm;
+            wa[PSH] = sp0 - 4.0 - 4.0 * imm;
+            for o in (14..=29).chain([SI, SC]) {
+                nsp[o] = sp0 + 4.0 + 4.0 * imm;
+            }
+            nsp[LEV] = bp0 + 8.0 + 4.0 * imm;
+            let loc = mem.read(bp0 + 4.0 * imm);
+            let locm = fpm32(loc);
+            nsp[42] = sp0 - 12.0;
+            npc[42] = imm;
+            wa[42] = sp0 - 12.0;
+            wv[42] = fpm32(pc0 + 1.0);
+            wact[42] = 1.0;
+            nax[43] = locm;
+            nax[45] = locm;
+            nsp[45] = sp0 - 8.0;
+            wa[45] = sp0 - 8.0;
+            wv[45] = locm;
+            wact[45] = 1.0;
+            let lea = fpm32(bp0 + 4.0 * imm);
+            nax[62] = lea;
+            nsp[62] = sp0 - 8.0;
+            wa[62] = sp0 - 8.0;
+            wv[62] = lea;
+            wact[62] = 1.0;
+            let ai = alu_all(ax0, fpm32(imm));
+            let al = alu_all(ax0, locm);
+            for o in 14..=29usize {
+                for (kk, c) in [(46 + o - 14, ai[o - 14]), (66 + o - 14, al[o - 14])] {
+                    nax[kk] = c;
+                    wa[kk] = sp0 - 8.0;
+                    wv[kk] = fpm32(ax0);
+                    wact[kk] = 1.0;
+                }
+            }
+        }
         let (mut pc, mut sp, mut bp, mut ax, mut wad, mut wvd, mut wactd) =
             (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64);
-        for k in 0..NUM_OPS {
+        for k in 0..nops {
             let h = if op == k as i32 { 1.0 } else { 0.0 };
             pc += au!(44, h * npc[k]);
             sp += au!(44, h * nsp[k]);
@@ -488,6 +561,9 @@ impl Lane {
         let mut nsp = sp;
         let mut nbp = bp;
         let mut nax = ax;
+        let mx = crate::macros::mx();
+        // mx: the imm-generalised PSH / pops / LEV (imm 0 == the base op)
+        let xi = if mx { 4.0 * imm } else { 0.0 };
         match op {
             0 => nax = fpm32(bp + 4.0 * imm),
             1 => nax = fpm32(imm),
@@ -509,7 +585,7 @@ impl Lane {
             8 => {
                 nbp = mem.read(bp);
                 npc = mem.read(bp + 4.0);
-                nsp = bp + 8.0;
+                nsp = bp + 8.0 + xi;
             }
             9 => nax = fpm32(mem.read(ax)),
             10 => {
@@ -517,26 +593,26 @@ impl Lane {
                 nax = fpm32(if b >= 128.0 { b - 256.0 } else { b });
             }
             11 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 let a = mem.read(sp);
                 mem.write(a, fpm32(ax), false);
             }
             12 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 let a = mem.read(sp);
                 mem.write(a, fpm8(ax), true);
             }
             13 => {
-                nsp = sp - 4.0;
-                mem.write(sp - 4.0, fpm32(ax), false);
+                nsp = sp - 4.0 - xi;
+                mem.write(sp - 4.0 - xi, fpm32(ax), false);
             }
             14 | 15 | 16 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 let bw = bitwise_candidates(fpm32(mem.read(sp)), fpm32(ax));
                 nax = if op == 14 { bw.0 } else if op == 16 { bw.1 } else { bw.2 };
             }
             17..=22 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 let v = mem.read(sp);
                 let b2f = |b: bool| if b { 1.0 } else { 0.0 };
                 if op == 17 {
@@ -555,32 +631,58 @@ impl Lane {
                 }
             }
             23 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 nax = shl_candidate(fpm32(mem.read(sp)), ax);
             }
             24 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 nax = shr_candidate(fpm32(mem.read(sp)), ax);
             }
             25 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 nax = fpm32(mem.read(sp) + ax);
             }
             26 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 nax = fpm32(mem.read(sp) - ax);
             }
             27 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 nax = mul_candidate(fpm32(mem.read(sp)), fpm32(ax));
             }
             28 | 29 => {
-                nsp = sp + 4.0;
+                nsp = sp + 4.0 + xi;
                 let dm = divmod_candidates(fpm32(mem.read(sp)), fpm32(ax));
                 nax = if op == 28 { dm.0 } else { dm.1 };
             }
+            42 if mx => {
+                nsp = sp - 12.0;
+                npc = imm;
+                mem.write(sp - 12.0, fpm32(pc + 1.0), false);
+            }
+            43 if mx => nax = fpm32(mem.read(bp + 4.0 * imm)),
+            45 if mx => {
+                nax = fpm32(mem.read(bp + 4.0 * imm));
+                nsp = sp - 8.0;
+                mem.write(sp - 8.0, nax, false);
+            }
+            62 if mx => {
+                nax = fpm32(bp + 4.0 * imm);
+                nsp = sp - 8.0;
+                mem.write(sp - 8.0, nax, false);
+            }
+            46..=61 if mx => {
+                mem.write(sp - 8.0, fpm32(ax), false);
+                nax = alu_all(ax, fpm32(imm))[(op - 46) as usize];
+            }
+            66..=81 if mx => {
+                let x = fpm32(mem.read(bp + 4.0 * imm));
+                mem.write(sp - 8.0, fpm32(ax), false);
+                nax = alu_all(ax, x)[(op - 66) as usize];
+            }
             _ => {
-                if op >= NUM_OPS as i32 || op < 0 {
+                let lim = if mx { NUM_OPS_MX as i32 } else { NUM_OPS as i32 };
+                if op >= lim || op < 0 {
                     npc = 0.0;
                     nsp = 0.0;
                     nbp = 0.0;
