@@ -724,8 +724,9 @@ Notes:
     c4vm32.py would raise IndexError). Frames 0–143 are equal.
   - The machine itself defines that read (32-bit memory, unwritten bytes read 0) and
     continues. This is a property of the Doom port under long idle; it is recorded, not fixed.
-  - The c4vm32.py == refvm cross-check, 32 frames per trace: combat 32/32 and turns 32/32,
-    each with 7 key events in batches 0–31. Walk and idle: pending at the time of writing.
+  - The c4vm32.py == refvm cross-check, 32 frames per trace, every trace equal: combat 32/32
+    and turns 32/32 (7 key events each in batches 0–31), walk 32/32 (2 events), idle 32/32 (no
+    events by definition).
 - **(b) Latency:** §14.2.
 - **(c) Tampers during play** (`gates/tamper_play.py`): 9/9 rejected as predicted.
   - 5 checkpoint lies in exactly round R; 4 orchestrator tampers.
