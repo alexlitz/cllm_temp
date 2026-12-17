@@ -71,21 +71,81 @@ def window_prune(c):
     return n - k
 
 
-def make_runner(net, dev, check):
+def make_runner(net, dev, check, unbounded):
+    """bounded builds: window prune; unbounded builds: (D)+(Z) eviction and, for capped content
+    heads, the CPU evaluator's past-the-cap rule (lookup_capped) -- as frames_selfhost_gpu.py."""
     from c4_min.minparam_frames import gpu_frames2 as G2
+    from c4_min.minparam_frames.gpu_frames import SHIFT
 
     class Runner(G2.GpuFrameRunner2):
         pruned = 0
 
         def commit_pending(self):
             super().commit_pending()
-            seen = set()
-            for lc in self.caches:
-                for c in lc or ():
-                    if id(c) not in seen:
-                        seen.add(id(c))
-                        self.pruned += window_prune(c)
-    return Runner(net, dev=dev, evict=False, check=check)
+            if not unbounded:
+                seen = set()
+                for lc in self.caches:
+                    for c in lc or ():
+                        if id(c) not in seen:
+                            seen.add(id(c))
+                            self.pruned += window_prune(c)
+
+        def _lookup(self, c, hd, q, r, cpos, cK, cV):
+            if not (c.cam and c.dcap and c.window is not None):
+                return G2.GpuFrameRunner2._lookup(self, c, hd, q, r, cpos, cK, cV)
+            return lookup_capped(self, c, hd, q, r, cpos, cK, cV, SHIFT)
+    return Runner(net, dev=dev, evict=unbounded, check=check)
+
+
+# (copied from frames_selfhost_gpu.py)
+def lookup_capped(self, c, hd, q, r, cpos, cK, cV, SHIFT):
+    """gpu_frames._lookup for a capped content head with the CPU evaluator's rule: past
+    dcap - window from the latest candidate the window argument does not hold, so every cached
+    entry with the key is used (core.Runner._window / batch.BatchRunner._attn)."""
+    from c4_min.minparam_frames.gpu_frames import _hash_cols
+    memo = self._memo.get(id(c))
+    if memo is None:
+        spos, sK, sV, shk = c.combined(cpos, cK, cV)
+        grp = self._groups(c, spos, shk, cpos.shape[0] == 0) if spos.shape[0] else None
+        memo = self._memo[id(c)] = (spos, sK, sV, shk, grp)
+    spos, sK, sV, shk, grp = memo
+    if spos.shape[0] == 0:
+        return None, None
+    dev = q.device
+    gid, ghash, comp = grp
+    qa = q[:, hd["cam_q"]] * hd["qscale"]
+    qh = _hash_cols(qa)
+    gq = torch.searchsorted(ghash, qh)
+    gq_c = gq.clamp(max=ghash.shape[0] - 1)
+    hit = ghash[gq_c] == qh
+    last = torch.searchsorted(comp, (gq_c << SHIFT) + r, right=True) - 1
+    lc = last.clamp(min=0)
+    ok = hit & (last >= 0) & (gid[lc] == gq_c)
+    okk = ok & (sK[lc][:, c.cam_dims] == qa).all(dim=1)
+    if not bool(torch.equal(okk, ok)):
+        raise AssertionError("cam hash collision")
+    if not bool(ok.any()):
+        return None, ok
+    last = lc[ok]
+    q = q[ok]
+    r = r[ok]
+    past = (r - spos[last]) > (c.dcap - c.window)
+    lo_w = torch.searchsorted(comp, (gid[last] << SHIFT) + (spos[last] - c.window))
+    lo_g = torch.searchsorted(comp, gid[last] << SHIFT)
+    lo = torch.where(past, lo_g, lo_w)
+    W = int((last - lo).max().item()) + 1
+    offs = torch.arange(W - 1, -1, -1, device=dev)
+    idx = last.unsqueeze(1) - offs.unsqueeze(0)
+    idc = idx.clamp(min=0)
+    valid = (idx >= lo.unsqueeze(1)) & (idx >= 0) & (gid[idc] == gid[last].unsqueeze(1))
+    d = torch.clamp(r.unsqueeze(1) - spos[idc], max=c.dcap)
+    logits = torch.einsum("nwd,nd->nw", sK[idc], q) - hd["rho"] * d.to(q.dtype)
+    logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
+    m = torch.clamp(logits.max(dim=1).values, min=0.0)
+    e = torch.exp(logits - m.unsqueeze(1))
+    den = torch.exp(-m) + e.sum(dim=1)
+    out = torch.einsum("nw,nwd->nd", e / den.unsqueeze(1), sV[idc])
+    return out, ok
 
 
 def unique_caches(G):
@@ -138,7 +198,7 @@ class RefStream:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "fp32u", "fp64u"])
     ap.add_argument("--target", default="imm2")
     ap.add_argument("--dev", default="cuda:1")
     ap.add_argument("--chunk", type=int, default=1_050_000)
@@ -160,14 +220,14 @@ def main():
     chk = S3.refvm_check(code, path, 200000)
     assert chk["equal"], chk
     prompt = [t - C.VBASE for t in C.build_prompt(code)]
-    spec, net = R.get_net(a.kind)
+    spec, net = R.get_net(a.kind[:4], unbounded=a.kind.endswith("u"))
     fp = spec.fingerprint()
     src_sha = hashlib.sha256(b["src"].encode()).hexdigest()
     print(json.dumps(dict(kind=a.kind, target=a.target, fingerprint=fp[:8], outer_instructions=len(code),
                           outer_prompt_tokens=len(prompt), inner_expected=len(expected),
                           source_sha256=src_sha[:16], refvm_check=chk)), flush=True)
     wait_gpu(a.dev, a.need_gib)
-    G = make_runner(net, a.dev, not a.no_check)
+    G = make_runner(net, a.dev, not a.no_check, a.kind.endswith("u"))
     OUT0, NOUT = gen.OUT, len(expected)
     state = dict(n=0, bad=None, H=hashlib.sha256().hexdigest(), last=None, rounds=0, gpu_s=0.0, ref_s=0.0,
                  host_s=0.0, inner={}, wall=0.0, mst=0)
