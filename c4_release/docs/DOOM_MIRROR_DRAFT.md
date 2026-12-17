@@ -609,3 +609,145 @@ committed. Files: `results/mirror/step_all/`.
     time, as in §10.4.
   - To reuse the batching from another verifier, implement `Backend` for a batched GPU object,
     or take whole batches of Rounds as `GpuVerifier::submit_mixed` does.
+
+## 13. Base-ISA gameplay realtime (port verifier; rule C1′)
+
+*[draft — AI-written, pending review]*
+
+*All fps numbers in this section: port verifier (step_sel / conv, flat memory; equal to the
+package by battery, not the network computation). Rule C1′ (segment-granular; opt-in, §11)
+unless stated. Base instruction set, no macro-ops. E1M1 gameplay from boot.*
+
+### 13.1 What was built
+
+- **C1′ on the GPU verifier** (`gpu/gpu_verify.cu` `cC1P`, `src/gpu.rs`, `doom_gpu --rule c1prime`):
+  - Each lane checks only its end state, so no per-step proposals are staged. Host staging
+    fell from about 3 s to 0.15 s per 26 frames.
+  - The host fallback runs the CPU verifier in C1′ mode.
+  - Gates: tampers 17/17 + 2/2 honest on the fp64 kernel and on the mixed kernel
+    (`gates/tamper_c1p_gpu.py`); title boot→HALT on both kernels.
+- **The draft for the GPU path:** the mirror fast pass alone, S segments of K steps per round.
+  - `--block-aligned` ends each segment at the last basic-block boundary that fits, so there
+    is no interpreted remainder.
+  - Seam strings are cached between I/O steps; the boundary digest at K = 1024 equals the AOT
+    draft's.
+  - The fast pass no longer reallocates 400 KB per segment. That reallocation had cut the
+    in-pipeline draft to about 200M steps/s.
+- **Scheduling.**
+  - 64M-step GPU batches for throughput; 8M-step batches for interactivity.
+  - CPU verifier threads take long rounds (262,144 steps) next to the GPUs.
+  - Since the allocator fix (§10.1) up to 24 CPU threads fit next to 2 GPUs.
+  - The draft is pinned to a quiet physical core (29); the verifiers run on cores 0–27.
+
+### 13.2 Results (26 frames, 3 interleaved runs, every run 26/26 == committed)
+
+| configuration | contended (load ~24) | quiet window |
+|---|---|---|
+| **llmvm-fp64 kernel, 2 GPUs + 24 CPU threads** | **41.02 fps (39.32–45.45)** | **57.21 (49.65–58.45)** (quiet window 3) |
+| llmvm-fp64 kernel, 2 GPUs + 28 CPU threads | 32.86 (31.82–55.07) | — |
+| llmvm-fp64 kernel, 2 GPUs + 8 CPU threads | 26.29 (21.06–26.90) | 26.11 (2 runs) |
+| llmvm-fp64 kernel, 2 GPUs | 20.62 / 22.38 (2 runs) | 21.88 |
+| llmvm-fp64 kernel, 1 GPU | 14.04 / 14.66 | — |
+| mixed kernel (fp32 limbs + fp64 islands; **not llmvm-fp64**), 1 GPU | 34.43 (34.22–38.81) | 40.91 (38.85–45.31) |
+| mixed kernel, 2 GPUs + 16 CPU threads | 38.80 (26.13–41.29) | — |
+| CPU only, 28 verifier threads (rule C1′) | 15.96 (15.61–18.42) | 26.91 (26.56–28.00) |
+
+Notes:
+- "Quiet window" = campaign jobs paused with `quiet_window.sh`; other users' jobs were still
+  running. The GPUs were shared with other tenants (15–84% utilisation during the contended
+  series).
+- **Longer run** (quiet window 3, llmvm-fp64 kernel, 2 GPUs + 24 CPU, 220 frames):
+  - run 1: 54.48 fps (57.84 over the last 100 frames);
+  - run 2: 20.69 fps, with one 4.3 s stall whose cause was not identified;
+  - frames 0–25 == committed in both; both runs produced the same stdout.
+- **The draft is no longer the bound** in the best llmvm-fp64 configuration: run_round took
+  0.96 s for 869M steps inside the pipeline. -O3 -march=native for the mirror did not change
+  its rate measurably (1.02–1.08G vs 1.02–1.06G steps/s). Register/stack promotion and PGO
+  were not done.
+
+## 14. Interactivity on the winning configuration (port verifier; rule C1′)
+
+*[draft — AI-written, pending review]*
+
+*All fps numbers: port verifier (step_sel, flat memory; equal to the package by battery, not
+the network computation).*
+
+### 14.1 Harness
+
+- **Keys mode in `doom_gpu`** (`--events`, `--lead`): `src/keys.rs` traces and report.
+  - The trusted orchestrator commits each input batch under the lead policy.
+  - The batch goes to the fast pass, the CPU verifiers and the GPU threads' host verifiers.
+- **Traces:**
+  - `idle`;
+  - `walk:SEED`, ~1 change/s;
+  - `combat:SEED`, ~6 changes/s;
+  - `turns:SEED`, forward held with bursts of 3–6 quick turn taps.
+- **Latency of an event:** arrival → the wall time at which frame k (the first frame computed
+  after the READ of its batch) is verified. The 35 Hz paced variant is computed from the same
+  verified times.
+- **Reference VM for determinism:** `refvm/`, a copy of `c4_doom/rust_draft/c4draft` (native,
+  claimed byte-identical to `c4vm32.py`) plus the keys-mode host input rule and bounds checks.
+  - It replays the run's committed input log (`--dump-inputs`).
+  - Cross-checks: refvm reproduces the 26 committed hashes. `refvm/c4vm32_keys.py` (c4vm32.py
+    itself + the same rule) reproduces the first 3 committed frames; the per-trace
+    c4vm32.py == refvm checks are in §14.3.
+
+### 14.2 Latency (llmvm-fp64 kernel, 2 GPUs + 24 CPU threads, contended)
+
+| trace / policy | frames | verified fps | latency p50 / p95 / max (ms) |
+|---|---|---|---|
+| combat, lead 1, 8M batches | 200 | 29.4–34.7 | 64–69 / 85–97 / 89–104 |
+| turns, lead 1 | 200 | 35.0 | 64 / 74 / 87 |
+| walk, lead 1 | 200 | 34.7 | 68 / 93 (5 events) |
+| combat, lock-step (lead 0) | 200 | 20.1–20.4 | 74–75 / 95–105 / 101–122 |
+| combat, lead 2 | 200 | 27.0–30.2 | 69–87 / 170–185 / 200–224 |
+| combat, adaptive:3 | 200 | 22.8–23.6 | 72–76 / 96 / 135–157 |
+| **walk, lead 1 (determinism run)** | 1,100 | 35.27 | **59 / 79** |
+| **combat, lead 1 (determinism run)** | 1,100 | 32.74 | **64 / 84** |
+| **turns, lead 1 (determinism run)** | 1,100 | 37.50 | **58 / 82** |
+| mixed kernel, 1 GPU, lead 1 | 200 | 14.4–16.5 | 161–179 / 193–212 |
+
+Notes:
+- **Targets (60 ms p50, 100 ms p95, ≥30 fps):** p95 and fps are met on every lead-1 trace.
+  p50 is met on walk and turns and missed by ~4 ms on combat (contended host).
+- **Lock-step costs fps without lowering latency here.** The pipeline drains every frame, and
+  the frame period grows to ~49 ms.
+- **The mixed 1-GPU configuration does not suit keys mode.** With small batches one GPU
+  cannot keep up.
+- Raw files: `results/mirror/interactive/`.
+
+### 14.3 Tests (all on the configuration above)
+
+- **(a) Determinism.** 1,100 frames per trace, verified frames == refvm replaying the
+  committed input log: walk 1100/1100, combat 1100/1100, turns 1100/1100.
+  - **Idle:** after ~144 frames the reference reads outside its arena (address 0xffffc0c0;
+    c4vm32.py would raise IndexError). Frames 0–143 are equal.
+  - The machine itself defines that read (32-bit memory, unwritten bytes read 0) and
+    continues. This is a property of the Doom port under long idle; it is recorded, not fixed.
+  - The c4vm32.py == refvm cross-check, 32 frames per trace: CHECK32.
+- **(b) Latency:** §14.2.
+- **(c) Tampers during play** (`gates/tamper_play.py`): 9/9 rejected as predicted.
+  - 5 checkpoint lies in exactly round R; 4 orchestrator tampers.
+  - Every frame presented before the rejection equals refvm on the run's committed input log,
+    so no unverified frame was presented.
+- **(d) Soak:** SOAK.
+
+### 14.4 Local play (not deployed)
+
+```
+cd c4_release/analysis/doom_realtime
+# build: see §8; the mirror library: aot/gen_mirror.py on the dumped program (doom_rt --dump-prog)
+/tmp/doom_mirror_target/release/doom_gpu --mode e1m1 --lib /tmp/doom_mirror_target/libgpu_verify.so \
+    --mirror /tmp/mirror_e1m1/libmir_e1m1.so --rule c1prime --block-aligned --K 4096 --S 32 \
+    --gpus 0,1 --cpu-workers 24 --cpu-queue 4 --cpu-K 262144 --cpu-S 1 --verifier-cpus 0-27 --pin-draft 29 \
+    --batch-steps 8388608 --lead 1 --view --quiet
+```
+
+- The terminal viewer shows verified frames only: ANSI true-colour half blocks at 160×100 in
+  the WAD palette.
+- Keys: arrows or WASD, space = fire, e = use, q = quit. Terminals do not report key releases,
+  so a held key is released 180 ms after its last repeat.
+- The status line shows the verified fps and the last input → verified-frame latency.
+- Smoke-tested under a pty: 40 frames rendered at 31 fps.
+- The browser (wasm) build of this pipeline was not prepared. The mirror, C1′ and the GPU path
+  are native only.
