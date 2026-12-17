@@ -61,7 +61,7 @@ for mode in ("title", "e1m1"):
     print(mode, "honest 3M ->", r["acceptedSteps"], "PASS" if p else "FAIL", flush=True)
 os.makedirs(os.path.join(HERE, "..", "results", "mirror", "c1p"), exist_ok=True)
 json.dump({"rule": "C1' (segment-granular; opt-in)", "K": K, "verdict": "PASS" if ok else "FAIL", "cases": out},
-          open(os.path.join(HERE, "..", "results", "mirror", "c1p", "tamper_c1p.json"), "w"), indent=1)
+          open(os.path.join(HERE, "..", "results", "mirror", "c1p", os.environ.get("TAMPER_OUT", "tamper_c1p.json")), "w"), indent=1)
 print("PROOF_RESULT: PROVEN all C1' tampers rejected in the tampered round with exactly R*K accepted (TEST)" if ok
       else "PROOF_RESULT: REFUTED see results/mirror/c1p/tamper_c1p.json")
 sys.exit(0 if ok else 1)
