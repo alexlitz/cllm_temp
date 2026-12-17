@@ -75,7 +75,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | — not finished (run killed by reboot): every token exact through 210,000,000 emitted tokens (6,000,000 steps) [^l2f64] | **FAIL at the fp32 position horizon** [^l2f32] |
 | **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | — blocked: no linker without the host compiler [^l3f] | — (L2 not reached) |
 | **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | — [^l3f] | — |
-| **L4** no host compiler after the seed | **PASS** [^l4r] | — not finished (needs L3b; run killed by reboot) [^l3b32] | — [^l3f] | — |
+| **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
 | **L5b** literal float forward | — not built [^l5b] | — | — | — |
@@ -150,6 +150,12 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
     compiler32**, code and data (6,379 words / 456 data bytes, sha `429054a9…`). Wall 14,865 s, 2
     worker processes × 2 threads, nice 15 (1,511 verified steps/s aggregate). No segment needed a
     resume (checkpoints were written; `resumed` all null).
+[^l4r32]: *[draft — AI-written, pending review]* 2026-12-17: seed C0 → fp32 L2 (C1, from the
+    machine's stdout) → fp32 L3b (C2, from the machine's stdout, [^l3b32]) → `levels.py l3 --machine
+    fp32 --c1 results/fp32_l3bpar_c1_rerun.json --key c2` (`results/fp32_l3a_c2_rerun.json`): C2
+    compiles one-liner / if-else / loop on the fp32 runtime, every step verified (17,744 / 65,216 /
+    74,602 steps), **code and data == compiler32**, the compiled programs run verified and exit 42 / 10
+    / 45. compiler32 used only as the independent check. Host roles as [^l4r].
 [^l5a]: §6.1.
 [^l5b]: §6.2.
 
@@ -326,8 +332,8 @@ The plain shipped `step()` runs ~430 (fp64) / ~20 (fp32) steps/s
 |---|---|---|---|
 | Self-host L1: compiles a program | see SELFHOST_05B_LEVELS | **yes**, runtime and frame network [^shl1] | **yes**, runtime and frame network [^shl1] |
 | Self-host L2: compiles the compiler (fixed point) | see SELFHOST_05B_LEVELS | **yes** (runtime): 22.46M steps, output == host == seed [^shl2]; frames: not finished (run killed by reboot at 210M tokens, all exact) | **yes** (runtime) [^shl2]; frames: no — past the 2^24-position limit [^shl2] |
-| Self-host L3: machine-made compiler bootstraps | see SELFHOST_05B_LEVELS | **yes** (runtime): compiles programs; compiles itself, C2 == C1 [^shl3] | L3a **yes** (runtime) [^shl3]; L3b not finished (run killed by reboot) |
-| Self-host L4: no host compiler after the seed | see SELFHOST_05B_LEVELS | **yes** (runtime); host still loads/links bytecode [^shl3] | not finished (needs L3b; run killed by reboot) |
+| Self-host L3: machine-made compiler bootstraps | see SELFHOST_05B_LEVELS | **yes** (runtime): compiles programs; compiles itself, C2 == C1 [^shl3] | **yes** (runtime): L3a, and L3b C2 == C1 (re-run 2026-12-17) [^shl3] |
+| Self-host L4: no host compiler after the seed | see SELFHOST_05B_LEVELS | **yes** (runtime); host still loads/links bytecode [^shl3] | **yes** (runtime); host still loads/links bytecode [^shl3] |
 | Self-simulation L5a / L5b | see SELFHOST_05B_LEVELS | L5a **yes** (runtime, depth 1); L5b no [^shl5] | L5a **yes** (runtime, depth 1); L5b no [^shl5] |
 
 [^shl1]: `SELFHOST_LEVELS.md` §2: one-liner / if-else / loop; code **and data** equal to
@@ -351,7 +357,7 @@ The plain shipped `step()` runs ~430 (fp64) / ~20 (fp32) steps/s
 | F6a / S4a | self-host L1, R and F, code+data | PASS 3/3 × 4 cells (`results/*_l1_local.json`, `frames_*_local.json`) | TEST (fixed set) |
 | F6b / S4b | self-host L2, R | PASS fp64 and fp32: 22,455,206 verified steps, listing == host == seed | TEST (one run, every step verified) |
 | F6c | self-host L3a/L3b/L4, R fp64 | PASS | TEST |
-| S4c | self-host L3a, R fp32 | PASS; L3b/L4 not finished (run killed by reboot) | TEST |
+| S4c | self-host L3a/L3b/L4, R fp32 | PASS (L3b/L4 re-run 2026-12-17) | TEST |
 | F6d | self-host L2, F fp64 | not finished (run killed by reboot): 210,000,000 tokens exact (6,000,000 steps), no mismatch | TEST |
 | S4d | self-host L2, F fp32 | FAIL at token ~16.7M (2^24 positions), by design | — |
 
