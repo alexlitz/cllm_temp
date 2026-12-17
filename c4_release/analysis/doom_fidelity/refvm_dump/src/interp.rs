@@ -80,6 +80,9 @@ pub static mut STACK_HI: u32 = 0;
 pub static mut CUR_PC: u32 = 0;
 pub static mut CUR_BP: u32 = 0;
 pub static mut REPORTED: Vec<u32> = Vec::new();
+pub static mut RING_ON: bool = false;
+pub static mut RING: Vec<(u32, u32, u32, u32)> = Vec::new();
+pub static mut RING_POS: usize = 0;
 #[inline(always)]
 pub unsafe fn sh_mark(addr: u32, n: u32, v: u8) {
     if !UNINIT_ON { return; }
@@ -214,12 +217,17 @@ impl Vm {
         while cycle < max_cycles {
             let idx = (pc >> 3) as usize;
             if idx >= n {
+                unsafe { if RING_ON {
+                    let r = &*std::ptr::addr_of!(RING); let m = r.len();
+                    for k in 0..m { let (p, s, b, a) = r[(RING_POS + k) % m]; eprintln!("RING pc_idx={} sp={:#x} bp={:#x} ax={:#x}", (p >> 3).wrapping_sub(1), s, b, a); }
+                } }
                 break;
             }
             let op = unsafe { *fops.get_unchecked(idx) };
             let imm = unsafe { *fimms.get_unchecked(idx) };
             pc = pc.wrapping_add(8);
-            unsafe { if UNINIT_ON { CUR_PC = pc; CUR_BP = bp; } }
+            unsafe { if UNINIT_ON { CUR_PC = pc; CUR_BP = bp; }
+                if RING_ON { let r = &mut *std::ptr::addr_of_mut!(RING); let n = r.len(); r[RING_POS % n] = (pc, sp, bp, ax); RING_POS += 1; } }
             cycle += 1;
             iters += 1;
 

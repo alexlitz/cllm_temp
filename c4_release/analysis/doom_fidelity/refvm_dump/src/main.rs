@@ -867,6 +867,9 @@ fn main() {
     );
 
     let mut vm = Vm::new(&img, Vec::new());
+    if let Ok(v) = std::env::var("FID_RING") {
+        unsafe { RING_ON = true; RING = vec![(0, 0, 0, 0); v.parse().unwrap_or(64)]; }
+    }
     if std::env::var("FID_UNINIT").is_ok() {
         unsafe {
             UNINIT_ON = true;
