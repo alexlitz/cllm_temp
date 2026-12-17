@@ -3,12 +3,13 @@
 v5c_mul = build(version=5, fixes=('mul',))  (plain v5c layout, unsigned, bank weights 1,1,1,1)
 v5i_mul = build_io('neural', version=5) with LLMVM_SIGNED_DIVMOD=1 LLMVM_05B_SELW=2,0.5,1,2 LLMVM_05B_FIXES=mul
 v5c_mulcmp = build(version=5, fixes=('mul', 'cmp'))  (research: + exact comparison enable, §4.5)
+v5i_mulcmp = v5i_mul + fix 'cmp' (LLMVM_05B_FIXES=mul,cmp)
 v5h_mul = v5i_mul without the L0 g0 veto (IO._NO_L0G0_VETO; base of the veto proof)"""
 import json, os, sys
 from pathlib import Path
 which, out = sys.argv[1], sys.argv[2]
-if which in ('v5h_mul', 'v5i_mul'):
-    os.environ.update(LLMVM_SIGNED_DIVMOD='1', LLMVM_05B_SELW='2,0.5,1,2', LLMVM_05B_FIXES='mul')
+if which in ('v5h_mul', 'v5i_mul', 'v5i_mulcmp'):
+    os.environ.update(LLMVM_SIGNED_DIVMOD='1', LLMVM_05B_SELW='2,0.5,1,2', LLMVM_05B_FIXES='mul,cmp' if which == 'v5i_mulcmp' else 'mul')
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'hf_release/llmvm-qwen2.5-0.5b')); sys.path.insert(0, str(ROOT / 'c4_release'))
