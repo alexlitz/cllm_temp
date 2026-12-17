@@ -38,8 +38,13 @@ def run_batch(net, code, exp, start, draft="honest", prune_every=1 << 16, chunk=
     d = [t - C.VBASE for t in exp]
     if draft == "shift1":
         d = d[1:]
-    em, _ = speculate(br, prompt, ListDrafter(d), stop_local=(C.L_HALT,),
-                      max_tokens=len(exp) + 35, chunk=chunk, prune_every=prune_every)
+    try:
+        em, _ = speculate(br, prompt, ListDrafter(d), stop_local=(C.L_HALT,),
+                          max_tokens=len(exp) + 35, chunk=chunk, prune_every=prune_every)
+    except AssertionError as e:      # the fast evaluator's support-flag assertion: the
+        # network left its proven domain (a divergence; as the Nov fp32 L2 run past 2^24)
+        return dict(exact=False, first_bad=None, error=str(e)[:120], tokens=None,
+                    expected=len(exp), max_rows=br.cache_rows(), pruned=br.pruned)
     em = [t + C.VBASE for t in em]
     bad = next((i for i, (a, b) in enumerate(zip(em, exp)) if a != b), None)
     if bad is None and len(em) != len(exp):
