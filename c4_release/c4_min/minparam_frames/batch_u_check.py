@@ -38,8 +38,11 @@ import numpy as np  # noqa: E402
 def get(kind, variant):
     from c4_min.minparam_frames import fp64, fp32
     M = fp64 if kind == "fp64" else fp32
-    if variant == "doom":
+    if variant in ("doom", "doom-moe"):
         spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+        if variant == "doom-moe":           # MoE organisation, routed evaluation (moe.py)
+            from c4_min.minparam_frames.moe import moe_spec
+            spec = moe_spec(spec)
     else:
         spec = M.build(unbounded=True, signed_divmod=False)
     return spec, spec.compile()
@@ -77,20 +80,20 @@ def spec_decode(net, prompt, draft, n_max, chunk=35 * 8, stop=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
-    ap.add_argument("--variant", choices=("base", "doom"), default="doom")
+    ap.add_argument("--variant", choices=("base", "doom", "doom-moe"), default="doom")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--drafts", default="honest,flip97,empty")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--max-programs", type=int, default=0)
     a = ap.parse_args()
-    if a.variant == "doom":
+    if a.variant in ("doom", "doom-moe"):
         os.environ["LLMVM_SIGNED_DIVMOD"] = "1"
     from c4_min.minparam_frames import codec as C, validate_corpus as VC
     from c4_min.minparam_frames.core import Runner
     from c4_min.minparam_frames import run as RR
     si, sn = map(int, a.shard.split("/"))
     spec, net = get(a.kind, a.variant)
-    fetch24 = a.variant == "doom"
+    fetch24 = a.variant in ("doom", "doom-moe")
     rows = []
     progs = [p for k, p in enumerate(VC.programs("88")) if k % sn == si]
     if a.max_programs:

@@ -146,7 +146,10 @@ class GpuFrameRunner2:
                     Ql = SpLin(G["QcT"][:, qs], G["inl"], self.dev, layer["qb"][qs])
                     Ol = SpLin(hg["OcT"], np.arange(hg["OcT"].shape[0]), self.dev)
                     nnz += Kl.nnz + Vl.nnz + Ql.nnz + Ol.nnz
-                    heads.append(dict(h=h, K=Kl, F=Fl, V=Vl, Q=Ql, O=Ol, outl=T(hg["outl"]),
+                    qconst = None
+                    if not h.step and not np.any(G["QcT"][:, qs] != 0):
+                        qconst = torch.as_tensor(np.asarray(layer["qb"][qs]), device=self.dev)
+                    heads.append(dict(h=h, K=Kl, F=Fl, V=Vl, Q=Ql, O=Ol, outl=T(hg["outl"]), qconst=qconst,
                                       rho=float(hd["rho"]), cam_q=list(h.cam_qdims),
                                       qscale=float(h.cam_qscale), step=h.step, cache=c,
                                       own=(c.owner == (li, hi))))
@@ -176,6 +179,10 @@ class GpuFrameRunner2:
         self.U = SpLin(cpu.UT, cpu.Ul, self.dev, net.ub)
         self.out_ids = T(net.out_ids)
         self.nnz = nnz
+        from .evict import underflow
+        self.Uflow = underflow(net.spec.dtype)
+        self._smax = {}
+        self.stats = {}
         self.export = None
         self.imp = None
         self.next_pos = 0
@@ -236,18 +243,40 @@ class GpuFrameRunner2:
             lg = self.U(X, cols)                        # (n_out, b)
             preds[a:a + cols.shape[0]] = self.out_ids[torch.argmax(lg, dim=0)]
         t0 = self._tick("unembed", t0)
+        self._pend_n = (N, positions is None)
         if commit:
-            for cid, (c, cp, cK, cV) in pend.items():
-                c.evict_merge(cp, cK, cV)
-            if positions is None:
-                self.next_pos += N
-            self.n += N
+            self.commit_pending()
         t0 = self._tick("evict", t0)
         if record:
             self.last_X = X
         return preds
 
     group_flag = True
+    far_skip = True
+
+    def _far(self, c, hd, pos):
+        if c.n == 0:
+            return True
+        key = (id(c), c.n, int(c.pos[-1]) if c.n else -1)
+        smax = self._smax.get(key)
+        if smax is None:
+            smax = float((c.K @ hd["qconst"]).max().item())
+            self._smax[key] = smax
+        dmin = int(pos.min().item()) - int(c.pos.max().item())
+        if hd["h"].dcap:
+            dmin = min(dmin, int(hd["h"].dcap))
+        lmax = smax - hd["rho"] * float(dmin)
+        return lmax < -(self.Uflow + 1e-6 * (abs(smax) + hd["rho"] * abs(float(dmin)) + 1.0))
+
+    def commit_pending(self):
+        """merge the last chunk's support rows into the caches (with eviction)"""
+        for cid, (c, cp, cK, cV) in self._pend.items():
+            c.evict_merge(cp, cK, cV)
+        N, adv = self._pend_n
+        if adv:
+            self.next_pos += N
+        self.n += N
+        self._pend = {}
 
     def _attn(self, L, X, pos, pend):
         stepm = None
@@ -280,6 +309,13 @@ class GpuFrameRunner2:
                         raise AssertionError(f"{hd['h'].name}: shared cache entry differs")
             if c.n == 0 and ps.numel() == 0:
                 continue
+            if self.far_skip and hd["qconst"] is not None and ps.numel() == 0:
+                # Recency head with a constant query: logit = K.q - rho*d.  If even the best
+                # candidate (largest K.q, nearest support row) is below -U, every weight is exactly
+                # 0 (exp underflows; softmax1's m >= 0) and the head adds exactly 0 to every row.
+                if self._far(c, hd, pos):
+                    self.stats["far_skips"] = self.stats.get("far_skips", 0) + 1
+                    continue
             if hd["step"]:
                 if stepm is None:
                     stepm = torch.nonzero(X[self.step_idx] != 0).squeeze(1)

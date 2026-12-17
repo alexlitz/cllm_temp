@@ -37,12 +37,16 @@ F = C.FRAME
 STOPS = (C.L_HALT, C.L_TOOL)
 
 
-def build_net(kind):
+def build_net(kind, moe=False):
+    """the Doom variant build; moe=True: its MoE organisation (moe.py, opt-in)."""
     if kind == "fp64":
         from . import fp64 as M
     else:
         from . import fp32 as M
     spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+    if moe:
+        from .moe import moe_spec
+        spec = moe_spec(spec)
     return spec, spec.compile()
 
 

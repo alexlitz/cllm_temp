@@ -121,6 +121,17 @@ class Cache:
         if cpos.shape[0] == 0:
             return                       # the base was already evicted when it was merged
         self._grp = None
+        if not self.cam and self.g is not None and not self.zero:
+            # flag cache fast path: if every key (base and chunk) is bit-identical, (D) keeps exactly
+            # the entries less than g positions older than the newest one
+            K0 = cK[-1]
+            if bool((cK == K0).all()) and (self.K.shape[0] == 0 or bool((self.K == K0).all())):
+                pos = torch.cat([self.pos, cpos]); K = torch.cat([self.K, cK]); V = torch.cat([self.V, cV])
+                keep = (pos[-1] - pos) < self.g
+                pos, K, V = pos[keep], K[keep], V[keep]
+                self.pos, self.K, self.V = pos, K, V
+                self.hk = torch.zeros(pos.shape[0], dtype=torch.int64, device=pos.device)
+                return
         pos, K, V, hk = self.combined(cpos, cK, cV)
         if pos.shape[0] and (self.g is not None or self.zero):
             # subgroups of bit-identical full keys within a hash group

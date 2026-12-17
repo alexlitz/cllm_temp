@@ -15,6 +15,24 @@ The frame network batch-verifies Doom title chunks on GPU at **2.6–2.85M token
 on one A5000 and 3.1–3.2M tokens/s (89–92K steps/s) on both**, token-for-token equal to the CPU
 evaluator and to the reference, from the running fp64 Doom checkpoint. Derived E1M1 rate: 0.0048 fps.
 
+### 0.1 E1M1 gameplay through the frame network (measured)
+
+`c4_min/minparam_frames/e1m1_gpu.py`, base ISA, original image, fp64 frame build `cc937c27`,
+cuda:1 (shared with another process, pid 609861, during the run). Start: the frame-0 checkpoint
+seeded as tokens (21,464,730 seed tokens in 8.0 s on the GPU; cache 3.03M rows). Then
+teacher-forced chunks of 2.1M tokens with the reference stream as the draft.
+
+| | |
+|---|---|
+| tokens verified, every one equal to the reference | 2,003,735,965 (57,249,599 steps) |
+| frames 1, 2, 3 | **3/3 == committed** (sha256 `794e7974…`) |
+| wall from seeding | 1,925 s; frames at 647 / 1,310 / 1,925 s |
+| **verified fps (frames 1–3)** | **0.00156** |
+| time split | GPU 443 s per 672M tokens (1.52M tok/s under sharing; 3.8M tok/s uncontended on Doom title), Python reference draft ~30%, host token processing ~10% |
+
+Derived (not measured): uncontended GPU and a native draft (the mirror) instead of the Python
+reference: ~177 s per frame = 0.0057 fps; the lean image (332M tokens per frame) ~0.011 fps.
+
 ## 1. Where the earlier work stands (two lines)
 
 Every fps number in DOOM_REALTIME_CANONICAL / DOOM_GPU_VERIFIER / DOOM_REALTIME_2 is from a Rust/CUDA
@@ -101,7 +119,37 @@ sublayer < 0.03.
 
 MoE routing (plan step 5) and E1M1 on frames (step 1) are the other agent's (feat/frames-e1m1-moe).
 
-## 4. Build plan (remaining)
+## 4. One long chunk vs token-seeded lanes (reconciliation with feat/frames-e1m1-moe)
+
+Two ways to get parallelism for a teacher-forced verify:
+
+* **One long causal chunk (this branch).** The verifier keeps ONE network context: the KV cache of
+  every accepted row (with the proven-exact eviction). A chunk of N draft tokens is evaluated with
+  every sublayer over all N rows at once; rows interact only through attention, causally. Nothing is
+  seeded; the only host actions are choosing which tokens to feed at which positions (draft tokens,
+  reserved input rows) and comparing the network's argmax with the draft. This is plain
+  autoregressive decoding with the draft accepted when it equals the argmax (speculative decoding
+  with a perfect draft) — every checklist item that holds for the network holds here.
+* **Token-seeded lanes (e1m1_lanes).** Each lane rebuilds a context from a VM checkpoint: the program
+  prefix, then one 35-token store frame per live memory word (613,276 frames = 21.46M tokens at
+  E1M1 frame 0), a bridge frame, then the segment. The network computes every key itself from those
+  tokens, and the lane is exact when its seed equals the true state. It is sound only if every
+  lane's seed is tied to the previous lane's verified end state (the seed's memory and registers ==
+  the memory the network's own accepted tokens wrote, C2-style chaining). The seed values come from
+  a checkpoint, i.e. from outside the network; the chaining check is what makes them trusted.
+
+Measured cost: seeding is 21.46M tokens per lane; one E1M1 frame is 672M tokens (original image),
+332M (lean image). Seeded lanes pay ≥ 3–6% extra tokens per frame-sized segment and more for shorter
+segments, plus the chaining check; one long chunk pays nothing. Both give full parallelism inside a
+chunk. The checklist ("100% autoregressive, no external memory or logic, host computes no values")
+is met directly by the long chunk; seeded lanes meet it only with the chaining argument, because
+their seed tokens are host-chosen copies of a checkpoint. **This branch uses the long chunk**, and
+seeds once (frame 0, 21.46M tokens, 8.0 s on the GPU) only to start the measurement without
+re-running the 225M-step boot; the boot-to-frame-0 rows would otherwise be verified the same way.
+Across the two GPUs, seeded lanes would avoid lock step; with the long chunk the two GPUs split each
+chunk (§3.1: 1.13×), or would pipeline consecutive chunks by layer (not built).
+
+## 5. Build plan (remaining)
 
 1. E1M1 on the frame network: the interactive image through `doom_frames` (fetch24 + ext_io, scripted
    key input via READ rows), reference stream == committed frames. Needed before any E1M1 fps.

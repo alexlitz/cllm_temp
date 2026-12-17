@@ -1,0 +1,366 @@
+"""EXH: the MoE organisation of the Doom frame build (moe.py) is exact.  *[draft — AI-written,
+pending review]*  docs/FRAMES_E1M1_MOE.md.
+
+On the REAL built weights (fp64 or fp32 Doom variant, `moe.moe_spec(build(...))`):
+
+ S  same network: the MoE spec holds exactly the base spec's cells (every head and unit, compared
+    field by field: kind, reads, weights, biases, outputs, step scope), the same embedding,
+    unembedding, lanes and depth; only sublayer placement may differ and only for expert cells
+    (each still after all writers of what it reads: the scheduler's assertion).
+ G  gate exact: for every MoE layer and every opcode o of the build (and o = none: a step row
+    whose fetch matched nothing), the router logits at an exact one-hot OPC = e_o are computed
+    exactly (rationals) and in the evaluators' float arithmetic (the compiled router matrix times
+    the one-hot vector plus bias: one non-zero product), the top-1 expert is unique with margin
+    >= 1/2, and it is family(o).  The router reads only OPC lanes.  (That OPC is an exact one-hot
+    at step rows is the fetch head's proven one-hot selection, fdoom-*-heads.)
+ R  routed == all-cells, every opcode: liveness is recomputed on the MoE spec; for every opcode
+    o and every MoE layer, every step cell outside the routed set (shared + expert family(o)) is
+    DEAD at o: it writes no lane that any live consumer reads (roots: every head's q/k/v reads,
+    the unembedding, every non-step cell), or its output is exactly 0 at o whatever its other
+    (finite) inputs (a swiglu gate / relu / lin / round whose affine read of OPC lanes is exactly
+    0 resp. <= 0 at e_o).  Hence the routed evaluation gives every live lane the same value as the
+    all-cells evaluation (live cells read only live lanes, by construction of the live set; the
+    dropped terms are exact zeros), so the logits -- and every emitted token -- are identical.
+ F  finiteness (the "finite inputs" premise of R): an interval bound on every lane and every
+    pre-activation of the network, for every row (induction over rows and sublayers; heads output
+    a sub-convex combination of cached values), is finite.
+
+Float details the argument relies on, from the existing evaluator proofs: exact-weight layers are
+exact in any summation order (BatchRunner docstring); inexact layers are evaluated by the routed
+evaluators with the full matrices and the non-routed units' outputs set to 0 (core.Runner,
+BatchRunner._ffn_routed), so the matvec is the same; adding +-0 terms never changes a float sum.
+
+    python c4_min/minparam_frames/proofs/check_moe.py --kind fp64
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from c4_min.minparam_frames import moe as MO  # noqa: E402
+from c4_min.minparam_frames.core import Head  # noqa: E402
+
+
+def build(kind):
+    from c4_min.minparam_frames import fp32, fp64
+    M = fp64 if kind == "fp64" else fp32
+    base = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
+    return base, MO.moe_spec(base)
+
+
+def cell_sig(c):
+    d = dict(c.__dict__)
+    d.pop("name", None)
+    return json.dumps(d, sort_keys=True, default=str)
+
+
+def check_same(base, m, fails):
+    a = {c.name: cell_sig(c) for L in base.sub for c in L}
+    b = {c.name: cell_sig(c) for L in m.sub for c in L}
+    if a != b:
+        fails.append("S: cell sets differ")
+    if base.lanes != m.lanes or base.embed != m.embed or base.unembed != m.unembed or \
+            base.out_ids != m.out_ids or len(base.sub) != len(m.sub):
+        fails.append("S: lanes/embedding/unembedding/depth differ")
+    asg = m.moe["assign"]
+    pos_b = {c.name: s for s, L in enumerate(base.sub) for c in L}
+    moved = [c.name for s, L in enumerate(m.sub) for c in L if pos_b[c.name] != s]
+    if any(not asg.get(n) for n in moved):
+        fails.append(f"S: non-expert cells moved: {[n for n in moved if not asg.get(n)][:5]}")
+    return len(moved)
+
+
+def check_gate(m, fails):
+    net = m.compile()
+    ops = list(m.oplist)
+    idx = m.lanes
+    n = 0
+    for s, r in m.moe["routers"].items():
+        for e, rd in r["W"].items():
+            if any(not l.startswith("OPC_") for l, _ in rd):
+                fails.append(f"G: router {s} reads a non-OPC lane")
+        _, layer = net.layers[s]
+        R = layer["route"]
+        for o in ops + [None]:
+            lg = MO.router_logits(r, lambda l: 1 if (o is not None and l == f"OPC_{o}") else 0)
+            want = MO.family(o)
+            best = sorted(lg.items(), key=lambda kv: -kv[1])
+            if best[0][0] != want or best[0][1] - best[1][1] < Fraction(1, 2):
+                fails.append(f"G: layer {s} op {o}: top {best[:2]} want {want}")
+            x = np.zeros(net.D, dtype=m.dtype)
+            if o is not None:
+                x[idx[f"OPC_{o}"]] = 1
+            fl = R["Wr"] @ x + R["br"]
+            if R["experts"][int(np.argmax(fl))] != want or \
+                    any(fl[k] != float(lg[e]) for k, e in enumerate(R["experts"])):
+                fails.append(f"G: layer {s} op {o}: float router differs from exact")
+            n += 1
+    return n
+
+
+def check_routed(m, fails):
+    ls, _ = MO.liveness(m)
+    asg = m.moe["assign"]
+    ops = list(m.oplist)
+    n_dead = 0
+    per_op = {}
+    for o in ops + [None]:
+        fam = MO.family(o)
+        skipped = 0
+        for s, r in m.moe["routers"].items():
+            for u in m.sub[s]:
+                if isinstance(u, Head) or not u.step:
+                    continue
+                e = asg.get(u.name)
+                routed = e is None or e == fam
+                if not routed:
+                    skipped += 1
+                    if o in ls[u.name]:
+                        fails.append(f"R: op {o}: unit {u.name} ({e}) skipped but live")
+        # step cells outside MoE layers are never skipped; expert cells must all be in MoE layers
+        for s, L in enumerate(m.sub):
+            if s in m.moe["routers"]:
+                continue
+            for u in L:
+                if not isinstance(u, Head) and u.step and asg.get(u.name):
+                    fails.append(f"R: expert unit {u.name} in a layer without a router")
+        per_op[str(o)] = skipped
+        n_dead += skipped
+    # the assignment equals the one recomputed from the MoE spec's own weights
+    asg2, _ = MO.assign(m)
+    if asg2 != asg:
+        fails.append("R: assignment recomputed on the MoE spec differs")
+    return n_dead, per_op
+
+
+def _aff(rd, b, iv):
+    lo = hi = float(b)
+    for l, w in rd:
+        a, c = iv[l]
+        if w >= 0:
+            lo += w * a; hi += w * c
+        else:
+            lo += w * c; hi += w * a
+    return lo, hi
+
+
+def _relu_groups(units):
+    """relu units of one sublayer that read the same affine form z = w.x (identical reads and
+    weights) and write one common lane: their summed output is a piecewise-linear function of z
+    alone.  Returns {(lane, w-key): [(bias, out weight), ...]} for groups of >= 2 units."""
+    g = {}
+    for u in units:
+        if isinstance(u, Head) or u.kind != "relu" or len(u.out) != 1:
+            continue
+        key = (u.out[0][0], tuple(u.w))
+        g.setdefault(key, []).append((u.b, u.out[0][1], u))
+    return {k: v for k, v in g.items() if len(v) >= 2}
+
+
+def _pwl_range(terms):
+    """range over ALL real z of sum_i s_i relu(z + b_i) if bounded (sum s_i == 0), else None."""
+    if sum(s for _, s, _ in terms) != 0:
+        return None
+    pts = [-b for b, _, _ in terms]
+    vals = [sum(s * max(0.0, z + b) for b, s, _ in terms) for z in pts]
+    vals.append(0.0)                                    # z -> -inf
+    vals.append(sum(s * b for b, s, _ in terms))        # z -> +inf (slope 0 there)
+    return min(vals), max(vals)
+
+
+def _is_intw(v):
+    return float(v).is_integer()
+
+
+def check_finite(m, fails):
+    """Abstract interpretation (interval + integrality) of every lane at every row, sound for the
+    float evaluation.  Facts used: (i) every head selects exactly one cached row (weight exactly 1)
+    or none (output exactly 0) -- the proven head one-hot property (fdoom-*-heads), so a head's
+    output lane takes a value of its V read at some row, or 0; (ii) integer arithmetic below 2^24
+    (fp32) / 2^53 (fp64) is exact; outside that the interval is inflated by 64 eps relative.
+    Units: relu/lin keep integrality of an integer affine read (integer weights and bias); a round
+    unit's output is an integer within 0.5 + rounding slack of its input; a swiglu gate whose gate
+    read is an integer in [0, 1] (i.e. 0 or 1) outputs exactly 0 or exactly its value read
+    (silu(64) == 64 in float, the read is dyadic/64); a COMPLEMENTARY pair of such gates on the
+    same 0/1 lane g (gate g and gate 1 - g) writing the same lane contributes exactly one of the
+    two value reads; relu groups forming a bounded piecewise-linear function of one integer affine
+    form (the ge / is_eq detectors) take only the values of that function at integers.  Anything
+    else falls back to plain interval arithmetic."""
+    dt = m.dtype
+    import numpy as _np
+    eps = float(_np.finfo(dt).eps)
+    LIM = float(_np.finfo(dt).max) / 4
+    EXACT = 2.0 ** (24 if dt == _np.float32 else 53)
+    C = float(m.round_c)
+    G = None
+
+    def infl(lo, hi, integral=False):
+        if integral and max(abs(lo), abs(hi)) < EXACT:
+            return lo, hi
+        r = (max(abs(lo), abs(hi)) + 1.0) * 64 * eps
+        return lo - r, hi + r
+
+    # state: lane -> (lo, hi, int)
+    st = {l: [0.0, 0.0, True] for l in m.lanes}
+    for tok, wr in m.embed.items():
+        for l, w in wr:
+            st[l][0] = min(st[l][0], w); st[l][1] = max(st[l][1], w); st[l][2] &= _is_intw(w)
+    if m.pos_lane:
+        st[m.pos_lane][1] += float((m.pos_mod or 2 ** 53) - 1)
+    st = {l: tuple(v) for l, v in st.items()}
+
+    def aff(rd, b):
+        lo = hi = float(b)
+        integ = _is_intw(b)
+        for l, w in rd:
+            a, c, it = st[l]
+            if w >= 0:
+                lo += w * a; hi += w * c
+            else:
+                lo += w * c; hi += w * a
+            integ = integ and it and _is_intw(w)
+        lo, hi = infl(lo, hi, integ)
+        return lo, hi, integ
+
+    def is01(l):
+        lo, hi, it = st[l]
+        return it and lo >= 0 and hi <= 1
+
+    worst = 0.0
+    for s, L in enumerate(m.sub):
+        add = {}                      # lane -> list of (lo, hi, int) contributions
+        done = set()
+        # bounded relu groups on an integer form
+        for (lane, _), terms in _relu_groups(L).items():
+            u0 = terms[0][2]
+            zl, zh, zi = aff(u0.w, 0.0)
+            if not zi or sum(sv for _, sv, _ in terms) != 0 or zh - zl > 1e6 and False:
+                continue
+            if not all(_is_intw(b) for b, _, _ in terms):
+                continue
+            r = _pwl_range(terms)
+            vals_int = all(_is_intw(sv) for _, sv, _ in terms)
+            add.setdefault(lane, []).append((r[0], r[1], vals_int))
+            for _, _, u in terms:
+                done.add(id(u))
+            worst = max(worst, abs(zl), abs(zh))
+        # complementary select pairs on a 0/1 lane
+        sw = [u for u in L if not isinstance(u, Head) and u.kind == "swiglu" and len(u.gw) == 1
+              and len(u.out) == 1 and id(u) not in done]
+        by = {}
+        for u in sw:
+            g, w = u.gw[0]
+            by.setdefault((u.out[0][0], g), []).append(u)
+        for (lane, g), us in by.items():
+            if not is01(g):
+                continue
+            pos = [u for u in us if u.gw[0][1] > 0 and u.gb == 0]
+            neg = [u for u in us if u.gw[0][1] < 0 and u.gb == -u.gw[0][1]]
+            if len(pos) == 1 and len(neg) == 1 and pos[0].gw[0][1] == -neg[0].gw[0][1]:
+                outs = []
+                for u in (pos[0], neg[0]):
+                    lo, hi, it = aff(u.w, u.b)
+                    G = u.gw[0][1]
+                    k = u.out[0][1] * G       # output = out_w * silu(G g) * read = out_w*G*read
+                    outs.append((min(k * lo, k * hi), max(k * lo, k * hi), it and _is_intw(k)))
+                add.setdefault(lane, []).append((min(o[0] for o in outs + [(0, 0, 1)]),
+                                                 max(o[1] for o in outs + [(0, 0, 1)]),
+                                                 all(o[2] for o in outs)))
+                done.add(id(pos[0])); done.add(id(neg[0]))
+        for c in L:
+            if id(c) in done:
+                continue
+            if isinstance(c, Head):
+                for j, od in enumerate(c.o):
+                    lo, hi, it = aff(c.v[j], 0.0)
+                    lo, hi = min(0.0, lo), max(0.0, hi)
+                    for l, w in od:
+                        add.setdefault(l, []).append((min(w * lo, w * hi), max(w * lo, w * hi),
+                                                      it and _is_intw(w)))
+                continue
+            lo, hi, it = aff(c.w, c.b)
+            worst = max(worst, abs(lo), abs(hi))
+            if c.kind == "relu":
+                h = (max(0.0, lo), max(0.0, hi), it)
+            elif c.kind == "lin":
+                h = (lo, hi, it)
+            elif c.kind == "round":
+                sl = 0.5 + (0.0 if max(abs(lo), abs(hi)) < EXACT / 4 else 2 * C * eps + 2 * eps * max(abs(lo), abs(hi)))
+                h = (math.floor(lo - sl), math.ceil(hi + sl), True)
+            elif c.kind == "sink":
+                for kw, kb in c.keys:
+                    a, b, _ = aff(kw, kb)
+                    worst = max(worst, abs(a), abs(b))
+                h = (0.0, 1.0, False)
+            else:
+                glo, ghi, git = aff(c.gw, c.gb)
+                worst = max(worst, abs(glo), abs(ghi))
+                Gw = abs(c.gw[0][1]) if len(c.gw) == 1 else None
+                if len(c.gw) == 1 and git and Gw and glo >= 0 and ghi <= Gw and \
+                        is01(c.gw[0][0]):
+                    # gate exactly 0 or G (silu(G) == G): output 0 or G*read exactly
+                    k = Gw
+                    h = (min(0.0, k * lo, k * hi), max(0.0, k * lo, k * hi), it and _is_intw(k))
+                else:
+                    sl = (-0.2785, max(0.0, ghi) * (1 + 4 * eps))
+                    cand = [sl[0] * lo, sl[0] * hi, sl[1] * lo, sl[1] * hi]
+                    h = (min(cand), max(cand), False)
+            for l, w in c.out:
+                add.setdefault(l, []).append((min(w * h[0], w * h[1]), max(w * h[0], w * h[1]),
+                                              h[2] and _is_intw(w)))
+        for l, cs in add.items():
+            lo, hi, it = st[l]
+            for a, b, ci in cs:
+                lo += a; hi += b; it = it and ci
+            lo, hi = infl(lo, hi, it)
+            st[l] = (lo, hi, it)
+        worst = max(worst, max(max(abs(a), abs(b)) for a, b, _ in st.values()))
+        if not math.isfinite(worst) or worst > LIM:
+            big = max(st.items(), key=lambda kv: max(abs(kv[1][0]), abs(kv[1][1])))
+            fails.append(f"F-bound: interval exceeds {LIM:.3g} at sublayer {s} (lane {big[0]})")
+            break
+    return worst
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--out", type=Path, default=None)
+    a = ap.parse_args()
+    base, m = build(a.kind)
+    fails = []
+    moved = check_same(base, m, fails)
+    n_gate = check_gate(m, fails)
+    n_dead, per_op = check_routed(m, fails)
+    worst = check_finite(m, fails)
+    cen = m.census()
+    rep = dict(kind=a.kind, base_fingerprint=base.fingerprint()[:16], moe_fingerprint=m.fingerprint()[:16],
+               moved_expert_cells=moved, gate_cases=n_gate, skipped_cells_per_op=per_op,
+               finite_bound=worst, moe_census=cen.get("moe"), fails=fails[:20])
+    if a.out:
+        a.out.parent.mkdir(parents=True, exist_ok=True)
+        a.out.write_text(json.dumps(rep, indent=1))
+    print(json.dumps({k: v for k, v in rep.items() if k != "skipped_cells_per_op"}, indent=1))
+    hard = [f for f in fails if not f.startswith("F-bound")]
+    if hard:
+        print("PROOF_RESULT: REFUTED", hard[:5])
+        return 1
+    if fails:   # only the finiteness bound failed: no counterexample, the bound is too loose
+        print("PROOF_RESULT: INCONCLUSIVE S/G/R hold; finiteness bound not established:", fails[:3])
+        return 2
+    print(f"PROOF_RESULT: PROVEN MoE Doom {a.kind} {m.fingerprint()[:8]} (base {base.fingerprint()[:8]}): "
+          f"same cells ({moved} expert cells re-placed, depth {len(m.sub)}); router exact top-1 = family(op) "
+          f"for {len(m.oplist)}+1 opcodes x {len(m.moe['routers'])} MoE layers ({n_gate} cases, margin >= 1/2); "
+          f"every skipped cell dead at its opcode ({n_dead} (op, cell) pairs); all lanes finite (bound {worst:.3g})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
