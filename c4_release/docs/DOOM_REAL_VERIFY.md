@@ -30,7 +30,55 @@ So the selected-candidate shortcut alone bought ~6.7× in-kernel and ~38× end t
 row is GPU-bound (and its wall is dominated by work outside the kernel: kernel busy 6–7% — not
 diagnosed further).
 
-## 3. Build plan for the GPU batched frame verifier (not started)
+## 3. The GPU teacher-forced frame evaluator (M1–M3 so far)
+
+Code: `c4_min/minparam_frames/gpu_frames.py` (v1, M1), `gpu_frames2.py` (v2 + TwoGpuRunner);
+gates and timing: `analysis/real_verify/{m1_doom_check,profile_gpu}.py`. Network: the fp64 Doom frame
+build `cc937c27` (feat/frames-doom, merged into this branch). Workload: Doom title, resumed from
+the running `doom_run` checkpoint (emitted token 232,674,505 = step 6,647,843; live KV 942,158 rows:
+864,032 code (fetch) rows, 78,087 memory rows, the rest register/frame rows), teacher-forced with
+the reference token stream as the draft.
+
+**The batch.** A teacher-forced verify of N consecutive steps is one long causal chunk: every row's
+input token is the draft's, so every sublayer is evaluated over all 35·N rows at once and rows
+interact only through attention. No per-lane KV seeding is needed; the cache at the chunk start is
+the verifier's own accepted state, GPU-resident. (Per-lane seeding from VM checkpoints would need
+the host to compute KV entries, which the rules forbid.)
+
+### 3.1 Results (cuda:1, fp64; every gate run: tokens == CPU `EvictBatchRunner` == reference)
+
+| version | chunk (tokens) | tok/s | steps/s | peak GPU memory | gate |
+|---|---|---|---|---|---|
+| CPU `EvictBatchRunner` (numpy, 1 thread), same chunks | 35K | 4.5–7.9K | 130–225 | — | reference |
+| v1 (dense gathered matmuls, row-major) | 35K / 350K / 1.05M | 106K / 373K / 374K | 3.0K / 10.7K / 10.7K | 0.8 / 5.4 / 15.5 GiB | PASS (35K ×3) |
+| v2 (lane-major, non-zeros only, K/V on support rows, Q on query rows) | 350K / 1.05M / 2.1M | 778K / 1.44M / **1.74M** | 22K / 41K / **49.7K** | — / — / 14.3 GiB | PASS (35K ×2) |
+| v2 split in two halves (TwoGpuRunner), both halves on cuda:1 (correctness only) | 70K | 148K | 4.2K | 1.4 GiB | PASS (70K ×2, incl. the cache merge) |
+| v2 on cuda:0 + cuda:1 | 2.1M | (pending: cuda:0 had 1 GiB free, waiting) | | | |
+
+Residuals: bit-identical to the CPU evaluator on every lane except LOGK_0..7, RECIP, QY (the fp64
+log-sink reciprocal cells), which differ in the last bits because the summation order differs.
+
+v2 time per 1.05M-token chunk (0.73 s): L4 attention (34 non-step gather heads over all rows)
+0.21 s, eviction merge 0.08, FFN 41 0.055, L16 memory heads 0.05, unembed 0.04, every other
+sublayer < 0.03.
+
+### 3.2 Every shortcut, what it assumes, how it is discharged
+
+| shortcut | assumption | discharged by |
+|---|---|---|
+| non-support rows never cached | their weight is exactly 0 for every query | proof-backed: `fdoom-fp64-heads` (check_heads: every head one-hot, all other weights underflow to exactly 0) |
+| content (cam) heads look up only rows with the query's exact key | other keys' weights are exactly 0 | proof-backed: `fdoom-fp64-heads` (content terms exhaustive per byte) |
+| rho > 0 heads: only rows within 800/rho + 1 of the latest candidate | older rows trail by > 800 logits, exp underflows to exactly 0 | proof-backed for dominated rows (check_unbounded U4, `fdoom-fp64-unbounded-check`); the 800-logit window argument is the CPU fast evaluator's (`core.Runner._window`), gated there — **tested** here for non-identical keys |
+| eviction (D) dominance, (Z) zero words on the GPU | dropped rows weigh exactly 0 | proof-backed: FRAMES_UNBOUNDED_EVICTION.md, check_unbounded U4/U5 |
+| hash of the cam key for grouping | — | exact key re-checked on every latest candidate; a collision raises (never silently accepted) |
+| one long causal chunk instead of row-by-row | — | exact: the network is causal and teacher-forced inputs are known |
+| v2 summation order (non-zeros only, any order) | dot products are exact in any order | proof-backed on the exact sublayers (dyadic weights, proven bounds: check_alu, MINPARAM_35BYTE_FRAMES.md §3); on LOGK/RECIP/QY by `fdoom-fp64-recip-bound` (gamma_n bounds, any order) + the ±1 corrector |
+| 16 byte-memory heads share one lookup | their K/V projections are bit-identical | checked at build (`_share_key`) and per chunk when `check=True` |
+| two-GPU split | b's rows see a's support entries before b's lookups | exact by construction (lock step per attention sublayer); gated on cuda:1+cuda:1 |
+
+MoE routing (plan step 5) and E1M1 on frames (step 1) are the other agent's (feat/frames-e1m1-moe).
+
+## 4. Build plan (remaining)
 
 1. E1M1 on the frame network: the interactive image through `doom_frames` (fetch24 + ext_io, scripted
    key input via READ rows), reference stream == committed frames. Needed before any E1M1 fps.
