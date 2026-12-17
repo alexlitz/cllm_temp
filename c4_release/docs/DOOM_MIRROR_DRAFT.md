@@ -732,19 +732,49 @@ Notes:
   - 5 checkpoint lies in exactly round R; 4 orchestrator tampers.
   - Every frame presented before the rejection equals refvm on the run's committed input log,
     so no unverified frame was presented.
-- **(d) Soak: FAILED, on a property of the Doom port.**
-  - The 10-minute combat soak (seed 11) was rejected after 684 frames, at 34.1 fps (p50 61 ms,
-    p95 88 ms), with C6_canonical in round 48,594.
-  - On the same committed input log, refvm reads outside its arena (address 0xffffc168) during
-    frame 78. c4vm32.py would raise IndexError at that read. Frames 0–77 are equal.
-  - The machine defines that read (unwritten memory reads 0) and continued until a later
-    access left C6's address domain, where the honest run was rejected.
-  - The idle trace shows the same pattern (0xffffc0c0 at frame 144). The walk, combat (seed 7)
-    and turns traces did not trigger it within 1,100 frames.
-  - A 10-minute honest soak therefore needs the wild-pointer read in the Doom port fixed, or a
-    defined out-of-domain semantics in both the reference and the rule.
-  - RSS grew from 0.90 to 0.97 GiB over the run (per-frame records).
-  - Files: `results/mirror/interactive/soak/`.
+- **(d) Soak.**
+  - **On the committed image: failed, on a property of the Doom port.** The combat seed-11
+    run was rejected (C6_canonical) after 684 frames.
+    - refvm on the same input log reads outside its arena at frame 78; frames 0–77 are equal.
+    - Cause: a signed angle shift in the port (§15).
+  - **On the patched image** (`doom_patch/doom_angle_patch.c4img`, §15.2), with the same trace
+    and seed:
+    - Try 1 stopped after 2,617 frames on a harness race, not on Doom. A GPU thread decided a
+      READ round before picking up the batch committed for it (C4_io_error, an honest
+      rejection). All 2,617 frames == refvm. Fixed: committed batches are now synced right
+      before each GPU batch is decided.
+    - Try 2 was stopped by hand: it was heavily swapped under other jobs' memory pressure, and
+      I had no progress output.
+    - **Try 3: 660 s of honest play, 6,752 frames, no rejection, no hang; every frame ==
+      refvm.**
+    - The host was under memory pressure from other users' jobs during try 3. The process was
+      partly swapped out, so it ran 10.2 fps with latency p50 281 ms / p95 542 ms. This is
+      evidence of stability, not of speed.
+    - RSS + swap grew from 0.71 to 1.33 GB over the run. Bounded memory is **not shown**; the
+      growth was not diagnosed (possibly allocator fragmentation across threads).
+  - Files: `results/mirror/interactive/soak*/`.
+
+### 14.3b Quiet-window interactivity (quiet window 4)
+
+Campaign jobs paused (21 processes); other users' jobs were still running. 200 frames per run,
+3 runs per row, lead 1, llmvm-fp64 kernel, 2 GPUs + 24 CPU, rule C1′. Every run had no
+rejection.
+
+| image / trace | verified fps | latency p50 (ms) | latency p95 (ms) | max (ms) |
+|---|---|---|---|---|
+| committed image, combat | 38.8–39.0 | 51–58 | 64–70 | 77–89 |
+| committed image, turns | 42.5–44.4 | 52–54 | 70–81 | 70–94 |
+| committed image, walk | 39.5–41.6 | 49–56 | 64–70 | 64–70 |
+| patched image, combat | 41.6–44.8 | 49–54 | 65–68 | 68–76 |
+| patched image, turns | 44.2–44.7 | 50–51 | 66–69 | 69–76 |
+| patched image, walk | 42.2–43.8 | 50–60 | 67–72 | 67–72 |
+
+**In the quiet window all three targets hold on every row:** p50 ≤ 60 ms, p95 ≤ 100 ms,
+≥ 30 fps. Under contention, p50 was 58–69 ms (§14.2).
+
+**Recommended configuration:** llmvm-fp64 kernel on 2 GPUs + 24 CPU verifier threads, rule C1′,
+`--lead 1`, 8M-step GPU batches, the draft pinned to a quiet core. This is the configuration of
+§14.4.
 
 ### 14.4 Local play (not deployed)
 
