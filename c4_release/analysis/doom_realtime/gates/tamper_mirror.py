@@ -16,7 +16,7 @@
 E1M1 uses the compiled mirror (--mirror LIB); title uses the Rust fast pass (--mirror none:
 same parallel structure; no title mirror library is built).
 
-  DOOM_RT=/tmp/doom_mirror_target/release/doom_rt python3 gates/tamper_mirror.py LIBMIR [LIBAOT]
+  DOOM_RT=/tmp/doom_mirror_target/release/doom_rt [MIRROR_EXTRA="--local-states"] python3 gates/tamper_mirror.py LIBMIR [LIBAOT]
 """
 import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +31,7 @@ def run(mode, steps, extra):
     cmd = [B, "--mode", mode, "--workers", "3", "--expanders", "3", "--steps", str(steps), "--mirror", mir, "--quiet"] + extra
     if AOT and mode == "e1m1":
         cmd += ["--aot", AOT]
+    cmd += os.environ.get("MIRROR_EXTRA", "").split()
     return json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
 
 
@@ -66,6 +67,6 @@ for mode in ("title", "e1m1"):
     out.append(dict(mode=mode, tamper=None, acceptedSteps=r["acceptedSteps"], pass_=p))
     print(mode, "honest 3M ->", r["acceptedSteps"], "PASS" if p else "FAIL", flush=True)
 json.dump({"verdict": "PASS" if ok else "FAIL", "mirror": MIR, "aot": AOT, "cases": out},
-          open(os.path.join(HERE, "..", "results", "mirror", "tamper_mirror.json"), "w"), indent=1)
+          open(os.path.join(HERE, "..", "results", "mirror", os.environ.get("TAMPER_OUT", "tamper_mirror.json")), "w"), indent=1)
 print("PROOF_RESULT: PROVEN all tampers rejected as predicted (TEST)" if ok else "PROOF_RESULT: REFUTED see results/mirror/tamper_mirror.json")
 sys.exit(0 if ok else 1)

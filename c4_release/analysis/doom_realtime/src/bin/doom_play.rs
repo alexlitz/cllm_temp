@@ -374,6 +374,8 @@ fn main() {
     // still in the channels is from the discarded branch (all rounds before the boundary had
     // been received and accepted when the rollback was decided)
     let mut await_rb = false;
+    // boundary of each input wait seen so far: k -> (first round after it, drafted, chained state)
+    let mut need_bnd: BTreeMap<u32, (usize, u64, Option<([f64; 4], String)>)> = BTreeMap::new();
     let mut last_progress = (0u64, 0.0f64);
     let mut stall_log: Vec<String> = Vec::new();
     // the lowest boundary among uncommitted speculative batches
@@ -426,13 +428,17 @@ fn main() {
                 let l = rd.n;
                 prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
                 drafted += l as u64;
-                // a round that ends at the READ of a speculative batch: its boundary
+                // a round that ends at the READ of batch kb: its boundary.  Recorded for every
+                // batch: the draft's input request can arrive after this round (it waits for a
+                // flow-control token first), so the speculation decision may come later.
                 if let Some(kb) = rd.need_input {
+                    let bnd = (r + 1, drafted, prev_end.clone());
                     if let Some(b) = spec.get_mut(&kb) {
                         if b.is_none() {
-                            *b = Some((r + 1, drafted, prev_end.clone()));
+                            *b = Some(bnd.clone());
                         }
                     }
+                    need_bnd.insert(kb, bnd);
                 }
                 let is_spec = spec_floor(&spec).map_or(false, |f| r >= f);
                 let wi = r % workers;
@@ -544,7 +550,8 @@ fn main() {
                 stall_s += t - since;
                 need = None;
             } else if speculate {
-                spec.insert(kb, None);
+                // the boundary round of this branch may already be here
+                spec.insert(kb, need_bnd.get(&kb).filter(|b| b.0 == next_r).cloned());
                 for tx in &vtx {
                     tx.send(Down::Input(kb, spec_batch.clone())).unwrap();
                 }
@@ -575,6 +582,7 @@ fn main() {
                     rb_log.push(format!("{{\"k\":{kb},\"t\":{t:.4},\"boundaryRound\":{bnd},\"roundsDispatched\":{}}}", next_r - bnd));
                     let pe_b = pe_b.clone();
                     spec.clear(); // every later speculative batch is after this boundary
+                    need_bnd.retain(|&k2, _| k2 < kb);
                     epoch += 1;
                     rollbacks.lock().unwrap().push((epoch, bnd));
                     for tx in &vtx {
