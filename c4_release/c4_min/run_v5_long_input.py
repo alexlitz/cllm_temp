@@ -55,6 +55,8 @@ def main():
     ap.add_argument('--threads', type=int, default=2)
     ap.add_argument('--log-every', type=int, default=2000)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--checkpoint', help='resumable state file (pickle); resumed if present')
+    ap.add_argument('--checkpoint-every', type=float, default=900.0)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     os.environ['LLMVM_05B_NPZ'] = a.npz
@@ -91,6 +93,8 @@ def main():
     b.blocks = [list(x) for x in dels[1:]]
     b.keep_input_rows = True
     b.progress = True
+    b.checkpoint = a.checkpoint
+    b.checkpoint_every = a.checkpoint_every
     t1 = time.perf_counter()
     got = b.run_spec(prompt, code, exp, len(exp) + 70, EP.T_HALT, log_every=a.log_every)
     dt = time.perf_counter() - t1
@@ -100,7 +104,7 @@ def main():
                exact=bad is None, first_bad=bad, exit=ref['exit'], requests=getattr(b, 'requests', 0),
                reference_requests=len(ref['appended']), delivered_rows=b.input_total, jump=a.jump,
                last_position=int(b.row_pos[-1]), input_row_positions=[int(b.input_start), int(b.input_start + a.block)],
-               max_cached_rows=b.max_cached, live_bytes=len(b.latest), seconds=round(dt, 1),
+               max_cached_rows=b.max_cached, live_bytes=len(b.latest), seconds=round(dt, 1), resumed_from=getattr(b, 'resumed_from', None),
                tok_s=round(len(got) / max(dt, 1e-9), 1), timeline=b.timeline)
     print(json.dumps({k: v for k, v in rep.items() if k != 'timeline'}), flush=True)
     a.output.parent.mkdir(parents=True, exist_ok=True)

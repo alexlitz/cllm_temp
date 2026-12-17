@@ -29,6 +29,8 @@ def main():
     ap.add_argument('--max-steps', type=int, default=2_000_000)
     ap.add_argument('--log-every', type=int, default=2000)
     ap.add_argument('--output', type=Path, required=True)
+    ap.add_argument('--checkpoint', help='resumable state file (pickle); resumed if present')
+    ap.add_argument('--checkpoint-every', type=float, default=900.0)
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     os.environ['LLMVM_05B_NPZ'] = a.npz
@@ -56,6 +58,8 @@ def main():
     b.blocks = [list(x) for x in rest] if a.blocks > 1 else None
     b.keep_input_rows = a.blocks > 1
     b.progress = True
+    b.checkpoint = a.checkpoint
+    b.checkpoint_every = a.checkpoint_every
     t0 = time.perf_counter()
     got = b.run_spec(prompt, code, expected, len(expected) + 70, EP.T_HALT, log_every=a.log_every)
     dt = time.perf_counter() - t0
@@ -72,7 +76,7 @@ def main():
                input_rows=len(inp), prompt_tokens=len(prompt), tokens=len(expected), emitted=len(got),
                steps=exp.steps, exact=bad is None, first_bad=bad, stdout_equals_reference=out == SL.stdout_of(expected),
                listing=listing, max_cached_rows=b.max_cached, live_bytes=len(b.latest), blocks=a.blocks, requests=getattr(b, 'requests', 0),
-               timeline=b.timeline, seconds=round(dt, 1), tok_s=round(len(got) / max(dt, 1e-9), 1))
+               timeline=b.timeline, seconds=round(dt, 1), resumed_from=getattr(b, 'resumed_from', None), tok_s=round(len(got) / max(dt, 1e-9), 1))
     print(json.dumps({k: v for k, v in rep.items() if k != 'timeline'}), flush=True)
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(rep, indent=1))

@@ -47,6 +47,7 @@ def main():
     ap.add_argument('--hf', action='store_true', help='stock transformers Qwen2ForCausalLM + DynamicCache (literal loop)')
     ap.add_argument('--rebase-above', type=int, default=0)
     ap.add_argument('--rebase-to', type=int, default=100000)
+    ap.add_argument('--page', type=int, default=0, help='code paging (REBUILD_05B_V5 §12.5): prompt holds the first page only; pages load at their natural slots on demand')
     ap.add_argument('--output', type=Path)
     a = ap.parse_args()
     os.environ['LLMVM_05B_NPZ'] = a.npz
@@ -107,7 +108,12 @@ def main():
     for spec, code in jobs:
         trace = A.ref_steps(code, max_steps=a.max_steps)
         halted = bool(trace and trace[-1]['halt'])
-        prompt, expected = FX5.build_prompt(A, code), LRV.expected_tokens(A, trace, halted)
+        if a.page:
+            bvm.paging = dict(page=a.page, prompt_code=min(a.page, len(code)))
+            prompt = FX5.build_prompt(A, code[:bvm.paging['prompt_code']])
+        else:
+            prompt = FX5.build_prompt(A, code)
+        expected = LRV.expected_tokens(A, trace, halted)
         if a.max_tokens and len(expected) > a.max_tokens:
             continue
         t0 = time.perf_counter()
@@ -122,7 +128,7 @@ def main():
                          last_position=bvm.position(len(prompt) + len(expected) - 1),
                          max_cached_rows=bvm.max_cached, end_cached_rows=bvm.cached_rows(),
                          end_cached_floats=bvm.cached_floats(), live_bytes=len(bvm.latest),
-                         rebases=getattr(bvm, 'rebases', 0), seconds=round(dt, 1), tok_s=round(len(out) / max(dt, 1e-9), 1),
+                         rebases=getattr(bvm, 'rebases', 0), page_loads=getattr(bvm, 'page_loads', 0), seconds=round(dt, 1), tok_s=round(len(out) / max(dt, 1e-9), 1),
                          got=None if bad is None or bad >= len(out) else out[bad],
                          want=None if bad is None or bad >= len(expected) else expected[bad],
                          timeline=bvm.timeline or None))

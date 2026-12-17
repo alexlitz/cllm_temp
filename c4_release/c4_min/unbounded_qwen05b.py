@@ -25,6 +25,9 @@ without running `jump` tokens; never used by the gates' token counts).
 from __future__ import annotations
 
 import math
+import os
+import pickle
+import time
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -92,6 +95,7 @@ class BoundedVM:
         self.tool_runner = None      # I/O tool mode: io05b_run.ToolRunner answering T_TOOL_CALL frames
         self.relative = None         # delivery-relative input (None: io05b_oracle.RELATIVE_DEFAULT)
         self.bos_early = False      # option: evict BOS (and the policy's prompt rows) right after the prefill
+        self.paging = None           # code paging (§12.5): dict(page=32); prompt holds code[:n] at natural slots
 
     # ------------------------------------------------------------------ state
     def reset(self, prompt, code):
@@ -100,7 +104,11 @@ class BoundedVM:
         self.P = len(prompt)
         self.seed0 = self.P - (FRAME + 1)          # first T_SEED of the seed frame
         # instruction-entry rows (fetch keys): last immediate byte of each 8-token instruction
-        self.entry_rows = np.array([1 + N_ANCHORS + 8 * i + 7 for i in range(len(code))], dtype=np.int64)
+        n_res = len(code) if not self.paging else self.paging['prompt_code']
+        self.n_prompt_code = n_res
+        self.entry_rows = np.array([1 + N_ANCHORS + 8 * i + 7 for i in range(n_res)], dtype=np.int64)
+        self.slot = {i: (i, 1 + N_ANCHORS + 8 * i) for i in range(n_res)}   # low16 slot -> (instr, first row id)
+        self.page_loads = 0
         self.caches = [[GroupCache(len(ly['kd'][g]), len(ly['vd'][g]), vm.device, vm.dtype)
                         for g in range(NKV)] for ly in vm.layers]
         self.tokens = []
@@ -118,6 +126,12 @@ class BoundedVM:
         self.input_total = 0
         self.seed_gap = 0
         self._register_input_rows(prompt)
+        if self.paging:
+            # code region = the 65,536 natural slots (positions 33 + 8 j ..); the input window after it; frames
+            # after that.  Every page and every delivery then sits where a prompt would have put it.
+            assert 1 + N_ANCHORS + 8 * self.n_prompt_code == self.seed0, 'paging mode: no input section in the prompt'
+            self.input_start = 1 + N_ANCHORS + 8 * 65536
+            self.seed_gap = self.input_start + 1024 - self.seed0
         self.dead_keys = set()
         self.frames_done = 0
         self.base = 0
@@ -132,7 +146,7 @@ class BoundedVM:
         io = getattr(self, 'io', None)
         if io is None:
             return
-        start = 1 + N_ANCHORS + 8 * len(self.code)
+        start = 1 + N_ANCHORS + 8 * self.n_prompt_code
         self.input_start = start
         section = prompt[start:self.seed0]
         for i, t in enumerate(section):
@@ -178,11 +192,21 @@ class BoundedVM:
 
     def _gen_index(self, t):
         """generated-row index of row t (appended input rows excluded)."""
-        return t - self.P - sum(c for _gb, r0, c in self.appends if r0 < t)
+        extra = self.n_extra
+        for _gb, r0, c in reversed(self.appends):        # appends are in row order; recent rows first
+            if r0 < t:
+                break
+            extra -= c
+        return t - self.P - extra
 
     def _frame_row0(self, f):
         g0 = (f - 1) * FRAME
-        return self.P + g0 + sum(c for gb, _r0, c in self.appends if gb <= g0)
+        extra = self.n_extra
+        for gb, _r0, c in reversed(self.appends):
+            if gb <= g0:
+                break
+            extra -= c
+        return self.P + g0 + extra
 
     def _maybe_answer(self, out):
         """neural-mode READ request: the frame's END is T_TOOL_CALL (emitted, not yet fed).  The host
@@ -195,7 +219,7 @@ class BoundedVM:
         self._answered = len(out)
         if self.tool_runner is not None:
             f = self.frames_done + 1                    # the request frame (END not fed yet)
-            pc = self._prev_pc(f) & 0xFFFF
+            pc = self._prev_pc(f) & (0xFFFFFFFF if self.paging else 0xFFFF)
             ins = self.code[pc]
             s0 = self._frame_row0(f)
             sp = sum((self.tokens[s0 + self.A.OFF['SP'] + 1 + j] - self.A.VBASE) << (8 * j) for j in range(4))
@@ -234,9 +258,7 @@ class BoundedVM:
         else:
             first = self.n_input
         pos = [self.input_start + first + j for j in range(len(tokens))]
-        self.pending_pos = pos
-        self.forward(list(tokens))
-        self.pending_pos = None
+        t0 = self._append_rows(tokens, pos)
         self.delivery = []
         for j, t in enumerate(tokens):
             i = first + j
@@ -252,8 +274,6 @@ class BoundedVM:
         self.n_input += len(tokens)
         self.deliveries = getattr(self, 'deliveries', 0) + 1
         self.input_total = getattr(self, 'input_total', 0) + len(tokens)
-        self.appends.append((g, t0, len(tokens)))
-        self.n_extra += len(tokens)
         if self.evict_on:
             self.evict()
 
@@ -369,7 +389,7 @@ class BoundedVM:
         tok = self._frame_tokens(f)
         if tok[self.A.O_MEMM] != self.T_MST:
             return
-        op = self.code[self._prev_pc(f) & 0xFFFF].op if (self._prev_pc(f) & 0xFFFF) < len(self.code) else None
+        op = self._frame_op(f)
         width = 1 if op == isa.SC else 4
         addr = sum((tok[self.A.O_A0 + j] - self.A.VBASE) << (8 * j) for j in range(4))
         base = self._frame_row0(f)
@@ -427,8 +447,49 @@ class BoundedVM:
         del self.row_pos[n_rows:]
 
     def _frame_op(self, f):
-        pc = self._prev_pc(f) & 0xFFFF
+        pc = self._prev_pc(f) & (0xFFFFFFFF if self.paging else 0xFFFF)
         return self.code[pc].op if pc < len(self.code) else None
+
+    def _ensure_page(self, pc):
+        """code paging (§12.5): before the frame that executes code[pc] is fed, the page holding pc must
+        occupy its natural slots (positions 33 + 8 (i & 0xFFFF) ..).  A missing page is prefilled there,
+        verbatim build_prompt entries; the entry rows it replaces leave the fetch groups."""
+        if pc >= len(self.code):
+            return
+        j = pc & 0xFFFF
+        if self.slot.get(j, (None,))[0] == pc:
+            return
+        P = self.paging['page']
+        i0 = pc - pc % P
+        idx = [i for i in range(i0, min(i0 + P, len(self.code)))]
+        toks, pos = [], []
+        A = self.A
+        for i in idx:
+            ins = self.code[i]
+            toks += [A.T_MIN, A.T_BYTE(i & 0xFF), A.T_BYTE((i >> 8) & 0xFF), A.T_OP(ins.op)]
+            toks += [A.T_BYTE((ins.imm >> (8 * k)) & 0xFF) for k in range(4)]
+            pos += [1 + N_ANCHORS + 8 * (i & 0xFFFF) + k for k in range(8)]
+        old = {self.slot[i & 0xFFFF][1] + 7 for i in idx if (i & 0xFFFF) in self.slot}
+        t0 = self._append_rows(toks, pos)
+        for n, i in enumerate(idx):
+            self.slot[i & 0xFFFF] = (i, t0 + 8 * n)
+        keep = [r for r in self.entry_rows.tolist() if r not in old]
+        self.entry_rows = np.array(keep + [t0 + 8 * n + 7 for n in range(len(idx))], dtype=np.int64)
+        self.page_loads += 1
+        if self.evict_on:
+            self.evict()
+
+    def _append_rows(self, tokens, positions):
+        """forward host-placed rows (input deliveries, code pages) at the given positions; they are not
+        generated rows (frame bookkeeping skips them)."""
+        t0 = len(self.tokens)
+        g = len(self.tokens) - self.P - self.n_extra
+        self.pending_pos = list(positions)
+        self.forward(list(tokens))
+        self.pending_pos = None
+        self.appends.append((g, t0, len(tokens)))
+        self.n_extra += len(tokens)
+        return t0
 
     def _early_point(self, g):
         """True if generated row g is the last early-key row of an SI/SC frame (offset 9 / 6): the
@@ -486,6 +547,8 @@ class BoundedVM:
             if self.evict_on:
                 self.evict()
                 self.check_invariant()
+            if self.paging:
+                self._ensure_page(self._prev_pc(self.frames_done + 1))
             if self.rebase_above and self.position(t) > self.rebase_above:
                 self.rebase(self.position(t) - self.rebase_to)
             cr = self.cached_rows()
@@ -527,6 +590,26 @@ class BoundedVM:
             self.evict()
         return out
 
+    # ------------------------------------------------------------ checkpoint
+    _NOSAVE = ('vm', 'A', 'io', 'code', 'record', 'checkpoint', 'checkpoint_every')
+
+    def save_state(self, path, out):
+        """everything but the weights: caches, token/position bookkeeping, latest-writer map, host I/O
+        state (pending stdin blocks, tool runner), the emitted tokens.  Atomic rename."""
+        st = {k: v for k, v in self.__dict__.items() if k not in self._NOSAVE}
+        tmp = path + '.tmp'
+        with open(tmp, 'wb') as f:
+            pickle.dump(dict(state=st, out=out), f, protocol=4)
+        os.replace(tmp, path)
+
+    def load_state(self, path, code):
+        with open(path, 'rb') as f:
+            d = pickle.load(f)
+        self.__dict__.update(d['state'])
+        self.code = code
+        self.resumed_from = len(d['out'])
+        return d['out']
+
     # ------------------------------------------------------------------ loops
     def run(self, prompt, code, max_new, halt, log_every=0):
         """plain greedy loop: one forward per emitted token."""
@@ -544,10 +627,18 @@ class BoundedVM:
         the model's own argmax given its own previous tokens; the draft (any token list, here the
         reference trace) only decides how many tokens one forward yields.  A round never crosses a
         frame END, so eviction runs exactly where the plain loop runs it."""
-        self.reset(prompt, code)
-        out = self._prefill(prompt)
-        self.rounds = 0
+        ck = getattr(self, 'checkpoint', None)
+        if ck and os.path.exists(ck):
+            out = self.load_state(ck, code)
+        else:
+            self.reset(prompt, code)
+            out = self._prefill(prompt)
+            self.rounds = 0
+        last_ck = time.time()
         while len(out) < max_new and out[-1] != halt:
+            if ck and time.time() - last_ck > getattr(self, 'checkpoint_every', 900):
+                self.save_state(ck, out)
+                last_ck = time.time()
             self._maybe_answer(out)
             t = len(self.tokens)
             g = self._gen_index(t)
