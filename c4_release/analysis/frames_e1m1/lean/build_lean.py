@@ -134,6 +134,30 @@ PATCHES["mem"] = [(
     return (int) dst;
 }""")]
 
+# loop: the two hottest pixel loops (R_DrawColumn, R_DrawSpan; DOOM_REALTIME_2.md 2.1) run as
+# `__do_once0 = 1; while (__do_once0 || (count--)) { __do_once0 = 0; ...` (the transpiled do-while):
+# count+1 iterations for count >= 0 (R_DrawColumn returns on count < 0; R_DrawSpan's count =
+# ds_x2 - ds_x1 >= 0 or I_Error).  Neither body reads count; after the loop it is dead.
+LOOP_FUNCS = [r"\nint R_DrawColumn \(\)\s*\n\{", r"\nint R_DrawSpan \(\)\s*\n\{"]
+LOOP_OLD = """    __do_once0 = 1;
+while (__do_once0 || (count--)) { __do_once0 = 0;"""
+LOOP_NEW = """    count = count + 1;
+while (count) { count = count - 1;"""
+
+
+def patch_loops(text):
+    import re
+    for f in LOOP_FUNCS:
+        ms = list(re.finditer(f, text))
+        assert len(ms) == 1, f
+        a = ms[0].end()
+        b = text.index(LOOP_OLD, a)
+        nxt = text.find("\n}", a)             # end of the function
+        assert b < nxt, f
+        text = text[:b] + LOOP_NEW + text[b + len(LOOP_OLD):]
+    return text
+
+
 STDLIB_PATCHES = {"mem": [(
     """    p = (char *)ptr;
     i = 0;
@@ -177,6 +201,9 @@ def build(patches, out_path):
     src = src_path.read_text()
     stdlib = (B.C4_RELEASE / "src" / "stdlib" / "memory.c4").read_text()
     for p in patches:
+        if p == "loop":
+            src = patch_loops(src)
+            continue
         src = apply(src, PATCHES.get(p, []), p)
         stdlib = apply(stdlib, STDLIB_PATCHES.get(p, []), p + "/stdlib")
     # compile_doom reads the stdlib itself: reproduce it with the patched text

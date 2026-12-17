@@ -69,9 +69,13 @@ def prefix_values(prog):
 
 
 def memory_words(ref, prog):
-    """[(aligned address, word)] whose current bytes differ from the prefix's."""
+    """[(aligned address, word)] whose current bytes differ from the prefix's, except the input
+    rows the stubs have already consumed ([BASE, BASE + CUR): Doom's own code never reads the
+    input section -- Ref asserts it -- and the stubs read only from BASE + CUR on)."""
     pv = prefix_values(prog)
     out = []
+    skip_lo = prog["base"]
+    skip_hi = prog["base"] + ref.mem.rw(prog.get("cur", D.CUR_ADDR))
     for k in sorted(ref.mem.pages):
         p = ref.mem.pages[k]
         mv = memoryview(p).cast("I")
@@ -79,6 +83,8 @@ def memory_words(ref, prog):
         lo, hi = C.IN_BASE, C.IN_BASE + len(prog["data"])
         for j, w in enumerate(mv):
             a = base + 4 * j
+            if skip_lo <= a and a + 4 <= skip_hi:
+                continue
             if lo - 4 < a < hi:
                 if any(p[4 * j + t] != pv(a + t) for t in range(4)):
                     out.append((a, w))

@@ -99,6 +99,8 @@ def main():
                 R["frames"].append(dict(frame=j, sha256=tool.frames[j], equals_committed=eq,
                                         detected_at_step=ref.steps))
                 print(json.dumps(R["frames"][-1]), flush=True)
+                if j < 3 or not eq:     # raw framebuffer bytes, for diffs between images
+                    (a.ckpt_dir / f"frame{j:02d}.bin").write_bytes(tool.last_frame_bytes)
                 if not eq:
                     raise SystemExit(f"frame {j} != committed")
                 if j in ck_frames:

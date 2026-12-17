@@ -112,7 +112,9 @@ class E1M1Tool(D.DoomTool):
             line = bytes(buf[:nl])
             self.scanned = nl + 1
             if len(line) >= 100000 and all(c in b"0123456789abcdef" for c in line[:64]):
-                sha = hashlib.sha256(decode_frame_line(line, self.planar)).hexdigest()
+                fb = decode_frame_line(line, self.planar)
+                self.last_frame_bytes = fb
+                sha = hashlib.sha256(fb).hexdigest()
                 self.frames.append(sha)
                 self.owed += self.script(len(self.frames))
                 if self.on_frame:
