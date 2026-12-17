@@ -186,7 +186,18 @@ LEMMAS = {
     "POW2": "torch.pow(2.0, k) == 2^k exactly for the integer k reached (CPU) [U-POW2 (proof_units)]",
     "BRIDGE": "definitional: F_MUL(a, 2^n) == F_SHL(a, n); F_AND/OR/XOR split over 16-bit halves "
               "[U-BRIDGE (proof_units, Z3 bit-vectors)]",
+    # --machine mixed (c4_min/mixed_precision/machine.py, DOOM_REALTIME_2 §C): the same three
+    # specifications as MUL32 / DIV32 / SHR32, for the mixed machine's fp64-island producers
+    "MIXMUL": "MixedFullISAVM._mul_halves(a,b) == halves((a*b) mod 2^32) [proof_mixed_units.py: "
+              "join/split exact in fp64, given MUL64]",
+    "MIXDIV": "MixedFullISAVM._divmod_halves(v,d) == halves(v//d), halves(v%d) for d>0; zeros for d==0 "
+              "[proof_mixed_units.py, given DIV64]",
+    "MIXSHR": "MixedFullISAVM._shr_halves(v,n) == halves(floor(signed(v)/2^n) mod 2^32), n in [0,31]; "
+              "sign-fill for n in [32,63] [proof_mixed_units.py, given SHIFT64]",
 }
+# the machine variants of DOOM_REALTIME_2: mx = llmvm-fp64 + macro instructions (c4_min/mx),
+# mixed = llmvm-fp32 limbs + fp64 islands (c4_min/mixed_precision)
+MX_PC_WRITERS = (2, 3, 4, 5, 42)
 
 
 # --------------------------------------------------------------------------- #
@@ -216,7 +227,8 @@ class Mem64Stub:
 
 def make_fp64_vm(pk, ctx, state, op, imm, in_range, halted):
     FW, VR, VF, isa = pk["fp64_whole"], pk["vm_runtime"], pk["vm_fullisa"], pk["isa"]
-    vm = FW.Fp64WholeFullISAVM.__new__(FW.Fp64WholeFullISAVM)
+    cls = pk.get("vm_cls", FW.Fp64WholeFullISAVM)
+    vm = cls.__new__(cls)
     vm.device, vm.B, vm.mask, vm.dtype = "cpu", 1, M32, st.FAKE.float64
     vm.PC, vm.SP = SymT(state["PC"], what="PC"), SymT(state["SP"], what="SP")
     vm.BP, vm.AX = SymT(state["BP"], what="BP"), SymT(state["AX"], what="AX")
@@ -328,7 +340,9 @@ def _split(ctx, e):
 
 def make_fp32_vm(pk, ctx, state, op, imm, in_range, halted):
     FL, isa = pk["fp32_limb"], pk["isa"]
-    vm = FL.Fp32LimbFullISAVM.__new__(FL.Fp32LimbFullISAVM)
+    cls = pk.get("vm_cls", FL.Fp32LimbFullISAVM)
+    vm = cls.__new__(cls)
+    mixed = cls is not FL.Fp32LimbFullISAVM
     vm.device, vm.B, vm.mask, vm.dtype = "cpu", 1, M32, st.FAKE.float32
     for r in ("PC", "SP", "BP", "AX"):
         setattr(vm, r + "hi", SymT(state[r + "hi"], what=r))
@@ -379,7 +393,7 @@ def make_fp32_vm(pk, ctx, state, op, imm, in_range, halted):
     pow_terms = []
 
     def mul_halves(ahi, alo, bhi, blo, m):
-        ctx.use("MUL32")
+        ctx.use("MIXMUL" if mixed else "MUL32")
         assert m == M32
         a, b = val32(ahi, alo, "mul-a"), val32(bhi, blo, "mul-b")
         # BRIDGE (U-BRIDGE): for every power-of-two term p == 2^n (n<32) / 0 (n>=32)
@@ -391,7 +405,7 @@ def make_fp32_vm(pk, ctx, state, op, imm, in_range, halted):
     vm._mul_halves = mul_halves
 
     def divmod_halves(vhi, vlo, dhi, dlo, m):
-        ctx.use("DIV32")
+        ctx.use("MIXDIV" if mixed else "DIV32")
         assert m == M32
         v, d = val32(vhi, vlo, "div-v"), val32(dhi, dlo, "div-d")
         q = z3.If(d == 0, 0, F_DIV(v, d) % W32)
@@ -412,7 +426,7 @@ def make_fp32_vm(pk, ctx, state, op, imm, in_range, halted):
     vm._pow_terms = pow_terms
 
     def shr_halves(vhi, vlo, n, m):
-        ctx.use("SHR32")
+        ctx.use("MIXSHR" if mixed else "SHR32")
         assert m == M32
         v, ne = val32(vhi, vlo, "shr-v"), n.int_expr()
         vs = z3.If(v >= (1 << 31), v - W32, v)
@@ -445,6 +459,64 @@ def load_packages():
     return p64, p32
 
 
+MX_NAMES = {42: "JSRP", 43: "LDL", 45: "LDLP", 62: "LEAP"}
+
+
+def op_name(machine, isa, op):
+    if machine == "mx" and op >= 40:
+        if 46 <= op <= 61:
+            return isa.NAMES.get(op - 32, "?") + "_I"
+        if 66 <= op <= 81:
+            return isa.NAMES.get(op - 52, "?") + "_L"
+        return MX_NAMES.get(op, f"op{op}")
+    return isa.NAMES.get(op, f"op{op}")
+
+
+def mx_mutant(cls, which):
+    """negative controls for the mx proof: seeded defects that the proof must REFUTE"""
+    class Mut(cls):
+        def _step_candidates(self, op_f, imm_f):
+            nPC, nSP, nBP, nAX, wADDR, wVAL, wACT = super()._step_candidates(op_f, imm_f)
+            z = wACT[0] * 0.0
+            if which == "opi-no-shadow":          # OPI ADD without the shadow push
+                wACT[46 + 25 - 14] = z
+            elif which == "ldl-no-scale":         # LDL reads BP + imm instead of BP + 4 imm
+                nAX[43] = self.mem.read(self.BP + imm_f)
+            elif which == "pop-ignores-imm":      # ADD pops 4 bytes whatever its imm
+                nSP[25] = self.SP + 4.0
+            elif which == "jsrp-ret-pc":          # JSRP stores PC instead of PC + 1
+                wVAL[42] = self.PC
+            return nPC, nSP, nBP, nAX, wADDR, wVAL, wACT
+    Mut.__name__ = f"MxMutant_{which}"
+    return Mut
+
+
+def load_variant(name, p64, p32):
+    """the DOOM_REALTIME_2 opt-in machines: the package modules plus the variant class (and,
+    for mx, the mx reference interpreter c4_min/mx/abi_mx.py in place of the package abi)"""
+    import importlib
+    root = os.path.abspath(os.path.join(HERE, "..", ".."))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    if name == "mx":
+        m = importlib.import_module("c4_min.mx.machine")
+        a = importlib.import_module("c4_min.mx.abi_mx")
+        pk = dict(p64)
+        cls = m.MxFp64VM
+        if os.environ.get("PROOF_MX_MUTANT"):
+            cls = mx_mutant(cls, os.environ["PROOF_MX_MUTANT"])
+        pk.update(vm_cls=cls, abi=a, extra_mods=(m,),
+                  what="c4_min/mx/machine.py MxFp64VM + c4_min/mx/abi_mx.py (generated from the package abi)")
+        # the I/O marshaller (CompilerABINeuralIO) stays the package's
+        pk["abi_pkg"] = p64["abi"]
+        return pk
+    m = importlib.import_module("c4_min.mixed_precision.machine")
+    pk = dict(p32)
+    pk.update(vm_cls=m.MixedFullISAVM, extra_mods=(m,),
+              what="c4_min/mixed_precision/machine.py MixedFullISAVM (fp32 limbs + fp64 islands)")
+    return pk
+
+
 # --------------------------------------------------------------------------- #
 # one (machine, opcode, control) case
 # --------------------------------------------------------------------------- #
@@ -459,7 +531,8 @@ FP64_INV = os.environ.get("C4_FP64_INV", "bounded")
 
 def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
     isa = pk["isa"]
-    ctx = st.Ctx(53 if machine == "fp64" else 24, f"{machine}/{op}")
+    fp64like = machine in ("fp64", "mx")
+    ctx = st.Ctx(53 if fp64like else 24, f"{machine}/{op}")
     st.set_ctx(ctx)
     M = z3.Array("M", z3.IntSort(), z3.IntSort())
     IMMRAW = z3.Int("IMMRAW")
@@ -467,15 +540,15 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
     ctx.assume(IMM >= 0, IMM < W32, IMMRAW >= -(1 << 31), IMMRAW < W32)
     k = ctx.fresh("k")
     ctx.assume(IMMRAW == IMM + W32 * k)                       # IMM == IMMRAW mod 2^32
-    if op in PC_WRITERS_FROM_IMM:
+    if op in (MX_PC_WRITERS if machine == "mx" else PC_WRITERS_FROM_IMM):
         ctx.assume(IMMRAW >= 0)                               # well-formed branch target
     if argc is not None:
         ctx.assume(IMMRAW == argc)
-    res = {"machine": machine, "op": int(op), "name": isa.NAMES.get(op, f"op{op}"),
+    res = {"machine": machine, "op": int(op), "name": op_name(machine, isa, op),
            "in_range": in_range, "halted": halted}
     t0 = time.time()
 
-    if machine == "fp64":
+    if fp64like:
         PC, SP, BP, AX = z3.Ints("PC SP BP AX")
         if FP64_INV == "wrapped":
             ctx.assume(AX >= 0, AX < W32, SP >= 0, SP < W32, BP >= 0, BP < W32)
@@ -488,7 +561,7 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
             ctx.assume(PC >= 0, PC < W32)                     # invariant inv_pc
         state = {"PC": PC, "SP": SP, "BP": BP, "AX": AX, "M": M}
         ref_state = {"PC": PC, "SP": SP % W32, "BP": BP % W32, "AX": AX, "M": M}
-        mods = (pk["vm_runtime"], pk["vm_fullisa"], pk["fp64_whole"])
+        mods = (pk["vm_runtime"], pk["vm_fullisa"], pk["fp64_whole"]) + tuple(pk.get("extra_mods", ()))
         pre = {"pc": PC, "sp": SP, "bp": BP, "ax": AX}
     else:
         names = [r + h for r in ("PC", "SP", "BP", "AX") for h in ("hi", "lo")]
@@ -500,20 +573,20 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
             ctx.assume(val("PC") <= W32 - 2)
         state = dict(syms, M=M)
         ref_state = {"PC": val("PC"), "SP": val("SP"), "BP": val("BP"), "AX": val("AX"), "M": M}
-        mods = (pk["fp32_limb"], pk["limbs"], pk["vm_fullisa"])
+        mods = (pk["fp32_limb"], pk["limbs"], pk["vm_fullisa"]) + tuple(pk.get("extra_mods", ()))
         pre = {"pc": val("PC"), "sp": val("SP"), "bp": val("BP"), "ax": val("AX")}
 
     # ---- run the SHIPPED step on the symbolic state ----
     # (path-explored: the only data-dependent Python branch on the machine side is
     #  the I/O marshaller's ``0 < a < 2**24`` string test; every other op has ONE path)
     alive = in_range and not halted
-    mk = make_fp64_vm if machine == "fp64" else make_fp32_vm
-    mout = machine_out_fp64 if machine == "fp64" else machine_out_fp32
+    mk = make_fp64_vm if fp64like else make_fp32_vm
+    mout = machine_out_fp64 if fp64like else machine_out_fp32
 
     def machine_once():
         vm = mk(pk, ctx, state, op, IMM, in_range, halted)
         io_calls = []
-        extra = io_patches(pk, ctx, vm, machine, io_calls, pre) if op in IO_OPS else {}
+        extra = io_patches(pk, ctx, vm, "fp64" if fp64like else "fp32", io_calls, pre) if op in IO_OPS else {}
         with st.patched(*mods, extra=extra):
             vm.step()
         o = mout(vm)
@@ -580,7 +653,7 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
             t = f"m{mi}p{i}:"
             chk(t + "pc", out["pc"] == r["pc"])
             chk(t + "ax", out["ax"] == r["ax"])
-            if machine == "fp64" and FP64_INV == "wrapped":
+            if fp64like and FP64_INV == "wrapped":
                 chk(t + "sp", out["sp"] == r["sp"])            # equal, not just congruent
                 chk(t + "bp", out["bp"] == r["bp"])
             else:
@@ -600,10 +673,10 @@ def prove_case(machine, pk, body_code, op, in_range, halted, argc=None):
         chk(f"m{mi}:inv_ax", z3.And(out["ax"] >= 0, out["ax"] < W32))
         chk(f"m{mi}:inv_pc", z3.And(out["pc"] >= 0, out["pc"] < W32))
         chk(f"m{mi}:inv_write_val_u32", z3.Implies(wact.e, z3.And(wraw >= 0, wraw < W32)))
-        if machine == "fp64" and FP64_INV == "wrapped":
+        if fp64like and FP64_INV == "wrapped":
             chk(f"m{mi}:inv_sp_bp_u32", z3.And(out["sp"] >= 0, out["sp"] < W32,
                                                out["bp"] >= 0, out["bp"] < W32))
-        elif machine == "fp64":
+        elif fp64like:
             mx = lambda e: z3.If(e >= 0, e, -e)                         # noqa: E731
             pre_m = z3.If(mx(pre["sp"]) >= mx(pre["bp"]), mx(pre["sp"]), mx(pre["bp"]))
             chk(f"m{mi}:inv_sp_growth", z3.And(mx(out["sp"]) <= pre_m + SP_GROWTH_64,
@@ -684,7 +757,7 @@ def _mk_nfs(ctx, calls, nargs_holder):
 def io_patches(pk, ctx, vm, machine, calls, pre):
     """Machine side: install the compiler-ABI I/O object exactly as api.py does
     (``_install_compiler_abi`` + ``io._cur_sp = int(SP)``), with recorders."""
-    abi = pk["abi"]
+    abi = pk.get("abi_pkg", pk["abi"])
     nargs = [0]
     NFS, runner = _mk_nfs(ctx, calls, nargs)
     io = abi.CompilerABINeuralIO.__new__(abi.CompilerABINeuralIO)
@@ -839,7 +912,7 @@ def selftest(p64, p32):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--machine", default="both", choices=["fp64", "fp32", "both"])
+    ap.add_argument("--machine", default="both", choices=["fp64", "fp32", "both", "mx", "mixed"])
     ap.add_argument("--ops", default="")
     ap.add_argument("--json", default=os.path.join(HERE, "results", "proof_step.json"))
     ap.add_argument("--max-argc", type=int, default=5)
@@ -862,13 +935,20 @@ def main():
            "z3": z3.get_version_string()}
     allok = True
     T0 = time.time()
-    for machine, pk in (("fp64", p64), ("fp32", p32)):
+    variants = [("fp64", p64), ("fp32", p32)]
+    if args.machine in ("mx", "mixed"):
+        variants = [(args.machine, load_variant(args.machine, p64, p32))]
+        out["packages"][args.machine] = variants[0][1]["what"]
+    for machine, pk in variants:
         if args.machine not in (machine, "both"):
             continue
         isa = pk["isa"]
         body_code, cond_src = build_ref_body(pk["abi"])
         out.setdefault("ref_loop_condition", cond_src)
-        ops = [int(o) for o in args.ops.split(",")] if args.ops else list(range(40))
+        default_ops = list(range(40))
+        if machine == "mx":
+            default_ops += [42, 43, 45, 62] + list(range(46, 62)) + list(range(66, 82))
+        ops = [int(o) for o in args.ops.split(",")] if args.ops else default_ops
         for op in ops:
             if op in LIB_INTRINSIC_OPS:
                 continue                       # outside the theorem: see doc section "Out of domain"
@@ -886,7 +966,7 @@ def main():
                         r = prove_case(machine, pk, body_code, op, in_range, halted, argc)
                     except Exception as e:          # report, never hide
                         import traceback
-                        r = {"machine": machine, "op": op, "name": isa.NAMES.get(op, str(op)),
+                        r = {"machine": machine, "op": op, "name": op_name(machine, isa, op),
                              "in_range": in_range, "halted": halted, "ok": False,
                              "error": f"{type(e).__name__}: {e}",
                              "trace": traceback.format_exc()[-1500:]}
