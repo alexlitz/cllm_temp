@@ -546,7 +546,7 @@ and print_chars are also exact on both. On v5i the whole print set is exact (§1
 | C stdin set including `interactive` (2 requests answered mid-run) | **6/6**, stdout == reference == gcc |
 | argv | 1/1 |
 | C print set (hello, print_ints, print_chars, print_loop_sum, print_widths, print_strings) | **6/6**, stdout == reference == gcc (print_widths 249,096 tokens; `~/c4_runs/v5_unbounded/gates/v5i/io_print.json`) |
-| self-host L1 one-liner with the source in 2 stdin blocks (1 READ request mid-compile) | __TWO__ |
+| self-host L1 one-liner with the source in 2 stdin blocks (1 READ request mid-compile) | **exact**: 935,796 tokens / 26,737 steps, 1 request answered mid-run, stdout == reference, listing == host compiler (5 words, data equal); max 17,560 cached rows. Run on 2026-12-17 with checkpoints (killed three times by machine crashes, resumed at token 429,731; the resumed segment ran at 808 tok/s after the runner speed fix of §12.5). `~/c4_runs/v5c_input/gates/selfhost_l1_oneliner_2blocks_v5i.json` |
 
 **Proven (§12.2).** `05b-v5iio-l0g0-veto` PROVEN: the veto is the only difference from v5h, and no far
 BOS/input row can win a role head of L0 g0 at any distance or position < 2^24.
@@ -677,7 +677,7 @@ This is the v1–v4 compaction re-prefill (frame selection, already accepted hos
 **Cost (measured inputs, derived total).**
 
 * About 35 tokens per live non-zero word (70 without E1) per re-origin, plus 8 per resident instruction.
-* Doom's live set: see the measured counts in §12.6 (reference memory at the first WAD open).
+* Doom's live set, measured on the reference at step 800,000 (just past the first WAD open at step 728,686): 143,038 bytes written, of which 78,068 non-zero, in 29,222 non-zero words. One re-origin then costs ~1.02M tokens (29,222 × 35; ~2.05M without E1) plus ≤ 524k for the resident code, against ~16M positions per epoch: about 10–16% overhead (*derived*).
 * The total is derived, not measured. No weight change is needed.
 * Not built: the dependency audit (E1) and the re-origin driver. Both are bounded work. The driver is the
   existing `autonomous_longrun.select_frames` with a selection rule of "latest writer of every live word".
