@@ -313,7 +313,62 @@ inline zero products. The fp32 program before the v2 changes needed 1.63M steps 
 |---|---|---|---|---|---|---|---|---|
 | fp64 on fp64, imm2 | v1 e48331ea9 | 3,163,212,396 | 90,377,497 | **71 / 71** | 2,120 s | 1.49M | 25.7M | 17.2 |
 | fp64 on fp64, addsi | v1 e48331ea9 | 8,889,897,276 | 253,997,065 | **246 / 246** | 4,216 s | 2.11M | 26.3M | 12.5 |
+| fp32u on fp32u, imm2 | v3 3959916f1 | 3,626,336,771 | 103,609,622 | **71 / 71** | 2,208 s | 1.64M | 29.5M | 18.0 |
+| fp32u on fp32u, addsi | v3 3959916f1 | 10,764,047,946 | 307,544,227 | **246 / 246** | 4,042 s | 2.66M | 31.8M | 12.0 |
+| fp64 on fp64 (**bounded** build), cnt5 | v1 e48331ea9 | **REFUTED**: 17,180,474,436 equal, then token 17,180,474,436 (step 490,870,698, offset 6) got 0, expected 104 | — | 562 / 771 before the stop | 4,481 s | 3.83M | — | — |
+| fp64u on fp64u (unbounded build), cnt5 | 0b22cf01f | queued after fp32u cnt5 | | | | | | |
+| fp32u on fp32u, cnt5 | v3 3959916f1 | running | | | | | | |
 
 `results/s4_*.json`; stream sha256 chain in each file. GPU: one RTX A5000 (cuda:1), shared with
 another process during the runs. Peak GPU memory 5.6 GiB; ~56K live cache rows after the window
 prune.
+
+
+### 5.2 The fp64 cnt5 failure: the bounded fp64 build's memory-read horizon (2^34 rows)
+
+*[draft — AI-written, pending review]* The REFUTED record is kept: `results/s4_fp64_cnt5.json`,
+log `~/c4_runs/l5b/s4_fp64_cnt5.log`.
+
+**What failed.** The failing outer step 490,870,698 is an `LI` of address 0x21000. That is the
+program's cell `G[0]` (the step-lane index), written **once**, at outer step 26 in `net_init`, and
+then only read. This was found with the reference VM, `refvm` with a last-write probe.
+* The previous read of that word was at step 490,472,216. That is 17,166,526,650 rows after the
+  write, which is below 2^34, and it was exact.
+* The failing read is 35 × (490,870,698 − 26) = 17,180,473,520 rows after the write. That is
+  2^34 + 604,336, the first read of that word past 2^34.
+
+The network returned 0 for the word, giving AX byte 1 = 0 instead of 104.
+
+**Mechanism (the network, not the evaluator).**
+* A memory head's hit logit is T/2 − ρ·d, with T = 2^40 and ρ = 32. The miss is the softmax1
+  sink, logit 0.
+* The hit is exact (weight exactly 1) while T/2 − ρd ≥ U = 747.7, i.e.
+  **d ≤ 2^34 − 24 = 17,179,869,160 rows**. This is the "memory latest-wins horizon" that
+  `check_heads.py` (`mpframes-fp64-heads`) states, and MINPARAM_35BYTE_FRAMES §1's
+  "1.7·10^10 rows".
+* At d = 2^34 the hit weight is ½. Beyond 2^34 + 23 the read is exactly 0 (a miss).
+* So a word that is not rewritten for more than 2^34 − 24 rows is lost. The L5b program keeps
+  its weight tables and cells as such words.
+
+**CPU reproduction** (`horizon_check.py`, `results/horizon_fp64_bounded.json`). This uses the
+shipped CPU evaluator, `core.Runner` fast. On the addsi target, the stored word's cache row was
+aged by D after the SI frame; the LI then reads at distance D + 35.
+* D + 35 ≤ 2^34 − 25: exact.
+* D + 35 = 2^34: **got 21 = 42/2**. This is exactly the predicted weight ½.
+* D + 35 ≥ 2^34 + 35: got 0. This is the same signature as the GPU run: offset 6, got 0.
+
+So the GPU evaluator's index arithmetic is not the cause. Distances are exact int64 before the
+float64 conversion, and the CPU evaluator fails at the same distance.
+
+On the fp64 **unbounded** build (memory heads capped at d ≤ 2^33, so ρ·dcap = 2^38 < T/2), the
+same check is exact at every age up to 2^35 (`results/horizon_fp64_unbounded.json`).
+
+**Consequence.** On the bounded fp64 frame build, any program that reads a word last written
+more than 17,179,869,160 rows earlier gets a wrong value. For this program that is any run past
+~1.7·10^10 outer tokens, which includes cnt5 (22.7G tokens). imm2 (3.2G) and addsi (8.9G) are
+inside the horizon, so their PASS stands.
+
+The cnt5 rerun uses the fp64 unbounded build (fingerprint `a0edd29c`). Its program,
+0b22cf01f, is the v3 interpreter; the memory caps of 2^33 cannot bind inside the program's int
+arithmetic and are stored as "no cap". Its S3 passes: imm2 and cnt5 on the reference VM, emulated
+stream == real, 733,066 / 756,636 outer steps per inner token. Its native S0/S2 gate is running.

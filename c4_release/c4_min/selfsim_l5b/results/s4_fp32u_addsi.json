@@ -1,0 +1,72 @@
+{
+ "kind": "fp32u",
+ "target": "addsi",
+ "target_program": [
+  [
+   "IMM",
+   300
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   42
+  ],
+  [
+   "SI",
+   0
+  ],
+  [
+   "IMM",
+   300
+  ],
+  [
+   "LI",
+   0
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "fingerprint": "514959f5e59d3a27e93cff454d65648aed317179ed250b9b2fb9d77a1b094a5e",
+ "evaluator": "gpu_frames2.GpuFrameRunner2 (+ window prune)",
+ "dev": "cuda:1",
+ "gpu_name": "NVIDIA RTX A5000",
+ "check": true,
+ "outer_instructions": 62106,
+ "outer_prompt_tokens": 496885,
+ "source_sha256": "709c938a56b71c9bcb1d728f95fb044dd7f97ece248ef11a99335ea08d7dc644",
+ "refvm_check": {
+  "steps": 200000,
+  "equal": true
+ },
+ "outer_emitted": 10764047946,
+ "outer_steps": 307544227,
+ "outer_exact": true,
+ "first_bad": null,
+ "halted": true,
+ "stream_sha256_chain": "80f932c1fcb9b3cec954bf3b1c1d7a71d5371810477fcfa93447a054c953607b",
+ "inner_expected": 246,
+ "inner_found": 246,
+ "inner_equal": true,
+ "inner_prompt_tokens": 93,
+ "inner_forwards": 338,
+ "seconds": 4041.8,
+ "tok_per_s": 2663185,
+ "resumed": null,
+ "chunk": 1050000,
+ "rounds": 10252,
+ "gpu_s": 3265.4,
+ "ref_s": 327.7,
+ "host_s": 299.0,
+ "cache_rows": 83005,
+ "pruned": 0,
+ "mst_frames": 93559578,
+ "peak_gpu_gib": 5.92,
+ "outer_tokens_per_inner_token": 31846296,
+ "seconds_per_inner_token": 11.96,
+ "pass": true
+}
