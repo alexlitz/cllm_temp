@@ -64,7 +64,7 @@ and this package.
 |---|---|---|
 | corpus sample 88 | runtime package | 88/88 |
 | self-host L1 (C0 compiles one-liner / if-else / loop; listing == host; program runs) | runtime package, windowed sound verifier (`levels.py l1 --machine fp32`, `LLMVM_RUNTIME=mixed`; lane class recorded `MixedFullISAVM`) | **3/3 PROVEN (TEST)**: one-liner 17,744 / if-else 65,216 / loop 74,602 accepted steps; code and data == host; exits 42 / 10 / 45 (`analysis/selfhost_levels/results/fp32_l1_mixed.json`) |
-| Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | queued `rmixed-doom-boot-halt` |
+| Doom title boot→HALT | runtime package, fixed sound verifier (`runtime_doom.py boot`) | **PROVEN (TEST)** `rmixed-doom-boot-halt`: 97,552,051 steps, HALT verified, stdout `f2a03561`, title line `2e883404` == recorded; 4,019 s, 3 workers |
 | Doom E1M1 12 frames | runtime package, fixed sound verifier (`runtime_doom.py e1m1`) | queued `rmixed-e1m1-12frames` |
 | port battery (Rust / CUDA ports of the step) | **PORT** | 0 / 200,000 mismatches, bit-identical Rust == CUDA |
 | E1M1 12 frames | **PORT verifier** (doom_realtime, not the network, not the package) | 12/12 == committed |
@@ -87,12 +87,35 @@ magnitudes. Their results are split back to halves (`split_id`, `split_q`: floor
 dtype float64, fp64 head constants (HEADS64, unbounded caps as fp64), round constant 1.5·2^52.
 Registered as an opt-in kind in every runner, gate and proof (`--kind mixed`).
 
+### 5.0 Defect found and fixed (2026-12-18)
+
+`fmixed-stepcore-z3-allfp64` and `-plan` were REFUTED on DIV and MOD (sign case a ≥ 0, b < 0;
+e.g. a = 0, b = −1). The network itself was run on the counterexample operands and their
+neighbours (`doom_corpus_gate --what negdiv`: 13 dividends × 9 negative divisors + 20 random,
+DIV and MOD): build `ec3f93d1` **103/272** against the signed reference. That makes this a
+**network defect**, not a gap in the checker: `mixed.py` used a local `M32 = 2^32 − 1` in the
+magnitude cells |x| = x + s·(2^32 − 2x) and in the sign restore, where `fp64.M32 = 2^32`. With
+the constant fixed, the build is `1b63ba67`: negdiv **272/272**, and DIV + MOD are **PROVEN**
+locally under the dtype plan. The REFUTED records stand.
+
+A second defect, this time in the gate tooling: `batch_u_check.get` (used by
+`doom_corpus_gate`, `batch_u_check` and `onnx_export`) built **fp32** for any kind other than fp64.
+So `fmixed-battery`, `-c1096-*`, `-c88-row*`, `-batchu-*` and `-onnx-*` (all PROVEN) ran fp32 F
+`8b5d4fe1`; their output files record that fingerprint. They are **not** evidence for mixed F.
+`get()` and `check_moe.build` now dispatch mixed explicitly. Everything is resubmitted as `-r2` on
+`1b63ba67` (frozen worktree `llmvm-mixed-frozen-15049e0ec`), plus `fmixed-negdiv`.
+
+`fmixed-io-gate` was KILLED_MEMORY twice (6 and 8 GB): `--residuals` stored every residual row of
+both runs. It now compares the evict and no-evict runners in lock step per chunk and releases the
+compared rows. Local run on `1b63ba67`: 1/1 exact, 385,860 rows equal, peak RSS 558 MiB.
+Resubmitted as `fmixed-io-gate-r3`.
+
 ### 5.1 Size and depth (Doom variant: io=tool, signed, unbounded, fetch24, ext_io; measured)
 
 | build | fingerprint | sublayers | heads | FFN cells | lanes | weights unrolled / stored |
 |---|---|---|---|---|---|---|
 | fp64 F | `cc937c27` | 44 | 56 | 766 | 659 | 6,303 / 3,192 |
-| **mixed F** | `ec3f93d1` | **44** | 56 | 1,245 | 1,076 | 9,584 / 3,048 |
+| **mixed F** | `1b63ba67` (was `ec3f93d1`, §5.0) | **44** | 56 | 1,245 | 1,076 | 9,584 / 3,048 |
 | fp32 F | `8b5d4fe1` | 222 | 56 | 1,455 | 1,261 | 10,782 / 3,048 |
 
 Depth equals fp64 F: the 32 restoring rounds that make fp32 F 222 sublayers deep are gone.
@@ -130,22 +153,17 @@ certificate yet — they would need the same check on their own slice, or stay f
 Not done: an evaluator that actually runs the fp32 cells in float32. Every measured run below
 evaluates the whole network in fp64; the plan is a proven-exact *option*, not what ran.
 
-### 5.3 Gates and proofs (Doom variant `ec3f93d1` unless noted)
+### 5.3 Gates and proofs (Doom variant `1b63ba67` unless noted)
 
 | item | form | result |
 |---|---|---|
-| corpus88, dense `Runner` + fast path, base build | network | **88/88 pass, fast == dense on every program** (`analysis/llmvm_mixed/c88_both.json`) |
-| step core, Z3 (`check_alu --kind mixed`), smoke | proof | ADD, MUL, DIV, MOD, SHL, SHR, LT, AND **PROVEN** locally (base build; DIV needed the linear fact q ≤ a, added in mixed mode) |
-| heads (`check_heads --doom`) | proof | **PROVEN** locally: all 56 heads select exactly one row (U = 747.7); queue `fmixed-heads` |
-| unbounded U1–U5 (`check_unbounded --doom`) | proof | **PROVEN** locally; queue `fmixed-unbounded-check` |
-| step core, all opcodes + I/O + Doom ext + negative controls | proof | queued `fmixed-stepcore-z3-plan`, `-allfp64` |
-| embed / unembed exhaustive | proof | queued `fmixed-embed-unembed-exh` |
-| corpus 1,096 (eviction, drafts honest + flip97) | network | queued `fmixed-c1096-{0..3}of4` |
-| battery | network | queued `fmixed-battery` |
-| I/O sets (tool: asm + tool + argv) / Doom-ABI I/O program | network | queued `fmixed-iosets-tool`, `fmixed-io-gate` |
-| corpus88 from late rows 16,773,216 / 2,147,483,653 / 1,099,511,627,783 | network | queued `fmixed-c88-row{16773216,2147483653,1099511627783}` |
-| BatchRunner == Runner (corpus88) | network | queued `fmixed-batchu-c88-{0..3}of4` |
-| ONNX export (all-double graph), corpus 1,096 ≤ 3,000 tokens | network | queued `fmixed-onnx-c1096-{0..3}of4` |
+| corpus88, dense `Runner` + fast path, base build `040c1f34` (unsigned; unaffected by §5.0) | network | **88/88 pass, fast == dense on every program** (`analysis/llmvm_mixed/c88_both.json`) |
+| negative-divisor battery (`negdiv`) | network | `ec3f93d1` 103/272; **`1b63ba67` 272/272** (local); queue `fmixed-negdiv` |
+| step core DIV, MOD (`check_alu --kind mixed --doom`, dtype plan) | proof | **PROVEN** locally on `1b63ba67` |
+| step core, all opcodes + I/O + Doom ext + negative controls | proof | r1 on `ec3f93d1`: every opcode except DIV/MOD proven, DIV/MOD **REFUTED** (§5.0); r2 queued `fmixed-stepcore-z3-{plan,allfp64}-r2` |
+| heads, unbounded U1–U5, embed/unembed exhaustive | proof | r1 PROVEN on `ec3f93d1` (cells unaffected by the constant); r2 queued on `1b63ba67` |
+| corpus 1,096, battery, late-row corpus88, BatchRunner == Runner, ONNX | network | r1 ran fp32 F by mistake (§5.0), so it does not count; r2 queued |
+| I/O sets (tool) / Doom-ABI I/O program with residuals | network | io-gate **1/1 + residuals equal** locally on `1b63ba67`; r2 / r3 queued |
 
 ### 5.4 GPU frame evaluator (measured, `analysis/llmvm_mixed/gpu_tokps.py`, `gpu/*.json`)
 
@@ -157,7 +175,7 @@ utilisation from others at the start), so the spread is contention, not the buil
 | build | sublayers | tok/s per chunk | peak GPU memory |
 |---|---|---|---|
 | fp64 F `cc937c27` | 44 | 1.42M, 1.52M, 1.60M, 1.32M | 5.0 GiB |
-| mixed F `ec3f93d1` (run 1 / run 2) | 44 | 1.09M, 1.23M, 1.57M, 1.25M / 0.89M, 1.28M, 1.33M, 1.44M | 7.2 GiB |
+| mixed F `ec3f93d1` (pre-fix build; same cells and shape as `1b63ba67`; run 1 / run 2) | 44 | 1.09M, 1.23M, 1.57M, 1.25M / 0.89M, 1.28M, 1.33M, 1.44M | 7.2 GiB |
 | fp32 F `8b5d4fe1` | 222 | 1.02M, 1.08M, 1.24M, 1.41M | 4.8 GiB |
 
 On this contended GPU the three are within the noise of each other; mixed F has fp64 F's depth
@@ -167,10 +185,11 @@ but ~1.6× its lanes and FFN cells.
 
 New column pair for the variant, kept apart from llmvm-fp64:
 - "mixed R" (runtime package): corpus sample 88/88; step PROVEN (rt2-mixed-step-z3-s0..3,
-  rt2-mixed-units, mixed-pkg-units); self-host L1 3/3; Doom title and E1M1 on the runtime:
-  pending `rmixed-*`; Doom realtime numbers are PORT only.
-- "mixed F" (frame network `ec3f93d1`, 44 sublayers vs fp64 F 44 / fp32 F 222): corpus88 88/88
-  dense == fast; heads + unbounded PROVEN (local); step core smoke PROVEN; the 1,096 / battery /
-  I/O / late-row / batch / ONNX gates and the full step proof pending on the queue. "Verified by
-  the network" only for this column. dtype plan: fp64 residual + attention, 864/1,245 FFN cells
-  fp32-provable (3/22 whole FFN sublayers).
+  rt2-mixed-units, mixed-pkg-units); self-host L1 3/3; Doom title boot→HALT PROVEN on the runtime; E1M1
+  pending `rmixed-e1m1-12frames`; Doom realtime numbers are PORT only.
+- "mixed F" (frame network `1b63ba67`, 44 sublayers vs fp64 F 44 / fp32 F 222): corpus88 88/88
+  dense == fast (base build); negative-divisor battery 272/272; DIV/MOD PROVEN (local). The full
+  step proof and the 1,096 / battery / I/O / late-row / batch / ONNX gates are pending as `-r2`
+  (r1: DIV/MOD defect in `ec3f93d1`; gate jobs ran fp32 by mistake, §5.0). "Verified by the
+  network" applies only to this column. dtype plan: fp64 residual + attention; 864 of 1,245
+  FFN cells fp32-provable (3 of 22 whole FFN sublayers).

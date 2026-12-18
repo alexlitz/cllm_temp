@@ -137,7 +137,7 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
     # ----------------------------------------- fp64 islands: MUL and DIV/MOD (fp64.py cells) --
     A = word_of_bytes(c, [f"GSTK_b{j}" for j in range(4)], "W_STK")
     B = word_of_bytes(c, [f"GAX_b{j}" for j in range(4)], "W_AX")
-    M32 = 4294967295.0
+    M32 = float(2 ** 32)          # = fp64.M32 (|x| = x + s(2^32 - 2x)); was 2^32 - 1: defect in ec3f93d1
     al = [("GSTK_b0", 1.0), ("GSTK_b1", 256.0)]; ah = [("GSTK_b2", 1.0), ("GSTK_b3", 256.0)]
     bl = [("GAX_b0", 1.0), ("GAX_b1", 256.0)]; bh = [("GAX_b2", 1.0), ("GAX_b3", 256.0)]
     c.prod(al, 0, bl, 0, [("P_LL", 1.0)], role="mul_half", step=st)
