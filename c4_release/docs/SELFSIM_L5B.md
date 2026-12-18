@@ -27,7 +27,7 @@ In every self-run the inner (simulated) network and the outer machine are the sa
 | S0 named forward (hardware floats) == shipped evaluator, tokens, full corpus | **PASS** 1096/1096, 2,819,436 tokens | **PASS** 1096/1096 (fp32u and fp32 base) |
 | S2 forward in c4 C, soft == named, every sublayer residual of every row, full corpus | **PASS** 1096/1096 (the exact S4 program, e48331ea9) | **PASS** 1096/1096 (the exact S4 program, v3 3959916f1); fp32 base v2 also 1096/1096 |
 | S3 c4 program on the reference VM, emulated stream == real stream | **PASS** imm2, pshli, addsi, cnt5 | **PASS** imm2, pshli, addsi, cnt5 |
-| S4 the network on itself (GPU, every outer token checked) | **PASS imm2**: 3,163,212,396 outer tokens exact, inner 71/71 == real; addsi, cnt5 §5 | §5 |
+| S4 the network on itself (GPU, every outer token checked) | **PASS imm2** (3.16G outer tokens, inner 71/71) and **addsi** (8.89G, inner 246/246); cnt5 §5 | §5 |
 
 ## 1. Soft-float library (shared; also used by the C4-C ONNX runtime work)
 
@@ -312,6 +312,7 @@ inline zero products. The fp32 program before the v2 changes needed 1.63M steps 
 | run | program | outer tokens (all == reference) | outer steps | inner tokens == real stream | wall | outer tok/s | outer tokens / inner token | s / inner token |
 |---|---|---|---|---|---|---|---|---|
 | fp64 on fp64, imm2 | v1 e48331ea9 | 3,163,212,396 | 90,377,497 | **71 / 71** | 2,120 s | 1.49M | 25.7M | 17.2 |
+| fp64 on fp64, addsi | v1 e48331ea9 | 8,889,897,276 | 253,997,065 | **246 / 246** | 4,216 s | 2.11M | 26.3M | 12.5 |
 
 `results/s4_*.json`; stream sha256 chain in each file. GPU: one RTX A5000 (cuda:1), shared with
 another process during the runs. Peak GPU memory 5.6 GiB; ~56K live cache rows after the window
