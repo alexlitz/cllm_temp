@@ -34,6 +34,7 @@ shared with another long run (L5b self-emulation) during every run below.
 | lean faithful image (out + mem + loop, compact translation; no `fix0`) | 26/26 scripted == faithful reference; walk_7 and combat_7 **1,100/1,100** each == refvm on the faithful image; **7.85M steps ≈ 275M tokens per frame** (scripted mean); through the network (fp64, GPU): **frames 1–10: 10/10 == native**, 2,726,804,885 tokens exact, **0.0131 verified fps** |
 | keyboard read through the network | the fd-0 read delivering `00 ae ff 00` (RIGHT down, script batch 8) crossed on both images; the next frame == native (§5) |
 | faithful E1M1 through the network, **fp32 `8b5d4fe1`** (GPU, seeded once at frame 0; 2026-12-18, §3.5) | **frames 1–25: 25/25 == native**; 13,148,811,305 tokens exact; stream hash `8c883187…` == the fp64 run's; 102.8–133.6 s per frame; **0.0092 verified fps** |
+| faithful image, **walk_7 key trace**, through the network, **fp32 `8b5d4fe1`** (§3.5) | **frames 1–80: 80/80 == refvm** (== native linuxdoom on these frames: the first UB-only walk_7 frame is 1,049); 41,712,875,400 tokens exact; **0.0081 verified fps** |
 | lean image through the network, **fp32 `8b5d4fe1`** (§3.5) | **frames 1–10: 10/10 == native**; 2,726,804,885 tokens exact; stream hash `05749b3d…` == the fp64 lean run's; **0.0125 verified fps** |
 
 ## 1. Native frame reference (`frref.c`, `frref.py`)
@@ -183,6 +184,25 @@ Both runs cross the frame-8 keyboard read (§5). The fp32 and fp64 streams are h
 the same reference stream; the fps differences between the two builds here reflect the shared machine at the time
 (the lean run's per-frame time fell from ~91 s to 54 s mid-run), not a measured property of the build.
 
+**Longer run: the walk_7 key trace.** The script reference has native hashes for frames 0–25 only, so the remaining
+GPU budget went to a trace with a longer reference: the fidelity agent's walk_7 key log (movement keys), frame-0
+checkpoint made with `e1m1_faithful ref --frames 81 --keys walk_7 --want refvm_faithful_walk_7.json --ckpt-frames 0`
+(frames 0–80 == refvm, 20 s), then `gpu --kind fp32 --keys walk_7 --want …/traces/refvm_faithful_walk_7.json
+--frames 80` (`~/c4_runs/wave8_fp32frames/run_walk7.sh`; result `e1m1_walk7_fp32_gpu.json` + `_log.jsonl`):
+
+| | faithful `b0737433`, walk_7, fp32 `8b5d4fe1` |
+|---|---|
+| tokens verified after the seed, every one == reference | **41,712,875,400** (1,191,796,440 steps), no mismatch |
+| frames == refvm on the faithful image | **1–80: 80/80**. refvm == native linuxdoom on all of them (`classify_walk_7.json`: the 52 UB-only walk_7 frames start at frame 1,049) |
+| tokens / seconds per frame | 494.8M–546.8M / 99.6–135.1 s |
+| **verified fps** | **0.0081** |
+| decode wall / rate | 9,830 s / 4.24M tok/s; GPU 8,848 s (90%), host 847 s, draft 131 s |
+| requests / input rows during the run | 80 / 486 |
+| live cache rows (end) / peak GPU | 3,046,550 / 12.6 GiB |
+| stream hash | `3094ee74…` (no fp64 run of this trace to compare with) |
+
+GPU time used for the fp32 E1M1 runs in total: ~3.8 h of wall on cuda:1 (lean 15 min, script 47 min, walk_7 2.8 h).
+
 ## 4. Lean faithful image
 
 `analysis/frames_e1m1/lean/build_lean.py` gained `--src`: the lean patches applied to the
@@ -260,7 +280,8 @@ batch 12, UP, LEFT, FIRE); their frames are in §3.4.
   The bound is the fp32 build's 2^21 input-row index; evicting consumed input rows (they are dead
   once the stub has advanced its cursor past them) or a larger reservation on fp64 would lift it.
   Not built.
-* **fp32 E1M1 through the network**: done 2026-12-18 (§3.5): faithful 25/25, lean 10/10 == native.
+* **fp32 E1M1 through the network**: done 2026-12-18 (§3.5): faithful script 25/25 and walk_7 80/80, lean 10/10.
+  Not run on fp32: combat_7 or any trace past frame 80; the boot to frame 0 through the network.
 * The seed at frame 0 is a host-chosen copy of a reference checkpoint (as in the earlier E1M1
   runs); the boot to frame 0 (8.17G tokens on the faithful image) was not run through the network
   here. At the measured rate it is ~40 min of GPU time (*derived*).
