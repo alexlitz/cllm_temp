@@ -36,9 +36,12 @@ tested. It then pushes the tests to the int64 limit.
    * Proven over every int64 distance: `hz-int64-horizons`.
    * Only the literal full-cache network (no eviction) has a memory horizon. It fails for a
      word rewritten and then left untouched for more than cap − 1 rows. Eviction removes this.
-   * **Exception: the non-Doom unbounded I/O builds.** Their input-row index has no mod-2^22
-     wrap. A prompt whose input section straddles a multiple of 2^22 fails: 2/11 on fp64 and
-     on fp32 (§2.3). The Doom variants (fp64, fp32 and mixed = llmvm-mixed) wrap it and pass.
+   * **Exception: the default non-Doom unbounded I/O builds.** Their input-row index has no
+     mod-2^22 wrap. A prompt whose input section straddles a multiple of 2^22 fails: 2/11 on fp64
+     and on fp32 (§2.3). The Doom variants (fp64, fp32 and mixed = llmvm-mixed) wrap it and pass.
+     **Closed opt-in (2026-12-18, §2.4):** `build(io=…, unbounded=True, in_wrap=True)` adds the
+     Doom builds' two `in_wrap` cells. The same case then passes 11/11 on fp64 `41511f07` and fp32
+     `4274fec4`. The default builds and their fingerprints are unchanged.
 3. **The bounded builds' horizons are pinned exactly, at token level:**
 
    | build | memory read | absolute position |
@@ -77,7 +80,7 @@ Builds:
 | 9 | **latest marker** (frame position decode) | T/2 − ρ·d, exact on [0, 15]; protocol ≤ 8 | all | `*-heads`, C1 | Same as row 8: always ≤ 8 |
 | 10 | **emit head** (non-step rows read the latest step row) | exact on [0, 126] / [0, 61]; protocol ≤ 34 | all | `*-heads`, C1 | Same as row 8 |
 | 11 | **input-row index** INIDX = P − PIN − 1 (instart head: input row → last program-entry row) | instart: T = 2^32, ρ = 128 (fp64/mixed); T = 2^28, ρ = 32 (fp32). Exact on [0, 2^24 − 1] / [0, 2^22 − 1] | I/O builds, Doom builds | `fub-*-heads`, `fdoom-*-heads`: dmax = 2^23 (fp64) / 2^21 (fp32); C1 now gives the exact end 2^24 − 1 / 2^22 − 1. Input keys: every index < 2^21 (`fdoom-*-embed-unembed-exh`) | Bounded by the layout: input rows sit at most (data rows + 2^21 reserved) after the program end. Doom title 24,032 + 1,015,546; E1M1 ~1.9M of 2^21. See row 12 for the wrap |
-| 12 | **INIDX across the 2^22 wrap** | Doom builds: INIDX = (P − PIN − 1) mod 2^22 (in_wrap cells). Non-Doom unbounded I/O builds: no wrap | I/O unbounded (non-Doom): fp64 `958136bd`/`a4c0c7f0`, fp32 `b0b4387d`/`ba3d8acd` | U3 proves the Doom INIDX wrap for every raw value. For the non-Doom I/O builds U3 states the precondition: runs start at a multiple of 2^22 | **Counterexample** on the non-Doom unbounded I/O builds: with the wrap 3 rows into the input section, fp64 and fp32 neural asm+stdin pass 2/11 each (§2.3). Doom fp64: the same case passes |
+| 12 | **INIDX across the 2^22 wrap** | Doom builds and the opt-in `in_wrap=True` I/O builds: INIDX = (P − PIN − 1) mod 2^22 (in_wrap cells). Default non-Doom unbounded I/O builds: no wrap | I/O unbounded (non-Doom): fp64 `958136bd`/`a4c0c7f0`, fp32 `b0b4387d`/`ba3d8acd` | U3 proves the Doom INIDX wrap for every raw value. For the default non-Doom I/O builds U3 states the precondition: runs start at a multiple of 2^22. In_wrap builds (fp64 `41511f07`/`b52a92dc`, fp32 `4274fec4`/`687f89d3`, mixed `610c8e98`/`9583209d`): U3 proves the wrap for every raw value (`iw-*-unbounded-check`, §2.4) | **Counterexample** on the default non-Doom unbounded I/O builds: with the wrap 3 rows into the input section, fp64 and fp32 neural asm+stdin pass 2/11 each (§2.3). Doom fp64: the same case passes. **In_wrap builds: 11/11 (fp64, fp32), tool sets 5/5 (fp64, fp32, mixed)** (§2.4) |
 | 13 | **input-row read age** (stdin bytes, argv, tool results: memory heads keyed on input rows) | as rows 1–2 | I/O, Doom | as rows 1–2 | Unbounded: **none up to 2^62**. Input rows read after a 2^62-row gap: fp64 neural 11/11 (asm + stdin), fp32 and mixed neural 6/6 (asm + argv); 2^35 + 5: fp64 5/5. Bounded fp64 neural: 5/5 at a 2^34 − 10^4 gap, **1/5 at 2^34 + 5** (§2.3) |
 | 14 | **reserved input positions** (Doom mid-run input) | input rows at prompt positions n_data … 2^21 − 2 | Doom builds | `fdoom-*-embed-unembed-exh` (keys for every index < 2^21) | Capacity, not distance: Doom title 1,039,578 rows; E1M1 1,910,455 after 26 frames (FRAMES_E1M1_MOE.md). Deliveries are read at the whole run's length of distance, which rows 2 and 6 cover |
 | 15 | **instruction count** (fetch index bytes) | 16-bit (8-token entries) / 24-bit (fetch24) | all | `*-embed-unembed-exh` | Codec capacity: 65,536 / 16,777,216 instructions |
@@ -145,6 +148,51 @@ Tokens are exact in every case.
 
 The Doom variants compute INIDX mod 2^22 (U3-proven for every raw value), and they pass the
 same case.
+
+### 2.4 The INIDX wrap for the non-Doom I/O builds (opt-in, 2026-12-18)
+
+Branch `fix/io-wrap-heap-ptr` (commit `e6664ca44`, frozen queue worktree `/home/alexlitz/c4_wt/iowrap-q`).
+Results: `analysis/horizons/in_wrap/`. Queue jobs: `iw-*`.
+
+**Mechanism.** The Doom builds' wrap is moved from "fetch24 only" to a build option, in the same code
+path (`frame.io_key_flags`). There are no hand-written weights:
+* `build(..., in_wrap=None)` is the default: wrap on iff `fetch24`. Every existing build is therefore
+  unchanged. All 36 default fingerprints (fp64, fp32 and mixed × base/neural/tool × bounded/unbounded
+  × signed, and the Doom builds and their bounded twins) are identical before and after
+  (`fps_before.json` == `fps_after.json`). **No existing hash changed.**
+* `in_wrap=True` (I/O + unbounded only; asserted) adds the two `in_wrap` relu cells. With
+  NEGX = [P − PIN − 1 < 0], it sets INIDX = P − PIN − 1 + 2^22·NEGX.
+* New fingerprints: fp64 neural/tool `41511f07`/`b52a92dc`, fp32 `4274fec4`/`687f89d3`,
+  mixed `610c8e98`/`9583209d`. The signed variants are `c44e0cda`/`50c7da64`, `2e7aefb3`/`b0f96cd1` and
+  `7146c473`/`67e8e441` (built, not gated).
+* Flags: `--in-wrap` on `io_gate`, `horizons_io` (which now prints a `PROOF_RESULT` line) and the
+  proofs `check_unbounded`, `check_heads`, `check_embed_unembed`, `check_alu` and `check_recip`.
+
+**Gates** (token-level frame network, fast evaluator, eviction on; every token is compared with the
+0.5B I/O reference, and stdout with the reference):
+
+| case | fp64 in_wrap | fp32 in_wrap | mixed in_wrap |
+|---|---|---|---|
+| wrap 3 rows into the input section, asm + stdin (the §2.3 counterexample, 2/11 before) | **11/11** `iw-fp64-hz-wrapinto3-asm-stdin` | **11/11** `iw-fp32-hz-wrapinto3-asm-stdin` | **11/11** `iw-mixed-hz-wrapinto3-asm-stdin` |
+| wrap 3 rows before the input section, asm + stdin | **11/11** | **11/11** | __MIXM3__ |
+| wrap 3 rows into the input section, tool set (flag_read, tool_hello, tool_missing, tool_stdin, argv_echo) | **5/5** | **5/5** | **5/5** |
+| standing io_gate, start 0: neural asm+argv / print / stdin | 6/6 / 6/6 / 6/6 | 6/6 / 6/6 / 6/6 | not run |
+| standing io_gate, tool: small set / tool_cat_file | 5/5 / __F64CAT__ | 5/5 / __F32CAT__ | not run |
+
+**Proofs** (queue, on the real built weights):
+
+| job | fp64 | fp32 | mixed |
+|---|---|---|---|
+| `iw-*-{neural,tool}-unbounded-check`: U1–U5. U2 is cell-for-cell equal to the bounded build except the dist detectors and `{in_wrap: 2, in_addr: 1}`. U3 proves INIDX == (P − PIN − 1) mod 2^22 for all 8,388,607 raw values | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
+| `iw-*-{neural,tool}-heads`: 55 heads select exactly one row | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
+| `iw-*-{neural,tool}-embed-unembed-exh` (dist < 2^22; E5: input keys for every index < 2^21, in both the no-wrap and the wrap placement) | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
+| `iw-*-{neural,tool}-stepcore-z3` (36 opcodes incl. I/O, negative controls) | PROVEN ×2 | __F32SC__ | not run (the mixed step-core Z3 jobs are INCONCLUSIVE on DIV/MOD for every mixed build, CLOSEOUT §6) |
+
+**Owner decision.** The fix is opt-in, so the default I/O builds still need the start-at-a-multiple-of-2^22
+rule. Making `in_wrap=True` the default for unbounded I/O builds would change the six default unbounded I/O
+fingerprints (`958136bd`, `a4c0c7f0`, `b0b4387d`, `ba3d8acd`, `08271248`, `245d45eb`) to the ones above. It
+would also need the long gates re-run under the new hashes. The gates listed here were run; the 1,096 corpus
+is not an I/O gate and does not use these builds.
 
 ## 3. The GPU evaluator key (found and fixed here)
 
@@ -256,11 +304,10 @@ Local:
 
 ## 7. What remains
 
-* **Non-Doom unbounded I/O builds.** Their INIDX wrap is not built in. Two options:
-  * port the Doom builds' two `in_wrap` relu cells plus the `NEGX` term, which changes the
-    fingerprints;
-  * or keep the stated start-at-a-multiple-of-2^22 rule.
-  The owner decides.
+* **Non-Doom unbounded I/O builds.** The Doom builds' `in_wrap` cells are now available as the opt-in
+  `in_wrap=True` (§2.4). It passes the wrap case 11/11 on fp64 and fp32, and its proofs are listed there.
+  Still open: whether to make it the default, which changes the six default unbounded I/O fingerprints.
+  Until then the default builds keep the start-at-a-multiple-of-2^22 rule.
 * **The literal full-cache network** (no eviction) keeps the rewritten-word horizon (row 3).
   It is a property of a T5-style distance cap with no recency beyond the cap. Eviction is the
   intended decode path.

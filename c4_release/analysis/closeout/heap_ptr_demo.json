@@ -1,0 +1,161 @@
+{
+ "heap_ptr": "0x1000008",
+ "rows": [
+  {
+   "pkg": "fp64",
+   "runner": "reference",
+   "layout": "default",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false,
+   "exit": 0,
+   "steps": -1,
+   "s": 0.1
+  },
+  {
+   "pkg": "fp64",
+   "runner": "reference",
+   "layout": "above_data",
+   "stdout": "5648496\n",
+   "gcc": "5648496\n",
+   "equals_gcc": true,
+   "exit": 0,
+   "steps": -1,
+   "s": 0.3
+  },
+  {
+   "pkg": "fp64",
+   "runner": "machine",
+   "layout": "default",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false,
+   "exit": 0,
+   "steps": 15970,
+   "s": 23.1
+  },
+  {
+   "pkg": "fp64",
+   "runner": "machine",
+   "layout": "above_data",
+   "stdout": "5648496\n",
+   "gcc": "5648496\n",
+   "equals_gcc": true,
+   "exit": 0,
+   "steps": 15966,
+   "s": 22.9
+  },
+  {
+   "pkg": "fp64",
+   "runner": "reference",
+   "layout": "above_data_without_heap_ptr (control)",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false
+  },
+  {
+   "pkg": "fp32",
+   "runner": "reference",
+   "layout": "default",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false,
+   "exit": 0,
+   "steps": -1,
+   "s": 0.1
+  },
+  {
+   "pkg": "fp32",
+   "runner": "reference",
+   "layout": "above_data",
+   "stdout": "5648496\n",
+   "gcc": "5648496\n",
+   "equals_gcc": true,
+   "exit": 0,
+   "steps": -1,
+   "s": 0.3
+  },
+  {
+   "pkg": "fp32",
+   "runner": "machine",
+   "layout": "default",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false,
+   "exit": 0,
+   "steps": 15970,
+   "s": 393.2
+  },
+  {
+   "pkg": "fp32",
+   "runner": "machine",
+   "layout": "above_data",
+   "stdout": "5648496\n",
+   "gcc": "5648496\n",
+   "equals_gcc": true,
+   "exit": 0,
+   "steps": 15966,
+   "s": 397.7
+  },
+  {
+   "pkg": "fp32",
+   "runner": "reference",
+   "layout": "above_data_without_heap_ptr (control)",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false
+  },
+  {
+   "pkg": "mixed",
+   "runner": "reference",
+   "layout": "default",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false,
+   "exit": 0,
+   "steps": -1,
+   "s": 0.1
+  },
+  {
+   "pkg": "mixed",
+   "runner": "reference",
+   "layout": "above_data",
+   "stdout": "5648496\n",
+   "gcc": "5648496\n",
+   "equals_gcc": true,
+   "exit": 0,
+   "steps": -1,
+   "s": 0.3
+  },
+  {
+   "pkg": "mixed",
+   "runner": "machine",
+   "layout": "default",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false,
+   "exit": 0,
+   "steps": 15970,
+   "s": 230.9
+  },
+  {
+   "pkg": "mixed",
+   "runner": "machine",
+   "layout": "above_data",
+   "stdout": "5648496\n",
+   "gcc": "5648496\n",
+   "equals_gcc": true,
+   "exit": 0,
+   "steps": 15966,
+   "s": 232.5
+  },
+  {
+   "pkg": "mixed",
+   "runner": "reference",
+   "layout": "above_data_without_heap_ptr (control)",
+   "stdout": "2316782\n",
+   "gcc": "5648496\n",
+   "equals_gcc": false
+  }
+ ]
+}
