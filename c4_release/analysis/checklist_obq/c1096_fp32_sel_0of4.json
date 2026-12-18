@@ -1,0 +1,2507 @@
+{
+ "kind": "fp32",
+ "variant": "doom",
+ "export": {
+  "nodes": 2793,
+  "initializers": 1190,
+  "op_types": [
+   "Add",
+   "ArgMax",
+   "Cast",
+   "Concat",
+   "Div",
+   "Exp",
+   "Gather",
+   "GreaterOrEqual",
+   "Identity",
+   "MatMul",
+   "Max",
+   "Min",
+   "Mod",
+   "Mul",
+   "Neg",
+   "ReduceMax",
+   "ReduceSum",
+   "Relu",
+   "Sigmoid",
+   "Sub",
+   "Transpose",
+   "Unsqueeze",
+   "Where"
+  ],
+  "bytes": 28133054,
+  "sparse_moved": 494,
+  "sparse_bytes": 295361,
+  "fingerprint": "8b5d4fe1c21ba359",
+  "kind": "fp32",
+  "variant": "doom",
+  "export_s": 1.7
+ },
+ "exe": "/tmp/c4onnx_build_q0/c4onnx_bca4f61749e0",
+ "select": true,
+ "corpus": "1096",
+ "every": 1,
+ "shard": "0/4",
+ "rows": {
+  "100000": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.58,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100004": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100008": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100012": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.9,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100016": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100020": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.53,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100024": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.66,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100028": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100032": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100036": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100040": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100044": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100048": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100052": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.61,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100056": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.46,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100060": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.64,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100064": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.6,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100068": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100072": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100076": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.62,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100080": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100084": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.62,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100088": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100092": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100096": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100100": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100104": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.68,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100108": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100112": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.6,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100116": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.42,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100120": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100124": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.56,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100128": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.66,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100132": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.6,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100136": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100140": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.66,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100144": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100148": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100152": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.49,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100156": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.4,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100160": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.57,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100164": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100168": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.64,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100172": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100176": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100180": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100184": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.56,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100188": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100192": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100196": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100200": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.43,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100204": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.58,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100208": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100212": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100216": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.6,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100220": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100224": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.61,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100228": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100232": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100236": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100240": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100244": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.38,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100248": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.43,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "100252": {
+   "tokens": 316,
+   "prompt": 136,
+   "s": 0.91,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 136
+  },
+  "100256": {
+   "tokens": 316,
+   "prompt": 136,
+   "s": 1.03,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 136
+  },
+  "100260": {
+   "tokens": 316,
+   "prompt": 136,
+   "s": 1.01,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 136
+  },
+  "100264": {
+   "tokens": 316,
+   "prompt": 136,
+   "s": 0.99,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 136
+  },
+  "100268": {
+   "tokens": 316,
+   "prompt": 136,
+   "s": 0.94,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 136
+  },
+  "100272": {
+   "tokens": 316,
+   "prompt": 136,
+   "s": 0.75,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 136
+  },
+  "100276": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.81,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100280": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.91,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100284": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.83,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100288": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.76,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100292": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.54,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100296": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.57,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100300": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100304": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.63,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100308": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.04,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100312": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.33,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100316": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.71,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100320": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.71,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100324": {
+   "tokens": 876,
+   "prompt": 280,
+   "s": 2.24,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 280
+  },
+  "100328": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.86,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100332": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.74,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100336": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.56,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100340": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.56,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100344": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.63,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100348": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100352": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.62,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100356": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.65,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100360": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.72,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100364": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.63,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100368": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100372": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.79,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100376": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.73,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100380": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100384": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100388": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100392": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100396": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100400": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.9,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100404": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.74,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100408": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100412": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.65,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100416": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100420": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.97,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100424": {
+   "tokens": 246,
+   "prompt": 118,
+   "s": 0.56,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 118
+  },
+  "100428": {
+   "tokens": 491,
+   "prompt": 199,
+   "s": 1.36,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 199
+  },
+  "100432": {
+   "tokens": 491,
+   "prompt": 199,
+   "s": 1.22,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 199
+  },
+  "100436": {
+   "tokens": 491,
+   "prompt": 199,
+   "s": 1.58,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 199
+  },
+  "100440": {
+   "tokens": 491,
+   "prompt": 199,
+   "s": 1.43,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 199
+  },
+  "100444": {
+   "tokens": 491,
+   "prompt": 199,
+   "s": 1.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 199
+  },
+  "100448": {
+   "tokens": 491,
+   "prompt": 199,
+   "s": 1.33,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 199
+  },
+  "100452": {
+   "tokens": 10746,
+   "prompt": 388,
+   "s": 28.54,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 388
+  },
+  "100456": {
+   "tokens": 10746,
+   "prompt": 388,
+   "s": 27.96,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 388
+  },
+  "100460": {
+   "tokens": 8226,
+   "prompt": 388,
+   "s": 20.33,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 388
+  },
+  "100464": {
+   "tokens": 9906,
+   "prompt": 388,
+   "s": 23.9,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 388
+  },
+  "100468": {
+   "tokens": 6546,
+   "prompt": 388,
+   "s": 14.68,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 388
+  },
+  "100472": {
+   "tokens": 16626,
+   "prompt": 388,
+   "s": 47.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 388
+  },
+  "100476": {
+   "tokens": 2626,
+   "prompt": 271,
+   "s": 4.9,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100480": {
+   "tokens": 4726,
+   "prompt": 271,
+   "s": 9.2,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100484": {
+   "tokens": 1051,
+   "prompt": 271,
+   "s": 2.02,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100488": {
+   "tokens": 5251,
+   "prompt": 271,
+   "s": 11.25,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100492": {
+   "tokens": 5776,
+   "prompt": 271,
+   "s": 11.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100496": {
+   "tokens": 15226,
+   "prompt": 271,
+   "s": 38.84,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100500": {
+   "tokens": 8716,
+   "prompt": 379,
+   "s": 19.68,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100504": {
+   "tokens": 4691,
+   "prompt": 379,
+   "s": 9.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100508": {
+   "tokens": 1471,
+   "prompt": 379,
+   "s": 2.96,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100512": {
+   "tokens": 7911,
+   "prompt": 379,
+   "s": 17.79,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100516": {
+   "tokens": 7106,
+   "prompt": 379,
+   "s": 14.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100520": {
+   "tokens": 1471,
+   "prompt": 379,
+   "s": 2.58,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100524": {
+   "tokens": 3886,
+   "prompt": 379,
+   "s": 6.8,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100528": {
+   "tokens": 2276,
+   "prompt": 379,
+   "s": 4.2,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100532": {
+   "tokens": 7911,
+   "prompt": 379,
+   "s": 14.93,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100536": {
+   "tokens": 3081,
+   "prompt": 379,
+   "s": 5.31,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100540": {
+   "tokens": 1471,
+   "prompt": 379,
+   "s": 2.75,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100544": {
+   "tokens": 8716,
+   "prompt": 379,
+   "s": 16.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100548": {
+   "tokens": 5496,
+   "prompt": 379,
+   "s": 9.61,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100552": {
+   "tokens": 386,
+   "prompt": 154,
+   "s": 0.82,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 154
+  },
+  "100556": {
+   "tokens": 386,
+   "prompt": 154,
+   "s": 0.78,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 154
+  },
+  "100560": {
+   "tokens": 386,
+   "prompt": 154,
+   "s": 0.71,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 154
+  },
+  "100564": {
+   "tokens": 386,
+   "prompt": 154,
+   "s": 0.74,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 154
+  },
+  "100568": {
+   "tokens": 386,
+   "prompt": 154,
+   "s": 0.74,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 154
+  },
+  "100572": {
+   "tokens": 386,
+   "prompt": 154,
+   "s": 0.78,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 154
+  },
+  "100576": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.12,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100580": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.06,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100584": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.08,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100588": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.08,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100592": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.05,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100596": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.05,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100600": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.01,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100604": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.27,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100608": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.2,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100612": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.11,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100616": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.01,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100620": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.19,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100624": {
+   "tokens": 596,
+   "prompt": 208,
+   "s": 1.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 208
+  },
+  "100628": {
+   "tokens": 526,
+   "prompt": 190,
+   "s": 0.92,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 190
+  },
+  "100632": {
+   "tokens": 526,
+   "prompt": 190,
+   "s": 0.91,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 190
+  },
+  "100636": {
+   "tokens": 526,
+   "prompt": 190,
+   "s": 1.05,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 190
+  },
+  "100640": {
+   "tokens": 526,
+   "prompt": 190,
+   "s": 0.94,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 190
+  },
+  "100644": {
+   "tokens": 526,
+   "prompt": 190,
+   "s": 1.0,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 190
+  },
+  "100648": {
+   "tokens": 526,
+   "prompt": 190,
+   "s": 0.92,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 190
+  },
+  "100652": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.22,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100656": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.28,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100660": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.37,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100664": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100668": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100672": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.22,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100676": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.23,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100680": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.39,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100684": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.41,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100688": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100692": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.21,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100696": {
+   "tokens": 701,
+   "prompt": 262,
+   "s": 1.26,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 262
+  },
+  "100700": {
+   "tokens": 561,
+   "prompt": 316,
+   "s": 1.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100704": {
+   "tokens": 2661,
+   "prompt": 316,
+   "s": 4.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100708": {
+   "tokens": 1261,
+   "prompt": 316,
+   "s": 2.56,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100712": {
+   "tokens": 6161,
+   "prompt": 316,
+   "s": 11.27,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100716": {
+   "tokens": 1261,
+   "prompt": 316,
+   "s": 2.2,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100720": {
+   "tokens": 6161,
+   "prompt": 316,
+   "s": 11.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100724": {
+   "tokens": 6161,
+   "prompt": 316,
+   "s": 11.76,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100728": {
+   "verdict": "skipped_long",
+   "tokens": 111476
+  },
+  "100732": {
+   "verdict": "skipped_long",
+   "tokens": 111476
+  },
+  "100736": {
+   "tokens": 5636,
+   "prompt": 379,
+   "s": 10.11,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100740": {
+   "tokens": 596,
+   "prompt": 379,
+   "s": 1.4,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100744": {
+   "tokens": 5636,
+   "prompt": 379,
+   "s": 9.96,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100748": {
+   "tokens": 5636,
+   "prompt": 379,
+   "s": 9.93,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 379
+  },
+  "100752": {
+   "tokens": 3361,
+   "prompt": 316,
+   "s": 5.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100756": {
+   "tokens": 1961,
+   "prompt": 316,
+   "s": 3.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100760": {
+   "tokens": 4761,
+   "prompt": 316,
+   "s": 7.97,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100764": {
+   "tokens": 4061,
+   "prompt": 316,
+   "s": 6.76,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100768": {
+   "tokens": 5461,
+   "prompt": 316,
+   "s": 9.33,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100772": {
+   "tokens": 10361,
+   "prompt": 316,
+   "s": 25.98,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 316
+  },
+  "100776": {
+   "tokens": 5461,
+   "prompt": 361,
+   "s": 10.25,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 361
+  },
+  "100780": {
+   "tokens": 3851,
+   "prompt": 361,
+   "s": 6.44,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 361
+  },
+  "100784": {
+   "tokens": 2241,
+   "prompt": 361,
+   "s": 3.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 361
+  },
+  "100788": {
+   "tokens": 2241,
+   "prompt": 361,
+   "s": 3.68,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 361
+  },
+  "100792": {
+   "tokens": 5461,
+   "prompt": 361,
+   "s": 9.35,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 361
+  },
+  "100796": {
+   "tokens": 5461,
+   "prompt": 361,
+   "s": 9.41,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 361
+  },
+  "100800": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.6,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100804": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.53,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100808": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100812": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100816": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.57,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100820": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.67,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100824": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.62,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100828": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.53,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100832": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.59,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100836": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.83,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100840": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100844": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100848": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100852": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100856": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.62,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100860": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.58,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100864": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.55,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100868": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.53,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100872": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.62,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100876": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100880": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100884": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.61,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100888": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.53,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100892": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100896": {
+   "tokens": 281,
+   "prompt": 109,
+   "s": 0.65,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 109
+  },
+  "100900": {
+   "tokens": 5216,
+   "prompt": 406,
+   "s": 9.52,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100904": {
+   "tokens": 3396,
+   "prompt": 406,
+   "s": 7.6,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100908": {
+   "tokens": 3396,
+   "prompt": 406,
+   "s": 7.64,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100912": {
+   "tokens": 5216,
+   "prompt": 406,
+   "s": 12.06,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100916": {
+   "tokens": 7946,
+   "prompt": 406,
+   "s": 18.63,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100920": {
+   "tokens": 6126,
+   "prompt": 406,
+   "s": 14.02,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100924": {
+   "tokens": 6126,
+   "prompt": 406,
+   "s": 13.46,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100928": {
+   "tokens": 3396,
+   "prompt": 406,
+   "s": 5.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100932": {
+   "tokens": 3396,
+   "prompt": 406,
+   "s": 5.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100936": {
+   "tokens": 5216,
+   "prompt": 406,
+   "s": 9.09,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100940": {
+   "tokens": 1576,
+   "prompt": 406,
+   "s": 2.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100944": {
+   "tokens": 2486,
+   "prompt": 406,
+   "s": 4.38,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100948": {
+   "tokens": 2486,
+   "prompt": 406,
+   "s": 4.02,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 406
+  },
+  "100952": {
+   "tokens": 1086,
+   "prompt": 271,
+   "s": 1.79,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100956": {
+   "tokens": 1086,
+   "prompt": 271,
+   "s": 1.74,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100960": {
+   "tokens": 1086,
+   "prompt": 271,
+   "s": 1.91,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100964": {
+   "tokens": 1086,
+   "prompt": 271,
+   "s": 1.81,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100968": {
+   "tokens": 1086,
+   "prompt": 271,
+   "s": 1.8,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100972": {
+   "tokens": 1086,
+   "prompt": 271,
+   "s": 1.82,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 271
+  },
+  "100976": {
+   "tokens": 1366,
+   "prompt": 334,
+   "s": 2.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "100980": {
+   "tokens": 1366,
+   "prompt": 334,
+   "s": 2.26,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "100984": {
+   "tokens": 1366,
+   "prompt": 334,
+   "s": 2.3,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "100988": {
+   "tokens": 1366,
+   "prompt": 334,
+   "s": 2.37,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "100992": {
+   "tokens": 1366,
+   "prompt": 334,
+   "s": 2.22,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "100996": {
+   "tokens": 1366,
+   "prompt": 334,
+   "s": 2.28,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101000": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.33,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "101004": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.45,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "101008": {
+   "tokens": 176,
+   "prompt": 82,
+   "s": 0.31,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 82
+  },
+  "101012": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.15,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101016": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.15,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101020": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.15,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101024": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101028": {
+   "tokens": 141,
+   "prompt": 91,
+   "s": 0.35,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 91
+  },
+  "101032": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101036": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101040": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101044": {
+   "tokens": 71,
+   "prompt": 55,
+   "s": 0.16,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 55
+  },
+  "101048": {
+   "tokens": 841,
+   "prompt": 334,
+   "s": 1.69,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101052": {
+   "tokens": 841,
+   "prompt": 334,
+   "s": 1.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101056": {
+   "tokens": 841,
+   "prompt": 334,
+   "s": 1.48,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101060": {
+   "tokens": 841,
+   "prompt": 334,
+   "s": 1.47,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101064": {
+   "tokens": 841,
+   "prompt": 334,
+   "s": 1.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101068": {
+   "tokens": 841,
+   "prompt": 334,
+   "s": 1.51,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 334
+  },
+  "101072": {
+   "tokens": 246,
+   "prompt": 163,
+   "s": 0.57,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 163
+  },
+  "101076": {
+   "tokens": 246,
+   "prompt": 163,
+   "s": 0.49,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 163
+  },
+  "101080": {
+   "tokens": 421,
+   "prompt": 163,
+   "s": 0.85,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 163
+  },
+  "101084": {
+   "tokens": 421,
+   "prompt": 163,
+   "s": 0.73,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 163
+  },
+  "101088": {
+   "tokens": 246,
+   "prompt": 163,
+   "s": 0.5,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 163
+  },
+  "101092": {
+   "tokens": 421,
+   "prompt": 163,
+   "s": 0.71,
+   "rc": 0,
+   "verdict": "pass",
+   "first_bad": null,
+   "runtime_prompt": 163
+  }
+ },
+ "passed": 272,
+ "failed": 0,
+ "skipped_long": 2,
+ "tokens_checked": 399587
+}
