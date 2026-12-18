@@ -73,7 +73,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 |---|---|---|---|---|
 | **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
 | **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; **unbounded build: PASS** (GPU verifier): 1,049,360,306 tokens exact, listing == compiler32 (sha `429054a9…`), 3,481 s, 301K tok/s [^l2fgpu] |
-| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | — blocked: no linker without the host compiler [^l3f] | — (L2 not reached) |
+| **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | **PASS** 3/3 (GPU verifier): machine-made C1, linked with compiler32's symbol table (host assist) [^l2fgpu] | — (not run) |
 | **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | — [^l3f] | — |
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
@@ -421,6 +421,50 @@ Only the evaluator differs: `gpu_frames2.GpuFrameRunner2` (DOOM_REAL_VERIFY.md �
 | **L2, compiler compiles itself** | fp64 bounded `74cb0371` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing from the network's stdout == compiler32 (6,379 words, 456 data bytes, listing sha `429054a9…` == the R-form C1); stream `9d324271cd4c4f28…` (compare with the detached CPU run `~/c4_runs/selfhost_rerun/frames_fp64_l2` when it finishes); cache ≤ 146,305 rows, peak GPU 6.09 GiB (`results/frames_fp64_self_gpu.json`) | **3,341 s wall, 314K tok/s**; GPU 711 s (1.48M tok/s), Python reference draft 2,543 s, host 84 s |
 | L1 gate, one-liner | fp32 unbounded | **PROVEN**: 810,951 tokens, same stream hash, listing == compiler32, exit 42 (`results/frames_fp32_oneliner_gpu_unb_gate.json`) | 167 s wall (first-call kernel build included) |
 | **L2** | fp32 unbounded `b0b4387d` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing == compiler32 (sha `429054a9…`); stream `9d324271cd4c4f28…` (same as fp64, as expected for two exact runs); cache ≤ 124,987 rows, peak GPU 5.59 GiB (`results/frames_fp32_self_gpu_unb.json`). Positions reach 1.05·10^9, past 2^24: the unbounded build's positional lane is row mod 2^22, and no host rebasing is used | **3,481 s wall, 301K tok/s**; GPU 803 s, reference 2,614 s |
+
+### 11.1 L3a on frames: what blocked the link and what was done
+
+The frame path's compiler is linked by `io05b_link.compile_io`. It compiles **compiler + neural libc +
+memory.c4** with compiler32, then rewrites the PRTF/READ sites. A machine-made C1 can only be linked if the
+machine compiled that same text, so L2 was re-run on it (`--src selfio`). Three things came up:
+
+1. **The `__c4_prtf` alias.** The libc's raw output primitive `__c4_prtf(c)` exists only in compiler32. The
+   original compiler C0 compiles it as `JSR 0`.
+   * Run 1 (`results/frames_fp64_selfio_gpu.json`): the network was exact for **1,138,773,756 tokens**, but
+     C0's listing ≠ compiler32 in 9 of 7,159 words, all in `__pf_u` and `__lib_printf`.
+   * `--libc-printf` writes `printf(c)` instead. The linked compiler is instruction-for-instruction the default
+     one, so the earlier runs are unaffected.
+   * Run 2 (`…_libcprintf.json`): **PROVEN**, 1,143,114,876 tokens, listing == compiler32.
+2. **c4's 24-bit immediates.** A listing word is op | imm << 8 in 32 bits. The c4 loader (`api.py`) decodes
+   imm as signed 24-bit.
+   * Six immediates of the linked compiler do not fit: 0xE00000, 0xC00000 and 0xD00000 (the I/O bases),
+     2147483647 and the link placeholder 0x7E1DA7A0 (all in the libc), and C0's own `IMM24 = 0xFFFFFF`.
+   * So the run-2 C1 cannot be decoded to the same program.
+   * `--libc-c4` writes the libc constants as shifts, `(7 << 21)` and so on, and moves the placeholder to
+     0x5DA7A0. This is a **new seed C0** (7,183 instructions).
+   * Run 3 (`…_libcc4.json`): **PROVEN**, 1,152,598,896 tokens / 32,931,397 steps, listing == compiler32
+     (7,174 words, 464 data bytes), 2,597 s.
+3. **The symbol table.** Linking needs `__lib_printf`, `__lib_read`, `__raw_inreq` and the libc start. The
+   listing has no symbols, so they are taken from compiler32's compile of the same source. This is a
+   **host assist**, recorded in each result's `link_assist`.
+   * C1's words and data are the machine's, decoded with the signed-24 rule.
+   * Linked C1 differs from linked C0 in exactly one instruction: `IMM24`, IMM 0xFFFFFFFF in C1 against
+     0x00FFFFFF in C0. It is used only as a mask, before a 32-bit shift.
+
+**L3a result** (`results/frames_fp64_{oneliner,ifelse,loop}_gpu_l3a.json`): the machine-made C1 runs on the
+fp64 frames and compiles the three programs.
+
+| program | tokens, every one == reference (reference = the oracle running linked C1) | listing | compiled program |
+|---|---|---|---|
+| one-liner | 816,411 | == compiler32 | exit 42 |
+| if/else | 3,439,381 | == compiler32 | exit 10 |
+| loop | 3,933,756 | == compiler32 | exit 45 |
+
+**Not done:**
+* L3b and L4 on frames.
+* A link without compiler32's symbols. That needs the compiler to print its symbol table, or marker
+  immediates in the libc (as the placeholder already is).
+* fp32 L3a.
 
 The wall time is set by the Python reference draft (~11.8K steps/s), not by the network. The CPU
 driver's rate on the same run is 7K tok/s (1 thread).

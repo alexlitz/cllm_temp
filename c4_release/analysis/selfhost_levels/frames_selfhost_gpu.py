@@ -262,6 +262,10 @@ def main():
     ap.add_argument("--ckpt", default=None)
     ap.add_argument("--ck-every", type=float, default=1800.0)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--libc-printf", action="store_true",
+                    help="neural libc text with printf(c) for the compiler32-only alias __c4_prtf(c)")
+    ap.add_argument("--libc-c4", action="store_true",
+                    help="libc with every immediate in c4's signed 24-bit range (new C0; implies the printf variant)")
     ap.add_argument("--compiler-from", default=None,
                     help="L3a: run the machine-made C1 (listing in this selfio L2 result json)")
     a = ap.parse_args()
@@ -274,11 +278,43 @@ def main():
     from c4vm_minflop import compiler32 as C32, api as PKG
     VB = C.VBASE
 
+    libc_variant = None
+    if a.libc_printf:
+        # the neural libc's raw output primitive __c4_prtf(c) is a compiler32-only alias; the original
+        # compiler (C0) does not know it and compiles a call to address 0.  printf(c) is the standard
+        # c4 builtin with the same code (PSH; PRTF; ADJ 1).  Checked below: the LINKED compiler is
+        # instruction-for-instruction the default one, so prompt, reference and C0 are unchanged.
+        lk_default = LK.compile_io(Path(COMPILER).read_text(), "neural")
+        _ls = LK.libc_source
+        LK.libc_source = lambda m, u: _ls(m, u).replace("__c4_prtf(", "printf(")
+        lk_var = LK.compile_io(Path(COMPILER).read_text(), "neural")
+        assert [(i.op, i.imm) for i in lk_var["code"]] == [(i.op, i.imm) for i in lk_default["code"]] \
+            and lk_var["data"] == lk_default["data"], "libc variant changes the linked compiler"
+        libc_variant = "printf(c) for __c4_prtf(c); linked compiler identical to the default"
+    if a.libc_c4:
+        # c4's code word is op | imm << 8 in 32 bits: immediates outside the signed 24-bit range do not
+        # survive a listing (api.py decodes imm as signed 24-bit).  The neural libc's large constants
+        # are written as shifts (computed at run time) and the link placeholder gets a 23-bit value.
+        # This CHANGES the linked compiler C0 (a new seed); the selfio L2 run is its gate.
+        LK.DLEN_MAGIC = 0x5DA7A0
+        _ls2 = LK._compile
+        subs = (("__c4_prtf(", "printf("), ("0x7E1DA7A0", "0x5DA7A0"), ("0xE00000", "(7 << 21)"),
+                ("0xC00000", "(3 << 22)"), ("0xD00000", "(13 << 20)"), ("2147483647", "((1 << 31) - 1)"))
+
+        def _c4src(s_):
+            for x_, y_ in subs:
+                s_ = s_.replace(x_, y_)
+            return _ls2(s_)
+        LK._compile = _c4src
+        libc_variant = "c4-24bit libc: " + "; ".join(f"{x_} -> {y_}" for x_, y_ in subs)
     # the exact text io05b_link compiles for the compiler (compiler + neural libc + memory.c4)
     seen_src = []
     _orig_compile = LK._compile
 
     def _cap(s):
+        if a.libc_c4:
+            for x_, y_ in subs:
+                s = s.replace(x_, y_)
         seen_src.append(s)
         return _orig_compile(s)
     LK._compile = _cap
@@ -297,13 +333,22 @@ def main():
         assert c1["pass"] and c1["src"] == "selfio", "C1 must come from a passing selfio L2 run"
         mw, md = c1["listing"]["code"], c1["listing"]["data"]
 
+        def s24(w):
+            w &= 0xFFFFFFFF
+            imm = (w >> 8) & 0xFFFFFF
+            imm = imm - (1 << 24) if imm & 0x800000 else imm
+            return (imm << 8) | (w & 255)
+
         def _machine(s):
             hw_, hd_, comp_ = _orig_compile(s)
-            return list(mw), list(md), comp_
+            return [s24(w) for w in mw], list(md), comp_
         LK._compile = _machine
         lk1 = LK.compile_io(Path(COMPILER).read_text(), "neural")
         LK._compile = _orig_compile
+        diff_ix = [i for i, (x_, y_) in enumerate(zip(lk1["code"], lk["code"])) if (x_.op, x_.imm) != (y_.op, y_.imm)]
         link_assist = dict(c1_from=a.compiler_from, c1_words=len(mw), c1_data=len(md),
+                           imm_decode="signed 24-bit (api.py)", linked_c1_vs_c0_differ_at=diff_ix[:20],
+                           differing=[(i, (lk1["code"][i].op, lk1["code"][i].imm), (lk["code"][i].op, lk["code"][i].imm)) for i in diff_ix[:20]],
                            symbols_from="compiler32 (function addresses of the same source)",
                            linked_c1_equals_linked_c0=[(i.op, i.imm) for i in lk1["code"]] ==
                            [(i.op, i.imm) for i in lk["code"]] and lk1["data"] == lk["data"])
@@ -348,7 +393,7 @@ def main():
     if a.ckpt and os.path.exists(a.ckpt):
         with open(a.ckpt, "rb") as f:
             ck = pickle.load(f)
-        assert ck["args"] == [a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded], \
+        assert ck["args"] == [a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf, a.libc_c4], \
             "checkpoint belongs to a different run"
         load_caches(G, ck["caches"])
         G.next_pos, G.n, G.pruned = ck["next_pos"], ck["n"], ck["pruned"]
@@ -361,7 +406,7 @@ def main():
     t_ck = t0
 
     def save_ck():
-        ck = dict(args=[a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded],
+        ck = dict(args=[a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf, a.libc_c4],
                   caches=save_caches(G), next_pos=G.next_pos, n=G.n, pruned=G.pruned,
                   ref=ref.state(), state=state, wall=prior + time.perf_counter() - t0)
         tmp = a.ckpt + ".tmp"
@@ -493,6 +538,7 @@ def main():
                cache_rows=G.cache_rows(), pruned=G.pruned,
                peak_gpu_gib=round(torch.cuda.max_memory_allocated(G.dev) / 2 ** 30, 2))
     rep["link_assist"] = link_assist
+    rep["libc_variant"] = libc_variant
     phase2_ok = True
     if want_exit is not None and code_eq:
         from c4vm_minflop import abi as ABI
