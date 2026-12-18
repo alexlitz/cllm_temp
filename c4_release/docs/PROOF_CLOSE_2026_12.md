@@ -161,7 +161,8 @@ detail line names build `c92176ac`.
 | 0, 2–10, 13–17, 26, 30, 31 | **PROVEN** (18) | 2026-12-17 |
 | 1, 11, 12, 19, 20, 24 (r1) | REFUTED, **void** (crash window; see above) | 2026-12-06 |
 | 18, 21, 22, 23, 25, 27, 28, 29 (r1) | no record (blank) | 2026-12-05 |
-| the 14 above, `-r2` | __V_L2R2__ | |
+| 11, 12, 18 `-r2` | **PROVEN** (build `c92176ac`; 10,070 s, 7,923 s, 7,330 s). Shard 11 covers 0x59000000, the chunk its 12-06 record "refuted" | 2026-12-17 |
+| 1, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29 `-r2-h{0,1}` (each shard split into its two /64 halves, 10,800 s timeout, after shard 11 needed 10k s on the loaded box) | __V_L2H__ | |
 
 __L2_TOTAL__
 
