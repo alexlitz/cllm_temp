@@ -1,0 +1,12 @@
+walk_7 frames 1100 rejected None == refvm 1100 committed log == source log True fps 27.517
+detf_walk_7: 1098/1100 equal, 2 UB-only, 0 other; first other: None
+combat_7 frames 1100 rejected None == refvm 1100 committed log == source log True fps 28.879
+detf_combat_7: 1091/1100 equal, 9 UB-only, 0 other; first other: None
+turns_7 frames 1100 rejected None == refvm 1100 committed log == source log True fps 30.8
+detf_turns_7: 1100/1100 equal, 0 UB-only, 0 other; first other: None
+idle frames 1100 rejected None == refvm 1100 committed log == source log True fps 26.604
+detf_idle: 1100/1100 equal, 0 UB-only, 0 other; first other: None
+combat_11_soak frames 1100 rejected None == refvm 1100 committed log == source log True fps 27.174
+detf_combat_11_soak: 1097/1100 equal, 3 UB-only, 0 other; first other: None
+bot_g1 frames 1100 rejected None == refvm 1100 committed log == source log True fps 28.411
+detf_bot_g1: 1092/1100 equal, 8 UB-only, 0 other; first other: None

@@ -7,7 +7,7 @@
  "S": 32,
  "cells": "sel",
  "tamper": "mem@1500000",
- "drafted": 3000000,
+ "drafted": 2359296,
  "acceptedSteps": 1507328,
  "allAccepted": false,
  "rejected": {
@@ -24,20 +24,20 @@
  "frames": [],
  "framesEqualCommitted": 0,
  "framesWithCommitted": 0,
- "wallS": 0.979,
- "pipelineWallS": 0.256741862,
- "acceptedStepsPerS": 5870986.477460384,
- "draftCpuS": 0.1003298319999999,
+ "wallS": 0.527,
+ "pipelineWallS": 0.150829877,
+ "acceptedStepsPerS": 9993563.808316305,
+ "draftCpuS": 0.11464300100000008,
  "textTail": "DOOM Shareware Startup v1.10                           \nV_Init: allocate screens.\n",
  "host": {
   "node": "v26.1.0",
   "cpus": 64,
   "loadavg": [
-   89.37,
-   95.4,
-   95.57
+   36.14,
+   39.8,
+   44.08
   ],
-  "time": "2026-11-25T06:17:50.295Z"
+  "time": "2026-12-18T01:00:44.169Z"
  },
  "titleLineSha256": [],
  "titleGate": {

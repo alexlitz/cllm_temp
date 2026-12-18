@@ -63,6 +63,19 @@ for name in names:
     p = subprocess.Popen(base + extra + ["--frames", str(N), "--max-wall-s", os.environ.get("MAX_WALL_S", "400"), "--dump-inputs", kb, "--json", js],
                          stdout=subprocess.DEVNULL, stderr=open(f"{OUT}/{tag}_err.txt", "w"))
     pp = subprocess.Popen(peer, stdout=subprocess.DEVNULL, stderr=open(f"{OUT}/{tag}_peer_err.txt", "w")) if peer else None
+    if os.environ.get("MEMLOG"):
+        # RSS + swap of the pipeline process every 5 s -> {tag}_mem.txt (time, rss kB, swap kB)
+        import threading
+        def sample(pid=p.pid, path=f"{OUT}/{tag}_mem.txt"):
+            with open(path, "w") as f:
+                while p.poll() is None:
+                    try:
+                        st = dict(l.split(":", 1) for l in open(f"/proc/{pid}/status"))
+                        f.write(f"{time.time():.0f} {st['VmRSS'].split()[0]} {st['VmSwap'].split()[0]}\n"); f.flush()
+                    except Exception:
+                        pass
+                    time.sleep(5)
+        threading.Thread(target=sample, daemon=True).start()
     try:
         p.wait(timeout=float(os.environ.get("MAX_WALL_S", "400")) + 240)
         hang = False

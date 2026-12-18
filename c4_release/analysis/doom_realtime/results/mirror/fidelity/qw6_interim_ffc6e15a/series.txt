@@ -1,0 +1,4 @@
+old_c1p median 35.13 runs [(35.1336, 26, None), (22.4503, 26, None), (35.5495, 26, None)]
+fid_c1p median 59.1 runs [(59.0988, 26, None), (39.9003, 26, None), (61.0949, 26, None)]
+old_c0c7 median 11.38 runs [(11.3786, 26, None), (9.9898, 26, None), (12.4061, 26, None)]
+fid_c0c7 median 13.91 runs [(13.8833, 26, None), (13.9127, 26, None), (21.1927, 26, None)]

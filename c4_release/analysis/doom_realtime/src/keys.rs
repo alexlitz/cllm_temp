@@ -41,7 +41,7 @@ pub fn schedule(spec: &str) -> Vec<(f64, u8, u8)> {
     let mut out = Vec::new();
     let horizon = 600.0;
     match kind {
-        "idle" | "script" | "live" | "peer" => {}
+        "idle" | "script" | "live" | "peer" | "file" => {}
         "poisson" => {
             let mean_ms: f64 = it.next().unwrap_or("400").parse().unwrap();
             let mut rng = Rng(it.next().unwrap_or("1").parse().unwrap());

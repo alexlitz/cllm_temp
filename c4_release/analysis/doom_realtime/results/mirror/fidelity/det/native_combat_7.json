@@ -1,0 +1,33 @@
+{
+ "trace": "det_combat_7",
+ "frames": 1100,
+ "compared": 1100,
+ "equal": 1096,
+ "differing": 4,
+ "port_frames": 1100,
+ "native_frames": 1100,
+ "classes": {
+  "170": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "689": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "698": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "927": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  }
+ },
+ "ub_frames": 4,
+ "diff_frames": 0
+}

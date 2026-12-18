@@ -1,0 +1,9 @@
+walk:7 frames 1100 rejected None haltVerified False == refvm 1100 fps 31.097 keys 37
+det_walk_7: 1099/1100 equal, 1 UB-only, 0 other; first other: None
+combat:7 frames 1100 rejected None haltVerified False == refvm 1100 fps 34.479 keys 206
+combat:7 frames 1100 rejected None haltVerified False == refvm 1100 fps 22.735 keys 318
+det_combat_7: 1098/1100 equal, 2 UB-only, 0 other; first other: None
+turns:7 frames 1100 rejected None haltVerified False == refvm 1100 fps 28.841 keys 203
+det_turns_7: 1100/1100 equal, 0 UB-only, 0 other; first other: None
+idle frames 1100 rejected None haltVerified False == refvm 1100 fps 15.71 keys 0
+det_idle: 1100/1100 equal, 0 UB-only, 0 other; first other: None

@@ -172,10 +172,30 @@ fn main() {
         args.get("events").cloned()
     };
     let keys_mode = events_s.is_some();
-    let script_keys = events_s.as_deref() == Some("script");
+    // --events file:KEYS.bin: replay a committed input log (u32 batch, u32 length, bytes)*
+    //   exactly -- batch k is committed when the draft reads it (under --lead), so the run's
+    //   committed log equals the file and its frames compare with any reference on that file
+    let file_batches: Option<HashMap<u32, Vec<u8>>> = events_s.as_deref().and_then(|e| e.strip_prefix("file:")).map(|p| {
+        let b = std::fs::read(p).expect("--events file:");
+        let (mut m, mut o) = (HashMap::new(), 0usize);
+        while o + 8 <= b.len() {
+            let k = u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
+            let l = u32::from_le_bytes(b[o + 4..o + 8].try_into().unwrap()) as usize;
+            m.insert(k, b[o + 8..o + 8 + l].to_vec());
+            o += 8 + l;
+        }
+        m
+    });
+    let script_keys = events_s.as_deref() == Some("script") || file_batches.is_some();
+    let batch_of = |kb: u32| -> Vec<u8> {
+        match &file_batches {
+            Some(m) => m.get(&kb).cloned().unwrap_or_else(|| vec![0xff, 0x00]),
+            None => doom_rt::io::batch_for_frame(kb),
+        }
+    };
     let log = if keys_mode {
         let mut m0 = HashMap::new();
-        m0.insert(0u32, if script_keys { doom_rt::io::batch_for_frame(0) } else { vec![0xff, 0x00] });
+        m0.insert(0u32, if script_keys { batch_of(0) } else { vec![0xff, 0x00] });
         InputLog::Keys(m0)
     } else if mode == "e1m1" {
         InputLog::Script
@@ -1064,7 +1084,7 @@ fn main() {
             if lead.map_or(true, |d| shown >= kb as i64 - d) {
                 let t = t_start.elapsed().as_secs_f64();
                 let b: Vec<u8> = if script_keys {
-                    doom_rt::io::batch_for_frame(kb)
+                    batch_of(kb)
                 } else {
                     let mut b = Vec::new();
                     for (i, &(ta, ty, kc)) in pending_keys.iter().enumerate() {

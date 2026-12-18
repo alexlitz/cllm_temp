@@ -273,7 +273,8 @@ impl Draft {
         let imm32 = &self.imm32;
         let limit = ((n_seg * k) as u64).min(max_steps) as usize;
         // (not zero-filled: every entry 0..4t is written before it is read; truncated to 4t)
-        let tp = std::time::Instant::now();
+        // (profiling only: Instant::now panics on wasm32-unknown-unknown)
+        let tp = self.prof.map(|_| std::time::Instant::now());
         let mut states: Vec<u32> = self.pool.pop().unwrap_or_default();
         states.clear();
         states.reserve(4 * limit);
@@ -293,7 +294,7 @@ impl Draft {
         let mut halted = self.halted;
         let sdm = crate::fp64::signed_divmod();
         let mut d_val: Vec<u8> = Vec::new();
-        if let Some(p) = self.prof.as_mut() {
+        if let (Some(p), Some(tp)) = (self.prof.as_mut(), tp) {
             p[3] += tp.elapsed().as_secs_f64();
         }
         while t < limit && !halted && need_input.is_none() {
