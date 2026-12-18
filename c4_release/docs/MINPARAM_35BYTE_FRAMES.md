@@ -88,7 +88,7 @@ I/O; DIV/MOD unsigned (÷0 → 0), compares signed, SHR arithmetic — the
 `standalone-noargs-empty-data` adapter of `validate_autonomous_corpus88.py`.
 **Not wired in the base builds**: `LC`/`SC` and the I/O opcodes. **The I/O builds (§10)
 wire both, with the 0.5B I/O build's protocol.
-Horizons: memory latest-wins up to 1.7·10^10 rows (fp64) / 3.4·10^7 rows (fp32);
+Horizons: memory latest-wins up to 1.7·10^10 rows (fp64; precisely: a word last written ≤ 2^34 − 24 = 17,179,869,160 rows earlier reads exactly, at 2^34 it reads half its value, beyond 2^34 + 23 it reads 0 — measured on a real run and reproduced on the CPU evaluator, SELFSIM_L5B.md §5.2; the unbounded build caps the distance and has no such limit) / 3.4·10^7 rows (fp32);
 float32 positions are exact below 2^24 = 16.7M tokens (≈ 479k frames), which is the
 fp32 build's binding limit.
 

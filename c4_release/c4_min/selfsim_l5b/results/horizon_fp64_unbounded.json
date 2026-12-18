@@ -1,0 +1,73 @@
+{
+ "kind": "fp64",
+ "unbounded": true,
+ "fingerprint": "a0edd29c",
+ "results": [
+  {
+   "D": 17178869184,
+   "D_minus_2_34": -1000000,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179868184,
+   "D_minus_2_34": -1000,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179868984,
+   "D_minus_2_34": -200,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179869084,
+   "D_minus_2_34": -100,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179869124,
+   "D_minus_2_34": -60,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179869149,
+   "D_minus_2_34": -35,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179869184,
+   "D_minus_2_34": 0,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179869219,
+   "D_minus_2_34": 35,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17179869284,
+   "D_minus_2_34": 100,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 17180869184,
+   "D_minus_2_34": 1000000,
+   "exact": true,
+   "first_bad": null
+  },
+  {
+   "D": 34359738368,
+   "D_minus_2_34": 17179869184,
+   "exact": true,
+   "first_bad": null
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "kind": "fp64u",
+ "target": "cnt5",
+ "target_program": [
+  [
+   "IMM",
+   5
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   1
+  ],
+  [
+   "SUB",
+   0
+  ],
+  [
+   "BNZ",
+   1
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 22,
+ "inner_prompt_tokens": 85,
+ "inner_emitted_expected": 771,
+ "outer_instructions": 43118,
+ "outer_prompt_tokens": 344981,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 646922887,
+ "outer_status": "halted",
+ "outer_exit": 771,
+ "outer_tokens": 22642301046,
+ "inner_forwards": 855,
+ "emulated_equal": true,
+ "refvm_wall_s": 4.72,
+ "outer_steps_per_inner_token": 756635.0,
+ "source_sha256": "8458933f6139949ffd507217faa3a48f32e4059dbd47bcaf422b69f25778c025"
+}
