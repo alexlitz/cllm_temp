@@ -1,0 +1,29 @@
+{
+ "checks": {
+  "says_ported_step_function_rechecks_every_step": true,
+  "states_network_fps_0.0067-0.0125": true,
+  "no_verified_by_the_network": true,
+  "says_not_the_network": true,
+  "names_faithful_image_b0737433": true
+ },
+ "verdict": "PASS",
+ "headline": {
+  "says_ported_step_function_rechecks_every_step": true,
+  "states_network_fps_0.0067-0.0125": true,
+  "no_verified_by_the_network": true,
+  "says_not_the_network": true,
+  "names_faithful_image_b0737433": true
+ },
+ "browser": "158.0.8127.18",
+ "page": "http://127.0.0.1:8817/canonical/canonical.html",
+ "label": "final_w6e3",
+ "time": "2026-12-18T18:27:23",
+ "loadavg": [
+  23.2841796875,
+  24.80322265625,
+  22.2392578125
+ ],
+ "workers": 6,
+ "expanders": 3,
+ "extra": ""
+}
