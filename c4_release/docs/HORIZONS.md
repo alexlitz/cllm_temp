@@ -168,16 +168,16 @@ path (`frame.io_key_flags`). There are no hand-written weights:
 * Flags: `--in-wrap` on `io_gate`, `horizons_io` (which now prints a `PROOF_RESULT` line) and the
   proofs `check_unbounded`, `check_heads`, `check_embed_unembed`, `check_alu` and `check_recip`.
 
-**Gates** (token-level frame network, fast evaluator, eviction on; every token is compared with the
+**Gates** (all 41 `iw-*` queue jobs PROVEN/PASS; token-level frame network, fast evaluator, eviction on; every token is compared with the
 0.5B I/O reference, and stdout with the reference):
 
 | case | fp64 in_wrap | fp32 in_wrap | mixed in_wrap |
 |---|---|---|---|
 | wrap 3 rows into the input section, asm + stdin (the §2.3 counterexample, 2/11 before) | **11/11** `iw-fp64-hz-wrapinto3-asm-stdin` | **11/11** `iw-fp32-hz-wrapinto3-asm-stdin` | **11/11** `iw-mixed-hz-wrapinto3-asm-stdin` |
-| wrap 3 rows before the input section, asm + stdin | **11/11** | **11/11** | __MIXM3__ |
+| wrap 3 rows before the input section, asm + stdin | **11/11** | **11/11** | **11/11** |
 | wrap 3 rows into the input section, tool set (flag_read, tool_hello, tool_missing, tool_stdin, argv_echo) | **5/5** | **5/5** | **5/5** |
 | standing io_gate, start 0: neural asm+argv / print / stdin | 6/6 / 6/6 / 6/6 | 6/6 / 6/6 / 6/6 | not run |
-| standing io_gate, tool: small set / tool_cat_file | 5/5 / __F64CAT__ | 5/5 / __F32CAT__ | not run |
+| standing io_gate, tool: small set / tool_cat_file | 5/5 / 1/1 (208,496 tokens) | 5/5 / 1/1 (208,496 tokens) | not run |
 
 **Proofs** (queue, on the real built weights):
 
@@ -186,7 +186,7 @@ path (`frame.io_key_flags`). There are no hand-written weights:
 | `iw-*-{neural,tool}-unbounded-check`: U1–U5. U2 is cell-for-cell equal to the bounded build except the dist detectors and `{in_wrap: 2, in_addr: 1}`. U3 proves INIDX == (P − PIN − 1) mod 2^22 for all 8,388,607 raw values | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
 | `iw-*-{neural,tool}-heads`: 55 heads select exactly one row | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
 | `iw-*-{neural,tool}-embed-unembed-exh` (dist < 2^22; E5: input keys for every index < 2^21, in both the no-wrap and the wrap placement) | PROVEN ×2 | PROVEN ×2 | PROVEN ×2 |
-| `iw-*-{neural,tool}-stepcore-z3` (36 opcodes incl. I/O, negative controls) | PROVEN ×2 | __F32SC__ | not run (the mixed step-core Z3 jobs are INCONCLUSIVE on DIV/MOD for every mixed build, CLOSEOUT §6) |
+| `iw-*-{neural,tool}-stepcore-z3` (36 opcodes incl. I/O, negative controls) | PROVEN ×2 | PROVEN ×2 | not run (the mixed Doom build's step-core Z3 jobs were INCONCLUSIVE on DIV/MOD at r2, CLOSEOUT §6) |
 
 **Owner decision.** The fix is opt-in, so the default I/O builds still need the start-at-a-multiple-of-2^22
 rule. Making `in_wrap=True` the default for unbounded I/O builds would change the six default unbounded I/O
