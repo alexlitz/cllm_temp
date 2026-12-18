@@ -89,8 +89,10 @@ def main():
         if key in done:
             continue
         t0 = time.time()
+        if c["prog"].startswith("c88:") and H.get_prog(c["prog"]) is None:
+            continue
         try:
-            r = run_gpu(c["build"], progs[c["prog"]], int(c.get("start", 0)), int(c.get("gap", 0)),
+            r = run_gpu(c["build"], H.get_prog(c["prog"]), int(c.get("start", 0)), int(c.get("gap", 0)),
                         int(c.get("age", 0)), c.get("age_after_step", 3), a.dev)
         except Exception as e:  # noqa
             r = dict(exact=False, error=repr(e)[:400])

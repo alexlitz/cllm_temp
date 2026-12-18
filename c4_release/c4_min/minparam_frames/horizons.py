@@ -136,6 +136,21 @@ def programs():
     }
 
 
+_C88 = {}
+
+
+def get_prog(name):
+    """a built-in program (programs()) or "c88:<k>": the k-th corpus88 program (None if the
+    frame adapter does not support it)"""
+    if name.startswith("c88:"):
+        if not _C88:
+            from c4_min.minparam_frames.validate_corpus import programs as VP
+            for k, (pid, desc, exp, code, reasons) in enumerate(VP("88")):
+                _C88[k] = None if reasons else code
+        return _C88[int(name[4:])]
+    return programs()[name]
+
+
 def _loop_prog():
     from c4_min import isa
     I = isa.Instr
@@ -152,9 +167,13 @@ def _loop_prog():
 
 def _reference(code, signed, fetch24):
     from c4_min.minparam_frames import codec as C, run as R
-    if signed:
-        os.environ["LLMVM_SIGNED_DIVMOD"] = "1"
-    ref, exp = R.reference_tokens(code)
+    from c4_min import validate_autonomous_corpus88 as V
+    old = V.SIGNED_DIVMOD
+    V.SIGNED_DIVMOD = bool(signed)          # the build's DIV/MOD semantics (Doom builds: signed)
+    try:
+        ref, exp = R.reference_tokens(code)
+    finally:
+        V.SIGNED_DIVMOD = old
     return ref, [t - C.VBASE for t in exp], [t - C.VBASE for t in C.build_prompt(code, fetch24=fetch24)]
 
 
@@ -278,13 +297,13 @@ def sweep(cases_path, out, shard="0/1"):
             continue
         t0 = time.time()
         try:
-            r = run_case(c["build"], progs[c["prog"]], int(c.get("start", 0)), int(c.get("gap", 0)),
+            r = run_case(c["build"], get_prog(c["prog"]), int(c.get("start", 0)), int(c.get("gap", 0)),
                          int(c.get("age", 0)), c.get("age_after_step", 3), evict=c.get("evict", True),
                          want_hashes=c.get("residual_ref", False))
             if c.get("residual_ref"):
                 rk = (c["build"], c["prog"], c.get("evict", True))
                 if rk not in _REF:
-                    _REF[rk] = run_case(c["build"], progs[c["prog"]], 0, 0, 0, None,
+                    _REF[rk] = run_case(c["build"], get_prog(c["prog"]), 0, 0, 0, None,
                                         evict=c.get("evict", True), want_hashes=True)
                 r0 = _REF[rk]
                 n = min(len(r["hashes"]), len(r0["hashes"]))
