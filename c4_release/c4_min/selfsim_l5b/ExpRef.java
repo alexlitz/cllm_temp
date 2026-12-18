@@ -4,6 +4,17 @@ import java.io.*; import java.nio.*;
 public class ExpRef {
   public static void main(String[] a) throws Exception {
     int mode = Integer.parseInt(a[0]); long n = Long.parseLong(a[1]);
+    if (mode == 3232) {   // exhaustive binary32: every bit pattern in [a[1], a[2])
+      long lo = Long.parseLong(a[1]), hi = Long.parseLong(a[2]);
+      BufferedOutputStream o = new BufferedOutputStream(System.out, 1 << 22);
+      ByteBuffer b = ByteBuffer.allocate(8 << 16).order(ByteOrder.LITTLE_ENDIAN);
+      for (long u = lo; u < hi; u++) {
+        float f = Float.intBitsToFloat((int) u);
+        b.putInt((int) u); b.putFloat((float) StrictMath.exp((double) f));
+        if (!b.hasRemaining()) { o.write(b.array(), 0, b.position()); b.clear(); }
+      }
+      o.write(b.array(), 0, b.position()); o.flush(); return;
+    }
     long s = 0x243F6A8885A308D3L;
     BufferedOutputStream out = new BufferedOutputStream(System.out, 1 << 20);
     ByteBuffer bb = ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN);

@@ -1,0 +1,48 @@
+{
+ "kind": "fp32u",
+ "target": "cnt5",
+ "target_program": [
+  [
+   "IMM",
+   5
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   1
+  ],
+  [
+   "SUB",
+   0
+  ],
+  [
+   "BNZ",
+   1
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 22,
+ "inner_prompt_tokens": 85,
+ "inner_emitted_expected": 771,
+ "outer_instructions": 62018,
+ "outer_prompt_tokens": 496181,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 791966516,
+ "outer_status": "halted",
+ "outer_exit": 771,
+ "outer_tokens": 27718828061,
+ "inner_forwards": 855,
+ "emulated_equal": true,
+ "refvm_wall_s": 7.31,
+ "outer_steps_per_inner_token": 926276.6,
+ "source_sha256": "f5bf935082b14cfed20f7263d6199c917c7090746bc5c099344eaf04c1b85046"
+}

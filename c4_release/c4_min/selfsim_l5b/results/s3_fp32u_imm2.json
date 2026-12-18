@@ -1,0 +1,32 @@
+{
+ "kind": "fp32u",
+ "target": "imm2",
+ "target_program": [
+  [
+   "IMM",
+   7
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 2,
+ "inner_prompt_tokens": 53,
+ "inner_emitted_expected": 71,
+ "outer_instructions": 61666,
+ "outer_prompt_tokens": 493365,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 103609622,
+ "outer_status": "halted",
+ "outer_exit": 71,
+ "outer_tokens": 3626336771,
+ "inner_forwards": 123,
+ "emulated_equal": true,
+ "refvm_wall_s": 1.25,
+ "outer_steps_per_inner_token": 842354.7,
+ "source_sha256": "063e6c2314d7d0227bb39e6793129b3490d6fd9eb808fd6f5466fa7a99cb350b"
+}
