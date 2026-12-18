@@ -1,0 +1,31 @@
+{
+ "kind": "fp32",
+ "mode": "tool",
+ "sets": [
+  "asm"
+ ],
+ "bounded": false,
+ "doom": true,
+ "evict": true,
+ "start": 0,
+ "gap": 4611686018427387904,
+ "wrap_into": null,
+ "fingerprint": "8b5d4fe1",
+ "passed": 1,
+ "programs": 1,
+ "rows": [
+  {
+   "name": "flag_read",
+   "input_rows": 5,
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    0
+   ],
+   "pass": true
+  }
+ ]
+}
