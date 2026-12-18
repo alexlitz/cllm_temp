@@ -51,7 +51,7 @@ argmax given its own previous tokens.
 |---|---|---|---|---|
 | **v5c `b64acf40`** (unbounded positions, bounded-KV eviction on) | dense, external data | base:si_li, base:func + corpus1096 every 20th (55 sampled, the 53 with traces ≤ 8,000 tokens) | **55/55 exact, 53,465 tokens**; max program 6,161 tokens; 1,357 s, 31–36 tok/s | `analysis/onnx_05b/v5c_corpus1096_every20.json` |
 | v5c `b64acf40` | sparse initializers | base:si_li, base:func, src:loop_sum:3 | **3/3 exact, 2,733 tokens** | `analysis/onnx_05b/v5c_sparse_init_smoke.json` |
-| **v4 `3528187f`** (no eviction, positions < 32,768) | sparse initializers | same sample as v5c | see §2.1 | `analysis/onnx_05b/v4_corpus1096_every20.json` |
+| **v4 `3528187f`** (no eviction, positions < 32,768) | sparse initializers | same sample as v5c | **55/55 exact, 53,465 tokens**, peak RSS 2.44 GB | `analysis/onnx_05b/v4_corpus1096_every20.json` |
 
 The two corpus entries over 8,000 tokens were skipped to bound CPU time, not because they failed.
 
