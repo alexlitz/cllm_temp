@@ -61,6 +61,8 @@ def main():
                     help="the Doom variant (FRAMES_DOOM.md): io=tool, signed, unbounded, fetch24 "
                          "(9-token entries: prog targets <= 7 rows, entries recur every 9 rows; "
                          "fetch matches 3 index bytes), ext_io")
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="with --io --unbounded: the opt-in input-row index wrap (in_wrap=True)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
@@ -75,7 +77,8 @@ def main():
             FAMILY[k] = dict(dmax=7, gap=9)
         FAMILY["instart"] = dict(dmax=None, gap=9)
     else:
-        spec = M.build(io=args.io, unbounded=args.unbounded)
+        spec = M.build(io=args.io, unbounded=args.unbounded, in_wrap=True if args.in_wrap else None)
+        print("build", spec.fingerprint()[:8], "in_wrap" if args.in_wrap else "", flush=True)
     dt = spec.dtype
     U = underflow(dt)
     fails, rep = [], {}
@@ -151,7 +154,7 @@ def main():
         return 1
     fams = {k: sorted(set(v)) for k, v in rep.items()}
     fetch = [h for h in heads if h.role == "fetch"]
-    print(f"PROOF_RESULT: PROVEN {args.kind}{' io-' + args.io if args.io else ''}"
+    print(f"PROOF_RESULT: PROVEN {args.kind}{' io-' + args.io if args.io else ''}{' in_wrap build ' + spec.fingerprint()[:8] if args.in_wrap else ''}"
           f"{' Doom variant ' + spec.fingerprint()[:8] + ' (fetch head matches ' + str(len(fetch[0].cam_dims)) + ' index bytes)' if args.doom else ''}: all {len(heads)} heads select exactly one row "
           f"(weights exactly 1/0; underflow U={U:.1f}); families {fams}; content heads exact on all "
           f"256x256 byte-term pairs, mismatch logit <= -T/2; memory latest-wins horizon "

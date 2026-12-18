@@ -49,13 +49,15 @@ def bytes_of_halves(c: Cells, lo, hi, outs, step=True):
 
 
 def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None,
-          fetch24=False, ext_io=False) -> Spec:
+          fetch24=False, ext_io=False, in_wrap=None) -> Spec:
     """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
     signed_divmod: c4.c's signed truncating DIV/MOD (docs/SIGNED_DIVMOD.md); default from
     LLMVM_SIGNED_DIVMOD=1 (else unsigned).
     unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
     cam_dcap overrides the memory-head distance cap (test builds only).
-    fetch24 / ext_io: opt-in Doom variant (docs/FRAMES_DOOM.md), see fp64.build."""
+    fetch24 / ext_io: opt-in Doom variant (docs/FRAMES_DOOM.md), see fp64.build.
+    in_wrap: input-row index INIDX mod 2^22 (frame.build_frame_front); None = on iff fetch24,
+    True = opt-in for a non-Doom unbounded I/O build (docs/HORIZONS.md §2.3)."""
     assert not ext_io or io == "tool", "ext_io extends the tool-mode protocol"
     sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float32, C.VOCAB_IO if io else C.VOCAB, ROUND_C32)
@@ -65,7 +67,7 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
         H = F.unbounded(H, "fp32")
         if cam_dcap:
             H["cam_dcap"] = int(cam_dcap)
-    F.build_frame_front(c, H, io, fetch24=fetch24, ext=ext_io)
+    F.build_frame_front(c, H, io, fetch24=fetch24, ext=ext_io, in_wrap=in_wrap)
     st = True
     # ------------------------------------------------ previous-frame words --
     for r in C.REGS:

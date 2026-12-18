@@ -70,13 +70,22 @@ def entry_len(fetch24: bool = False) -> int:
 
 
 def build_frame_front(c: Cells, heads: Dict, io: str = None, fetch24: bool = False,
-                      ext: bool = False) -> Dict:
+                      ext: bool = False, in_wrap: bool = None) -> Dict:
     """Embedding, roles, step-row gathers, program-entry gathers.  Returns lane names.
     io (None | "neural" | "tool"): the 0.5B I/O protocol (input-section rows, think/tool tokens,
     byte-coherent memory keyed on emitted value-byte rows and input rows).
     fetch24: 9-token program entries [MIN, i0, i1, i2, OP, imm] (24-bit instruction index).
-    ext: opcode one-hots for LSEEK, FSTAT, GETCHAR, PUTCHAR (new token ids codec.L_OPX)."""
+    ext: opcode one-hots for LSEEK, FSTAT, GETCHAR, PUTCHAR (new token ids codec.L_OPX).
+    in_wrap (I/O + unbounded builds): input-row index INIDX = (P - PIN - 1) mod POS_MOD (two
+    in_wrap relu cells + NEGX term, see io_key_flags).  None = the historical default: on for
+    fetch24 (Doom) builds, off otherwise, so every existing fingerprint is unchanged; True
+    opts a non-Doom unbounded I/O build in (docs/HORIZONS.md §2.3)."""
     s = c.s
+    if in_wrap is None:
+        in_wrap = fetch24           # (bounded fetch24 builds: no POS_MOD, so no cells)
+    else:
+        assert not in_wrap or (io and heads.get("pos_mod")), "in_wrap needs an unbounded I/O build"
+    s.in_wrap = bool(in_wrap)
     ops = opcodes(ext)
     s.oplist = ops
     s.fetch24 = fetch24
@@ -190,17 +199,20 @@ def io_key_flags(c: Cells, heads):
     T2, rho2 = heads["instart"]
     c.recency_head(last, [[("P", 1.0)]], [[("PIN", 1.0)]], T2, rho2, role="instart")
     M = heads.get("pos_mod")
-    if getattr(s, "fetch24", False) and M:
-        # fetch24 + unbounded: a long program puts the input section past a multiple of
-        # POS_MOD, so i = (P - PIN - 1) mod POS_MOD: NEGX = [P - PIN - 1 < 0] (two relus on an
-        # integer, exact), then i = P - PIN - 1 + POS_MOD*NEGX (all terms integers < 2^23)
+    if getattr(s, "in_wrap", False) and M:
+        # unbounded: the input section can straddle a multiple of POS_MOD (a long fetch24
+        # program, or any run that does not start at a multiple of POS_MOD), so
+        # i = (P - PIN - 1) mod POS_MOD: NEGX = [P - PIN - 1 < 0] (two relus on an integer,
+        # exact), then i = P - PIN - 1 + POS_MOD*NEGX (all terms integers < 2^23).
+        # On by default for fetch24 (Doom) builds; opt-in (in_wrap=True) for the others.
         c.relu([("P", -1.0), ("PIN", 1.0)], 1.0, [("NEGX", 1.0)], role="in_wrap")
         c.relu([("P", -1.0), ("PIN", 1.0)], 0.0, [("NEGX", -1.0)], role="in_wrap")
         c.lin("INIDX", [("P", 1.0), ("PIN", -1.0), ("NEGX", float(M))], b=-1.0, role="in_addr")
     else:
         c.lin("INIDX", [("P", 1.0), ("PIN", -1.0)], b=-1.0, role="in_addr")
-    # (unbounded builds: P - PIN needs no wrap: the prompt -- program and input section -- lies
-    # in rows 0 .. 2^19 + 2^21 < POS_MOD, so P = row there; see FRAMES_UNBOUNDED_EVICTION.md)
+    # (unbounded builds without in_wrap: P - PIN needs no wrap only if the prompt -- program and
+    # input section -- does not straddle a multiple of POS_MOD, i.e. the run starts at a
+    # multiple of POS_MOD; FRAMES_UNBOUNDED_EVICTION.md §2, counterexample HORIZONS.md §2.3)
     c.lin("IA", [("INIDX", 1.0), ("KB_IB", float(C.IN_BASE)),
                  ("KB_IS", float(C.STDIN_BASE)), ("KB_F", float(C.FLAG_BASE))], role="in_addr")
     c.lin("MKFLAG", [("KF", 1.0), ("INROW", 1.0)], role="keyflag")

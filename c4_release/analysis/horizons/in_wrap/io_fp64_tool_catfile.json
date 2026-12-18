@@ -1,0 +1,52 @@
+{
+ "kind": "fp64",
+ "mode": "tool",
+ "sets": [
+  "tool"
+ ],
+ "eval": "fast",
+ "fingerprint": "b52a92dc50d283c3f7bf48551faf4511f514e24dd791f125225c03b15bb4a7c9",
+ "unbounded": true,
+ "in_wrap": true,
+ "evict": true,
+ "max_cache": 2448,
+ "programs": 1,
+ "passed": 1,
+ "tokens": 208496,
+ "forwards": 2888431,
+ "rows": [
+  {
+   "name": "tool_cat_file",
+   "set": "tool",
+   "kind": "fp64",
+   "mode": "tool",
+   "eval": "fast",
+   "instructions": 442,
+   "input_rows": 154,
+   "steps": 5957,
+   "tokens": 208496,
+   "emitted": 208496,
+   "exact": true,
+   "first_bad": null,
+   "first_bad_detail": null,
+   "stream_sha256": "326db6762b288a6bc0d656cd7c2d107f0e1c16f535c68fe36627682979a5b836",
+   "reference_sha256": "326db6762b288a6bc0d656cd7c2d107f0e1c16f535c68fe36627682979a5b836",
+   "stdout_equals_reference": true,
+   "requests": 22,
+   "reference_requests": 22,
+   "requests_equal": true,
+   "tool_log_equal": true,
+   "prefills": 23,
+   "termination": "halt",
+   "replay_inconsistent": [],
+   "seconds": 1767.5,
+   "max_cache_so_far": 2448,
+   "gcc": {
+    "stdout_equal": true,
+    "exit_equal": true,
+    "error": null
+   },
+   "pass": true
+  }
+ ]
+}

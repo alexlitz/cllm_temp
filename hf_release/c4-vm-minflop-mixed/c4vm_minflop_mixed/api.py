@@ -20,7 +20,7 @@ import torch
 
 from . import isa
 from . import compiler32 as C
-from .abi import (CompilerABINeuralIO, _install_compiler_abi, tag_syscalls, _argv_data,
+from .abi import (CompilerABINeuralIO, _install_compiler_abi, tag_syscalls, _argv_data, layout_above_data,
                   ref_trace_compiler_abi, DATA_BASE, STACK_TOP, _BRANCH_OPS, _MASK32)
 from .mixed import MixedFullISAVM as Fp32LimbFullISAVM   # llmvm-mixed: the fp32 limb machine + fp64 islands
 
@@ -33,25 +33,58 @@ class RunResult:
     halted: bool
 
 
-def compile_c(source: str, argv: Optional[Sequence[str]] = None):
+def compile_c(source: str, argv: Optional[Sequence[str]] = None, argv_base: Optional[int] = None,
+              heap_ptr: Optional[int] = None):
     """C source -> (code: [isa.Instr], mem_init: {addr: value}).
 
     Same steps as the fp64 sibling: compile (stdlib linked on demand), fold each
     syscall's argc into its imm, lay out the data segment and argv, and prepend the
-    ``main(argc, argv)`` startup prologue."""
-    bytecode, data = C.compile_c(source, link_stdlib=True)
+    ``main(argc, argv)`` startup prologue.  ``argv_base``: where argv goes (default
+    abi.ARGV_BASE = 0x18000; see abi.layout_above_data for large data segments).
+    ``heap_ptr``: initial value of the linked stdlib's ``__heap_ptr`` global (a loader-set
+    initial value of a data-segment word, like an initialised C global; None = the default,
+    0 = uninitialised, so malloc starts at its built-in 0x20000).  Ignored when the stdlib is
+    not linked.  See abi.layout_above_data / loader_layout."""
+    if heap_ptr is None:
+        bytecode, data = C.compile_c(source, link_stdlib=True)
+        glo = {}
+    else:
+        bytecode, data, glo = C.compile_c_globals(source, link_stdlib=True)
     ops = [int(w) & 0xFF for w in bytecode]
     imms = [int(w) >> 8 for w in bytecode]
     code = tag_syscalls(ops, imms, len(ops))
     mem_init: Dict[int, int] = {DATA_BASE + i: int(b) & 0xFF for i, b in enumerate(data or [])}
     argv_bytes = [a.encode() if isinstance(a, str) else a for a in (argv or ["a.out"])]
-    argv_mem, argv_arr_ptr, argc = _argv_data(argv_bytes)
+    argv_mem, argv_arr_ptr, argc = _argv_data(argv_bytes, argv_base)
+    if argv_base is not None:
+        assert DATA_BASE + len(data or []) <= argv_base, "argv_base inside the data segment"
     mem_init.update(argv_mem)
+    if heap_ptr is not None and "__heap_ptr" in glo:
+        a = glo["__heap_ptr"]
+        # the cell is absent or a zero data byte (a global's own zero fill: compiler32 places a
+        # global at DATA_BASE + 4 * data offset); it must not hold a non-zero initialised byte
+        assert mem_init.get(a, 0) == 0, "__heap_ptr overlaps a non-zero initialised cell"
+        mem_init[a] = int(heap_ptr) & _MASK32
     pro = [isa.Instr(int(isa.IMM), argc & _MASK32), isa.Instr(int(isa.PSH), 0),
            isa.Instr(int(isa.IMM), argv_arr_ptr & _MASK32), isa.Instr(int(isa.PSH), 0)]
     reloc = [isa.Instr(i.op, (int(i.imm) + len(pro)) & _MASK32) if i.op in _BRANCH_OPS else i
              for i in code]
     return pro + reloc, mem_init
+
+
+def loader_layout(source: str, layout: str = "default") -> dict:
+    """Loader options for ``layout``: dict(argv_base, heap, heap_ptr) to pass to compile_c /
+    ref_trace_compiler_abi.  "default": all None (the historical layout, unchanged).
+    "above_data" (opt-in): abi.layout_above_data -- argv just above the data segment, the MALC
+    heap and the stdlib ``__heap_ptr`` above the data segment and the stack top."""
+    if layout == "default":
+        return dict(argv_base=None, heap=None, heap_ptr=None)
+    if layout != "above_data":
+        raise ValueError(layout)
+    _bc, data, glo = C.compile_c_globals(source, link_stdlib=True)
+    static_end = max([DATA_BASE + len(data or [])] + [a + 4 for a in glo.values()])
+    lay = layout_above_data(len(data or []), static_end)
+    return dict(argv_base=lay["argv_base"], heap=lay["heap"], heap_ptr=lay["heap_ptr"])
 
 
 def _halves(v: int, vm) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -72,9 +105,11 @@ def _join_SP(vm) -> int:
 
 
 def run_c(source: str, stdin: bytes = b"", argv: Optional[Sequence[str]] = None,
-          max_steps: int = 2_000_000) -> RunResult:
-    """Compile ``source`` and execute it on the fp32-limb min-flop machine (CPU)."""
-    code, mem_init = compile_c(source, argv)
+          max_steps: int = 2_000_000, layout: str = "default") -> RunResult:
+    """Compile ``source`` and execute it on the fp32-limb min-flop machine (CPU).
+    layout: "default" (unchanged) | "above_data" (opt-in loader layout, see loader_layout)."""
+    lay = loader_layout(source, layout)
+    code, mem_init = compile_c(source, argv, argv_base=lay["argv_base"], heap_ptr=lay["heap_ptr"])
     vm = Fp32LimbFullISAVM(code, B=1, device="cpu", mask=_MASK32, files={},
                            stdin_bytes=stdin, mem_init=mem_init, neural_stdin=True)
     _install_compiler_abi(vm)
@@ -93,11 +128,14 @@ def run_c(source: str, stdin: bytes = b"", argv: Optional[Sequence[str]] = None,
 
 
 def reference_run_c(source: str, stdin: bytes = b"", argv: Optional[Sequence[str]] = None,
-                    max_steps: int = 2_000_000) -> RunResult:
-    """Same bytecode on the plain Python c4 interpreter (the correctness oracle)."""
-    code, mem_init = compile_c(source, argv)
+                    max_steps: int = 2_000_000, layout: str = "default") -> RunResult:
+    """Same bytecode on the plain Python c4 interpreter (the correctness oracle).
+    layout="above_data": argv, the MALC heap and the stdlib heap pointer above the data segment
+    (abi.layout_above_data, loader_layout); "default" is the historical layout."""
+    lay = loader_layout(source, layout)
+    code, mem_init = compile_c(source, argv, argv_base=lay["argv_base"], heap_ptr=lay["heap_ptr"])
     regs, _mem, runner = ref_trace_compiler_abi(code, max_steps, stdin, mem_init,
-                                                sp_init=STACK_TOP)
+                                                sp_init=STACK_TOP, heap=lay["heap"])
     return RunResult(stdout=bytes(runner.stdout), exit_code=regs["ax"] & _MASK32,
                      steps=regs.get("steps", -1), halted=True)
 

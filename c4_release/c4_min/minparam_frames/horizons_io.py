@@ -86,10 +86,12 @@ def main():
     ap.add_argument("--start", type=lambda s: int(eval(s)), default=0)
     ap.add_argument("--gap", type=lambda s: int(eval(s)), default=0)
     ap.add_argument("--wrap-into", type=int, default=None)
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="the opt-in input-row index wrap (non-Doom unbounded I/O builds)")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     eng = Engine(a.kind, a.mode, "fast", not a.bounded, not a.no_evict, doom=a.doom,
-                 start=a.start, gap=a.gap, wrap_into=a.wrap_into)
+                 start=a.start, gap=a.gap, wrap_into=a.wrap_into, in_wrap=a.in_wrap)
     rows = []
     for c in G.cases(a.mode, a.set):
         if a.names and c["name"] not in a.names:
@@ -116,14 +118,21 @@ def main():
         row["pass"] = bool(row.get("exact") and row.get("stdout_equal"))
         rows.append(row)
         print(json.dumps(row), flush=True)
-    rep = dict(kind=a.kind, mode=a.mode, sets=a.set, bounded=a.bounded, doom=a.doom, evict=not a.no_evict,
+    rep = dict(kind=a.kind, mode=a.mode, sets=a.set, bounded=a.bounded, doom=a.doom, in_wrap=a.in_wrap,
+               evict=not a.no_evict,
                start=a.start, gap=a.gap, wrap_into=a.wrap_into, fingerprint=eng.spec.fingerprint()[:8],
                passed=sum(r["pass"] for r in rows), programs=len(rows), rows=rows)
     print("SUMMARY", json.dumps({k: v for k, v in rep.items() if k != "rows"}))
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(rep, indent=1))
+    ok = bool(rows) and rep["passed"] == len(rows)
+    print(f"PROOF_RESULT: {'PROVEN' if ok else 'REFUTED'} horizons_io {a.kind} {a.mode} {'/'.join(a.set)} "
+          f"build {rep['fingerprint']} start={a.start} gap={a.gap} wrap_into={a.wrap_into}: "
+          f"{rep['passed']}/{len(rows)} programs, every token == 0.5B I/O reference, stdout == reference"
+          + ("" if ok else f"; failing {[r['name'] for r in rows if not r['pass']]}"))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

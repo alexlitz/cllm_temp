@@ -33,8 +33,8 @@ STOP = (IO.EP.T_HALT, IO.T_TOOL_CALL)
 _NETS = {}
 
 
-def get_io_net(kind, mode, unbounded=False, doom=False):
-    key = (kind, mode, unbounded, doom)
+def get_io_net(kind, mode, unbounded=False, doom=False, in_wrap=False):
+    key = (kind, mode, unbounded, doom, in_wrap)
     if key not in _NETS:
         if kind == "fp64":
             from c4_min.minparam_frames import fp64 as M
@@ -49,7 +49,8 @@ def get_io_net(kind, mode, unbounded=False, doom=False):
                 from c4_min.minparam_frames.moe import moe_spec
                 spec = moe_spec(spec)
         else:
-            spec = M.build(io=mode, unbounded=unbounded)
+            # in_wrap: opt-in INIDX mod 2^22 for the non-Doom unbounded builds (HORIZONS.md §2.3)
+            spec = M.build(io=mode, unbounded=unbounded, in_wrap=True if in_wrap else None)
         _NETS[key] = (spec, spec.compile())
     return _NETS[key]
 
@@ -58,8 +59,9 @@ class FrameEngine:
     """io05b_run engine interface on the framed network: generate(ctx, n_check, limit) prefills
     ctx one token per forward, checks the argmax at the replayed positions, then decodes."""
 
-    def __init__(self, kind, mode, eval_mode="fast", unbounded=False, evict=False, doom=False):
-        self.spec, self.net = get_io_net(kind, mode, unbounded, doom)
+    def __init__(self, kind, mode, eval_mode="fast", unbounded=False, evict=False, doom=False,
+                 in_wrap=False):
+        self.spec, self.net = get_io_net(kind, mode, unbounded, doom, in_wrap)
         self.doom = doom
         self.eval_mode = eval_mode
         self.evict = evict
@@ -111,11 +113,13 @@ def main():
     ap.add_argument("--evict", action="store_true")
     ap.add_argument("--doom", action="store_true", help="the Doom variant build (tool mode)")
     ap.add_argument("--moe", action="store_true", help="with --doom: its MoE organisation (routed)")
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="with --unbounded (non-Doom): the opt-in input-row index wrap mod 2^22")
     a = ap.parse_args()
     if a.doom:
         a.unbounded = True
     eng = FrameEngine(a.kind, a.mode, a.eval, a.unbounded, a.evict,
-                      doom=("moe" if a.moe else True) if a.doom else False)
+                      doom=("moe" if a.moe else True) if a.doom else False, in_wrap=a.in_wrap)
     rows = []
     for c in G.cases(a.mode, a.set):
         if a.names and c["name"] not in a.names:
@@ -157,14 +161,14 @@ def main():
         rows.append(row)
         print(json.dumps(row), flush=True)
     rep = dict(kind=a.kind, mode=a.mode, sets=a.set, eval=a.eval, fingerprint=eng.spec.fingerprint(),
-               unbounded=a.unbounded, evict=a.evict, max_cache=eng.max_cache,
+               unbounded=a.unbounded, in_wrap=a.in_wrap, evict=a.evict, max_cache=eng.max_cache,
                programs=len(rows), passed=sum(r["pass"] for r in rows), tokens=sum(r["emitted"] for r in rows),
                forwards=eng.forwards, rows=rows)
     if a.output:
         a.output.parent.mkdir(parents=True, exist_ok=True)
         a.output.write_text(json.dumps(rep, indent=1))
     bad = [r["name"] for r in rows if not r["pass"]]
-    line = (f"{a.kind} frames{' Doom variant' if a.doom else ''}{' MoE' if a.moe else ''}{' unbounded' if a.unbounded else ''}{' evict' if a.evict else ''}, I/O {a.mode} {'/'.join(a.set)} ({a.eval} evaluator, build "
+    line = (f"{a.kind} frames{' Doom variant' if a.doom else ''}{' MoE' if a.moe else ''}{' unbounded' if a.unbounded else ''}{' in_wrap' if a.in_wrap else ''}{' evict' if a.evict else ''}, I/O {a.mode} {'/'.join(a.set)} ({a.eval} evaluator, build "
             f"{rep['fingerprint'][:8]}): {rep['passed']}/{rep['programs']} programs pass, every token "
             f"equal to the 0.5B I/O reference stream, stdout vs reference and gcc; {rep['tokens']} tokens")
     print(("PROOF_RESULT: PROVEN " if rows and not bad else "PROOF_RESULT: REFUTED ") + line
