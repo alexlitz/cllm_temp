@@ -92,7 +92,9 @@ class Tables:
                 written = set()
                 for hd in heads:
                     h = hd["h"]
-                    assert 0 <= h.dcap < 1 << 31
+                    # a cap >= 2^31 can never bind inside the program: positions and distances there
+                    # are c4 ints (< 2^31), so it is stored as 0 (no cap); same values computed
+                    dcap_t = int(h.dcap) if h.dcap < 1 << 31 else 0
                     start = len(T)
                     T.append(0)                                 # record length
                     dk, dv = hd["K"].shape[0], hd["V"].shape[0]
@@ -106,7 +108,7 @@ class Tables:
                     rho = dt(h.rho)
                     T.append(self.wi(rho) if rho != 0 else -1)
                     T.append(int(800.0 / float(h.rho)) if h.rho > 0 else -1)
-                    T += [dk, dv, cache_off, int(h.dcap)]
+                    T += [dk, dv, cache_off, dcap_t]
                     es = 1 + self.VW * (dk + dv)
                     self.head_cache.append(cache_off)
                     cache_off += 1 + es * (cape + 1)
