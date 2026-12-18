@@ -1,0 +1,71 @@
+{
+ "what": "corpus",
+ "kind": "mixed-plan",
+ "shard": "0/44",
+ "fingerprint": "1b63ba6770c464a7",
+ "evaluator": "gpu_frames2.GpuFrameRunner2 (doom_gpu.make_runner) teacher-forced",
+ "plan_fp32_cells": 864,
+ "dev": "cuda:1",
+ "rows": {
+  "1046": {
+   "tokens": 841,
+   "rows": 1174,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "cpu_diff": {
+    "rows": 28,
+    "lanes": [
+     "C1",
+     "C1P",
+     "I0",
+     "IOP_38",
+     "LOGK_0",
+     "LOGK_1",
+     "LOGK_2",
+     "LOGK_3",
+     "LOGK_4",
+     "LOGK_5",
+     "LOGK_6",
+     "LOGK_7",
+     "Q0",
+     "Q1",
+     "QY",
+     "RECIP",
+     "UNDER"
+    ]
+   },
+   "verdict": "pass"
+  },
+  "900": {
+   "tokens": 5216,
+   "rows": 5621,
+   "tokens_equal": true,
+   "residuals_equal_gpu_fp64": true,
+   "cpu_diff": {
+    "rows": 129,
+    "lanes": [
+     "C1",
+     "C1P",
+     "I0",
+     "IOP_38",
+     "LOGK_0",
+     "LOGK_1",
+     "LOGK_2",
+     "LOGK_3",
+     "LOGK_4",
+     "LOGK_5",
+     "LOGK_6",
+     "LOGK_7",
+     "Q0",
+     "Q1",
+     "QY",
+     "RECIP",
+     "UNDER"
+    ]
+   },
+   "verdict": "pass"
+  }
+ },
+ "seconds": 2.7,
+ "gpu_peak_gib": 0.057
+}

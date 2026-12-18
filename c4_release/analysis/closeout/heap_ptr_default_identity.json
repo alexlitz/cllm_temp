@@ -1,0 +1,20 @@
+{
+ "fp64": {
+  "programs": 1096,
+  "identical": 1096,
+  "differing": [],
+  "compile_or_run_errors_same_in_both": 0
+ },
+ "fp32": {
+  "programs": 1096,
+  "identical": 1096,
+  "differing": [],
+  "compile_or_run_errors_same_in_both": 0
+ },
+ "mixed": {
+  "programs": 1096,
+  "identical": 1096,
+  "differing": [],
+  "compile_or_run_errors_same_in_both": 0
+ }
+}

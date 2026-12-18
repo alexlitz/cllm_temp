@@ -32,13 +32,15 @@ H16 = 65536.0
 
 
 def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=None,
-          fetch24=False, ext_io=False) -> Spec:
+          fetch24=False, ext_io=False, in_wrap=None) -> Spec:
     """io: None (base frame build) | "neural" | "tool" (0.5B I/O protocol, byte memory).
     signed_divmod: c4.c's signed truncating DIV/MOD (docs/SIGNED_DIVMOD.md); default from
     LLMVM_SIGNED_DIVMOD=1 (else unsigned).
     unbounded: periodic position lane + clipped memory-head distance (FRAMES_UNBOUNDED_EVICTION);
     cam_dcap overrides the memory-head distance cap (test builds only).
-    fetch24 / ext_io: opt-in Doom variant (docs/FRAMES_DOOM.md), see fp64.build."""
+    fetch24 / ext_io: opt-in Doom variant (docs/FRAMES_DOOM.md), see fp64.build.
+    in_wrap: input-row index INIDX mod 2^22 (frame.build_frame_front); None = on iff fetch24,
+    True = opt-in for a non-Doom unbounded I/O build (docs/HORIZONS.md §2.3)."""
     assert not ext_io or io == "tool", "ext_io extends the tool-mode protocol"
     sdm = signed_divmod_default(signed_divmod)
     s = Spec(np.float64, C.VOCAB_IO if io else C.VOCAB, ROUND_C64)
@@ -48,7 +50,7 @@ def build(verbose=False, io=None, signed_divmod=None, unbounded=False, cam_dcap=
         H = F.unbounded(H, "fp64")
         if cam_dcap:
             H["cam_dcap"] = int(cam_dcap)
-    F.build_frame_front(c, H, io, fetch24=fetch24, ext=ext_io)
+    F.build_frame_front(c, H, io, fetch24=fetch24, ext=ext_io, in_wrap=in_wrap)
     st = True
     # ------------------------------------------------ previous-frame words --
     for r in C.REGS:
@@ -372,3 +374,11 @@ def unit_precision(spec):
     from fractions import Fraction as Fr
     return {n: ((24, Fr(2) ** 22) if d == "fp32" else (53, Fr(2) ** 51))
             for n, d in cell_plan(spec).items()}
+
+
+def compile_plan(spec):
+    """Compiled network evaluated under the dtype plan: cell_plan's 'fp32' cells in float32 (input
+    cast from the fp64 residual, fp32 magic rounding 1.5*2^23, fp32 output summed in float32 and
+    added to the residual), every other cell, attention and the residual in float64.  The weights
+    (and the fingerprint) are the spec's; only the evaluation precision differs."""
+    return spec.compile(plan=cell_plan(spec))

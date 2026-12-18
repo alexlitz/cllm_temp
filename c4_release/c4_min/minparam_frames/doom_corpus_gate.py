@@ -83,7 +83,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--what", choices=["corpus", "battery", "negdiv"], default="corpus")
     ap.add_argument("--corpus", choices=["88", "1096"], default="88")
-    ap.add_argument("--kind", choices=["fp64", "fp32", "mixed"], default="fp64")
+    ap.add_argument("--kind", choices=["fp64", "fp32", "mixed", "mixed-plan"], default="fp64")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--drafts", default="honest")
     ap.add_argument("--n", type=int, default=40, help="battery: random pairs per op")
@@ -98,10 +98,12 @@ def main():
     si, sn = map(int, a.shard.split("/"))
     rep = dict(what=a.what, corpus=a.corpus, kind=a.kind, shard=a.shard, drafts=a.drafts,
                start_pos=a.start_pos,
-               fingerprint=spec.fingerprint()[:16], rows={})
+               fingerprint=spec.fingerprint()[:16], rows={},
+               precision="plan (fp32 cells in float32)" if getattr(net, "plan", None) else str(spec.dtype.__name__))
     if a.out.exists():
         prev = json.loads(a.out.read_text())
         if prev.get("fingerprint") == rep["fingerprint"] and prev.get("drafts") == a.drafts and \
+                prev.get("precision") == rep["precision"] and \
                 prev.get("start_pos", 0) == a.start_pos:
             rep["rows"] = prev["rows"]
     if a.what == "corpus":
@@ -175,7 +177,7 @@ def main():
     n_pass = sum(r["verdict"] == "pass" for r in rows)
     bad = [k for k, r in rep["rows"].items() if r["verdict"] not in ("pass", "unsupported")]
     toks = sum(r.get("tokens", 0) for r in rows if r["verdict"] == "pass")
-    line = (f"Doom variant{' MoE (routed)' if a.moe else ''} {a.kind} {spec.fingerprint()[:8]} {a.what}"
+    line = (f"Doom variant{' MoE (routed)' if a.moe else ''} {a.kind} {spec.fingerprint()[:8]} [{rep['precision']}] {a.what}"
             f"{' ' + a.corpus if a.what == 'corpus' else ''} shard {a.shard}"
             f"{' rows from ' + str(a.start_pos) if a.start_pos else ''}: {n_pass}/{len(rep['rows'])} "
             f"pass (every token == signed reference, drafts {a.drafts}), {toks} tokens")

@@ -133,6 +133,54 @@ def _cols(*mats):
     return np.nonzero(m)[0]
 
 
+def _gather_ffn(P, cells):
+    """gathered packs of one dtype part of a mixed-precision FFN sublayer (see BatchRunner)"""
+    def exact_of(units):
+        return all(_dyadic(v) for u in units for v in
+                   [w for _, w in u.w] + [u.b] + [w for _, w in u.gw] + [u.gb] +
+                   [w for _, w in u.out] + [w for kw, kb in u.keys for _, w in kw] +
+                   [kb for kw, kb in u.keys])
+    g = dict(exact={"all": exact_of(cells), "ns": exact_of([u for u in cells if not u.step])})
+    for which in ("all", "ns"):
+        P_ = P[which]
+        if P_["H"] == 0:
+            g[which] = None
+            continue
+        inl = _cols(P_["Win"], P_["Wg"]) if len(P_["Wg"]) else _cols(P_["Win"])
+        outl = np.nonzero(np.any(P_["Wout"] != 0, axis=1))[0]
+        g[which] = dict(inl=inl, outl=outl,
+                        WinT=np.ascontiguousarray(P_["Win"][:, inl].T),
+                        WgT=np.ascontiguousarray(P_["Wg"][:, inl].T) if len(P_["Wg"]) else None,
+                        WoutT=np.ascontiguousarray(P_["Wout"][outl].T))
+    return g
+
+
+def _units_mat(L, Xfull, pre, g, C):
+    """unit activations for rows (pre: (n, H)) in the pack's dtype"""
+    h = np.zeros_like(pre)
+    if len(L["relu"]):
+        h[:, L["relu"]] = np.maximum(pre[:, L["relu"]], 0)
+    if len(L["lin"]):
+        h[:, L["lin"]] = pre[:, L["lin"]]
+    if len(L["rnd"]):
+        h[:, L["rnd"]] = (pre[:, L["rnd"]] + C) - C
+    if len(L["sw"]):
+        h[:, L["sw"]] = silu(g) * pre[:, L["sw"]]
+    for (i, Ks, kbs) in L["sinks"]:
+        for j in range(len(h)):
+            x = Xfull[j]
+            lg = Ks @ x + kbs
+            m = max(x.dtype.type(0.0), lg.max())
+            h[j, i] = np.exp(-m) / (np.exp(-m) + np.exp(lg - m).sum())
+    return h
+
+
+def _units_row(L, x, C):
+    """the per-token code (core._units_vec): Wout @ h for one row, full matrices"""
+    from .core import _units_vec
+    return _units_vec(L, x, C)
+
+
 class BatchRunner:
     """Chunked causal evaluation (fast-evaluator semantics) with a per-head support cache.
 
@@ -184,6 +232,10 @@ class BatchRunner:
                 self.L.append(dict(inl=inl, KcT=np.ascontiguousarray(layer["K"][:, inl].T),
                                    VcT=np.ascontiguousarray(layer["V"][:, inl].T),
                                    QcT=np.ascontiguousarray(layer["Q"][:, inl].T), heads=heads))
+            elif "p64" in layer:            # mixed-precision plan (core.Compiled(plan=...))
+                self.cache.append(None)
+                self.L.append(dict(plan=True, p64=_gather_ffn(layer["p64"], layer["cells"]),
+                                   p32=_gather_ffn(layer["p32"], layer["cells32"])))
             else:
                 self.cache.append(None)
                 def exact_of(units):
@@ -401,6 +453,34 @@ class BatchRunner:
     def _ffn(self, li, layer, X):
         G = self.L[li]
         stepm = self._stepmask(X)
+        if G.get("plan"):
+            # mixed-precision plan: both parts read the sublayer input X; the fp32 part reads it
+            # cast to float32, evaluates in float32 and its float32 output is added to X
+            upd = []
+            for tag, C in (("p64", self.C), ("p32", self.net.C32)):
+                Gp, Lp = G[tag], layer[tag]
+                for which, rows in (("all", np.nonzero(stepm)[0]), ("ns", np.nonzero(~stepm)[0])):
+                    if Gp[which] is None or not len(rows):
+                        continue
+                    L, g = Lp[which], Gp[which]
+                    pdt = L["Win"].dtype
+                    if not Gp["exact"][which]:
+                        for r_ in rows:
+                            x = X[r_].astype(pdt)
+                            upd.append((r_, None, _units_row(L, x, C)))
+                        continue
+                    Xg = X[np.ix_(rows, g["inl"])].astype(pdt)
+                    pre = Xg @ g["WinT"] + L["b"]
+                    gg = (Xg @ g["WgT"] + L["bg"]) if g["WgT"] is not None else None
+                    Xf = X[rows].astype(pdt) if L["sinks"] else None
+                    h = _units_mat(L, Xf, pre, gg, C)
+                    upd.append((rows, g["outl"], h @ g["WoutT"]))
+            for rows, outl, d in upd:
+                if outl is None:
+                    X[rows] += d.astype(X.dtype)
+                else:
+                    X[np.ix_(rows, outl)] += d.astype(X.dtype)
+            return
         groups = []
         for which, rows in (("all", np.nonzero(stepm)[0]), ("ns", np.nonzero(~stepm)[0])):
             if G[which] is None or not len(rows):

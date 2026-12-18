@@ -1,0 +1,10 @@
+{
+ "pkg": "fp64",
+ "programs": 1096,
+ "identical": 1096,
+ "differing": [],
+ "exit_equals_expected": {
+  "default": 1096,
+  "above_data": 1096
+ }
+}

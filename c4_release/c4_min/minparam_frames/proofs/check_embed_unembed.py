@@ -54,6 +54,8 @@ def main():
                     help="the Doom variant (FRAMES_DOOM.md): io=tool, signed, unbounded, fetch24, "
                          "ext_io.  E1 adds the 4 ext opcode rows, E4 the PUTCHAR output frames, "
                          "E5 the wrapped input index (i = (P - PIN - 1) mod 2^22, both placements)")
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="with --io --unbounded: the opt-in input-row index wrap (in_wrap=True)")
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
@@ -65,8 +67,10 @@ def main():
         args.io = "tool"
         spec = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
     else:
-        spec = M.build(io=args.io, unbounded=args.unbounded)
+        spec = M.build(io=args.io, unbounded=args.unbounded, in_wrap=True if args.in_wrap else None)
+        print("build", spec.fingerprint()[:8], "in_wrap" if args.in_wrap else "", flush=True)
     DOOM[0] = args.doom
+    WRAP[0] = "NEGX" in spec.lanes     # INIDX mod 2^22 (Doom builds, opt-in in_wrap builds)
     comp = spec.compile()
     dt = spec.dtype
     idx = spec.lanes
@@ -261,7 +265,7 @@ def main():
     if fails:
         print("PROOF_RESULT: REFUTED", fails[:5])
         return 1
-    print(f"PROOF_RESULT: PROVEN {args.kind} embed/unembed exact: {spec.vocab} embedding rows; role decode "
+    print(f"PROOF_RESULT: PROVEN {args.kind}{' in_wrap build ' + spec.fingerprint()[:8] if args.in_wrap else ''} embed/unembed exact: {spec.vocab} embedding rows; role decode "
           f"for all dist < {args.dist_max} x 9 type states; {len(sel)} emit-select units x 256 x 2; "
           f"{n4} emission cases over 35 offsets x 256 bytes x flags, argmax == codec token, "
           f"min logit margin {min_margin}"
@@ -302,6 +306,7 @@ def eval_slice(units, X, dt, C_round):
 
 
 DOOM = [False]
+WRAP = [False]
 
 
 def check_input_keys(spec, dt, n, fails):
@@ -315,12 +320,12 @@ def check_input_keys(spec, dt, n, fails):
     assert set(free) <= stop, free
     total = 0
     chunk = 1 << 19
-    # Doom variant: P and PIN are rows mod 2^22; every cell input is an integer below 2^23 in
+    # wrap builds (Doom variant, opt-in in_wrap): P and PIN are rows mod 2^22; every cell input is an integer below 2^23 in
     # magnitude, so each cell is evaluated exactly in any order and depends on (P, PIN) only
     # through x = P - PIN - 1: the two placements (no wrap: PIN = 0, P = i + 1; wrap:
     # PIN = 2^22 - 1, P = i) cover x = i and x = i - 2^22, i.e. every pair with
     # (P - PIN - 1) mod 2^22 == i
-    places = [(lambda i: (i + 1, 0))] + ([lambda i: (i, 2 ** 22 - 1)] if DOOM[0] else [])
+    places = [(lambda i: (i + 1, 0))] + ([lambda i: (i, 2 ** 22 - 1)] if WRAP[0] else [])
     for (kind, base), place in [(kb, pl) for kb in (("KB_IB", C.IN_BASE), ("KB_IS", C.STDIN_BASE),
                                                      ("KB_F", C.FLAG_BASE)) for pl in places]:
         for start in range(0, n, chunk):

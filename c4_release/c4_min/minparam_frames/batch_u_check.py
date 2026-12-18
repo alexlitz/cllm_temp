@@ -37,7 +37,7 @@ import numpy as np  # noqa: E402
 
 def get(kind, variant):
     from c4_min.minparam_frames import fp64, fp32
-    if kind == "mixed":                 # llmvm-mixed (docs/LLMVM_MIXED.md)
+    if kind in ("mixed", "mixed-plan"):  # llmvm-mixed (docs/LLMVM_MIXED.md)
         from c4_min.minparam_frames import mixed as M
     elif kind in ("fp64", "fp32"):
         M = fp64 if kind == "fp64" else fp32
@@ -50,6 +50,9 @@ def get(kind, variant):
             spec = moe_spec(spec)
     else:
         spec = M.build(unbounded=True, signed_divmod=False)
+    if kind == "mixed-plan":            # the mixed build evaluated under its dtype plan (fp32 cells in float32)
+        assert variant != "doom-moe"
+        return spec, M.compile_plan(spec)
     return spec, spec.compile()
 
 
@@ -84,7 +87,7 @@ def spec_decode(net, prompt, draft, n_max, chunk=35 * 8, stop=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed", "mixed-plan"), default="fp64")
     ap.add_argument("--variant", choices=("base", "doom", "doom-moe"), default="doom")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--drafts", default="honest,flip97,empty")

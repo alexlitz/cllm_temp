@@ -1,0 +1,86 @@
+{
+ "kind": "fp64",
+ "mode": "tool",
+ "sets": [
+  "asm",
+  "tool",
+  "argv"
+ ],
+ "bounded": false,
+ "doom": false,
+ "in_wrap": true,
+ "evict": true,
+ "start": 0,
+ "gap": 0,
+ "wrap_into": 3,
+ "fingerprint": "b52a92dc",
+ "passed": 5,
+ "programs": 5,
+ "rows": [
+  {
+   "name": "flag_read",
+   "input_rows": 5,
+   "tokens": 246,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 1,
+   "starts": [
+    4294967236
+   ],
+   "pass": true
+  },
+  {
+   "name": "tool_hello",
+   "input_rows": 32,
+   "tokens": 7036,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 2,
+   "starts": [
+    4294966188
+   ],
+   "pass": true
+  },
+  {
+   "name": "tool_missing",
+   "input_rows": 36,
+   "tokens": 13791,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 3,
+   "starts": [
+    4294966060
+   ],
+   "pass": true
+  },
+  {
+   "name": "tool_stdin",
+   "input_rows": 35,
+   "tokens": 48126,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 6,
+   "starts": [
+    4294965644
+   ],
+   "pass": true
+  },
+  {
+   "name": "argv_echo",
+   "input_rows": 88,
+   "tokens": 15856,
+   "exact": true,
+   "first_bad": null,
+   "stdout_equal": true,
+   "prefills": 3,
+   "starts": [
+    4294965908
+   ],
+   "pass": true
+  }
+ ]
+}

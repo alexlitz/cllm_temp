@@ -1,0 +1,557 @@
+{
+ "/home/alexlitz/c4_wt/mixed-plan-frozen-90d46f1d0": {
+  "files": 8,
+  "in_canonical_identical": 8,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/mixed-plan-frozen-79bfc8669": {
+  "files": 14,
+  "in_canonical_identical": 14,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/iowrap-q": {
+  "files": 19,
+  "in_canonical_identical": 19,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/mixed-plan-frozen-e6dc0de66": {
+  "files": 2,
+  "in_canonical_identical": 2,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/mixed-plan-frozen-bf2ee286c": {
+  "files": 6,
+  "in_canonical_identical": 6,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/heapptr-q": {
+  "files": 4,
+  "in_canonical_identical": 4,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/horizons-q": {
+  "files": 20,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/horizons/q/c88_fp32doom_row2p53m1000.json",
+   "c4_release/analysis/horizons/q/c88_fp32doom_row2p62m1000.json",
+   "c4_release/analysis/horizons/q/c88_fp32doom_row2p63m2p20.json",
+   "c4_release/analysis/horizons/q/c88_fp32u_row2p53m1000.json",
+   "c4_release/analysis/horizons/q/c88_fp32u_row2p62m1000.json",
+   "c4_release/analysis/horizons/q/c88_fp32u_row2p63m20000.json",
+   "c4_release/analysis/horizons/q/c88_fp64b_row2p53m1000.json",
+   "c4_release/analysis/horizons/q/c88_fp64doom_row2p53m1000.json"
+  ],
+  "n_absent": 20,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/checklist-obq-q5": {
+  "files": 5,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/checklist_obq/bundle_fp64_every10.json",
+   "c4_release/analysis/checklist_obq/c1096_fp64_sel_0of4.json",
+   "c4_release/analysis/checklist_obq/c1096_fp64_sel_1of4.json",
+   "c4_release/analysis/checklist_obq/c1096_fp64_sel_2of4.json",
+   "c4_release/analysis/checklist_obq/c1096_fp64_sel_3of4.json"
+  ],
+  "n_absent": 5,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/checklist-obq-q4": {
+  "files": 1,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/checklist_obq/quine_refvm_r2.json"
+  ],
+  "n_absent": 1,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/llmvm-mixed-frozen-15049e0ec": {
+  "files": 19,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/llmvm_mixed/gates/negdiv_mixed_r2.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/batchu_c88_mixed_r2_0of4.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/batchu_c88_mixed_r2_1of4.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/batchu_c88_mixed_r2_2of4.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/batchu_c88_mixed_r2_3of4.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/battery_mixed_r2.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/c1096_mixed_r2_0of4.json",
+   "c4_release/analysis/llmvm_mixed_r2/gates/c1096_mixed_r2_1of4.json"
+  ],
+  "n_absent": 19,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/llmvm-mixed-frozen-4c3f8dfc6": {
+  "files": 17,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/llmvm_mixed/gates/batchu_c88_mixed_0of4.json",
+   "c4_release/analysis/llmvm_mixed/gates/batchu_c88_mixed_1of4.json",
+   "c4_release/analysis/llmvm_mixed/gates/batchu_c88_mixed_2of4.json",
+   "c4_release/analysis/llmvm_mixed/gates/batchu_c88_mixed_3of4.json",
+   "c4_release/analysis/llmvm_mixed/gates/battery_mixed.json",
+   "c4_release/analysis/llmvm_mixed/gates/c1096_mixed_0of4.json",
+   "c4_release/analysis/llmvm_mixed/gates/c1096_mixed_1of4.json",
+   "c4_release/analysis/llmvm_mixed/gates/c1096_mixed_2of4.json"
+  ],
+  "n_absent": 17,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/llmvm-mixed-frozen-0b4081066": {
+  "files": 2,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/llmvm_mixed/runtime/mixed_boot_to_halt_w3.json",
+   "c4_release/analysis/llmvm_mixed/runtime/mixed_e1m1_12frames_w3.json"
+  ],
+  "n_absent": 2,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/frames-e1m1-q": {
+  "files": 30,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/frames_e1m1/moe/check_moe_fp32.json",
+   "c4_release/analysis/frames_e1m1/moe/check_moe_fp32_r2.json",
+   "c4_release/analysis/frames_e1m1/moe/check_moe_fp64.json",
+   "c4_release/analysis/frames_e1m1/moe/check_moe_fp64_r2.json",
+   "c4_release/analysis/frames_e1m1/moe/gates/batchu_c88_fp64_0of4.json",
+   "c4_release/analysis/frames_e1m1/moe/gates/batchu_c88_fp64_1of4.json",
+   "c4_release/analysis/frames_e1m1/moe/gates/batchu_c88_fp64_2of4.json",
+   "c4_release/analysis/frames_e1m1/moe/gates/batchu_c88_fp64_3of4.json"
+  ],
+  "n_absent": 30,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/05b-l2-v5": {
+  "files": 1,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_oneliner_gpu_unb_gate.log"
+  ],
+  "n_absent": 1,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/frames-doom-q": {
+  "files": 28,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp32_0of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp32_1of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp32_2of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp32_3of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp64_0of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp64_1of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp64_2of4.json",
+   "c4_release/analysis/frames_doom/gates/batchu_c88_fp64_3of4.json"
+  ],
+  "n_absent": 28,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/selfsim-l5b": {
+  "files": 3,
+  "in_canonical_identical": 2,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/c4_min/selfsim_l5b/results/s3_fp32_imm2.json"
+  ],
+  "n_absent": 1,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/proof-close-q1": {
+  "files": 4,
+  "in_canonical_identical": 4,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/checklist-obq-q3": {
+  "files": 2,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [
+   "c4_release/analysis/checklist_obq/quine_refvm.json"
+  ],
+  "n_different": 1,
+  "not_in_canonical": [
+   "c4_release/analysis/checklist_obq/c1096_fp32_sel_long6.json"
+  ],
+  "n_absent": 1,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/checklist-obq-q2": {
+  "files": 2,
+  "in_canonical_identical": 1,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/checklist_obq/refvm_fp32_100000.json"
+  ],
+  "n_absent": 1,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/checklist-obq-q": {
+  "files": 4,
+  "in_canonical_identical": 4,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [],
+  "n_absent": 0,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/frames-e1m1-moe": {
+  "files": 4,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/frames_e1m1/lanes/fp64_frame0.log.jsonl",
+   "c4_release/analysis/frames_e1m1/lanes/fp64_start.log.jsonl",
+   "c4_release/analysis/frames_e1m1/lanes/fp64_step150M.log.jsonl",
+   "c4_release/analysis/frames_e1m1/moe/check_moe_fp64_local.json"
+  ],
+  "n_absent": 4,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/train-followups": {
+  "files": 3,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/c4_min/train_followups/results/u05b/old/layer1.json",
+   "c4_release/c4_min/train_followups/results/u05b/old/layer15.json",
+   "c4_release/c4_min/train_followups/results/u05b/old/layer8.json"
+  ],
+  "n_absent": 3,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/signed-divmod": {
+  "files": 19,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/signed_divmod/results/battery_pkg_fp32.json",
+   "c4_release/analysis/signed_divmod/results/doom_pkg_v3_e1m1.json",
+   "c4_release/analysis/signed_divmod/results/doom_pkg_v3_title.json",
+   "c4_release/analysis/signed_divmod/results/frames_fp32_battery.json",
+   "c4_release/analysis/signed_divmod/results/frames_fp32_c1096_s0.json",
+   "c4_release/analysis/signed_divmod/results/frames_fp32_c1096_s1.json",
+   "c4_release/analysis/signed_divmod/results/frames_fp32_c1096_s2.json",
+   "c4_release/analysis/signed_divmod/results/frames_fp32_c1096_s3.json"
+  ],
+  "n_absent": 19,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/order-gaps": {
+  "files": 29,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_box_check_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_0of16_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_10of16_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_11of16_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_12of16_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_13of16_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_14of16_ogmul.json",
+   "c4_release/analysis/rebuild_05b_order_gaps/results/cif_c88_short_15of16_ogmul.json"
+  ],
+  "n_absent": 29,
+  "action": "safe"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/v4-divide": {
+  "files": 29,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/proof_complete_all/results/order_cex_divgate_negfirst_all.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/order_free_v4b_result.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/results/chain_orders_v4b.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/results/cif_c88_short-0of8_v4.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/results/cif_c88_short-1of8_v4.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/results/cif_c88_short-2of8_v4.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/results/cif_c88_short-3of8_v4.json",
+   "c4_release/analysis/rebuild_05b_v4_divide/results/cif_c88_short-7of8_v4.json"
+  ],
+  "n_absent": 29,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/specf-gfd4ab502": {
+  "files": 32,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/spec_frames/c1096_fp32-neural_0of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp32-neural_1of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp32-tool_0of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp32-tool_1of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp32_0of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp32_1of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp64-neural_0of2.json",
+   "c4_release/analysis/spec_frames/c1096_fp64-neural_1of2.json"
+  ],
+  "n_absent": 32,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/frames-unbounded": {
+  "files": 13,
+  "in_canonical_identical": 6,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/minparam_frames/unbounded/logs/ctrl_fp32_base.log",
+   "c4_release/analysis/minparam_frames/unbounded/logs/ctrl_fp32_dcap_evict.log",
+   "c4_release/analysis/minparam_frames/unbounded/logs/ctrl_fp32_dcap_noevict.log",
+   "c4_release/analysis/minparam_frames/unbounded/logs/ctrl_fp64_dcap_evict.log",
+   "c4_release/analysis/minparam_frames/unbounded/logs/ctrl_fp64_dcap_noevict.log",
+   "c4_release/analysis/minparam_frames/unbounded/logs/mutant_check.log",
+   "c4_release/analysis/minparam_frames/unbounded/logs/spec_evict_check.log"
+  ],
+  "n_absent": 7,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/fub-gate-fd1d7046": {
+  "files": 56,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/minparam_frames/unbounded/io_fp32_neural-asm-argv.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp32_neural-print.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp32_neural-stdin.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp32_tool-catfile.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp32_tool-small.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp64_neural-asm-argv.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp64_neural-print.json",
+   "c4_release/analysis/minparam_frames/unbounded/io_fp64_neural-stdin.json"
+  ],
+  "n_absent": 56,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/selfhost-levels-q4": {
+  "files": 7,
+  "in_canonical_identical": 5,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/selfhost_levels/results/fp32_parallel_local.log",
+   "c4_release/analysis/selfhost_levels/results/fp64_parallel_local.log"
+  ],
+  "n_absent": 2,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/selfhost-levels-q3": {
+  "files": 4,
+  "in_canonical_identical": 2,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/selfhost_levels/results/fp32_parallel_local.log",
+   "c4_release/analysis/selfhost_levels/results/fp64_parallel_local.log"
+  ],
+  "n_absent": 2,
+  "action": "safe"
+ },
+ "/home/alexlitz/c4_wt/selfhost-levels-q2": {
+  "files": 17,
+  "in_canonical_identical": 9,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_ifelse_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_loop_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_oneliner_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_self_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_ifelse_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_loop_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_oneliner_local.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_self_local.log"
+  ],
+  "n_absent": 8,
+  "action": "safe"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/spec-verifier-fix": {
+  "files": 3,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/speculation_all/doom/results/fixed_verifiers/e1m1_boot_12frames_w3.json",
+   "c4_release/analysis/speculation_all/results/fixed_verifiers/fp64_selfemu_cpu_b256_native_fixedverif.json",
+   "c4_release/analysis/web_canonical/results/soundness_node_fromhex_table.json"
+  ],
+  "n_absent": 3,
+  "action": "safe"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/fp64-horizon": {
+  "files": 44,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/fp64_horizon/results/corpus_v2_s0.json",
+   "c4_release/analysis/fp64_horizon/results/corpus_v2_s1.json",
+   "c4_release/analysis/fp64_horizon/results/corpus_v2_s2.json",
+   "c4_release/analysis/fp64_horizon/results/corpus_v2_s3.json",
+   "c4_release/analysis/proof_minparam_step/results/fp64_horizon_v2.json",
+   "c4_release/analysis/proof_minparam_step/results/ops_v2/fp64_op0.json",
+   "c4_release/analysis/proof_minparam_step/results/ops_v2/fp64_op1.json",
+   "c4_release/analysis/proof_minparam_step/results/ops_v2/fp64_op10.json"
+  ],
+  "n_absent": 44,
+  "action": "safe"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/minflop-doom-native": {
+  "files": 6,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/native/c4draft.py",
+   "c4_release/native/c4draft_native.rs",
+   "c4_release/native/libc4draft.so",
+   "c4_release/web/_gpu_probe.mjs",
+   "c4_release/web/_wasm_hash.cjs",
+   "results_native/baseline_wasm_dawn_2026_11_18.log"
+  ],
+  "n_absent": 6,
+  "action": "unmerged-but-commits-in-other-ref"
+ },
+ "/home/alexlitz/c4_wt/doom-rt2": {
+  "files": 5,
+  "in_canonical_identical": 1,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/doom_realtime/results/realverify/gpu1_cells_all_r1.json",
+   "c4_release/analysis/doom_realtime/results/realverify/gpu1_cells_all_r2.json",
+   "c4_release/analysis/doom_realtime/results/realverify/gpu1_cells_conv_r1.json",
+   "c4_release/analysis/doom_realtime/results/realverify/gpu1_cells_conv_r2.json"
+  ],
+  "n_absent": 4,
+  "action": "unmerged"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/doom-realtime-canonical": {
+  "files": 5,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/doom_realtime/results/gate_port_battery_native_q.json",
+   "c4_release/analysis/doom_realtime/results/q_node_e1m1.json",
+   "c4_release/analysis/doom_realtime/results/q_node_title.json",
+   "c4_release/analysis/doom_realtime/results/soundness_node_wasm_q.json",
+   "c4_release/analysis/doom_realtime/results/soundness_node_wasm_q_fromhex_table.json"
+  ],
+  "n_absent": 5,
+  "action": "unmerged"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/proof-complete-all": {
+  "files": 29,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/proof_complete_all/results/cif_corpus88_0of8_5000_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_corpus88_1of8_5000_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_corpus88_2of8_5000_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_corpus88_3of8_5000_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_corpus88_4of8_5000_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_corpus88_7of8_5000_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_divgate_3of4_0_0.json",
+   "c4_release/analysis/proof_complete_all/results/cif_divmod_0of8_0_0.json"
+  ],
+  "n_absent": 29,
+  "action": "unmerged"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-ae57519db48abcfd3": {
+  "files": 1,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_selfhf_gpu_hf_l2.log"
+  ],
+  "n_absent": 1,
+  "action": "referenced"
+ },
+ "/home/alexlitz/c4_wt/selfhost-rerun": {
+  "files": 4,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_oneliner_idcheck.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp32_self_unb.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_oneliner_idcheck.log",
+   "c4_release/analysis/selfhost_levels/results/frames_fp64_self_rerun.log"
+  ],
+  "n_absent": 4,
+  "action": "referenced"
+ },
+ "/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/agent-a556e05ad196f0f98": {
+  "files": 4,
+  "in_canonical_identical": 0,
+  "in_canonical_different": [],
+  "n_different": 0,
+  "not_in_canonical": [
+   "c4_release/analysis/mixed_cells/submit_jobs.py",
+   "c4_release/analysis/worktree_inventory/inventory_2026_12_18.json",
+   "c4_release/analysis/worktree_inventory/untracked_vs_canonical.py",
+   "c4_release/docs/WORKTREE_INVENTORY_2026_12_18.md"
+  ],
+  "n_absent": 4,
+  "action": "in-use"
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "seed_words": 6544,
+ "seed_data": 460,
+ "imm_outside_s24": [],
+ "io_ops": [
+  [
+   5146,
+   "PRTF",
+   1
+  ],
+  [
+   5151,
+   "PRTF",
+   1
+  ],
+  [
+   6188,
+   "READ",
+   3
+  ]
+ ],
+ "data_end_addr": 67360,
+ "dlen_computed": 460,
+ "programs": {
+  "oneliner": {
+   "steps": 19687,
+   "halt": true,
+   "listing_eq": true,
+   "exit": 42,
+   "expected": 42,
+   "s": 0.1
+  },
+  "ifelse": {
+   "steps": 71097,
+   "halt": true,
+   "listing_eq": true,
+   "exit": 10,
+   "expected": 10,
+   "s": 0.2
+  },
+  "loop": {
+   "steps": 81088,
+   "halt": true,
+   "listing_eq": true,
+   "exit": 45,
+   "expected": 45,
+   "s": 0.2
+  }
+ },
+ "pass": true
+}

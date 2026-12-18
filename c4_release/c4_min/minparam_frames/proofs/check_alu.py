@@ -222,6 +222,8 @@ def main():
     ap.add_argument("--claim-split", action="store_true",
                     help="signed DIV/MOD (non-div32 path): prove the AX' claim per sub-domain "
                          "(b == 0 | magnitude == 0 | magnitude >= 1, coverage proven) and per word half")
+    ap.add_argument("--in-wrap", action="store_true",
+                    help="with --io --unbounded: the opt-in input-row index wrap (in_wrap=True)")
     args = ap.parse_args()
     DIV_PARTS[0] = set(args.div_parts.split(","))
     if args.div_signs:
@@ -248,7 +250,8 @@ def main():
     if args.doom:
         spec = Mod.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
     else:
-        spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded)
+        spec = Mod.build(io=args.io, signed_divmod=args.signed, unbounded=args.unbounded,
+                         in_wrap=True if args.in_wrap else None)
     OPLIST[0] = list(getattr(spec, "oplist", range(40)))
     if MIXED[0] and not args.no_plan:
         # dtype plan: units of fp32 sublayers are checked at mant 24 / round range 2^22
@@ -258,7 +261,7 @@ def main():
         print(f"dtype plan: {sum(v == 'fp32' for v in plan.values())} fp32 / "
               f"{sum(v == 'fp64' for v in plan.values())} fp64 sublayers", flush=True)
     print(f"build {args.kind} io={args.io} signed_divmod={args.signed} unbounded={args.unbounded} "
-          f"doom={args.doom} "
+          f"doom={args.doom} in_wrap={args.in_wrap} "
           f"fingerprint {spec.fingerprint()}", flush=True)
     fp32 = args.kind in ("fp32", "mixed")      # (mixed: the halves layout; MIXED[0] marks its fp64 islands)
     if args.io and args.ops == ",".join(ALL_OPS):
@@ -303,7 +306,7 @@ def main():
     if DIV_SIGNS[0] is not None and {"DIV", "MOD"} & set(ops):
         part = (f"PART: DIV/MOD restricted to operand-sign cases {args.div_signs} (T = negative); "
                 f"{'claim split per sub-domain; ' if CLAIM_SPLIT[0] else ''}")
-    print(f"PROOF_RESULT: PROVEN {part}{args.kind}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
+    print(f"PROOF_RESULT: PROVEN {part}{args.kind}{' in_wrap build ' + spec.fingerprint()[:8] if args.in_wrap else ''}{' signed-DIV/MOD build' if args.signed else ''}{' Doom variant (fetch24+ext_io, tool, unbounded) ' + spec.fingerprint()[:8] if args.doom else ''} step core: {len(ops)} opcodes ({','.join(ops)}) "
           f"equal the reference step for all 32-bit inputs; next-frame byte cells exact; float "
           f"evaluation exact on live cells (no round ties, gates integral)"
           + ("; under the mixed dtype plan (mixed.cell_plan: fp32 cells exact at mant 24, any "
@@ -423,6 +426,7 @@ def setup(spec, fp32, op):
     nb = {f: [f"NB_{f}_{j}" for j in range(4)] for f in regs + ["MA", "MV"]}
     targets = [l for f in nb for l in nb[f]] + ["STORE", "HALT_NEXT"] + \
               [f"BP4_b{j}" for j in range(4)] + (["PRT", "REQ"] if IO_MODE[0] else [])
+    targets += [l for l in EXTRA_EXACT[0] if l not in targets]
     stop = {"Q0"} if a64(fp32) else set()
     if fp32 and DIV_CUT[0]:
         # exactness pass for fp32 DIV/MOD: the division rounds and assembly are checked in
@@ -494,6 +498,9 @@ def check_exactness(spec, fp32, mant, rlim, timeout):
 
 CHECK_EXACT = [True]
 DIV_CUT = [False]
+# opt-in (proofs/check_mixed_outside.py): extra step-row lanes whose slices join the per-opcode
+# float-exactness certificate (check_op_exactness).  Default empty: every existing run unchanged.
+EXTRA_EXACT = [[]]
 
 
 def satisfiable(cons, timeout=60):
@@ -530,6 +537,7 @@ def check_op_exactness(spec, fp32, op, mant, rlim, timeout, case=None):
     targets = [l for f in FIELDS.values() for l in ([f + "_lo", f + "_hi"] if fp32 else [f])]
     targets += ["STORE", "HALT_NEXT"] + [f"NB_{f}_{j}" for f in list(FIELDS) for j in range(4)]
     targets += [f"BP4_b{j}" for j in range(4)]
+    targets += [l for l in EXTRA_EXACT[0] if l not in targets]
     live, dead = S.live_units(model, targets)
     # bound facts for the integer products (each proven by itself, then assumed)
     PB = {"mul_half": 65535 * 65535, "mul_byte": 255 * 255, "square": 255 * 255}

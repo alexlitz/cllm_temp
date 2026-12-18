@@ -355,7 +355,7 @@ def ref_stream_hash(prog, tool, start_state=None, n_tokens=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["title", "title-refhash"])
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed", "mixed-plan"])
     ap.add_argument("--out", type=Path, required=False)
     ap.add_argument("--chunk", type=int, default=2_100_000)
     ap.add_argument("--dev", default="cuda:1")
