@@ -750,8 +750,9 @@ Notes:
     - The host was under memory pressure from other users' jobs during try 3. The process was
       partly swapped out, so it ran 10.2 fps with latency p50 281 ms / p95 542 ms. This is
       evidence of stability, not of speed.
-    - RSS + swap grew from 0.71 to 1.33 GB over the run. Bounded memory is **not shown**; the
-      growth was not diagnosed (possibly allocator fragmentation across threads).
+    - RSS + swap grew from 0.71 to 1.33 GB over the run. Diagnosed in §16: the Doom port's
+      bump heap (2.47 KB per frame, copied in every verifier), plus verifier stamp tables
+      (fixed).
   - Files: `results/mirror/interactive/soak*/`.
 
 ### 14.3b Quiet-window interactivity (quiet window 4)
@@ -876,3 +877,112 @@ Notes on the table:
   identically in the machine and the references. They cause no out-of-arena access in the
   runs above.
 - Fixing them changes the program. That is the owner's decision.
+
+## 16. Soak memory growth: diagnosis, fixes, bound (port verifier; rule C1′)
+
+*[draft -- AI-written, pending review]* Files: `results/mirror/memory/`,
+`results/mirror/interactive/soak_qw5/`. Every run here is the GPU rule-C1′ path on the
+angle-patched image, combat seed 11, lead 1. The host was contended: other agents' jobs kept the
+load average near 40.
+
+### 16.1 Where the growth came from (measured)
+
+The tools:
+- `gates/smaps_sampler.py` sums RSS by mapping class every 10 s;
+- a jemalloc heap profile (`LD_PRELOAD`, `prof:true`), diffed between dumps;
+- the same run with 4 vs 16 CPU verifier threads;
+- refvm with two new diagnostics: `REFVM_HEAPWATCH=N` (the guest's highest non-zero page every
+  N frames) and `REFVM_MALLOC_IDX=574533` (guest `malloc` calls per call site).
+
+There were three causes.
+
+1. **The Doom port's heap never shrinks: the root.**
+   - The image links the compiler's stdlib `malloc`, a bump allocator whose `free` is a no-op
+     (`src/stdlib/memory.c4`).
+   - The port's per-call temporaries (`malloc` … `free` inside one function) therefore grow the
+     guest heap every frame. On combat seed 11 the growth is **2.47 KB per frame**: the heap
+     high-water rose from 0x1b80000 at frame 250 to 0x228e000 at frame 3,250.
+   - One site makes 68 % of it: `__dbg_emit_dec` (`buf = malloc(24)`), 70 calls per frame from
+     the per-frame debug-state line. Next are sites of 16 B × 9, 120 B × 1, 120 B × 1 and
+     32 B × 3 per frame (`guest_heap/heapwatch_malloc_sites.txt`).
+   - Every verifier thread keeps its own copy of guest memory, so each copy grows by the same
+     2.47 KB per frame.
+   - 4 vs 16 CPU verifier threads: 33.6 vs 55.0 KB per frame. That is about 1.8 KB per extra
+     copy, consistent with the guest growth per copy.
+2. **Verifier stamp tables: fixed.**
+   - C3 keeps a u32 generation stamp per guest byte, in tables of 64 KiB guest pages. These
+     tables were never cleared, so each verifier came to hold 4 bytes for every guest byte it
+     had ever checked.
+   - The tables came from glibc `calloc`, which zeroes the whole 256 KiB when the chunk is
+     carved from a thread arena.
+   - jemalloc profile: 93 % of the allocation growth was in `Verifier::verify`, and 5.5 % in the
+     orchestrator's `Dedup::compose`, which has the same tables.
+   - Fix (`src/mem.rs` `zeroed_table` / `release_table`): the tables are anonymous mappings,
+     and every 2,048 segments (4,096 rounds for Dedup) they are zeroed with
+     `madvise(MADV_DONTNEED)`, which releases their pages.
+   - Stamps are only compared with the current segment's generation, so zeroing them between
+     segments does not change any verdict.
+   - The tamper gate was re-run with the period forced to 2 segments
+     (`DOOM_STAMP_RESET=6 gates/tamper_c1p.py`): **19/19 pass** (17 rejected in exactly the
+     tampered round, 2 honest 3M-step windows accepted;
+     `results/mirror/memory/tamper_c1p_stamp_reset6.txt`).
+   - Every soak and memory run since the change had no rejection.
+3. **refvm kept the whole stdout: fixed.** It retained about 128 KB of hex per frame (1.8 GB
+   after a 15k-frame replay). In keys mode it now scans and drops the stdout. On the same 3,400
+   frames, max RSS went from 409 MB to 24.5 MB, with identical frame hashes.
+
+Not the cause:
+- the in-flight window;
+- stdout and frame logs in `doom_gpu`: about 0.5 KB per frame, mostly `frames_json`;
+- allocator fragmentation: the thread-arena class stays flat after fix 2.
+
+### 16.2 Growth per verified frame (16 CPU threads + 2 GPUs, after the first 60 s)
+
+| build | KB per frame |
+|---|---|
+| before | 84.2 (r1) |
+| stamp tables as anonymous mappings only | 92.2 (r4; the RSS moved class but did not shrink) |
+| + verifier stamp reset | 55.0 (r6) |
+| + Dedup reset | **49.6** (r8) |
+| + verifier stamp reset, 4 CPU threads | 33.6 (r7) |
+
+### 16.3 The bound
+
+What remains grows linearly in the guest's heap, at about 50 KB per frame with 16 CPU threads
+(2.47 KB per frame per copy, across the verifier and draft copies).
+
+The guest heap itself is bounded:
+- the 32-bit image's arena is 257 MB and its stack sits at 256 MB;
+- a bump heap growing at 2.47 KB per frame from 0x228e000 reaches the stack after about
+  **96,000 frames**: 46 minutes at 35 fps, or 2.7 hours at 10 fps.
+
+After that point the guest corrupts its own stack. This is a property of the port, and no
+verifier setting avoids it. Until then the pipeline's RSS is at most about
+0.75 GB + 96,000 × 50 KB ≈ **5.5 GB** (16 CPU threads; about 6.7 GB at 24). Neither figure was
+run to the end: this is a derived bound, not a measurement.
+
+**The real fix belongs in the image**, and is handed to fix/doom-port-fidelity: per-call
+temporaries should be static or stack buffers, or the allocator should reclaim them.
+
+I tried an opt-in reclaiming allocator: `build_interactive_image.py --free lifo`, where `free(p)`
+reclaims p when it is the most recent live block.
+- The guest heap growth dropped to 0.6 KB per frame.
+- **But the frames are not identical:** the first difference is at frame 454 on the r1 input log.
+- **A 512-byte shift of the heap alone,** with no reclaiming, also changes frames 598 and 633.
+  So the port's frames depend on the heap layout: it reads memory whose contents depend on where
+  allocations land, the same class as §15's wild reads.
+- A faithful image has to fix that too. The `--free lifo` option is kept, marked diagnostic; the
+  default build is unchanged and reproduces the patched image byte for byte.
+
+### 16.4 The soak re-run (window 5)
+
+- 540 s (the window limit is 10 min), the same configuration as §14.3(d) try 3, on the binary
+  before the stamp fixes.
+- **5,384 frames, no rejection, no hang; 5,384/5,384 frames equal refvm on the committed input
+  log.**
+- **The window was not quiet.** quiet_window.sh paused 17 campaign processes, but other agents'
+  jobs kept the load at 42 → 32 and held about 15 GB of GPU memory. The run therefore measured
+  9.99 verified fps, latency p50 257 / p95 703 / p99 820 ms.
+- **The representative quiet-window figures remain §14.3b** (38.8–44.8 fps, p50 49–60 ms,
+  p95 64–81 ms).
+- RSS + swap went from 0.72 to 1.28 GB.

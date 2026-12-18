@@ -116,7 +116,7 @@ impl Scanner {
 
 /// last-writer-wins composition of a round's byte deltas (== exactly sequential application)
 pub struct Dedup {
-    st: Vec<Option<Box<[u32]>>>,
+    st: Vec<Option<&'static mut [u32]>>,
     gen: u32,
 }
 impl Default for Dedup {
@@ -132,6 +132,14 @@ impl Dedup {
     }
     pub fn compose(&mut self, d_addr: &[u32], d_val: &[u8]) -> (Vec<u32>, Vec<u8>) {
         self.gen = self.gen.wrapping_add(1);
+        if self.gen >= 4096 {
+            // as the verifier's stamps: zero the tables between compositions every 4k rounds
+            // (their resident pages are released; a cell only ever matches the current gen)
+            for t in self.st.iter_mut().flatten() {
+                crate::mem::release_table(t);
+            }
+            self.gen = 1;
+        }
         let gen = self.gen;
         let mut ua = Vec::with_capacity(d_addr.len() / 4);
         let mut uv = Vec::with_capacity(d_addr.len() / 4);
@@ -140,7 +148,7 @@ impl Dedup {
             let p = (a >> 16) as usize;
             let s = &mut self.st[p];
             if s.is_none() {
-                *s = Some(vec![0u32; 65536].into_boxed_slice());
+                *s = Some(crate::mem::zeroed_table());
             }
             let cell = &mut s.as_mut().unwrap()[(a & 0xffff) as usize];
             if *cell == gen {

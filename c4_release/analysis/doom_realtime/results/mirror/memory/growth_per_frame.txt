@@ -1,0 +1,9 @@
+r1 frames 3498 None fps 14.626 MB 934 -> 1083 = 84.2 KB/frame
+r6_reset frames 3316 None fps 13.892 MB 746 -> 877 = 55.0 KB/frame
+r8_dedup frames 3149 None fps 13.188 MB 727 -> 839 = 49.6 KB/frame
+
+[exited with code 0]
+r6_reset frames 3316 None fps 13.892 MB 746 -> 877 = 55.0 KB/frame
+r7_reset_cw4 frames 1876 None fps 7.881 MB 477 -> 522 = 33.6 KB/frame
+
+[exited with code 0]
