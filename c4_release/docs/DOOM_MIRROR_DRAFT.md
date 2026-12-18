@@ -1162,3 +1162,121 @@ python3 make_dist.py
 python3 -m http.server -d dist 8000 --bind 127.0.0.1
 # then open http://127.0.0.1:8000/canonical/canonical.html
 ```
+
+## 19. The faithful image (fix/doom-port-fidelity), side by side with the old image
+
+*[draft -- AI-written, pending review]* All fps numbers: port verifier (step_sel, flat memory;
+equal to the package by battery, not the network computation). Files: `results/mirror/fidelity_final/`.
+
+**The image.** `doom_fidelity.c4img`, sha256 `b0737433…`, 580,533 instructions, 38 patches. It
+is the FINAL build, as merged into minflop-canonical. It is a separate program image with its own
+reference; the old numbers stay labelled with the old images.
+- Old images:
+  - the committed image `doom_interactive_level32.c4img` (§1–14);
+  - the angle-patched image `doom_angle_patch.c4img` (§15–17).
+- **Built for it:**
+  - the mirror library: `aot/gen_mirror.py`, the same flags as before, 903,230 translated
+    instructions, 227 chunks, `261ea5a3…`;
+  - the recording AOT draft for the default rule: 1,807 chunks, `3b0c4a64…`;
+  - the refvm 26-frame reference (`fid_ref26.json`). It equals the fidelity agent's
+    `results/fidelity_script26_ref.json`, which equals native linuxdoom.
+- An earlier build (`ffc6e15a…`) was measured first. Its interim results are in
+  `results/mirror/fidelity/`; they agree with the final image's in every pass/fail.
+
+**Frames vs native, and the "UB-only" label.**
+- refvm frames were compared with native linuxdoom-1.10 using the fidelity agent's classifier
+  (`gates/native_classify.sh`, a private copy of their `tools/classify.py`).
+- As in docs/DOOM_PORT_FIDELITY.md §5.2, a differing frame is **UB-only** when every differing
+  pixel is one where vanilla read a texel outside its cached block. That is vanilla undefined
+  behaviour, and it depends on vanilla's heap layout.
+- Every other difference is **other**.
+
+### 19.1 Headline table
+
+| measure | old image | **faithful image (b0737433)** |
+|---|---|---|
+| E1M1 26 scripted frames | 26/26 == committed (committed image) | **26/26 == refvm == native** |
+| steps per frame, 26 scripted frames | 19.18M | **15.06M** (−21 %) |
+| steps per frame, live traces walk / combat / turns / idle (1,100 frames, after frame 100) | 16.75 / 17.69 / 14.82 / 19.07M | **11.39 / 12.98 / 10.33 / 14.93M** |
+| **C1′, llmvm-fp64 kernel, 2 GPUs + 24 CPU, 26 frames, contended** (same session, interleaved, median of 3, load 36–44) | 35.70 (33.88–47.66) | **63.92 (42.31–66.86)** |
+| **C1′, same, quiet window 7** (25 campaign processes paused, load 25–29; GPU 1 at 99 % from another tenant) | 55.40 (46.83–56.25) | **75.25 (65.44–94.33)** |
+| default rule C0–C7, `doom_rt` W16 + E3 (the §10.2 best), contended | 15.04 (15.04–15.65) | **18.84 (18.83–18.89)** |
+| default rule C0–C7, quiet window 7 | 18.29 (17.40–18.65) | **24.24 (23.52–24.34)** |
+| determinism, live traces, 1,100 frames each == refvm | walk, combat, turns 1100/1100; idle: refvm read outside its arena at frame 144 (committed image) | **walk, combat, turns, idle: 1100/1100 each** |
+| … vs native (refvm frames on the same committed logs) | n/a | walk 1098 + 2 UB-only; combat 1076 + 24 UB-only; turns 1100; idle 1100; **0 other** |
+| the fidelity agent's logs replayed through the pipeline (`--events file:`, 1,100 frames; committed log == source log) | n/a | walk_7, combat_7, turns_7, idle, combat_11_soak, bot_g1: **1100/1100 == refvm each**; vs native 1098+2, 1091+9, 1100, 1100, 1097+3, 1092+8 UB-only; **0 other** |
+| reactive bot (closed loop, 1,000 frames) | seeds 1, 3, 4, 6, 7 (and 2 once): **the guest exited** after 87–282 frames (I_Error, R_DrawColumn RANGECHECK) | **seeds 1, 3, 4, 5, 6, 7: 1000/1000 == refvm each, no guest exit** |
+| 10-minute closed-loop bot soak | 599 s in 2 sessions (one guest exit), 7,717 frames == refvm, 12.8 fps (load ~50) | **600 s, 1 session, 20,518 frames == refvm, 34.3 fps, no guest exit, no rejection** |
+| soak memory (RSS + swap) | grew 0.71 → 1.33 GB in 660 s (§16; guest heap 2.47 KB/frame × every copy) | **flat: 0.83–0.87 GB over 600 s** (guest heap high-water constant over 1,100 combat frames) |
+| tampers during closed-loop play | 9/9 (random peer, patched image) | **9/9 (reactive bot peer)** |
+
+### 19.2 Latency (lead 1, 200 frames, C1′, 2 GPUs + 24 CPU; verified fps, latency p50 / p95 / max ms)
+
+Quiet window 7, 2 runs per row:
+
+| trace | old (committed image) | **faithful image** |
+|---|---|---|
+| walk:7 | 44.0 / 45.1 fps; 62 / 73 / 73 and 51 / 59 / 59 | **48.3 / 52.5 fps; 45 / 65 / 65 and 42 / 49 / 49** |
+| combat:7 | 42.2 / 43.5 fps; 51 / 68 / 69 and 49 / 65 / 66 | **52.1 / 50.7 fps; 42 / 56 / 57 and 46 / 57 / 68** |
+| turns:7 | 47.0 / 46.7 fps; 46 / 60 / 66 and 48 / 55 / 66 | **53.7 / 57.5 fps; 40 / 51 / 52 and 37 / 52 / 57** |
+
+Contended, 3 runs per row, load 32–44:
+- old: p50 58–72 ms, p95 69–115 ms, 31.5–39.3 fps;
+- **faithful: p50 49–68 ms, p95 65–87 ms, 37.3–44.4 fps.**
+
+On the faithful image **all targets are met** in the quiet window: p50 ≤ 60 ms, p95 ≤ 100 ms,
+≥ 30 fps. Under contention, p95 was within target and p50 was 49–68 ms.
+
+### 19.3 Closed-loop peers on the faithful image (1,000 frames each, every frame == refvm, no rejection, no hang)
+
+Measured in one session after quiet window 7, at load ~32–44:
+
+| peer | fps | internal p50 / p95 / p99 (ms) | **peer-side p50 / p95 / p99 (ms)** | keys | notes |
+|---|---|---|---|---|---|
+| random 150 ms | 35.2 | 72 / 93 / 100 | **76 / 97 / 102** | 193 | |
+| bot:1 | 46.0 | 49 / 82 / 85 | **52 / 86 / 88** | 363 | |
+| bot:3 | 41.1 | 61 / 80 / 106 | **64 / 85 / 108** | 401 | |
+| bot:4 | 39.3 | 59 / 78 / 89 | **62 / 82 / 93** | 1,427 | |
+| bot:5 | 42.2 | 46 / 69 / 75 | **49 / 71 / 77** | 385 | |
+| bot:6 | 46.5 | 48 / 69 / 78 | **50 / 75 / 82** | 355 | |
+| bot:7 | 41.3 | 57 / 82 / 95 | **60 / 85 / 92** | 351 | |
+| bot:2 over TCP (remote) | 38.3 | 65 / 83 / 95 | **68 / 86 / 99** | 1,527 | |
+| replay (scripted `--view` session) | 29.7 | 80 / 112 / 119 | **84 / 114 / 122** | 65 | |
+| slow, 250 ms per frame | 30.0 | 73 / 107 / 130 | 3,028 / 3,768 / 3,770 | 216 | 853 frames dropped for the peer; the pipeline is unaffected |
+| bursty | 29.3 | 84 / 122 / 131 | **88 / 126 / 135** | 2,342 | |
+| flaky (6 connections) | 27.9 | 95 / 142 / 174 | 102 / 162 / 179 | 239 | 151 frames dropped while disconnected |
+
+- Peer-side latency is the internal figure plus 3–4 ms.
+- The old image's peer table is §17.3: it was measured at a higher load (47–51), and its bot
+  seeds ended in guest exits.
+
+### 19.4 Memory bound on the faithful image
+
+The guest heap does not grow:
+- refvm `REFVM_HEAPWATCH`: high-water page `0x1ae1000` at frames 250, 500, 750 and 1000 of
+  combat:7;
+- the fidelity agent measured 0 B/frame of malloc growth.
+
+So the §16 linear term (guest growth × verifier copies) is gone. In the 600-s soak the pipeline's
+RSS + swap stayed between 0.83 and 0.87 GB across 20,518 frames.
+
+What remains:
+- per-frame bookkeeping in the orchestrator, about 0.5 KB/frame (mostly `frames_json`), which is
+  about 63 MB per hour at 35 fps;
+- the verifier stamp tables, now released every 2,048 segments (§16).
+
+*Derived bound:* about 0.9 GB + 0.5 KB × frames, so about 1 GB after an hour at 35 fps. Not run
+for an hour.
+
+### 19.5 Commands
+
+```
+cd c4_release/analysis/doom_realtime
+/tmp/doom_mirror_target/release/doom_rt --mode e1m1 --img IMG --dump-prog /tmp/fid2/prog.bin
+results/mirror/fidelity_final/../fidelity/build_mir.sh ; .../build_aot.sh   # (paths /tmp/fid2)
+# 26 frames:   doom_gpu ... --img IMG --ref results/mirror/fidelity_final/fid_ref26.json --mirror /tmp/fid2/libmir_e1m1.so
+# the fidelity agent's logs through the pipeline: results/mirror/fidelity_final/det_file.sh
+# vs native:  gates/native_classify.sh NAME KEYS.bin N IMG OUT.json
+# series / latency / quiet window: results/mirror/fidelity/series.sh, lat.sh, fidelity_final/qw7.sh
+# peers / tampers / soak: results/mirror/fidelity_final/rest.sh
+```

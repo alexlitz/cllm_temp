@@ -1,0 +1,10 @@
+combat:3 --ckpt-tamper ckreg@2600 -> C1p_end_regs round 2600 frames presented 29 all == reference True key events 25 PASS
+turns:3 --ckpt-tamper ckmem@2700 -> C3_seam_mem round 2700 frames presented 31 all == reference True key events 27 PASS
+combat:4 --ckpt-tamper ckpage@2800 -> C3_seam_mem round 2800 frames presented 33 all == reference True key events 25 PASS
+turns:4 --ckpt-tamper ckext@2900 -> C3_seam_io round 2900 frames presented 35 all == reference True key events 21 PASS
+combat:5 --ckpt-tamper ckout@3000 -> C3_seam_io round 3000 frames presented 36 all == reference True key events 17 PASS
+turns:5 --tamper reg@600000000 -> C1p_end_regs round 2404 frames presented 25 all == reference True key events 27 PASS
+combat:6 --tamper mem@650000000 -> C3_seam_mem round 2567 frames presented 28 all == reference True key events 23 PASS
+turns:6 --tamper memnew@680000000 -> C3_seam_mem round 2670 frames presented 30 all == reference True key events 31 PASS
+combat:7 --tamper out@700000000 -> C3_seam_io round 2751 frames presented 32 all == reference True key events 35 PASS
+PROOF_RESULT: PROVEN tampers during play rejected, no unverified frame presented (TEST)

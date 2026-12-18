@@ -1,0 +1,18 @@
+{
+ "trace": "det_walk_7",
+ "frames": 1100,
+ "compared": 1100,
+ "equal": 1099,
+ "differing": 1,
+ "port_frames": 1100,
+ "native_frames": 1100,
+ "classes": {
+  "34": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  }
+ },
+ "ub_frames": 1,
+ "diff_frames": 0
+}

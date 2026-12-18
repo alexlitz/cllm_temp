@@ -1,0 +1,58 @@
+{
+ "trace": "detf_combat_7",
+ "frames": 1100,
+ "compared": 1100,
+ "equal": 1091,
+ "differing": 9,
+ "port_frames": 1100,
+ "native_frames": 1100,
+ "classes": {
+  "74": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "458": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "770": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "853": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "856": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "871": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1016": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1023": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "1028": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  }
+ },
+ "ub_frames": 9,
+ "diff_frames": 0
+}

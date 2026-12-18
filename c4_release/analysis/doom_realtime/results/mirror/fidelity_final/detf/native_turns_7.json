@@ -1,0 +1,12 @@
+{
+ "trace": "detf_turns_7",
+ "frames": 1100,
+ "compared": 1100,
+ "equal": 1100,
+ "differing": 0,
+ "port_frames": 1100,
+ "native_frames": 1100,
+ "classes": {},
+ "ub_frames": 0,
+ "diff_frames": 0
+}

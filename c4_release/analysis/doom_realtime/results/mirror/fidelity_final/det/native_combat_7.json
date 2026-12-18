@@ -1,0 +1,133 @@
+{
+ "trace": "det_combat_7",
+ "frames": 1100,
+ "compared": 1100,
+ "equal": 1076,
+ "differing": 24,
+ "port_frames": 1100,
+ "native_frames": 1100,
+ "classes": {
+  "142": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "143": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "144": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "145": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "146": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "147": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "152": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "153": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "154": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "155": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "156": {
+   "class": "UB",
+   "pixels": 2,
+   "ub_pixels": 2
+  },
+  "373": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "548": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "655": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "658": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "680": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "694": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "706": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "711": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "723": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "726": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "738": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "745": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "746": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  }
+ },
+ "ub_frames": 24,
+ "diff_frames": 0
+}

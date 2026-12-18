@@ -1,0 +1,160 @@
+{
+ "what": "tampers during live play, GPU rule C1' path (port verifier); closed loop, peer bot",
+ "image": "/tmp/fid2/doom_fidelity.c4img",
+ "verdict": "PASS",
+ "cases": [
+  {
+   "trace": "peer bot",
+   "tamper": "--ckpt-tamper ckreg@2600",
+   "expect": "C1p_end_regs",
+   "round": 2600,
+   "rejected": {
+    "round": 2600,
+    "acceptedSteps": 651390293,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 262133
+   },
+   "framesPresented": 29,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 25,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--ckpt-tamper ckmem@2700",
+   "expect": "C3_seam_mem",
+   "round": 2700,
+   "rejected": {
+    "round": 2700,
+    "acceptedSteps": 686389216,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262078
+   },
+   "framesPresented": 31,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 27,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--ckpt-tamper ckpage@2800",
+   "expect": "C3_seam_mem",
+   "round": 2800,
+   "rejected": {
+    "round": 2800,
+    "acceptedSteps": 721196432,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262131
+   },
+   "framesPresented": 33,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 25,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--ckpt-tamper ckext@2900",
+   "expect": "C3_seam_io",
+   "round": 2900,
+   "rejected": {
+    "round": 2900,
+    "acceptedSteps": 736863808,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 262133
+   },
+   "framesPresented": 35,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 21,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--ckpt-tamper ckout@3000",
+   "expect": "C3_seam_io",
+   "round": 3000,
+   "rejected": {
+    "round": 3000,
+    "acceptedSteps": 760879826,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 69645
+   },
+   "framesPresented": 36,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 17,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--tamper reg@600000000",
+   "expect": "C1p_end_regs",
+   "round": null,
+   "rejected": {
+    "round": 2404,
+    "acceptedSteps": 599854364,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 262131
+   },
+   "framesPresented": 25,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 27,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--tamper mem@650000000",
+   "expect": "C3_seam_mem",
+   "round": null,
+   "rejected": {
+    "round": 2567,
+    "acceptedSteps": 649821234,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262113
+   },
+   "framesPresented": 28,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 23,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--tamper memnew@680000000",
+   "expect": "C3_seam_mem",
+   "round": null,
+   "rejected": {
+    "round": 2670,
+    "acceptedSteps": 679811705,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262113
+   },
+   "framesPresented": 30,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 31,
+   "pass_": true
+  },
+  {
+   "trace": "peer bot",
+   "tamper": "--tamper out@700000000",
+   "expect": "C3_seam_io",
+   "round": null,
+   "rejected": {
+    "round": 2751,
+    "acceptedSteps": 699793007,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 262071
+   },
+   "framesPresented": 32,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 35,
+   "pass_": true
+  }
+ ]
+}

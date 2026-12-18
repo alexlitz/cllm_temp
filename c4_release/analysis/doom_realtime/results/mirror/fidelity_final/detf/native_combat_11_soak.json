@@ -1,0 +1,28 @@
+{
+ "trace": "detf_combat_11_soak",
+ "frames": 1100,
+ "compared": 1100,
+ "equal": 1097,
+ "differing": 3,
+ "port_frames": 1100,
+ "native_frames": 1100,
+ "classes": {
+  "175": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "708": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 1
+  },
+  "862": {
+   "class": "UB",
+   "pixels": 1,
+   "ub_pixels": 2
+  }
+ },
+ "ub_frames": 3,
+ "diff_frames": 0
+}

@@ -1,0 +1,50 @@
+{
+ "what": "closed-loop soak, reactive bot, GPU rule C1' (port verifier); a new session after each verified guest exit",
+ "totalS": 999.7,
+ "playS": 600.0,
+ "sessions": 1,
+ "guestExits": 0,
+ "framesTotal": 20518,
+ "framesEqualRefvmTotal": 20518,
+ "verdict": "PASS",
+ "detail": [
+  {
+   "seed": 1,
+   "passed": true,
+   "reachedN": true,
+   "guestExitVerified": false,
+   "hang": false,
+   "frames": 20518,
+   "framesEqualRefvm": 20518,
+   "rejected": null,
+   "verifiedFps": 34.25,
+   "keyEvents": 37549,
+   "internalLatencyMs": {
+    "n": 37539,
+    "p50Ms": 69.82,
+    "p90Ms": 94.45,
+    "p95Ms": 102.91,
+    "p99Ms": 121.28,
+    "maxMs": 170.13,
+    "meanMs": 70.61
+   },
+   "pipelinePeer": {
+    "connects": 1,
+    "keysReceived": 37549,
+    "framesDroppedForPeer": 0,
+    "scale": 1
+   },
+   "wallS": 603.0,
+   "pipelineWallS": 600.002,
+   "memRssNote": null,
+   "peerLatencyMs": {
+    "p50": 73.51,
+    "p95": 107.53,
+    "p99": 125.69,
+    "max": 172.05
+   },
+   "peerOrderErrors": 0,
+   "peerFramesReceived": 20518
+  }
+ ]
+}
