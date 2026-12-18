@@ -1,0 +1,18 @@
+{
+ "python_s": 533.2,
+ "fast_s": 15.0,
+ "tokens": 3568231241,
+ "python_sha": "1f0f57b5fa874888315b6dfb223866094a58996d3688e378d372d6703066e0f8",
+ "fast_sha": "1f0f57b5fa874888315b6dfb223866094a58996d3688e378d372d6703066e0f8",
+ "equal": true,
+ "python_state_digest": "97df136fb2f6f4829b473080cee386b19c3736d5b898daccb8cbe6e87cc92410",
+ "fast_state_digest": "97df136fb2f6f4829b473080cee386b19c3736d5b898daccb8cbe6e87cc92410",
+ "regs_equal": true,
+ "halt_steps": 101949464,
+ "halt_tokens": 3568231241,
+ "stdout_sha256": "f2a03561113d068ac21c4d9fea824cc20c8c14e1db8aacab6113cd5cdf2b2215",
+ "title_line_sha256": "2e883404c9ebb30ef291f25aa94d205be55201cd6e86ece8da1f0c65b7da3ce9",
+ "to_halt_s": 0.0,
+ "stdout_matches_c4vm32": true,
+ "title_matches": true
+}

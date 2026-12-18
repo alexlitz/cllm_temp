@@ -161,7 +161,9 @@ def gpu(kind, ckpt, out_dir, frames=26, chunk=2_100_000, dev="cuda:1", need_gib=
             R.feed_many(head[i:i + prefill_chunk])
             R.commit()
         prefill_s = round(time.time() - t0, 1)
-        words = memory_words(fr, prog)
+        snap = D.Mem()
+        snap.pages = fr.mem.pages                      # one copy (FlatMem.pages builds a dict per access)
+        words = memory_words(type("S", (), {"mem": snap})(), prog)
         regs = dict(ax=fr.ax, sp=fr.sp, bp=fr.bp, stk=fr.mem.rw(fr.sp))
         last_pos = lay["seed_pos"] + 36 + F * (S0 - 1)
         toks = []
