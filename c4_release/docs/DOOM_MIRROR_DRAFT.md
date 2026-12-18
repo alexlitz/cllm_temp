@@ -1273,7 +1273,7 @@ for an hour.
 ```
 cd c4_release/analysis/doom_realtime
 /tmp/doom_mirror_target/release/doom_rt --mode e1m1 --img IMG --dump-prog /tmp/fid2/prog.bin
-results/mirror/fidelity_final/../fidelity/build_mir.sh ; .../build_aot.sh   # (paths /tmp/fid2)
+results/mirror/fidelity/build_mir.sh; results/mirror/fidelity/build_aot.sh   # written for /tmp/fid; s#/tmp/fid/#/tmp/fid2/# for the final image
 # 26 frames:   doom_gpu ... --img IMG --ref results/mirror/fidelity_final/fid_ref26.json --mirror /tmp/fid2/libmir_e1m1.so
 # the fidelity agent's logs through the pipeline: results/mirror/fidelity_final/det_file.sh
 # vs native:  gates/native_classify.sh NAME KEYS.bin N IMG OUT.json
