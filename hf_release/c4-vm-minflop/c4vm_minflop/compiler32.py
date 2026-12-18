@@ -1265,6 +1265,35 @@ def _undefined_stdlib_name(exc: SyntaxError) -> Optional[str]:
     return name if name in STDLIB_SYMBOLS else None
 
 
+def _compile_linked(source: str, link_stdlib: bool = True) -> "Compiler32":
+    """The compiler instance that compile_c's (code, data) come from (stdlib linked on demand)."""
+    if not link_stdlib or not _source_calls_any(source, STDLIB_SYMBOLS):
+        c = Compiler32()
+        c.compile(source)
+        return c
+
+    try:
+        c = Compiler32()
+        c.compile(source)
+        return c
+    except SyntaxError as exc:
+        if _undefined_stdlib_name(exc) is None:
+            raise
+
+    stdlib_path = Path(__file__).parent / 'stdlib' / 'memory.c4'
+    c = Compiler32()
+    if not stdlib_path.exists():
+        c.compile(source)
+        return c
+
+    stdlib_source = stdlib_path.read_text()
+    # Keep the user entrypoint near the startup stub so strict neural
+    # control-flow does not depend on large static target literals. Calls into
+    # stdlib are patched after all functions are parsed.
+    c.compile(source + '\n' + stdlib_source)
+    return c
+
+
 def compile_c(source: str, link_stdlib: bool = True) -> Tuple[List[int], List[int]]:
     """Compile C source, return (code, data).
 
@@ -1275,27 +1304,21 @@ def compile_c(source: str, link_stdlib: bool = True) -> Tuple[List[int], List[in
     Returns:
         Tuple of (bytecode, data)
     """
-    if not link_stdlib or not _source_calls_any(source, STDLIB_SYMBOLS):
-        return Compiler32().compile(source)
-
-    try:
-        return Compiler32().compile(source)
-    except SyntaxError as exc:
-        if _undefined_stdlib_name(exc) is None:
-            raise
-
-    stdlib_path = Path(__file__).parent / 'stdlib' / 'memory.c4'
-    if not stdlib_path.exists():
-        return Compiler32().compile(source)
-
-    stdlib_source = stdlib_path.read_text()
-    # Keep the user entrypoint near the startup stub so strict neural
-    # control-flow does not depend on large static target literals. Calls into
-    # stdlib are patched after all functions are parsed.
-    return Compiler32().compile(source + '\n' + stdlib_source)
+    c = _compile_linked(source, link_stdlib)
+    return c.code, c.data
 
 
-__all__ = ['compile_c', 'Compiler32', 'Compiler', 'Op', 'WORD']
+def compile_c_globals(source: str, link_stdlib: bool = True
+                      ) -> Tuple[List[int], List[int], Dict[str, int]]:
+    """compile_c plus the global variables' addresses {name: address} (the loader needs the
+    address of the stdlib's ``__heap_ptr`` to give it an initial value; abi.layout_above_data).
+    (code, data) are exactly compile_c's."""
+    c = _compile_linked(source, link_stdlib)
+    glo = {n: int(sym.value) for n, sym in c.symbols.items() if sym.sclass == 'Glo'}
+    return c.code, c.data, glo
+
+
+__all__ = ['compile_c', 'compile_c_globals', 'Compiler32', 'Compiler', 'Op', 'WORD']
 
 # Alias so code that does ``from src.compiler32 import Compiler`` (mirroring the
 # 8-byte ``from src.compiler import Compiler``) gets the 32-bit compiler.

@@ -291,19 +291,28 @@ def tag_syscalls(ops, imms, n):
             out.append(isa.Instr(op, imm & _MASK32))
     return out
 
-def layout_above_data(n_data: int):
+def layout_above_data(n_data: int, static_end: int = None):
     """Opt-in reference-VM layout for programs whose data segment is large (> 32 KB).  The
     default layout puts argv at ARGV_BASE = 0x18000 and the bump heap at 0x30000 / 0x30008, i.e.
     INSIDE any data segment longer than 32 KB / 128 KB (data starts at DATA_BASE = 0x10000).
     Here argv starts at the first 4 KB boundary past the data segment (+4 KB), and the bump cell
     and heap at 0x1000000 (16 MB), above the stack top (STACK_TOP = 0x400000), so a large heap
-    cannot run into the stack.  Returns dict(argv_base, heap=(bump_cell, heap_base)).  The
-    data segment must end below 0x3F0000 (asserted).  Default behaviour is unchanged; the
-    machine (vm_fullisa) keeps its fixed heap -- this is a reference-VM / loader option."""
+    cannot run into the stack.  Returns dict(argv_base, heap=(bump_cell, heap_base), heap_ptr).
+    The data segment must end below 0x3F0000 (asserted).  Default behaviour is unchanged; the
+    machine (vm_fullisa) keeps its fixed heap -- this is a reference-VM / loader option.
+
+    heap_ptr: the initial value the loader gives the c4 stdlib's ``__heap_ptr`` (stdlib/memory.c4,
+    whose malloc otherwise starts at the hard-coded 0x20000, inside any data segment over 64 KB).
+    It is the first 1 MB boundary at or above both the end of the static region (``static_end``:
+    data bytes and global variables; default DATA_BASE + n_data) and 0x1000000, plus 8 -- i.e.
+    above the data segment and above the stack top, the same base as the MALC heap (compiler32
+    programs allocate only through the stdlib; compiler32 emits no MALC)."""
     end = DATA_BASE + int(n_data)
     argv_base = ((end + 0xFFF) & ~0xFFF) + 0x1000
     assert argv_base + 0x10000 < 0x3F0000, "data segment too large for the stack region"
-    return dict(argv_base=argv_base, heap=(0x1000000, 0x1000008))
+    top = max(end, int(static_end or 0))
+    heap_ptr = max(0x1000000, (top + 0xFFFFF) & ~0xFFFFF) + 8
+    return dict(argv_base=argv_base, heap=(0x1000000, 0x1000008), heap_ptr=heap_ptr)
 
 
 def _argv_data(argv_bytes, base: int = None):

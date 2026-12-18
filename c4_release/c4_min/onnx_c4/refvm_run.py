@@ -31,15 +31,12 @@ def ref_run(source: str, stdin: bytes, argv, max_steps: int, layout: str = "defa
     """layout="above_data": the package's opt-in loader layout (abi.layout_above_data): argv and the
     heap above the data segment, for programs whose data segment exceeds 32 KB (bundles, the quine)."""
     from c4vm_minflop import api as PKG
-    from c4vm_minflop.abi import ref_trace_compiler_abi, layout_above_data, STACK_TOP
-    heap = None
-    if layout == "above_data":
-        from c4vm_minflop import compiler32 as C32
-        lay = layout_above_data(len(C32.compile_c(source, link_stdlib=True)[1] or []))
-        code, mem_init = PKG.compile_c(source, argv, argv_base=lay["argv_base"])
-        heap = lay["heap"]
-    else:
-        code, mem_init = PKG.compile_c(source, argv)
+    from c4vm_minflop.abi import ref_trace_compiler_abi, STACK_TOP
+    # the package loader: "above_data" also gives the stdlib __heap_ptr its initial value above the
+    # data segment and the stack (api.loader_layout; docs/CLOSEOUT_2026_12_18.md §2.2)
+    lay = PKG.loader_layout(source, layout)
+    code, mem_init = PKG.compile_c(source, argv, argv_base=lay["argv_base"], heap_ptr=lay["heap_ptr"])
+    heap = lay["heap"]
     t0 = time.time()
     regs, _mem, runner = ref_trace_compiler_abi(code, max_steps, stdin, mem_init, sp_init=STACK_TOP, heap=heap)
     return dict(stdout=bytes(runner.stdout), exit=regs["ax"], steps=regs.get("steps", None),
