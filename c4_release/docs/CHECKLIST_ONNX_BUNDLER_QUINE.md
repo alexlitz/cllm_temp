@@ -165,19 +165,19 @@ and of the payload P.
 | gate | executor of the printer | output produced by | result |
 |---|---|---|---|
 | native (`./quine n`, gcc -m32) | none (C code) | C | **output == source** (962,428 B) |
-| reference c4 VM (`quine n`, compiler32 bytecode) | none (C4 bytecode on the Python c4 VM) | C4 bytecode | __QREFVM__ |
+| reference c4 VM (`quine n`, compiler32 bytecode) | none (C4 bytecode on the Python c4 VM) | C4 bytecode | **output == source** (962,428 B; 37 s; argv relocated above the data segment, §5.2) |
 | C4-C runtime executing the ONNX graph (`./quine`'s path) | the C4-C runtime running the `.onnx` graph, natively | the network's emitted tokens, decoded by the runtime | reduced data section (T′, P′; same graph, same bytecode): __QCMODEL__. Full size not run (§5.1). |
-| frame network on the GPU (`quine_gpu.py`) | `gpu_frames2.GpuFrameRunner2` evaluating the same weights (PyTorch, CUDA) | the network's emitted tokens | __QGPU__ |
+| frame network on the GPU (`quine_gpu.py`) | `gpu_frames2.GpuFrameRunner2` evaluating the same weights (PyTorch, CUDA) | the network's emitted tokens | **PASS: output == quine.c byte for byte (sha256 `7a506796…`), 826,677,006 emitted tokens == reference (23,619,343 VM steps), HALT reached; 3,322 s on one RTX A5000 (shared), 248,853 tok/s; peak 2.05 GiB.** Stream hash `d5d3e182…`. `analysis/checklist_obq/quine_gpu_full.json` |
 
 ### 5.1 Cost of the full quine through the model
 
-The reference machine prints the source at 54 VM steps per output byte (measured on the first 2M
-steps: 36,836 bytes). The full output therefore needs about 52M steps × 35 = 1.8e9 tokens
-(*derived*), after a 362K-token prompt.
+Measured on the GPU run: 23,619,343 VM steps = 826,677,006 emitted tokens for 962,428 output bytes
+(≈ 859 tokens per byte), after a 362,283-token prompt. My earlier projection of 1.8e9 tokens came from
+the first 2M steps, which are dominated by T; it was wrong by 2×.
 
 The C4-C runtime keeps every support row and attends over all of them. On the memory heads that is
 the 360K data rows on every token, so its per-token cost is O(360K) on those heads. At the measured
-small-cache rate of ~500 tok/s the full run would take more than 40 days (*derived*, and optimistic).
+small-cache rate of ~500 tok/s the full run would take more than 19 days (*derived*, and optimistic).
 The GPU frame evaluator, which uses content-addressed lookup, is the measured path.
 
 ## 6. Not done, and what the rest would take
@@ -215,4 +215,16 @@ capped-content rule. Programs past 2^24 positions on fp32 were not run through i
 |---|---|---|---|
 | ONNX runtime in C4 C (checklist 7) | not built (§6) | not built (needs the binary64 kernel path, §6) | `c4onnx.c` reads the real `.onnx` (sparse initializers), 23 ops, soft binary32 (selfsim-l5b lib). Tokens == reference: every-40th 28/28 (dense rows); full 1096 __Q1096S__; reference c4 VM __REFVMS__ |
 | bundler, Python + C4 C (checklist 8) | not built | not built | one C file = runtime + `.onnx` + bytecode. C4-C bundler == Python bundler byte for byte (also on the reference VM). Bundles: tokens and exit == reference, __BUNDLES__ |
-| quine (checklist 9) | not built | not built | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: __QGPUS__. Through the C4-C runtime: reduced-data gate only (§5) |
+| quine (checklist 9) | not built | not built | `quine.c` (962 KB; runtime + weights + bytecode). Native and reference-VM output == source. Printed by the frame network itself on GPU: PASS, 826,677,006 tokens == reference, output == source, 3,322 s on one A5000. Through the C4-C runtime: reduced-data gate only (§5) |
+
+### 5.2 Reference-VM layout note
+
+The package loader (`c4vm_minflop.api.compile_c`) puts argv at the fixed address 0x18000 and the
+heap at 0x30000. Both lie inside any data segment larger than 32 KB / 128 KB. The quine's literal
+segment is about 1 MB. The first reference-VM attempt (queue `obq-quine-refvm-native-mode`) printed
+`quine` over the 31,776th byte. `refvm_run.compile_relocated_argv` places argv at 0x300000 instead;
+the code and loader are otherwise identical.
+
+The bundles' `main` mallocs, so a **bundle** run on the reference VM would collide with the heap at
+0x30000. That was not run: only the bundler ran on the reference VM. The runtime-on-reference-VM job
+feeds the model on stdin, so its data segment is small.

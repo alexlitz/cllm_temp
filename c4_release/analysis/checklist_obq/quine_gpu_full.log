@@ -1,0 +1,22 @@
+{"fingerprint": "cdd710982a3c2627", "prompt_tokens": 362283, "input_rows": 359670, "printer_instructions": 322, "source_bytes": 962428, "source_sha256": "7a50679615de3e24cd73bc365e49f7aa6d28991239dc5afcae3bdb66837e4cd0"}
+{"waiting_for_gpu": "cuda:1", "free_gib": 6.8}
+{"waiting_for_gpu": "cuda:1", "free_gib": 6.8}
+{"prefill_rows": 362282, "prefill_s": 6.2, "cache_rows": 264820}
+{"tokens": 50050000, "out_bytes": 26281, "prefix_ok": true, "s": 270.0, "tok_per_s": 185404, "cache_rows": 264933, "gpu_s": 147.1, "ref_s": 113.8, "ref_steps": 1430000}
+{"tokens": 100100000, "out_bytes": 52762, "prefix_ok": true, "s": 467.5, "tok_per_s": 214110, "cache_rows": 264935, "gpu_s": 218.8, "ref_s": 235.3, "ref_steps": 2860000}
+{"tokens": 150150000, "out_bytes": 86728, "prefix_ok": true, "s": 666.8, "tok_per_s": 225164, "cache_rows": 264938, "gpu_s": 302.6, "ref_s": 346.8, "ref_steps": 4290000}
+{"tokens": 200200000, "out_bytes": 125596, "prefix_ok": true, "s": 834.0, "tok_per_s": 240050, "cache_rows": 264939, "gpu_s": 350.3, "ref_s": 462.9, "ref_steps": 5720000}
+{"tokens": 250250000, "out_bytes": 176173, "prefix_ok": true, "s": 1045.9, "tok_per_s": 239273, "cache_rows": 264941, "gpu_s": 422.0, "ref_s": 600.0, "ref_steps": 7150000}
+{"tokens": 300300000, "out_bytes": 229036, "prefix_ok": true, "s": 1247.4, "tok_per_s": 240736, "cache_rows": 264938, "gpu_s": 493.3, "ref_s": 727.0, "ref_steps": 8580000}
+{"tokens": 350000000, "out_bytes": 281258, "prefix_ok": true, "s": 1440.3, "tok_per_s": 243007, "cache_rows": 264942, "gpu_s": 561.6, "ref_s": 848.5, "ref_steps": 10000000}
+{"tokens": 400050000, "out_bytes": 333975, "prefix_ok": true, "s": 1625.9, "tok_per_s": 246046, "cache_rows": 264938, "gpu_s": 629.1, "ref_s": 963.8, "ref_steps": 11430000}
+{"tokens": 450100000, "out_bytes": 406153, "prefix_ok": true, "s": 1823.1, "tok_per_s": 246883, "cache_rows": 264936, "gpu_s": 696.3, "ref_s": 1090.5, "ref_steps": 12860000}
+{"tokens": 500150000, "out_bytes": 478367, "prefix_ok": true, "s": 2039.4, "tok_per_s": 245239, "cache_rows": 264938, "gpu_s": 767.9, "ref_s": 1231.4, "ref_steps": 14290000}
+{"tokens": 550200000, "out_bytes": 553338, "prefix_ok": true, "s": 2306.1, "tok_per_s": 238588, "cache_rows": 264936, "gpu_s": 878.8, "ref_s": 1381.7, "ref_steps": 15720000}
+{"tokens": 600250000, "out_bytes": 627219, "prefix_ok": true, "s": 2548.7, "tok_per_s": 235517, "cache_rows": 264936, "gpu_s": 999.8, "ref_s": 1499.0, "ref_steps": 17150000}
+{"tokens": 650300000, "out_bytes": 703116, "prefix_ok": true, "s": 2724.2, "tok_per_s": 238710, "cache_rows": 264941, "gpu_s": 1061.9, "ref_s": 1607.7, "ref_steps": 18580000}
+{"tokens": 700000000, "out_bytes": 778609, "prefix_ok": true, "s": 2901.7, "tok_per_s": 241239, "cache_rows": 264937, "gpu_s": 1124.1, "ref_s": 1719.7, "ref_steps": 20000000}
+{"tokens": 750050000, "out_bytes": 852585, "prefix_ok": true, "s": 3066.7, "tok_per_s": 244580, "cache_rows": 264942, "gpu_s": 1186.5, "ref_s": 1819.7, "ref_steps": 21430000}
+{"tokens": 800100000, "out_bytes": 924616, "prefix_ok": true, "s": 3231.8, "tok_per_s": 247568, "cache_rows": 264942, "gpu_s": 1250.8, "ref_s": 1918.0, "ref_steps": 22860000}
+{"fingerprint": "cdd710982a3c262775d7244264e9d2f1a6344759be119003b6fab386735e7187", "evaluator": "gpu_frames2.GpuFrameRunner2 (frames_selfhost_gpu.make_runner, unbounded)", "dev": "cuda:1", "gpu_name": "NVIDIA RTX A5000", "prompt_tokens": 362283, "input_rows": 359670, "printer_instructions": 322, "emitted": 826677006, "reference_steps": 23619343, "ref_event": null, "halted": true, "exact": true, "first_bad": null, "output_bytes": 962428, "source_bytes": 962428, "output_equals_source": true, "source_sha256": "7a50679615de3e24cd73bc365e49f7aa6d28991239dc5afcae3bdb66837e4cd0", "output_sha256": "7a50679615de3e24cd73bc365e49f7aa6d28991239dc5afcae3bdb66837e4cd0", "stream_sha256_chain1M_u32le": "d5d3e182a3e5b03bf27756da08a5a10180ebfd6c3d3e329a76f845f0391f9fa1", "seconds": 3322.0, "tok_per_s": 248853, "resumed": null, "gpu_s": 1283.8, "ref_s": 1973.5, "host_s": 58.2, "cache_rows": 264935, "peak_gpu_gib": 2.05, "pass": true}
+PROOF_RESULT: PROVEN quine printed by the fp32 neural-I/O frame network cdd71098 on GPU: 826,677,006 tokens == reference, output 962,428 B == quine.c True; 3322.0 s, 248853 tok/s
