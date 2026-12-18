@@ -1,0 +1,71 @@
+{
+ "kind": "fp64",
+ "src": "oneliner",
+ "nul": false,
+ "fingerprint": "74cb0371d21232dfa18eecbe97bb6fc383db823571b124e91b3408f8b173bf63",
+ "unbounded": false,
+ "start_pos": 0,
+ "evaluator": "gpu_frames2.GpuFrameRunner2",
+ "dev": "cuda:1",
+ "gpu_name": "NVIDIA RTX A5000",
+ "check": true,
+ "compiler_instructions": 7183,
+ "prompt_tokens": 57991,
+ "input_rows": 490,
+ "emitted": 816411,
+ "reference_steps": 23326,
+ "ref_event": null,
+ "exact": true,
+ "first_bad": null,
+ "stream_sha256_chain1M_u32le": "0d41b625f63bf380b5bbed09d280ea4110a503fa5e7a750c5caa11fdf33c5946",
+ "words": 5,
+ "data": 0,
+ "code_equal_host": true,
+ "data_equal_host": true,
+ "data_equal_host_mod_trailing_zeros": true,
+ "listing_sha": "83bd7cd6aaa0436eecafcb251d77e5b8f79fb76062d4074fbd305844ec0ef21e",
+ "seconds": 86.9,
+ "tok_per_s": 9392,
+ "resumed": null,
+ "chunk": 350000,
+ "rounds": 3,
+ "gpu_s": 0.9,
+ "ref_s": 1.4,
+ "host_s": 0.0,
+ "cache_rows": 8644,
+ "pruned": 928125,
+ "peak_gpu_gib": 2.14,
+ "link_assist": {
+  "c1_from": "analysis/selfhost_levels/results/frames_fp64_selfio_gpu_libcc4.json",
+  "c1_words": 7174,
+  "c1_data": 464,
+  "imm_decode": "signed 24-bit (api.py)",
+  "linked_c1_vs_c0_differ_at": [
+   5318
+  ],
+  "differing": [
+   [
+    5318,
+    [
+     1,
+     4294967295
+    ],
+    [
+     1,
+     16777215
+    ]
+   ]
+  ],
+  "symbols_from": "compiler32 (function addresses of the same source)",
+  "linked_c1_equals_linked_c0": false
+ },
+ "libc_variant": "c4-24bit libc: __c4_prtf( -> printf(; 0x7E1DA7A0 -> 0x5DA7A0; 0xE00000 -> (7 << 21); 0xC00000 -> (3 << 22); 0xD00000 -> (13 << 20); 2147483647 -> ((1 << 31) - 1)",
+ "phase2": {
+  "tokens": 176,
+  "exact": true,
+  "exit": 42,
+  "expected_exit": 42,
+  "evaluator": "core.Runner (CPU, plain one-token loop)"
+ },
+ "pass": true
+}
