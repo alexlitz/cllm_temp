@@ -262,6 +262,8 @@ def main():
     ap.add_argument("--ckpt", default=None)
     ap.add_argument("--ck-every", type=float, default=1800.0)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--libc-printf", action="store_true",
+                    help="neural libc text with printf(c) for the compiler32-only alias __c4_prtf(c)")
     ap.add_argument("--compiler-from", default=None,
                     help="L3a: run the machine-made C1 (listing in this selfio L2 result json)")
     a = ap.parse_args()
@@ -274,6 +276,19 @@ def main():
     from c4vm_minflop import compiler32 as C32, api as PKG
     VB = C.VBASE
 
+    libc_variant = None
+    if a.libc_printf:
+        # the neural libc's raw output primitive __c4_prtf(c) is a compiler32-only alias; the original
+        # compiler (C0) does not know it and compiles a call to address 0.  printf(c) is the standard
+        # c4 builtin with the same code (PSH; PRTF; ADJ 1).  Checked below: the LINKED compiler is
+        # instruction-for-instruction the default one, so prompt, reference and C0 are unchanged.
+        lk_default = LK.compile_io(Path(COMPILER).read_text(), "neural")
+        _ls = LK.libc_source
+        LK.libc_source = lambda m, u: _ls(m, u).replace("__c4_prtf(", "printf(")
+        lk_var = LK.compile_io(Path(COMPILER).read_text(), "neural")
+        assert [(i.op, i.imm) for i in lk_var["code"]] == [(i.op, i.imm) for i in lk_default["code"]] \
+            and lk_var["data"] == lk_default["data"], "libc variant changes the linked compiler"
+        libc_variant = "printf(c) for __c4_prtf(c); linked compiler identical to the default"
     # the exact text io05b_link compiles for the compiler (compiler + neural libc + memory.c4)
     seen_src = []
     _orig_compile = LK._compile
@@ -348,7 +363,7 @@ def main():
     if a.ckpt and os.path.exists(a.ckpt):
         with open(a.ckpt, "rb") as f:
             ck = pickle.load(f)
-        assert ck["args"] == [a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded], \
+        assert ck["args"] == [a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf], \
             "checkpoint belongs to a different run"
         load_caches(G, ck["caches"])
         G.next_pos, G.n, G.pruned = ck["next_pos"], ck["n"], ck["pruned"]
@@ -361,7 +376,7 @@ def main():
     t_ck = t0
 
     def save_ck():
-        ck = dict(args=[a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded],
+        ck = dict(args=[a.kind, a.src, a.nul, fp, len(prompt), a.start_pos, a.unbounded, a.libc_printf],
                   caches=save_caches(G), next_pos=G.next_pos, n=G.n, pruned=G.pruned,
                   ref=ref.state(), state=state, wall=prior + time.perf_counter() - t0)
         tmp = a.ckpt + ".tmp"
@@ -493,6 +508,7 @@ def main():
                cache_rows=G.cache_rows(), pruned=G.pruned,
                peak_gpu_gib=round(torch.cuda.max_memory_allocated(G.dev) / 2 ** 30, 2))
     rep["link_assist"] = link_assist
+    rep["libc_variant"] = libc_variant
     phase2_ok = True
     if want_exit is not None and code_eq:
         from c4vm_minflop import abi as ABI
