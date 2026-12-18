@@ -100,6 +100,40 @@ def export(net, path, kv=False):
         return e, den, m
 
     C = const(np.array(net.spec.round_c, dt))
+    C32 = const(np.array(net.C32, np.float32)) if getattr(net, "plan", None) else None
+
+    def ffn_pack(L, x, pdt, Cc):
+        """Wout @ h of one FFN pack on x (tensor of dtype pdt; weights cast to pdt); None if empty"""
+        if L["H"] == 0:
+            return None
+        cst = lambda a, b="c": const(np.ascontiguousarray(np.asarray(a).astype(pdt)), b)
+        pre = op("Add", [op("MatMul", [x, cst(L["Win"].T)]), cst(L["b"])])
+        parts = []           # (index array, tensor [N, k])
+        for kname in ("relu", "lin", "rnd"):
+            idx = L[kname]
+            if not len(idx):
+                continue
+            g = op("Gather", [pre, const(np.asarray(idx, np.int64))], axis=1)
+            if kname == "relu":
+                g = op("Relu", [g])
+            elif kname == "rnd":
+                g = op("Sub", [op("Add", [g, Cc]), Cc])
+            parts.append((idx, g))
+        if len(L["sw"]):
+            gg = op("Add", [op("MatMul", [x, cst(L["Wg"].T)]), cst(L["bg"])])
+            u = op("Gather", [pre, const(np.asarray(L["sw"], np.int64))], axis=1)
+            silu = op("Mul", [gg, op("Sigmoid", [gg])])
+            parts.append((L["sw"], op("Mul", [silu, u])))
+        for (i, Ks, kbs) in L["sinks"]:
+            lg = op("Add", [op("MatMul", [x, cst(Ks.T)]), cst(kbs)])
+            e, den, m = softmax1(lg, 1)
+            parts.append((np.array([i]), op("Div", [op("Exp", [op("Neg", [m])]), den])))
+        # h columns in unit order, then Wout
+        order = np.concatenate([np.asarray(p[0], np.int64) for p in parts])
+        hcat = op("Concat", [p[1] for p in parts], axis=1) if len(parts) > 1 else parts[0][1]
+        Wout = L["Wout"][:, order]
+        return op("MatMul", [hcat, cst(Wout.T)])
+
     for kind, layer in net.layers:
         if kind == "attn":
             if not layer["heads"]:
@@ -139,37 +173,22 @@ def export(net, path, kv=False):
                 d = op("MatMul", [out, const(np.ascontiguousarray(hd["O"].T))])
                 delta = d if delta is None else op("Add", [delta, d])
             x = op("Add", [x, delta])
+        elif "p64" in layer:
+            # mixed-precision plan (core.Compiled(plan=...)): the fp64 cells on x; the fp32 cells on
+            # Cast(x -> FLOAT) with FLOAT weights and the fp32 round constant, their FLOAT output
+            # Cast back to DOUBLE; x = (x + d64) + d32 (core.Runner's order)
+            d64 = ffn_pack(layer["p64"]["all"], x, dt, C)
+            x32 = op("Cast", [x], to=TensorProto.FLOAT) if layer["p32"]["all"]["H"] else None
+            d32 = ffn_pack(layer["p32"]["all"], x32, np.float32, C32) if x32 else None
+            if d64 is not None:
+                x = op("Add", [x, d64])
+            if d32 is not None:
+                x = op("Add", [x, op("Cast", [d32], to=T)])
         else:
-            L = layer["all"]
-            if L["H"] == 0:
+            d = ffn_pack(layer["all"], x, dt, C)
+            if d is None:
                 continue
-            pre = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(L["Win"].T))]), const(L["b"])])
-            H = L["H"]
-            parts = []           # (index array, tensor [N, k])
-            for kname in ("relu", "lin", "rnd"):
-                idx = L[kname]
-                if not len(idx):
-                    continue
-                g = op("Gather", [pre, const(np.asarray(idx, np.int64))], axis=1)
-                if kname == "relu":
-                    g = op("Relu", [g])
-                elif kname == "rnd":
-                    g = op("Sub", [op("Add", [g, C]), C])
-                parts.append((idx, g))
-            if len(L["sw"]):
-                gg = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(L["Wg"].T))]), const(L["bg"])])
-                u = op("Gather", [pre, const(np.asarray(L["sw"], np.int64))], axis=1)
-                silu = op("Mul", [gg, op("Sigmoid", [gg])])
-                parts.append((L["sw"], op("Mul", [silu, u])))
-            for (i, Ks, kbs) in L["sinks"]:
-                lg = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(Ks.T))]), const(kbs)])
-                e, den, m = softmax1(lg, 1)
-                parts.append((np.array([i]), op("Div", [op("Exp", [op("Neg", [m])]), den])))
-            # h columns in unit order, then Wout
-            order = np.concatenate([np.asarray(p[0], np.int64) for p in parts])
-            hcat = op("Concat", [p[1] for p in parts], axis=1) if len(parts) > 1 else parts[0][1]
-            Wout = L["Wout"][:, order]
-            x = op("Add", [x, op("MatMul", [hcat, const(np.ascontiguousarray(Wout.T))])])
+            x = op("Add", [x, d])
     logits = op("Add", [op("MatMul", [x, const(np.ascontiguousarray(net.U.T))]), const(net.ub)], "logits")
     am = op("ArgMax", [logits], axis=1, keepdims=0)
     nxt = op("Gather", [const(np.asarray(net.out_ids, np.int64)), am], "next")
@@ -253,6 +272,26 @@ def stream_run(sess, net, seq, n_prompt, start_pos, chunk):
     return np.concatenate(got)[n_prompt - 1:], peak
 
 
+def graph_dtypes(path):
+    """element types present in the saved graph: initializers by dtype (count, elements) and the
+    Cast targets (what actually runs in which precision)"""
+    import onnx
+    from onnx import TensorProto
+    m = onnx.load(str(path))
+    out = {}
+    for t in m.graph.initializer:
+        k = TensorProto.DataType.Name(t.data_type)
+        c = out.setdefault(k, [0, 0])
+        c[0] += 1
+        c[1] += int(np.prod(t.dims)) if len(t.dims) else 1
+    casts = {}
+    for n in m.graph.node:
+        if n.op_type == "Cast":
+            to = TensorProto.DataType.Name([a for a in n.attribute if a.name == "to"][0].i)
+            casts[to] = casts.get(to, 0) + 1
+    return dict(initializers=out, cast_to=casts)
+
+
 def session(path, threads=2):
     import onnxruntime as ort
     so = ort.SessionOptions()
@@ -264,7 +303,7 @@ def session(path, threads=2):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed", "mixed-plan"), default="fp64")
     ap.add_argument("--variant", choices=("doom", "base"), default="doom")
     ap.add_argument("--corpus", default="1096")
     ap.add_argument("--every", type=int, default=40, help="corpus sample: every k-th program")
@@ -286,6 +325,7 @@ def main():
         a.model = Path(f"/tmp/frame_net_{a.kind}_{a.variant}_{os.getpid()}.onnx")
     info = export(net, a.model, kv=a.stream)
     info["export_s"] = round(time.time() - t0, 1)
+    info["dtypes_in_graph"] = graph_dtypes(a.model)
     sess = session(a.model)
     fetch24 = a.variant == "doom"
     rows, n_pass, n_bad, n_skip, toks = {}, 0, 0, 0, 0
