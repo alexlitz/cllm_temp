@@ -120,10 +120,16 @@ token mismatch, for both kinds.
 | `fonnx-fp64-c1096-{0..3}of4-r2` | fp64 dense graph, streams ≤ 3,000 tokens | PASS 896/896 (200 skipped) | 2026-12-17 |
 | `fonnx-fp32-c1096-{0..3}of4` | fp32 dense graph, streams ≤ 8,000 tokens | PASS 1,032/1,032 (64 skipped) | 2026-12-17 |
 | `fonnx-fp64-c1096-{0,1}of4` | fp64 dense, 8,000 cap | KILLED_MEMORY (records kept) | 2026-12-17 |
-| `pcl-fonnx-fp64-long-{0,1}of2` | fp64 streaming graph, the 200 streams > 3,000 tokens | __V_ONNX64__ | |
-| `pcl-fonnx-fp32-long-{0,1}of2` | fp32 streaming graph, the 200 streams > 3,000 tokens | __V_ONNX32__ | |
+| `pcl-fonnx-fp64-long-{0,1}of2` (2026-12-17/18) | fp64 streaming graph, the 200 streams > 3,000 tokens | **PASS 101/101 + 99/99** (1,235,881 + 1,156,429 tokens; 3,769 s + 3,318 s) | |
+| `pcl-fonnx-fp32-long-{0,1}of2` | fp32 streaming graph, the 200 streams > 3,000 tokens | **PASS 101/101 + 99/99** (same tokens; 1,758 s + 2,111 s) | |
 
-__ONNX_TOTAL__
+**Result: 1,096/1,096 under onnxruntime for fp64 and for fp32** (the Doom-variant frame
+networks `cc937c27` / `8b5d4fe1`, optimisations off, every emitted token teacher-forced and
+compared). That is 896 programs through the dense graph (`-r2` jobs) plus 200 through the
+streaming graph. The kept cache peaked below 1,000 rows on every program, including the
+293,295-token stream. Per-program rows are in `analysis/proof_close/onnx_long_{fp64,fp32}_{0,1}of2.json`.
+Scope: this is a TEST (corpus), not a proof. The long streams use the evaluator's cache
+selection (support rows + proven-exact eviction), not the all-rows dense semantics.
 
 ## 4. 0.5B v4+signed L2 signed setup (`sdm-05b-l2-*of32`)
 
