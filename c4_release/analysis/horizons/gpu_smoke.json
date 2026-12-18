@@ -1,0 +1,122 @@
+{
+ "{\"build\": \"fp64-u\", \"prog\": \"addsi\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "addsi",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 0,
+  "last_pos": 337,
+  "fingerprint": "a0edd29c",
+  "seconds": 1.1
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"addsi\", \"start\": 34359737368}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "addsi",
+   "start": 34359737368
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 34359737368,
+  "last_pos": 34359737705,
+  "fingerprint": "a0edd29c",
+  "seconds": 0.4
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"addsi\", \"start\": 34359738373}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "addsi",
+   "start": 34359738373
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 34359738373,
+  "last_pos": 34359738710,
+  "fingerprint": "a0edd29c",
+  "seconds": 0.6
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"addsi\", \"start\": 1099511627776}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "addsi",
+   "start": 1099511627776
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 246,
+  "first_pos": 1099511627776,
+  "last_pos": 1099511628113,
+  "fingerprint": "a0edd29c",
+  "seconds": 0.6
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"loop\", \"start\": 0}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "loop",
+   "start": 0
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 12986,
+  "first_pos": 0,
+  "last_pos": 13181,
+  "fingerprint": "a0edd29c",
+  "seconds": 1.2
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"loop\", \"start\": 34359737368}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "loop",
+   "start": 34359737368
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 12986,
+  "first_pos": 34359737368,
+  "last_pos": 34359750549,
+  "fingerprint": "a0edd29c",
+  "seconds": 1.2
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"loop\", \"start\": 34359738373}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "loop",
+   "start": 34359738373
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 12986,
+  "first_pos": 34359738373,
+  "last_pos": 34359751554,
+  "fingerprint": "a0edd29c",
+  "seconds": 1.2
+ },
+ "{\"build\": \"fp64-u\", \"prog\": \"loop\", \"start\": 1099511627776}": {
+  "case": {
+   "build": "fp64-u",
+   "prog": "loop",
+   "start": 1099511627776
+  },
+  "evaluator": "gpu_frames2",
+  "exact": true,
+  "first_bad": null,
+  "tokens": 12986,
+  "first_pos": 1099511627776,
+  "last_pos": 1099511640957,
+  "fingerprint": "a0edd29c",
+  "seconds": 1.2
+ }
+}
