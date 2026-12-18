@@ -91,6 +91,8 @@ pub struct Lib {
     pub host_register: FReg,
     pub calib: FCalib,
     pub shutdown: FShutdown,
+    /// rule C1' (segment-granular; opt-in) switch of the kernel (absent in older libraries)
+    pub set_c1p: Option<FSetDev>,
 }
 unsafe impl Send for Lib {}
 
@@ -127,6 +129,7 @@ impl Lib {
                 host_register: std::mem::transmute::<*mut c_void, FReg>(sym("gv_host_register")?),
                 calib: std::mem::transmute::<*mut c_void, FCalib>(sym("gv_calib")?),
                 shutdown: std::mem::transmute::<*mut c_void, FShutdown>(sym("gv_shutdown")?),
+                set_c1p: sym("gv_set_c1p").ok().map(|p| std::mem::transmute::<*mut c_void, FSetDev>(p)),
             })
         }
     }
@@ -301,6 +304,16 @@ impl GpuVerifier {
         if r != 0 {
             return Err(("gv_init failed (device memory)".into(), host));
         }
+        // rule C1': the kernel compares only the lane's end state (host.rule_c1p decides)
+        match lib.set_c1p {
+            Some(f) => {
+                if unsafe { f(host.rule_c1p as i32) } != 0 {
+                    return Err(("gv_set_c1p failed".into(), host));
+                }
+            }
+            None if host.rule_c1p => return Err(("GPU library has no rule C1' (rebuild gpu_verify.cu)".into(), host)),
+            None => {}
+        }
         Ok(GpuVerifier {
             lib,
             host,
@@ -337,6 +350,7 @@ impl GpuVerifier {
         let mut d_addr = Vec::new();
         let mut d_val = Vec::new();
         let mut nsteps = 0usize;
+        let mut nstates = 0usize;
         let mut kept = Vec::new();
         let mut pre_rej = None;
         for (ri, r, cpu) in rounds {
@@ -359,7 +373,9 @@ impl GpuVerifier {
                     break;
                 }
             }
-            let so = nsteps;
+            let c1p = self.host.rule_c1p;
+            // offset of this round's first state (rule C0-C7: per step; C1': per segment)
+            let so = nstates;
             let dof = d_addr.len() as u32;
             let mut base = 0usize;
             for i in 0..r.seg_len.len() {
@@ -367,11 +383,15 @@ impl GpuVerifier {
                 let seed = if i == 0 {
                     r.start
                 } else {
-                    let w = 4 * (base - 1);
+                    let w = if c1p { 4 * (i - 1) } else { 4 * (base - 1) };
                     [r.states[w] as f64, r.states[w + 1] as f64, r.states[w + 2] as f64, r.states[w + 3] as f64]
                 };
-                lanes.push(LaneIn { seed, st_off: if cpu { 0 } else { (so + base) as u64 }, len: l as u32, d_lo: dof + r.d_off[i] as u32, d_hi: dof + r.d_off[i + 1] as u32, pad: cpu as u32 });
+                let st = if c1p { so + i } else { so + base };
+                lanes.push(LaneIn { seed, st_off: if cpu { 0 } else { st as u64 }, len: l as u32, d_lo: dof + r.d_off[i] as u32, d_hi: dof + r.d_off[i + 1] as u32, pad: cpu as u32 });
                 base += l;
+            }
+            if !cpu {
+                nstates += r.states.len() / 4;
             }
             d_addr.extend_from_slice(&r.d_addr);
             d_val.extend_from_slice(&r.d_val);
@@ -391,7 +411,7 @@ impl GpuVerifier {
                 let mut off = 0u64;
                 let mut ok2 = ok;
                 for (_, r, cpu) in &kept {
-                    let b = (r.n * 16) as u64;
+                    let b = (r.states.len() * 4) as u64; // == 16 n (rule C1': 16 per segment)
                     if !*cpu {
                         ok2 &= (lib.stage)(slot as i32, 1, off, r.states.as_ptr() as *const c_void, b) == 0;
                         off += b;
@@ -462,7 +482,7 @@ impl GpuVerifier {
                     let sub = Round {
                         start: lane.seed,
                         ext0: ext_seed.to_string(),
-                        states: r.states[4 * base..4 * (base + l)].to_vec(),
+                        states: if self.host.rule_c1p { r.states[4 * i..4 * i + 4].to_vec() } else { r.states[4 * base..4 * (base + l)].to_vec() },
                         seg_len: vec![l as i32],
                         seg_ext: vec![ext_seed.to_string()],
                         outs: vec![r.outs[i].clone()],
@@ -515,18 +535,24 @@ impl GpuVerifier {
                 let step_fail = matches!(lo.status, ST_C1 | ST_C4 | ST_C6);
                 if let Some((t, m)) = io_fail {
                     if !step_fail || t <= lo.fail_t as usize {
-                        res.prefix += t;
+                        if !self.host.rule_c1p {
+                            res.prefix += t;
+                        }
                         rej(&mut res, &m, i, base + t);
                         out.push((*ri, res));
                         break 'rounds;
                     }
                 }
+                let c1p = self.host.rule_c1p;
                 if step_fail {
                     let ft = lo.fail_t as usize;
-                    res.prefix += ft;
+                    if !c1p {
+                        res.prefix += ft;
+                    }
                     let c = match lo.status {
                         ST_C4 => "C4_lane_op",
                         ST_C6 => "C6_canonical",
+                        _ if c1p => "C1p_end_regs",
                         _ => "C1_step_regs",
                     };
                     rej(&mut res, c, i, base + ft);
@@ -535,7 +561,9 @@ impl GpuVerifier {
                 }
                 if r.halted && i == s_count - 1 {
                     if !(lo.halted != 0 && lo.last_op == 38) {
-                        res.prefix += l;
+                        if !c1p {
+                            res.prefix += l;
+                        }
                         rej(&mut res, "C5_halt", i, base + l);
                         out.push((*ri, res));
                         break 'rounds;
@@ -543,7 +571,9 @@ impl GpuVerifier {
                     res.halt_verified = true;
                 }
                 if lo.status == ST_C3MEM {
-                    res.prefix += l;
+                    if !c1p {
+                        res.prefix += l;
+                    }
                     rej(&mut res, "C3_seam_mem", i, base + l);
                     out.push((*ri, res));
                     break 'rounds;
@@ -556,7 +586,9 @@ impl GpuVerifier {
                     None => (Vec::new(), ext_seed.to_string()),
                 };
                 if !(lane_ext == ext_next && lane_out == r.outs[i]) {
-                    res.prefix += l;
+                    if !c1p {
+                        res.prefix += l;
+                    }
                     rej(&mut res, "C3_seam_io", i, base + l);
                     out.push((*ri, res));
                     break 'rounds;

@@ -178,7 +178,7 @@ def residual_check(kind, prog, files, stdin, gap_rows):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--residuals", action="store_true")
     a = ap.parse_args()

@@ -168,7 +168,12 @@ pub fn translate(img: &Img, signed: bool) -> Result<Prog, String> {
     // LLMVM_DOOM_NO_BRIDGE=1 drops the bridge on an unsigned machine too (negative control:
     // the unsigned DIV/MOD then diverges from the native signed-c4vm32 frame hashes)
     let no_bridge = std::env::var("LLMVM_DOOM_NO_BRIDGE").map(|v| v == "1").unwrap_or(false);
-    translate_opts(img, signed, signed && !crate::fp64::signed_divmod() && !no_bridge)
+    let p = translate_opts(img, signed, signed && !crate::fp64::signed_divmod() && !no_bridge)?;
+    if crate::macros::mx() {
+        // LLMVM_MX=1: the macro-instruction machine; peephole-rewrite the translation
+        return Ok(crate::macros::rewrite(&p, &crate::macros::MxCfg::from_env())?.0);
+    }
+    Ok(p)
 }
 
 /// e1m1: the looping image's ABI (LEA/ENT/ADJ immediates must be word-aligned);

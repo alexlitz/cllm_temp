@@ -71,7 +71,7 @@ def compare(got, exp):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32"])
+    ap.add_argument("--kind", default="fp64", choices=["fp64", "fp32", "mixed"])
     ap.add_argument("--src", default="oneliner", choices=list(SRCS))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--engine", default="plain", choices=["plain", "spec"],

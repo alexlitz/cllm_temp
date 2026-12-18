@@ -82,6 +82,8 @@ def main():
     args = ap.parse_args()
     if args.kind == "fp64":
         from c4_min.minparam_frames import fp64 as M
+    elif args.kind == "mixed":
+        from c4_min.minparam_frames import mixed as M
     else:
         from c4_min.minparam_frames import fp32 as M
     if args.doom:

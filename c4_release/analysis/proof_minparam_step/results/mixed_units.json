@@ -1,0 +1,29 @@
+{
+ "FOLD": {
+  "ok": true,
+  "obligations": 5,
+  "statement": "fp32 _fold16(x) == x for integer x in [0,2^16), exact at 24 bits"
+ },
+ "MIXMUL": {
+  "ok": true,
+  "obligations": 29,
+  "failures": [],
+  "statement": "MixedFullISAVM._mul_halves(a,b) == halves((a*b) mod 2^32) for all halves; fp64 join/split exact; halves in [0,2^16) (fp32 cast exact); given MUL64"
+ },
+ "MIXDIV": {
+  "ok": true,
+  "obligations": 34,
+  "failures": [],
+  "statement": "MixedFullISAVM._divmod_halves == halves(v//d), halves(v%d) (zeros for d==0) for all halves; given DIV64"
+ },
+ "MIXSHR": {
+  "ok": true,
+  "obligations": 18,
+  "failures": [],
+  "statement": "MixedFullISAVM._shr_halves(v,n) == halves(SAR(signed v, n) mod 2^32) for n<32, sign fill for n in [32,63], all v; given SHIFT64"
+ },
+ "MUTANT-split-drops-hi-REFUTED": {
+  "ok": true,
+  "statement": "the seeded defect is rejected"
+ }
+}

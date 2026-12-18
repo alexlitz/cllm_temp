@@ -264,7 +264,7 @@ def session(path, threads=2):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
     ap.add_argument("--variant", choices=("doom", "base"), default="doom")
     ap.add_argument("--corpus", default="1096")
     ap.add_argument("--every", type=int, default=40, help="corpus sample: every k-th program")

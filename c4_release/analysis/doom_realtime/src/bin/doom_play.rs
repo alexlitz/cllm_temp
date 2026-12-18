@@ -52,6 +52,7 @@ enum Up {
     /// round, dispatch epoch, result, seconds
     Result(usize, u64, Res, f64),
     Key(u8, u8),
+    PeerKey(u64, u8, u8),
     Tick,
 }
 type Composed = Arc<(Vec<u32>, Vec<u8>)>;
@@ -315,6 +316,20 @@ fn main() {
             }
         }
     }
+    // --input-peer tcp:HOST:PORT | unix:PATH | cmd:COMMAND (src/peer.rs): closed-loop play
+    let t_peer0 = Instant::now();
+    let peer_hub = args.get("input-peer").map(|spec| {
+        let up_p = std::sync::Mutex::new(up_tx.clone());
+        let pal = doom_rt::view::playpal(&std::fs::read(&wad_path).unwrap());
+        let scale: usize = arg(&args, "peer-scale", "1").parse().unwrap();
+        let cap: usize = arg(&args, "peer-queue", "4").parse().unwrap();
+        doom_rt::peer::Hub::start(spec, pal, scale, cap, t_peer0, move |seq, _pt, ty, kc| {
+            let _ = up_p.lock().unwrap().send(Up::PeerKey(seq, ty, kc));
+        })
+    });
+    if peer_hub.is_some() {
+        sched.clear();
+    }
     let up_keys = up_tx.clone();
     let tick_up = up_tx.clone();
     drop(up_tx);
@@ -342,13 +357,21 @@ fn main() {
     let mut tamper = args.get("tamper").and_then(|t| Tamper::parse(t));
     let mut dedup = Dedup::new();
     let mut scanner = Scanner::new();
+    scanner.keep_pixels = peer_hub.is_some();
+    let mut frames_seen = 0usize;
+    let mut pending_seqs: Vec<Option<u64>> = Vec::new();
+    let mut peer_ev: HashMap<u32, Vec<f64>> = HashMap::new();
+    let mut peer_lat: std::collections::VecDeque<f64> = Default::default();
+    let mut peer_fps_t: std::collections::VecDeque<f64> = Default::default();
+    // the committed input log (--dump-inputs): replayable by refvm
+    let mut committed_log: Vec<(u32, Vec<u8>)> = Vec::new();
     let mut results: BTreeMap<usize, Res> = BTreeMap::new();
     let (mut next_r, mut consume_r) = (0usize, 0usize);
     let (mut drafted, mut accepted) = (0u64, 0u64);
     let mut rejected: Option<String> = None;
     let mut draft_err: Option<String> = None;
     let mut prev_end: Option<([f64; 4], String)> = None;
-    let t_start = Instant::now();
+    let t_start = t_peer0;
     let now = || t_start.elapsed().as_secs_f64();
     // input state
     let mut pending_keys: Vec<(f64, u8, u8)> = Vec::new(); // (arrival, type, code)
@@ -383,7 +406,14 @@ fn main() {
     'outer: while let Ok(m) = up_rx.recv() {
         match m {
             Up::Tick => {}
-            Up::Key(ty, kc) => pending_keys.push((now(), ty, kc)),
+            Up::Key(ty, kc) => {
+                pending_keys.push((now(), ty, kc));
+                pending_seqs.push(None);
+            }
+            Up::PeerKey(seq, ty, kc) => {
+                pending_keys.push((now(), ty, kc));
+                pending_seqs.push(Some(seq));
+            }
             Up::NeedInput(kb) => {
                 if !await_rb {
                     need = Some((kb, now()));
@@ -426,7 +456,8 @@ fn main() {
                     t.apply(r, &mut rd, drafted);
                 }
                 let l = rd.n;
-                prev_end = Some(([rd.states[4 * l - 4] as f64, rd.states[4 * l - 3] as f64, rd.states[4 * l - 2] as f64, rd.states[4 * l - 1] as f64], rd.end_ext.clone()));
+                let w = rd.states.len() - 4; // == 4 * l - 4 (rule C1': the claimed end state)
+                    prev_end = Some(([rd.states[w] as f64, rd.states[w + 1] as f64, rd.states[w + 2] as f64, rd.states[w + 3] as f64], rd.end_ext.clone()));
                 drafted += l as u64;
                 // a round that ends at the READ of batch kb: its boundary.  Recorded for every
                 // batch: the draft's input request can arrive after this round (it waits for a
@@ -488,6 +519,7 @@ fn main() {
                                 eprintln!("frame {} at {:.3} s ({} steps)", f.k, f.wall_s, f.accepted_steps);
                             }
                         }
+                        peer_frames(&peer_hub, &mut scanner, &mut frames_seen, &mut peer_ev, &mut peer_lat, &mut peer_fps_t);
                     }
                     if res.why.is_some() || res.prefix < res.n {
                         rejected = Some(match res.why {
@@ -542,6 +574,8 @@ fn main() {
                 let t = now();
                 let nev = pending_keys.len();
                 let b = take_batch(kb, &mut pending_keys, &mut ev_log);
+                peer_acks(&peer_hub, &mut pending_seqs, &ev_log[ev_log.len() - nev.min(ev_log.len())..], kb, t, &mut peer_ev);
+                committed_log.push((kb, b.clone()));
                 committed.insert(kb, (t, nev, kb as i64 - shown));
                 for tx in &vtx {
                     tx.send(Down::Input(kb, b.clone())).unwrap();
@@ -566,6 +600,8 @@ fn main() {
                 let t = now();
                 let nev = pending_keys.len();
                 let b = take_batch(kb, &mut pending_keys, &mut ev_log);
+                peer_acks(&peer_hub, &mut pending_seqs, &ev_log[ev_log.len() - nev.min(ev_log.len())..], kb, t, &mut peer_ev);
+                committed_log.push((kb, b.clone()));
                 committed.insert(kb, (t, nev, kb as i64 - shown));
                 if b == spec_batch {
                     n_confirm += 1;
@@ -611,6 +647,7 @@ fn main() {
                         for f in &scanner.frames[before..] {
                             frame_t.push(f.wall_s);
                         }
+                        peer_frames(&peer_hub, &mut scanner, &mut frames_seen, &mut peer_ev, &mut peer_lat, &mut peer_fps_t);
                     }
                     if res.why.is_some() || res.prefix < res.n {
                         rejected = Some(match res.why {
@@ -629,6 +666,19 @@ fn main() {
         }
     }
     let wall = now();
+    if let Some(h) = &peer_hub {
+        h.end(&rejected.clone().map(|r| format!("rejected {r}")).or(draft_err.clone()).unwrap_or("end".into()));
+        h.drain(2.0);
+    }
+    if let Some(path) = args.get("dump-inputs") {
+        let mut out = Vec::new();
+        for (kb, b) in &committed_log {
+            out.extend_from_slice(&kb.to_le_bytes());
+            out.extend_from_slice(&(b.len() as u32).to_le_bytes());
+            out.extend_from_slice(b);
+        }
+        std::fs::write(path, out).unwrap();
+    }
     // ---------------- report ----------------
     let frames = &scanner.frames;
     let fps = if frames.len() >= 2 { Some((frames.len() - 1) as f64 / (frames.last().unwrap().wall_s - frames[0].wall_s)) } else { None };
@@ -649,18 +699,61 @@ fn main() {
     let st = par_stats.lock().unwrap().clone();
     let nanj = |x: f64| if x.is_finite() { format!("{x:.4}") } else { "null".into() };
     let out = format!(
-        "{{\"what\":\"doom_play: E1M1 with live key events, checkpoint-parallel untrusted draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"events\":{},\"lead\":{},\"speculate\":{},\"workers\":{},\"expanders\":{},\"K\":{},\"S\":{},\"inflight\":{},\"tamper\":{},\"drafted\":{},\"acceptedSteps\":{},\"rejected\":{},\"draftError\":{},\"frames\":{},\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"framePeriodS\":{{\"p50\":{},\"p90\":{},\"max\":{}}},\"firstFrameS\":{},\"keyEvents\":{},\"latencyS\":{{\"n\":{},\"min\":{},\"p50\":{},\"p90\":{},\"p99\":{},\"max\":{},\"mean\":{}}},\"commitLeadFrames\":{{\"p50\":{},\"max\":{}}},\"draftStallS\":{:.3},\"speculation\":{{\"confirmed\":{},\"rolledBack\":{},\"roundsDiscardedDraft\":{},\"roundsDiscardedDispatched\":{},\"discardedVerifyS\":{:.3},\"rollbacks\":[{}]}},\"wallS\":{:.3},\"acceptedStepsPerS\":{:.0},\"verifyBusyS\":{:.3},\"draftBusyS\":{:.3},\"mirror\":{{\"fastBusyS\":{:.3},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3}}},\"frameWallS\":[{}],\"eventLog\":[{}],\"loadavg\":{}}}",
+        "{{\"what\":\"doom_play: E1M1 with live key events, checkpoint-parallel untrusted draft + llmvm-fp64 step verifier threads (sound rule C0-C7)\",\"events\":{},\"lead\":{},\"speculate\":{},\"workers\":{},\"expanders\":{},\"K\":{},\"S\":{},\"inflight\":{},\"tamper\":{},\"drafted\":{},\"acceptedSteps\":{},\"rejected\":{},\"draftError\":{},\"frames\":{},\"framesEqualCommitted\":{},\"framesWithCommitted\":{},\"verifiedFpsAfterFirst\":{},\"framePeriodS\":{{\"p50\":{},\"p90\":{},\"max\":{}}},\"firstFrameS\":{},\"keyEvents\":{},\"latencyS\":{{\"n\":{},\"min\":{},\"p50\":{},\"p90\":{},\"p99\":{},\"max\":{},\"mean\":{}}},\"commitLeadFrames\":{{\"p50\":{},\"max\":{}}},\"draftStallS\":{:.3},\"speculation\":{{\"confirmed\":{},\"rolledBack\":{},\"roundsDiscardedDraft\":{},\"roundsDiscardedDispatched\":{},\"discardedVerifyS\":{:.3},\"rollbacks\":[{}]}},\"wallS\":{:.3},\"acceptedStepsPerS\":{:.0},\"verifyBusyS\":{:.3},\"draftBusyS\":{:.3},\"mirror\":{{\"fastBusyS\":{:.3},\"expandBusyS\":{:.3},\"applyBusyS\":{:.3}}},\"frameWallS\":[{}],\"eventLog\":[{}],\"peer\":{},\"frameSha256\":[{}],\"loadavg\":{}}}",
         jstr(&events_s), lead.map(|d| d.to_string()).unwrap_or("\"inf\"".into()), speculate, workers, expanders, k, s, inflight, args.get("tamper").map(|t| jstr(t)).unwrap_or("null".into()), drafted, accepted,
         rejected.clone().unwrap_or("null".into()), draft_err.as_deref().map(jstr).unwrap_or("null".into()), frames.len(), eq, with,
         fps.map(|x| format!("{x:.4}")).unwrap_or("null".into()), nanj(pct(&periods, 50.0)), nanj(pct(&periods, 90.0)), nanj(pct(&periods, 100.0)),
         frames.first().map(|f| format!("{:.3}", f.wall_s)).unwrap_or("null".into()), ev_log.len(),
         lat.len(), nanj(pct(&lat, 0.0)), nanj(pct(&lat, 50.0)), nanj(pct(&lat, 90.0)), nanj(pct(&lat, 99.0)), nanj(pct(&lat, 100.0)), nanj(if lat.is_empty() { f64::NAN } else { lat.iter().sum::<f64>() / lat.len() as f64 }),
         nanj(pct(&leads, 50.0)), nanj(pct(&leads, 100.0)), stall_s, n_confirm, n_rollback, rb_rounds, rb_verified, stale_verify_s, rb_log.join(","), wall, accepted as f64 / wall, verify_s, draft_s, st.fast_busy_s, st.expand_busy_s, st.apply_busy_s,
-        frame_t.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(","), ev_json.join(","), jstr(&loadavg())
+        frame_t.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(","), ev_json.join(","),
+        peer_hub.as_ref().map(|h| format!("{{\"connects\":{},\"keysReceived\":{},\"framesDroppedForPeer\":{},\"scale\":{}}}", h.connects.load(std::sync::atomic::Ordering::SeqCst), h.keys.load(std::sync::atomic::Ordering::SeqCst), h.dropped.load(std::sync::atomic::Ordering::SeqCst), h.scale)).unwrap_or("null".into()),
+        frames.iter().map(|f| f.sha256.as_deref().map(jstr).unwrap_or("null".into())).collect::<Vec<_>>().join(","),
+        jstr(&loadavg())
     );
     println!("{out}");
     if let Some(j) = args.get("json") {
         std::fs::write(j, &out).unwrap();
     }
     std::process::exit(0);
+}
+
+/// --input-peer: ack each committed peer event (seq -> batch kb) and remember its arrival
+fn peer_acks(hub: &Option<doom_rt::peer::Hub>, seqs: &mut Vec<Option<u64>>, evs: &[(f64, u8, u8, u32)], kb: u32, t: f64, peer_ev: &mut HashMap<u32, Vec<f64>>) {
+    let sq: Vec<Option<u64>> = seqs.drain(..).collect();
+    let Some(h) = hub else { return };
+    for (s, e) in sq.iter().zip(evs.iter()) {
+        if let Some(seq) = s {
+            h.ack(*seq, kb, e.0, t);
+            peer_ev.entry(kb).or_default().push(e.0);
+        }
+    }
+}
+
+/// --input-peer: send every newly verified frame (pixels taken, none kept) with rolling stats
+fn peer_frames(hub: &Option<doom_rt::peer::Hub>, sc: &mut Scanner, seen: &mut usize, peer_ev: &mut HashMap<u32, Vec<f64>>, lat: &mut std::collections::VecDeque<f64>, fps_t: &mut std::collections::VecDeque<f64>) {
+    let Some(h) = hub else { return };
+    let n = sc.frames.len();
+    for fi in *seen..n {
+        let f = &mut sc.frames[fi];
+        let Some(px) = f.pixels.take() else { continue };
+        let w = f.wall_s;
+        fps_t.push_back(w);
+        while fps_t.front().is_some_and(|&t0| w - t0 > 1.0) {
+            fps_t.pop_front();
+        }
+        if let Some(v) = peer_ev.remove(&(f.k as u32)) {
+            for ta in v {
+                lat.push_back(w - ta);
+                if lat.len() > 200 {
+                    lat.pop_front();
+                }
+            }
+        }
+        let mut sl: Vec<f64> = lat.iter().copied().collect();
+        sl.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let q = |p: f64| if sl.is_empty() { -1.0 } else { (sl[((p * (sl.len() - 1) as f64).round()) as usize] * 1e3) as f32 };
+        h.frame(f.k as u32, w, fps_t.len() as f32, q(0.5), q(0.95), &px);
+    }
+    *seen = n;
 }

@@ -1,0 +1,64 @@
+{
+ "what": "closed-loop input peers on the GPU rule-C1' path (port verifier); determinism vs refvm on the committed log",
+ "verdict": "PASS",
+ "cases": [
+  {
+   "case": "bot:6",
+   "passed": true,
+   "reachedN": true,
+   "guestExitVerified": false,
+   "hang": false,
+   "frames": 7592,
+   "framesEqualRefvm": 7592,
+   "rejected": null,
+   "verifiedFps": 12.823,
+   "keyEvents": 2467,
+   "internalLatencyMs": {
+    "n": 2467,
+    "p50Ms": 189.95,
+    "p90Ms": 348.06,
+    "p95Ms": 389.63,
+    "p99Ms": 480.71,
+    "maxMs": 736.97,
+    "meanMs": 203.96
+   },
+   "pipelinePeer": {
+    "connects": 1,
+    "keysReceived": 2467,
+    "framesDroppedForPeer": 0,
+    "scale": 1
+   },
+   "peer": {
+    "what": "peer-side latency: key sent -> first verified frame computed after its input batch (peer clock)",
+    "policy": "bot:6",
+    "connect": "stdio",
+    "keysSent": 2467,
+    "keysResolved": 2467,
+    "keysUnresolved": 0,
+    "framesReceived": 7592,
+    "framesDroppedForPeer": 0,
+    "orderErrors": 0,
+    "connects": 1,
+    "latencyMs": {
+     "p50": 195.75,
+     "p95": 394.1,
+     "p99": 483.96,
+     "max": 740.14
+    },
+    "lastPipelineStats": {
+     "pipelineFps": 9.0,
+     "pipelineLatP50Ms": 348.7103271484375,
+     "pipelineLatP95Ms": 569.1005249023438
+    },
+    "endReason": "max-wall-s",
+    "wallS": 592.907
+   },
+   "wallS": 595.7,
+   "loadavg": [
+    "37.36",
+    "42.75",
+    "46.34"
+   ]
+  }
+ ]
+}

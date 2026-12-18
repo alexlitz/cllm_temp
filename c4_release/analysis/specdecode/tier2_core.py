@@ -35,6 +35,40 @@ PKG64 = "/home/alexlitz/Documents/misc/c4_release/hf_release/c4-vm-minflop"
 PKG32 = ("/home/alexlitz/Documents/misc/c4_release/.claude/worktrees/pkg-fp32/"
          "hf_release/c4-vm-minflop-fp32")
 os.environ.setdefault("PYTHONHASHSEED", "0")
+
+
+def _mixed_runtime_alias():
+    """LLMVM_RUNTIME=mixed (docs/LLMVM_MIXED.md): the 'fp32' machine is the local variant
+    package hf_release/c4-vm-minflop-mixed.  Its module c4vm_minflop_mixed is served under the
+    fp32 package's module name (every submodule, on import), and Fp32LimbFullISAVM is bound to
+    MixedFullISAVM -- exactly what the variant's api.py does."""
+    import importlib, importlib.abc, importlib.util
+    root = os.environ.get("LLMVM_MIXED_PACKAGE", os.path.abspath(
+        os.path.join(HERE, "..", "..", "..", "hf_release", "c4-vm-minflop-mixed")))
+    if root not in sys.path:
+        sys.path.insert(0, root)
+
+    class _Alias(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+        def find_spec(self, name, path, target=None):
+            if name == "c4vm_minflop_fp32" or name.startswith("c4vm_minflop_fp32."):
+                return importlib.util.spec_from_loader(name, self)
+            return None
+
+        def create_module(self, spec):
+            return importlib.import_module(spec.name.replace("c4vm_minflop_fp32", "c4vm_minflop_mixed", 1))
+
+        def exec_module(self, module):
+            pass
+
+    sys.meta_path.insert(0, _Alias())
+    FL = importlib.import_module("c4vm_minflop_fp32.fp32_limb")
+    FL.Fp32LimbFullISAVM = importlib.import_module("c4vm_minflop_mixed.mixed").MixedFullISAVM
+    return root
+
+
+RUNTIME = os.environ.get("LLMVM_RUNTIME", "fp32")
+if RUNTIME == "mixed":
+    PKG32 = _mixed_runtime_alias()
 MASK = 0xFFFFFFFF
 NUM_OPS = 40
 

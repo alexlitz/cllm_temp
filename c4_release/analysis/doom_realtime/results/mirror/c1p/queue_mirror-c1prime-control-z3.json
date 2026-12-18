@@ -1,0 +1,19 @@
+{
+ "id": "mirror-c1prime-control-z3",
+ "target": "rule C1' (segment-granular, opt-in) for the Doom speculation verifier",
+ "claim": "A checkpoint-only verifier enforcing C0 (first checkpoint = boot), C1' (each lane's end registers = next checkpoint's registers) and C3 (each lane's end memory = next checkpoint's memory), with lanes seeded from checkpoints and stepping the machine F, accepts only lane trajectories equal to the serial trace: unbounded induction with F uninterpreted over an uninterpreted state sort (any K, S, state space), bounded model check K<=4, S<=4 over all F on 64 states, prefix form; every proper subset of {C0, C1', C3} is SAT (unsound). Commit 388fd0fe5.",
+ "method": "Z3",
+ "domain": "all step functions F (uninterpreted, and all F on 64 states for K<=4,S<=4); all checkpoint drafts",
+ "cwd": "/home/alexlitz/c4_wt/doom-mirror/c4_release",
+ "cmd": "/home/alexlitz/.pyenv/versions/3.12.6/bin/python3 analysis/proof_fastpath/spec_control_c1prime_z3.py",
+ "threads": 1,
+ "timeout_s": 1800,
+ "mem_gb": 2,
+ "author": "perf/doom-mirror-draft",
+ "verdict": "PROVEN",
+ "detail": "rule C1' (checkpoint-only drafts; C0 + end-registers C1' + end-memory C3, lanes seeded from checkpoints) accepts only lane trajectories equal to the serial trace: unbounded induction (F uninterpreted, any K, S, state space) + bounded model check K<=4, S<=4 over all F on 64 states + prefix form; every proper subset of {C0, C1', C3} is SAT (unsound)",
+ "exit": 0,
+ "wall_s": 5.0,
+ "log": "/home/alexlitz/c4_runs/proof_queue/logs/mirror-c1prime-control-z3.log",
+ "finished": "2026-12-17 15:42:38"
+}

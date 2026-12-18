@@ -115,6 +115,12 @@ impl IoMem for LaneMem {
     }
 }
 
+/// LLMVM_PREFETCH=0 disables the software prefetch of the proposals (a hint, no semantics)
+fn prefetch_on() -> bool {
+    static F: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *F.get_or_init(|| std::env::var("LLMVM_PREFETCH").map(|v| v != "0").unwrap_or(true))
+}
+
 #[inline(always)]
 fn dom(x: f64) -> bool {
     is_u32(x) && x <= HI_OK
@@ -148,9 +154,20 @@ pub struct Verifier {
     pub boot_regs: [f64; 4],
     boot_ext: Option<String>,
     pub pc_ok: Vec<u8>,
-    stamps: Vec<Option<Box<[u32]>>>,
+    stamps: Vec<Option<&'static mut [u32]>>,
     gen: u32,
     pub verified_steps: u64,
+    /// rule C1' (segment-granular; opt-in, docs/DOOM_MIRROR_DRAFT.md §11): `states` holds one
+    /// claimed end state per segment instead of one proposal per step
+    pub rule_c1p: bool,
+}
+
+/// stamp tables are zeroed when the segment generation reaches this (see C3 below);
+/// DOOM_STAMP_RESET=N overrides it (the tamper gates use a small N so resets happen between
+/// nearly every pair of segments)
+fn stamp_reset_gen() -> u32 {
+    static G: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *G.get_or_init(|| std::env::var("DOOM_STAMP_RESET").ok().and_then(|v| v.parse().ok()).filter(|&n: &u32| n >= 4).unwrap_or(4096))
 }
 
 const POP_OPS: [bool; 64] = {
@@ -181,6 +198,12 @@ impl Verifier {
         for o in [30, 31, 32, 33, 40, 41, 64, 65] {
             ok[o] = 1;
         }
+        if crate::macros::mx() {
+            // the mx opcodes the machine executes (c4_min/mx/machine.py); 44 (STL) is not wired
+            for o in [42, 43, 45, 62].into_iter().chain(46..=61).chain(66..=81) {
+                ok[o] = 1;
+            }
+        }
         let pc_ok = prog.ops.iter().map(|&o| if (0..256).contains(&o) { ok[o as usize] } else { 0 }).collect();
         let mut stamps = Vec::with_capacity(65536);
         stamps.resize_with(65536, || None);
@@ -198,6 +221,7 @@ impl Verifier {
             stamps,
             gen: 2,
             verified_steps: 0,
+            rule_c1p: false,
         }
     }
     /// computed on first use (as web/verifier.js: keys mode adds input batch 0 after construction)
@@ -228,7 +252,7 @@ impl Verifier {
         let p = (a >> 16) as usize;
         let s = unsafe { self.stamps.get_unchecked_mut(p) };
         if s.is_none() {
-            *s = Some(vec![0u32; 65536].into_boxed_slice());
+            *s = Some(crate::mem::zeroed_table());
         }
         unsafe { s.as_mut().unwrap().get_unchecked_mut((a & 0xffff) as usize) }
     }
@@ -248,7 +272,8 @@ impl Verifier {
         if r.outs.len() != s || r.seg_ext.len() != s || r.d_off.len() != s + 1 {
             return false;
         }
-        if r.states.len() < 4 * r.n || r.d_val.len() != r.d_addr.len() {
+        let need_states = if self.rule_c1p { 4 * s } else { 4 * r.n };
+        if r.states.len() < need_states || r.d_val.len() != r.d_addr.len() {
             return false;
         }
         let mut sum: u64 = 0;
@@ -297,7 +322,8 @@ impl Verifier {
             let seed = if i == 0 {
                 r.start
             } else {
-                let w = 4 * (base - 1);
+                // C2: the previous segment's last proposed state (rule C1': its claimed end)
+                let w = if self.rule_c1p { 4 * (i - 1) } else { 4 * (base - 1) };
                 [states[w] as f64, states[w + 1] as f64, states[w + 2] as f64, states[w + 3] as f64]
             };
             let ext_seed: &str = if i == 0 { &r.ext0 } else { &r.seg_ext[i] };
@@ -308,11 +334,23 @@ impl Verifier {
             let mut fail_t: Option<usize> = None;
             let mut why = "";
             let mut why_owned = String::new();
+            let pf = prefetch_on();
             for t in 0..l {
+                // performance hint only: pull the draft's proposals for a few steps ahead
+                #[cfg(target_arch = "x86_64")]
+                if pf && !self.rule_c1p {
+                    unsafe {
+                        std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(states.as_ptr().wrapping_add(4 * (base + t) + 64) as *const i8);
+                    }
+                }
                 let (ppc, pax, psp, pbp) = (lane.pc, lane.ax, lane.sp, lane.bp);
                 let pre_halted = lane.halted;
                 self.mem.bad = false;
-                if use_all {
+                let mach = crate::limb::machine();
+                if mach != 0 {
+                    // LLMVM_MACHINE=fp32 | mixed (DOOM_REALTIME_2 §C)
+                    lane.step_limb(&prog, &mut self.mem, mach == 2);
+                } else if use_all {
                     lane.step_all(&prog, &mut self.mem);
                 } else {
                     lane.step_sel(&prog, &mut self.mem);
@@ -366,13 +404,20 @@ impl Verifier {
                         c6 = false;
                     } else if opc == 8 && !(dom(pbp) && dom(pbp + 4.0)) {
                         c6 = false;
+                    } else if crate::macros::mx() && (opc == 43 || opc == 45 || (66..=81).contains(&opc)) && !dom(u32i(pbp + 4.0 * prog.imms[ppc as usize])) {
+                        // mx: the frame-local read mem[BP + 4 imm] (address mod 2^32, as the machine's CAM)
+                        c6 = false;
                     }
                 }
                 if bad {
                     c6 = false;
                 }
-                let w = 4 * (base + t);
-                let c1 = pc == states[w] as f64 && ax == states[w + 1] as f64 && sp == states[w + 2] as f64 && bp == states[w + 3] as f64;
+                // C1 (default rule): the lane's registers == the draft's proposal after every
+                // step.  Rule C1' (opt-in): no per-step proposals; checked at the segment end.
+                let c1 = self.rule_c1p || {
+                    let w = 4 * (base + t);
+                    pc == states[w] as f64 && ax == states[w + 1] as f64 && sp == states[w + 2] as f64 && bp == states[w + 3] as f64
+                };
                 if !(c1 && c4 && c6) {
                     fail_t = Some(t);
                     why = if !c4 {
@@ -386,8 +431,19 @@ impl Verifier {
                 }
             }
             self.lane = lane;
+            if self.rule_c1p && fail_t.is_none() {
+                // C1': the lane's end registers == the segment's claimed end state
+                let w = 4 * i;
+                if !(lane.pc == states[w] as f64 && lane.ax == states[w + 1] as f64 && lane.sp == states[w + 2] as f64 && lane.bp == states[w + 3] as f64) {
+                    fail_t = Some(l);
+                    why = "C1p_end_regs";
+                }
+            }
             if let Some(ft) = fail_t {
-                res.prefix += ft;
+                // rule C1': segment-granular, the failing segment is not accepted at all
+                if !self.rule_c1p {
+                    res.prefix += ft;
+                }
                 let check = if why_owned.is_empty() { why.to_string() } else { why_owned };
                 res.why = Some(Why { check, seg: i, step: base + ft });
                 return res;
@@ -395,7 +451,9 @@ impl Verifier {
             // C5
             if r.halted && i == s_count - 1 {
                 if !(lane.halted && lane.op == 38) {
-                    res.prefix += l;
+                    if !self.rule_c1p {
+                        res.prefix += l;
+                    }
                     res.why = Some(Why { check: "C5_halt".into(), seg: i, step: base + l });
                     return res;
                 }
@@ -403,6 +461,16 @@ impl Verifier {
             }
             // C3 memory
             self.gen = self.gen.wrapping_add(2);
+            if self.gen >= stamp_reset_gen() {
+                // every ~2k segments: all stamp tables back to zero (their pages are released,
+                // so the tables' RSS is what the last ~2k segments touched, not 4 bytes for
+                // every guest byte this verifier ever checked).  Stamps are only compared with
+                // the current segment's g / g + 1, so zeroing between segments changes nothing.
+                for t in self.stamps.iter_mut().flatten() {
+                    crate::mem::release_table(t);
+                }
+                self.gen = 2;
+            }
             let g = self.gen;
             let gs = g + 1;
             let mut c3 = true;
@@ -439,7 +507,9 @@ impl Verifier {
             };
             let c3x = lane_ext == ext_next && lane_out == r.outs[i];
             if !(c3 && c3x) {
-                res.prefix += l;
+                if !self.rule_c1p {
+                    res.prefix += l;
+                }
                 res.why = Some(Why { check: if !c3 { "C3_seam_mem".into() } else { "C3_seam_io".into() }, seg: i, step: base + l });
                 return res;
             }

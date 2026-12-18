@@ -649,10 +649,13 @@ def package_info(machine):
     except Exception as e:                                  # pragma: no cover
         commit = str(e)[:80]
     src = {}
-    for f in ("fp32_limb.py", "vm_fullisa.py", "isa.py", "abi.py"):
-        p = os.path.join(root, "c4vm_minflop_fp32", f)
+    rt = getattr(RF, "RUNTIME", "fp32")
+    mod = "c4vm_minflop_mixed" if rt == "mixed" else "c4vm_minflop_fp32"
+    for f in ("fp32_limb.py", "vm_fullisa.py", "isa.py", "abi.py") + (("mixed.py", "fp64_cells.py") if rt == "mixed" else ()):
+        p = os.path.join(root, mod, f)
         src[f] = hashlib.sha256(open(p, "rb").read()).hexdigest()[:16]
-    return dict(root=root, commit=commit, source_sha256_16=src)
+    return dict(root=root, runtime=rt, lane_vm_class=RF.FL.Fp32LimbFullISAVM.__name__, commit=commit,
+                source_sha256_16=src)
 
 
 def _git_head():

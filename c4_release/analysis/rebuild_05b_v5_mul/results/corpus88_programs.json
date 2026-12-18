@@ -1,0 +1,530 @@
+[
+ {
+  "id": "1012",
+  "desc": "edge_pow2_0: 2^0",
+  "prompt": 85,
+  "tokens": 156
+ },
+ {
+  "id": "1013",
+  "desc": "edge_pow2_1: 2^1",
+  "prompt": 85,
+  "tokens": 156
+ },
+ {
+  "id": "1031",
+  "desc": "edge_literal_0: 2563",
+  "prompt": 85,
+  "tokens": 156
+ },
+ {
+  "id": "1032",
+  "desc": "edge_literal_1: 5561",
+  "prompt": 85,
+  "tokens": 156
+ },
+ {
+  "id": "1026",
+  "desc": "edge_if_zero",
+  "prompt": 117,
+  "tokens": 258
+ },
+ {
+  "id": "1027",
+  "desc": "edge_if_one",
+  "prompt": 117,
+  "tokens": 258
+ },
+ {
+  "id": "0",
+  "desc": "add_0: 654 + 114",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1",
+  "desc": "add_1: 25 + 759",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "100",
+  "desc": "mul_0: 21 * 59",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1000",
+  "desc": "edge_zero_add",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1001",
+  "desc": "edge_zero_mul",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1002",
+  "desc": "edge_mul_zero",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1005",
+  "desc": "edge_add_zero",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1006",
+  "desc": "edge_mul_one",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1007",
+  "desc": "edge_div_one",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1008",
+  "desc": "edge_1plus1",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "1009",
+  "desc": "edge_2minus1",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "101",
+  "desc": "mul_1: 1 * 93",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "150",
+  "desc": "div_0: 1162 / 37",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "151",
+  "desc": "div_1: 843 / 31",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "200",
+  "desc": "mod_0: 390 % 19",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "201",
+  "desc": "mod_1: 89 % 10",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "50",
+  "desc": "sub_0: 827 - 26",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "51",
+  "desc": "sub_1: 1472 - 34",
+  "prompt": 109,
+  "tokens": 285
+ },
+ {
+  "id": "350",
+  "desc": "if_gt_0: 35 > 43",
+  "prompt": 141,
+  "tokens": 387
+ },
+ {
+  "id": "351",
+  "desc": "if_gt_1: 41 > 70",
+  "prompt": 141,
+  "tokens": 387
+ },
+ {
+  "id": "375",
+  "desc": "if_lt_0: 50 < 44",
+  "prompt": 141,
+  "tokens": 387
+ },
+ {
+  "id": "376",
+  "desc": "if_lt_1: 86 < 87",
+  "prompt": 141,
+  "tokens": 387
+ },
+ {
+  "id": "400",
+  "desc": "if_eq_0: 49 == 49",
+  "prompt": 141,
+  "tokens": 387
+ },
+ {
+  "id": "401",
+  "desc": "if_eq_1: 13 == 13",
+  "prompt": 141,
+  "tokens": 387
+ },
+ {
+  "id": "800",
+  "desc": "expr_add_mul_0: 22+24*22",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "801",
+  "desc": "expr_add_mul_1: 13+28*26",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "825",
+  "desc": "expr_paren_0: (4+16)*20",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "826",
+  "desc": "expr_paren_1: (14+9)*2",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "850",
+  "desc": "expr_mul_div_0: 10*9/1",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "851",
+  "desc": "expr_mul_div_1: 2*8/8",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "875",
+  "desc": "expr_mod_0: 55%8+1",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "876",
+  "desc": "expr_mod_1: 46%6+6",
+  "prompt": 133,
+  "tokens": 414
+ },
+ {
+  "id": "1071",
+  "desc": "bool_and_0: 5>52 && 52>46",
+  "prompt": 181,
+  "tokens": 427
+ },
+ {
+  "id": "1072",
+  "desc": "bool_and_1: 86>92 && 92>30",
+  "prompt": 181,
+  "tokens": 427
+ },
+ {
+  "id": "250",
+  "desc": "var_simple_0: x = 990",
+  "prompt": 157,
+  "tokens": 473
+ },
+ {
+  "id": "251",
+  "desc": "var_simple_1: x = 791",
+  "prompt": 157,
+  "tokens": 473
+ },
+ {
+  "id": "550",
+  "desc": "func_identity_0: identity(70)",
+  "prompt": 173,
+  "tokens": 559
+ },
+ {
+  "id": "551",
+  "desc": "func_identity_1: identity(29)",
+  "prompt": 173,
+  "tokens": 559
+ },
+ {
+  "id": "425",
+  "desc": "if_var_0: x=96, x>59",
+  "prompt": 213,
+  "tokens": 704
+ },
+ {
+  "id": "426",
+  "desc": "if_var_1: x=72, x>78",
+  "prompt": 213,
+  "tokens": 704
+ },
+ {
+  "id": "625",
+  "desc": "func_square_0: square(8)",
+  "prompt": 205,
+  "tokens": 731
+ },
+ {
+  "id": "626",
+  "desc": "func_square_1: square(30)",
+  "prompt": 205,
+  "tokens": 731
+ },
+ {
+  "id": "1029",
+  "desc": "edge_loop_never",
+  "prompt": 277,
+  "tokens": 803
+ },
+ {
+  "id": "1030",
+  "desc": "edge_loop_once_skip",
+  "prompt": 277,
+  "tokens": 803
+ },
+ {
+  "id": "275",
+  "desc": "var_mul_0: a=23, b=47, a*b",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "276",
+  "desc": "var_mul_1: a=21, b=28, a*b",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "325",
+  "desc": "var_update_0: x=50, x=x+7",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "326",
+  "desc": "var_update_1: x=50, x=x+28",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "575",
+  "desc": "func_add_0: add(57, 11)",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "576",
+  "desc": "func_add_1: add(77, 6)",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "600",
+  "desc": "func_mul_0: mul(49, 36)",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "601",
+  "desc": "func_mul_1: mul(3, 30)",
+  "prompt": 221,
+  "tokens": 817
+ },
+ {
+  "id": "700",
+  "desc": "rec_factorial_0: 0!",
+  "prompt": 317,
+  "tokens": 878
+ },
+ {
+  "id": "701",
+  "desc": "rec_factorial_1: 0!",
+  "prompt": 317,
+  "tokens": 878
+ },
+ {
+  "id": "650",
+  "desc": "func_max_0: max(36, 99)",
+  "prompt": 269,
+  "tokens": 970
+ },
+ {
+  "id": "651",
+  "desc": "func_max_1: max(54, 44)",
+  "prompt": 269,
+  "tokens": 970
+ },
+ {
+  "id": "675",
+  "desc": "func_min_0: min(13, 57)",
+  "prompt": 269,
+  "tokens": 970
+ },
+ {
+  "id": "676",
+  "desc": "func_min_1: min(13, 68)",
+  "prompt": 269,
+  "tokens": 970
+ },
+ {
+  "id": "300",
+  "desc": "var_three_0: 29+6+20",
+  "prompt": 285,
+  "tokens": 1161
+ },
+ {
+  "id": "301",
+  "desc": "var_three_1: 19+10+13",
+  "prompt": 285,
+  "tokens": 1161
+ },
+ {
+  "id": "1046",
+  "desc": "absdiff_0: |16-85|",
+  "prompt": 333,
+  "tokens": 1174
+ },
+ {
+  "id": "1047",
+  "desc": "absdiff_1: |89-94|",
+  "prompt": 333,
+  "tokens": 1174
+ },
+ {
+  "id": "950",
+  "desc": "nested_quad_0: quad(10)",
+  "prompt": 277,
+  "tokens": 1363
+ },
+ {
+  "id": "951",
+  "desc": "nested_quad_1: quad(8)",
+  "prompt": 277,
+  "tokens": 1363
+ },
+ {
+  "id": "975",
+  "desc": "nested_sumsq_0: 2^2+2^2",
+  "prompt": 333,
+  "tokens": 1699
+ },
+ {
+  "id": "976",
+  "desc": "nested_sumsq_1: 10^2+10^2",
+  "prompt": 333,
+  "tokens": 1699
+ },
+ {
+  "id": "725",
+  "desc": "rec_fib_0: fib(2)",
+  "prompt": 373,
+  "tokens": 2229
+ },
+ {
+  "id": "525",
+  "desc": "loop_pow2_0: 2^2",
+  "prompt": 373,
+  "tokens": 2649
+ },
+ {
+  "id": "901",
+  "desc": "gcd_1: gcd(180, 88)",
+  "prompt": 397,
+  "tokens": 2883
+ },
+ {
+  "id": "476",
+  "desc": "loop_countdown_1: countdown from 4",
+  "prompt": 277,
+  "tokens": 2903
+ },
+ {
+  "id": "726",
+  "desc": "rec_fib_1: fib(3)",
+  "prompt": 373,
+  "tokens": 3489
+ },
+ {
+  "id": "775",
+  "desc": "rec_power_0: 2^4",
+  "prompt": 357,
+  "tokens": 4208
+ },
+ {
+  "id": "751",
+  "desc": "rec_sum_1: sum(1..5)",
+  "prompt": 317,
+  "tokens": 4378
+ },
+ {
+  "id": "900",
+  "desc": "gcd_0: gcd(134, 144)",
+  "prompt": 397,
+  "tokens": 5613
+ },
+ {
+  "id": "776",
+  "desc": "rec_power_1: 5^6",
+  "prompt": 357,
+  "tokens": 5818
+ },
+ {
+  "id": "475",
+  "desc": "loop_countdown_0: countdown from 10",
+  "prompt": 277,
+  "tokens": 6053
+ },
+ {
+  "id": "501",
+  "desc": "loop_mul_1: 5*8 by addition",
+  "prompt": 373,
+  "tokens": 7479
+ },
+ {
+  "id": "526",
+  "desc": "loop_pow2_1: 2^8",
+  "prompt": 373,
+  "tokens": 7479
+ },
+ {
+  "id": "500",
+  "desc": "loop_mul_0: 1*10 by addition",
+  "prompt": 373,
+  "tokens": 9089
+ },
+ {
+  "id": "750",
+  "desc": "rec_sum_0: sum(1..14)",
+  "prompt": 317,
+  "tokens": 10678
+ },
+ {
+  "id": "451",
+  "desc": "loop_sum_1: sum(1..17)",
+  "prompt": 381,
+  "tokens": 15327
+ },
+ {
+  "id": "450",
+  "desc": "loop_sum_0: sum(1..18)",
+  "prompt": 381,
+  "tokens": 16167
+ }
+]

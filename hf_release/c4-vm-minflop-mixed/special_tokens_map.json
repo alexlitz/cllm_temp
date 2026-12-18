@@ -1,0 +1,13 @@
+{
+ "eos_token": "<|end|>",
+ "additional_special_tokens": [
+  "<|system|>",
+  "<|user|>",
+  "<|assistant|>",
+  "<|end|>",
+  "<|stdin|>",
+  "<think>",
+  "</think>",
+  "<|exit|>"
+ ]
+}

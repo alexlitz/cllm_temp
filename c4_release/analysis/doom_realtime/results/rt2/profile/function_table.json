@@ -1,0 +1,231 @@
+{
+ "baseStepsPerFrame": 19093317.818181816,
+ "mxStepsPerFrame": 7392162.909090909,
+ "functions": [
+  {
+   "fn": "I_FinishUpdate",
+   "baseStepsPerFrame": 5248070.0,
+   "baseShare": 0.2748642247500049,
+   "callsPerFrame": 1.0,
+   "baseStepsPerCall": 5248070.0,
+   "mxStepsPerFrame": 1984035.0,
+   "mxOverBase": 0.3780504071020394
+  },
+  {
+   "fn": "R_DrawSpan",
+   "baseStepsPerFrame": 4322705.2727272725,
+   "baseShare": 0.22639885398078535,
+   "callsPerFrame": 213.27272727272728,
+   "baseStepsPerCall": 20268.43904518329,
+   "mxStepsPerFrame": 1770879.0909090908,
+   "mxOverBase": 0.4096691722384791
+  },
+  {
+   "fn": "c4_memcpy",
+   "baseStepsPerFrame": 3047793.8181818184,
+   "baseShare": 0.1596262025911245,
+   "callsPerFrame": 1095.2727272727273,
+   "baseStepsPerCall": 2782.680278884462,
+   "mxStepsPerFrame": 1065783.8181818181,
+   "mxOverBase": 0.34969026179652096
+  },
+  {
+   "fn": "FixedDiv2",
+   "baseStepsPerFrame": 1057953.9090909092,
+   "baseShare": 0.055409642219617854,
+   "callsPerFrame": 160.0,
+   "baseStepsPerCall": 6612.211931818182,
+   "mxStepsPerFrame": 336147.1818181818,
+   "mxOverBase": 0.31773329530681566
+  },
+  {
+   "fn": "R_DrawColumn",
+   "baseStepsPerFrame": 988506.1818181818,
+   "baseShare": 0.05177236304508932,
+   "callsPerFrame": 671.0909090909091,
+   "baseStepsPerCall": 1472.98401517204,
+   "mxStepsPerFrame": 411276.36363636365,
+   "mxOverBase": 0.4160584639742907
+  },
+  {
+   "fn": "__name_eq",
+   "baseStepsPerFrame": 602421.0,
+   "baseShare": 0.03155140482846507,
+   "callsPerFrame": 6541.0,
+   "baseStepsPerCall": 92.099220302706,
+   "mxStepsPerFrame": 228455.0,
+   "mxOverBase": 0.3792281477571333
+  },
+  {
+   "fn": "R_RenderSegLoop",
+   "baseStepsPerFrame": 563655.8181818182,
+   "baseShare": 0.029521103851582613,
+   "callsPerFrame": 34.81818181818182,
+   "baseStepsPerCall": 16188.548302872063,
+   "mxStepsPerFrame": 288177.7272727273,
+   "mxOverBase": 0.5112654176130049
+  },
+  {
+   "fn": "V_DrawPatch",
+   "baseStepsPerFrame": 427539.0,
+   "baseShare": 0.02239207475993886,
+   "callsPerFrame": 133.0,
+   "baseStepsPerCall": 3214.5789473684213,
+   "mxStepsPerFrame": 152661.0,
+   "mxOverBase": 0.357069179653786
+  },
+  {
+   "fn": "W_CheckNumForName",
+   "baseStepsPerFrame": 384436.0,
+   "baseShare": 0.020134583400372493,
+   "callsPerFrame": 9.0,
+   "baseStepsPerCall": 42715.11111111111,
+   "mxStepsPerFrame": 145777.0,
+   "mxOverBase": 0.37919705750762156
+  },
+  {
+   "fn": "R_DrawPlanes",
+   "baseStepsPerFrame": 288424.54545454547,
+   "baseShare": 0.015106046429494306,
+   "callsPerFrame": 1.0,
+   "baseStepsPerCall": 288424.54545454547,
+   "mxStepsPerFrame": 105221.90909090909,
+   "mxOverBase": 0.3648160697456716
+  },
+  {
+   "fn": "FixedMul",
+   "baseStepsPerFrame": 279925.45454545453,
+   "baseShare": 0.014660912116536001,
+   "callsPerFrame": 2153.2727272727275,
+   "baseStepsPerCall": 130.0,
+   "mxStepsPerFrame": 90447.09090909091,
+   "mxOverBase": 0.32311134782636936
+  },
+  {
+   "fn": "R_FindPlane",
+   "baseStepsPerFrame": 271452.0,
+   "baseShare": 0.014217120491311725,
+   "callsPerFrame": 66.0,
+   "baseStepsPerCall": 4112.909090909091,
+   "mxStepsPerFrame": 107580.0,
+   "mxOverBase": 0.3963131603377393
+  },
+  {
+   "fn": "R_CheckPlane",
+   "baseStepsPerFrame": 195782.18181818182,
+   "baseShare": 0.010253963385648256,
+   "callsPerFrame": 67.0909090909091,
+   "baseStepsPerCall": 2918.162601626016,
+   "mxStepsPerFrame": 75088.81818181818,
+   "mxOverBase": 0.38353244143305826
+  },
+  {
+   "fn": "R_MakeSpans",
+   "baseStepsPerFrame": 104094.90909090909,
+   "baseShare": 0.005451902601850769,
+   "callsPerFrame": 1838.8181818181818,
+   "baseStepsPerCall": 56.60968013051861,
+   "mxStepsPerFrame": 43280.545454545456,
+   "mxOverBase": 0.41577965562895397
+  },
+  {
+   "fn": "c4_toupper",
+   "baseStepsPerFrame": 100771.0,
+   "baseShare": 0.005277815042917252,
+   "callsPerFrame": 7711.0,
+   "baseStepsPerCall": 13.068473609129814,
+   "mxStepsPerFrame": 54109.0,
+   "mxOverBase": 0.5369501146163083
+  },
+  {
+   "fn": "__rd32",
+   "baseStepsPerFrame": 88800.0,
+   "baseShare": 0.004650841768078633,
+   "callsPerFrame": 888.0,
+   "baseStepsPerCall": 100.0,
+   "mxStepsPerFrame": 29304.0,
+   "mxOverBase": 0.33
+  },
+  {
+   "fn": "R_MapPlane",
+   "baseStepsPerFrame": 83686.72727272728,
+   "baseShare": 0.004383037462092402,
+   "callsPerFrame": 213.27272727272728,
+   "baseStepsPerCall": 392.3930093776641,
+   "mxStepsPerFrame": 41354.454545454544,
+   "mxOverBase": 0.4941578658068945
+  },
+  {
+   "fn": "R_GetColumn",
+   "baseStepsPerFrame": 83217.54545454546,
+   "baseShare": 0.004358464372038088,
+   "callsPerFrame": 663.9090909090909,
+   "baseStepsPerCall": 125.34478981240586,
+   "mxStepsPerFrame": 36629.454545454544,
+   "mxOverBase": 0.4401650438664049
+  },
+  {
+   "fn": "__sdiv/__smod helper",
+   "baseStepsPerFrame": 82689.54545454546,
+   "baseShare": 0.004330810718281944,
+   "callsPerFrame": 0.0,
+   "baseStepsPerCall": null,
+   "mxStepsPerFrame": 67288.18181818182,
+   "mxOverBase": 0.8137447297393866
+  },
+  {
+   "fn": "R_FillBackScreen",
+   "baseStepsPerFrame": 78765.0,
+   "baseShare": 0.004125265223679207,
+   "callsPerFrame": 1.0,
+   "baseStepsPerCall": 78765.0,
+   "mxStepsPerFrame": 32423.0,
+   "mxOverBase": 0.4116422268774202
+  },
+  {
+   "fn": "memset",
+   "baseStepsPerFrame": 67242.0,
+   "baseShare": 0.0035217556550579216,
+   "callsPerFrame": 1.0,
+   "baseStepsPerCall": 67242.0,
+   "mxStepsPerFrame": 24018.0,
+   "mxOverBase": 0.357187472115642
+  },
+  {
+   "fn": "P_CrossSubsector",
+   "baseStepsPerFrame": 65236.90909090909,
+   "baseShare": 0.0034167403335624855,
+   "callsPerFrame": 30.727272727272727,
+   "baseStepsPerCall": 2123.094674556213,
+   "mxStepsPerFrame": 25467.272727272728,
+   "mxOverBase": 0.39038135132649393
+  },
+  {
+   "fn": "R_StoreWallRange",
+   "baseStepsPerFrame": 56626.90909090909,
+   "baseShare": 0.0029657972296981043,
+   "callsPerFrame": 34.81818181818182,
+   "baseStepsPerCall": 1626.360313315927,
+   "mxStepsPerFrame": 29995.18181818182,
+   "mxOverBase": 0.5296983766150368
+  },
+  {
+   "fn": "R_AddLine",
+   "baseStepsPerFrame": 47822.27272727273,
+   "baseShare": 0.0025046601739239604,
+   "callsPerFrame": 96.0,
+   "baseStepsPerCall": 498.14867424242425,
+   "mxStepsPerFrame": 19780.727272727272,
+   "mxOverBase": 0.41363001264150406
+  },
+  {
+   "fn": "__rd16s",
+   "baseStepsPerFrame": 46728.0,
+   "baseShare": 0.0024473483574186756,
+   "callsPerFrame": 780.0,
+   "baseStepsPerCall": 59.90769230769231,
+   "mxStepsPerFrame": 16616.0,
+   "mxOverBase": 0.3555897962677624
+  }
+ ]
+}

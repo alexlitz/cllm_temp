@@ -20,7 +20,11 @@ out, ok, gpu_unavailable = [], True, False
 KMAX = 8192 if "--cpu-workers" in extra else None
 def run(args):
     p = subprocess.run([B, "--K", "1024", "--S", "128", "--min-batch-steps", "262144", "--quiet"] + args + extra, capture_output=True, text=True)
-    return json.loads(p.stdout.strip().splitlines()[-1])
+    lines = p.stdout.strip().splitlines()
+    if not lines:
+        print("doom_gpu produced no JSON; rc", p.returncode, "stderr tail:", p.stderr[-2000:], flush=True)
+        return {"rejected": None, "allAccepted": False, "acceptedSteps": -1, "gpuError": "no output rc=%s" % p.returncode, "K": 1024}
+    return json.loads(lines[-1])
 for mode, tamper, steps, expect in cases:
     r = run(["--mode", mode, "--steps", str(steps), "--tamper", tamper])
     at = int(tamper.split("@")[1])
@@ -31,7 +35,7 @@ for mode, tamper, steps, expect in cases:
     if r["gpuError"] is not None:
         gpu_unavailable = True
     ok &= p
-    out.append(dict(mode=mode, tamper=tamper, expect=expect, rejected=rej, acceptedSteps=r["acceptedSteps"], limit=limit, cpuRounds=r.get("cpuRounds"), gpuError=r["gpuError"], pass_=p))
+    out.append(dict(mode=mode, tamper=tamper, expect=expect, rejected=rej, acceptedSteps=r["acceptedSteps"], limit=limit, cpuRounds=r.get("cpuRounds"), gpuError=r["gpuError"], pass_=p, ngpu=r.get("ngpu"), gpu=r.get("gpu")))
     print(mode, tamper, "->", rej and rej["check"], "accepted", r["acceptedSteps"], "PASS" if p else "FAIL", flush=True)
 for mode in ("title", "e1m1"):
     r = run(["--mode", mode, "--steps", "3000000"])
@@ -41,8 +45,9 @@ for mode in ("title", "e1m1"):
     ok &= p
     out.append(dict(mode=mode, tamper=None, acceptedSteps=r["acceptedSteps"], pass_=p))
     print(mode, "honest 3M ->", r["acceptedSteps"], "PASS" if p else "FAIL", flush=True)
-os.makedirs(os.path.join(HERE, "..", "results", "gpu"), exist_ok=True)
-json.dump({"verdict": "PASS" if ok else "FAIL", "label": label, "extra": extra, "cases": out}, open(os.path.join(HERE, "..", "results", "gpu", f"tamper_{label}.json"), "w"), indent=1)
+OUT = os.environ.get("TAMPER_OUT", os.path.join(HERE, "..", "results", "gpu"))
+os.makedirs(OUT, exist_ok=True)
+json.dump({"verdict": "PASS" if ok else "FAIL", "label": label, "extra": extra, "cases": out}, open(os.path.join(OUT, f"tamper_{label}.json"), "w"), indent=1)
 if ok:
     print("PROOF_RESULT: PROVEN all tampers rejected as predicted (TEST)")
 elif gpu_unavailable:

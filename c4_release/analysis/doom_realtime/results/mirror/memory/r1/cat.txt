@@ -1,0 +1,13 @@
+1797549399 rss=934204 swap=0 anon_big=167M anon_big_swap=0M anon_small=488M anon_small_swap=0M file=42M file_swap=7M heap=89M heap_swap=0M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549409 rss=945468 swap=0 anon_big=173M anon_big_swap=0M anon_small=493M anon_small_swap=0M file=42M file_swap=7M heap=91M heap_swap=0M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549419 rss=959292 swap=0 anon_big=178M anon_big_swap=0M anon_small=497M anon_small_swap=0M file=42M file_swap=7M heap=92M heap_swap=0M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549429 rss=967484 swap=0 anon_big=184M anon_big_swap=0M anon_small=500M anon_small_swap=0M file=42M file_swap=7M heap=93M heap_swap=0M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549439 rss=980796 swap=0 anon_big=190M anon_big_swap=0M anon_small=506M anon_small_swap=0M file=42M file_swap=8M heap=94M heap_swap=0M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549449 rss=995132 swap=0 anon_big=196M anon_big_swap=0M anon_small=512M anon_small_swap=0M file=42M file_swap=8M heap=96M heap_swap=0M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549460 rss=965948 swap=44032 anon_big=202M anon_big_swap=0M anon_small=511M anon_small_swap=6M file=42M file_swap=9M heap=59M heap_swap=38M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549470 rss=978748 swap=44032 anon_big=207M anon_big_swap=0M anon_small=519M anon_small_swap=6M file=42M file_swap=9M heap=61M heap_swap=38M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549480 rss=846652 swap=188416 anon_big=190M anon_big_swap=22M anon_small=420M anon_small_swap=110M file=40M file_swap=13M heap=42M heap_swap=57M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549490 rss=769852 swap=278528 anon_big=151M anon_big_swap=67M anon_small=398M anon_small_swap=138M file=39M file_swap=14M heap=25M heap_swap=75M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549500 rss=780092 swap=278016 anon_big=157M anon_big_swap=67M anon_small=403M anon_small_swap=137M file=39M file_swap=14M heap=26M heap_swap=75M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549510 rss=790332 swap=278016 anon_big=162M anon_big_swap=67M anon_small=409M anon_small_swap=137M file=39M file_swap=14M heap=28M heap_swap=75M nvidia=136M nvidia_swap=0M other=0M other_swap=0M
+1797549520 rss=805180 swap=278016 anon_big=168M anon_big_swap=67M anon_small=414M anon_small_swap=137M file=39M file_swap=14M heap=29M heap_swap=75M nvidia=136M nvidia_swap=0M other=0M other_swap=0M

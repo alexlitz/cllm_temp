@@ -1,0 +1,362 @@
+{
+ "rule": "C1' (segment-granular; opt-in)",
+ "path": "GPU",
+ "machine": "mixed",
+ "K": 1024,
+ "S": 16,
+ "verdict": "PASS",
+ "cases": [
+  {
+   "mode": "title",
+   "tamper": "--tamper boot@0",
+   "expect": "C0_boot",
+   "round": 0,
+   "acceptedRange": [
+    0,
+    0
+   ],
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 0,
+    "check": "C0_boot",
+    "seg": 0,
+    "step": 0
+   },
+   "acceptedSteps": 0,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper reg@1234567",
+   "expect": "C1p_end_regs",
+   "round": 75,
+   "acceptedRange": [
+    1228800,
+    1234567
+   ],
+   "rejected": {
+    "round": 75,
+    "acceptedSteps": 1228800,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 1228800,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper mem@1500000",
+   "expect": "C3_seam_mem",
+   "round": 91,
+   "acceptedRange": [
+    1490944,
+    1500000
+   ],
+   "rejected": {
+    "round": 91,
+    "acceptedSteps": 1499136,
+    "check": "C3_seam_mem",
+    "seg": 8,
+    "step": 9216
+   },
+   "acceptedSteps": 1499136,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper memnew@1500000",
+   "expect": "C3_seam_mem",
+   "round": 91,
+   "acceptedRange": [
+    1490944,
+    1500000
+   ],
+   "rejected": {
+    "round": 91,
+    "acceptedSteps": 1499136,
+    "check": "C3_seam_mem",
+    "seg": 8,
+    "step": 9216
+   },
+   "acceptedSteps": 1499136,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--tamper out@100",
+   "expect": "C3_seam_io",
+   "round": 0,
+   "acceptedRange": [
+    0,
+    100
+   ],
+   "rejected": {
+    "round": 0,
+    "acceptedSteps": 0,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 0,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--tamper reg@2500000",
+   "expect": "C1p_end_regs",
+   "round": 152,
+   "acceptedRange": [
+    2490368,
+    2500000
+   ],
+   "rejected": {
+    "round": 152,
+    "acceptedSteps": 2490368,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 2490368,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--tamper mem@2500000",
+   "expect": "C3_seam_mem",
+   "round": 152,
+   "acceptedRange": [
+    2490368,
+    2500000
+   ],
+   "rejected": {
+    "round": 152,
+    "acceptedSteps": 2499584,
+    "check": "C3_seam_mem",
+    "seg": 9,
+    "step": 10240
+   },
+   "acceptedSteps": 2499584,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckreg@5",
+   "expect": "C1p_end_regs",
+   "round": 5,
+   "acceptedRange": [
+    81920,
+    81920
+   ],
+   "rejected": {
+    "round": 5,
+    "acceptedSteps": 81920,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 81920,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckmem@3",
+   "expect": "C3_seam_mem",
+   "round": 3,
+   "acceptedRange": [
+    49152,
+    65535
+   ],
+   "rejected": {
+    "round": 3,
+    "acceptedSteps": 49152,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 49152,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckpage@7",
+   "expect": "C3_seam_mem",
+   "round": 7,
+   "acceptedRange": [
+    114688,
+    131071
+   ],
+   "rejected": {
+    "round": 7,
+    "acceptedSteps": 114688,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 114688,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckext@4",
+   "expect": "C3_seam_io",
+   "round": 4,
+   "acceptedRange": [
+    65536,
+    81919
+   ],
+   "rejected": {
+    "round": 4,
+    "acceptedSteps": 80896,
+    "check": "C3_seam_io",
+    "seg": 15,
+    "step": 16384
+   },
+   "acceptedSteps": 80896,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": "--ckpt-tamper ckout@6",
+   "expect": "C3_seam_io",
+   "round": 6,
+   "acceptedRange": [
+    98304,
+    114687
+   ],
+   "rejected": {
+    "round": 6,
+    "acceptedSteps": 98304,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 98304,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckreg@5",
+   "expect": "C1p_end_regs",
+   "round": 5,
+   "acceptedRange": [
+    81920,
+    81920
+   ],
+   "rejected": {
+    "round": 5,
+    "acceptedSteps": 81920,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 81920,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckmem@3",
+   "expect": "C3_seam_mem",
+   "round": 3,
+   "acceptedRange": [
+    49152,
+    65535
+   ],
+   "rejected": {
+    "round": 3,
+    "acceptedSteps": 49152,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 49152,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckpage@7",
+   "expect": "C3_seam_mem",
+   "round": 7,
+   "acceptedRange": [
+    114688,
+    131071
+   ],
+   "rejected": {
+    "round": 7,
+    "acceptedSteps": 114688,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 114688,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckext@4",
+   "expect": "C3_seam_io",
+   "round": 4,
+   "acceptedRange": [
+    65536,
+    81919
+   ],
+   "rejected": {
+    "round": 4,
+    "acceptedSteps": 80896,
+    "check": "C3_seam_io",
+    "seg": 15,
+    "step": 16384
+   },
+   "acceptedSteps": 80896,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": "--ckpt-tamper ckout@6",
+   "expect": "C3_seam_io",
+   "round": 6,
+   "acceptedRange": [
+    98304,
+    114687
+   ],
+   "rejected": {
+    "round": 6,
+    "acceptedSteps": 98304,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 1024
+   },
+   "acceptedSteps": 98304,
+   "gpuError": null,
+   "pass_": true
+  },
+  {
+   "mode": "title",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  },
+  {
+   "mode": "e1m1",
+   "tamper": null,
+   "acceptedSteps": 3000000,
+   "pass_": true
+  }
+ ]
+}

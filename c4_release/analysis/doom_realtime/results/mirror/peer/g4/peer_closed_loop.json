@@ -1,0 +1,180 @@
+{
+ "what": "closed-loop input peers on the GPU rule-C1' path (port verifier); determinism vs refvm on the committed log",
+ "verdict": "PASS",
+ "cases": [
+  {
+   "case": "slow",
+   "passed": true,
+   "reachedN": true,
+   "guestExitVerified": false,
+   "hang": false,
+   "frames": 1000,
+   "framesEqualRefvm": 1000,
+   "rejected": null,
+   "verifiedFps": 22.908,
+   "keyEvents": 278,
+   "internalLatencyMs": {
+    "n": 272,
+    "p50Ms": 98.2,
+    "p90Ms": 136.15,
+    "p95Ms": 144.96,
+    "p99Ms": 174.0,
+    "maxMs": 242.68,
+    "meanMs": 103.44
+   },
+   "pipelinePeer": {
+    "connects": 1,
+    "keysReceived": 282,
+    "framesDroppedForPeer": 813,
+    "scale": 1
+   },
+   "peer": {
+    "what": "peer-side latency: key sent -> first verified frame computed after its input batch (peer clock)",
+    "policy": "random:150:3",
+    "connect": "tcp:127.0.0.1:34195",
+    "keysSent": 283,
+    "keysResolved": 261,
+    "keysUnresolved": 22,
+    "framesReceived": 178,
+    "framesDroppedForPeer": 764,
+    "orderErrors": 0,
+    "connects": 1,
+    "latencyMs": {
+     "p50": 3265.49,
+     "p95": 3770.51,
+     "p99": 3774.0,
+     "max": 3789.85
+    },
+    "lastPipelineStats": {
+     "pipelineFps": 25.0,
+     "pipelineLatP50Ms": 97.1629409790039,
+     "pipelineLatP95Ms": 141.20700073242188
+    },
+    "endReason": null,
+    "wallS": 45.648
+   },
+   "wallS": 47.4,
+   "loadavg": [
+    "44.58",
+    "46.04",
+    "47.00"
+   ]
+  },
+  {
+   "case": "flaky",
+   "passed": true,
+   "reachedN": true,
+   "guestExitVerified": false,
+   "hang": false,
+   "frames": 1000,
+   "framesEqualRefvm": 1000,
+   "rejected": null,
+   "verifiedFps": 24.525,
+   "keyEvents": 274,
+   "internalLatencyMs": {
+    "n": 272,
+    "p50Ms": 103.18,
+    "p90Ms": 137.42,
+    "p95Ms": 154.2,
+    "p99Ms": 157.78,
+    "maxMs": 160.36,
+    "meanMs": 108.09
+   },
+   "pipelinePeer": {
+    "connects": 6,
+    "keysReceived": 274,
+    "framesDroppedForPeer": 154,
+    "scale": 1
+   },
+   "peer": {
+    "what": "peer-side latency: key sent -> first verified frame computed after its input batch (peer clock)",
+    "policy": "random:150:4",
+    "connect": "tcp:127.0.0.1:35009",
+    "keysSent": 274,
+    "keysResolved": 272,
+    "keysUnresolved": 2,
+    "framesReceived": 821,
+    "framesDroppedForPeer": 154,
+    "orderErrors": 0,
+    "connects": 6,
+    "latencyMs": {
+     "p50": 108.87,
+     "p95": 158.92,
+     "p99": 167.83,
+     "max": 1676.09
+    },
+    "lastPipelineStats": {
+     "pipelineFps": 21.0,
+     "pipelineLatP50Ms": 107.04029846191406,
+     "pipelineLatP95Ms": 157.77182006835938
+    },
+    "endReason": "end",
+    "wallS": 41.791
+   },
+   "wallS": 44.6,
+   "loadavg": [
+    "46.16",
+    "46.73",
+    "47.20"
+   ]
+  },
+  {
+   "case": "remote",
+   "passed": true,
+   "reachedN": false,
+   "guestExitVerified": true,
+   "hang": false,
+   "frames": 125,
+   "framesEqualRefvm": 125,
+   "rejected": null,
+   "verifiedFps": 25.46,
+   "keyEvents": 99,
+   "internalLatencyMs": {
+    "n": 96,
+    "p50Ms": 102.32,
+    "p90Ms": 136.7,
+    "p95Ms": 144.94,
+    "p99Ms": 145.91,
+    "maxMs": 145.91,
+    "meanMs": 103.69
+   },
+   "pipelinePeer": {
+    "connects": 1,
+    "keysReceived": 101,
+    "framesDroppedForPeer": 0,
+    "scale": 1
+   },
+   "peer": {
+    "what": "peer-side latency: key sent -> first verified frame computed after its input batch (peer clock)",
+    "policy": "bot:2",
+    "connect": "tcp:127.0.0.1:35971",
+    "keysSent": 101,
+    "keysResolved": 96,
+    "keysUnresolved": 5,
+    "framesReceived": 125,
+    "framesDroppedForPeer": 0,
+    "orderErrors": 0,
+    "connects": 1,
+    "latencyMs": {
+     "p50": 109.3,
+     "p95": 147.78,
+     "p99": 151.71,
+     "max": 154.08
+    },
+    "lastPipelineStats": {
+     "pipelineFps": 29.0,
+     "pipelineLatP50Ms": 102.32267761230469,
+     "pipelineLatP95Ms": 144.93768310546875
+    },
+    "endReason": "end",
+    "wallS": 5.693
+   },
+   "wallS": 8.1,
+   "loadavg": [
+    "44.83",
+    "46.43",
+    "47.10"
+   ]
+  }
+ ]
+}

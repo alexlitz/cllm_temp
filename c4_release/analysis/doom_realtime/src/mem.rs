@@ -104,6 +104,42 @@ pub fn zeroed_region(bytes: usize) -> *mut u8 {
     }
 }
 
+/// A zeroed table of 65,536 u32 (the per-64-KiB-page stamp tables of the verifier and of
+/// Dedup).  Natively an anonymous mapping, so only the touched 4 KiB pages count in RSS (a
+/// boxed `vec![0u32; 65536]` comes from glibc calloc, which memsets all 256 KiB when the chunk
+/// is carved from a thread arena: that was ~40 KB of RSS per frame of guest heap growth in the
+/// soak).  Leaked: tables live as long as their verifier, which lives as long as the process.
+pub fn zeroed_table() -> &'static mut [u32] {
+    #[cfg(target_arch = "wasm32")]
+    {
+        Box::leak(vec![0u32; 65536].into_boxed_slice())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    unsafe {
+        std::slice::from_raw_parts_mut(zeroed_region(65536 * 4) as *mut u32, 65536)
+    }
+}
+
+/// Give a zeroed table's pages back to the kernel: it reads as zeros again, and its resident
+/// pages are released (natively madvise(MADV_DONTNEED) on the private anonymous mapping; on
+/// wasm32 a plain fill).
+pub fn release_table(t: &mut [u32]) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        t.fill(0);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    unsafe {
+        extern "C" {
+            fn madvise(addr: *mut u8, len: usize, advice: i32) -> i32;
+        }
+        const MADV_DONTNEED: i32 = 4;
+        if madvise(t.as_mut_ptr() as *mut u8, t.len() * 4, MADV_DONTNEED) != 0 {
+            t.fill(0);
+        }
+    }
+}
+
 impl FlatMem {
     pub fn new(flat_len: usize) -> Self {
         let p = zeroed_region(flat_len);

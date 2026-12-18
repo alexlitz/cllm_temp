@@ -215,6 +215,7 @@ def check_finite(m, fails):
     if m.pos_lane:
         st[m.pos_lane][1] += float((m.pos_mod or 2 ** 53) - 1)
     st = {l: tuple(v) for l, v in st.items()}
+    emb_lanes = {l for wr in m.embed.values() for l, _ in wr} | ({m.pos_lane} if m.pos_lane else set())
 
     def aff(rd, b):
         lo = hi = float(b)
@@ -233,10 +234,89 @@ def check_finite(m, fails):
         lo, hi, it = st[l]
         return it and lo >= 0 and hi <= 1
 
+    RMAX = 2.0 ** (22 if dt == _np.float32 else 51)   # magic rounding exact below this
+
+    # Floor-difference lanes: every writer of the lane (over all sublayers) is a lin unit
+    # s*(v + b) or a round unit s*R(v/d + beta) of the SAME integer form v (d a power of two,
+    # beta = (xb - (d-1)/2)/d with xb integer, so R = floor((v + xb)/d) exactly while
+    # |v/d + beta| < RMAX).  With zero drift (sum_lin s + sum_round s/d == 0) the lane is
+    # const - sum s_j frac_j, frac_j in [0, (d_j-1)/d_j] (bit / byte / wrap extraction): bounded
+    # whatever v is; integral when every coefficient is.
+    writers = {}
+    for si, L in enumerate(m.sub):
+        for u in L:
+            if isinstance(u, Head):
+                for od in u.o:
+                    for l, _ in od:
+                        writers.setdefault(l, []).append((si, None))
+            else:
+                for l, _ in u.out:
+                    writers.setdefault(l, []).append((si, u))
+    fgroups = {}
+    for lane, ws in writers.items():
+        us = [u for _, u in ws]
+        if any(u is None or u.kind not in ("lin", "round") or not u.w
+               for u in us) or not any(u.kind == "round" for u in us):
+            continue
+        keys = {tuple((l, w / u.w[0][1]) for l, w in u.w) for u in us}
+        if len(keys) != 1:
+            continue
+        fgroups[lane] = (max(si for si, _ in ws), us, keys.pop())
+    fdone = {id(u) for _, us, _ in fgroups.values() for u in us}
+    last_of = {}
+    for lane, (si, us, key) in fgroups.items():
+        last_of.setdefault(si, []).append(lane)
+
+    def floor_lane(lane):
+        _, us, key = fgroups[lane]
+        g = 1.0                         # v = key . x (first weight 1); unit reads w0 * v
+
+        def wout(u):
+            return sum(w for l, w in u.out if l == lane)
+        vlo, vhi, vint = aff([(l, g * k) for l, k in key], 0.0)
+        if not vint:
+            return None
+        drift, const, lo_, hi_ = 0.0, 0.0, 0.0, 0.0
+        for u in us:
+            sc = u.w[0][1] / g
+            so = wout(u)
+            if u.kind == "lin":
+                if sc not in (1.0, -1.0):
+                    return None
+                drift += so * sc
+                const += so * u.b
+                continue
+            if sc <= 0:
+                return None
+            d = 1.0 / sc
+            if not float(d).is_integer() or (int(d) & (int(d) - 1)):
+                return None
+            xb = u.b * d + (d - 1) / 2
+            if not float(xb).is_integer() or max(abs(vlo), abs(vhi)) / d + abs(u.b) >= RMAX:
+                return None
+            drift += so / d
+            const += so * xb / d
+            fr = (d - 1) / d
+            lo_ += min(0.0, -so * fr)
+            hi_ += max(0.0, -so * fr)
+        if drift != 0:
+            return None
+        integ = all(float(wout(u)).is_integer() for u in us) and \
+            all(u.kind == "round" or float(u.b).is_integer() for u in us)
+        lo, hi = const + lo_, const + hi_
+        if integ:
+            lo, hi = math.ceil(lo - 1e-9), math.floor(hi + 1e-9)
+        return lo, hi, integ
+
     worst = 0.0
     for s, L in enumerate(m.sub):
         add = {}                      # lane -> list of (lo, hi, int) contributions
         done = set()
+        override = {}
+        for lane in last_of.get(s, []):
+            r = floor_lane(lane)
+            if r is not None:
+                override[lane] = r          # the lane's whole value (it starts at 0: no embedding)
         # bounded relu groups on an integer form
         for (lane, _), terms in _relu_groups(L).items():
             u0 = terms[0][2]
@@ -266,10 +346,9 @@ def check_finite(m, fails):
             if len(pos) == 1 and len(neg) == 1 and pos[0].gw[0][1] == -neg[0].gw[0][1]:
                 outs = []
                 for u in (pos[0], neg[0]):
-                    lo, hi, it = aff(u.w, u.b)
-                    G = u.gw[0][1]
-                    k = u.out[0][1] * G       # output = out_w * silu(G g) * read = out_w*G*read
-                    outs.append((min(k * lo, k * hi), max(k * lo, k * hi), it and _is_intw(k)))
+                    k = u.out[0][1] * abs(u.gw[0][1])   # output = out_w * G * read
+                    lo, hi, it = aff([(l, w * k) for l, w in u.w], u.b * k)
+                    outs.append((lo, hi, it))
                 add.setdefault(lane, []).append((min(o[0] for o in outs + [(0, 0, 1)]),
                                                  max(o[1] for o in outs + [(0, 0, 1)]),
                                                  all(o[2] for o in outs)))
@@ -306,8 +385,8 @@ def check_finite(m, fails):
                 if len(c.gw) == 1 and git and Gw and glo >= 0 and ghi <= Gw and \
                         is01(c.gw[0][0]):
                     # gate exactly 0 or G (silu(G) == G): output 0 or G*read exactly
-                    k = Gw
-                    h = (min(0.0, k * lo, k * hi), max(0.0, k * lo, k * hi), it and _is_intw(k))
+                    rlo, rhi, rit = aff([(l, w * Gw) for l, w in c.w], c.b * Gw)
+                    h = (min(0.0, rlo, rhi), max(0.0, rlo, rhi), rit)
                 else:
                     sl = (-0.2785, max(0.0, ghi) * (1 + 4 * eps))
                     cand = [sl[0] * lo, sl[0] * hi, sl[1] * lo, sl[1] * hi]
@@ -321,6 +400,9 @@ def check_finite(m, fails):
                 lo += a; hi += b; it = it and ci
             lo, hi = infl(lo, hi, it)
             st[l] = (lo, hi, it)
+        for l, r in override.items():
+            if l not in emb_lanes:
+                st[l] = r
         worst = max(worst, max(max(abs(a), abs(b)) for a, b, _ in st.values()))
         if not math.isfinite(worst) or worst > LIM:
             big = max(st.items(), key=lambda kv: max(abs(kv[1][0]), abs(kv[1][1])))
@@ -331,7 +413,7 @@ def check_finite(m, fails):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kind", choices=("fp64", "fp32"), default="fp64")
+    ap.add_argument("--kind", choices=("fp64", "fp32", "mixed"), default="fp64")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
     base, m = build(a.kind)

@@ -1,0 +1,160 @@
+{
+ "what": "tampers during live play, GPU rule C1' path (port verifier); closed loop, peer random:150",
+ "image": "/tmp/mirror_patch/doom_angle_patch.c4img",
+ "verdict": "PASS",
+ "cases": [
+  {
+   "trace": "peer random:150",
+   "tamper": "--ckpt-tamper ckreg@2600",
+   "expect": "C1p_end_regs",
+   "round": 2600,
+   "rejected": {
+    "round": 2600,
+    "acceptedSteps": 656718552,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 262138
+   },
+   "framesPresented": 23,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 11,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--ckpt-tamper ckmem@2700",
+   "expect": "C3_seam_mem",
+   "round": 2700,
+   "rejected": {
+    "round": 2700,
+    "acceptedSteps": 683055224,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262113
+   },
+   "framesPresented": 24,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 11,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--ckpt-tamper ckpage@2800",
+   "expect": "C3_seam_mem",
+   "round": 2800,
+   "rejected": {
+    "round": 2800,
+    "acceptedSteps": 706310472,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262138
+   },
+   "framesPresented": 26,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 15,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--ckpt-tamper ckext@2900",
+   "expect": "C3_seam_io",
+   "round": 2900,
+   "rejected": {
+    "round": 2900,
+    "acceptedSteps": 735670477,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 262124
+   },
+   "framesPresented": 27,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 15,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--ckpt-tamper ckout@3000",
+   "expect": "C3_seam_io",
+   "round": 3000,
+   "rejected": {
+    "round": 3000,
+    "acceptedSteps": 761885102,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 262113
+   },
+   "framesPresented": 28,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 15,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--tamper reg@600000000",
+   "expect": "C1p_end_regs",
+   "round": null,
+   "rejected": {
+    "round": 2398,
+    "acceptedSteps": 599882025,
+    "check": "C1p_end_regs",
+    "seg": 0,
+    "step": 262116
+   },
+   "framesPresented": 20,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 9,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--tamper mem@650000000",
+   "expect": "C3_seam_mem",
+   "round": null,
+   "rejected": {
+    "round": 2585,
+    "acceptedSteps": 649919418,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262139
+   },
+   "framesPresented": 23,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 10,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--tamper memnew@680000000",
+   "expect": "C3_seam_mem",
+   "round": null,
+   "rejected": {
+    "round": 2745,
+    "acceptedSteps": 679874756,
+    "check": "C3_seam_mem",
+    "seg": 0,
+    "step": 262138
+   },
+   "framesPresented": 24,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 11,
+   "pass_": true
+  },
+  {
+   "trace": "peer random:150",
+   "tamper": "--tamper out@700000000",
+   "expect": "C3_seam_io",
+   "round": null,
+   "rejected": {
+    "round": 2771,
+    "acceptedSteps": 699884691,
+    "check": "C3_seam_io",
+    "seg": 0,
+    "step": 262136
+   },
+   "framesPresented": 25,
+   "presentedEqualReference": true,
+   "keyEventsBeforeRejection": 12,
+   "pass_": true
+  }
+ ]
+}

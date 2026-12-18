@@ -1,0 +1,530 @@
+[
+{
+"id": 1046,
+"src": "int abs_diff(int a, int b) {\n                if (a > b) return a - b;\n                return b - a;\n            }\n            int main() { return abs_diff(16, 85); }",
+"expected": 69,
+"desc": "absdiff_0: |16-85|"
+},
+{
+"id": 1047,
+"src": "int abs_diff(int a, int b) {\n                if (a > b) return a - b;\n                return b - a;\n            }\n            int main() { return abs_diff(89, 94); }",
+"expected": 5,
+"desc": "absdiff_1: |89-94|"
+},
+{
+"id": 0,
+"src": "int main() { return 654 + 114; }",
+"expected": 768,
+"desc": "add_0: 654 + 114"
+},
+{
+"id": 1,
+"src": "int main() { return 25 + 759; }",
+"expected": 784,
+"desc": "add_1: 25 + 759"
+},
+{
+"id": 1071,
+"src": "int main() {\n                if (5 > 52) {\n                    if (52 > 46) return 1;\n                }\n                return 0;\n            }",
+"expected": 0,
+"desc": "bool_and_0: 5>52 && 52>46"
+},
+{
+"id": 1072,
+"src": "int main() {\n                if (86 > 92) {\n                    if (92 > 30) return 1;\n                }\n                return 0;\n            }",
+"expected": 0,
+"desc": "bool_and_1: 86>92 && 92>30"
+},
+{
+"id": 150,
+"src": "int main() { return 1162 / 37; }",
+"expected": 31,
+"desc": "div_0: 1162 / 37"
+},
+{
+"id": 151,
+"src": "int main() { return 843 / 31; }",
+"expected": 27,
+"desc": "div_1: 843 / 31"
+},
+{
+"id": 1008,
+"src": "int main() { return 1 + 1; }",
+"expected": 2,
+"desc": "edge_1plus1"
+},
+{
+"id": 1009,
+"src": "int main() { return 2 - 1; }",
+"expected": 1,
+"desc": "edge_2minus1"
+},
+{
+"id": 1005,
+"src": "int main() { return 42 + 0; }",
+"expected": 42,
+"desc": "edge_add_zero"
+},
+{
+"id": 1007,
+"src": "int main() { return 42 / 1; }",
+"expected": 42,
+"desc": "edge_div_one"
+},
+{
+"id": 1026,
+"src": "int main() { if (0) return 1; return 0; }",
+"expected": 0,
+"desc": "edge_if_zero"
+},
+{
+"id": 1027,
+"src": "int main() { if (1) return 1; return 0; }",
+"expected": 1,
+"desc": "edge_if_one"
+},
+{
+"id": 1031,
+"src": "int main() { return 2563; }",
+"expected": 2563,
+"desc": "edge_literal_0: 2563"
+},
+{
+"id": 1032,
+"src": "int main() { return 5561; }",
+"expected": 5561,
+"desc": "edge_literal_1: 5561"
+},
+{
+"id": 1029,
+"src": "int main() { int i; i = 0; while (i < 0) { i = i + 1; } return i; }",
+"expected": 0,
+"desc": "edge_loop_never"
+},
+{
+"id": 1030,
+"src": "int main() { int i; i = 1; while (i > 1) { i = i - 1; } return i; }",
+"expected": 1,
+"desc": "edge_loop_once_skip"
+},
+{
+"id": 1002,
+"src": "int main() { return 100 * 0; }",
+"expected": 0,
+"desc": "edge_mul_zero"
+},
+{
+"id": 1006,
+"src": "int main() { return 42 * 1; }",
+"expected": 42,
+"desc": "edge_mul_one"
+},
+{
+"id": 1012,
+"src": "int main() { return 1; }",
+"expected": 1,
+"desc": "edge_pow2_0: 2^0"
+},
+{
+"id": 1013,
+"src": "int main() { return 2; }",
+"expected": 2,
+"desc": "edge_pow2_1: 2^1"
+},
+{
+"id": 1000,
+"src": "int main() { return 0 + 0; }",
+"expected": 0,
+"desc": "edge_zero_add"
+},
+{
+"id": 1001,
+"src": "int main() { return 0 * 100; }",
+"expected": 0,
+"desc": "edge_zero_mul"
+},
+{
+"id": 800,
+"src": "int main() { return 22 + 24 * 22; }",
+"expected": 550,
+"desc": "expr_add_mul_0: 22+24*22"
+},
+{
+"id": 801,
+"src": "int main() { return 13 + 28 * 26; }",
+"expected": 741,
+"desc": "expr_add_mul_1: 13+28*26"
+},
+{
+"id": 875,
+"src": "int main() { return 55 % 8 + 1; }",
+"expected": 8,
+"desc": "expr_mod_0: 55%8+1"
+},
+{
+"id": 876,
+"src": "int main() { return 46 % 6 + 6; }",
+"expected": 10,
+"desc": "expr_mod_1: 46%6+6"
+},
+{
+"id": 850,
+"src": "int main() { return 10 * 9 / 1; }",
+"expected": 90,
+"desc": "expr_mul_div_0: 10*9/1"
+},
+{
+"id": 851,
+"src": "int main() { return 2 * 8 / 8; }",
+"expected": 2,
+"desc": "expr_mul_div_1: 2*8/8"
+},
+{
+"id": 825,
+"src": "int main() { return (4 + 16) * 20; }",
+"expected": 400,
+"desc": "expr_paren_0: (4+16)*20"
+},
+{
+"id": 826,
+"src": "int main() { return (14 + 9) * 2; }",
+"expected": 46,
+"desc": "expr_paren_1: (14+9)*2"
+},
+{
+"id": 575,
+"src": "int add(int a, int b) { return a + b; }\n            int main() { return add(57, 11); }",
+"expected": 68,
+"desc": "func_add_0: add(57, 11)"
+},
+{
+"id": 576,
+"src": "int add(int a, int b) { return a + b; }\n            int main() { return add(77, 6); }",
+"expected": 83,
+"desc": "func_add_1: add(77, 6)"
+},
+{
+"id": 550,
+"src": "int identity(int x) { return x; }\n            int main() { return identity(70); }",
+"expected": 70,
+"desc": "func_identity_0: identity(70)"
+},
+{
+"id": 551,
+"src": "int identity(int x) { return x; }\n            int main() { return identity(29); }",
+"expected": 29,
+"desc": "func_identity_1: identity(29)"
+},
+{
+"id": 650,
+"src": "int max(int a, int b) { if (a > b) return a; return b; }\n            int main() { return max(36, 99); }",
+"expected": 99,
+"desc": "func_max_0: max(36, 99)"
+},
+{
+"id": 651,
+"src": "int max(int a, int b) { if (a > b) return a; return b; }\n            int main() { return max(54, 44); }",
+"expected": 54,
+"desc": "func_max_1: max(54, 44)"
+},
+{
+"id": 675,
+"src": "int min(int a, int b) { if (a < b) return a; return b; }\n            int main() { return min(13, 57); }",
+"expected": 13,
+"desc": "func_min_0: min(13, 57)"
+},
+{
+"id": 676,
+"src": "int min(int a, int b) { if (a < b) return a; return b; }\n            int main() { return min(13, 68); }",
+"expected": 13,
+"desc": "func_min_1: min(13, 68)"
+},
+{
+"id": 600,
+"src": "int mul(int a, int b) { return a * b; }\n            int main() { return mul(49, 36); }",
+"expected": 1764,
+"desc": "func_mul_0: mul(49, 36)"
+},
+{
+"id": 601,
+"src": "int mul(int a, int b) { return a * b; }\n            int main() { return mul(3, 30); }",
+"expected": 90,
+"desc": "func_mul_1: mul(3, 30)"
+},
+{
+"id": 625,
+"src": "int square(int x) { return x * x; }\n            int main() { return square(8); }",
+"expected": 64,
+"desc": "func_square_0: square(8)"
+},
+{
+"id": 626,
+"src": "int square(int x) { return x * x; }\n            int main() { return square(30); }",
+"expected": 900,
+"desc": "func_square_1: square(30)"
+},
+{
+"id": 900,
+"src": "int gcd(int a, int b) {\n                int temp;\n                while (b != 0) {\n                    temp = b;\n                    b = a % b;\n                    a = temp;\n                }\n                return a;\n            }\n            int main() { return gcd(134, 144); }",
+"expected": 2,
+"desc": "gcd_0: gcd(134, 144)"
+},
+{
+"id": 901,
+"src": "int gcd(int a, int b) {\n                int temp;\n                while (b != 0) {\n                    temp = b;\n                    b = a % b;\n                    a = temp;\n                }\n                return a;\n            }\n            int main() { return gcd(180, 88); }",
+"expected": 4,
+"desc": "gcd_1: gcd(180, 88)"
+},
+{
+"id": 400,
+"src": "int main() { if (49 == 49) return 1; return 0; }",
+"expected": 1,
+"desc": "if_eq_0: 49 == 49"
+},
+{
+"id": 401,
+"src": "int main() { if (13 == 13) return 1; return 0; }",
+"expected": 1,
+"desc": "if_eq_1: 13 == 13"
+},
+{
+"id": 350,
+"src": "int main() { if (35 > 43) return 1; return 0; }",
+"expected": 0,
+"desc": "if_gt_0: 35 > 43"
+},
+{
+"id": 351,
+"src": "int main() { if (41 > 70) return 1; return 0; }",
+"expected": 0,
+"desc": "if_gt_1: 41 > 70"
+},
+{
+"id": 375,
+"src": "int main() { if (50 < 44) return 1; return 0; }",
+"expected": 0,
+"desc": "if_lt_0: 50 < 44"
+},
+{
+"id": 376,
+"src": "int main() { if (86 < 87) return 1; return 0; }",
+"expected": 1,
+"desc": "if_lt_1: 86 < 87"
+},
+{
+"id": 425,
+"src": "int main() { int x; x = 96; if (x > 59) return 1; return 0; }",
+"expected": 1,
+"desc": "if_var_0: x=96, x>59"
+},
+{
+"id": 426,
+"src": "int main() { int x; x = 72; if (x > 78) return 1; return 0; }",
+"expected": 0,
+"desc": "if_var_1: x=72, x>78"
+},
+{
+"id": 475,
+"src": "int main() {\n                int x;\n                x = 10;\n                while (x > 0) {\n                    x = x - 1;\n                }\n                return x;\n            }",
+"expected": 0,
+"desc": "loop_countdown_0: countdown from 10"
+},
+{
+"id": 476,
+"src": "int main() {\n                int x;\n                x = 4;\n                while (x > 0) {\n                    x = x - 1;\n                }\n                return x;\n            }",
+"expected": 0,
+"desc": "loop_countdown_1: countdown from 4"
+},
+{
+"id": 500,
+"src": "int main() {\n                int result; int i;\n                result = 0; i = 0;\n                while (i < 10) {\n                    result = result + 1;\n                    i = i + 1;\n                }\n                return result;\n            }",
+"expected": 10,
+"desc": "loop_mul_0: 1*10 by addition"
+},
+{
+"id": 501,
+"src": "int main() {\n                int result; int i;\n                result = 0; i = 0;\n                while (i < 8) {\n                    result = result + 5;\n                    i = i + 1;\n                }\n                return result;\n            }",
+"expected": 40,
+"desc": "loop_mul_1: 5*8 by addition"
+},
+{
+"id": 525,
+"src": "int main() {\n                int result; int i;\n                result = 1; i = 0;\n                while (i < 2) {\n                    result = result * 2;\n                    i = i + 1;\n                }\n                return result;\n            }",
+"expected": 4,
+"desc": "loop_pow2_0: 2^2"
+},
+{
+"id": 526,
+"src": "int main() {\n                int result; int i;\n                result = 1; i = 0;\n                while (i < 8) {\n                    result = result * 2;\n                    i = i + 1;\n                }\n                return result;\n            }",
+"expected": 256,
+"desc": "loop_pow2_1: 2^8"
+},
+{
+"id": 450,
+"src": "int main() {\n                int i; int sum;\n                i = 1; sum = 0;\n                while (i <= 18) {\n                    sum = sum + i;\n                    i = i + 1;\n                }\n                return sum;\n            }",
+"expected": 171,
+"desc": "loop_sum_0: sum(1..18)"
+},
+{
+"id": 451,
+"src": "int main() {\n                int i; int sum;\n                i = 1; sum = 0;\n                while (i <= 17) {\n                    sum = sum + i;\n                    i = i + 1;\n                }\n                return sum;\n            }",
+"expected": 153,
+"desc": "loop_sum_1: sum(1..17)"
+},
+{
+"id": 200,
+"src": "int main() { return 390 % 19; }",
+"expected": 10,
+"desc": "mod_0: 390 % 19"
+},
+{
+"id": 201,
+"src": "int main() { return 89 % 10; }",
+"expected": 9,
+"desc": "mod_1: 89 % 10"
+},
+{
+"id": 100,
+"src": "int main() { return 21 * 59; }",
+"expected": 1239,
+"desc": "mul_0: 21 * 59"
+},
+{
+"id": 101,
+"src": "int main() { return 1 * 93; }",
+"expected": 93,
+"desc": "mul_1: 1 * 93"
+},
+{
+"id": 950,
+"src": "int double_it(int x) { return x * 2; }\n            int quad(int x) { return double_it(double_it(x)); }\n            int main() { return quad(10); }",
+"expected": 40,
+"desc": "nested_quad_0: quad(10)"
+},
+{
+"id": 951,
+"src": "int double_it(int x) { return x * 2; }\n            int quad(int x) { return double_it(double_it(x)); }\n            int main() { return quad(8); }",
+"expected": 32,
+"desc": "nested_quad_1: quad(8)"
+},
+{
+"id": 975,
+"src": "int square(int x) { return x * x; }\n            int sum_squares(int a, int b) { return square(a) + square(b); }\n            int main() { return sum_squares(2, 2); }",
+"expected": 8,
+"desc": "nested_sumsq_0: 2^2+2^2"
+},
+{
+"id": 976,
+"src": "int square(int x) { return x * x; }\n            int sum_squares(int a, int b) { return square(a) + square(b); }\n            int main() { return sum_squares(10, 10); }",
+"expected": 200,
+"desc": "nested_sumsq_1: 10^2+10^2"
+},
+{
+"id": 700,
+"src": "int factorial(int n) {\n                if (n < 2) return 1;\n                return n * factorial(n - 1);\n            }\n            int main() { return factorial(0); }",
+"expected": 1,
+"desc": "rec_factorial_0: 0!"
+},
+{
+"id": 701,
+"src": "int factorial(int n) {\n                if (n < 2) return 1;\n                return n * factorial(n - 1);\n            }\n            int main() { return factorial(0); }",
+"expected": 1,
+"desc": "rec_factorial_1: 0!"
+},
+{
+"id": 725,
+"src": "int fib(int n) {\n                if (n < 2) return n;\n                return fib(n-1) + fib(n-2);\n            }\n            int main() { return fib(2); }",
+"expected": 1,
+"desc": "rec_fib_0: fib(2)"
+},
+{
+"id": 726,
+"src": "int fib(int n) {\n                if (n < 2) return n;\n                return fib(n-1) + fib(n-2);\n            }\n            int main() { return fib(3); }",
+"expected": 2,
+"desc": "rec_fib_1: fib(3)"
+},
+{
+"id": 775,
+"src": "int power(int b, int e) {\n                if (e == 0) return 1;\n                return b * power(b, e - 1);\n            }\n            int main() { return power(2, 4); }",
+"expected": 16,
+"desc": "rec_power_0: 2^4"
+},
+{
+"id": 776,
+"src": "int power(int b, int e) {\n                if (e == 0) return 1;\n                return b * power(b, e - 1);\n            }\n            int main() { return power(5, 6); }",
+"expected": 15625,
+"desc": "rec_power_1: 5^6"
+},
+{
+"id": 750,
+"src": "int sum(int n) {\n                if (n <= 0) return 0;\n                return n + sum(n - 1);\n            }\n            int main() { return sum(14); }",
+"expected": 105,
+"desc": "rec_sum_0: sum(1..14)"
+},
+{
+"id": 751,
+"src": "int sum(int n) {\n                if (n <= 0) return 0;\n                return n + sum(n - 1);\n            }\n            int main() { return sum(5); }",
+"expected": 15,
+"desc": "rec_sum_1: sum(1..5)"
+},
+{
+"id": 50,
+"src": "int main() { return 827 - 26; }",
+"expected": 801,
+"desc": "sub_0: 827 - 26"
+},
+{
+"id": 51,
+"src": "int main() { return 1472 - 34; }",
+"expected": 1438,
+"desc": "sub_1: 1472 - 34"
+},
+{
+"id": 275,
+"src": "int main() { int a; int b; a = 23; b = 47; return a * b; }",
+"expected": 1081,
+"desc": "var_mul_0: a=23, b=47, a*b"
+},
+{
+"id": 276,
+"src": "int main() { int a; int b; a = 21; b = 28; return a * b; }",
+"expected": 588,
+"desc": "var_mul_1: a=21, b=28, a*b"
+},
+{
+"id": 250,
+"src": "int main() { int x; x = 990; return x; }",
+"expected": 990,
+"desc": "var_simple_0: x = 990"
+},
+{
+"id": 251,
+"src": "int main() { int x; x = 791; return x; }",
+"expected": 791,
+"desc": "var_simple_1: x = 791"
+},
+{
+"id": 300,
+"src": "int main() { int a; int b; int c; a = 29; b = 6; c = 20; return a + b + c; }",
+"expected": 55,
+"desc": "var_three_0: 29+6+20"
+},
+{
+"id": 301,
+"src": "int main() { int a; int b; int c; a = 19; b = 10; c = 13; return a + b + c; }",
+"expected": 42,
+"desc": "var_three_1: 19+10+13"
+},
+{
+"id": 325,
+"src": "int main() { int x; x = 50; x = x + 7; return x; }",
+"expected": 57,
+"desc": "var_update_0: x=50, x=x+7"
+},
+{
+"id": 326,
+"src": "int main() { int x; x = 50; x = x + 28; return x; }",
+"expected": 78,
+"desc": "var_update_1: x=50, x=x+28"
+}
+]
