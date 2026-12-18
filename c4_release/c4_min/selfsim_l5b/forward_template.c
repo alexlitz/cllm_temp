@@ -265,7 +265,7 @@ int forward(int tok, int pos) {
             if (isstep) ut = t + t[1]; else ut = t + t[2];
             nu = ut[0];
             i = 0;
-            while (i < nu) { unit(t + ut[1 + 2 * i], (int *)(Hb + ut[2 + 2 * i])); i = i + 1; }
+            while (i < nu) { w = ut[1 + i]; unit(t + (w >> 14), (int *)(Hb + (w & 16383))); i = i + 1; }
             if (isstep) ut = t + t[3]; else ut = t + t[4];
             nl = ut[0]; ut = ut + 1;           /* x_l = x_l + sum_i Wout_li h_i (pack units, unit order) */
             i = 0;

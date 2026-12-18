@@ -160,7 +160,8 @@ class Tables:
                     sel = [i for i, u in enumerate(units) if keep(u)]
                     T.append(len(sel))
                     for i in sel:
-                        T += [recs[i], B * i]
+                        assert B * i < 16384 and recs[i] < 1 << 17
+                        T.append((recs[i] << 14) | (B * i))
                 W = P["Wout"]
                 for slot, keep in ((3, lambda u: True), (4, lambda u: not u.step)):
                     T[L0 + slot] = len(T) - L0
@@ -328,18 +329,20 @@ def source(kind: str, prompt=None, max_tokens: int = 0, mode: str = "c4", backen
     fwd = _subst(fwd, ops)
     fwd = _subst(fwd, addr)
     parts.append(fwd)
-    # table init: w8() appends 8 words at the cursor G[2]
+    # table init: w16() appends 16 words at the cursor G[2] (16 IMM/PSH pairs per call)
     words = list(tb.T)
-    while len(words) % 8:
+    while len(words) % 16:
         words.append(0)
-    init = ["int w8(int a, int b, int c, int d, int e, int f, int g, int h) {",
+    args = ", ".join("int a%d" % i for i in range(16))
+    body = " ".join("p[%d] = a%d;" % (i, i) for i in range(16))
+    init = ["int w16(%s) {" % args,
             "    int *G; int *p; G = (int *)%d; p = (int *)G[2];" % GCELLS,
-            "    p[0] = a; p[1] = b; p[2] = c; p[3] = d; p[4] = e; p[5] = f; p[6] = g; p[7] = h;",
-            "    G[2] = (int)(p + 8); return 0;", "}", "",
+            "    " + body,
+            "    G[2] = (int)(p + 16); return 0;", "}", "",
             "int net_init() {", "    int *G; int *c; G = (int *)%d;" % GCELLS,
             "    G[0] = %d; G[2] = %d;" % (tb.step_lane, TAB)]
-    for i in range(0, len(words), 8):
-        init.append("    w8(%s);" % ", ".join(str(w) for w in words[i:i + 8]))
+    for i in range(0, len(words), 16):
+        init.append("    w16(%s);" % ", ".join(str(w) for w in words[i:i + 16]))
     init.append("    return 0;")
     init.append("}")
     init.append("")
