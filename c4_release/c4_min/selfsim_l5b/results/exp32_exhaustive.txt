@@ -1,0 +1,9 @@
+range [0, 536870912): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 0
+range [536870912, 1073741824): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 45368
+range [1073741824, 1610612736): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 28228
+range [1610612736, 2147483648): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 0
+range [2147483648, 2684354560): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 0
+range [2684354560, 3221225472): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 68848
+range [3221225472, 3758096384): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 28204
+range [3758096384, 4294967296): exp32: 536870912 args; soft != StrictMath: 0; hw-ops != StrictMath: 0; glibc expf != named: 0
+DONE

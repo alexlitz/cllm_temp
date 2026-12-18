@@ -3,80 +3,317 @@
 *[draft — AI-written, pending review]*
 
 Branch `feat/selfsim-l5b` (worktree `~/c4_wt/selfsim-l5b`, off `minflop-canonical` 35d78334).
-Level L5b of `SELFHOST_LEVELS.md` §1: the machine runs a C program that evaluates the
-network's actual stored weights with the network's float operations, every intermediate
-value bit-equal to a named reference forward; the simulated network runs a target program,
-checked token by token against the real network. Code: `c4_min/selfsim_l5b/`.
-No stored weight and no package file was changed.
+This is level L5b of `SELFHOST_LEVELS.md` §1. The machine runs a C program that evaluates the
+network's actual stored weights with the network's float operations. Every intermediate value
+is bit-equal to a **named reference forward**. The simulated network runs a target program, and
+its token stream is checked against the real network's.
 
-Status is kept in §0; stages S0–S4 as in the task.
+Code: `c4_min/selfsim_l5b/`. No stored weight and no package file was changed.
+
+"The network" means the 35-byte-token frame networks of `c4_min/minparam_frames`:
+* **fp64**: the base build, fingerprint `67c15c67…`.
+* **fp32u**: the fp32 *unbounded* build (`R.get_net("fp32", unbounded=True)`, fingerprint
+  `514959f5…`, `pos_mod` 2^22, memory heads capped at 2^24). The fp32 run on itself needs this
+  build: the outer run passes 2^24 positions, which is the limit of the bounded fp32 build.
+* **fp32**: the bounded fp32 build (`6844352e…`), which is gated natively as well.
+
+In every self-run the inner (simulated) network and the outer machine are the same build.
 
 ## 0. Status
 
-| stage | fp64 frame network | fp32 frame network |
+| stage | fp64 on fp64 | fp32u on fp32u |
 |---|---|---|
-| S1 soft float (library, native gates) | **PASS** (§1.2) | **PASS** (§1.2) |
-| S0 named forward == shipped evaluator (tokens) | in progress | in progress |
-| S2 forward in c4 C, native, soft == hw bit for bit | in progress | in progress |
-| S3 on the reference VM / on the machine | — | — |
-| S4 the network on itself | — | — |
+| S1 soft float, native gates | **PASS** (§1.2) | **PASS** (§1.2) |
+| S0 named forward (hardware floats) == shipped evaluator, tokens, full corpus | **PASS** 1096/1096, 2,819,436 tokens | **PASS** 1096/1096 (fp32u and fp32 base) |
+| S2 forward in c4 C, soft == named, every sublayer residual of every row, full corpus | **PASS** 1096/1096 (the exact S4 program, e48331ea9) | **PASS** 1096/1096 (the exact S4 program, v3 3959916f1); fp32 base v2 also 1096/1096 |
+| S3 c4 program on the reference VM, emulated stream == real stream | **PASS** imm2, pshli, addsi, cnt5 | **PASS** imm2, pshli, addsi, cnt5 |
+| S4 the network on itself (GPU, every outer token checked) | **PASS imm2** (3.16G outer tokens, inner 71/71) and **addsi** (8.89G, inner 246/246); cnt5 §5 | §5 |
 
 ## 1. Soft-float library (shared; also used by the C4-C ONNX runtime work)
 
 ### 1.1 API
 
-Files: `c4_min/selfsim_l5b/softfloat.c` (the library, c4 C subset), `exp64.c` (the named exp,
-over the library), `softfloat.h` (prototypes for native gcc users only). The source uses only
-32-bit `int` (two's complement, wrapping), pointers, `while`/`if`; no globals, no `char`, no
-`/` or `%` (the frame ABI's DIV is unsigned), arithmetic `>>`. c4 / `compiler32` has no
-prototypes and ignores `#` lines, so a c4 program **concatenates** `softfloat.c` (then
-`exp64.c`) in front of its own source; functions are defined before use. Natively:
-`#include "softfloat.c"`, compile with `-fwrapv`.
+Files:
+* `c4_min/selfsim_l5b/softfloat.c`: the library, in the c4 C subset.
+* `exp64.c`: the named exp, written over the library.
+* `softfloat.h`: prototypes, for native gcc users only.
 
-Values: binary64 = `int[2]` = {low word, high word} (the little-endian layout of a `double`);
-binary32 = one `int` holding the bit pattern. Rounding: round-to-nearest-even only.
-Subnormals, signed zeros and infinities are exact IEEE-754; every NaN result is the default
-quiet NaN (`0x7FF80000:00000000`, `0x7FC00000`) — payloads are not propagated.
+The source uses only 32-bit `int` (two's complement, wrapping), pointers, `while` and `if`. It
+has no globals, no `char`, and no `/` or `%`, because the frame ABI's DIV is unsigned. `>>` is
+arithmetic. Masks are written as `(int)0x…` hex literals, which compile to one `IMM` (a negative
+decimal literal compiles to `IMM −1; PSH; IMM x; MUL`).
+
+c4 / `compiler32` has no prototypes and ignores `#` lines. A c4 program therefore
+**concatenates** `softfloat.c` (then `exp64.c`) in front of its own source; every function is
+defined before it is used. Natively, `#include "softfloat.c"` and compile with `-fwrapv`.
+
+Values:
+* binary64 = `int[2]` = {low word, high word}, the little-endian layout of a `double`.
+* binary32 = one `int` holding the bit pattern.
+
+Rounding is round-to-nearest-even only. Subnormals, signed zeros and infinities are exact
+IEEE-754. Every NaN result is the default quiet NaN (`0x7FF80000:00000000`, `0x7FC00000`);
+payloads are not propagated.
 
 | function | meaning |
 |---|---|
 | `f64_add(r,a,b)`, `f64_sub(r,a,b)`, `f64_mul(r,a,b)`, `f64_div(r,a,b)` | `*r = a op b` (binary64); `r` may alias `a` or `b` |
-| `f64_lt(a,b)`, `f64_eq(a,b)` | IEEE `<`, `==` (false on NaN; `-0 == +0`) |
+| `f64_lt(a,b)`, `f64_eq(a,b)` | IEEE `<` and `==` (false on NaN; `-0 == +0`) |
 | `f64_iszero(a)`, `f64_isnan(a)` | predicates |
 | `f64_from_int(r,i)` | exact `(double) i` |
 | `f64_to_int(a)` | `(int) a`, truncation; defined for \|a\| < 2^31 |
-| `f64_to_f32(a)` → int | binary64 → binary32, RNE (incl. subnormal / overflow) |
+| `f64_to_f32(a)` → int | binary64 → binary32, RNE (including subnormal and overflow) |
 | `f32_to_f64(r,a)` | exact |
 | `f32_add/sub/mul/div(a,b)` → int | binary32 |
 | `f32_lt(a,b)`, `f32_eq(a,b)`, `f32_isnan(a)` | |
 | `f32_from_int(i)` → int | `(float) i`, RNE |
-| `exp64(r,x,T)` | the named exp: fdlibm 5.3 `e_exp.c` (= Java `StrictMath.exp`), every float op of the fdlibm source one library call in source order; `T` = 24 words scratch, `r` must not alias `x` |
-| `exp32(x,T)` → int | `(float) exp64((double) x)`; `T` = 20 words scratch |
+| `exp64(r,x,T)` | the named exp: fdlibm 5.3 `e_exp.c` (= Java `StrictMath.exp`). Each float op of the fdlibm source is one library call, in source order. `T` = 24 words of scratch; `r` must not alias `x` |
+| `exp32(x,T)` → int | `(float) exp64((double) x)`; `T` = 20 words of scratch |
 | `lsr`, `ult`, `clz32` | helpers: logical shift right, unsigned `<`, count leading zeros |
 
-Algorithms: Berkeley SoftFloat 3 structure (`roundPackToF64/F32`, `normRoundPack…`,
-`addMags`, `subMags`); multiplication by 14-bit limbs (binary64, 16 `MUL`s) / 12-bit limbs
-(binary32); division by restoring long division (54 / 25 quotient bits + sticky).
+Algorithms:
+* Berkeley SoftFloat 3 structure: `roundPackToF64/F32`, `normRoundPack…`, `addMags`, `subMags`.
+* Multiplication by 14-bit limbs (binary64, 16 `MUL`s) and 12-bit limbs (binary32).
+* Division by restoring long division: 54 / 25 quotient bits plus a sticky bit.
 
-### 1.2 Native gates (gcc, x86-64 SSE2 hardware as oracle, `-O2 -fwrapv -ffp-contract=off`)
+Fast paths (each produces the IEEE result; all are covered by the gates below):
+* an operand of `add` / `sub` is ±0;
+* an operand of `mul` is ±0 and the other is finite;
+* a normal power-of-two factor in `mul`, or a power-of-two divisor in `div`, when the result
+  exponent stays normal;
+* `exp32` for x ≤ −104 (result +0) and x ≥ 89 (result +inf).
 
-`sf_gate.c` (results in `c4_min/selfsim_l5b/results/sf_gate_*.txt`); NaN results compare as
-"both NaN".
+### 1.2 Native gates
+
+Setup: gcc, with the x86-64 SSE2 hardware as the oracle, built `-O2 -fwrapv -ffp-contract=off`.
+The gate is `sf_gate.c`; results are in `results/sf_gate_*.txt`. NaN results compare as "both
+NaN". The table is for the first library version; after each fast-path change, `random` was
+re-run with 2–4M pairs and 0 failures.
 
 | gate | operands | failures |
 |---|---|---|
-| `random` binary64: add, sub, mul, div, lt, eq, f64→f32, to_int | 20,001,352 operand pairs (9 operand classes: any pattern, specials, subnormals, close exponents, cancellation, sparse mantissas, near overflow / underflow) | **0** |
-| `random` binary32: add, sub, mul, div, lt, eq | 20,000,000 pairs (both orders) | **0** |
+| `random` binary64: add, sub, mul, div, lt, eq, f64→f32, to_int | 20,001,352 operand pairs in 9 operand classes: any pattern, specials, subnormals, close exponents, cancellation, sparse mantissas, near overflow, near underflow | **0** |
+| `random` binary32: add, sub, mul, div, lt, eq | 20,000,000 pairs, both orders | **0** |
 | `random` int → binary64 / binary32 | 10,000,000 | **0** |
-| `f32unary` (exhaustive) f32→f64, int32→f32 | all 2^32 bit patterns | **0** |
-| `f32grid` (exhaustive on a grid) binary32 add, sub, mul, div, lt, eq | all 4,294,967,296 ordered pairs of a 65,536-value grid (both signs × 256 exponents × 128 mantissa patterns) | **0** |
+| `f32unary` (exhaustive): f32→f64, int32→f32 | all 2^32 bit patterns | **0** |
+| `f32grid` (exhaustive on a grid): binary32 add, sub, mul, div, lt, eq | all 4,294,967,296 ordered pairs of a 65,536-value grid (both signs × 256 exponents × 128 mantissa patterns) | **0** |
 
-Mutation check (the gate discriminates): removing the ties-to-even step (binary64 /
-binary32), the multiply sticky bit, or the division sticky bit gives 70 – 36,615 failures
-on 100,000 pairs.
+Mutation check: the gate discriminates. Removing any one of these gives 70 – 36,615 failures on
+100,000 pairs:
+* the ties-to-even step (binary64 or binary32);
+* the multiply sticky bit;
+* the division sticky bit.
 
-**Named exp** (`exp_gate.c` + `ExpRef.java`, Java 17 `StrictMath.exp`): see §2.2.
+**Named exp** (`exp_gate.c` + `ExpRef.java`). Against Java 17 `StrictMath.exp`, bit for bit,
+with both the soft ops and the hardware ops:
+* exp64: 0 differences on **10,000,000** arguments (mixed ranges, random patterns, near
+  multiples of ln2/2; `results/exp64_random1e7.txt`).
+* exp32: 0 differences on **all 2^32 binary32 inputs** (exhaustive, `results/exp32_exhaustive.txt`).
+  On the same inputs, glibc `expf` differs from the named exp32 on 170,648.
+
+Against glibc `exp`, the named exp differs on 645,987 of the 10^7 arguments (6.5%) (all at most 1 ulp). numpy's
+float64 exp equals glibc's (`l5b_exp_check`), so the named exp is **not** numpy's exp
+(§2.3).
 
 ## 2. S0 — the named reference forward
 
-(in progress)
+### 2.1 Definition
+
+The named forward evaluates the network's **compiled arrays** (`core.Compiled`: the dense
+matrices the shipped evaluator multiplies; only their non-zero entries are read) one row
+(token) at a time. Its schedule is that of the shipped fast evaluator `core.Runner(mode="fast",
+step_lane="ROLE_END_0")` without eviction. Every float operation is one IEEE operation of the
+network's dtype, round-to-nearest-even, with no FMA:
+
+* **Dot product** (`W·x + b`). Take the row's non-zero weights in increasing lane order:
+  `acc = w_1·x_1`, then `acc = acc + w_i·x_i` (one multiply, then one add). Add `+ b` when b ≠ 0.
+  An empty row gives +0, then + b. A product with x = ±0 is the IEEE signed zero (computed
+  inline).
+* **Embedding**: `x = E[tok]`, then `x[P] = x[P] + (dtype)(r mod pos_mod)`.
+* **Attention sublayer**, per head in table order:
+  * `k = Kx + kb` and `v = Vx` for every head. If `k[flag] ≠ 0`, the row is appended to the head's
+    entry list.
+  * If the head is step-scoped and the row is not a step row (`x[ROLE_END_0] = 0` at the
+    sublayer input), the head is skipped. Otherwise `q = Qx + qb`.
+  * Support: a flag head takes all its entries; a content (cam) head takes the entries whose
+    key dims equal `q[cam_q] · qscale` (float `==`).
+  * Window: when ρ > 0 and there is more than one entry, keep entries at positions
+    ≥ latest − ⌊800/ρ⌋ − 1. When the head has a cap and `r − latest > dcap − ⌊800/ρ⌋ − 1`, keep
+    all entries.
+  * `ℓ_i = (k_i·q, sequential over all dims) − ρ·(dtype) min(r − r_i, dcap)`.
+  * `m = ℓ_max` if `ℓ_max > 0`, else +0.
+  * `e_i = exp(ℓ_i − m)`; `den = exp(−m) + (e_1 + e_2 + …)`; `w_i = e_i / den`;
+    `out_j = Σ_i w_i v_ij` (sequential); `c_l = Σ_j O_lj out_j`.
+  * The `c_l` of all heads are added to x after the last head (`x_l = x_l + c_l`). The heads of one
+    layer write disjoint lanes; the generator asserts this.
+* **FFN sublayer**: the units of the row's pack ("all" on step rows, "non-step" otherwise), each
+  reading the sublayer input:
+  * relu `max(pre, 0)`;
+  * lin `pre`;
+  * round `(pre + C) − C`;
+  * swiglu `(g / (1 + exp(−g))) · pre`;
+  * sink `exp(−m) / (exp(−m) + Σ_j exp(lg_j − m))`.
+
+  Then `x_l = x_l + Σ_i Wout_li h_i`, over the pack's units in unit order.
+* **Unembedding**: `logit_j = U_j·x + ub_j`. The emitted token is the first maximum.
+* **exp**: the named exp of §1.1. For binary32 it is `(float) exp64((double) x)`.
+
+The only values the named forward does not compute are those the shipped evaluator computes and
+never reads:
+* the queries of step-scoped heads on non-step rows (part of a concatenated numpy matvec);
+* `pre` of the sink unit, which is overwritten.
+
+### 2.2 Same tokens as the shipped evaluator (full corpus)
+
+`native_gate.py` runs the named forward natively with hardware floats (`hwfloat.c`; the same
+generated source as the c4 program, built with the hardware backend). Every emitted token is
+compared with the reference stream (0.5B reference VM + frame codec). That stream is the one
+the shipped evaluator is gated against: `mpframes-*-c1096` 1096/1096.
+
+| build | programs | tokens | result |
+|---|---|---|---|
+| fp64 (program v1 = the S4 program) | 1096 / 1096 | 2,819,436 | **all equal** (`results/native_gate_fp64_1096_e48331ea9.json`) |
+| fp32 (bounded, program v2) | 1096 / 1096 | 2,819,436 | **all equal** (`results/native_gate_fp32_1096.json`) |
+| fp32u (program v3 = the S4 program) | 1096 / 1096 | 2,819,436 | **all equal** (`results/native_gate_fp32u_1096_3959916f1.json`) |
+
+### 2.3 Where the values differ from numpy's, and why
+
+`s0_residuals.py` compares the final residual of every row, named forward against
+`core.Runner` (record=True), on 8 corpus88 programs (fp64).
+
+Result: 4,078 rows, of which **3,980 are bit-identical in all 480 lanes**. On the other 98 rows
+(the step rows), the only lanes that differ are:
+* `LOGK_0..7`, `RECIP`, `QY`: the log-sink reciprocal of the DIV cell, which is evaluated on
+  every step row. They differ in the last bits (relative difference ≤ 7.8·10⁻¹⁴).
+* On 8 rows where a/b is an integer, `Q0`, `C1`, `C1P`, `Q1`, `UNDER` differ by the ±1 that
+  the designed corrector removes. Example: QY = 1 − ε in one order, ≥ 1 in the other; floor
+  gives Q0 = 0 / 1, then UNDER = 1 / 0 corrects it. The final quotient lanes and every other
+  lane are equal.
+
+Why: this cell takes exp of non-integer arguments (named fdlibm vs numpy = glibc) and sums
+inexact products (sequential vs BLAS). Its correctness does not depend on either. The proof
+`mpframes-fp64-recip-bound` (any summation order, any exp within its stated error) gives
+`|a·RECIP − a/b| ≤ 0.055 < ½`, and the ±1 corrector does the rest. `DOOM_REAL_VERIFY.md`
+§3.1 reports the same lanes differing between the GPU and CPU evaluators.
+
+Every other cell is dyadic-exact, with proven bounds (`mpframes-*-stepcore-z3`, check_alu: every
+partial sum below 2^53 / 2^24 times its granularity), so it is order-free.
+
+### 2.4 fp32u values
+
+`s0_residuals.py --kind fp32u` (8 corpus88 programs): 4,062 of 4,078 rows bit-identical in all
+979 lanes. On 16 prompt rows (2 per program) the lanes `I0` / `IOP_38` differ by 1 ulp in a
+residue of ~10⁻²⁸. The program-entry gather head (ρ = 32) gives a second entry the weight
+exp(−64) ≈ 1.6·10⁻²⁸ (it does not underflow in binary32), and that weight's last bit is the
+exp's (named vs numpy float32 exp). All other lanes and every token are equal.
+
+**exp32 exhaustively**: `exp_gate f32all` checks all 2^32 binary32 inputs (soft and hardware ops
+against `(float) StrictMath.exp((double) x)`); `results/exp32_exhaustive.txt`.
+
+## 3. S2 — the forward in c4 C
+
+### 3.1 The program
+
+`gen.py` writes one C source per (build, target) in the c4 C subset:
+1. `softfloat.c` + `exp64.c`.
+2. Value glue: for binary64, the `f64_*` functions directly; for binary32, pointer wrappers
+   around `f32_*`.
+3. The interpreter `forward_template.c`: `dot`, `head`, `unit`, `forward`.
+4. `net_init()`: the weight tables written by `w16(…)` calls (16 table words per call). These
+   are the network's stored values as bit patterns, plus the layout words.
+5. `main()`: stores the target's prompt tokens, feeds them through `forward`, decodes greedily
+   until HALT, and stores every emitted token id at `OUT + 4·i` (exit code = count).
+
+Memory map (byte addresses): scratch 0x20000; cells 0x21000; temporaries 0x22000–0x2E000;
+residual 0x30000; unit outputs 0x38000; tables + weight pool 0x100000; per-head KV entries
+0x1000000; prompt 0xE00000; OUT 0xF00000.
+
+Table layout: a dot record is `[n, (pool byte offset << 14 | lane byte offset)·n, bias + 1]`. Head
+and unit records carry their own lengths; FFN sublayers keep separate unit lists and output
+lists for the two packs.
+
+| | fp64 | fp32u |
+|---|---|---|
+| table words (layout + pool) | 10,767 (v1) | 21,227 (v3) |
+| distinct weight values (pool) | 802 | 706 |
+| program instructions (imm2) | 40,891 (v1) | 61,666 (v3; the fetch limit is 65,536) |
+| outer prompt tokens | 327,165 | 493,353 |
+
+Program versions (each S4 run names the commit its program comes from):
+* **v1** = e48331ea9.
+* **v2** = 170e24df3: byte-offset tables, per-pack lists, binary32 fast paths, exp32 range
+  shortcuts.
+* **v3** = 3959916f1: one-word unit lists and `w16`, so that fp32u fits under the 16-bit fetch.
+
+### 3.2 Native gate: soft == named, every value
+
+The same generated text is compiled twice with gcc: with the soft library (the c4 program's
+arithmetic) and with the hardware backend (the named forward of §2). The harness hashes the full
+residual (all D lanes, all words) after **every sublayer of every row** (fnv64). It compares
+the hashes and the emitted tokens.
+
+| build / program | programs | result |
+|---|---|---|
+| fp64 v1 (the S4 program) | 1096 / 1096 | **every sublayer residual hash equal, every token equal** |
+| fp32 v2 | 1096 / 1096 | **equal** |
+| fp32u v3 (the S4 program) | 1096 / 1096 | **equal** |
+
+
+## 4. S3 — the c4 program on the reference VM
+
+Compiled with the project compiler (`compiler32`, frame ABI via `selfemu.compile_frame_abi`).
+Run on `refvm.c`, a streaming C port of `validate_autonomous_corpus88.reference` +
+`frame_tokens`. Its token stream equals the Python reference's on the first 300,000 steps of
+each program (hash compare, in every result file).
+
+The emulated network's emitted tokens are read from the VM's memory at OUT and compared with
+the real network's stream for the target (= the reference VM's stream for the target).
+
+| build | target | target steps | inner forwards | outer steps | outer steps per inner token | emulated == real |
+|---|---|---|---|---|---|---|
+| fp64 v1 | imm2 (`IMM 7; HALT`) | 2 | 123 | 90,377,497 | 734,776 | **yes** |
+| fp64 v1 | pshli | 5 | 252 | 190,927,101 | 757,647 | **yes** |
+| fp64 v1 | addsi | 7 | 338 | 253,997,065 | 751,471 | **yes** |
+| fp64 v1 | cnt5 | 22 | 855 | 649,133,124 | 759,220 | **yes** |
+| fp32u v3 | imm2 | 2 | 123 | 103,609,622 | 842,355 | **yes** |
+| fp32u v3 | pshli | 5 | 252 | 235,411,920 | 934,174 | **yes** |
+| fp32u v3 | addsi | 7 | 338 | 307,544,227 | 909,894 | **yes** |
+| fp32u v3 | cnt5 | 22 | 855 | 791,966,516 | 926,276 | **yes** |
+
+The targets are the L5a targets of SELFHOST_05B_LEVELS (`run_ownstep.TARGETS`) plus `imm2`.
+"Inner forwards" = inner prompt tokens + emitted tokens − 1.
+
+Where the outer steps go (fp64 v1, imm2; `refvm prof`):
+* the interpreter (`dot`, `forward`, `head`, `unit`): 56%;
+* soft multiply: 10%;
+* soft add / sub: 15%;
+* the rest is compares, divide and exp.
+
+About 360 multiplies, 735 additions and 264 argmax compares per inner token remain after the
+inline zero products. The fp32 program before the v2 changes needed 1.63M steps per inner token.
+
+## 5. S4 — the network on itself
+
+`s4_gpu.py`: the OUTER machine is the frame network itself, evaluated by
+`gpu_frames2.GpuFrameRunner2` on cuda:1 in teacher-forced causal chunks of 1,050,000 rows.
+* The draft is `refvm` (tokens mode, piped).
+* Every outer row's argmax must equal the next draft token, and the token after each chunk is
+  the network's own.
+* Cache policy:
+  * bounded fp64: the window prune of `frames_selfhost_gpu.py` (feat/frames-selfhost-gpu),
+    copied, not imported;
+  * fp32u: (D)+(Z) eviction and the capped-head rule, as that driver does.
+* The emulated network's tokens are read from the **outer network's own verified MST frames**
+  at OUT and compared with the real network's stream.
+* Checkpoint/resume every 30 min (caches + position; refvm restarts at the step).
+
+### 5.1 Results
+
+| run | program | outer tokens (all == reference) | outer steps | inner tokens == real stream | wall | outer tok/s | outer tokens / inner token | s / inner token |
+|---|---|---|---|---|---|---|---|---|
+| fp64 on fp64, imm2 | v1 e48331ea9 | 3,163,212,396 | 90,377,497 | **71 / 71** | 2,120 s | 1.49M | 25.7M | 17.2 |
+| fp64 on fp64, addsi | v1 e48331ea9 | 8,889,897,276 | 253,997,065 | **246 / 246** | 4,216 s | 2.11M | 26.3M | 12.5 |
+
+`results/s4_*.json`; stream sha256 chain in each file. GPU: one RTX A5000 (cuda:1), shared with
+another process during the runs. Peak GPU memory 5.6 GiB; ~56K live cache rows after the window
+prune.

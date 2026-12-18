@@ -86,6 +86,10 @@ int exp64(int *r, int *x, int *T) {
 }
 
 int exp32(int x, int *T) {
+    /* equal-result shortcuts (checked exhaustively over all binary32 x, exp_gate f32all):
+       x <= -104 -> (float) exp64 = +0;  x >= 89 -> +inf */
+    if (x < 0 && (x & 2147483647) >= 1120927744 && (x & 2147483647) <= 2139095040) return 0;
+    if (x >= 1118961664 && x <= 2139095040) return 2139095040;
     f32_to_f64(T + 16, x);
     exp64(T + 18, T + 16, T);
     return f64_to_f32(T + 18);

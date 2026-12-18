@@ -1,0 +1,44 @@
+{
+ "kind": "fp32u",
+ "target": "pshli",
+ "target_program": [
+  [
+   "IMM",
+   7
+  ],
+  [
+   "PSH",
+   0
+  ],
+  [
+   "IMM",
+   65532
+  ],
+  [
+   "LI",
+   0
+  ],
+  [
+   "HALT",
+   0
+  ]
+ ],
+ "target_steps": 5,
+ "inner_prompt_tokens": 77,
+ "inner_emitted_expected": 176,
+ "outer_instructions": 61930,
+ "outer_prompt_tokens": 495477,
+ "refvm_vs_python_reference": {
+  "steps": 300000,
+  "equal": true
+ },
+ "outer_steps": 235411920,
+ "outer_status": "halted",
+ "outer_exit": 176,
+ "outer_tokens": 8239417201,
+ "inner_forwards": 252,
+ "emulated_equal": true,
+ "refvm_wall_s": 2.65,
+ "outer_steps_per_inner_token": 934174.3,
+ "source_sha256": "87421f631c61a579fe9d46f1d73cc3bd02e73d1034bc35e4ba107789925ea34b"
+}
