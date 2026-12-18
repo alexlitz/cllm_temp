@@ -72,7 +72,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | level | fp64 R | fp32 R | fp64 F | fp32 F |
 |---|---|---|---|---|
 | **L1** compile a program | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1r] | **PASS** 3/3 [^l1f] | **PASS** 3/3 [^l1f] |
-| **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; unbounded build: running on GPU [^l2fgpu] |
+| **L2** compile the compiler | **PASS** 22,455,206 steps [^l2r] | **PASS** 22,455,206 steps [^l2r] | **PASS** (GPU verifier): 1,049,360,306 tokens / 29,981,723 steps exact, listing == compiler32 (sha `429054a9…`), 3,341 s, 314K tok/s [^l2fgpu] | bounded build: **FAIL at the fp32 position horizon** [^l2f32]; **unbounded build: PASS** (GPU verifier): 1,049,360,306 tokens exact, listing == compiler32 (sha `429054a9…`), 3,481 s, 301K tok/s [^l2fgpu] |
 | **L3a** machine-made C1 compiles programs | **PASS** 3/3 [^l3r] | **PASS** 3/3 [^l3r] | — blocked: no linker without the host compiler [^l3f] | — (L2 not reached) |
 | **L3b** C1 compiles itself, C2 == C1 | **PASS** C2 == C1 [^l3r] | **PASS** C2 == C1, 22,455,206 steps, 14,865 s [^l3b32] | — [^l3f] | — |
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
@@ -372,7 +372,7 @@ The plain shipped `step()` runs ~430 (fp64) / ~20 (fp32) steps/s
 | F6c | self-host L3a/L3b/L4, R fp64 | PASS | TEST |
 | S4c | self-host L3a/L3b/L4, R fp32 | PASS (L3b/L4 re-run 2026-12-17) | TEST |
 | F6d | self-host L2, F fp64 | PASS (GPU teacher-forced verifier, every token == reference): 1,049,360,306 tokens, listing == compiler32 | TEST (one run) |
-| S4d | self-host L2, F fp32 | FAIL at token ~16.7M (2^24 positions), by design | — |
+| S4d | self-host L2, F fp32 | bounded build: FAIL at token ~16.7M (2^24 positions), by design; unbounded build: PASS (GPU verifier), 1,049,360,306 tokens, listing == compiler32 | TEST (one run) |
 
 ## 11. Frames self-host on the GPU (2026-12-17)
 
@@ -402,7 +402,7 @@ Only the evaluator differs: `gpu_frames2.GpuFrameRunner2` (DOOM_REAL_VERIFY.md �
 | L1 gate, one-liner | fp64 bounded `74cb0371` | **PROVEN**: 810,951 tokens, stream `7bbfbb46…` == the CPU result (`frames_fp64_oneliner_idcheck.json`), listing == compiler32, phase 2 exit 42 (`results/frames_fp64_oneliner_gpu_gate.json`) | 0.6 s GPU for the decode |
 | **L2, compiler compiles itself** | fp64 bounded `74cb0371` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing from the network's stdout == compiler32 (6,379 words, 456 data bytes, listing sha `429054a9…` == the R-form C1); stream `9d324271cd4c4f28…` (compare with the detached CPU run `~/c4_runs/selfhost_rerun/frames_fp64_l2` when it finishes); cache ≤ 146,305 rows, peak GPU 6.09 GiB (`results/frames_fp64_self_gpu.json`) | **3,341 s wall, 314K tok/s**; GPU 711 s (1.48M tok/s), Python reference draft 2,543 s, host 84 s |
 | L1 gate, one-liner | fp32 unbounded | **PROVEN**: 810,951 tokens, same stream hash, listing == compiler32, exit 42 (`results/frames_fp32_oneliner_gpu_unb_gate.json`) | 167 s wall (first-call kernel build included) |
-| L2 | fp32 unbounded | running (`~/c4_runs/frames_selfhost_gpu/run_fp32u_l2.sh`, checkpoint every 15 min) | — |
+| **L2** | fp32 unbounded `b0b4387d` | **PROVEN**: **1,049,360,306 tokens / 29,981,723 steps, every token == reference**, HALT; listing == compiler32 (sha `429054a9…`); stream `9d324271cd4c4f28…` (same as fp64, as expected for two exact runs); cache ≤ 124,987 rows, peak GPU 5.59 GiB (`results/frames_fp32_self_gpu_unb.json`). Positions reach 1.05·10^9, past 2^24: the unbounded build's positional lane is row mod 2^22, and no host rebasing is used | **3,481 s wall, 301K tok/s**; GPU 803 s, reference 2,614 s |
 
 The wall time is set by the Python reference draft (~11.8K steps/s), not by the network. The CPU
 driver's rate on the same run is 7K tok/s (1 thread).
