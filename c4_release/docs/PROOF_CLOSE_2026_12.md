@@ -40,10 +40,10 @@ Local smoke, assembly only (all 4 sign cases × 2 b-cases × 4 lanes, plus side 
 |---|---|---|---|
 | `fdoom-fp32-stepcore-z3-divmod` | Doom fp32 `8b5d4fe1` DIV, MOD == signed reference, all 32-bit inputs | **INCONCLUSIVE** (assembly timeout) | 2026-12-17 |
 | `sdm-frames-fp32-stepcore-divmod` | signed fp32 `997d312c` DIV, MOD == c4.c signed division | **INCONCLUSIVE** (assembly timeout) | 2026-12-17 |
-| `fdoom-fp32-stepcore-z3-div-r2` | as above, DIV, with negative controls | __V_FD_DIV__ | |
-| `fdoom-fp32-stepcore-z3-mod-r2` | as above, MOD | __V_FD_MOD__ | |
-| `sdm-frames-fp32-stepcore-div-r2` | signed build, DIV, with negative controls | __V_SD_DIV__ | |
-| `sdm-frames-fp32-stepcore-mod-r2` | signed build, MOD | __V_SD_MOD__ | |
+| `fdoom-fp32-stepcore-z3-div-r2` | as above, DIV, with negative controls | **PROVEN** (409 s; DIV 353 s; negative controls refuted) | 2026-12-17 |
+| `fdoom-fp32-stepcore-z3-mod-r2` | as above, MOD | **PROVEN** (346 s) | 2026-12-17 |
+| `sdm-frames-fp32-stepcore-div-r2` | signed build, DIV, with negative controls | **PROVEN** (959 s; negative controls refuted) | 2026-12-17 |
+| `sdm-frames-fp32-stepcore-mod-r2` | signed build, MOD | **PROVEN** (950 s) | 2026-12-17 |
 | `fdoom-fp32-stepcore-z3-nodiv` | Doom fp32: the 38 other opcodes | __V_FD_NODIV__ | |
 | `sdm-frames-fp32-stepcore-nodiv` | signed fp32: 28 other opcodes | **PROVEN** (2,381 s) | 2026-12-17 |
 | `fdoom-fp64-stepcore-z3` | Doom fp64 `cc937c27`: 40 opcodes, signed DIV/MOD | **PROVEN** (512 s) | 2026-12-17 |
