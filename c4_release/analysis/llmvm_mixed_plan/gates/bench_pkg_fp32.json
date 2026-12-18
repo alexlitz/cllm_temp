@@ -23,6 +23,22 @@
    "steps_per_s": 40.6,
    "matches_reference": true,
    "stdout": "500500\n"
+  },
+  {
+   "program": "fib_15",
+   "steps": 35523,
+   "wall_s": 852.499,
+   "steps_per_s": 41.7,
+   "matches_reference": true,
+   "stdout": "610\n"
+  },
+  {
+   "program": "sort_20",
+   "steps": 14641,
+   "wall_s": 351.081,
+   "steps_per_s": 41.7,
+   "matches_reference": true,
+   "stdout": "4 98\n"
   }
  ]
 }
