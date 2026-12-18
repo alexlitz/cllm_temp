@@ -1,0 +1,56 @@
+{
+ "kind": "fp32u",
+ "programs": [
+  {
+   "id": 1046,
+   "rows": 1141,
+   "tokens_equal": true
+  },
+  {
+   "id": 1047,
+   "rows": 1141,
+   "tokens_equal": true
+  },
+  {
+   "id": 0,
+   "rows": 252,
+   "tokens_equal": true
+  },
+  {
+   "id": 1,
+   "rows": 252,
+   "tokens_equal": true
+  },
+  {
+   "id": 1071,
+   "rows": 394,
+   "tokens_equal": true
+  },
+  {
+   "id": 1072,
+   "rows": 394,
+   "tokens_equal": true
+  },
+  {
+   "id": 150,
+   "rows": 252,
+   "tokens_equal": true
+  },
+  {
+   "id": 151,
+   "rows": 252,
+   "tokens_equal": true
+  }
+ ],
+ "rows": 4078,
+ "rows_bit_identical": 4062,
+ "rows_value_identical": 4062,
+ "lanes_differing_rows": {
+  "I0": 8,
+  "IOP_38": 8
+ },
+ "lanes_max_rel_diff": {
+  "I0": 9.237277958931062e-08,
+  "IOP_38": 7.505288038319599e-08
+ }
+}
