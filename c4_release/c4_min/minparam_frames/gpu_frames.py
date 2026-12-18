@@ -38,7 +38,31 @@ from .evict import dominance_gap
 
 M1 = -7046029254386353131          # 64-bit mixing constants (as signed int64)
 M2 = -4658895280553007687
-SHIFT = 35                         # composite key = group * 2^35 + position (positions < 2^35)
+SHIFT = 35                         # (historical constant: the old fixed composite-key shift; see keyspace)
+
+
+def keyspace(spos: torch.Tensor, r: torch.Tensor, ngroups: int, window) -> tuple:
+    """(base, shift) of the composite search key (group << shift) + (position - base).
+
+    Entries are sorted by (group, position); a query (g, r) is located by one searchsorted over
+    the composite keys, which is exact iff the key is order-isomorphic to (group, position) on
+    every entry and query value used, i.e. 0 <= position - base < 2^shift for all of them
+    (entries, queries, and the window lower bounds position - window) and ngroups << shift
+    fits in int64.  The historical fixed key (group << 35) + position broke silently once
+    positions spanned >= 2^35 rows or exceeded 2^63 - ngroups * 2^35 (docs/HORIZONS.md §3).
+    Positions are exact int64 throughout; the base is rounded down to a multiple of 2^20 so
+    that heads sharing a cache in one chunk reuse the same keys.  Raises if no int64 key
+    space exists (then the span itself exceeds what int64 positions can express here)."""
+    if r.numel() == 0:
+        r = spos[:1]
+    v = torch.stack([spos.min(), spos.max(), r.min(), r.max()]).tolist()
+    base = ((min(v[0], v[2]) - int(window or 0) - 1) >> 20) << 20
+    span = max(v[1], v[3]) - base + 1
+    sh = max(int(span).bit_length(), 1)
+    if (int(ngroups) << sh) > 2 ** 63 - 1 or base < -2 ** 63 or max(v[1], v[3]) > 2 ** 63 - 1:
+        raise RuntimeError(f"gpu frame evaluator: no int64 composite key for {ngroups} groups over "
+                           f"positions [{base}, {base + span}) (span {span})")
+    return base, sh
 
 
 def _hash_cols(cols: torch.Tensor) -> torch.Tensor:
@@ -370,10 +394,20 @@ class GpuFrameRunner:
         newg[1:] = shk[1:] != shk[:-1]
         gid = torch.cumsum(newg.to(torch.int64), 0) - 1
         ghash = shk[newg]
-        comp = (gid << SHIFT) + spos
+        comp = {}                       # (base, shift) -> composite keys (keyspace)
         if base_only:
             c._grp = (gid, ghash, comp)
         return gid, ghash, comp
+
+    def _keys(self, grp, spos, r, window):
+        """composite keys of the grouped entries for queries r: (comp, base, shift)"""
+        gid, ghash, cache = grp
+        base, sh = keyspace(spos, r, ghash.shape[0], window)
+        comp = cache.get((base, sh))
+        if comp is None:
+            cache.clear()               # keep only the current key space (one tensor per cache)
+            comp = cache[(base, sh)] = (gid << sh) + (spos - base)
+        return comp, base, sh
 
     def _lookup(self, c, hd, q, r, cpos, cK, cV):
         # the combined, grouped entries are built once per (cache, chunk): the 16 byte-memory
@@ -389,7 +423,8 @@ class GpuFrameRunner:
             return None, None
         dev = q.device
         # groups of equal hash -> composite (group, position) keys, sorted
-        gid, ghash, comp = grp
+        gid, ghash, _ = grp
+        comp, base, sh = self._keys(grp, spos, r, c.window)
         if c.cam:
             qa = q[:, hd["cam_q"]] * hd["qscale"]
             qh = _hash_cols(qa)
@@ -399,7 +434,7 @@ class GpuFrameRunner:
         gq = torch.searchsorted(ghash, qh)
         gq_c = gq.clamp(max=ghash.shape[0] - 1)
         hit = ghash[gq_c] == qh
-        qc = (gq_c << SHIFT) + r
+        qc = (gq_c << sh) + (r - base)
         last = torch.searchsorted(comp, qc, right=True) - 1
         lc = last.clamp(min=0)
         ok = hit & (last >= 0) & (gid[lc] == gq_c)
@@ -415,7 +450,7 @@ class GpuFrameRunner:
         r = r[ok]
         if c.window is not None:
             # only as wide as the widest window actually present (one host sync per head)
-            lo = torch.searchsorted(comp, (gid[last] << SHIFT) + (spos[last] - c.window))
+            lo = torch.searchsorted(comp, (gid[last] << sh) + (spos[last] - c.window - base))
             W = int((last - lo).max().item()) + 1
         else:
             W = 1
@@ -471,3 +506,56 @@ class GpuFrameRunner:
             upd.append((rows, g["outl"], h @ g["WoutT"]))
         for rows, outl, d in upd:
             X[rows.unsqueeze(1), outl.unsqueeze(0)] += d
+
+
+# shared by selfsim_l5b/s4_gpu.py and analysis/selfhost_levels/frames_selfhost_gpu.py (both
+# previously carried a copy with the fixed (group << 35) + position key)
+def lookup_capped(self, c, hd, q, r, cpos, cK, cV, SHIFT=None):
+    """gpu_frames._lookup for a capped content head with the CPU evaluator's rule: past
+    dcap - window from the latest candidate the window argument does not hold, so every cached
+    entry with the key is used (core.Runner._window / batch.BatchRunner._attn).  Composite keys
+    come from keyspace() (SHIFT is ignored; kept for the callers' signature)."""
+    memo = self._memo.get(id(c))
+    if memo is None:
+        spos, sK, sV, shk = c.combined(cpos, cK, cV)
+        grp = self._groups(c, spos, shk, cpos.shape[0] == 0) if spos.shape[0] else None
+        memo = self._memo[id(c)] = (spos, sK, sV, shk, grp)
+    spos, sK, sV, shk, grp = memo
+    if spos.shape[0] == 0:
+        return None, None
+    dev = q.device
+    gid, ghash, _ = grp
+    comp, base, sh = GpuFrameRunner._keys(self, grp, spos, r, c.window)
+    qa = q[:, hd["cam_q"]] * hd["qscale"]
+    qh = _hash_cols(qa)
+    gq = torch.searchsorted(ghash, qh)
+    gq_c = gq.clamp(max=ghash.shape[0] - 1)
+    hit = ghash[gq_c] == qh
+    last = torch.searchsorted(comp, (gq_c << sh) + (r - base), right=True) - 1
+    lc = last.clamp(min=0)
+    ok = hit & (last >= 0) & (gid[lc] == gq_c)
+    okk = ok & (sK[lc][:, c.cam_dims] == qa).all(dim=1)
+    if not bool(torch.equal(okk, ok)):
+        raise AssertionError("cam hash collision")
+    if not bool(ok.any()):
+        return None, ok
+    last = lc[ok]
+    q = q[ok]
+    r = r[ok]
+    past = (r - spos[last]) > (c.dcap - c.window)
+    lo_w = torch.searchsorted(comp, (gid[last] << sh) + (spos[last] - c.window - base))
+    lo_g = torch.searchsorted(comp, gid[last] << sh)
+    lo = torch.where(past, lo_g, lo_w)
+    W = int((last - lo).max().item()) + 1
+    offs = torch.arange(W - 1, -1, -1, device=dev)
+    idx = last.unsqueeze(1) - offs.unsqueeze(0)
+    idc = idx.clamp(min=0)
+    valid = (idx >= lo.unsqueeze(1)) & (idx >= 0) & (gid[idc] == gid[last].unsqueeze(1))
+    d = torch.clamp(r.unsqueeze(1) - spos[idc], max=c.dcap)
+    logits = torch.einsum("nwd,nd->nw", sK[idc], q) - hd["rho"] * d.to(q.dtype)
+    logits = torch.where(valid, logits, torch.full_like(logits, float("-inf")))
+    m = torch.clamp(logits.max(dim=1).values, min=0.0)
+    e = torch.exp(logits - m.unsqueeze(1))
+    den = torch.exp(-m) + e.sum(dim=1)
+    out = torch.einsum("nw,nwd->nd", e / den.unsqueeze(1), sV[idc])
+    return out, ok

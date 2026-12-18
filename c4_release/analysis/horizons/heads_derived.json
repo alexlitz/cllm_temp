@@ -1,0 +1,2000 @@
+[
+ {
+  "build": "fp64-b",
+  "fingerprint": "67c15c67",
+  "dtype": "float64",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 1,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 28,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 4,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 17179869182,
+    "half": 17179869184,
+    "zero_from": 17179869208
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp64-u",
+  "fingerprint": "a0edd29c",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 1,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 28,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 4,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp64-neural-b",
+  "fingerprint": "74cb0371",
+  "dtype": "float64",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 17179869182,
+    "half": 17179869184,
+    "zero_from": 17179869208
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp64-neural-u",
+  "fingerprint": "958136bd",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp64-tool-u",
+  "fingerprint": "a4c0c7f0",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp64-doom",
+  "fingerprint": "cc937c27",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 7,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp64-doom-b",
+  "fingerprint": "805d262b",
+  "dtype": "float64",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 17179869182,
+    "half": 17179869184,
+    "zero_from": 17179869208
+   },
+   {
+    "role": "prog_byte",
+    "heads": 7,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "fp32-b",
+  "fingerprint": "6844352e",
+  "dtype": "float32",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 28,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 4,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": null,
+    "exact_max": 33554430,
+    "half": 33554431,
+    "zero_from": 33554438
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "fp32-u",
+  "fingerprint": "514959f5",
+  "dtype": "float32",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 28,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 4,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": 16777216,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "fp32-neural-b",
+  "fingerprint": "fe150408",
+  "dtype": "float32",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 268435456.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 4194303,
+    "half": 4194304,
+    "zero_from": 4194308
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": null,
+    "exact_max": 33554430,
+    "half": 33554431,
+    "zero_from": 33554438
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "fp32-neural-u",
+  "fingerprint": "b0b4387d",
+  "dtype": "float32",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 268435456.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 4194303,
+    "half": 4194304,
+    "zero_from": 4194308
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": 16777216,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "fp32-tool-u",
+  "fingerprint": "ba3d8acd",
+  "dtype": "float32",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 268435456.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 4194303,
+    "half": 4194304,
+    "zero_from": 4194308
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": 16777216,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "fp32-doom",
+  "fingerprint": "8b5d4fe1",
+  "dtype": "float32",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 268435456.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 4194303,
+    "half": 4194304,
+    "zero_from": 4194308
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": 16777216,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 7,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "fp32-doom-b",
+  "fingerprint": "aed101de",
+  "dtype": "float32",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 1024.0,
+    "rho": 8.0,
+    "dcap": null,
+    "exact_max": 61,
+    "half": 64,
+    "zero_from": 77
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 268435456.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 4194303,
+    "half": 4194304,
+    "zero_from": 4194308
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1073741824.0,
+    "rho": 16.0,
+    "dcap": null,
+    "exact_max": 33554430,
+    "half": 33554431,
+    "zero_from": 33554438
+   },
+   {
+    "role": "prog_byte",
+    "heads": 7,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 1024.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 20
+   }
+  ]
+ },
+ {
+  "build": "mixed-b",
+  "fingerprint": "040c1f34",
+  "dtype": "float64",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 1,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 28,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 4,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 17179869182,
+    "half": 17179869184,
+    "zero_from": 17179869208
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "mixed-u",
+  "fingerprint": "13c24264",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 1,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 28,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 4,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "mixed-neural-b",
+  "fingerprint": "f97debd4",
+  "dtype": "float64",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 17179869182,
+    "half": 17179869184,
+    "zero_from": 17179869208
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "mixed-neural-u",
+  "fingerprint": "08271248",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "mixed-tool-u",
+  "fingerprint": "245d45eb",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 6,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "mixed-doom",
+  "fingerprint": "1b63ba67",
+  "dtype": "float64",
+  "pos_mod": 4194304,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": 8589934592,
+    "exact_max": null,
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "prog_byte",
+    "heads": 7,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ },
+ {
+  "build": "mixed-doom-b",
+  "fingerprint": "e06f9cc4",
+  "dtype": "float64",
+  "pos_mod": null,
+  "heads": [
+   {
+    "role": "emit",
+    "heads": 2,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "fetch",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 0.0,
+    "dcap": null,
+    "exact_max": "no distance term",
+    "half": null,
+    "zero_from": null
+   },
+   {
+    "role": "gather_byte",
+    "heads": 24,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "gather_flag",
+    "heads": 3,
+    "T": 8192.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 126,
+    "half": 128,
+    "zero_from": 152
+   },
+   {
+    "role": "instart",
+    "heads": 1,
+    "T": 4294967296.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 16777215,
+    "half": 16777216,
+    "zero_from": 16777222
+   },
+   {
+    "role": "marker",
+    "heads": 1,
+    "T": 32768.0,
+    "rho": 1024.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 17
+   },
+   {
+    "role": "memory",
+    "heads": 16,
+    "T": 1099511627776.0,
+    "rho": 32.0,
+    "dcap": null,
+    "exact_max": 17179869182,
+    "half": 17179869184,
+    "zero_from": 17179869208
+   },
+   {
+    "role": "prog_byte",
+    "heads": 7,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   },
+   {
+    "role": "prog_op",
+    "heads": 1,
+    "T": 4096.0,
+    "rho": 128.0,
+    "dcap": null,
+    "exact_max": 15,
+    "half": 16,
+    "zero_from": 22
+   }
+  ]
+ }
+]
