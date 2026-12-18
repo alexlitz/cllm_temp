@@ -78,7 +78,7 @@ frame network. 0.5B column: `SELFHOST_05B_LEVELS.md` (branch `feat/selfhost-05b-
 | **L4** no host compiler after the seed | **PASS** [^l4r] | **PASS** 3/3 [^l4r32] | — [^l3f] | — |
 | **L5a** mechanism-form self-simulation, depth 1 | **PASS** 10 programs [^l5a] | **PASS** 8 programs [^l5a] | — not built [^l5a] | — not built |
 | **L5a** depth 2 | — not run [^l5a] | — | — | — |
-| **L5b** literal float forward | — not built [^l5b] | — | — | — |
+| **L5b** literal float forward | — | — | **PASS** fp64 on fp64, target imm2 [^l5b] | runs: see [^l5b] |
 
 [^l1r]: `levels.py l1` (`results/fp64_l1_local.json`, `fp32_l1_local.json`): C0 (the shipped
     `system_prompt.json`) on the shipped package datapath, every step verified by
@@ -168,7 +168,7 @@ the long_run program on the cam_dcap=2048 test builds exact with pruning and div
 (fp64 at token 232,546, as the core.Runner control); the bounded fp32 build from 2^24−3000
 diverges. Bounded builds unchanged: frames fp64 / fp32 one-liner re-run PROVEN, 810,951 tokens
 (`frames_*_oneliner_idcheck.json`).
-[^l5b]: §6.2.
+[^l5b]: §6.2 (blockers), §6.3 (built: `SELFSIM_L5B.md`).
 
 ## 3. Verifier for the long runs (`analysis/selfhost_levels/chain_verify.py`)
 
@@ -266,7 +266,7 @@ emulator op == the fp64 package step on the full 32-bit domain), not as the floa
 | L5a depth 1 | **PASS** 10 gate programs (`test-fp64-ownforward-*`, `fixsv-ownforward-gate-*`; plain shipped machine, one CPU thread; 5,000–24,000 machine steps per emulated step) + Z3 TV | **PASS** 8 gate programs (five 11-21/22, loopsum, divide, helpers) | — not built: the frame network's mechanism (35-token frames, byte heads, recency/frame-position heads) has no emulator | — same |
 | L5a depth 2 | — not run (the emulator would emulate the machine running the emulator: ≥ 5,000² machine steps per target step; *derived*) | — | — | — |
 
-### 6.2 L5b (literal forward) — not done; what blocks it, measured
+### 6.2 L5b (literal forward) — the blockers as measured before it was built (built: §6.3)
 
 L5b needs a C program that evaluates the network's stored weights with the network's own
 float operations, every intermediate equal bit for bit. c4 has 32-bit `int` and `char` only,
@@ -296,7 +296,25 @@ order the reference uses (numpy `@` for F) or the claim must name the order.
 
 | | fp64 R | fp32 R | fp64 F | fp32 F |
 |---|---|---|---|---|
-| L5b | — not built (blocker above) | — | — | — |
+| L5b | — not built (the R form's exp is torch's) | — | **PASS** (§6.3) | see §6.3 (fp32 *unbounded* build) |
+
+### 6.3 L5b built (branch `feat/selfsim-l5b`, `SELFSIM_L5B.md`)
+
+*[draft — AI-written, pending review]* The blockers above were removed as follows. Soft
+binary64 / binary32 in the c4 subset (native gates against hardware: 0 failures on 2·10^7 random
+pairs per width, exhaustive binary32 unary ops, a 4.29·10^9-pair binary32 grid). The named exp is
+fdlibm `e_exp` (= Java `StrictMath.exp`, checked bit for bit). The named forward fixes the
+summation order: sequential over non-zero weights, no FMA. It gives the same tokens as the shipped
+evaluator on the full 1,096 corpus. Its values differ from numpy's only in the DIV log-sink lanes
+(order-free by `mpframes-fp64-recip-bound` + the ±1 corrector) and in 10⁻²⁸ fp32 attention
+residues.
+
+The c4 program (an interpreter over the network's own weight tables) equals the named forward
+bit for bit at every sublayer of every row on the 1,096 corpus. On the frame network itself
+(GPU-verified, every outer token == reference): **fp64 on fp64, target `IMM 7; HALT`:
+3,163,212,396 outer tokens, the emulated network's 71 tokens == the real network's stream**
+(2,120 s, 17.2 s per inner token). Later targets (addsi, cnt5) and fp32-on-fp32 (the unbounded
+fp32 build; the bounded one stops at 2^24 positions) are reported in `SELFSIM_L5B.md` §5.
 
 
 ## 0.5B column (Q form) — from `feat/selfhost-05b-levels`

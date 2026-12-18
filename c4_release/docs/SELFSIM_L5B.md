@@ -24,10 +24,10 @@ In every self-run the inner (simulated) network and the outer machine are the sa
 | stage | fp64 on fp64 | fp32u on fp32u |
 |---|---|---|
 | S1 soft float, native gates | **PASS** (§1.2) | **PASS** (§1.2) |
-| S0 named forward (hardware floats) == shipped evaluator, tokens, full corpus | **PASS** 1096/1096, 2,819,436 tokens | **PASS** fp32 base 1096/1096; fp32u: §2.4 |
-| S2 forward in c4 C, soft == named, every sublayer residual of every row, full corpus | **PASS** 1096/1096 (the exact S4 program, e48331ea9) | fp32 base 1096/1096 (program v2); fp32u (program v3): §3.3 |
+| S0 named forward (hardware floats) == shipped evaluator, tokens, full corpus | **PASS** 1096/1096, 2,819,436 tokens | **PASS** 1096/1096 (fp32u and fp32 base) |
+| S2 forward in c4 C, soft == named, every sublayer residual of every row, full corpus | **PASS** 1096/1096 (the exact S4 program, e48331ea9) | **PASS** 1096/1096 (the exact S4 program, v3 3959916f1); fp32 base v2 also 1096/1096 |
 | S3 c4 program on the reference VM, emulated stream == real stream | **PASS** imm2, pshli, addsi, cnt5 | **PASS** imm2, pshli, addsi, cnt5 |
-| S4 the network on itself (GPU, every outer token checked) | §5 | §5 |
+| S4 the network on itself (GPU, every outer token checked) | **PASS imm2**: 3,163,212,396 outer tokens exact, inner 71/71 == real; addsi, cnt5 §5 | §5 |
 
 ## 1. Soft-float library (shared; also used by the C4-C ONNX runtime work)
 
@@ -173,7 +173,7 @@ the shipped evaluator is gated against: `mpframes-*-c1096` 1096/1096.
 |---|---|---|---|
 | fp64 (program v1 = the S4 program) | 1096 / 1096 | 2,819,436 | **all equal** (`results/native_gate_fp64_1096_e48331ea9.json`) |
 | fp32 (bounded, program v2) | 1096 / 1096 | 2,819,436 | **all equal** (`results/native_gate_fp32_1096.json`) |
-| fp32u (program v3 = the S4 program) | §2.4 | | |
+| fp32u (program v3 = the S4 program) | 1096 / 1096 | 2,819,436 | **all equal** (`results/native_gate_fp32u_1096_3959916f1.json`) |
 
 ### 2.3 Where the values differ from numpy's, and why
 
@@ -198,9 +198,16 @@ inexact products (sequential vs BLAS). Its correctness does not depend on either
 Every other cell is dyadic-exact, with proven bounds (`mpframes-*-stepcore-z3`, check_alu: every
 partial sum below 2^53 / 2^24 times its granularity), so it is order-free.
 
-### 2.4 fp32u
+### 2.4 fp32u values
 
-(gate running; filled below when done)
+`s0_residuals.py --kind fp32u` (8 corpus88 programs): 4,062 of 4,078 rows bit-identical in all
+979 lanes. On 16 prompt rows (2 per program) the lanes `I0` / `IOP_38` differ by 1 ulp in a
+residue of ~10⁻²⁸. The program-entry gather head (ρ = 32) gives a second entry the weight
+exp(−64) ≈ 1.6·10⁻²⁸ (it does not underflow in binary32), and that weight's last bit is the
+exp's (named vs numpy float32 exp). All other lanes and every token are equal.
+
+**exp32 exhaustively**: `exp_gate f32all` checks all 2^32 binary32 inputs (soft and hardware ops
+against `(float) StrictMath.exp((double) x)`); `results/exp32_exhaustive.txt`.
 
 ## 3. S2 — the forward in c4 C
 
@@ -248,11 +255,8 @@ the hashes and the emitted tokens.
 |---|---|---|
 | fp64 v1 (the S4 program) | 1096 / 1096 | **every sublayer residual hash equal, every token equal** |
 | fp32 v2 | 1096 / 1096 | **equal** |
-| fp32u v3 (the S4 program) | §3.3 | |
+| fp32u v3 (the S4 program) | 1096 / 1096 | **equal** |
 
-### 3.3 fp32u v3
-
-(gate running)
 
 ## 4. S3 — the c4 program on the reference VM
 
