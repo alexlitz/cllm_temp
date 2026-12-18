@@ -153,7 +153,10 @@ def main():
             from c4_min.onnx_c4.refvm_run import ref_run
             t1 = time.time()
             rv = ref_run((B.HERE / "c4bundler.c").read_text(), container(lst, onnx_bytes, flags, mt),
-                         ["c4bundler"], 10 ** 10)
+                         ["c4bundler"], 10 ** 11,
+                         # the 0.5B container is ~10.8 MB: the bundler's 16 MB input buffer must sit above the
+                         # stack (opt-in above_data loader layout); the frame-network runs used the default
+                         layout="above_data" if a.q05b_model else "default")
             row["refvm_bundler_identical"] = rv["stdout"].decode("latin-1") == py_text
             row["refvm_s"] = round(time.time() - t1, 1)
             if not row["refvm_bundler_identical"]:
