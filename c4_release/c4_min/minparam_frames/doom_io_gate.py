@@ -149,31 +149,52 @@ def residual_check(kind, prog, files, stdin, gap_rows):
         if ev is not None and ev[0] == "req":
             reqs.append((len(toks) - 1, ev[1]))
     toks.append(C.L_HALT)
-    res = []
+    # both runners in lock step, compared chunk by chunk; compared rows are released (None)
+    # so memory stays O(chunk) (the stored-whole-run version was KILLED_MEMORY at 8 GB on the
+    # 1,076-lane mixed build)
+    Rs = []
     for evict in (True, False):
         R = EvictBatchRunner(net, record=True, evict=evict)
         R.feed_many(lay["head"]); R.commit()
         R.next_pos = lay["seed_pos"]
         R.feed_many(lay["seed"][:-1]); R.commit()
-        last = lay["seed"][-1]
-        i, n_in = 0, len(prog["data"])
-        req = dict(reqs)
-        while True:
-            j = i
-            while j < len(toks) - 1 and j - i < 300 and j not in req:
-                j += 1
+        Rs.append(R)
+    state = dict(done=0, equal=True, first_bad=None)
+
+    def compare():
+        A, B = Rs[0].residuals, Rs[1].residuals
+        if len(A) != len(B):
+            state["equal"] = False
+            return
+        for k in range(state["done"], len(A)):
+            if state["equal"] and not np.array_equal(A[k], B[k]):
+                state["equal"], state["first_bad"] = False, k
+            A[k] = B[k] = None
+        state["done"] = len(A)
+
+    compare()
+    last = lay["seed"][-1]
+    i, n_in = 0, len(prog["data"])
+    req = dict(reqs)
+    while True:
+        j = i
+        while j < len(toks) - 1 and j - i < 300 and j not in req:
+            j += 1
+        for R in Rs:
             R.feed_many([last] + toks[i:j]); R.commit()
-            last = toks[j]
-            if j in req:          # toks[j] is a TOOL_CALL: its input rows go in before it is fed
-                add = req[j]
+        last = toks[j]
+        if j in req:          # toks[j] is a TOOL_CALL: its input rows go in before it is fed
+            add = req[j]
+            for R in Rs:
                 R.feed_gap([C.L_IS0 + b for b in add], [pin + 1 + n_in + k for k in range(len(add))])
-                n_in += len(add)
-            i = j + 1
-            if j >= len(toks) - 1:
-                break
-        res.append(np.stack(R.residuals))
-    a, b = res
-    return dict(rows=len(a), equal=bool(a.shape == b.shape and np.array_equal(a, b)))
+            n_in += len(add)
+        compare()
+        i = j + 1
+        if j >= len(toks) - 1:
+            break
+    compare()
+    return dict(rows=state["done"], equal=state["equal"], first_bad_row=state["first_bad"],
+                compared="lock-step per chunk")
 
 
 def main():

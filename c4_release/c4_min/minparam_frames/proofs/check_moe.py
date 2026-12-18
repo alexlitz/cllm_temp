@@ -50,7 +50,12 @@ from c4_min.minparam_frames.core import Head  # noqa: E402
 
 def build(kind):
     from c4_min.minparam_frames import fp32, fp64
-    M = fp64 if kind == "fp64" else fp32
+    if kind == "mixed":                 # llmvm-mixed (docs/LLMVM_MIXED.md)
+        from c4_min.minparam_frames import mixed as M
+    elif kind in ("fp64", "fp32"):
+        M = fp64 if kind == "fp64" else fp32
+    else:
+        raise KeyError(kind)
     base = M.build(io="tool", signed_divmod=True, unbounded=True, fetch24=True, ext_io=True)
     return base, MO.moe_spec(base)
 

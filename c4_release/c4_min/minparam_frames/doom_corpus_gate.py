@@ -81,7 +81,7 @@ def _spec(net, prompt, draft, n_max, chunk=35 * 32):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--what", choices=["corpus", "battery"], default="corpus")
+    ap.add_argument("--what", choices=["corpus", "battery", "negdiv"], default="corpus")
     ap.add_argument("--corpus", choices=["88", "1096"], default="88")
     ap.add_argument("--kind", choices=["fp64", "fp32", "mixed"], default="fp64")
     ap.add_argument("--shard", default="0/1")
@@ -107,6 +107,23 @@ def main():
     if a.what == "corpus":
         cases = [(str(pid), None if reasons else code, exp) for k, (pid, desc, exp, code, reasons)
                  in enumerate(VC.programs(a.corpus)) if k % sn == si]
+    elif a.what == "negdiv":
+        # targeted signed battery: DIV / MOD with a NEGATIVE divisor (and the mirrored cases),
+        # every dividend sign; corners + seeded random (llmvm-mixed fmixed-stepcore cex triage)
+        from c4_min.minparam_frames import battery as BA
+        rng = random.Random(11)
+        A = [0, 1, 2, 7, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0x80000001, 0xFFFFFFFF,
+             0xFFFFFFFE, 0xFFFF0000, 0x12345678]
+        Bn = [0xFFFFFFFF, 0xFFFFFFFE, 0xFFFEFFFF, 0x80000000, 0x80000001, 0xFFFF0000, 0xFFFF8000,
+              0xFFFFFFF9, 0xFFFF0001]
+        pairs = [(x, y) for x in A for y in Bn]
+        for _ in range(a.n):
+            x = rng.getrandbits(rng.randrange(1, 33))
+            y = (1 << 32) - rng.getrandbits(rng.randrange(1, 32)) - 1
+            pairs.append((x, y & 0xFFFFFFFF))
+        cases = [(f"{op}({x:#x},{y:#x})", BA.binprog(op, x, y), None)
+                 for op in ("DIV", "MOD") for x, y in pairs]
+        cases = [c for i, c in enumerate(cases) if i % sn == si]
     else:
         from c4_min.minparam_frames import battery as BA
         rng = random.Random(7)
